@@ -42,6 +42,9 @@ object LibraryFile {
     const val FORMAT = "contour-library"
     const val VERSION = 1
 
+    /** The largest backup the app can write or restore. */
+    const val MAX_BACKUP_BYTES = 8 * 1024 * 1024
+
     /** The most bands one profile may carry in a file (the biggest DAC has fewer). */
     const val MAX_BANDS = 64
 
@@ -50,21 +53,31 @@ object LibraryFile {
     private val reader = Json { ignoreUnknownKeys = true; allowSpecialFloatingPointValues = true }
 
     /** The file's text (UTF-8 when written): [entries] in library order; an entry without a SAVED version gets its working copy as one. */
-    fun encode(entries: List<LibraryEntry>, app: String, exportedAt: Long): String {
+    fun encode(entries: List<LibraryEntry>, app: String, exportedAt: Long): String =
+        writer.encodeToString(JsonElement.serializer(), document(entries, app, exportedAt))
+
+    /** A UTF-8 backup, compact if needed to fit [MAX_BACKUP_BYTES], or null if it still won't fit. */
+    fun encodeBackup(entries: List<LibraryEntry>, app: String, exportedAt: Long): ByteArray? {
+        val root = document(entries, app, exportedAt)
+        val pretty = writer.encodeToString(JsonElement.serializer(), root).encodeToByteArray()
+        if (pretty.size <= MAX_BACKUP_BYTES) return pretty
+        return Json.encodeToString(JsonElement.serializer(), root).encodeToByteArray().takeIf { it.size <= MAX_BACKUP_BYTES }
+    }
+
+    private fun document(entries: List<LibraryEntry>, app: String, exportedAt: Long): JsonObject {
         val profiles = entries.map { e ->
             val p = writer.encodeToJsonElement(Profile.serializer(), e.profile).jsonObject
             val saved = e.saved ?: LibrarySaved(e.profile.bands, e.profile.preampDb)
             // Profile leaves "archived" out when false (the profile files keep their old bytes); the library file always says it
             JsonObject(p + mapOf("archived" to JsonPrimitive(e.profile.archived), "saved" to writer.encodeToJsonElement(LibrarySaved.serializer(), saved)))
         }
-        val root = JsonObject(mapOf(
+        return JsonObject(mapOf(
             "format" to JsonPrimitive(FORMAT),
             "version" to JsonPrimitive(VERSION),
             "app" to JsonPrimitive(app),
             "exportedAt" to JsonPrimitive(exportedAt),
             "profiles" to JsonArray(profiles),
         ))
-        return writer.encodeToString(JsonElement.serializer(), root)
     }
 
     /** Never throws: a text that is not a library file is [LibraryRead.NotLibrary]. */
