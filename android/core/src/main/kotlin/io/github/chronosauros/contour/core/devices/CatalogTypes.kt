@@ -147,7 +147,7 @@ internal data class KtMicroData(
     val writeAck: Int,
     /** The Global Gain steps the vendor tool offers (register 0x3B); null = the record offers no Global Gain and the code never writes 0x3B for it. */
     val globalGainUserSteps: IntRange?,
-    /** The rate the DSP designs its biquads for (record `peq.designRateHz`, 24 000 Hz measured): a band plays at register frequency x stream rate / design rate. */
+    /** The rate the DSP designs its biquads for (record `peq.designRateHz`, measured: 24 000 Hz on the Allegro Mini, 48 000 Hz on the CHU II DSP, 28.11.2026): a band plays at register frequency x stream rate / design rate. */
     val designRateHz: Double,
     /** The stream rate Contour assumes (record `peq.assumedStreamHz`, 48 000 Hz) when it converts an intended frequency to the register. */
     val assumedStreamHz: Double,

@@ -62,11 +62,11 @@ class DacSettingsTest {
     }
 
     @Test fun `no list reads a command the probe forbids or the probe does not know, and only self-tested settings are verified for writing`() {
-        // the settings that passed the write self-test on that model's real DAC (CAPTURES.md, 17.10.2026); USB AUDIO never
+        // the settings that passed the write self-test on that model's real DAC (CAPTURES.md, 17.10.2026); USB AUDIO only on the KA15 (switched both ways on a Pixel, 29.11.2026)
         val verified = mapOf(
             tiny to setOf("volume", "volume-steps", "balance", "mic", "light"),
             DeviceTarget.MELODY to setOf("volume", "volume-steps", "balance", "filter", "gain", "output", "dre", "mic", "light", "buttons"),
-            DeviceTarget.KA15 to setOf("volume", "volume-steps", "balance", "filter", "output", "dre", "brightness", "screen-off", "rotation", "language"), // runs/2026-10-21-fiio-ka15-02-phone; USB AUDIO never
+            DeviceTarget.KA15 to setOf("volume", "volume-steps", "balance", "filter", "output", "dre", "uac", "brightness", "screen-off", "rotation", "language"), // runs/2026-10-21-fiio-ka15-02-phone; uac: runs/2026-11-29-fiio-ka15-08-phone-uac1
         )
         for ((t, ids) in verified) {
             assertEquals(ids, t.settings.filter { it.writeVerified }.map { it.id }.toSet(), t.caps.name)
@@ -165,9 +165,10 @@ class DacSettingsTest {
         // USB AUDIO (0x20) is never written; the mic toggle and the volume are, behind the review gate
         assertTrue(ja.settings.first { it.id == "uac" }.readOnly)
         for (s in ja.settings) assertTrue(s.writeCommand !in DacWrite.NEVER_SEND, s.id)
-        // the in-line mic write re-enumerates the unit (measured 11.11.2026): its row says so, no other row of any model does
+        // the in-line mic write re-enumerates the unit (measured 11.11.2026): its row says so; of the other models only the KA15's USB AUDIO does (it comes back as 2972:0103 / 0104)
         assertEquals(listOf("mic"), ja.settings.filter { it.reconnectsAfterWrite }.map { it.id })
-        for (t in listOf(DeviceTarget.KA15, DeviceTarget.MELODY, DeviceTarget.TINY_A)) assertTrue(t.settings.none { it.reconnectsAfterWrite }, t.caps.name)
+        assertEquals(listOf("uac"), DeviceTarget.KA15.settings.filter { it.reconnectsAfterWrite }.map { it.id })
+        for (t in listOf(DeviceTarget.MELODY, DeviceTarget.TINY_A)) assertTrue(t.settings.none { it.reconnectsAfterWrite }, t.caps.name)
     }
 
     @Test fun `FiiO pauses between reads are 50 ms Tiny A, 100 ms Melody, 200 ms KA15, and the K13 has no FiiO layer`() {
@@ -284,5 +285,22 @@ class DacSettingsTest {
         assertEquals(9, state.slot)
         assertEquals(10, state.raw.count)
         assertTrue(port.sent.none { it == 0x21 || it == 0x02 || it == 0x07 || it == 0x12 || it == 0x0C || it == 0x20 || it == 0x09 || it == 0x0B })
+    }
+
+    /** USB AUDIO (0x20) is read-only everywhere except on the KA15, whose row re-enumerates it under the identity of the other mode (record usb.altIds: 2972:0103 in UAC 1.0). */
+    @Test fun `USB AUDIO is writable only on the KA15 and only as a write that leaves the bus`() {
+        val ka15Uac = DeviceTarget.KA15.settings.single { it.id == "uac" }
+        assertTrue(ka15Uac.reconnectsAfterWrite)
+        assertTrue(!ka15Uac.readOnly)
+        assertEquals(0x20, DacWrite.checkSetting(FiioCatalog.KA15, ka15Uac))
+        assertEquals(0x20, DacWrite.check(FiioCatalog.KA15, ka15Uac, 0)); assertEquals(0x20, DacWrite.check(FiioCatalog.KA15, ka15Uac, 1))
+        assertFailsWith<IllegalArgumentException> { DacWrite.check(FiioCatalog.KA15, ka15Uac, 2) }
+        for (t in listOf(DeviceTarget.MELODY, DeviceTarget.TINY_A, DeviceTarget.FIIO_JA11)) {
+            val row = t.settings.single { it.id == "uac" }
+            assertTrue(row.readOnly, t.caps.name); assertTrue(!row.writeEnabled, t.caps.name)
+            assertFailsWith<IllegalArgumentException> { DacWrite.checkSetting(requireNotNull(t.fiio), row) }
+            // a row taken from the KA15 does not open the command on another model: the model's own row decides
+            assertFailsWith<IllegalArgumentException> { DacWrite.checkSetting(requireNotNull(t.fiio), ka15Uac) }
+        }
     }
 }

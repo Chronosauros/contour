@@ -313,6 +313,8 @@ data class DeviceTarget private constructor(
         val JCALLY_JM12 = DeviceTarget(ktMicro = KtMicroCatalog.jm12Models.first())
         /** The Kiwi Ears AD1 (3302:20E3, a KT Micro register DAC on the WalkPlay vendor id, found by its USB name): written and read back from a phone on 13.11.2026, so it writes in every build. */
         val KIWI_EARS_AD1 = DeviceTarget(ktMicro = KtMicroCatalog.ad1Models.first())
+        /** The Moondrop CHU II DSP (31B2:0113, KT_0211L like the Allegro Mini, found by its USB name "Chu2 DSP"; its DSP designs at the 48 kHz stream rate, unlike the Allegro Mini): written and read back from a phone and kept over a replug on 28.11.2026, so it writes in every build. */
+        val MOONDROP_CHU_II_DSP = DeviceTarget(ktMicro = KtMicroCatalog.chu2Models.first())
         /** The Tanchjim Space II (3302:4381, WalkPlay SchemeNo16 on the Protocol Max's code, found by its USB name): written and read back from a phone on 13.11.2026, so it writes in every build. */
         val SPACE_2 = DeviceTarget(walkplay = DeviceProtocol.SPACE_2)
         /** The EPZ TP65 (3302:4325, found by its USB name; supported since 1.8.2): read by Contour on a TP65 owner's unit (1.8.0-tp65test2) and written there with its own sequence ([WalkPlayProfiles.TP65_TESTER_WRITE]; PEAK with 1.8.1-tp65test3, the shelves with tp65test4, each VERIFIED); no DAC settings, the preamp read only. */
@@ -348,6 +350,7 @@ data class DeviceTarget private constructor(
             GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_USB.recordId to ALLEGRO_MINI,
             GeneratedDevices.JCALLY_JM12_USB.recordId to JCALLY_JM12,
             GeneratedDevices.KIWI_EARS_AD1_USB.recordId to KIWI_EARS_AD1,
+            GeneratedDevices.MOONDROP_CHU_II_DSP_USB.recordId to MOONDROP_CHU_II_DSP,
             GeneratedDevices.TANCHJIM_SPACE_II_USB.recordId to SPACE_2,
             GeneratedDevices.EPZ_TP65_USB.recordId to EPZ_TP65,
             GeneratedDevices.MOONDROP_ECHO_A_USB.recordId to ECHO_A,

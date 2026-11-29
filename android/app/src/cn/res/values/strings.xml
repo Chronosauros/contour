@@ -614,6 +614,8 @@
     <string name="core_issue_auto_no_response">自动前置增益：无法算出有效的频响，不能写入 %1$s</string>
     <!-- EPZ TP65: Contour sends no preamp frame to it, so a profile whose preamp is not 0 dB is refused. %1$s = the preamp the profile asks for, in whole dB -->
     <string name="core_issue_tp65_preamp">Contour 暂不支持写入 EPZ TP65 的前置增益，因此它保持 0 dB；这个 EQ 需要 %1$s dB。请降低提升量，或把前置增益设为 0 dB（这样提升可能会削波）。</string>
+    <!-- KT Micro DACs (Allegro Mini, JM12, AD1, CHU II DSP): a send is blocked while the channel layout is unknown -->
+    <string name="core_issue_kt_channels_unknown">无法写入：Contour 无法判断这款 DAC 的声道配置。</string>
     <!-- Note of a Moondrop Dawn Pro 2 that is on one of its own presets. %1$s = the EQ index it is on, %2$s = the index (or "7 or 9") Contour writes -->
     <string name="core_note_dawn_bank">DAC 当前在 EQ 序号 %1$s，这是它自带的预设之一。请把 DAC 切换到 PEQ 模式（EQ 序号 %2$s）：“按住写入”会写入 DAC 当前所在的 EQ。</string>
     <!-- Import report: a filter line of the file whose values could not be read was left out. %1$s = its number in the file -->

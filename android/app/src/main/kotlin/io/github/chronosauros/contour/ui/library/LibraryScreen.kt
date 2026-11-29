@@ -99,6 +99,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
@@ -1111,11 +1112,16 @@ private fun ActionsLayer(
         content = {
             actions.forEachIndexed { i, a ->
                 val bg = if (i == n - 1) c.text else c.surface2
+                val label = stringResource(a.descriptionRes)
                 Box(
                     Modifier
                         .clip(PILL)
                         .drawBehind { drawRect(bg, alpha = g.pillAlpha(i, offset(), arm()) * fade) }
                         .clickable(enabled = enabled) { onRun(a) }
+                        // Closed strip: no node for a screen reader - the row offers the same actions itself (customActions) - instead of an
+                        // unnamed, disabled button at each edge (Google Play pre-launch report 1.8.3: "This item may not have a label readable by
+                        // screen readers"); open strip: the button with the action's name.
+                        .semantics { if (enabled) contentDescription = label else hideFromAccessibility() }
                         .testTag("row_${name}_${a.tag}"),
                 )
             }

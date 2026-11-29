@@ -123,6 +123,8 @@ class ProvenLogReplayTest {
     private val jm12 = requireNotNull(KtMicroCatalog.find(0x31B2, 0x0111, "KT02H20 HIFI Audio"))
     /** The Kiwi Ears AD1 (3302:20E3, found by its USB name): the Mac runs of 13.11.2026 (the ad1 folder). */
     private val ad1 = requireNotNull(KtMicroCatalog.find(0x3302, 0x20E3, "AD1"))
+    /** The Moondrop CHU II DSP (31B2:0113, found by its USB name): the Mac run of 20.11.2026 (the chu2-dsp folder). */
+    private val chu2 = requireNotNull(KtMicroCatalog.find(0x31B2, 0x0113, "Chu2 DSP"))
 
     private fun fiioTarget(p: Proof): DeviceTarget {
         val pass = "pass-filters" in p.flags
@@ -180,8 +182,8 @@ class ProvenLogReplayTest {
                     else -> fail("command $command is not replayed for FiiO")
                 }
             }
-            "allegro-mini", "jm12", "ad1" -> {
-                val kt = if (p.dac == "jm12") jm12 else if (p.dac == "ad1") ad1 else allegro
+            "allegro-mini", "jm12", "ad1", "chu2-dsp" -> {
+                val kt = if (p.dac == "jm12") jm12 else if (p.dac == "ad1") ad1 else if (p.dac == "chu2-dsp") chu2 else allegro
                 val rp = port(KtMicroCodec.REPORT_ID, 11)
                 val session = KtMicroSession(kt, rp)
                 when (command) {

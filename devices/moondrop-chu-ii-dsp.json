@@ -1,0 +1,150 @@
+{
+  "id": "moondrop-chu-ii-dsp",
+  "name": "Moondrop CHU II DSP",
+  "shortName": "CHU II DSP",
+  "productName": "Chu2 DSP",
+  "vendor": "Moondrop",
+  "status": "stable",
+  "family": "ktmicro",
+  "usb": {
+    "vid": "0x31B2",
+    "pid": "0x0113",
+    "productName": "Chu2 DSP",
+    "hidInterface": 3,
+    "matchByName": true,
+    "nameAliases": [],
+    "recognisedBy": "findDevice",
+    "listOrder": 19,
+    "notes": [
+      "found by VID, PID and the exact USB product name \"Chu2 DSP\" (findDevice): devicePEQ also files PID 0x0113 under a Kiwi Ears KT_0211L group, so the PID alone does not name the model",
+      "identity read from the unit on 19.11.2026 (read only): manufacturer string \"KTMicro\", bcdDevice 0x0003; USB audio out (2 channels, 48 kHz) and a 1-channel microphone in; HID interface 3, one collection on the consumer page 0x0C: report 0x01 (consumer keys), 0x4B (Input and Output 10 data bytes, vendor page 0xFF01) and 0x54 (Input and Output 10 bytes: never sent)",
+      "catalog sources: devicePEQ usbDeviceConfig.js names \"Chu2 DSP\" (Moondrop, peq5Band12dBFullShelvesNoPregain, compensate2X false; https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L1190) and lists PID 0x0113 in its KT_0211L group (disconnectOnSave, base register 0x26; line 1226); FreeDSP-Studio tools/app/src/dsp_kt.rs (1b42f63) gives PID 0x0113 5 bands, +-10 dB, Q 0.1-5, PK and both shelves, no frequency halving. The chip is the Allegro Mini's KT_0211L",
+      "vendor tool: Moondrop Link 2.0 (Android). Reviews (pragmaticaudio.com 04.2024, audioreview.frieve.com) give 5 bands, 40-20000 Hz, -12 to +3 dB, Q 0.1-10 and three downloadable tunings (Default, No Bass, Basshead); no review names the filter types. Link's 40 Hz floor is a limit of the tool: the unit's own tuning sits at register 25 Hz, and the DSP plays the register value at the 48 kHz stream (measured 28.11.2026), unlike the Allegro Mini's 24 kHz design rate",
+      "the KT register reads (op 0x52, 19.11.2026, run 2026-11-19-moondrop-chu-ii-dsp-01-mac-read) were answered like the JM12's and the AD1's: 0x04 firmware text \"1.0.\", 0x48 product text \"Chu2\", 0x01 = 00 02 00 00, EQ switch 0x24 = 03 00 00 00 (ON), bands 0x26-0x2F: five PEAK bands of -4.7 / -5.0 / -2.5 / -4.8 / -2.0 dB at register 25 / 200 / 1400 / 3500 / 9000 Hz, Q 0.3 / 0.7 / 1.6 / 1.0 / 1.5 (the unit's own tuning, all cuts), the copy at 0x18-0x23 five flat PEAK bands at 1000 / 2000 / 5000 / 8000 / 10000 Hz, Q 0.707, Global Gain 0x3B = 13 (0 dB on the Allegro Mini / JM12 table), register 0x66 = 00 02",
+      "offered (28.11.2026, after a line measurement): 5 bands of PEAK, LOW_SHELF and HIGH_SHELF, 10-20000 Hz, -12 to +12 dB (shelves -6 to +6 dB at Q 0.7-1.0), Q 0.1-10, the register frequency equal to the shown frequency. What goes beyond Moondrop Link (shelves, boosts above +3 dB, bands below 40 Hz) was written and read back at the Mac and plays as Contour draws it (tested.acoustic). The by-ear plan of 19.11.2026 was replaced by a line measurement: one 2-pin plug of the cable screwed into a spare 3.5 mm terminal plug on the rig's input",
+      "with the record of 20.11.2026 (24 kHz conversion, register = Hz / 2): step 2, Mac, run 2026-11-20-moondrop-chu-ii-dsp-02-mac (jar a2d68bff): report 4B with 11-byte reports including the ID, bcdDevice 0x0003 (T01); three repeated reads equal the backup (T02; the cold-plug read needs a replug and was not run); edges PK 40 Hz +3 dB Q 0.1 and PK 20000 Hz -12 dB Q 10 (register 20 and 10000 Hz) written and read back (T06); PEAK written and read back (T07); Global Gain 13 -> 12 -> 13 written with SAVE, read back and restored, 4.8 s a write (T14); the unit leaves the USB bus for 1.35 s after every SAVE and comes back by itself (reconnectAfterSave true confirmed); the restore wrote the unit's own tuning back and a separate read of all 30 registers equalled the read of 19.11.2026 (T13)",
+      "step 2 again, Mac, 28.11.2026, jar 33705758 (48 kHz record): run 2026-11-28-moondrop-chu-ii-dsp-06-mac (s2): edges PK 10 Hz +12 dB Q 0.1 and PK 20000 Hz -12 dB Q 10 written and read back (T06); PEAK, LOW_SHELF and HIGH_SHELF written and read back as their own types (T07); restore equal to the backup (T13). s2 tests shelf edges at the overall +-12 dB, outside the shelf limits, so the tool refused them; the shelf edges at +-6 dB, Q 0.7 and 1.0, 10 Hz and 20000 Hz were written and read back in run -07-mac-max",
+      "never sent to this device: report 0x54, KT register 0x66 writes, CLEAR (0x43)"
+    ]
+  },
+  "driver": {
+    "reportId": 75,
+    "payloadBytes": 10,
+    "readOp": "0x52",
+    "writeOp": "0x57",
+    "bandRegisters": {
+      "base": "0x26",
+      "perBand": 2,
+      "layout": [
+        "gainFrequency",
+        "qType"
+      ]
+    },
+    "writeAck": 3,
+    "eqEnableRegister": "0x24",
+    "eqEnableOn": 3,
+    "eqEnableOff": 2,
+    "saveCommand": "0x53",
+    "digitalGainRegister": "0x66",
+    "globalGainRegister": "0x3B",
+    "reconnectAfterSave": true,
+    "eqEnableStatusBytes": true,
+    "sendTurnsEqOn": true
+  },
+  "peq": {
+    "bands": 5,
+    "freqHz": [
+      10,
+      20000
+    ],
+    "designRateHz": 48000,
+    "assumedStreamHz": 48000,
+    "gainDb": [
+      -12,
+      12
+    ],
+    "q": [
+      0.1,
+      10
+    ],
+    "types": {
+      "PEAK": 0,
+      "LOW_SHELF": 3,
+      "HIGH_SHELF": 4
+    },
+    "heldTypes": {},
+    "shelfQScale": 1,
+    "shelfForm": "q",
+    "shelfGainDb": [
+      -6,
+      6
+    ],
+    "shelfQ": [
+      0.7,
+      1.0
+    ]
+  },
+  "preamp": {
+    "present": false,
+    "globalGain": {
+      "register": "0x3B",
+      "steps": 16,
+      "rangeDb": [
+        -18,
+        3
+      ],
+      "stepDb": 1.5,
+      "defaultStep": 13,
+      "defaultDb": 0,
+      "userSteps": [
+        1,
+        15
+      ]
+    }
+  },
+  "slots": {
+    "user": [
+      "Custom"
+    ],
+    "bypass": "EQ switch, register 0x24 (2 = off)",
+    "picker": false,
+    "names": "none"
+  },
+  "reset": {
+    "offered": false
+  },
+  "tested": {
+    "date": "2026-11-28",
+    "firmware": "1.0.x (register 0x04 string, read 19.11.2026)",
+    "contour": "contour-bench 33705758 (Mac) and perf 1.8.3 9486465f on wip/devices-batch-4 (Pixel 9 Pro), 28.11.2026",
+    "rangesAccepted": {
+      "result": "pass",
+      "note": "Mac, runs 2026-11-28-moondrop-chu-ii-dsp-06-mac (s2 T06, T07) and -07-mac-max: PK 10 Hz +12 dB Q 0.1 and PK 20000 Hz -12 dB Q 10, LS 60 Hz +6 dB Q 0.7 with HS 12000 Hz -6 dB Q 1, LS 10 Hz +6 dB Q 0.7 with HS 20000 Hz -6 dB Q 1, every type and five bands in one write: each written with SAVE and read back after the unit returned."
+    },
+    "acoustic": {
+      "result": "partial",
+      "note": "Line measurement at the Mac, runs 2026-11-28-moondrop-chu-ii-dsp-05-mac-quick, -07-mac-max, -08-mac-boost-24, -09-mac-boost-36 and -10-mac-m01. The DSP designs its RBJ biquads at the 48 kHz stream rate: register = Hz and Q as written (model error 0.02 dB rms; the 24 kHz conversion of the 20.11 record put every band an octave low, 5.5 dB off at the band). Against Contour's own curve: PK +6, +7.5 and +9 dB at Q 1, PK -12 dB at Q 10, PK -6 dB at Q 0.1, a PK at 25 Hz, shelves of +-6 dB at Q 0.7 and 1.0 (shelf Q = register Q), the shelf edges at 10 Hz and 20 kHz and five bands in one write all within 0.29 dB; a PK at 18 kHz Q 2 plays up to 0.8 dB wider on its skirts than drawn (outside the 0.5 dB tolerance, so the result is partial; the 20 kHz top is kept because Moondrop Link reaches it too). One sweep of 26 played 2.4 dB low over the whole band (cause not found; its write took 14 s instead of 12 s) and did not repeat in two re-runs. +12 dB was written and read back but measured only up to +9 dB (the bench's headroom limit). The unit's playback clock wanders about 0.1-0.2 % against the measuring interface (inaudible), so levels were taken from the band energy around each tone, not from a fixed-frequency fit; flat end against flat start within 0.02-0.21 dB with the 50 Hz tone on the mains line left out. Only the 48 kHz stream was measured: the shift at a 44.1 kHz stream (every band about 8 % lower) is derived, not measured on this unit."
+    },
+    "persistence": {
+      "result": "pass",
+      "note": "Pixel 9 Pro, perf 1.8.3 (run 2026-11-28-moondrop-chu-ii-dsp-11-phone): a five-band edge profile (LS 10 Hz +6 dB Q 0.7, PK 10 Hz +12 dB Q 0.1, PK 1000 Hz -6 dB Q 2, PK 20000 Hz -12 dB Q 10, HS 20000 Hz -6 dB Q 1) and then the unit's own tuning sent with HOLD TO SEND; the SAVE re-enumerated the unit, Android asked for USB access again, and each read after the reconnect was VERIFIED with every band register equal to the send. After an unplug and replug the cold read equalled the last send byte for byte (the unit's own tuning, the same registers as the first read of 19.11.2026), EQ ON, Global Gain 13."
+    },
+    "settings": {
+      "result": "partial",
+      "note": "Global Gain 13 -> 12 -> 13 written with SAVE and read back on the Mac (run 2026-11-20-moondrop-chu-ii-dsp-02-mac T14) and from the phone's DAC page (20.11.2026), as was the EQ switch ON -> OFF -> ON; their effect on the sound is not measured, so both rows stay read only."
+    },
+    "beyondVendor": "Against Moondrop Link (5 PEAK bands, -12 to +3 dB, 40-20000 Hz, Q 0.1-10) Contour adds low and high shelves (up to +-6 dB at Q 0.7-1.0), boosts up to +12 dB (+9 dB measured as drawn) and bands down to 10 Hz, each band at the frequency the DSP really plays. The EQ switch and Global Gain rows (KT registers 0x24 and 0x3B, not in any review of Link) are written and read back but stay read only until their effect is confirmed.",
+    "runs": [
+      "run:2026-11-19-moondrop-chu-ii-dsp-01-mac-read",
+      "run:2026-11-20-moondrop-chu-ii-dsp-02-mac",
+      "run:2026-11-20-moondrop-chu-ii-dsp-03-phone",
+      "run:2026-11-28-moondrop-chu-ii-dsp-05-mac-quick",
+      "run:2026-11-28-moondrop-chu-ii-dsp-06-mac",
+      "run:2026-11-28-moondrop-chu-ii-dsp-07-mac-max",
+      "run:2026-11-28-moondrop-chu-ii-dsp-08-mac-boost-24",
+      "run:2026-11-28-moondrop-chu-ii-dsp-09-mac-boost-36",
+      "run:2026-11-28-moondrop-chu-ii-dsp-10-mac-m01",
+      "run:2026-11-28-moondrop-chu-ii-dsp-11-phone"
+    ]
+  }
+}

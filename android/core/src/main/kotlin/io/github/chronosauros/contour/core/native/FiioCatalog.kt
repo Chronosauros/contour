@@ -167,6 +167,9 @@ object FiioCatalog {
     /** The KA15 by its exact USB identity, from its record (stable builds route by VID:PID, see DeviceTarget.find). */
     val KA15: FiioConfig = GeneratedDevices.FIIO_KA15
 
+    /** The KA15 with USB AUDIO set to UAC 1.0 enumerates under this PID (its record's `usb.altIds`); found by VID, PID and the exact USB name (DeviceTarget.findDevice). */
+    val KA15_UAC1_PRODUCT_ID: Int = GeneratedDevices.FIIO_KA15_ALT_USB.single().productId
+
     /** The K13 R2R by its exact USB identity from its record (see DeviceTarget.find). */
     val K13: FiioConfig = GeneratedDevices.FIIO_K13_R2R
 

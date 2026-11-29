@@ -171,6 +171,20 @@ class MainActivity : ComponentActivity() {
     private val reviewBuild: Boolean
         get() = packageName.endsWith(".perf") || (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
+    /** Whether the system is in dark mode now, as [isSystemInDarkTheme] reads it inside the composition. */
+    private fun systemDark(): Boolean = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    /** The system bars' look last applied: [applySystemBars] runs once before the first frame and again only when dark mode flips. */
+    private var barsDark: Boolean? = null
+
+    /** Edge to edge with transparent bars whose icons suit [dark]. */
+    private fun applySystemBars(dark: Boolean) {
+        if (barsDark == dark) return
+        barsDark = dark
+        val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
     /** Latin digits in the app's own texts on a phone whose language writes others (Arabic, Persian): see [latinDigitLocales]. Nothing changes elsewhere. */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -207,14 +221,17 @@ class MainActivity : ComponentActivity() {
         // Not again when the system recreates the Activity and hands it the launch intent a second time.
         pendingSaveId = savedInstanceState?.getString(KEY_SAVE_ID)
         if (savedInstanceState == null) readIncoming(intent) else restoreIncoming(savedInstanceState)
+        // Edge to edge before the first frame: on Android 14 and older a call from the composition came after the first frame, which was
+        // then laid out once more with the bars' insets; the call here also stays visible to Google Play's edge-to-edge check (proguard-rules.pro).
+        applySystemBars(forcedDark ?: systemDark())
 
         setContent {
             LaunchedEffect(model.loading) {
                 if (!model.loading && !model.loadError) applyReviewExtras(intent, first = false)
             }
             val dark = forcedDark ?: isSystemInDarkTheme()
-            val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-            LaunchedEffect(dark) { enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style) }
+            // the theme changes in place (uiMode is in configChanges): only a change of dark re-applies the bars
+            LaunchedEffect(dark) { applySystemBars(dark) }
             val widthPx = LocalWindowInfo.current.containerSize.width
             val screen = emulate?.let { (widthDp, fontScale) -> Density(widthPx / widthDp, fontScale) } ?: LocalDensity.current
             CompositionLocalProvider(LocalDensity provides fitDensity(screen, widthPx)) {

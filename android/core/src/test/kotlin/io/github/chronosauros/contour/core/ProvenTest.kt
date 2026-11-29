@@ -106,16 +106,16 @@ class ProvenTest {
         assertEquals(DeviceTarget.KA15, DeviceTarget.ka15(false))
     }
 
-    @Test fun `a settings row is written when it is proven or in a review build, and USB AUDIO never`() {
+    @Test fun `a settings row is written when it is proven or in a review build, and USB AUDIO only where it re-enumerates under a known identity (KA15)`() {
         val rows = (listOf(DeviceTarget.KA15, DeviceTarget.K13, DeviceTarget.MELODY, DeviceTarget.TINY_A).flatMap { it.settings } +
             DeviceTarget.DAWN_PRO_2.settings + DeviceTarget.ALLEGRO_MINI.settings)
         assertTrue(rows.any { it.writeVerified } && rows.any { !it.writeVerified && it.writeCommand != null })
         for (s in rows) {
-            val frame = s.writeCommand != null && s.writeCommand !in DacWrite.READ_ONLY
+            val frame = s.writeCommand != null && (s.writeCommand !in DacWrite.READ_ONLY || s.reconnectsAfterWrite)
             release { assertEquals(frame && s.writeVerified, s.writeEnabled, s.id) }
             review { assertEquals(frame, s.writeEnabled, s.id) }
         }
-        val uac = rows.first { it.writeCommand in DacWrite.READ_ONLY }
+        val uac = rows.first { it.writeCommand in DacWrite.READ_ONLY && !it.reconnectsAfterWrite }
         review { assertFalse(uac.writeEnabled) }
         // no frame, no write, whatever the flag says
         val readOnly = rows.first { it.writeCommand == null }

@@ -12,9 +12,7 @@
 <li>SnowSky Tiny A</li>
 <li>SnowSky Retro Nano</li>
 <li>TRN Black Pearl</li>
-<li>Moondrop Dawn Pro 2</li>
-<li>Moondrop Echo-A</li>
-<li>Moondrop DUSK-SP</li>
+<li>Moondrop Dawn Pro 2, Echo-A, DUSK-SP i CHU II DSP</li>
 <li>Kiwi Ears Allegro Mini</li>
 <li>Kiwi Ears AD1</li>
 <li>Tanchjim Space 2 (Space II)</li>

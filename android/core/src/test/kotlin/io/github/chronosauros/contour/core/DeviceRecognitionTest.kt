@@ -5,6 +5,7 @@ import io.github.chronosauros.contour.core.native.FiioCatalog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -47,6 +48,17 @@ class DeviceRecognitionTest {
         assertNull(FiioCatalog.MELODY.capture); assertNull(FiioCatalog.TINY_A.capture)
     }
 
+    /** The KA15 with USB AUDIO set to UAC 1.0 enumerates as 2972:0103: the same target, found by VID, PID and its exact USB name only (the 1.5 list keeps 2972:0104 alone). */
+    @Test fun `KA15 in UAC1 mode is the KA15 found by its USB name`() {
+        assertEquals(0x0103, FiioCatalog.KA15_UAC1_PRODUCT_ID)
+        assertEquals(DeviceTarget.KA15, DeviceTarget.findDevice(0x2972, 0x0103, "FIIO KA15"))
+        assertEquals(DeviceTarget.KA15, DeviceTarget.findDevice(0x2972, 0x0104, null))
+        for (name in listOf(null, "FIIO KA15 ", "fiio ka15", "JadeAudio JA11", "FIIO KA13")) assertNull(DeviceTarget.findDevice(0x2972, 0x0103, name), "2972:0103 \"$name\"")
+        assertNull(DeviceTarget.find(0x2972, 0x0103))
+        assertNull(DeviceTarget.findDevice(0x2972, 0x0105, "FIIO KA15"))
+        assertEquals("fiio-ka15", DeviceTarget.recordIdOf(assertNotNull(DeviceTarget.findDevice(0x2972, 0x0103, "FIIO KA15"))))
+    }
+
     /**
      * The USB attach prompt (the generated device_filter.xml) lists the seven 1.5 identities in their old order, then the three 1.6 ones, in decimal;
      * the list is the same as `GeneratedDevices.USB_IDS`, and every one of those identities is a DeviceTarget.
@@ -55,14 +67,14 @@ class DeviceRecognitionTest {
         val xml = java.io.File(requireNotNull(System.getProperty("contour.usbFilterXml"))).readText()
         val listed = Regex("""<usb-device\s+vendor-id="(\d+)"\s+product-id="(\d+)"""").findAll(xml)
             .map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }.toList()
-        val added = listOf(0x35D8 to 0x011D, 0x31B2 to 0x0111, 0x3302 to 0x12C5, 0x2972 to 0x0102, 0x35D8 to 0x1499, 0x0A12 to 0x4007, 0x2972 to 0x0151, 0x3302 to 0x20E3, 0x3302 to 0x4381, 0x3302 to 0x4325) // Dawn Pro 2, Allegro Mini, Echo-A, FiiO JA11, Moondrop DUSK-SP, SnowSky RETRO NANO, FiiO JIEZI, Kiwi Ears AD1, Tanchjim Space II, EPZ TP65 (experimental tester entry)
+        val added = listOf(0x35D8 to 0x011D, 0x31B2 to 0x0111, 0x3302 to 0x12C5, 0x2972 to 0x0102, 0x35D8 to 0x1499, 0x0A12 to 0x4007, 0x2972 to 0x0151, 0x3302 to 0x20E3, 0x3302 to 0x4381, 0x3302 to 0x4325, 0x31B2 to 0x0113, 0x2972 to 0x0103) // Dawn Pro 2, Allegro Mini, Echo-A, FiiO JA11, Moondrop DUSK-SP, SnowSky RETRO NANO, FiiO JIEZI, Kiwi Ears AD1, Tanchjim Space II, EPZ TP65 (experimental tester entry), Moondrop CHU II DSP, FiiO KA15 in UAC 1.0 mode
         assertEquals(expected.keys.toList() + added, listed)
         assertEquals(GeneratedDevices.USB_IDS.map { it.vendorId to it.productId }.distinct(), listed) // one line per VID:PID: the JM12 shares the Allegro Mini's
         for ((vid, pid) in added) assertNull(DeviceTarget.find(vid, pid), "%04X:%04X is not in the 1.5 list".format(vid, pid))
     }
 
-    /** `findDevice` knows all eighteen records; the Dawn Pro 2, the Allegro Mini, the JM12 (the last two share 31B2:0111), the JA11, the DUSK-SP, the RETRO NANO, the JIEZI, the AD1, the Space II and the TP65 need their exact USB product name, the Echo-A does not. */
-    @Test fun `findDevice recognises the eighteen records, the JM12 and the Allegro Mini told apart by the USB name`() {
+    /** `findDevice` knows all nineteen records; the Dawn Pro 2, the Allegro Mini, the JM12 (the last two share 31B2:0111), the JA11, the DUSK-SP, the RETRO NANO, the JIEZI, the AD1, the Space II, the TP65 and the CHU II DSP need their exact USB product name, the Echo-A does not. */
+    @Test fun `findDevice recognises the nineteen records, the JM12 and the Allegro Mini told apart by the USB name`() {
         expected.forEach { (id, target) -> assertEquals(target, DeviceTarget.findDevice(id.first, id.second, null)) }
         assertEquals(DeviceTarget.DAWN_PRO_2, DeviceTarget.findDevice(0x35D8, 0x011D, GeneratedDevices.MOONDROP_DAWN_PRO_2.productName))
         assertEquals(DeviceTarget.ALLEGRO_MINI, DeviceTarget.findDevice(0x31B2, 0x0111, GeneratedDevices.KIWI_EARS_ALLEGRO_MINI.productName))
@@ -75,10 +87,11 @@ class DeviceRecognitionTest {
         assertNull(DeviceTarget.findDevice(0x31B2, 0x0112, "KT02H20 HIFI Audio")); assertNull(DeviceTarget.find(0x31B2, 0x0111))
         // Every identity of the records resolves to its own target, and no two records resolve to one target.
         val targets = GeneratedDevices.USB_IDS.map { u -> DeviceTarget.findDevice(u.vendorId, u.productId, u.productName) ?: error("${u.recordId} is not recognised") }
-        assertEquals(18, targets.toSet().size)
+        assertEquals(19, targets.toSet().size)
         assertEquals(DeviceTarget.MOONDROP_DUSK, DeviceTarget.findDevice(0x35D8, 0x1499, "DUSK-SP")); assertNull(DeviceTarget.findDevice(0x35D8, 0x1499, null))
         assertEquals(DeviceTarget.RETRO_NANO, DeviceTarget.findDevice(0x0A12, 0x4007, "RETRO NANO")); assertNull(DeviceTarget.findDevice(0x0A12, 0x4007, null)); assertNull(DeviceTarget.findDevice(0x0A12, 0x4007, "Retro Nano"))
         assertEquals(DeviceTarget.KIWI_EARS_AD1, DeviceTarget.findDevice(0x3302, 0x20E3, "AD1")); assertNull(DeviceTarget.findDevice(0x3302, 0x20E3, null)); assertNull(DeviceTarget.find(0x3302, 0x20E3))
+        assertEquals(DeviceTarget.MOONDROP_CHU_II_DSP, DeviceTarget.findDevice(0x31B2, 0x0113, "Chu2 DSP")); assertNull(DeviceTarget.findDevice(0x31B2, 0x0113, null)); assertNull(DeviceTarget.findDevice(0x31B2, 0x0113, "Chu2 dsp")); assertNull(DeviceTarget.find(0x31B2, 0x0113))
         assertEquals(DeviceTarget.SPACE_2, DeviceTarget.findDevice(0x3302, 0x4381, "TANCHJIM-SPACE II")); assertNull(DeviceTarget.findDevice(0x3302, 0x4381, null)); assertNull(DeviceTarget.find(0x3302, 0x4381))
         // The TP65 (experimental tester entry): its own PID and its exact USB name; another name on its PID, and its name on the Space II's PID, match nothing
         assertEquals(DeviceTarget.EPZ_TP65, DeviceTarget.findDevice(0x3302, 0x4325, "TP65")); assertNull(DeviceTarget.findDevice(0x3302, 0x4325, null)); assertNull(DeviceTarget.find(0x3302, 0x4325))

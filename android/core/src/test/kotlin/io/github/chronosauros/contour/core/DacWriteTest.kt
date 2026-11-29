@@ -64,12 +64,15 @@ class DacWriteTest {
         assertFailsWith<IllegalArgumentException> { codec(melody).setSetting(st(melody, "filter").copy(writeCommand = 0x04), 1) }
     }
 
-    @Test fun `USB AUDIO 0x20 is read-only on every model`() {
-        for (t in listOf(melody, ka15, tiny)) {
+    @Test fun `USB AUDIO 0x20 is read-only on every model but the KA15`() {
+        for (t in listOf(melody, tiny)) {
             val e = assertFailsWith<IllegalArgumentException>(t.caps.name) { codec(t).setSetting(st(t, "uac"), 1) }
             assertTrue("read-only" in e.message.orEmpty(), e.message)
         }
         assertEquals(0x20, (st(melody, "uac").read as SettingRead.FiioGet).command) // still read
+        // the KA15 comes back as 2972:0103 (UAC 1.0) or 2972:0104 (UAC 2.0): the frames of the Discord report of 29.11.2026 with Contour's CRC byte (the report sent 00 there)
+        assertEquals("aa 0a 00 00 20 01 00 6c ee", codec(ka15).setSetting(st(ka15, "uac"), 0).bytes.joinToString(" ") { "%02x".format(it.toInt() and 255) })
+        assertEquals("aa 0a 00 00 20 01 01 32 ee", codec(ka15).setSetting(st(ka15, "uac"), 1).bytes.joinToString(" ") { "%02x".format(it.toInt() and 255) })
     }
 
     @Test fun `the never-send commands cannot be built at all`() {

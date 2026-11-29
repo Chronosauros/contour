@@ -100,7 +100,8 @@ private val FOOTER_H = 22.dp
  * ([DeviceController.dacIsPreview]) the controls move locally and nothing touches USB.
  */
 @Composable
-fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText) -> Unit) {
+/** [onBack]: a row whose write takes the DAC off the bus (KA15 USB AUDIO, JA11 IN-LINE MIC) removes this page until the DAC is back; called when it is back and read, so the app can return here. */
+fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText) -> Unit, onBack: () -> Unit = {}) {
     val context = LocalContext.current
     val target = device.dacTarget ?: return // the DAC went away while the page was leaving
     // the target's own settings, and MAX VOLUME first on the Protocol Micro (DeviceController.pageRows)
@@ -156,6 +157,8 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
         }
         device.writeSetting(s.id, v, onDropped = { settle() }) { outcome ->
             settle()
+            // the DAC left the bus with this write and the page went with it: back to it once the DAC is back and read
+            if (s.reconnectsAfterWrite && (outcome == SettingWriteOutcome.Verified || outcome is SettingWriteOutcome.Mismatch)) onBack()
             when (outcome) {
                 SettingWriteOutcome.Verified -> Unit
                 is SettingWriteOutcome.Mismatch -> onNotSent(UiText.res(R.string.dac_not_set_reads, UiText.Core(s.label), format(context, s, outcome.read)))

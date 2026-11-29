@@ -613,6 +613,8 @@
     <string name="core_issue_auto_no_response">AUTO preamp: no finite response; cannot send to %1$s</string>
     <!-- EPZ TP65: Contour sends no preamp frame to it, so a profile whose preamp is not 0 dB is refused. %1$s = the preamp the profile asks for, in whole dB -->
     <string name="core_issue_tp65_preamp">Contour does not write the EPZ TP65 preamp yet, so it stays at 0 dB; this EQ asks for %1$s dB. Reduce the boosts, or set the preamp to 0 dB (boosts may then clip).</string>
+    <!-- KT Micro DACs (Allegro Mini, JM12, AD1, CHU II DSP): a send is blocked while the channel layout is unknown -->
+    <string name="core_issue_kt_channels_unknown">Can\'t send: Contour can\'t tell how this DAC\'s channels are set up.</string>
     <!-- Note of a Moondrop Dawn Pro 2 that is on one of its own presets. %1$s = the EQ index it is on, %2$s = the index (or "7 or 9") Contour writes -->
     <string name="core_note_dawn_bank">The DAC is on EQ index %1$s, one of its own presets. Switch the DAC to its PEQ mode (EQ index %2$s): HOLD TO SEND writes the EQ the DAC is on.</string>
     <!-- Import report: a filter line of the file whose values could not be read was left out. %1$s = its number in the file -->

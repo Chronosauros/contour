@@ -28,6 +28,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -341,7 +345,10 @@ fun ContourApp(
             Modifier
                 .fillMaxSize()
                 .background(pal.bg)
-                .semantics { testTagsAsResourceId = true },
+                .semantics { testTagsAsResourceId = true }
+                // Landscape (E2E-2): the content stays clear of the camera cutout and of a side navigation bar; the background above is drawn edge to edge, so the strips beside the content
+                // have the page colour. Horizontal only: portrait has none of these insets, so it is laid out exactly as before. The insets are consumed here (DebugScreen and LicencesScreen below read safeDrawing too).
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
             HorizontalPager(
                 state = pager,
@@ -354,7 +361,7 @@ fun ContourApp(
                 val logical = pagesNow.value.getOrNull(page)
                 if (logical == Page.DAC) {
                     Box(Modifier.fillMaxSize().testTag("page_dac")) {
-                        DacScreen(device, top, bottom, onNotSent = ::toast)
+                        DacScreen(device, top, bottom, onNotSent = ::toast, onBack = { model.pageRequest = Page.DAC })
                     }
                 } else if (logical == Page.TUNE) {
                     Box(Modifier.fillMaxSize().testTag("page_tune")) {

@@ -106,10 +106,27 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
             }
             if (recognisedBy == "FIND" && matchByName) fail("$id.usb.recognisedBy is \"find\" (VID:PID only, no product name) but usb.matchByName is true: use \"findDevice\"")
             val order = int(usb, "listOrder", "$id.usb")
-            Row(order, "    val ${ident(id)}_USB: UsbIdentity = UsbIdentity(${ks(id)}, ${ks(str(rec, "name", id))}, $vid, $pid, ${productName?.let { ks(it) } ?: "null"}, $matchByName, " +
+            val main = Row(order, "    val ${ident(id)}_USB: UsbIdentity = UsbIdentity(${ks(id)}, ${ks(str(rec, "name", id))}, $vid, $pid, ${productName?.let { ks(it) } ?: "null"}, $matchByName, " +
                 "${if (aliases.isEmpty()) "emptyList()" else "listOf(" + aliases.joinToString(", ") { ks(it) } + ")"}, Recognition.$recognisedBy)\n",
                 "%04X:%04X".format(vid, pid), "${ident(id)}_USB", id, matchByName, listOfNotNull(productName) + aliases)
-        }
+            // `usb.altIds`: the same unit under another PID (the KA15 with USB AUDIO set to UAC 1.0 enumerates as 2972:0103). An alternate identity is always
+            // found by VID, PID and its exact USB name (findDevice), whatever the main identity uses, so a PID another product may also use is never taken alone.
+            val alts = if (usb.containsKey("altIds")) list(usb["altIds"], "$id.usb.altIds").mapIndexed { i, e ->
+                val at = "$id.usb.altIds[$i]"
+                val a = obj(e, at)
+                (a.keys - setOf("pid", "productName", "listOrder", "note")).takeIf { it.isNotEmpty() }?.let { fail("$at has unknown keys $it (pid | productName | listOrder | note)") }
+                noUnknown(field(a, "pid", at), "$at.pid")
+                val altPid = usbId(field(a, "pid", at), "$at.pid")
+                if (altPid == pid) fail("$at.pid repeats usb.pid")
+                val altName = str(a, "productName", at)
+                if (altName == "unknown") fail("$at.productName is \"unknown\": an alternate identity is found by its exact USB name")
+                str(a, "note", at)
+                val valName = "${ident(id)}_USB_%04X".format(altPid)
+                Row(int(a, "listOrder", at), "    val $valName: UsbIdentity = UsbIdentity(${ks(id)}, ${ks(str(rec, "name", id))}, $vid, $altPid, ${ks(altName)}, true, emptyList(), Recognition.FIND_DEVICE)\n",
+                    "%04X:%04X".format(vid, altPid), valName, id, true, listOf(altName))
+            } else emptyList()
+            listOf(main) + alts
+        }.flatten()
         if (rows.map { it.order }.toSet().size != rows.size) fail("usb.listOrder is not unique across the records")
         // One VID:PID may serve several records only when the USB product name tells them apart: every record of that VID:PID matches by name and no exact name is shared.
         for ((key, group) in rows.groupBy { it.key }.filter { it.value.size > 1 }) {
@@ -122,6 +139,9 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         for (r in rows) out.append(r.text)
         out.append("\n    /** The USB identity of every record, in `usb.listOrder` (the order of the Android attach filter). */\n")
         out.append("    val USB_IDS: List<UsbIdentity> = listOf(${rows.sortedBy { it.order }.joinToString(", ") { it.valName }})\n")
+        // The alternate identities of each record that has some (`usb.altIds`), in the record's order: <ID>_ALT_USB.
+        for ((id, alts) in rows.groupBy { it.id }.mapValues { (_, g) -> g.drop(1) }.filter { it.value.isNotEmpty() })
+            out.append("    val ${ident(id)}_ALT_USB: List<UsbIdentity> = listOf(${alts.joinToString(", ") { it.valName }})\n")
     }
 
     private fun idConsts(out: StringBuilder, name: String, vid: Int, pid: Int) {
@@ -200,6 +220,9 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
 
         val placements = list(field(rec, "settings", at), "$at.settings").mapIndexed { i, e ->
             val p = obj(e, "$at.settings[$i]")
+            // USB AUDIO (0x20) is written only where the DAC comes back under an identity Contour knows: the other mode's PID in usb.altIds.
+            if (p["id"] == "uac" && p["reconnectsAfterWrite"] == true && list(usb["altIds"] ?: emptyList<Any?>(), "$at.usb.altIds").isEmpty())
+                fail("$at.settings[$i]: a USB AUDIO row that re-enumerates the DAC needs the other mode's identity in usb.altIds")
             "SettingPlacement(${ks(str(p, "id", "$at.settings[$i]"))}, ${strOrNullLit(p, "section", "$at.settings[$i]")}, " +
                 "${int(p, "group", "$at.settings[$i]")}, ${bool(p, "writeVerified", "$at.settings[$i]")}, ${p["reconnectsAfterWrite"] == true})"
         }
