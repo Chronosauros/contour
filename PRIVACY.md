@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 27 November 2026
+Last updated: 30 November 2026
 
 Contour is an offline Android app. It collects no personal data and sends nothing anywhere.
 
@@ -29,8 +29,21 @@ Contour is an offline Android app. It collects no personal data and sends nothin
   storage permission.
 - **Permissions.** Vibration, for haptic feedback. Access to the DAC is granted in Android's USB dialog (see USB
   above). Nothing else.
+- **Device reports.** When Contour does not support a DAC you plug in, it can help you report it through the Add a DAC
+  page at contoureq.app/add. On a phone, tapping SEND REPORT opens that page in your browser with the report inside the
+  link and no personal contact details; nothing leaves the phone until you press Send report on the web page. The app
+  itself still has no internet access: your browser sends the report. On a computer, pressing Check DAC reads hardware
+  details through the browser; if you choose to run the optional safe write test, the page backs up your current EQ
+  first, temporarily writes a small cut to a single band and checks read-back, then restores your original EQ. When
+  sent, the website posts a public GitHub issue in the public repository `Chronosauros/contour` with the DAC's name,
+  maker, USB ID, USB and HID descriptors, chip family, currently read EQ bands and preamp, optional write-test result,
+  your phone model and Android version (or browser details), the Contour version and the optional public name you typed;
+  there is no serial number and no profile library in it. If you also optionally enter contact details (email address or
+  Discord handle) to hear about support progress or test builds, that contact is never included in the public issue: it
+  is stored separately in the private repository `Chronosauros/contour-dev` and deleted once the DAC is added or whenever
+  you ask (email privacy@contoureq.app or open an issue in `Chronosauros/contour`).
 - **This website.** contoureq.app counts anonymous visits with Vercel Web Analytics, without cookies. According to
   Vercel, a visitor is identified only by a hash created from the request, which is discarded after 24 hours, and the
   counts are not tied to any individual or IP address.
 
-Questions: open an issue at https://github.com/Chronosauros/contour/issues.
+Questions or requests to delete a private contact: email privacy@contoureq.app or open an issue at https://github.com/Chronosauros/contour/issues.

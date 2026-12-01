@@ -53,6 +53,7 @@ import java.io.IOException
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
@@ -138,10 +139,19 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         }
     }
 
-    private companion object {
+    companion object {
         /** One HID session at a time in the whole app. A recreated Activity (the relaunch after an update, a theme change) has a
          * second DacClient for a moment, and a second session claiming the interface breaks the first ("Short native output report"). */
-        val hidLock = Mutex()
+        private val hidLock = Mutex()
+
+        /**
+         * Runs [block] while it holds the app-wide HID lock, so it never claims an interface while a DAC session of [DacClient] has it ([ChipCheck] of REPORT THIS DAC, which may look at a
+         * unit Contour also drives). Waits at most [waitMs] for the lock; null = the lock stayed busy and [block] did not run.
+         */
+        suspend fun <T> withHidLock(waitMs: Long, block: suspend () -> T): T? {
+            if (withTimeoutOrNull(waitMs) { hidLock.lock(); true } != true) return null
+            try { return block() } finally { hidLock.unlock() }
+        }
     }
 
     private fun target(device: DacHandle): DeviceTarget = device.target

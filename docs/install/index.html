@@ -58,7 +58,7 @@
     },
     {
       "@type": "ItemList",
-      "name": "USB DACs supported by Contour 1.8.4",
+      "name": "USB DACs supported by Contour 1.8.5",
       "numberOfItems": 19,
       "itemListElement": [
         {
@@ -588,7 +588,7 @@ dl.faq dd{margin:4px 0 0;color:var(--text-dim)}
     <p class="dv-lede">Contour writes your EQ into the DAC itself, so it plays in every app. Free and open source, no ads, no account.</p>
   </div>
   <div class="dv-side">
-    <p class="ver"><span class="dot" aria-hidden="true"></span><span id="ver-line">Stable 1.8.4</span></p>
+    <p class="ver"><span class="dot" aria-hidden="true"></span><span id="ver-line">Stable 1.8.5</span></p>
     <div class="dv-get">
       <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17a.6.6 0 0 0 .9.5l14.2-8.5a.6.6 0 0 0 0-1L6.9 3a.6.6 0 0 0-.9.5z"/></svg>
@@ -606,7 +606,7 @@ dl.faq dd{margin:4px 0 0;color:var(--text-dim)}
 </div>
 
 <section class="dv-list" id="dacs" aria-labelledby="dv-list-h">
-  <h2 class="dv-label" id="dv-list-h">In Contour 1.8.4</h2>
+  <h2 class="dv-label" id="dv-list-h">In Contour 1.8.5</h2>
   <p class="dv-tested">Every DAC on this list was tested on a real unit; all but the DUSK-SP cable and the EPZ TP65 were also measured on a test rig.</p>
   <div class="dv-well">
     <table class="dv-table" role="table" aria-labelledby="dv-list-h">
@@ -766,22 +766,12 @@ dl.faq dd{margin:4px 0 0;color:var(--text-dim)}
   <ul class="dv-ways">
     <li><strong><svg class="dv-ic kofi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#dv-ic-kofi"/></svg>Chip in:</strong> Contour is free and always will be. If you want to help it grow, tips on <a href="https://ko-fi.com/chronosaur" rel="noopener" target="_blank">Ko-fi</a> buy the next DACs to test and add.</li>
     <li><strong><svg class="dv-ic parcel" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#dv-ic-parcel"/></svg>Send a unit:</strong> if you make or sell DACs, send one over for testing. <a href="mailto:chronosaur@soundblooms.com">chronosaur@soundblooms.com</a></li>
-    <li><strong><svg class="dv-ic github" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#dv-ic-github"/></svg>Tell me which one you have:</strong> open a <a href="https://github.com/Chronosauros/contour/issues/new?template=device-report.yml&amp;title=Device%20report%3A%20" rel="noopener" target="_blank">device report</a> with its name and VID:PID. <a href="#h-find">How to find the VID:PID</a></li>
+    <li><strong><svg class="dv-ic dongle" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="9.4" width="4.4" height="5.2" rx="1.1"/><rect x="6.2" y="6.8" width="11.4" height="10.4" rx="2.6"/><path d="M17.6 12h2.4a2.2 2.2 0 0 1 2.2 2.2V18"/></g></svg>Tell me which one you have:</strong> plug it into your phone and open Contour, or open the <a href="/add/">report page</a> on a computer. Both read the DAC and send the report for you. No account needed.</li>
   </ul>
   <p class="dv-help-end">No promises on timing, but every unit gets tested.</p>
 </section>
 
 <div class="groups dv-find">
-<details class="grp" id="h-find"><summary><div class="sum-text"><h2>Find your VID:PID</h2><p>Contour does not show it, so here is how to look it up.</p></div><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="grp-body">
-<p><strong>Contour does not show the VID:PID or the USB name of a plugged-in device.</strong> Its service screen (long-press the status pill in the Library) shows the model name Contour matched, and a short log, but only for a device it already recognises. For an unknown device it tells you nothing, so use one of these instead:</p>
-<ul class="plain-list">
-<li><strong>On Android:</strong> install a USB device info app, plug the DAC in through OTG and open its entry. Look for the vendor ID, the product ID and the product name. Hex values are usually shown as <code>0x3302</code> and <code>0xC20F</code>, which is <code>3302:C20F</code> here.</li>
-<li><strong>On Windows:</strong> Device Manager, open the device, Details tab, Property: Hardware Ids. You will see <code>VID_3302&amp;PID_C20F</code>.</li>
-<li><strong>On Linux:</strong> run <code>lsusb</code>; the ID column reads <code>3302:c20f</code>. <code>lsusb -v</code> adds the product name.</li>
-<li><strong>On macOS:</strong> Apple menu, About This Mac, System Report, USB. Vendor ID and Product ID are listed per device.</li>
-</ul>
-<p>Copy the USB product name exactly as shown, including any extra spaces: some names carry a trailing or double space, and Contour compares them character by character.</p>
-</div></details>
 <details class="grp" id="first-run">
   <summary>
     <div class="sum-text"><h2>After installing</h2><p>Connect the dongle and send your first profile to it.</p></div>
@@ -825,11 +815,11 @@ dl.faq dd{margin:4px 0 0;color:var(--text-dim)}
     <ol class="steps">
       <li>
         <p><strong>Download the app file.</strong></p>
-        <a class="btn btn-primary" id="dl-btn" href="https://github.com/Chronosauros/contour/releases/download/v1.8.4/contour-1.8.4.apk">
+        <a class="btn btn-primary" id="dl-btn" href="https://github.com/Chronosauros/contour/releases/download/v1.8.5/contour-1.8.5.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-          <span id="dl-label">Download Contour 1.8.4</span>
+          <span id="dl-label">Download Contour 1.8.5</span>
         </a>
-        <p class="sub">The file is <code id="apk-name">contour-1.8.4.apk</code>, about <span id="apk-size">3.7 MB</span>. If the button fails, get it from the <a href="https://github.com/Chronosauros/contour/releases/latest">latest release page</a>.</p>
+        <p class="sub">The file is <code id="apk-name">contour-1.8.5.apk</code>, about <span id="apk-size">3.7 MB</span>. If the button fails, get it from the <a href="https://github.com/Chronosauros/contour/releases/latest">latest release page</a>.</p>
       </li>
       <li>
         <p><strong>Open the downloaded file</strong> - from the download notification or your Files app.</p>
@@ -885,16 +875,16 @@ C8:C8:CA:EA:76:16:28:ED:9D:50:5F:F0:73:42:EE:5E:A0:D4:66:A4:AD:71:8D:0D:B0:77:42
     <h3>File checksum</h3>
     <p>Each release lists the APK's SHA-256 in its <a href="https://github.com/Chronosauros/contour/releases/latest">release notes</a>. For the latest version:</p>
     <div class="copy">
-      <span class="lbl" id="sha-label">contour-1.8.4.apk</span>
-      <p class="val" id="sha-val">8eb9729acfed17b37dbab3947ef28b909bed9e30e2dbaef64a2253f7ca8af36c</p>
-      <button type="button" class="copy-btn" id="sha-btn" data-copy="8eb9729acfed17b37dbab3947ef28b909bed9e30e2dbaef64a2253f7ca8af36c">Copy</button>
+      <span class="lbl" id="sha-label">contour-1.8.5.apk</span>
+      <p class="val" id="sha-val">e1c84105b13c6b02db717ddf6c153c200984fd6377c6abad107b84dc38b7a491</p>
+      <button type="button" class="copy-btn" id="sha-btn" data-copy="e1c84105b13c6b02db717ddf6c153c200984fd6377c6abad107b84dc38b7a491">Copy</button>
     </div>
 
     <h3>For developers</h3>
     <div class="copy">
       <span class="lbl">Command</span>
-      <p class="val" id="cmd-val">apksigner verify --print-certs contour-1.8.4.apk</p>
-      <button type="button" class="copy-btn" id="cmd-btn" data-copy="apksigner verify --print-certs contour-1.8.4.apk">Copy</button>
+      <p class="val" id="cmd-val">apksigner verify --print-certs contour-1.8.5.apk</p>
+      <button type="button" class="copy-btn" id="cmd-btn" data-copy="apksigner verify --print-certs contour-1.8.5.apk">Copy</button>
     </div>
     <p>It should print <code>CN=Chronosaur</code> and this digest (lowercase, no colons):</p>
     <div class="copy">
@@ -986,7 +976,7 @@ C8:C8:CA:EA:76:16:28:ED:9D:50:5F:F0:73:42:EE:5E:A0:D4:66:A4:AD:71:8D:0D:B0:77:42
   openHash();
   window.addEventListener("hashchange", openHash);
 
-  /* a link to the collapsed "Find your VID:PID" opens it, also when the address already ends in #h-find */
+  /* a link to a collapsed group (e.g. #apk) opens it, also when the address already ends in that #id */
   document.addEventListener("click", function(e){
     var a = e.target.closest && e.target.closest('a[href^="#"]');
     if (!a) return;

@@ -119,6 +119,8 @@ sealed interface Sheet {
     data class Value(val param: Param) : Sheet
     data class BandActions(val index: Int) : Sheet
     data class SendFailure(val reason: UiText?) : Sheet
+    /** REPORT THIS DAC: a USB audio device Contour does not support ([ReportSheet]). */
+    data class Report(val dac: io.github.chronosauros.contour.usb.UnknownDac) : Sheet
 }
 
 /** A Material 3 bottom sheet whose contents keep their test tags as resource ids (it is its own window). [dismissible] false: a swipe, the scrim and BACK leave it open (the factory reset while it runs). */

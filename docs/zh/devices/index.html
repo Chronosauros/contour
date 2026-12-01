@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Contour 支持的设备</title>
-<meta name="description" content="Contour 1.8.4 支持的 19 款 USB 解码器（小尾巴和台式解码耳放），每款能用哪些功能，以及如何报告不在列表中的解码器。">
+<meta name="description" content="Contour 1.8.5 支持的 19 款 USB 解码器（小尾巴和台式解码耳放），以及每款能用哪些功能。">
 <link rel="canonical" href="https://contoureq.app/zh/devices/">
 <link rel="alternate" hreflang="en" href="https://contoureq.app/install/">
 <link rel="alternate" hreflang="zh-CN" href="https://contoureq.app/zh/devices/">
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:url" content="https://contoureq.app/zh/devices/">
 <meta property="og:title" content="Contour 支持的设备">
-<meta property="og:description" content="看看哪些 USB 解码耳放（小尾巴）可以搭配 Contour 1.8.4 使用，并报告不在列表中的型号。">
+<meta property="og:description" content="看看哪些 USB 解码耳放（小尾巴）可以搭配 Contour 1.8.5 使用。">
 <meta property="og:image" content="https://contoureq.app/images/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
@@ -367,6 +367,8 @@ body{line-height:1.7}
 .dv .dv-label,.dv .dv-hr th,.dv .dv-leg,.dv .dv-tag,.dv .dv-ro,.dv .dv-soon-l,.dv .dv-help h2,.dv .dv-ways li strong{letter-spacing:0}
 .dv .dv-lede,.dv .dv-help-line,.dv .dv-help-end,.dv .dv-fiio,.dv .dv-soon,.dv .dv-ways li{line-height:1.7}
 .dv .dv-set{line-height:1.6}
+/* no report tile on the Chinese page (owner 30.11.2026: DAC Adder is English only, zh presents the app to brands): two tiles share the row */
+@media (min-width:960px){.dv .dv-ways{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* phone: "10 个存储位" must not break inside the word, so the bands column and the gaps get a little narrower */
 @media (min-width:360px) and (max-width:719px){
   .dv{--dv-cols:70px auto minmax(0,1fr);--dv-gap:8px}
@@ -391,13 +393,13 @@ body{line-height:1.7}
     <p class="dv-lede">Contour 把你的 EQ（均衡器）直接写入 USB 解码耳放（小尾巴）内部，因此在任何应用中都能生效。列表中的每款解码器都已在实际设备上测试；除 DUSK-SP 线缆和 EPZ TP65 外，均已用测试设备实测。</p>
   </div>
   <div class="dv-side">
-    <p class="ver"><span class="dot" aria-hidden="true"></span><span>正式版 1.8.4</span></p>
+    <p class="ver"><span class="dot" aria-hidden="true"></span><span>正式版 1.8.5</span></p>
     <a class="btn btn-primary" href="/zh/install/">安装 Contour</a>
   </div>
 </header>
 
 <section class="dv-list" aria-labelledby="dv-list-h">
-  <h2 class="dv-label" id="dv-list-h">Contour 1.8.4 已支持</h2>
+  <h2 class="dv-label" id="dv-list-h">Contour 1.8.5 已支持</h2>
   <div class="dv-well">
     <table class="dv-table" role="table" aria-labelledby="dv-list-h">
       <thead role="rowgroup">
@@ -554,23 +556,10 @@ body{line-height:1.7}
   <ul class="dv-ways">
     <li><strong><svg class="dv-ic kofi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#dv-ic-kofi"/></svg>赞助：</strong>Contour 永久免费。如果你想支持它继续发展，你在 <a href="https://ko-fi.com/chronosaur" rel="noopener" target="_blank">Ko-fi</a> 上的打赏会用来购买下一批待测试和加入的解码器。</li>
     <li><strong><svg class="dv-ic parcel" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#dv-ic-parcel"/></svg>寄送样机：</strong>如果你生产或销售解码器，欢迎寄一台给我测试。<a href="mailto:chronosaur@soundblooms.com">chronosaur@soundblooms.com</a></li>
-    <li><strong><svg class="dv-ic github" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#dv-ic-github"/></svg>告诉我你用的是哪款：</strong>提交一份<a href="https://github.com/Chronosauros/contour/issues/new?template=device-report.yml&amp;title=Device%20report%3A%20" rel="noopener" target="_blank">设备报告</a>，附上名称和 VID:PID。<a href="#h-find">如何查找 VID:PID</a></li>
   </ul>
   <p class="dv-help-end">时间无法保证，但每台设备都会测试。</p>
 </section>
 
-<div class="groups dv-find">
-<details class="grp" id="h-find"><summary><div class="sum-text"><h2>查找你的 VID:PID</h2><p>Contour 不会显示它，下面是查找方法。</p></div><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary><div class="grp-body">
-<p><strong>Contour 不会显示已插上设备的 VID:PID 和 USB 名称。</strong>在配置库（LIBRARY）中长按状态标签可以打开服务页面，那里会显示 Contour 匹配到的型号和一段简短日志，但只限于它已经识别的设备。对于未知设备，它什么也不会显示，所以请改用以下方法之一：</p>
-<ul class="plain-list">
-<li><strong>在 Android 上：</strong>安装一款查看 USB 设备信息的应用，通过 OTG 插上解码器，然后打开它对应的条目。找到供应商 ID（vendor ID）、产品 ID（product ID）和产品名称（product name）。十六进制值通常显示为 <code>0x3302</code> 和 <code>0xC20F</code>，在本页写作 <code>3302:C20F</code>。</li>
-<li><strong>在 Windows 上：</strong>打开设备管理器，双击该设备，切换到“详细信息”选项卡，在“属性”中选择“硬件 Id”。你会看到 <code>VID_3302&amp;PID_C20F</code>。</li>
-<li><strong>在 Linux 上：</strong>运行 <code>lsusb</code>，ID 一栏显示为 <code>3302:c20f</code>。<code>lsusb -v</code> 还会列出产品名称。</li>
-<li><strong>在 macOS 上：</strong>依次打开苹果菜单、“关于本机”、“系统报告”和“USB”。每个设备都会列出“供应商 ID”和“产品 ID”。</li>
-</ul>
-<p>请原样复制 USB 产品名称，包括多余的空格：有些名称末尾带有空格，或中间有两个连续空格，而 Contour 会逐字符比较。</p>
-</div></details>
-</div>
 </div>
 </main>
 
@@ -615,14 +604,6 @@ body{line-height:1.7}
   }
   openHash();
   window.addEventListener("hashchange", openHash);
-
-  /* a link to the collapsed "Find your VID:PID" opens it, also when the address already ends in #h-find */
-  document.addEventListener("click", function(e){
-    var a = e.target.closest && e.target.closest('a[href^="#"]');
-    if (!a) return;
-    var el = document.getElementById(a.getAttribute("href").slice(1));
-    if (el && el.tagName === "DETAILS") el.open = true;
-  });
 
   /* the whole row is the link: the stretched link covers most of it, this covers the cells that keep their own tooltip */
   Array.prototype.forEach.call(document.querySelectorAll("tr.dv-row"), function(row){

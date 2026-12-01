@@ -137,6 +137,41 @@
     <string name="status_tap_to_connect">TAP TO CONNECT</string>
     <string name="status_no_dac">NO DAC</string>
     <string name="status_connected">CONNECTED</string>
+    <!-- The same pill with no supported DAC but a USB audio device Contour does not know: NEW DAC (it looks like a DAC with an EQ channel, a filled accent dot) or USB AUDIO (a plain adapter); a tap opens REPORT THIS DAC -->
+    <string name="status_new_dac">NEW DAC</string>
+    <string name="status_usb_audio">USB AUDIO</string>
+    <!-- Report a DAC Contour does not support: the card of the Library (title = the USB name of the device), the sheet and its snackbars. The report is a link to contoureq.app/add/; the app itself stays offline -->
+    <string name="report_card_status">NOT IN CONTOUR YET</string>
+    <string name="report_card_action">REPORT</string>
+    <string name="report_title">REPORT THIS DAC</string>
+    <string name="report_row_name">NAME</string>
+    <string name="report_row_maker">MAKER</string>
+    <string name="report_row_usb_id">USB ID</string>
+    <string name="report_row_usb_name">USB NAME</string>
+    <string name="report_row_eq_control">EQ CONTROL</string>
+    <string name="report_row_phone">PHONE</string>
+    <string name="report_row_contour">CONTOUR</string>
+    <!-- Words of the EQ CONTROL row. The report itself always carries the English words; %1$d = the largest interrupt report of the device, in bytes -->
+    <string name="report_eq_hid_reports">HID · %1$d-byte reports</string>
+    <string name="report_eq_hid">HID</string>
+    <string name="report_eq_buttons">Buttons only</string>
+    <string name="report_eq_none">No HID interface</string>
+    <!-- The CHIP row of the sheet: CHECK asks for the USB permission and reads (never writes) what chip family the device answers as; %1$s = the family (WalkPlay, KT Micro, FiiO, Moondrop gen 1), %2$s = a version -->
+    <string name="report_row_chip">CHIP</string>
+    <string name="report_check">CHECK</string>
+    <string name="report_chip_not_checked">Not checked</string>
+    <string name="report_chip_answers">%1$s · answers</string>
+    <string name="report_chip_version">%1$s · version %2$s</string>
+    <string name="report_chip_shape">%1$s shape · no answer</string>
+    <string name="report_chip_none">Not a chip Contour knows</string>
+    <string name="report_helper">Contour read this from the DAC. No serial number, no profiles.</string>
+    <string name="report_send">SEND REPORT</string>
+    <string name="report_send_note">Opens contoureq.app with this report. You send it from there.</string>
+    <string name="report_copy">COPY</string>
+    <string name="report_copied">Report copied</string>
+    <string name="report_no_browser">No browser found. Use COPY instead.</string>
+    <!-- The page that receives the report (format v2); the report follows as the fragment of the address. Empty in the cn edition: no DAC reporting there (flags.xml device_report=false) -->
+    <string name="report_url" translatable="false">https://contoureq.app/add/</string>
     <!-- Button that sets the EQ back to one flat band (Tune header, EDIT PROFILE sheet) -->
     <string name="action_clear_eq">CLEAR EQ</string>
 

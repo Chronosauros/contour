@@ -127,7 +127,7 @@ footer.fv p{margin:0}
 <header class="hero">
   <img class="icon" src="../images/icon-512.png" width="88" height="88" alt="Contour app icon">
   <h1>Privacy policy</h1>
-  <p class="lede">Last updated: 27 November 2026</p>
+  <p class="lede">Last updated: 30 November 2026</p>
 </header>
 
 <section class="plain">
@@ -143,9 +143,10 @@ footer.fv p{margin:0}
       <li><strong>Sharing.</strong> If you use SHARE on a profile, Android's share sheet sends the profile text to the app you pick.</li>
       <li><strong>Files.</strong> SAVE .TXT writes a profile to the file and place you pick in Android's file dialog, and BACKUP writes all your profiles to one file at the place you pick there. When you open or share a .txt file with Contour, it reads only that file, shows you what it found and imports it after you confirm; OPEN FILE in the new-profile sheet reads the file you pick, and RESTORE FROM BACKUP, under it, reads only the backup file you pick. The app has no storage permission.</li>
       <li><strong>Permissions.</strong> Vibration, for haptic feedback. Access to the DAC is granted in Android's USB dialog (see USB above). Nothing else.</li>
+      <li><strong>Device reports.</strong> When Contour does not support a DAC you plug in, it can help you report it through the Add a DAC page at <a href="https://contoureq.app/add/">contoureq.app/add</a>. On a phone, tapping SEND REPORT opens that page in your browser with the report inside the link and no personal contact details; nothing leaves the phone until you press Send report on the web page. The app itself still has no internet access: your browser sends the report. On a computer, pressing Check DAC reads hardware details through the browser; if you choose to run the optional safe write test, the page backs up your current EQ first, temporarily writes a small cut to a single band and checks read-back, then restores your original EQ. When sent, the website posts a public GitHub issue in the public repository <code>Chronosauros/contour</code> with the DAC's name, maker, USB ID, USB and HID descriptors, chip family, currently read EQ bands and preamp, optional write-test result, your phone model and Android version (or browser details), the Contour version and the optional public name you typed; there is no serial number and no profile library in it. If you also optionally enter contact details (email address or Discord handle) to hear about support progress or test builds, that contact is never included in the public issue: it is stored separately in the private repository <code>Chronosauros/contour-dev</code> and deleted once the DAC is added or whenever you ask (email <a href="mailto:privacy@contoureq.app">privacy@contoureq.app</a> or open an issue in <code>Chronosauros/contour</code>).</li>
       <li><strong>This website.</strong> contoureq.app counts anonymous visits with Vercel Web Analytics, without cookies. According to Vercel, a visitor is identified only by a hash created from the request, which is discarded after 24 hours, and the counts are not tied to any individual or IP address.</li>
     </ul>
-    <p>Questions: open an issue at <a href="https://github.com/Chronosauros/contour/issues">https://github.com/Chronosauros/contour/issues</a>.</p>
+    <p>Questions or requests to delete a private contact: email <a href="mailto:privacy@contoureq.app">privacy@contoureq.app</a> or open an issue at <a href="https://github.com/Chronosauros/contour/issues">https://github.com/Chronosauros/contour/issues</a>.</p>
   </div>
 </section>
 

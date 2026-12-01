@@ -566,6 +566,25 @@ Runs (dac-lab): `2026-11-19-moondrop-chu-ii-dsp-01-mac-read` (READ frames only),
 - Not checked yet: the level effect of the EQ switch and Global Gain rows (both stay read only).
 - Never sent: report `0x54`, `0x43` (CLEAR flash; no reset is offered), a write of `0x66`.
 
+## Unknown-device check (report flow)
+
+Added with the REPORT THIS DAC sheet (stage 2, 29.11.2026). For a USB audio device that Contour does not support, CHECK may find out which chip family it answers as, before the person sends the report. The app sends only commands documented here, so this section is the allow-list: code `UnknownProbe` (`android/core/.../native/UnknownProbe.kt`, table `UnknownProbe.TABLE`), test `UnknownProbeTest`. A frame that is not in the table cannot be built; every built frame is checked against its row by `UnknownProbe.validate` (the report id is the row's, the bytes are the listed ones, no write opcode) when it is built and again just before it is sent.
+
+Gate: the VID AND the shape of the HID report descriptor of one HID interface (Output size is counted without the report ID; Input and Output of that report in one collection). A device that matches no row gets no vendor frame at all. One frame per row, at most 2 attempts, 500 ms reply timeout; silence and errors are results ("No answer"), never retried further. Every reply is read, never acted on.
+
+| family | VID | descriptor shape required | the one frame (after the report ID) | reply that counts | builder in code |
+|---|---|---|---|---|---|
+| WalkPlay / Moondrop 0x4B | 0x3302 or 0x35D8 | report 0x4B Output 63 bytes, vendor page 0xFF01 | VERSION `80 0C 00` (zero padded to the report; identical on the wire to Moondrop `80 0C`) | `80 0C ..`, version ASCII at bytes 3-5 (`30 2E 32` = "0.2") | `WalkPlay.versionRequest()` |
+| KT Micro | 0x31B2 or 0x3302 | report 0x4B Output 10 bytes, vendor page 0xFF01 | register read 0x24 (the EQ switch, read on every connect of the KT DACs): `24 00 00 00 52 00 03 00 00 00` | `24 .. .. .. 52 ..` | `KtMicroCodec.readRegister(0x24)` |
+| FiiO | 0x2972 | report 0x07 Output 63 or 65 bytes, a vendor page (or the Undefined Generic Desktop collection of the K13 R2R) | slot GET 0x16: `bb 0b 00 00 16 00 CRC ee` (CRC-8/MAXIM), zero padded | `bb 0b .. .. 16 ..` | `ProbePlan.fiioFrame(codec, ProbePlan.FIIO_SLOT)` |
+| Moondrop gen 1 (DUSK-SP style) | 0x35D8 | report 0x01 Output 61 bytes, Consumer page 0x0C; control pipe only | active preset read, CMD 0x5a FLAG 1 `[0x5a]`: `00 0d 00 5a 01 00 23 2d b3 5a 00 00 00` (SET_REPORT, then GET_REPORT) | byte 4 = `5a`, byte 5 bit 7 set | `MoondropGen1Codec.presetQuery()` |
+
+Always allowed for every device, no vendor command: GET_DESCRIPTOR for the HID report descriptor of each HID interface (`bmRequestType 0x81, bRequest 0x06, wValue 0x2200, wIndex = interface`, length at most 1024). That is the only thing a device that matches no row gets.
+
+Never: a frame with a write opcode (WalkPlay and Moondrop `0x01`, KT op `0x57` / `0x53` / `0x43`, FiiO `aa 0a`, gen 1 FLAG 0); any report id other than the row's; report `0x54`; any device with an interface of class 0xFE (DFU, firmware update); VID 0x0A12 (a Bluetooth-chip vendor shared by many brands: descriptor only); claiming an audio interface (only HID interfaces are claimed, and released afterwards). Not tested on a real DAC yet.
+
+What goes into the report (link format v2 of `docs/shared/webhid-probe.js`, 01.12.2026): `probe.family`, `probe.firmware` (the version read, when there is one), `probe.frames` with the one `op`, `tx` and its `rx`, and `usb.hid` with each descriptor in hex, at most 512 bytes; nothing else; no serial number.
+
 ## FiiO filter type byte (band write `aa 0a .. 15 08 <idx> <gain2> <freq2> <q2> <type>`)
 
 | Type | Byte | KA15 | K13 R2R | SnowSky Tiny A | SnowSky Melody |
