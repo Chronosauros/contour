@@ -6,7 +6,7 @@
   timeouts. Everything here is data-in / data-out; the page decides what to show.
 
   What it does
-    1. KNOWN_DEVICES / findKnownDevice: the 19 devices of devices/*.json (a device Contour already supports needs no probe).
+    1. KNOWN_DEVICES / findKnownDevice: the 20 devices of devices/*.json (a device Contour already supports needs no probe).
     2. isDeviceBlocked, matchFamilyGate, isPlainAdapter: which device gets NO frame at all, and which one passes the gate of a family
        (VID AND the shape of the WebHID report descriptor: report id, Output/Input size in one collection, usage page).
     3. validateFrame: the runtime check that runs on EVERY frame right before device.sendReport() - never a report id other than the family's,
@@ -214,7 +214,7 @@
   }
 
   /* ================================================================================================================================ */
-  /* the catalog of supported DACs (devices/*.json, 19 records)                                                                       */
+  /* the catalog of supported DACs (devices/*.json, 20 records)                                                                       */
   /* ================================================================================================================================ */
 
   var KNOWN_DEVICES = deepFreeze([
@@ -232,6 +232,7 @@
     { id: "moondrop-dawn-pro-2", name: "Moondrop Dawn Pro 2", family: "moondrop", status: "stable", bands: 8, vid: 0x35D8, pid: 0x011D, productName: "DAWN PRO2", matchByName: true, nameAliases: [] },
     { id: "moondrop-dusk", name: "Moondrop DUSK-SP", family: "moondrop-gen1", status: "stable", bands: 9, vid: 0x35D8, pid: 0x1499, productName: "DUSK-SP", matchByName: true, nameAliases: [] },
     { id: "moondrop-echo-a", name: "Moondrop Echo-A", family: "walkplay", status: "records-only", bands: 8, vid: 0x3302, pid: 0x12C5, productName: "ECHO-A", matchByName: false, nameAliases: [] },
+    { id: "moondrop-freedsp-mini", name: "Moondrop FreeDSP Mini", family: "moondrop", status: "stable", bands: 8, vid: 0x35D8, pid: 0x98D4, productName: "FreeDSP Mini", matchByName: false, nameAliases: [] },
     { id: "snowsky-melody", name: "SnowSky Melody", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0126, productName: "SNOWSKY Melody", matchByName: false, nameAliases: [] },
     { id: "snowsky-retro-nano", name: "SnowSky RETRO NANO", family: "fiio", status: "stable", bands: 10, vid: 0x0A12, pid: 0x4007, productName: "RETRO NANO", matchByName: true, nameAliases: [] },
     { id: "snowsky-tiny-a", name: "SnowSky Tiny A", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0147, productName: "SNOWSKY TINY A", matchByName: false, nameAliases: [] },
@@ -747,7 +748,10 @@
     var q = jsRound(qRaw / 256 * 100) / 100;
     var gain = jsRound(gainRaw / 256 * 100) / 100;
     var uninit = freq === 0xFFFF && qRaw === 0xFFFF && gainRaw === -1;
-    return { uninit: uninit, band: { i: d[4], type: typeName(WP_TYPES, d[33]), f: freq, g: gain, q: q, enabled: !(uninit || d[33] === 0 || freq === 0 || freq === 0xFFFF || q === 0) } };
+    // A reply is a band of the table only with a type code 1-5, a Q above 0 and a frequency of 1-24000 Hz (every band reply of every proven WalkPlay log passes). A unit asked for a band past its table answers all the same
+    // (the Echo-A, 8 bands, answered 8 and 9 with 192 Hz, Q 0, type 0), so the read stops at the first reply that is not a band.
+    var real = !uninit && d[33] >= 1 && d[33] <= 5 && qRaw > 0 && freq >= 1 && freq <= 24000;
+    return { uninit: uninit, real: real, band: { i: d[4], type: typeName(WP_TYPES, d[33]), f: freq, g: gain, q: q, enabled: !(uninit || d[33] === 0 || freq === 0 || freq === 0xFFFF || q === 0) } };
   }
 
   function wpWriteFrame(biquad, freq, qReg, gainReg, type, slot, vid) {
@@ -784,7 +788,7 @@
           if (!md) break;
           if (m === 0 && res.slot === undefined) res.slot = md[35];
           var mp = wpParseBand(md);
-          if (mp.uninit) break;
+          if (!mp.real) break;
           res.bands.push(mp.band);
           raws.push({ i: m, raw: Array.from(md.subarray(0, 37)) });
         }
@@ -801,14 +805,14 @@
         if (first) {
           var p0 = wpParseBand(first);
           res.slot = first[35];
-          if (!p0.uninit) {
+          if (p0.real) {
             res.bands.push(p0.band);
             raws.push({ i: 0, raw: Array.from(first.subarray(0, 37)) });
             for (var i = 1; i < 10; i++) {
               var d = await link.ask("BAND" + i, wpBandRequest(i, false), wpBandReply(i));
               if (!d) break;
               var p = wpParseBand(d);
-              if (p.uninit) break;
+              if (!p.real) break;
               res.bands.push(p.band);
               raws.push({ i: i, raw: Array.from(d.subarray(0, 37)) });
             }
@@ -883,6 +887,10 @@
       if (fw) { var s = ascii(fw, 6, 10); if (s.length >= 2) res.firmware = s; regs[0x04] = Array.from(fw.subarray(6, 10)); }
       var dg = await link.ask("REG_66", ktRead(0x66), ktReply(0x66));
       if (dg) regs[0x66] = Array.from(dg.subarray(6, 10));
+      // the channel flags: with them the digital DAC gain is known; a unit that does not answer and holds a nonzero 0x66 cannot be written to by Contour (sends are refused), which the report says
+      var fl = await link.ask("REG_01", ktRead(0x01), ktReply(0x01));
+      if (fl) regs[0x01] = Array.from(fl.subarray(6, 10));
+      else if (dg && (regs[0x66][0] !== 0 || regs[0x66][1] !== 0)) { res.notes = (res.notes || []).concat(["channel flags (0x01) not answered and 0x66 is not zero: the digital DAC gain is not known"]); }
       for (var i = 0; i < 5; i++) {
         var gf = regs[0x26 + 2 * i], qt = regs[0x27 + 2 * i];
         if (!gf || !qt) break;
@@ -988,12 +996,14 @@
       var r = { gainTenths: -10, freq: 1000, qHundredths: 100, type: 0 };
       return { writes: [{ op: "WRITE_BAND0", bytes: fiio.bandFrame(link, r), ack: true, settleMs: 100 }], expected: r };
     },
-    restorePlan(backup, link) {
+    restorePlan(backup, link, qAdjust) {
       var b0 = backup.bands[0];
       var r = { gainTenths: b0.gainTenths, freq: b0.freq, qHundredths: b0.qHundredths, type: b0.type };
-      return { writes: [{ op: "RESTORE_BAND0", bytes: fiio.bandFrame(link, r), ack: true, settleMs: 100 }], expected: r };
+      // qAdjust: the Tiny raises the stored Q by 0.01 on every write, so a restore that read back 0.01 high is written once more with that taken off; the compare stays on the backup
+      var w = Object.assign({}, r, { qHundredths: Math.max(1, r.qHundredths + (qAdjust || 0)) });
+      return { writes: [{ op: "RESTORE_BAND0", bytes: fiio.bandFrame(link, w), ack: true, settleMs: 100 }], expected: r };
     },
-    /** The DAC stores a Q a hair off (KA15: 0.10 as 0.09); [slack] allows that drift on the test band only, a restore is exact. */
+    /** The DAC stores a Q a hair off (KA15: 0.10 as 0.09); [slack] allows that drift, on the test band and on a restore (the Tiny A reads a 3.67 that is written back as 3.68). */
     matches(read, expected, slack) {
       if (!read) return false;
       var qOk = slack ? Math.abs(read.qHundredths - expected.qHundredths) <= 1 + Math.floor(expected.qHundredths / 250) : read.qHundredths === expected.qHundredths;
@@ -1045,10 +1055,28 @@
   var DRIVERS = { walkplay: walkplay, ktmicro: kt, fiio: fiio, "moondrop-gen1": gen1 };
 
   /** Step 2 may start only when Step 1 recognised the family, read the whole EQ, the active slot is editable, AND the band-0 restore frames pass validateFrame. */
-  function verifyDecision(fam, vid, read, outputBytes) {
+  /**
+   * KT chips whose bands are not at 0x26: the write test would write registers that are not a band. Sources, which agree: devicePEQ deviceGroups "Kiwi Ears KT_1132L" 0x1132 and 0x3006, "Kiwi Ears KT_3016L" 0x3016
+   * (bands from 0x35, EQ switch 0x34), and the maker's own table of register maps by product id (equalizer.kiwiears.com): switch 0x34 and bands from 0x35 for 31B2:1132, 3006, 3001, 3030 (KT_1132L) and 3016 (KT_3016L);
+   * base 0x26 with the switch at 0x24 for 31B2:0111, 0113, 0117, 011B and 3302:2017, 12C3, 20E3.
+   */
+  var KT_OTHER_LAYOUT_PIDS = [0x1132, 0x3006, 0x3016, 0x3001, 0x3030];
+
+  /** The five bands a KT read returned must look like bands at 0x26 before a write is offered: type PEAK, LOW_SHELF or HIGH_SHELF (codes 0, 3, 4), frequency 10-24000 Hz, Q above 0 and up to 20, gain within +-30 dB. */
+  function ktBandsPlausible(read) {
+    var bands = read && read.bands;
+    if (!Array.isArray(bands) || bands.length !== 5) return false;
+    return bands.every(function (b) {
+      return (b.type === "PEAK" || b.type === "LOW_SHELF" || b.type === "HIGH_SHELF") && b.f >= 10 && b.f <= 24000 && b.q > 0 && b.q <= 20 && Math.abs(b.g) <= 30;
+    });
+  }
+
+  function verifyDecision(fam, vid, read, outputBytes, pid) {
     if (!read || !read.answered) return { ok: false, reason: "no-answer" };
+    if (fam.key === "ktmicro" && KT_OTHER_LAYOUT_PIDS.indexOf(pid) >= 0) return { ok: false, reason: "kt-other-register-layout" };
     if (!fam.canWriteTest) return { ok: false, reason: "not-restorable" };
     if (!read.complete || !read.backup) return { ok: false, reason: "incomplete-backup" };
+    if (fam.key === "ktmicro" && !ktBandsPlausible(read)) return { ok: false, reason: "kt-bands-not-plausible" };
     if (fam.key === "walkplay" && vid === 0x35D8 && !(Number.isInteger(read.slot) && read.slot >= 7)) return { ok: false, reason: "factory-slot" };
     if (fam.key === "fiio") {
       if (read.slot === 10 || read.slot === 11 || read.slot === 240) return { ok: false, reason: "bypass-slot" };
@@ -1195,7 +1223,7 @@
       var snapshot = clone(read.backup);
       snapshot.complete = read.complete === true;
       out.backupSnapshot = deepFreeze(snapshot);
-      var decision = verifyDecision(gate.family, device.vendorId, read, gate.outputBytes);
+      var decision = verifyDecision(gate.family, device.vendorId, read, gate.outputBytes, device.productId);
       out.canVerifyWrite = decision.ok;
       out.verifyBlockedReason = decision.reason;
       return out;
@@ -1291,7 +1319,7 @@
       async backup() {
         var link = await ensure();
         var read = await driver.readEq(link);
-        var decision = verifyDecision(fam, s.device.vendorId, read, gate.outputBytes);
+        var decision = verifyDecision(fam, s.device.vendorId, read, gate.outputBytes, s.device.productId);
         if (!decision.ok) throw new ProbeSafetyError(decision.reason, "no write: " + decision.reason);
         var snapshot = clone(read.backup);
         snapshot.complete = true;
@@ -1404,7 +1432,11 @@
       for (var attempt = 0; attempt < (write ? 2 : 1) && !match; attempt++) {
         if (write) await sendPlan(driver.restorePlan(s.backup, link));
         var read = await driver.readBand0(link);
-        match = driver.matches(read, plan.expected, false);
+        match = driver.matches(read, plan.expected, fam.key === "fiio");
+        if (write && match && fam.key === "fiio" && read.qHundredths !== plan.expected.qHundredths) {
+          await sendPlan(driver.restorePlan(s.backup, link, plan.expected.qHundredths - read.qHundredths));
+          match = driver.matches(await driver.readBand0(link), plan.expected, true);
+        }
       }
       s.r.restoredMatch = match;
       s.restoreDone = match;

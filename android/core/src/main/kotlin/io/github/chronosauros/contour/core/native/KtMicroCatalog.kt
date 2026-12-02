@@ -46,10 +46,12 @@ object KtMicroCatalog {
         /** False until the owner's unit has taken a write from the phone app and read it back: the JCally JM12 has (Nothing Phone (3a) 10.11.2026, run 2026-11-10-jcally-jm12-11-phone: five-band edge profile VERIFIED after the reconnect, cold read equal, EQ switch OFF/ON VERIFIED), and the Allegro Mini has (Nothing Phone 25.10.2026, run 2026-10-25-kiwi-ears-allegro-mini-05-phone-nothing: registers = intended f x 24000 / 48000, VERIFIED; EQ switch and Global Gain on the Pixel run 2026-10-24-kiwi-ears-allegro-mini-04-phone). */
         val hardwareVerified: Boolean = false,
     ) {
-        internal val data: KtMicroData get() = dataByProductName.getValue(productName)
+        internal val data: KtMicroData get() = dataByProductName[productName] ?: addedData.getValue(productName)
         /** The display name of the record ("Kiwi Ears Allegro Mini", "JCally JM12"). */
         val name: String get() = data.name
         val nativeTypes: Set<FilterType> get() = data.types
+        /** The types a read decodes: [nativeTypes], and for an added DAC every type the KT family knows (0, 3 and 4), so a shelf another tool stored shows as it is; a send is still limited to [nativeTypes]. */
+        val readTypes: Set<FilterType> get() = data.readTypes ?: data.types
         val bandCount: Int get() = registers.bands.size
         val minGainDb: Double get() = data.gainMinDb
         val maxGainDb: Double get() = data.gainMaxDb
@@ -85,6 +87,8 @@ object KtMicroCatalog {
         val resetOffered: Boolean get() = data.resetOffered
         /** Bytes 1-3 of register 0x24 are device status, not setting: a switch write sends `[eq, 0, 0, 0]` and verification compares byte 0 only (JM12). False: echoed and compared whole (Allegro Mini). */
         val eqEnableStatusBytes: Boolean get() = data.eqEnableStatusBytes
+        /** An added DAC: the switch is bit 0 of register 0x24 and the value read is 0-3 ([KtMicroCodec.eqOn], [KtMicroCodec.eqOff]); the records keep the validated 2 and 3. */
+        val eqSwitchBit: Boolean get() = data.eqSwitchBit
     }
 
     private val usbByRecord: List<Pair<UsbIdentity, KtMicroData>> = listOf(
@@ -136,7 +140,36 @@ object KtMicroCatalog {
     private val dataByProductName: Map<String, KtMicroData> = listOf(allegroData, jm12Data, ad1Data, chu2Data).flatMap { d -> (listOf(d.productName) + d.nameAliases).map { it to d } }.toMap()
         .also { require(it.size == allModels.size) { "two KT models share a USB product name" } }
 
-    /** Exact VID, exact PID and the literal USB product name across all KT models; no VID-only or fuzzy-name route: the records' `usb` identities, name match included. */
+    /** The data of the added DACs ([addedModel]), by USB product name: only what a TEST DAC needs, built at runtime from the Allegro Mini's record. */
+    private val addedData = java.util.concurrent.ConcurrentHashMap<String, KtMicroData>()
+    private val addedModels = java.util.concurrent.ConcurrentHashMap<String, Model>()
+
+    /**
+     * The model of a KT Micro DAC the person added after TEST EQ ([io.github.chronosauros.contour.core.AddedDac], kind KT_MICRO): the register layout of the test (base 0x26, two registers per band),
+     * PEAK, LOW SHELF and HIGH SHELF (the shelves as the JM12, AD1 and CHU II DSP take them: type codes 3 and 4, shelf Q = the register, within +-6 dB and Q 0.7-1.0; not measured on the unit itself), peaks -12..+12 dB, Q 0.2-10, no preamp, the DAC leaves the bus after SAVE; [io.github.chronosauros.contour.core.AddedDac.designRateHz] comes from [KtDesignRates] (24 000 or 48 000 Hz) and decides the register
+     * of every band. Everything else is the Allegro Mini's record, which never reaches a setting of this DAC (no Global Gain, no reset).
+     */
+    fun addedModel(a: io.github.chronosauros.contour.core.AddedDac): Model {
+        require(a.kind == io.github.chronosauros.contour.core.AddedDac.Kind.KT_MICRO) { "not a KT Micro" }
+        val rate = requireNotNull(a.designRateHz) { "the design rate is not known" }
+        require(rate == 24000 || rate == 48000) { "the design rate is 24000 or 48000 Hz" }
+        val data = allegroData.copy(
+            name = a.name, vendorId = a.vid, productId = a.pid, productName = a.name, nameAliases = emptyList(), bands = a.bands, types = io.github.chronosauros.contour.core.AddedDac.OFFERED_TYPES,
+            gainMinDb = -12.0, gainMaxDb = 12.0, qMin = 0.2, qMax = 10.0, globalGainUserSteps = null, designRateHz = rate.toDouble(), assumedStreamHz = 48000.0,
+            // the shelves are the JM12's, AD1's and CHU II DSP's (their three records agree): type codes 3 and 4, the register Q is the shelf Q, within +-6 dB and Q 0.7 to 1.0
+            shelfForm = jm12Data.shelfForm, shelfQScale = jm12Data.shelfQScale, shelfLimits = jm12Data.shelfLimits,
+            reconnectAfterSave = true, resetOffered = false, eqEnableStatusBytes = true, sendTurnsEqOn = true, eqSwitchBit = true, readTypes = null,
+        )
+        addedData[a.name] = data
+        val map = registerMap("ADDED", data)
+        return Model(a.name, setOf(a.pid), map, true, hardwareVerified = true).also { addedModels[a.name] = it }
+    }
+
+    /** A model Contour may compile frames for: one of the records, or one built by [addedModel] in this process. */
+    fun qualified(m: Model): Boolean = m in allModels || addedModels[m.productName] == m
+
+    /** Exact VID, exact PID and the literal USB product name across all KT models;
+ no VID-only or fuzzy-name route: the records' `usb` identities, name match included. */
     fun find(vendorId: Int, productId: Int, productName: String?): Model? =
         usbByRecord.firstNotNullOfOrNull { (usb, _) ->
             if (!usb.matches(vendorId, productId, productName)) null else allModels.singleOrNull { it.productName == productName }

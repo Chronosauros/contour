@@ -10,7 +10,7 @@ class NativeIntegrationTest {
         Profile("id", "test", bands = List(count) { Band("b$it", FilterType.PEAK, 1000.0, gain, 1.0) },
             preampDb = preamp, createdAt = 0, updatedAt = 0)
     private fun fiio(): DeviceTarget = requireNotNull(DeviceTarget.find(0x2972, 0x0104))
-    private abstract class FakePort : NativePort {
+    internal abstract class FakePort : NativePort {
         override var deviceKey = "generation-1"
         val events = ArrayList<String>(); var live = true; var requests = 0
         var detachAfterRequest: Int? = null
@@ -24,7 +24,7 @@ class NativeIntegrationTest {
             return p
         }
     }
-    private class FiioPort(val target: DeviceTarget) : FakePort() {
+    internal class FiioPort(val target: DeviceTarget) : FakePort() {
         private val c = FiioCodec(requireNotNull(target.fiio))
         var state = c.planOnExplicitSend(profileStatic(), target.destinationSlot!!, true).expected
         var selectionWorks = true; var brokenBackup = false; var savedMismatch = false; var selected = false; var saved = false; var detachOnSave = false; var throwAfterSave = false
@@ -67,7 +67,7 @@ class NativeIntegrationTest {
                 FiioCodec.COUNT -> listOf(state.count)
                 FiioCodec.PREAMP -> word(state.preampTenths)
                 FiioCodec.BAND -> state.bands[payload[6].toInt() and 255].let { listOf(it.index) + word(it.gainTenths) + word(it.frequencyHz) + word(it.qHundredths) + it.typeCode }
-                FiioCodec.NAME -> (payload[6].toInt() and 255).let { i -> listOf(i) + names.getValue(i).map { it.code }.plus(List(9) { 0 }).take(9) }
+                FiioCodec.NAME -> (payload[6].toInt() and 255).let { i -> listOf(i) + names.getOrDefault(i, "").map { it.code }.plus(List(9) { 0 }).take(9) }
                 else -> error("Unexpected read")
             }
             return finishedRequest(reply(cmd, data), matches)

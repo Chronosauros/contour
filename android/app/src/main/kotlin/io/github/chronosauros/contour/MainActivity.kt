@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -118,6 +119,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * BACKUP: the whole library to one file through the system save dialog. Unlike SAVE .TXT there is no payload to remember across process death (the text is made when the dialog
+     * answers, from the model that is by then loaded again), so the dialog's answer is all there is.
+     */
     private val backupFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> finishBackup(uri) }
 
     /** RESTORE FROM BACKUP: the system file picker; picking the file is the user's yes. */
@@ -139,15 +144,19 @@ class MainActivity : ComponentActivity() {
             val exportedAt = System.currentTimeMillis()
             val entries = model.libraryBackupSnapshot()
             val error = withContext(Dispatchers.IO) {
+                var opened = false
                 val error = runCatching {
                     if (entries == null) return@runCatching R.string.backup_failed
                     val bytes = LibraryFile.encodeBackup(entries, BuildConfig.VERSION_NAME, exportedAt)
                         ?: return@runCatching R.string.backup_too_big
-                    resolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
+                    val out = resolver.openOutputStream(uri, "wt")!!
+                    opened = true // "wt" has truncated the document: a half-written file must not stay
+                    out.use { it.write(bytes) }
                     null
                 }.getOrElse { R.string.backup_failed }
-                // the dialog already created a document: remove it if the backup failed
-                if (error != null) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+                // The dialog already created a document. After a failure remove it only if we opened it for writing or it is empty (just created);
+                // a non-empty document we never opened is a file the person chose to replace and stays as it was.
+                if (error != null && (opened || isEmptyDocument(resolver, uri))) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
                 error
             }
             val words = textContext(app)
@@ -156,6 +165,10 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
         }
     }
+
+    /** True only when one read of [uri] returns no byte; any exception counts as "not empty". Blocking: call off the main thread. */
+    private fun isEmptyDocument(resolver: ContentResolver, uri: Uri): Boolean =
+        runCatching { resolver.openInputStream(uri)?.use { it.read() == -1 } ?: false }.getOrDefault(false)
 
     private fun startRestore() {
         if (model.loading || model.loadError) return
@@ -207,6 +220,12 @@ class MainActivity : ComponentActivity() {
         applyChannelExtra(intent)
         // Backup failure blocks loading and all writes; retry loading retries the copy first.
         val appContext = applicationContext
+        // the DACs added after a passed TEST EQ (ADD TO CONTOUR): known before the first look at the bus. Not in the cn edition (device_report false): there is no ADD there, so nothing is loaded and no added DAC can exist
+        if (resources.getBoolean(R.bool.device_report)) {
+            io.github.chronosauros.contour.usb.AddedStore.init(appContext)
+            io.github.chronosauros.contour.usb.TestWatch.init(appContext)
+            io.github.chronosauros.contour.usb.TestWatch.prune(appContext, io.github.chronosauros.contour.core.AddedDacs.list())
+        }
         // The names the model makes (PROFILE 4) are kept in the library: Latin digits there too, as on the screens (see [attachBaseContext]).
         val nameContext = latinDigitLocales(appContext.resources.configuration)
             ?.let { appContext.createConfigurationContext(Configuration(appContext.resources.configuration).apply { setLocales(it) }) } ?: appContext
@@ -268,8 +287,9 @@ class MainActivity : ComponentActivity() {
      * a list - controls move locally, nothing touches USB - or back to the real DAC),
      * `--es simulate micro|max|trn|ka15|k13|melody|tinya|dawn|allegro|echo|off` (the app behaves as if that DAC were attached and connected: read, send, slots, settings and resets run
      * on a simulated DAC, nothing touches USB; `off` = the real bus; see [DeviceController.simulate]),
-     * `--es simulate keyx|plain` (a USB audio device Contour does not support is attached, no DAC: the NEW DAC / USB AUDIO pill, the card and REPORT THIS DAC; see [UnknownDacSimulation]),
+     * `--es simulate keyx|keyx-fail|keyx-silent|keyx-owed|newchip|plain` (a USB audio device Contour does not support is attached, no DAC: the NEW DAC / USB AUDIO pill, the card and the ADD sheet; see [UnknownDacSimulation]),
      * `--es simulate unknown-real` (the REAL supported DAC that is attached is shown as an unknown device and CHECK runs the real chip check on it; the DAC session stays as it is),
+     * `--es testcard kept|lost|both` (the Library card of an added DAC after the unplug test: EQ STAYED AFTER UNPLUGGING / EQ LOST AFTER UNPLUGGING),
      * `--es channel release|review` (what a release build gates and says, or what a review build runs: [Proven.channel]; applied first, best as a cold start, `am start -S`),
      * `--es writetest <id> [--ei to <v>]` (the DAC write self-test, see [runWriteTest]: onNewIntent only).
      * No other mutating or exporting intent extras: this activity is exported for USB attachment (through the alias UsbAttachLauncher).
@@ -291,12 +311,35 @@ class MainActivity : ComponentActivity() {
         i.getStringExtra("simulate")?.let { value ->
             // a comma list (`micro,keyx`) combines a simulated DAC with a simulated unknown device; keyx, plain and unknown-real are unknown devices (no DAC link), every other name is a simulated DAC or `off`
             val names = value.split(',').map { it.trim() }
-            val unknown = names.firstNotNullOfOrNull { UnknownDacSimulation.open(it) }
+            // a simulated unknown device that has been ADDED (a process started again with its stored entry) is a TEST DAC on the simulated port, as a real one is: no unknown device any more
+            val simulatedUnknown = names.firstNotNullOfOrNull { UnknownDacSimulation.open(it) }
+            val addedAgain = simulatedUnknown?.mapNotNull { d -> io.github.chronosauros.contour.core.AddedDacs.find(d.vid, d.pid, d.name) }?.firstOrNull()
+            val unknown = if (addedAgain != null) null else simulatedUnknown
             val real = names.any { UnknownDacSimulation.realAsUnknown(it) }
+            // `unknown-real` turns the device records off (perf builds only: the release and beta stub does nothing); turning it off brings them back and drops what was added meanwhile
+            val wasReal = io.github.chronosauros.contour.core.AddedDacs.recordsIgnored
+            UnknownDacSimulation.applyRealHardware(real)
+            if (wasReal && !real) {
+                io.github.chronosauros.contour.usb.AddedStore.init(applicationContext)
+                io.github.chronosauros.contour.usb.TestWatch.prune(applicationContext, io.github.chronosauros.contour.core.AddedDacs.list())
+            }
             unknownDacs?.simulate(unknown)
             unknownDacs?.treatRealAsUnknown(real)
+            if (wasReal != real) device.refresh(read = !real)
             val dacName = names.firstOrNull { UnknownDacSimulation.open(it) == null && !UnknownDacSimulation.realAsUnknown(it) }
             device.simulate(dacName?.takeIf { it != "off" })
+            if (addedAgain != null) io.github.chronosauros.contour.core.DeviceTarget.forAdded(addedAgain)?.let { device.simulateAdded(it) }
+        }
+        // `--es testcard kept|lost|both`: the card of the Library for an added DAC after the unplug test (EQ STAYED / EQ LOST AFTER UNPLUGGING)
+        i.getStringExtra("testcard")?.let { v ->
+            val base = UnknownDacSimulation.open("keyx")?.firstOrNull()
+            if (base != null) {
+                val payload = io.github.chronosauros.contour.usb.DeviceReport.payloadJson(base, io.github.chronosauros.contour.usb.DeviceReport.Env.current(), null, io.github.chronosauros.contour.core.native.UnknownTest.Outcome(io.github.chronosauros.contour.core.native.UnknownTest.Status.PASSED, true, true, null, false))
+                fun demo(name: String, pid: Int, kept: Boolean) = io.github.chronosauros.contour.usb.TestWatch.simulateCard(applicationContext,
+                    io.github.chronosauros.contour.core.AddedDac(io.github.chronosauros.contour.core.AddedDac.Kind.WALKPLAY_ECHO, 0x3302, pid, name, 8), payload, kept)
+                if (v == "kept" || v == "both") demo("KEYX KEPT DEMO", 0x4341, true)
+                if (v == "lost" || v == "both") demo("KEYX LOST DEMO", 0x4342, false)
+            }
         }
         // before "screen": the DAC page exists only while the preview (or a DAC with settings) is there
         when (i.getStringExtra("dac")) {

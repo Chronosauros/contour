@@ -165,6 +165,10 @@ internal data class KtMicroData(
     val sendTurnsEqOn: Boolean,
     /** `peq.shelfGainDb` and `peq.shelfQ`: a shelf's own, narrower limits (measured); null = a shelf has the device-wide ones. */
     val shelfLimits: ShelfLimits? = null,
+    /** An ADDED KT DAC (TEST) only: the types the READ decodes (PEAK, LOW_SHELF, HIGH_SHELF: a slot that holds a shelf shows as it is); Null = [types] (an added KT DAC offers PEAK, LOW_SHELF and HIGH_SHELF, which is what the read decodes as well). */
+    val readTypes: Set<FilterType>? = null,
+    /** An ADDED KT DAC (TEST) only, never a record: register 0x24 is read by its bit 0 (the switch; bit 1 is a state the unit keeps, the maker's `play_eq_para.all_en`: 0 off, 1 on, any other value than 0 reads as on). Contour's units answer 2 and 3, the AD1 Pro 1. ON writes the value read with bit 0 set. */
+    val eqSwitchBit: Boolean = false,
 )
 
 /** One band of a firmware preset of a gen-1 cable: a PEAK filter in Hz, dB and Q. */

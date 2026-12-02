@@ -17,7 +17,7 @@ import java.io.IOException
  * units do (the write frame with the read bit) and keeps what it is sent - the bands, the preamp, the settings rows and the steps of the factory reset. Based on the synthetic DAC of the
  * core's WalkPlay tests: it checks frames and order, not firmware. A command it does not know stays silent, like the real ones. Nothing here touches USB; the state lives as long as the process.
  */
-internal class SimWalkPlay(private val profile: WalkPlayProfile) : NativePort {
+internal class SimWalkPlay(private val profile: WalkPlayProfile, peakOnly: Boolean = false) : NativePort {
     override val deviceKey = "simulated:${profile.name}"
     private val bandFrames = HashMap<Int, ByteArray>()
     private var slot = if (profile.protocol == DeviceProtocol.TRN) 0 else 101
@@ -37,9 +37,9 @@ internal class SimWalkPlay(private val profile: WalkPlayProfile) : NativePort {
         preamp = flat.preampDb
         // What the DAC holds when it is "plugged in": a small EQ, written through the session so every register is the one a real write leaves.
         val demo = Profile("sim", "SIM", bands = listOf(
-            Band("d1", FilterType.LOW_SHELF, 105.0, 4.0, 0.7),
+            Band("d1", if (peakOnly) FilterType.PEAK else FilterType.LOW_SHELF, 105.0, 4.0, 0.7),
             Band("d2", FilterType.PEAK, 1000.0, -3.0, 1.5),
-            Band("d3", FilterType.HIGH_SHELF, 8000.0, 2.0, 0.7)), preampDb = -3.0, createdAt = 0, updatedAt = 0)
+            Band("d3", if (peakOnly) FilterType.PEAK else FilterType.HIGH_SHELF, 8000.0, 2.0, 0.7)), preampDb = -3.0, createdAt = 0, updatedAt = 0)
         runCatching { WalkPlaySession(profile, this).write(demo, explicitHold = true) }
         if (profile.id == "trn") { filter = 1; work = 0; gain = 1 }
     }

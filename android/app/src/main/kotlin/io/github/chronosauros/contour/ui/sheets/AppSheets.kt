@@ -240,11 +240,6 @@ fun EditSheet(model: AppModel, id: String, onDone: () -> Unit, onSaveTxt: (profi
             AppButton(stringResource(R.string.edit_duplicate), { model.duplicate(id); onDone() }, Modifier.weight(1f).testTag("edit_duplicate"))
             AppButton(stringResource(R.string.action_clear_eq), { model.clearEq(id); onDone() }, Modifier.weight(1f).testTag("edit_clear"), enabled = !clear)
         }
-        Text(
-            stringResource(R.string.edit_clear_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 

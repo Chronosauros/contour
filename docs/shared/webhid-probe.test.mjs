@@ -83,6 +83,13 @@ function walkPlay({ vid = 0x3302, pid = 0x1234, bands = 10, slot = 0, preamp = -
         if (d[1] === 0x09) {
           const i = d[4];
           if (i < bands) return st.records[i];
+          // the owner's Echo-A (3302:12C5, SchemeNo11, 8 bands, 02.12.2026): asked for bands 8 and 9 it answers all the same, from past its table (bytes 7 to 35 of the reply as logged)
+          if (beyond === "over-read" && (i === 8 || i === 9)) {
+            const dump = i === 8
+              ? "1f 00 3e 00 7d 00 fa 00 f4 01 e8 03 d0 07 a0 0f c0 00 c0 00 c0 00 00 00 02 02 00 00 00"
+              : "c0 00 c0 00 c0 00 c0 00 c0 00 c0 00 00 00 00 00 00 00 00 00 c0 00 00 00 02 02 00 00 00";
+            const r = new Uint8Array(63); r.set([0x80, 0x09, bandLen, 0, i, 0, 0]); r.set(dump.split(" ").map((h) => parseInt(h, 16)), 7); return r;
+          }
           if (beyond === "uninit") { const r = new Uint8Array(63); r.set([0x80, 0x09, bandLen, 0, i]); r[27] = r[28] = r[29] = r[30] = r[31] = r[32] = 0xff; return r; }
           return null;
         }
@@ -100,9 +107,9 @@ function walkPlay({ vid = 0x3302, pid = 0x1234, bands = 10, slot = 0, preamp = -
   return dev;
 }
 
-function ktMicro({ vid = 0x31b2, pid = 0x0999, answerBands = true } = {}) {
+function ktMicro({ vid = 0x31b2, pid = 0x0999, answerBands = true, flags = true, gainReg = [0, 0, 0, 0] } = {}) {
   const st = { violations: [], regs: new Map() };
-  st.regs.set(0x24, [3, 0, 0, 0]); st.regs.set(0x04, [0x31, 0x2e, 0x30, 0x2e]); st.regs.set(0x66, [0, 0, 0, 0]);
+  st.regs.set(0x24, [3, 0, 0, 0]); st.regs.set(0x04, [0x31, 0x2e, 0x30, 0x2e]); st.regs.set(0x66, gainReg); if (flags) st.regs.set(0x01, [0, 2, 0, 0]);
   for (let i = 0; i < 5; i++) { st.regs.set(0x26 + 2 * i, [0, 0, 100 + i, 0]); st.regs.set(0x27 + 2 * i, [0xe8, 3, 0, 0]); }
   const dev = new MockHid({
     vendorId: vid, productId: pid, collections: [sameCol(0x0c, 1, 0x4b, 10, 0xff01)],
@@ -111,6 +118,7 @@ function ktMicro({ vid = 0x31b2, pid = 0x0999, answerBands = true } = {}) {
       const reg = d[0];
       if (d[4] === 0x52) {
         if (!answerBands && reg >= 0x26 && reg <= 0x2f) return null;
+        if (!st.regs.has(reg)) return null; // a register the unit does not answer
         return pad([reg, 0, 0, 0, 0x52, 0, ...st.regs.get(reg)], 10);
       }
       if (d[4] === 0x57 && (reg === 0x26 || reg === 0x27)) { st.regs.set(reg, Array.from(d.subarray(6, 10))); return pad([reg, 0, 0, 0, 0x57, 0, 3, 0, 0, 0], 10); }
@@ -128,7 +136,7 @@ function fiioReplyFrame(seq, cmd, data) {
   return pad(f, 63);
 }
 
-function fiio({ slot = 7, count = 10, preamp = -30, answerPreamp = true, pid = 0x0999 } = {}) {
+function fiio({ slot = 7, count = 10, preamp = -30, answerPreamp = true, pid = 0x0999, qDrift = false } = {}) {
   const st = { violations: [], slot, writes: [], bands: [] };
   for (let i = 0; i < count; i++) st.bands.push({ gain: 0, freq: 100 * (i + 1), q: 100, type: 0 });
   const w16 = (v) => [(v >> 8) & 255, v & 255];
@@ -150,7 +158,7 @@ function fiio({ slot = 7, count = 10, preamp = -30, answerPreamp = true, pid = 0
       if (d[0] === 0xaa && cmd === 0x15) {
         const i = d[6];
         const g = (d[7] << 8) | d[8];
-        st.bands[i] = { gain: g > 32767 ? g - 65536 : g, freq: (d[9] << 8) | d[10], q: (d[11] << 8) | d[12], type: d[13] };
+        st.bands[i] = { gain: g > 32767 ? g - 65536 : g, freq: (d[9] << 8) | d[10], q: ((d[11] << 8) | d[12]) + (qDrift ? 1 : 0), type: d[13] };
         st.writes.push(i);
         return pad(d.subarray(0, 16), 63);
       }
@@ -183,7 +191,7 @@ function gen1({ answer = true } = {}) {
 }
 
 const FAST = { timeoutMs: 5, settleMs: 0 };
-const frameWritesOnly = (dev) => dev.sent.filter((s) => (s.id === 0x4b && s.bytes[0] === 0x01) || (s.id === 7 && s.bytes[0] === 0xaa)).map((s) => s.bytes);
+const frameWritesOnly = (dev) => dev.sent.filter((s) => (s.id === 0x4b && s.bytes[0] === 0x01 && !(s.bytes.length === 10 && s.bytes[4] === 0x52)) || (s.id === 7 && s.bytes[0] === 0xaa)).map((s) => s.bytes);
 
 /* ------------------------------------------------------------------ maths ------------------------------------------------------------------ */
 
@@ -202,11 +210,11 @@ test("WalkPlay biquad: 0 dB peak has b0 = 2^30 and b1 = -(-a1); an overflowing Q
 
 /* ------------------------------------------------------------------ catalog ------------------------------------------------------------------ */
 
-test("KNOWN_DEVICES lists exactly the 19 records of devices/*.json", () => {
+test("KNOWN_DEVICES lists exactly the 20 records of devices/*.json", () => {
   const dir = path.resolve(HERE, "../../devices");
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
-  assert.equal(files.length, 19);
-  assert.equal(P.KNOWN_DEVICES.length, 19);
+  assert.equal(files.length, 20);
+  assert.equal(P.KNOWN_DEVICES.length, 20);
   for (const f of files) {
     const d = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
     const k = P.KNOWN_DEVICES.find((x) => x.id === d.id);
@@ -219,7 +227,7 @@ test("KNOWN_DEVICES lists exactly the 19 records of devices/*.json", () => {
     // every record is found by its own identity
     assert.equal(P.findKnownDevice(k.vid, k.pid, k.productName)?.id !== undefined, true, d.id);
   }
-  assert.equal(new Set(P.KNOWN_DEVICES.map((k) => k.id)).size, 19);
+  assert.equal(new Set(P.KNOWN_DEVICES.map((k) => k.id)).size, 20);
 });
 
 test("findKnownDevice: by name where the record says so, by VID/PID otherwise", () => {
@@ -467,6 +475,22 @@ test("Step 1 WalkPlay 10 bands: read only, full result and immutable backup", as
   assert.equal(dev.opened, false);
 });
 
+test("Step 1 WalkPlay: a unit that answers past its table (the Echo-A, bands 8 and 9 as 192 Hz, Q 0, type 0) has the bands before them, 8, and is complete", async () => {
+  const dev = walkPlay({ bands: 8, beyond: "over-read" });
+  const r = await P.probeDevice(dev, FAST);
+  assert.equal(r.outcome, "ok");
+  assert.equal(r.probe.bandCount, 8);
+  assert.equal(r.probe.bands.length, 8);
+  assert.equal(r.backupSnapshot.bands.length, 8);
+  assert.equal(r.canVerifyWrite, true);
+  // the same rule on a type code outside 1-5, a Q of 0 and a frequency of 0 or above 24000 in the middle of a table: the read stops there
+  for (const patch of [(x) => { x[33] = 0; }, (x) => { x[29] = 0; x[30] = 0; }, (x) => { x[27] = 0; x[28] = 0; }, (x) => { x[27] = 0xc1; x[28] = 0x5d; }]) {
+    const d2 = walkPlay({ bands: 10 }); patch(d2.st.records[6]);
+    const r2 = await P.probeDevice(d2, FAST);
+    assert.equal(r2.probe.bandCount, 6, "the first reply that is not a band ends the count");
+  }
+});
+
 test("Step 1 WalkPlay 8 bands: silence or uninitialised records after the last band end the read", async () => {
   for (const beyond of ["silent", "uninit"]) {
     const dev = walkPlay({ bands: 8, beyond });
@@ -515,10 +539,50 @@ test("Step 1 KT Micro 5 bands", async () => {
   assert.equal(dev.active.size, 0);
 });
 
+test("Step 1 KT Micro: the channel flags 0x01 are read and kept in the backup; a unit that does not answer them and holds a nonzero 0x66 says so in the notes", async () => {
+  const ok = await P.probeDevice(ktMicro(), FAST);
+  assert.ok(ok.backupSnapshot.registers.some((x) => x.reg === 0x01), "0x01 is in the backup");
+  assert.ok(!(ok.probe.notes || []).some((n) => n.includes("channel flags")));
+  const silent = await P.probeDevice(ktMicro({ flags: false, gainReg: [0, 2, 0, 0] }), FAST);
+  assert.ok((silent.probe.notes || []).some((n) => n.includes("channel flags (0x01) not answered")), JSON.stringify(silent.probe.notes));
+  const zero = await P.probeDevice(ktMicro({ flags: false }), FAST);
+  assert.ok(!(zero.probe.notes || []).some((n) => n.includes("channel flags")), "a zero 0x66 needs no flags");
+});
+
 test("Step 1 KT Micro: a silent band register leaves the backup incomplete", async () => {
   const r = await P.probeDevice(ktMicro({ answerBands: false }), FAST);
   assert.equal(r.canVerifyWrite, false);
   assert.equal(r.verifyBlockedReason, "incomplete-backup");
+});
+
+test("Step 1 KT Micro: the chips with another register layout and bands that do not look like bands never unlock the write test", async () => {
+  // devicePEQ and the maker's table: KT_1132L (0x1132, 0x3006, 0x3001, 0x3030) and KT_3016L (0x3016) keep their bands at 0x35 and up: report only, reads unchanged
+  for (const pid of [0x1132, 0x3006, 0x3016, 0x3001, 0x3030]) {
+    const dev = ktMicro({ pid });
+    const r = await P.probeDevice(dev, FAST);
+    assert.equal(r.canVerifyWrite, false, "pid " + pid.toString(16));
+    assert.equal(r.verifyBlockedReason, "kt-other-register-layout");
+    assert.equal(frameWritesOnly(dev).length, 0);
+    assert.throws(() => P.createVerifySession(dev, r, { consent: true }), (e) => e.code === "verify-blocked");
+  }
+  // five registers that are not bands: a type code outside 0, 3, 4, a frequency below 10 Hz, a Q of 0, a Q above 20
+  const odd = (patch) => {
+    const dev = ktMicro();
+    patch(dev.st.regs);
+    return P.probeDevice(dev, FAST);
+  };
+  for (const [name, patch] of [
+    ["type 9", (m) => m.set(0x27, [0xe8, 3, 9, 0])],
+    ["frequency 5", (m) => m.set(0x26, [0, 0, 5, 0])],
+    ["frequency 30000", (m) => m.set(0x28, [0, 0, 0x30, 0x75])],
+    ["Q 0", (m) => m.set(0x29, [0, 0, 0, 0])],
+    ["Q 21", (m) => m.set(0x2b, [0xd0, 0x52, 0, 0])],
+    ["gain 31 dB", (m) => m.set(0x2c, [0x36, 0x01, 100, 0])],
+  ]) {
+    const r = await odd(patch);
+    assert.equal(r.canVerifyWrite, false, name);
+    assert.equal(r.verifyBlockedReason, "kt-bands-not-plausible", name);
+  }
 });
 
 test("Step 1 FiiO: USER slot unlocks, factory preset 0..6 and bypass never", async () => {
@@ -626,6 +690,16 @@ test("Step 1: a send error is a result and the listener is removed", async () =>
 
 const bandOf = (dev) => hex(dev.st.records[0].subarray(7, 36));
 const NEVER_BYTES = [[0x01, 0x05], [0x01, 0x17], [0x01, 0x01], [0x01, 0x04], [0x01, 0x03], [0x01, 0xff], [0x01, 0x1b]];
+
+test("Step 2 FiiO: a DAC that raises the stored Q by 0.01 on every write (the Tiny) - the restore is written once more with it taken off and ends equal to the backup", async () => {
+  const dev = fiio({ slot: 7, qDrift: true });
+  const probe = await P.probeDevice(dev, FAST);
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true });
+  assert.equal(out.error, null);
+  assert.equal(out.verify.restoredMatch, true);
+  assert.equal(dev.st.bands[0].q, 100, "band 0 reads exactly as it did");
+  assert.equal(dev.st.writes.length, 3, "the test band, the restore, one corrective restore write");
+});
 
 test("Step 2 WalkPlay: backup, one band-0 write + RAM apply, read-back, restore", async () => {
   const dev = walkPlay({ slot: 0 });
@@ -968,7 +1042,7 @@ test("browser build: loaded as a classic script it sets window.WebHidProbe and u
   sandbox.window = sandbox;
   vm.runInNewContext(code, sandbox);
   assert.equal(typeof sandbox.WebHidProbe.encodeFragmentV2, "function");
-  assert.equal(sandbox.WebHidProbe.KNOWN_DEVICES.length, 19);
+  assert.equal(sandbox.WebHidProbe.KNOWN_DEVICES.length, 20);
   const frag = await sandbox.WebHidProbe.encodeFragmentV2(JSON.parse(JSON.stringify(bareReport())));
   assert.match(frag, /^#v=2&d=/);
   assert.deepEqual(rawJson(frag), bareReport());
@@ -1016,7 +1090,7 @@ test("Step 1 safety: band 0 bad-type or disabled blocks Step 2 as unrestorable-b
   devWp.st.records[0] = raw0;
   const probeWp = await P.probeDevice(devWp, FAST);
   assert.equal(probeWp.canVerifyWrite, false);
-  assert.equal(probeWp.verifyBlockedReason, "unrestorable-backup");
+  assert.equal(probeWp.verifyBlockedReason, "incomplete-backup"); // a band 0 of type 0 is not a band: the read has no bands, which blocks the test all the same
   assert.throws(() => P.createVerifySession(devWp, probeWp, { consent: true }), (e) => e.code === "verify-blocked");
 
   // FiiO with band 0 type = 7 (bad type > 6)

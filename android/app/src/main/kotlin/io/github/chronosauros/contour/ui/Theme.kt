@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -115,36 +116,45 @@ fun Modifier.lift(shape: Shape, level: Lift = Lift.CARD): Modifier = dropShadow(
  * the same on every row, so this is Compose's own shadow at any height. Any other shape, or an element too low to cut, is drawn as [lift].
  */
 @Composable
-fun Modifier.liftAnyHeight(shape: Shape, level: Lift = Lift.CARD): Modifier {
+fun Modifier.liftAnyHeight(shape: Shape, level: Lift = Lift.CARD): Modifier = drawBehind(rememberLiftAnyHeight(shape, level))
+
+/**
+ * The drawing of [liftAnyHeight] as a function, for a node that draws the shadow in its own draw scope next to something else (the Library block draws its
+ * surface and the shadow together, under one alpha, without a child as high as the whole list).
+ */
+@Composable
+fun rememberLiftAnyHeight(shape: Shape, level: Lift = Lift.CARD): DrawScope.() -> Unit {
     val shadow = liftShadow(level, pal)
     val context = LocalGraphicsContext.current.shadowContext
     val painter = remember(context, shape, shadow) { context.createDropShadowPainter(shape, shadow) }
-    return drawBehind {
-        val w = size.width
-        val h = size.height
-        val corner = (shape.createOutline(size, layoutDirection, this) as? Outline.Rounded)?.roundRect?.let {
-            maxOf(it.topLeftCornerRadius.y, it.topRightCornerRadius.y, it.bottomLeftCornerRadius.y, it.bottomRightCornerRadius.y)
-        }
-        // each end holds the corner, the blur (twice the radius covers its three sigma) and the offset; whole pixels, so the parts meet
-        // without a seam
-        val end = if (corner == null) 0f else ceil(corner + 2f * shadow.radius.toPx() + abs(shadow.offset.y.toPx()) + 2.dp.toPx())
-        val ref = 2f * end + ceil(8.dp.toPx())
-        if (corner == null || h <= ref) {
-            with(painter) { draw(size) }
-            return@drawBehind
-        }
-        val refSize = Size(w, ref)
-        val far = 4f * end // beyond the shadow on every side
-        clipRect(-far, -far, w + far, end) { with(painter) { draw(refSize) } }
-        clipRect(-far, end, w + far, h - end) {
-            withTransform({
-                translate(0f, end)
-                scale(1f, (h - 2f * end) / (ref - 2f * end), Offset.Zero)
-                translate(0f, -end)
-            }) { with(painter) { draw(refSize) } }
-        }
-        clipRect(-far, h - end, w + far, h + far) { translate(0f, h - ref) { with(painter) { draw(refSize) } } }
+    return remember(painter, shape, shadow) { { drawLiftAnyHeight(painter, shape, shadow) } }
+}
+
+private fun DrawScope.drawLiftAnyHeight(painter: DropShadowPainter, shape: Shape, shadow: Shadow) {
+    val w = size.width
+    val h = size.height
+    val corner = (shape.createOutline(size, layoutDirection, this) as? Outline.Rounded)?.roundRect?.let {
+        maxOf(it.topLeftCornerRadius.y, it.topRightCornerRadius.y, it.bottomLeftCornerRadius.y, it.bottomRightCornerRadius.y)
     }
+    // each end holds the corner, the blur (twice the radius covers its three sigma) and the offset; whole pixels, so the parts meet
+    // without a seam
+    val end = if (corner == null) 0f else ceil(corner + 2f * shadow.radius.toPx() + abs(shadow.offset.y.toPx()) + 2.dp.toPx())
+    val ref = 2f * end + ceil(8.dp.toPx())
+    if (corner == null || h <= ref) {
+        with(painter) { draw(size) }
+        return
+    }
+    val refSize = Size(w, ref)
+    val far = 4f * end // beyond the shadow on every side
+    clipRect(-far, -far, w + far, end) { with(painter) { draw(refSize) } }
+    clipRect(-far, end, w + far, h - end) {
+        withTransform({
+            translate(0f, end)
+            scale(1f, (h - 2f * end) / (ref - 2f * end), Offset.Zero)
+            translate(0f, -end)
+        }) { with(painter) { draw(refSize) } }
+    }
+    clipRect(-far, h - end, w + far, h + far) { translate(0f, h - ref) { with(painter) { draw(refSize) } } }
 }
 
 /**

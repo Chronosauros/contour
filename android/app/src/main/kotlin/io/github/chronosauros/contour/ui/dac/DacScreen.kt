@@ -194,6 +194,8 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                     Text(header, style = Type.small, color = c.textDim, maxLines = 1, modifier = Modifier.testTag("dac_header"))
                 }
             }
+            // the FreeDSP Mini: the page says what the build writes (PEAK bands to Custom EQ, slot 7, only); its slot and PRE GAIN rows below stay read only
+            if (target.moondrop?.freedspMini == true) Text(UiText.Core(io.github.chronosauros.contour.core.native.MoondropCatalog.FREEDSP_MINI_NOTICE).asString(), style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
             settings.forEachIndexed { i, s ->
                 val shown: Shown
                 val value: Int?
@@ -243,6 +245,10 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                     stringResource(R.string.dac_max_volume_note), style = Type.small, color = c.textDim,
                     modifier = Modifier.padding(start = 6.dp).testTag("dac_note_${s.id}"),
                 )
+            }
+            // the FreeDSP Mini: what was read (firmware, slot, pre-gain, every band) as plain text, so a user without adb can screenshot it; it wraps and the page scrolls
+            (device.snapshot?.familyState as? io.github.chronosauros.contour.core.native.FamilyState.FreeDspMini)?.let { mini ->
+                Text(mini.pageLines().joinToString("\n") { CoreText.translate(context, it) }, style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp, top = 8.dp).testTag("dac_mini_read"))
             }
             // SnowSky Melody and Tiny A, FiiO KA15 and the WalkPlay Micro, Echo-A and TRN: the factory reset. Dimmed (a tap only says why) until the reset is proven (FiioReset.VERIFIED,
             // WalkPlayReset.VERIFIED) or the build is a review build, which opens it and still says NOT VERIFIED; the sheet (ContourApp) runs the flow.

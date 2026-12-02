@@ -170,6 +170,8 @@
             "incomplete-backup": "current EQ backup is incomplete",
             "unrestorable-backup": "band 0 cannot be restored byte-for-byte",
             "not-restorable": "write test not supported over WebHID for this chip",
+            "kt-other-register-layout": "this KT chip keeps its bands in other registers",
+            "kt-bands-not-plausible": "the five bands read do not look like bands at the registers the test writes",
             "no-family": "unrecognised chip protocol",
             "no-answer": "device did not answer read commands",
             "blocked-device": "protected by hardware safety gate",

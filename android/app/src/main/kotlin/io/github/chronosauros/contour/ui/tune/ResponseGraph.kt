@@ -349,3 +349,44 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
         if (bypassed) drawLine(c.text, Offset(pad, map.y(0.0)), Offset(size.width - pad, map.y(0.0)), 2.5.dp.toPx(), cap = StrokeCap.Round)
     }
 }
+
+/**
+ * The curve a DAC holds, read only (the ADD sheet): the plot of the Tune graph - the same frequency grid and labels, the same gain lines, the same line - with no nodes and no gestures. [bands] are the bands the
+ * read found, in the intended domain; the gain range grows past -12..+12 when a band needs it. It draws on whatever it stands on (the sheet's well).
+ */
+@Composable
+fun DacCurve(bands: List<Band>, modifier: Modifier = Modifier) {
+    val c = pal
+    val measurer = rememberTextMeasurer(cacheSize = TEXT_CACHE)
+    val curve = remember { DoubleArray(Dsp.DISPLAY_POINTS) }
+    val path = remember { Path() }
+    val lo = minOf(-12.0, (bands.minOfOrNull { it.gainDb } ?: 0.0).let { kotlin.math.floor(it / 6) * 6 })
+    val hi = maxOf(12.0, (bands.maxOfOrNull { it.gainDb } ?: 0.0).let { kotlin.math.ceil(it / 6) * 6 })
+    val gridLines = remember(lo, hi) { gridDb(lo, hi) }
+    val gridLabels = remember(gridLines) { gridLines.filter { it != 0.0 }.map { g -> g to (if (g > 0) "+${g.toInt()}" else "${g.toInt()}") } }
+    val labelStyle = Type.graph.copy(color = c.textMute)
+    Canvas(modifier.testTag("add_curve")) {
+        val pad = PAD.toPx()
+        val map = PlotMap(size.width, size.height, pad, lo, hi)
+        for (f in GRID_F) {
+            val x = map.x(f)
+            drawLine(c.grid, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+        }
+        for (g in gridLines) {
+            val y = map.y(g)
+            drawLine(if (g == 0.0) c.track else c.grid, Offset(0f, y), Offset(size.width, y), if (g == 0.0) 1.5.dp.toPx() else 1.dp.toPx())
+        }
+        for ((f, s) in LABEL_F) drawText(measurer, s, Offset(map.x(f) + 4.dp.toPx(), size.height - pad - 12.dp.toPx()), labelStyle)
+        for ((g, s) in gridLabels) drawText(measurer, s, Offset(pad - 6.dp.toPx(), map.y(g) - 17.dp.toPx()), labelStyle)
+        val response = runCatching { Dsp.responseDb(bands, io.github.chronosauros.contour.core.ShelfForm.SLOPE, Dsp.DISPLAY_GRID, curve) }
+        if (response.isSuccess) {
+            path.reset()
+            val freqs = Dsp.DISPLAY_GRID.freqs
+            for (i in curve.indices) {
+                val x = map.x(freqs[i]); val y = map.y(curve[i])
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path, c.text, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}

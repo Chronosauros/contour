@@ -233,7 +233,7 @@ th{word-break:keep-all}
 <section class="plain" id="what-contour-does">
   <h2><a class="t" href="#what-contour-does" data-t="0">0:00</a><span>Contour 能做什么</span></h2>
   <div class="body">
-    <p>Contour 是一款 EQ（均衡器）管理应用，适用于 CrinEar Protocol Micro 和 Max、飞傲（FiiO）KA15、K13 R2R、JadeAudio JA11 和 JIEZI、雪漫天（SnowSky）Melody、Tiny A 和 RETRO NANO、TRN Black Pearl、水月雨（Moondrop）Dawn Pro 2、Echo-A、DUSK-SP 和 CHU II DSP、Kiwi Ears Allegro Mini 和 AD1、JCally JM12、天使吉米（Tanchjim）SPACE II，以及 EPZ TP65。EQ 保存在解码器内部，所以无论插到哪台设备上、用哪个应用播放，这份 EQ 都会生效。</p>
+    <p>Contour 是一款 EQ（均衡器）管理应用，适用于 CrinEar Protocol Micro 和 Max、飞傲（FiiO）KA15、K13 R2R、JadeAudio JA11 和 JIEZI、雪漫天（SnowSky）Melody、Tiny A 和 RETRO NANO、TRN Black Pearl、水月雨（Moondrop）Dawn Pro 2、Echo-A、DUSK-SP、FreeDSP Mini 和 CHU II DSP、Kiwi Ears Allegro Mini 和 AD1、JCally JM12、天使吉米（Tanchjim）SPACE II，以及 EPZ TP65。EQ 保存在解码器内部，所以无论插到哪台设备上、用哪个应用播放，这份 EQ 都会生效。</p>
     <p>视频中使用的是 Protocol Micro，它有 8 个频段；各款解码器的频段和滤波器见下方<a href="#limits">参数范围与故障排查</a>。</p>
     <p>Contour 在 Android 手机上修改这份 EQ，无需账号，也无需联网。首次安装自带三个 EQ 配置，可以作为起点：低频增强（BASS BOOST）、柔和人声（SOFTER VOCALS）和高频增强（TREBLE BOOST）。</p>
   </div>
@@ -269,6 +269,7 @@ th{word-break:keep-all}
     <p><strong>水月雨 Dawn Pro 2。</strong>它有 8 个频段和一个自定义 EQ，也就是水月雨应用（Moondrop Hub）使用的那个；Contour 把配置写入解码器当前启用的参数均衡（PEQ）组，回读校验，并且从不覆盖解码器自带的预设。自定义 EQ 需要在解码器上打开：据水月雨介绍，每次插上后它都处于关闭状态，同时按住两个音量键 2 秒即可开关。</p>
     <p><strong>水月雨 Echo-A。</strong>它有 8 个频段，滤波器有峰值（PEAK）、低架（LOW SHELF）、低通（LOW PASS）和高通（HIGH PASS）。高架（HIGH SHELF）由一个低架滤波器加前置增益组合而成，所以它的增益只能取整数 dB，Contour 也可能为此降低前置增益（例如从 -6 降到 -9 dB）。</p>
     <p><strong>水月雨 DUSK-SP。</strong>这根 DSP 线材有 9 个频段，滤波器有峰值、低架和高架，没有前置增益。Contour 把配置写入它的 CUSTOM EQ（自定义 EQ），从不覆盖水月雨的五个预设。每次写入后，线材会重启，大约需要一秒，Android 可能会再次询问是否允许 USB 访问：请允许。每次插上后，线材播放的是 DUSK-DEFAULT 预设，你的 CUSTOM EQ 仍然保存在线材里。这时，在你选择或修改配置之前，EQ 页面底部的按钮会显示正在播放的预设；点按它打开 DAC 页，再点按 CUSTOM EQ 即可。写入配置后，线材也会切回 CUSTOM EQ。</p>
+    <p><strong>水月雨 FreeDSP Mini。</strong>它有 8 个频段，Contour 只写入峰值滤波器，而且只写入 Custom EQ（自定义 EQ，存储位 7）。Contour 从不覆盖水月雨的五个预设；Mini 处于其中某个预设时，Contour 不会写入任何内容，所以请先在水月雨的应用中把它切换到 Custom EQ。每次写入后，Contour 会回读校验全部 8 个频段，全部一致才把它们保存到解码器内部；否则不保存任何内容，拔下后解码器会恢复原来的 EQ。前置增益（PRE GAIN）只能读取：只有当配置的前置增益与 DAC 页上显示的数值相同时，配置才会写入；不相同时，Contour 会说明原因。Mini 里已有的搁架滤波器会显示在 DAC 页上，但 Contour 不会写入搁架滤波器。这款解码器由两位 Mini 用户用 Contour 测试版在自己的设备上测试，并非由开发者测试，也没有做过任何测量；在接受过 Contour 写入的那台设备上，拔下后 EQ 依然保留。</p>
     <p><strong>水月雨 CHU II DSP。</strong>这款入耳式耳机（IEM）的线材内置 DSP，有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6 dB，Q 值为 0.7 至 1.0，频段最低可到 10 Hz。写入时如果 EQ 处于关闭状态，会自动把它打开。每次写入后，CHU II DSP 会从 USB 断开大约 1.5 秒，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。和 Allegro Mini、AD1、JM12 不同，它按实际播放的 48 kHz 音频流来计算滤波器，因此 Contour 按显示的频率写入每个频段。</p>
     <p><strong>Kiwi Ears Allegro Mini。</strong>它有 5 个频段，只支持峰值，没有前置增益。频段更多、含其他滤波类型或设有前置增益的配置，需要先修改才能写入；“按住写入”下方的红色提示会说明需要改什么。每次写入后，Allegro Mini 会从 USB 断开大约一秒，然后自动重新连接。这款解码器按 24 kHz 的音频流来计算滤波器，因此 Contour 假定使用常见的 48 kHz 音频流，写入按此换算后的频率。</p>
     <p><strong>Kiwi Ears AD1。</strong>它有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6 dB，Q 值为 0.7 至 1.0。新的 AD1 出厂时 EQ 处于关闭状态，第一次写入时会把它打开。每次写入后，AD1 会从 USB 断开大约一秒，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。它按 24 kHz 的音频流来计算滤波器，因此 Contour 写入按常见的 48 kHz 音频流换算后的频率。</p>
@@ -367,7 +368,7 @@ th{word-break:keep-all}
     <p>CrinEar Protocol Max 的 DAC 页有数字滤波器（与 Black Pearl 相同的五种）、输出模式（H 类或 AB 类）、声道平衡和麦克风增益（MIC GAIN，-15 至 +15 dB）。每项更改都会从解码器回读校验，拔下后依然保留。这里没有增益设置：增益由 Max 机身上的 Eco / Boost 开关决定，每次插上时都以开关为准。</p>
     <p>天使吉米 SPACE II 的 DAC 页有数字滤波器、增益和声道平衡（与 Black Pearl 相同），输出模式（AB 类或 H 类，名称与天使吉米官方应用一致），麦克风增益（-15 至 +15 dB），DRE（关或开），以及音量（VOLUME）：解码器自身的音量，0 至 60，不随手机音量键变化。每项更改都会从解码器回读校验，拔下后依然保留，增益和音量也一样：SPACE II 机身上没有增益开关。麦克风增益用于 3.5 mm 接口上耳机的线控麦克风（CTIA）。</p>
     <p>CrinEar Protocol Micro 的 DAC 页有最大音量（MAX VOLUME），范围 -30 至 0 dB，按整 dB 调节：它在每个配置的前置增益之下统一降低音量，适合手机音量调得很低时 Micro 仍然太响的情况。前置增益与这一衰减合计最低为 -30 dB。更改后，Contour 会把当前已写入 DAC 的配置连同这一衰减重新写入，所以请先写入一个配置。Micro 拔下后依然保留这一衰减，但 Contour 只在设置它的那部手机上记住数值：换一部手机或重装应用后，这里会显示 0 dB，而 Micro 仍会以较低的音量播放。</p>
-    <p>水月雨 Dawn Pro 2 的 DAC 页显示 EQ 序号（EQ INDEX）、全局增益（GLOBAL GAIN）和前置增益（PRE GAIN），仅供查看。Kiwi Ears Allegro Mini 的 DAC 页有 EQ 开关（关或开，即 OFF 或 ON）和全局增益（-18 至 +3 dB，分级调节）；“按住写入”不会改变这个开关的状态。JCally JM12 和 Kiwi Ears AD1 也有这两项，全局增益分 15 级，每级 1.5 dB，范围 -18 至 +3 dB；在这两款解码器上，写入时如果 EQ 处于关闭状态，会自动把它打开。水月雨 CHU II DSP 也有这两项，目前仅供查看；写入时同样会自动打开 EQ。</p>
+    <p>水月雨 Dawn Pro 2 的 DAC 页显示 EQ 序号（EQ INDEX）、全局增益（GLOBAL GAIN）和前置增益（PRE GAIN），仅供查看。水月雨 FreeDSP Mini 的 DAC 页显示 EQ 序号和前置增益，仅供查看，同时显示固件版本和解码器中保存的 8 个频段。Kiwi Ears Allegro Mini 的 DAC 页有 EQ 开关（关或开，即 OFF 或 ON）和全局增益（-18 至 +3 dB，分级调节）；“按住写入”不会改变这个开关的状态。JCally JM12 和 Kiwi Ears AD1 也有这两项，全局增益分 15 级，每级 1.5 dB，范围 -18 至 +3 dB；在这两款解码器上，写入时如果 EQ 处于关闭状态，会自动把它打开。水月雨 CHU II DSP 也有这两项，目前仅供查看；写入时同样会自动打开 EQ。</p>
     <p>水月雨 DUSK-SP 的 DAC 页以按钮列出线材的六个预设：CUSTOM EQ（保存 Contour 写入的内容），以及 DUSK-DEFAULT、DUSK-V、DUSK-HARMAN、DUSK-BASS+ 和 DUSK-DIFFUSE-TILTED。点按后线材会立即切换；下次插上后，它又会播放 DUSK-DEFAULT。</p>
     <p>飞傲 KA15 和雪漫天 Melody 的 DAC 页底部有“恢复出厂设置”（FACTORY RESET）。“备份并恢复出厂”（SAVE A COPY AND RESET）会先读取你的 USER 存储位、它们的名称和各项设置，保存在手机上，然后重置解码器，并显示有哪些变化。“写回备份”（WRITE THE SAVED COPY BACK）会把存储位和设置恢复回去。重置后，请拔下解码器再重新插上；在 Melody 上，Contour 会一直等你重新插上，没有时间限制，点按“停止等待”（STOP WAITING）即可结束。Tiny A 没有重置按钮，因为它会忽略这条命令。</p>
   </div>
@@ -394,6 +395,7 @@ th{word-break:keep-all}
 <tr><td>水月雨 Dawn Pro 2</td><td>8</td><td>PK、LS、HS、LP、HP；搁架滤波器 Q 值最高 7.07</td><td>-18&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;0</td></tr>
 <tr><td>水月雨 Echo-A</td><td>8</td><td>PK、LS、HS（镜像）、LP、HP</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
 <tr><td>水月雨 DUSK-SP</td><td>9</td><td>PK、LS、HS；Q 值 0.2 至 10</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
+<tr><td>水月雨 FreeDSP Mini</td><td>8</td><td>仅 PK</td><td>-12&nbsp;至&nbsp;+12</td><td>只读（解码器的前置增益）</td></tr>
 <tr><td>水月雨 CHU II DSP</td><td>5</td><td>PK、LS、HS；10 Hz 至 20 kHz；搁架滤波器 -6 至 +6&nbsp;dB，Q 值 0.7 至 1.0</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
 <tr><td>Kiwi Ears Allegro Mini</td><td>5</td><td>仅 PK；40 Hz 至 20 kHz</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
 <tr><td>Kiwi Ears AD1</td><td>5</td><td>PK、LS、HS；Q 值 0.2 至 10；搁架滤波器 -6 至 +6&nbsp;dB，Q 值 0.7 至 1.0</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>

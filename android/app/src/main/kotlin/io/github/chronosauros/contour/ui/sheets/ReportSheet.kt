@@ -61,19 +61,28 @@ import kotlinx.coroutines.launch
  * REPORT THIS DAC (owner 29.11.2026): what Contour read from a USB audio device it does not support - names and ids from USB, the EQ channel, the phone and the app, never the serial
  * number or a profile - in a read-only box, no input field (the name for the device list and the contact are typed on the page), SEND REPORT (opens contoureq.app/add/ with the report in
  * the link, format v2: the app has no internet permission, the person sends it from the page) and COPY (the plain text on the clipboard). The format is [DeviceReport].
- * The CHIP row (stage 2): CHECK asks for the USB permission of the device and reads which chip family it answers as ([ChipCheck]: read-only, one frame of a table of
+ * The CHIP row (stage 2): CHECK asks for the USB permission of the device and reads which chip family it answers as and the EQ it holds ([ChipCheck]: read-only, the read frames of a table of
  * [UnknownProbe.TABLE], never a write); the result goes into the report as its `probe`.
  */
+/**
+ * REPORT THIS DAC: a USB audio device that looks like it has an EQ channel gets the ADD sheet ([AddSheet]); a plain adapter keeps today's sheet ([PlainReportSheet]), opened from the pill.
+ */
 @Composable
-fun ReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit) {
+fun ReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onAdded: (io.github.chronosauros.contour.core.AddedDac) -> Unit = {}) {
+    if (dac.likelyEq) AddSheet(dac, onDone, onToast, onAdded) else PlainReportSheet(dac, onDone, onToast)
+}
+
+@Composable
+private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit) {
     val c = pal
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     val env = remember { DeviceReport.Env.current() }
     val scope = rememberCoroutineScope()
     val chipCheck = remember { ChipCheck(context.applicationContext) }
-    var chip by remember(dac.key) { mutableStateOf<UnknownProbe.Outcome?>(null) }
-    var checking by remember(dac.key) { mutableStateOf(false) }
+    // keyed by what the device is, not by its USB path: a DAC that leaves the bus and returns gets a new path, and its result stays
+    var chip by remember(dac.vid, dac.pid, dac.name) { mutableStateOf<UnknownProbe.Outcome?>(null) }
+    var checking by remember(dac.vid, dac.pid, dac.name) { mutableStateOf(false) }
     val baseUrl = stringResource(R.string.report_url)
     val shape = RoundedCornerShape(Radii.M)
     SheetFrame(onDone, doneHandle = true) {
@@ -129,7 +138,6 @@ fun ReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit) 
             ReportRow(stringResource(R.string.report_row_phone), phone, "report_phone")
             ReportRow(stringResource(R.string.report_row_contour), env.app, "report_contour")
         }
-        Text(stringResource(R.string.report_helper), style = Type.label, color = c.textDim)
         // SEND REPORT: the light button of the sheet (the last action behind a swipe in the Library is the same: the text colour as the fill)
         val button = RoundedCornerShape(Radii.L)
         Box(
@@ -151,7 +159,6 @@ fun ReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit) 
                 .testTag("report_send"),
             contentAlignment = Alignment.Center,
         ) { Text(stringResource(R.string.report_send), style = Type.segment, color = c.bg, maxLines = 1) }
-        Text(stringResource(R.string.report_send_note), style = Type.label, color = c.textDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         AppButton(
             stringResource(R.string.report_copy),
             onClick = {
@@ -166,7 +173,7 @@ fun ReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit) 
 
 /** One row of the read-only box: the label small, capitals, dim on the left; the value on the right (it may take two lines). */
 @Composable
-private fun ReportRow(label: String, value: String, tag: String, trailing: (@Composable () -> Unit)? = null) {
+internal fun ReportRow(label: String, value: String, tag: String, trailing: (@Composable () -> Unit)? = null) {
     val c = pal
     Row(
         Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(vertical = 6.dp).testTag(tag),

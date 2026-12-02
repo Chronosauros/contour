@@ -114,6 +114,7 @@ import io.github.chronosauros.contour.usb.Link
 import io.github.chronosauros.contour.usb.ResetUi
 import io.github.chronosauros.contour.usb.UnknownDac
 import io.github.chronosauros.contour.usb.UnknownDacs
+import io.github.chronosauros.contour.ui.dac.TestDacPage
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.chronosauros.contour.R
@@ -368,7 +369,17 @@ fun ContourApp(
                 val logical = pagesNow.value.getOrNull(page)
                 if (logical == Page.DAC) {
                     Box(Modifier.fillMaxSize().testTag("page_dac")) {
-                        DacScreen(device, top, bottom, onNotSent = ::toast, onBack = { model.pageRequest = Page.DAC })
+                        val testDac = device.protocol.added?.takeIf { device.dacIsTest }
+                        if (testDac != null) {
+                            // an added (TEST) DAC has no settings: SEND REPORT and REMOVE FROM CONTOUR (held), which forgets it and touches nothing on it
+                            TestDacPage(testDac, top, bottom, onToast = ::toast) {
+                                io.github.chronosauros.contour.usb.AddedStore.remove(context.applicationContext, testDac)
+                                io.github.chronosauros.contour.usb.TestWatch.forget(context.applicationContext, testDac)
+                                if (device.isSimulated) { device.simulate(null) } else { unknownDacs?.refresh(); device.refresh(read = true) }
+                            }
+                        } else {
+                            DacScreen(device, top, bottom, onNotSent = ::toast, onBack = { model.pageRequest = Page.DAC })
+                        }
                     }
                 } else if (logical == Page.TUNE) {
                     Box(Modifier.fillMaxSize().testTag("page_tune")) {
@@ -491,7 +502,13 @@ fun ContourApp(
             is Sheet.Value -> ValueSheet(model, s.param, close)
             is Sheet.BandActions -> BandSheet(model, s.index, close)
             is Sheet.SendFailure -> SendFailureSheet(s.reason, close)
-            is Sheet.Report -> ReportSheet(s.dac, close) { toast(it) }
+            is Sheet.Report -> ReportSheet(s.dac, close, { toast(it) }) { added ->
+                // ADD TO CONTOUR: the DAC is stored; it is connected like any supported one (a simulated unknown device becomes the simulated unit of its template)
+                io.github.chronosauros.contour.core.DeviceTarget.forAdded(added)?.let { t ->
+                    if (s.dac.key.startsWith("simulated:")) { unknownDacs?.simulate(null); device.simulateAdded(t) } else { unknownDacs?.refresh(); device.refresh(read = true) }
+                }
+            }
+
             null -> Unit
         }
         // The factory reset sheet is outside the DAC SETTINGS page: the DAC leaves the bus after the reset and the page goes with it.

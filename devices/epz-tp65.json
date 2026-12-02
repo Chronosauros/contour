@@ -217,5 +217,10 @@
     },
     "beyondVendor": "Nothing beyond the catalog: Contour offers devicePEQ's SchemeNo16 ranges (10 bands, -10..+10 dB, Q 0.1-10, PEAK and both shelves). The preamp is read only.",
     "runs": []
+  },
+  "badges": {
+    "community": [
+      { "name": "jrequiroso", "url": "https://github.com/jrequiroso" }
+    ]
   }
 }
