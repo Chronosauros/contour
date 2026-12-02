@@ -553,6 +553,7 @@
         <item quantity="other">已备份 %d 个配置</item>
     </plurals>
     <string name="backup_failed">无法保存备份</string>
+    <string name="backup_too_big">配置库过大，无法备份</string>
 
     <!-- What RESTORE FROM BACKUP says in the snackbar: %1$d = profiles added, %2$s = the report (already in the library, could not be read) -->
     <plurals name="restore_added">

@@ -29,6 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Lifecycle
 import io.github.chronosauros.contour.core.ApoText
 import io.github.chronosauros.contour.core.BuildChannel
+import io.github.chronosauros.contour.core.LibraryFile
 import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.model.Backup
@@ -117,10 +118,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * BACKUP: the whole library to one file through the system save dialog. Unlike SAVE .TXT there is no payload to remember across process death (the text is made when the dialog
-     * answers, from the model that is by then loaded again), so the dialog's answer is all there is.
-     */
     private val backupFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> finishBackup(uri) }
 
     /** RESTORE FROM BACKUP: the system file picker; picking the file is the user's yes. */
@@ -139,15 +136,24 @@ class MainActivity : ComponentActivity() {
             // after process death the library is still loading: wait for it, "not loaded yet" is not "gone"
             snapshotFlow { model.loading }.first { !it }
             // made now, from the library in memory: the files lag behind it by the save delay
-            val export = model.exportLibrary(BuildConfig.VERSION_NAME)
-            val ok = export != null && withContext(Dispatchers.IO) {
-                runCatching { resolver.openOutputStream(uri, "wt")!!.use { it.write(export.text.toByteArray(Charsets.UTF_8)) } }.isSuccess
+            val exportedAt = System.currentTimeMillis()
+            val entries = model.libraryBackupSnapshot()
+            val error = withContext(Dispatchers.IO) {
+                val error = runCatching {
+                    if (entries == null) return@runCatching R.string.backup_failed
+                    val bytes = LibraryFile.encodeBackup(entries, BuildConfig.VERSION_NAME, exportedAt)
+                        ?: return@runCatching R.string.backup_too_big
+                    resolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
+                    null
+                }.getOrElse { R.string.backup_failed }
+                // the dialog already created a document: remove it if the backup failed
+                if (error != null) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+                error
             }
-            // the dialog has already created an empty file: never leave it behind
-            if (!ok) withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(resolver, uri) } }
             val words = textContext(app)
-            val n = export?.count ?: 0
-            Toast.makeText(app, if (ok) words.resources.getQuantityString(R.plurals.backup_saved, n, n) else words.getString(R.string.backup_failed), Toast.LENGTH_SHORT).show()
+            val n = entries?.size ?: 0
+            val message = if (error == null) words.resources.getQuantityString(R.plurals.backup_saved, n, n) else words.getString(error)
+            Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
         }
     }
 

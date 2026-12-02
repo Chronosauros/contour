@@ -10,9 +10,12 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The whole-library file (BACKUP / RESTORE FROM BACKUP): the round trip, what is skipped, what is refused, what is tolerated. */
@@ -36,6 +39,7 @@ class LibraryFileTest {
     private val library = listOf(LibraryEntry(nightfall, nightfallSaved), LibraryEntry(studio, studioSaved))
 
     private fun encoded(entries: List<LibraryEntry> = library) = LibraryFile.encode(entries, "1.8.1-test", 1_732_700_000_000)
+    private fun backup(entries: List<LibraryEntry> = library) = LibraryFile.encodeBackup(entries, "1.8.1-test", 1_732_700_000_000)
     private fun asObject(text: String) = json.parseToJsonElement(text).jsonObject
     private fun edit(text: String, change: (JsonObject) -> JsonObject): String = change(asObject(text)).toString()
     private fun withProfiles(text: String, change: (List<JsonElement>) -> List<JsonElement>): String =
@@ -69,6 +73,36 @@ class LibraryFileTest {
         assertEquals(listOf(false, true), profiles.map { it.getValue("archived").jsonPrimitive.boolean })
         assertTrue(profiles.all { "saved" in it })
         assertTrue(encoded().contains("\n    \"profiles\""), "pretty printed")
+    }
+
+    @Test
+    fun backupKeepsPrettyEncodingWhenItFits() {
+        assertContentEquals(encoded().encodeToByteArray(), backup())
+    }
+
+    @Test
+    fun backupCompactsWithoutDroppingProfiles() {
+        val bands = List(10) { i -> band("band-$i", FilterType.PEAK, 25.0 + i * 600, -2.0, 0.71) }
+        val saved = LibrarySaved(bands.map { it.copy(gainDb = -1.0) }, -3.0)
+        val entries = List(1_600) { i ->
+            LibraryEntry(nightfall.copy(id = "profile-$i", name = "Profile $i", bands = bands, archived = i % 2 == 0), saved)
+        }
+
+        assertTrue(encoded(entries).encodeToByteArray().size > LibraryFile.MAX_BACKUP_BYTES)
+        val bytes = assertNotNull(backup(entries))
+        assertTrue(bytes.size <= LibraryFile.MAX_BACKUP_BYTES)
+        assertEquals(LibraryRead.Library(entries, 0), LibraryFile.decode(bytes.decodeToString()))
+    }
+
+    @Test
+    fun backupAcceptsExactlyTheUtf8LimitAndRejectsOneByteMore() {
+        val compactSize = asObject(encoded()).toString().encodeToByteArray().size
+        val extraBytes = LibraryFile.MAX_BACKUP_BYTES - compactSize
+        val name = nightfall.name + "声".repeat(extraBytes / 3) + "a".repeat(extraBytes % 3)
+        fun renamed(name: String) = listOf(library[0].copy(profile = nightfall.copy(name = name)), library[1])
+
+        assertEquals(LibraryFile.MAX_BACKUP_BYTES, assertNotNull(backup(renamed(name))).size)
+        assertNull(backup(renamed(name + "a")))
     }
 
     // criterion 5 of the task: the JSON a two-profile library gives (one archived, one with an unsaved change), printed for the report
