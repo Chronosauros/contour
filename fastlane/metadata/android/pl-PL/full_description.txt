@@ -44,7 +44,7 @@
 <p><b>Dobrze wiedzieć</b></p>
 <ul>
 <li>Wymaga Androida 9 lub nowszego i telefonu z obsługą USB host (OTG).</li>
-<li>Contour zapisuje do przetwornika tylko wtedy, gdy przytrzymasz HOLD TO SEND albo zmienisz ustawienie na stronie DAC.</li>
+<li>Contour zapisuje do przetwornika tylko po HOLD TO SEND, TEST EQ albo zmianie na stronie DAC.</li>
 <li>Moondrop Dawn Pro 2: własny EQ musi być włączony. Według Moondrop po każdym podłączeniu jest wyłączony; przełącza go przytrzymanie obu przycisków głośności przez 2 sekundy.</li>
 <li>Moondrop DUSK-SP: po każdym podłączeniu gra swój preset DUSK-DEFAULT. Żeby usłyszeć wysłany profil, stuknij CUSTOM EQ na stronie DAC.</li>
 <li>TRN Black Pearl: najpierw podłącz słuchawki. Bez nich przetwornik nie pojawia się na USB.</li>

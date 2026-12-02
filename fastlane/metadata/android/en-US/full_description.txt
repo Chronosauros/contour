@@ -46,7 +46,7 @@
 <p><b>Good to know</b></p>
 <ul>
 <li>Needs Android 9 or newer and a phone with USB host (OTG) support.</li>
-<li>Contour writes to the DAC only when you hold HOLD TO SEND or change a setting on the DAC page.</li>
+<li>Contour writes to the DAC only on HOLD TO SEND, TEST EQ or a change on the DAC page.</li>
 <li>Contour does not update firmware.</li>
 <li>Moondrop Dawn Pro 2: switch its custom EQ on by holding both volume buttons for 2 seconds; Moondrop says it is off after every plug-in.</li>
 <li>Moondrop DUSK-SP: after every plug-in it plays its DUSK-DEFAULT preset. Tap CUSTOM EQ on the DAC page to hear what you sent.</li>

@@ -440,7 +440,7 @@ The other DACs have native shelf filters, except the Allegro Mini, which takes P
 
 ## Safety
 
-Contour writes to the DAC only when you hold HOLD TO SEND (or change a setting on the DAC page). It
+Contour writes to the DAC only when you hold HOLD TO SEND, tap TEST EQ or change a setting on the DAC page. It
 sends only commands documented in `research/protocol/PROTOCOL.md`, checked on a real device, and verifies
 every write by reading it back. Every value is rounded toward quieter, never louder, and a band or preamp the
 DAC can't store as asked is refused before anything is sent. Still, this is an unofficial tool talking to hardware: use it at your own

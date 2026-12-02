@@ -233,7 +233,7 @@
     "id": "moondrop-freedsp-mini",
     "name": "Moondrop FreeDSP Mini",
     "url": "https://contoureq.app/devices/moondrop-freedsp-mini/",
-    "soundbloomsSlug": null,
+    "soundbloomsSlug": "moondrop-freedsp-mini",
     "since": "1.9.0",
     "dongle": true,
     "badges": {
