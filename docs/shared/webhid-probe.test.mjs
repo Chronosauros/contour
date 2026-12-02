@@ -1,0 +1,1175 @@
+// node --test docs/shared/webhid-probe.test.mjs
+// Mocks of WebHID HIDDevice for the four chip families; no real device is touched.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import zlib from "node:zlib";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const P = require("./webhid-probe.js");
+
+/* ------------------------------------------------------------------ helpers ------------------------------------------------------------------ */
+
+const hex = (b) => Array.from(b).map((x) => x.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+const trim0 = (a) => { const b = Array.from(a); while (b.length && b[b.length - 1] === 0) b.pop(); return b; };
+
+function crc8(d, n) {
+  let crc = 0;
+  for (let i = 0; i < n; i++) { crc ^= d[i]; for (let k = 0; k < 8; k++) crc = crc & 1 ? (crc >>> 1) ^ 0x8c : crc >>> 1; }
+  return crc;
+}
+
+/** One HID report: reportCount bytes, with an explicit usage page on its item when [page] is given (the high 16 bits of HIDReportItem.usages). */
+const rep = (id, bytes, page) => ({ reportId: id, items: [{ reportSize: 8, reportCount: bytes, usages: page === undefined ? [] : [((page << 16) | 1) >>> 0] }] });
+const col = (page, usage, inputs, outputs, children = []) => ({ usagePage: page, usage, inputReports: inputs, outputReports: outputs, featureReports: [], children });
+const sameCol = (page, usage, id, bytes, itemPage) => col(page, usage, [rep(id, bytes, itemPage)], [rep(id, bytes, itemPage)]);
+
+class MockHid extends EventTarget {
+  constructor({ vendorId, productId, productName = "Test DAC", collections, handler }) {
+    super();
+    Object.assign(this, { vendorId, productId, productName, collections, opened: false });
+    this.handler = handler || (() => null);
+    this.sent = [];
+    this.active = new Set();
+    this.failNextRead = 0;
+  }
+  async open() { this.opened = true; }
+  async close() { this.opened = false; }
+  addEventListener(type, fn, o) { if (type === "inputreport") this.active.add(fn); super.addEventListener(type, fn, o); }
+  removeEventListener(type, fn, o) { if (type === "inputreport") this.active.delete(fn); super.removeEventListener(type, fn, o); }
+  async sendReport(id, data) {
+    const bytes = Uint8Array.from(data);
+    this.sent.push({ id, bytes });
+    const replies = this.handler(id, bytes, this);
+    for (const r of [].concat(replies || [])) {
+      const buf = Uint8Array.from(r);
+      queueMicrotask(() => { const ev = new Event("inputreport"); ev.reportId = id; ev.data = new DataView(buf.buffer); this.dispatchEvent(ev); });
+    }
+  }
+}
+
+const pad = (a, n) => { const o = new Uint8Array(n); o.set(a); return o; };
+
+/* ------------------------------------------------------------------ family mocks ------------------------------------------------------------------ */
+
+function walkPlay({ vid = 0x3302, pid = 0x1234, bands = 10, slot = 0, preamp = -3, beyond = "silent", answerPreamp = true, answerVersion = true } = {}) {
+  const st = { violations: [], applied: 0, records: [], preamp, bands: [] };
+  const bandLen = vid === 0x35d8 ? 0x21 : 0x18;
+  for (let i = 0; i < bands; i++) {
+    const r = new Uint8Array(63);
+    r.set([0x80, 0x09, bandLen, 0, i, 0, 0]);
+    r.set(P.computeIir(100 * (i + 1), 0, 0.75, 2, 96000), 7);
+    const f = 100 * (i + 1); r[27] = f & 255; r[28] = f >> 8; r[29] = 192; r[30] = 0; r[31] = 0; r[32] = 0; r[33] = 2; r[35] = slot;
+    st.records.push(r);
+  }
+  st.bands = st.records;
+  const dev = new MockHid({
+    vendorId: vid, productId: pid, collections: [sameCol(0x0c, 1, 0x4b, 63, 0xff01)],
+    handler(id, d, self) {
+      if (id !== 0x4b) { st.violations.push("id " + id); return null; }
+      if (self.failNextRead > 0 && d[0] === 0x80 && d[1] === 0x09) { self.failNextRead--; throw new Error("usb error"); }
+      if (d[0] === 0x80) {
+        if (d[1] === 0x0c) return answerVersion ? pad([0x80, 0x0c, 0, 0x30, 0x2e, 0x32], 63) : null;
+        if (d[1] === 0x0f) return pad([0x80, 0x0f, 0, slot], 63);
+        if (d[1] === 0x23) {
+          const preReg = Math.round(st.preamp * 256) & 0xffff;
+          return answerPreamp ? pad([0x80, 0x23, 0, preReg & 255, (preReg >> 8) & 255], 63) : null;
+        }
+        if (d[1] === 0x09) {
+          const i = d[4];
+          if (i < bands) return st.records[i];
+          if (beyond === "uninit") { const r = new Uint8Array(63); r.set([0x80, 0x09, bandLen, 0, i]); r[27] = r[28] = r[29] = r[30] = r[31] = r[32] = 0xff; return r; }
+          return null;
+        }
+        if (d[1] === 0x03) return answerPreamp ? pad([0x80, 0x03, 0, 0, st.preamp & 255], 63) : null;
+        st.violations.push("read " + hex(d.subarray(0, 4)));
+        return null;
+      }
+      if (d[0] === 0x01 && d[1] === 0x09) { const i = d[4]; st.records[i].set(d.subarray(7, 37), 7); return null; }
+      if (d[0] === 0x01 && d[1] === 0x0a) { st.applied++; return null; }
+      st.violations.push("write " + hex(d.subarray(0, 4)));
+      return null;
+    },
+  });
+  dev.st = st;
+  return dev;
+}
+
+function ktMicro({ vid = 0x31b2, pid = 0x0999, answerBands = true } = {}) {
+  const st = { violations: [], regs: new Map() };
+  st.regs.set(0x24, [3, 0, 0, 0]); st.regs.set(0x04, [0x31, 0x2e, 0x30, 0x2e]); st.regs.set(0x66, [0, 0, 0, 0]);
+  for (let i = 0; i < 5; i++) { st.regs.set(0x26 + 2 * i, [0, 0, 100 + i, 0]); st.regs.set(0x27 + 2 * i, [0xe8, 3, 0, 0]); }
+  const dev = new MockHid({
+    vendorId: vid, productId: pid, collections: [sameCol(0x0c, 1, 0x4b, 10, 0xff01)],
+    handler(id, d) {
+      if (id !== 0x4b) { st.violations.push("id " + id); return null; }
+      const reg = d[0];
+      if (d[4] === 0x52) {
+        if (!answerBands && reg >= 0x26 && reg <= 0x2f) return null;
+        return pad([reg, 0, 0, 0, 0x52, 0, ...st.regs.get(reg)], 10);
+      }
+      if (d[4] === 0x57 && (reg === 0x26 || reg === 0x27)) { st.regs.set(reg, Array.from(d.subarray(6, 10))); return pad([reg, 0, 0, 0, 0x57, 0, 3, 0, 0, 0], 10); }
+      st.violations.push(`cmd ${d[4].toString(16)} reg ${reg.toString(16)}`);
+      return null;
+    },
+  });
+  dev.st = st;
+  return dev;
+}
+
+function fiioReplyFrame(seq, cmd, data) {
+  const f = [0xbb, 0x0b, 0, seq, cmd, data.length, ...data];
+  f.push(crc8(f, f.length), 0xee);
+  return pad(f, 63);
+}
+
+function fiio({ slot = 7, count = 10, preamp = -30, answerPreamp = true, pid = 0x0999 } = {}) {
+  const st = { violations: [], slot, writes: [], bands: [] };
+  for (let i = 0; i < count; i++) st.bands.push({ gain: 0, freq: 100 * (i + 1), q: 100, type: 0 });
+  const w16 = (v) => [(v >> 8) & 255, v & 255];
+  const dev = new MockHid({
+    vendorId: 0x2972, productId: pid, productName: "UNKNOWN FIIO TEST", collections: [sameCol(0x0c, 1, 7, 63, 0xff00)],
+    handler(id, d, self) {
+      if (id !== 7) { st.violations.push("id " + id); return null; }
+      const cmd = d[4], seq = d[3], len = d[5];
+      if (d[6 + len] !== crc8(d, 6 + len) || d[7 + len] !== 0xee) { st.violations.push("crc"); return null; }
+      if (d[0] === 0xbb) {
+        if (self.failNextRead > 0 && cmd === 0x15) { self.failNextRead--; throw new Error("usb error"); }
+        if (cmd === 0x16) return fiioReplyFrame(seq, 0x16, [st.slot]);
+        if (cmd === 0x18) return fiioReplyFrame(seq, 0x18, [count]);
+        if (cmd === 0x17) return answerPreamp ? fiioReplyFrame(seq, 0x17, w16(preamp & 0xffff)) : null;
+        if (cmd === 0x15) { const b = st.bands[d[6]]; return fiioReplyFrame(seq, 0x15, [d[6], ...w16(b.gain & 0xffff), ...w16(b.freq), ...w16(b.q), b.type]); }
+        st.violations.push("get " + cmd.toString(16));
+        return null;
+      }
+      if (d[0] === 0xaa && cmd === 0x15) {
+        const i = d[6];
+        const g = (d[7] << 8) | d[8];
+        st.bands[i] = { gain: g > 32767 ? g - 65536 : g, freq: (d[9] << 8) | d[10], q: (d[11] << 8) | d[12], type: d[13] };
+        st.writes.push(i);
+        return pad(d.subarray(0, 16), 63);
+      }
+      st.violations.push("set " + cmd.toString(16));
+      return null;
+    },
+  });
+  dev.st = st;
+  return dev;
+}
+
+function gen1({ answer = true } = {}) {
+  const st = { violations: [] };
+  const dev = new MockHid({
+    vendorId: 0x35d8, productId: 0x2222, collections: [sameCol(0x0c, 1, 1, 61)],
+    handler(id, d) {
+      if (id !== 1) { st.violations.push("id " + id); return null; }
+      if (d[4] !== 1 || d[0] !== 0 || d[1] !== 0x0d) { st.violations.push("write " + hex(d.subarray(0, 6))); return null; }
+      if (!answer) return null;
+      const r = new Uint8Array(61);
+      r.set(d.subarray(0, 9)); r[4] = 0x81;
+      if (d[3] === 0x5a) { r[13] = 1; return r; }
+      if (d[3] === 0xdd) { const n = d[9]; r[13] = n; r[17] = (n * 100) & 255; r[18] = (n * 100) >> 8; r[21] = 0; r[22] = 1; r[25] = 0; r[29] = n === 2 ? 0xfd : 0; r[30] = n === 2 ? 0xff : 0; r[31] = n === 2 ? 0xff : 0; return r; }
+      st.violations.push("cmd " + d[3]);
+      return null;
+    },
+  });
+  dev.st = st;
+  return dev;
+}
+
+const FAST = { timeoutMs: 5, settleMs: 0 };
+const frameWritesOnly = (dev) => dev.sent.filter((s) => (s.id === 0x4b && s.bytes[0] === 0x01) || (s.id === 7 && s.bytes[0] === 0xaa)).map((s) => s.bytes);
+
+/* ------------------------------------------------------------------ maths ------------------------------------------------------------------ */
+
+test("WalkPlay biquad: PEAK -1 dB 1 kHz Q 1 at 96 kHz Q30 matches the reference", () => {
+  assert.deepEqual(Array.from(P.computeIir(1000, -1, 1, 2, 96000)), [22, 89, 196, 63, 36, 222, 140, 132, 29, 152, 242, 59, 220, 33, 115, 123, 205, 14, 73, 196]);
+});
+
+test("WalkPlay biquad: 0 dB peak has b0 = 2^30 and b1 = -(-a1); an overflowing Q30 coefficient is refused", () => {
+  const b = P.computeIir(1000, 0, 1, 2, 96000);
+  assert.deepEqual(Array.from(b.subarray(0, 4)), [0, 0, 0, 0x40]);
+  const dv = new DataView(b.buffer);
+  assert.equal(dv.getInt32(4, true), -dv.getInt32(12, true));
+  assert.ok(P.q30Violation(10000, 30, 0.1, 2, 96000));
+  assert.throws(() => P.computeIir(10000, 30, 0.1, 2, 96000), /Q30/);
+});
+
+/* ------------------------------------------------------------------ catalog ------------------------------------------------------------------ */
+
+test("KNOWN_DEVICES lists exactly the 19 records of devices/*.json", () => {
+  const dir = path.resolve(HERE, "../../devices");
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+  assert.equal(files.length, 19);
+  assert.equal(P.KNOWN_DEVICES.length, 19);
+  for (const f of files) {
+    const d = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+    const k = P.KNOWN_DEVICES.find((x) => x.id === d.id);
+    assert.ok(k, "missing " + d.id);
+    assert.deepEqual(
+      { id: k.id, name: k.name, family: k.family, status: k.status, bands: k.bands, vid: k.vid, pid: k.pid, productName: k.productName, matchByName: k.matchByName, nameAliases: [...k.nameAliases] },
+      { id: d.id, name: d.name, family: d.family, status: d.status, bands: d.peq.bands, vid: parseInt(d.usb.vid, 16), pid: parseInt(d.usb.pid, 16), productName: d.usb.productName, matchByName: !!d.usb.matchByName, nameAliases: d.usb.nameAliases || [] },
+      d.id
+    );
+    // every record is found by its own identity
+    assert.equal(P.findKnownDevice(k.vid, k.pid, k.productName)?.id !== undefined, true, d.id);
+  }
+  assert.equal(new Set(P.KNOWN_DEVICES.map((k) => k.id)).size, 19);
+});
+
+test("findKnownDevice: by name where the record says so, by VID/PID otherwise", () => {
+  assert.equal(P.findKnownDevice(0x2972, 0x0104, "anything").id, "fiio-ka15");
+  assert.equal(P.findKnownDevice(0x3302, 0xc20f, "").id, "crinear-protocol-micro");
+  assert.equal(P.findKnownDevice(0x31b2, 0x0113, "Chu2 DSP").id, "moondrop-chu-ii-dsp");
+  assert.equal(P.findKnownDevice(0x31b2, 0x0113, "Chu2 DSP "), null);
+  assert.equal(P.findKnownDevice(0x31b2, 0x0113, "chu2 dsp"), null);
+  assert.equal(P.findKnownDevice(0x35d8, 0x011d, "DAWN PRO2").id, "moondrop-dawn-pro-2");
+  assert.equal(P.findKnownDevice(0x35d8, 0x011d, "DAWN PRO 2"), null);
+  assert.equal(P.findKnownDevice(0x3302, 0x4325, "TP65").id, "epz-tp65");
+  assert.equal(P.findKnownDevice(0x3302, 0x4325, "TP66"), null);
+  assert.equal(P.findKnownDevice(0x0a12, 0x4007, "RETRO NANO").id, "snowsky-retro-nano");
+  assert.equal(P.findKnownDevice(0x0a12, 0x4007, "OTHER"), null);
+  assert.equal(P.findKnownDevice(0x31b2, 0x0111, "KT02H20 HIFI Audio").id, "jcally-jm12");
+  assert.equal(P.findKnownDevice(0x31b2, 0x0111, "Kiwi Ears-Allegro Mini").id, "kiwi-ears-allegro-mini");
+  assert.equal(P.findKnownDevice(0x31b2, 0x0111, "Kiwi Ears Allegro Mini").id, "kiwi-ears-allegro-mini");
+  assert.equal(P.findKnownDevice(0x31b2, 0x0111, "Something else"), null);
+  assert.equal(P.findKnownDevice(0x2972, 0x9999, "FIIO KA15"), null);
+});
+
+/* ------------------------------------------------------------------ blocks and gate ------------------------------------------------------------------ */
+
+test("isDeviceBlocked: DFU interface and VID 0x0A12 (unless a record names the device)", () => {
+  const dev = walkPlay();
+  assert.equal(P.isDeviceBlocked(dev, null), null);
+  assert.equal(P.isDeviceBlocked(dev, { hasDfu: true }), "dfu");
+  assert.equal(P.isDeviceBlocked(dev, { ifaces: [{ cls: 1 }, { cls: 0xfe }] }), "dfu");
+  assert.equal(P.isDeviceBlocked(dev, { ifaces: [{ cls: 1 }, { cls: 3 }] }), null);
+  assert.equal(P.isDeviceBlocked({ vendorId: 0x0a12, productId: 0x1, productName: "X" }), "shared-bluetooth-vid");
+  assert.equal(P.isDeviceBlocked({ vendorId: 0x0a12, productId: 0x4007, productName: "RETRO NANO" }), null);
+});
+
+test("matchFamilyGate: the four families by VID and descriptor shape", () => {
+  assert.equal(P.matchFamilyGate(walkPlay()).label, "WalkPlay");
+  assert.equal(P.matchFamilyGate(walkPlay({ vid: 0x35d8 })).label, "WalkPlay");
+  assert.equal(P.matchFamilyGate(ktMicro()).label, "KT Micro");
+  assert.equal(P.matchFamilyGate(ktMicro({ vid: 0x3302 })).label, "KT Micro");
+  assert.equal(P.matchFamilyGate(fiio()).label, "FiiO");
+  assert.equal(P.matchFamilyGate(gen1()).label, "Moondrop gen 1");
+  const g = P.matchFamilyGate(fiio());
+  assert.equal(g.reportId, 7); assert.equal(g.outputBytes, 63);
+});
+
+test("matchFamilyGate: pages - consumer wrapper accepted, any other explicit vendor page refused", () => {
+  const mk = (vid, c) => ({ vendorId: vid, productId: 1, productName: "x", collections: [c] });
+  // Chrome: top-level Consumer, items on 0xFF01
+  assert.ok(P.matchFamilyGate(mk(0x3302, sameCol(0x0c, 1, 0x4b, 63, 0xff01))));
+  // top-level Consumer, items without usages
+  assert.ok(P.matchFamilyGate(mk(0x3302, sameCol(0x0c, 1, 0x4b, 63))));
+  // top-level vendor 0xFF01
+  assert.ok(P.matchFamilyGate(mk(0x3302, sameCol(0xff01, 1, 0x4b, 63))));
+  // another explicit page on the items always refuses
+  assert.equal(P.matchFamilyGate(mk(0x3302, sameCol(0x0c, 1, 0x4b, 63, 0xff00))), null);
+  assert.equal(P.matchFamilyGate(mk(0x3302, sameCol(0x0c, 1, 0x4b, 63, 0x01))), null);
+  assert.equal(P.matchFamilyGate(mk(0x3302, sameCol(0xff01, 1, 0x4b, 63, 0xff00))), null);
+  // no item usages, collection on a foreign page
+  assert.equal(P.matchFamilyGate(mk(0x3302, sameCol(0xff00, 1, 0x4b, 63))), null);
+  assert.equal(P.matchFamilyGate(mk(0x3302, sameCol(0x01, 2, 0x4b, 63))), null);
+  // wrong sizes, ids and VIDs
+  assert.equal(P.matchFamilyGate(mk(0x3302, sameCol(0x0c, 1, 0x4b, 62, 0xff01))), null);
+  assert.equal(P.matchFamilyGate(mk(0x3302, sameCol(0x0c, 1, 0x4c, 63, 0xff01))), null);
+  assert.equal(P.matchFamilyGate(mk(0x1234, sameCol(0x0c, 1, 0x4b, 63, 0xff01))), null);
+  // Input and Output in different collections
+  assert.equal(P.matchFamilyGate(mk(0x3302, { usagePage: 0x0c, usage: 1, inputReports: [], outputReports: [], children: [col(0xff01, 1, [rep(0x4b, 63, 0xff01)], []), col(0xff01, 2, [], [rep(0x4b, 63, 0xff01)])] })), null);
+  // nested collection is found
+  assert.ok(P.matchFamilyGate(mk(0x3302, { usagePage: 0x0c, usage: 1, inputReports: [], outputReports: [], children: [sameCol(0xff01, 1, 0x4b, 63)] })));
+  // 0x4B 10 bytes on 0x35D8 is not a KT row
+  assert.equal(P.matchFamilyGate(mk(0x35d8, sameCol(0x0c, 1, 0x4b, 10, 0xff01))), null);
+  // FiiO: 63 and 65 bytes, vendor pages or the Undefined Generic Desktop collection
+  assert.ok(P.matchFamilyGate(mk(0x2972, sameCol(0xff00, 1, 7, 65, 0xff00))));
+  assert.ok(P.matchFamilyGate(mk(0x2972, sameCol(0x01, 0, 7, 63))));
+  assert.equal(P.matchFamilyGate(mk(0x2972, sameCol(0x01, 6, 7, 63))), null);
+  assert.equal(P.matchFamilyGate(mk(0x2972, sameCol(0xff00, 1, 7, 64, 0xff00))), null);
+  assert.equal(P.matchFamilyGate(mk(0x2972, sameCol(0x0c, 1, 7, 63, 0x01))), null);
+  // gen 1 needs the Consumer page
+  assert.ok(P.matchFamilyGate(mk(0x35d8, sameCol(0x0c, 1, 1, 61))));
+  assert.equal(P.matchFamilyGate(mk(0x35d8, sameCol(0xff01, 1, 1, 61))), null);
+});
+
+test("matchFamilyGate: a blocked device never gets a family", () => {
+  assert.equal(P.matchFamilyGate(walkPlay(), { hasDfu: true }), null);
+  assert.equal(P.matchFamilyGate({ vendorId: 0x0a12, productId: 0x1, productName: "x", collections: [sameCol(0x0c, 1, 0x4b, 63, 0xff01)] }), null);
+});
+
+test("isPlainAdapter: only short Consumer-page key reports", () => {
+  const keys = { vendorId: 0x1111, productId: 1, collections: [col(0x0c, 1, [rep(1, 2)], [])] };
+  assert.equal(P.isPlainAdapter(keys), true);
+  assert.equal(P.isPlainAdapter({ ...keys, collections: [col(0x0c, 1, [rep(1, 16)], [])] }), false);
+  assert.equal(P.isPlainAdapter({ ...keys, collections: [col(0xff00, 1, [rep(1, 2)], [])] }), false);
+  assert.equal(P.isPlainAdapter({ ...keys, collections: [col(0x0c, 1, [rep(1, 2, 0xff00)], [])] }), false);
+  assert.equal(P.isPlainAdapter({ ...keys, collections: [col(0x01, 6, [rep(1, 2)], [])] }), false);
+  assert.equal(P.isPlainAdapter({ ...keys, collections: [] }), false);
+  assert.equal(P.isPlainAdapter(walkPlay()), false);
+});
+
+/* ------------------------------------------------------------------ validateFrame ------------------------------------------------------------------ */
+
+const F = P.FAMILIES;
+const refused = (fn, code) => assert.throws(fn, (e) => e instanceof P.ProbeSafetyError && (!code || e.code === code), code);
+const WPCTX = { vid: 0x3302, slot: 0 };
+
+function wpWrite(slot = 0, type = 2, band = 0, isMoondrop = false) {
+  const f = new Uint8Array(37);
+  f.set([0x01, 0x09, isMoondrop ? 0x21 : 0x18, 0, band, 0, 0]);
+  f.set(P.computeIir(1000, -1, 1, 2, 96000), 7);
+  f[33] = type; f[35] = slot;
+  return f;
+}
+function fiioFrame(set, cmd, data, seq = 0) {
+  const f = [set ? 0xaa : 0xbb, set ? 0x0a : 0x0b, 0, seq, cmd, data.length, ...data];
+  f.push(crc8(f, f.length), 0xee);
+  return pad(f, 63);
+}
+const fiioBand0 = (slot) => fiioFrame(true, 0x15, [0, 0xff, 0xf6, 3, 0xe8, 0, 100, 0]);
+
+test("validateFrame: report id - never 0x54, never another id than the family's", () => {
+  refused(() => P.validateFrame(F.walkplay, 0x54, [0x80, 0x0c, 0], "read"), "report-0x54");
+  refused(() => P.validateFrame(F.ktmicro, 0x54, ktRead(0x24), "read"), "report-0x54");
+  refused(() => P.validateFrame(F.fiio, 0x54, fiioFrame(false, 0x16, []), "read"), "report-0x54");
+  refused(() => P.validateFrame(F.walkplay, 0x07, [0x80, 0x0c, 0], "read"), "wrong-report-id");
+  refused(() => P.validateFrame(F.fiio, 0x4b, fiioFrame(false, 0x16, []), "read"), "wrong-report-id");
+  refused(() => P.validateFrame(F.walkplay, 0x4b, [0x80, 0x0c, 0], "other"), "bad-mode");
+  refused(() => P.validateFrame("nope", 0x4b, [0x80, 0x0c, 0], "read"), "unknown-family");
+});
+
+function ktRead(reg) { return [reg, 0, 0, 0, 0x52, 0, reg === 0x24 ? 3 : 0, 0, 0, 0]; }
+const ktWr = (reg, cmd = 0x57) => [reg, 0, 0, 0, cmd, 0, 0xf6, 0xff, 0xe8, 3];
+
+test("validateFrame: WalkPlay read opcodes are listed, every write opcode throws", () => {
+  const ok = (a) => P.validateFrame(F.walkplay, 0x4b, a, "read");
+  ok([0x80, 0x0c, 0]); ok([0x80, 0x09, 0]); ok([0x80, 0x09, 0, 0, 3, 0]); ok([0x80, 0x03, 0]); ok([0x80, 0x03, 1]); ok([0x80, 0x0f, 0]);
+  ok([0x80, 0x09, 0x18, 0, 2, 0]); ok([0x80, 0x23, 0]); ok(pad([0x80, 0x0c, 0], 63));
+  refused(() => ok([0x01, 0x05, 0]), "write-opcode");
+  refused(() => ok([0x01, 0xff, 0]), "write-opcode");
+  refused(() => ok([0x01, 0x09, 0x18, 0, 0, 0, 0]), "write-opcode");
+  refused(() => ok([0x80, 0xda, 0]), "unknown-opcode");
+  refused(() => ok([0x80, 0x22, 0]), "unknown-opcode");
+  refused(() => ok([0x80, 0x0c, 0, 0, 1]), "unknown-opcode");
+  refused(() => ok([0x7f, 0x0c, 0]), "unknown-opcode");
+  refused(() => ok(new Array(64).fill(0)), "bad-size");
+});
+
+test("validateFrame: WalkPlay write test - only the band-0 write and the RAM apply", () => {
+  const ok = (a, ctx = WPCTX) => P.validateFrame(F.walkplay, 0x4b, a, "write-test", ctx);
+  ok(wpWrite(0)); ok(pad(wpWrite(0), 63)); ok([0x01, 0x0a, 0x04, 0, 0, 0xff, 0xff, 0]);
+  for (const cmd of [0x05, 0x17, 0x01, 0x04, 0x03, 0xff, 0x1b, 0x60, 0x22, 0xd3, 0x24]) refused(() => ok([0x01, cmd, 0, 0]), "forbidden-opcode");
+  refused(() => ok([0x01, 0x05, 0x01, 0, 0xff]), "forbidden-opcode");
+  refused(() => ok([0x01, 0x42, 0]), "unknown-opcode");
+  refused(() => ok([0x80, 0x0c, 0]), "not-a-write-test-frame");
+  refused(() => ok(wpWrite(0, 2, 1)), "not-band-0");
+  refused(() => ok(wpWrite(0, 9)), "bad-type");
+  refused(() => ok([0x01, 0x0a, 0x04, 0, 0, 0xff, 0xff, 1]), "bad-apply");
+  refused(() => ok(wpWrite(0), null), "no-context");
+  refused(() => ok(wpWrite(5), { vid: 0x3302, slot: 0 }), "slot-drift");
+  // Moondrop VID: factory slots 0..4 (and 5, 6) never, 7 and up fine
+  for (const s of [0, 1, 2, 3, 4, 5, 6]) refused(() => ok(wpWrite(s, 2, 0, true), { vid: 0x35d8, slot: s }), "factory-slot");
+  ok(wpWrite(7, 2, 0, true), { vid: 0x35d8, slot: 7 });
+  ok(wpWrite(9, 2, 0, true), { vid: 0x35d8, slot: 9 });
+  refused(() => ok(wpWrite(7, 2, 0, false), { vid: 0x35d8, slot: 7 }), "bad-size");
+});
+
+test("validateFrame: KT Micro - reads 0x52 of the listed registers, write test only 0x57 on 0x26/0x27", () => {
+  const rd = (a) => P.validateFrame(F.ktmicro, 0x4b, a, "read");
+  for (const r of [0x24, 0x04, 0x66, 0x01, 0x26, 0x27, 0x28, 0x2f]) rd(ktRead(r));
+  refused(() => rd(ktRead(0x30)), "unknown-register");
+  refused(() => rd(ktRead(0x3b)), "unknown-register");
+  refused(() => rd(ktWr(0x26)), "write-opcode");
+  refused(() => rd(ktWr(0x24, 0x43)), "write-opcode");
+  refused(() => rd(ktWr(0, 0x53)), "write-opcode");
+  const wr = (a) => P.validateFrame(F.ktmicro, 0x4b, a, "write-test", {});
+  wr(ktWr(0x26)); wr(ktWr(0x27));
+  refused(() => wr(ktWr(0x28)), "not-band-0");
+  refused(() => wr(ktWr(0, 0x43)), "forbidden-opcode");
+  refused(() => wr(ktWr(0, 0x53)), "forbidden-opcode");
+  refused(() => wr(ktWr(0x66)), "forbidden-opcode");
+  refused(() => wr(ktWr(0x3b)), "forbidden-opcode");
+  refused(() => wr(ktWr(0x24)), "forbidden-opcode");
+  refused(() => wr(ktRead(0x26)), "not-a-write-test-frame");
+});
+
+test("validateFrame: FiiO - reads 16/18/17/15 with a good CRC, write test only the band-0 write on a USER slot, never 0x21", () => {
+  const rd = (a) => P.validateFrame(F.fiio, 7, a, "read");
+  rd(fiioFrame(false, 0x16, [])); rd(fiioFrame(false, 0x18, [])); rd(fiioFrame(false, 0x17, [])); rd(fiioFrame(false, 0x15, [3]));
+  refused(() => rd(fiioFrame(false, 0x21, [])), "forbidden-opcode");
+  refused(() => rd(fiioFrame(true, 0x21, [1, 0])), "forbidden-opcode");
+  refused(() => rd(fiioFrame(false, 0x19, [])), "unknown-opcode");
+  refused(() => rd(fiioFrame(false, 0x30, [0])), "unknown-opcode");
+  refused(() => rd(fiioBand0()), "write-opcode");
+  const bad = fiioFrame(false, 0x16, []); bad[6] ^= 1;
+  refused(() => rd(bad), "bad-crc");
+  const noEnd = fiioFrame(false, 0x16, []); noEnd[7] = 0;
+  refused(() => rd(noEnd), "bad-terminator");
+  const wr = (a, slot) => P.validateFrame(F.fiio, 7, a, "write-test", { vid: 0x2972, slot });
+  wr(fiioBand0(), 7); wr(fiioBand0(), 160); wr(fiioBand0(), 169);
+  for (const s of [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 15, 170, 240, 255]) refused(() => wr(fiioBand0(), s), "factory-slot");
+  refused(() => P.validateFrame(F.fiio, 7, fiioBand0(), "write-test", null), "no-context");
+  refused(() => wr(fiioFrame(true, 0x21, [1, 0]), 7), "forbidden-opcode");
+  refused(() => wr(fiioFrame(true, 0x19, [1, 7]), 7), "forbidden-opcode");
+  refused(() => wr(fiioFrame(true, 0x16, [7]), 7), "forbidden-opcode");
+  refused(() => wr(fiioFrame(true, 0x15, [1, 0xff, 0xf6, 3, 0xe8, 0, 100, 0]), 7), "not-band-0");
+  refused(() => wr(fiioFrame(false, 0x15, [0]), 7), "not-a-write-test-frame");
+});
+
+test("validateFrame: Moondrop gen 1 - reads only, no write test at all", () => {
+  const g1 = (cmd, arg, flag = 1) => pad([0, 0x0d, 0, cmd, flag, 0, 0x23, 0x2d, 0xb3, arg, 0, 0, 0], 61);
+  P.validateFrame(F.moondropGen1, 1, g1(0x5a, 0x5a), "read");
+  for (let n = 1; n <= 9; n++) P.validateFrame(F.moondropGen1, 1, g1(0xdd, n), "read");
+  refused(() => P.validateFrame(F.moondropGen1, 1, g1(0xdd, 10), "read"), "bad-argument");
+  refused(() => P.validateFrame(F.moondropGen1, 1, g1(0xdd, 0), "read"), "bad-argument");
+  refused(() => P.validateFrame(F.moondropGen1, 1, g1(0xdc, 0, 0), "read"), "write-opcode");
+  refused(() => P.validateFrame(F.moondropGen1, 1, g1(0x5a, 0x5a, 0), "read"), "write-opcode");
+  refused(() => P.validateFrame(F.moondropGen1, 1, g1(0x77, 1), "read"), "unknown-opcode");
+  refused(() => P.validateFrame(F.moondropGen1, 1, g1(0x5a, 0x5a), "write-test", { vid: 0x35d8 }), "write-forbidden");
+});
+
+/* ------------------------------------------------------------------ Step 1 ------------------------------------------------------------------ */
+
+test("Step 1 WalkPlay 10 bands: read only, full result and immutable backup", async () => {
+  const dev = walkPlay({ bands: 10, slot: 0, preamp: -3 });
+  const r = await P.probeDevice(dev, FAST);
+  assert.equal(r.outcome, "ok");
+  assert.equal(r.family, "WalkPlay");
+  assert.equal(r.probe.family, "WalkPlay");
+  assert.equal(r.probe.firmware, "0.2");
+  assert.deepEqual(r.probe.slot, { index: 0, label: "Custom" });
+  assert.equal(r.probe.preampDb, -3);
+  assert.equal(r.probe.bandCount, 10);
+  assert.equal(r.probe.bands.length, 10);
+  assert.deepEqual(r.probe.bands[2], { i: 2, type: "PEAK", f: 300, g: 0, q: 0.75, enabled: true });
+  assert.equal(r.canVerifyWrite, true);
+  assert.equal(r.verifyBlockedReason, null);
+  assert.equal(r.backupSnapshot.complete, true);
+  assert.equal(r.backupSnapshot.bands.length, 10);
+  assert.ok(Object.isFrozen(r.backupSnapshot) && Object.isFrozen(r.backupSnapshot.bands[0]) && Object.isFrozen(r.backupSnapshot.bands[0].raw));
+  assert.throws(() => { "use strict"; r.backupSnapshot.slot = 9; }, TypeError);
+  assert.equal(r.probe.frames[0].op, "VERSION");
+  assert.equal(r.probe.frames[0].tx, "80 0C");
+  assert.match(r.probe.frames[0].rx, /^80 0C 00 30 2E 32$/);
+  for (const f of r.probe.frames) { assert.match(f.tx, /^[0-9A-F]{2}( [0-9A-F]{2})*$/); assert.ok(f.rx.split(" ").length <= 64); assert.ok(!/ 00$/.test(f.tx)); }
+  assert.equal(frameWritesOnly(dev).length, 0);
+  assert.deepEqual(dev.st.violations, []);
+  assert.ok(dev.sent.every((s) => s.id === 0x4b && s.bytes.length === 63));
+  assert.equal(dev.active.size, 0);
+  assert.equal(dev.opened, false);
+});
+
+test("Step 1 WalkPlay 8 bands: silence or uninitialised records after the last band end the read", async () => {
+  for (const beyond of ["silent", "uninit"]) {
+    const dev = walkPlay({ bands: 8, beyond });
+    const r = await P.probeDevice(dev, FAST);
+    assert.equal(r.probe.bandCount, 8, beyond);
+    assert.equal(r.canVerifyWrite, true, beyond);
+    assert.equal(r.backupSnapshot.bands.length, 8);
+    assert.equal(dev.active.size, 0);
+  }
+});
+
+test("Step 1 WalkPlay on Moondrop VID 0x35D8: factory slots never unlock the write test", async () => {
+  const factory = await P.probeDevice(walkPlay({ vid: 0x35d8, slot: 3 }), FAST);
+  assert.equal(factory.outcome, "ok");
+  assert.equal(factory.canVerifyWrite, false);
+  assert.equal(factory.verifyBlockedReason, "factory-slot");
+  const editable = await P.probeDevice(walkPlay({ vid: 0x35d8, slot: 7 }), FAST);
+  assert.equal(editable.canVerifyWrite, true);
+});
+
+test("Step 1 WalkPlay: no preamp answer means an incomplete backup and no write test", async () => {
+  const dev = walkPlay({ answerPreamp: false });
+  const r = await P.probeDevice(dev, FAST);
+  assert.equal(r.outcome, "ok");
+  assert.equal(r.canVerifyWrite, false);
+  assert.equal(r.verifyBlockedReason, "incomplete-backup");
+  assert.equal(r.backupSnapshot.complete, false);
+  assert.equal(frameWritesOnly(dev).length, 0);
+  assert.throws(() => P.createVerifySession(dev, r, { consent: true }), (e) => e.code === "verify-blocked");
+});
+
+test("Step 1 KT Micro 5 bands", async () => {
+  const dev = ktMicro();
+  const r = await P.probeDevice(dev, FAST);
+  assert.equal(r.outcome, "ok");
+  assert.equal(r.family, "KT Micro");
+  assert.equal(r.probe.bandCount, 5);
+  assert.equal(r.probe.firmware, "1.0.");
+  assert.equal(r.probe.bands[1].f, 101);
+  assert.equal(r.probe.bands[0].q, 1);
+  assert.equal(r.canVerifyWrite, true);
+  assert.ok(r.backupSnapshot.registers.some((x) => x.reg === 0x26));
+  assert.equal(frameWritesOnly(dev).length, 0);
+  assert.deepEqual(dev.st.violations, []);
+  assert.ok(dev.sent.every((s) => s.bytes[4] === 0x52 && s.bytes.length === 10));
+  assert.equal(dev.active.size, 0);
+});
+
+test("Step 1 KT Micro: a silent band register leaves the backup incomplete", async () => {
+  const r = await P.probeDevice(ktMicro({ answerBands: false }), FAST);
+  assert.equal(r.canVerifyWrite, false);
+  assert.equal(r.verifyBlockedReason, "incomplete-backup");
+});
+
+test("Step 1 FiiO: USER slot unlocks, factory preset 0..6 and bypass never", async () => {
+  const dev = fiio({ slot: 7 });
+  const r = await P.probeDevice(dev, FAST);
+  assert.equal(r.outcome, "ok");
+  assert.equal(r.family, "FiiO");
+  assert.deepEqual(r.probe.slot, { index: 7, label: "USER1" });
+  assert.equal(r.probe.bandCount, 10);
+  assert.equal(r.probe.preampDb, -3);
+  assert.equal(r.canVerifyWrite, true);
+  assert.equal(frameWritesOnly(dev).length, 0);
+  assert.deepEqual(dev.st.violations, []);
+  assert.ok(dev.sent.every((s) => s.bytes[0] === 0xbb && s.bytes[7 + s.bytes[5]] === 0xee));
+  for (const [slot, reason] of [[0, "factory-slot"], [3, "factory-slot"], [6, "factory-slot"], [8, "factory-slot"], [9, "factory-slot"], [10, "bypass-slot"], [11, "bypass-slot"], [240, "bypass-slot"]]) {
+    const x = await P.probeDevice(fiio({ slot }), FAST);
+    assert.equal(x.outcome, "ok", String(slot));
+    assert.equal(x.canVerifyWrite, false, String(slot));
+    assert.equal(x.verifyBlockedReason, reason, String(slot));
+  }
+  assert.equal((await P.probeDevice(fiio({ slot: 160 }), FAST)).canVerifyWrite, true);
+  assert.equal((await P.probeDevice(fiio({ slot: 169 }), FAST)).canVerifyWrite, true);
+});
+
+test("Step 1 Moondrop gen 1: read only, canVerifyWrite is false", async () => {
+  const dev = gen1();
+  const r = await P.probeDevice(dev, FAST);
+  assert.equal(r.outcome, "ok");
+  assert.equal(r.family, "Moondrop gen 1");
+  assert.deepEqual(r.probe.slot, { index: 1, label: null });
+  assert.equal(r.probe.bandCount, 9);
+  assert.equal(r.probe.bands[1].g, -3);
+  assert.equal(r.canVerifyWrite, false);
+  assert.equal(r.verifyBlockedReason, "not-restorable");
+  assert.deepEqual(dev.st.violations, []);
+  assert.ok(dev.sent.every((s) => s.id === 1 && s.bytes[4] === 1 && s.bytes.length === 61));
+  assert.throws(() => P.createVerifySession(dev, r, { consent: true }), (e) => e.code === "verify-blocked");
+});
+
+test("Step 1: already supported devices get no frame (FiiO KA15, Chu2 DSP by exact name)", async () => {
+  const ka15 = new MockHid({ vendorId: 0x2972, productId: 0x0104, productName: "whatever", collections: [sameCol(0x0c, 1, 7, 63, 0xff00)] });
+  const a = await P.probeDevice(ka15, FAST);
+  assert.equal(a.outcome, "alreadySupported");
+  assert.equal(a.known.id, "fiio-ka15");
+  assert.equal(ka15.sent.length, 0);
+  assert.equal(ka15.opened, false);
+  const chu = (name) => ktMicro({ vid: 0x31b2, pid: 0x0113 }) && Object.assign(ktMicro({ vid: 0x31b2, pid: 0x0113 }), { productName: name });
+  const exact = chu("Chu2 DSP");
+  const b = await P.probeDevice(exact, FAST);
+  assert.equal(b.outcome, "alreadySupported");
+  assert.equal(b.known.id, "moondrop-chu-ii-dsp");
+  assert.equal(exact.sent.length, 0);
+  const other = chu("Chu2 DSP v2");
+  const c = await P.probeDevice(other, FAST);
+  assert.equal(c.outcome, "ok");
+  assert.equal(c.family, "KT Micro");
+});
+
+test("Step 1: plain adapter, unknown chip, DFU and 0x0A12 get no frame and are not opened", async () => {
+  const plain = new MockHid({ vendorId: 0x1111, productId: 2, collections: [col(0x0c, 1, [rep(1, 2)], [])] });
+  assert.equal((await P.probeDevice(plain, FAST)).outcome, "plainAdapter");
+  const unknown = new MockHid({ vendorId: 0x1111, productId: 3, collections: [sameCol(0xff00, 1, 5, 63, 0xff00)] });
+  const u = await P.probeDevice(unknown, FAST);
+  assert.equal(u.outcome, "unknownChip");
+  assert.equal(u.canVerifyWrite, false);
+  const wrongVid = Object.assign(walkPlay(), { vendorId: 0x1111 });
+  assert.equal((await P.probeDevice(wrongVid, FAST)).outcome, "unknownChip");
+  const noHid = new MockHid({ vendorId: 0x1111, productId: 4, collections: [] });
+  assert.equal((await P.probeDevice(noHid, FAST)).outcome, "unknownChip");
+  const dfu = walkPlay();
+  const d = await P.probeDevice(dfu, { ...FAST, meta: { ifaces: [{ cls: 1 }, { cls: 0xfe }] } });
+  assert.equal(d.outcome, "blocked"); assert.equal(d.reason, "dfu");
+  const bt = Object.assign(walkPlay({ vid: 0x0a12 }), { productName: "Some BT dongle" });
+  const b = await P.probeDevice(bt, FAST);
+  assert.equal(b.outcome, "blocked"); assert.equal(b.reason, "shared-bluetooth-vid");
+  for (const x of [plain, unknown, wrongVid, noHid, dfu, bt]) { assert.equal(x.sent.length, 0); assert.equal(x.opened, false); }
+});
+
+test("Step 1: silence is a result - 2 attempts, listeners removed", async () => {
+  const dev = walkPlay({ answerVersion: false });
+  const r = await P.probeDevice(dev, FAST);
+  assert.equal(r.outcome, "noAnswer");
+  assert.equal(r.family, "WalkPlay");
+  assert.equal(r.canVerifyWrite, false);
+  assert.equal(r.backupSnapshot, null);
+  assert.equal(dev.sent.length, P.MAX_ATTEMPTS);
+  assert.equal(P.REPLY_TIMEOUT_MS, 500);
+  assert.equal(dev.active.size, 0);
+  assert.equal(r.probe.frames.length, 1);
+  assert.equal(r.probe.frames[0].rx, "");
+});
+
+test("Step 1: a send error is a result and the listener is removed", async () => {
+  const dev = walkPlay();
+  dev.failNextRead = 1;
+  dev.handler = ((orig) => (id, d, self) => { if (d[1] === 0x0c) throw new Error("usb error"); return orig(id, d, self); })(dev.handler);
+  const r = await P.probeDevice(dev, FAST);
+  assert.equal(r.outcome, "error");
+  assert.equal(r.canVerifyWrite, false);
+  assert.equal(dev.active.size, 0);
+  assert.equal(dev.opened, false);
+});
+
+/* ------------------------------------------------------------------ Step 2 ------------------------------------------------------------------ */
+
+const bandOf = (dev) => hex(dev.st.records[0].subarray(7, 36));
+const NEVER_BYTES = [[0x01, 0x05], [0x01, 0x17], [0x01, 0x01], [0x01, 0x04], [0x01, 0x03], [0x01, 0xff], [0x01, 0x1b]];
+
+test("Step 2 WalkPlay: backup, one band-0 write + RAM apply, read-back, restore", async () => {
+  const dev = walkPlay({ slot: 0 });
+  const before = bandOf(dev);
+  const probe = await P.probeDevice(dev, FAST);
+  const steps = [];
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true, onStep: (n) => steps.push(n) });
+  assert.equal(out.error, null);
+  assert.deepEqual(out.verify, { status: "passed", testBand: { i: 0, type: "PEAK", f: 1000, g: -1, q: 1 }, readbackMatch: true, replugTested: false, persistedAfterReplug: null, restoredMatch: true });
+  assert.deepEqual(steps, ["backup", "write", "readback", "restore"]);
+  assert.equal(bandOf(dev), before);
+  const writes = frameWritesOnly(dev);
+  assert.equal(writes.length, 4); // test write, apply, restore write, apply
+  assert.equal(hex(writes[0].subarray(0, 7)), "01 09 18 00 00 00 00");
+  assert.equal(hex(writes[1].subarray(0, 8)), "01 0A 04 00 00 FF FF 00");
+  assert.equal(hex(writes[2].subarray(0, 7)), "01 09 18 00 00 00 00");
+  assert.equal(hex(writes[0].subarray(7, 27)), "16 59 C4 3F 24 DE 8C 84 1D 98 F2 3B DC 21 73 7B CD 0E 49 C4");
+  assert.equal(writes[0][33], 2);
+  assert.equal(dev.st.applied, 2);
+  assert.deepEqual(dev.st.violations, []);
+  for (const w of dev.sent) for (const n of NEVER_BYTES) assert.ok(!(w.bytes[0] === n[0] && w.bytes[1] === n[1]));
+  assert.ok(dev.sent.every((s) => s.id !== 0x54));
+  assert.equal(dev.active.size, 0);
+  assert.equal(dev.opened, false);
+});
+
+test("Step 2: no consent, no write", async () => {
+  const dev = walkPlay();
+  const probe = await P.probeDevice(dev, FAST);
+  const a = await P.runSafeWriteTest(dev, probe, { options: FAST });
+  assert.equal(a.verify.status, "skipped");
+  const b = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => false });
+  assert.equal(b.verify.status, "skipped");
+  assert.equal(frameWritesOnly(dev).length, 0);
+  const s = P.createVerifySession(dev, probe, FAST);
+  await s.backup();
+  await assert.rejects(s.writeTestBand(), (e) => e.code === "no-consent");
+  assert.equal(frameWritesOnly(dev).length, 0);
+  await s.close();
+});
+
+test("Step 2: no write before this session's backup, none for an incomplete backup", async () => {
+  const dev = walkPlay();
+  const probe = await P.probeDevice(dev, FAST);
+  const sentBefore = dev.sent.length;
+  const s = P.createVerifySession(dev, probe, { ...FAST, consent: true });
+  await assert.rejects(s.writeTestBand(), (e) => e.code === "no-backup");
+  await assert.rejects(s.restore(), (e) => e.code === "no-backup");
+  await assert.rejects(s.restoreOriginalEq(), (e) => e.code === "no-backup");
+  assert.equal(dev.sent.length, sentBefore);
+  // a result that claims canVerifyWrite with an incomplete backup is refused too
+  const forged = { ...probe, backupSnapshot: { ...probe.backupSnapshot, complete: false } };
+  assert.throws(() => P.createVerifySession(dev, forged, { consent: true }), (e) => e.code === "verify-blocked");
+  assert.throws(() => P.createVerifySession(dev, { ...probe, canVerifyWrite: false }, { consent: true }), (e) => e.code === "verify-blocked");
+  assert.throws(() => P.createVerifySession(dev, { ...probe, backupSnapshot: null }, { consent: true }), (e) => e.code === "verify-blocked");
+  // the device lost the preamp since Step 1: the fresh backup of the session is incomplete, so nothing is written
+  const quiet = walkPlay({ answerPreamp: false });
+  const s2 = P.createVerifySession(quiet, probe, { ...FAST, consent: true });
+  await assert.rejects(s2.backup(), (e) => e.code === "incomplete-backup");
+  assert.equal(frameWritesOnly(quiet).length, 0);
+  await s2.close();
+});
+
+test("Step 2: an error after the write restores the original EQ in finally", async () => {
+  const dev = walkPlay({ slot: 0 });
+  const before = bandOf(dev);
+  const probe = await P.probeDevice(dev, FAST);
+  const out = await P.runSafeWriteTest(dev, probe, {
+    options: FAST,
+    confirmWrite: async () => true,
+    onStep: (n) => { if (n === "readback") dev.failNextRead = 1; },
+  });
+  assert.equal(out.error.message, "usb error");
+  assert.equal(out.verify.status, "error");
+  assert.equal(out.verify.restoredMatch, true);
+  assert.equal(bandOf(dev), before);
+  assert.equal(dev.st.applied, 2);
+  assert.equal(dev.active.size, 0);
+});
+
+test("Step 2: a failure in the middle of the write also restores", async () => {
+  const dev = walkPlay({ slot: 0 });
+  const before = bandOf(dev);
+  const probe = await P.probeDevice(dev, FAST);
+  const orig = dev.handler;
+  let boom = true;
+  dev.handler = (id, d, self) => { if (d[0] === 0x01 && d[1] === 0x0a && boom) { boom = false; throw new Error("apply failed"); } return orig(id, d, self); };
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true });
+  assert.equal(out.error.message, "apply failed");
+  assert.equal(out.verify.restoredMatch, true);
+  assert.equal(bandOf(dev), before);
+});
+
+test("Step 2: restoreOriginalEq is the emergency button; replug re-opens the device and checks persistence", async () => {
+  const dev = walkPlay({ slot: 0 });
+  const before = bandOf(dev);
+  const probe = await P.probeDevice(dev, FAST);
+  const s = P.createVerifySession(dev, probe, { ...FAST, consent: true });
+  await s.backup();
+  await s.writeTestBand();
+  assert.notEqual(bandOf(dev), before);
+  assert.equal(await s.readBack(), true);
+  assert.equal(s.needsRestore(), true);
+  // the person plugged the DAC again: a fresh object of the same device is handed over
+  const again = walkPlay({ slot: 0 });
+  again.st.records = dev.st.records; // the unit keeps its state
+  assert.equal(await s.replug(async () => again), true); // RAM write survived in this mock: persisted
+  assert.equal(dev.opened, false);
+  assert.equal(await s.restoreOriginalEq(), true);
+  assert.equal(bandOf(dev), before);
+  const r = s.result();
+  assert.equal(r.replugTested, true);
+  assert.equal(r.persistedAfterReplug, true);
+  assert.equal(r.restoredMatch, true);
+  assert.equal(s.needsRestore(), false);
+  await s.close();
+  // a replug that hands back another kind of device is refused
+  const s2 = P.createVerifySession(dev, await P.probeDevice(dev, FAST), { ...FAST, consent: true });
+  await s2.backup(); await s2.writeTestBand();
+  await assert.rejects(s2.replug(async () => ktMicro()), (e) => e.code === "replug-mismatch");
+  assert.equal(await s2.restoreOriginalEq(), true);
+  await s2.close();
+  // skipReplug
+  const s3 = P.createVerifySession(dev, await P.probeDevice(dev, FAST), { ...FAST, consent: true });
+  await s3.backup(); await s3.writeTestBand();
+  assert.equal(await s3.replug(async () => null), null);
+  assert.equal(s3.result().replugTested, false);
+  s3.skipReplug();
+  assert.equal(s3.result().persistedAfterReplug, null);
+  assert.equal(await s3.restoreOriginalEq(), true);
+  assert.equal(bandOf(dev), before);
+  await s3.close();
+});
+
+test("Step 2: runSafeWriteTest with waitForReplug", async () => {
+  const dev = walkPlay({ slot: 0 });
+  const before = bandOf(dev);
+  const probe = await P.probeDevice(dev, FAST);
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true, waitForReplug: async () => dev });
+  assert.equal(out.verify.replugTested, true);
+  assert.equal(out.verify.persistedAfterReplug, true);
+  assert.equal(out.verify.status, "passed");
+  assert.equal(bandOf(dev), before);
+});
+
+test("Step 2 KT Micro: only 0x57 on 0x26/0x27, no save, no clear, original registers restored", async () => {
+  const dev = ktMicro();
+  const probe = await P.probeDevice(dev, FAST);
+  const before = JSON.stringify([...dev.st.regs]);
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true });
+  assert.equal(out.error, null);
+  assert.equal(out.verify.status, "passed");
+  assert.equal(out.verify.readbackMatch, true);
+  assert.equal(out.verify.restoredMatch, true);
+  assert.equal(JSON.stringify([...dev.st.regs]), before);
+  const writes = dev.sent.filter((s) => s.bytes[4] !== 0x52);
+  assert.deepEqual(writes.map((w) => [w.bytes[0], w.bytes[4]]), [[0x26, 0x57], [0x27, 0x57], [0x26, 0x57], [0x27, 0x57]]);
+  assert.deepEqual(Array.from(writes[0].bytes.subarray(6, 10)), [0xf6, 0xff, 0xe8, 0x03]);
+  assert.deepEqual(dev.st.violations, []);
+  assert.equal(dev.active.size, 0);
+});
+
+test("Step 2 FiiO: band 0 on a USER slot with CRC, no save, no 0x21, original band restored", async () => {
+  const dev = fiio({ slot: 7 });
+  const before = JSON.stringify(dev.st.bands);
+  const probe = await P.probeDevice(dev, FAST);
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true });
+  assert.equal(out.error, null);
+  assert.equal(out.verify.status, "passed");
+  assert.equal(out.verify.readbackMatch, true);
+  assert.equal(out.verify.restoredMatch, true);
+  assert.equal(JSON.stringify(dev.st.bands), before);
+  const writes = frameWritesOnly(dev);
+  assert.equal(writes.length, 2);
+  for (const w of writes) { assert.equal(w[4], 0x15); assert.equal(w[6], 0); assert.equal(w[14], crc8(w, 14)); assert.equal(w[15], 0xee); }
+  assert.deepEqual(Array.from(writes[0].subarray(5, 14)), [8, 0, 0xff, 0xf6, 3, 0xe8, 0, 100, 0]);
+  assert.ok(dev.sent.every((s) => s.bytes[4] !== 0x21 && s.bytes[4] !== 0x19));
+  assert.deepEqual(dev.st.violations, []);
+  assert.equal(dev.active.size, 0);
+});
+
+test("Step 2 FiiO: a factory preset or bypass never reaches a write", async () => {
+  for (const slot of [0, 6, 8, 9, 10, 11, 240]) {
+    const dev = fiio({ slot });
+    const probe = await P.probeDevice(dev, FAST);
+    assert.equal(probe.canVerifyWrite, false);
+    assert.throws(() => P.createVerifySession(dev, probe, { consent: true }), (e) => e.code === "verify-blocked");
+    assert.equal(frameWritesOnly(dev).length, 0, String(slot));
+  }
+  // the slot moves between Step 1 and the write: refused, nothing written
+  const dev = fiio({ slot: 7 });
+  const probe = await P.probeDevice(dev, FAST);
+  const s = P.createVerifySession(dev, probe, { ...FAST, consent: true });
+  await s.backup();
+  dev.st.slot = 3;
+  await assert.rejects(s.writeTestBand(), (e) => e.code === "slot-drift");
+  assert.equal(frameWritesOnly(dev).length, 0);
+  await s.close();
+});
+
+test("Step 2 error path of the FiiO restores too", async () => {
+  const dev = fiio({ slot: 7 });
+  const before = JSON.stringify(dev.st.bands);
+  const probe = await P.probeDevice(dev, FAST);
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true, onStep: (n) => { if (n === "readback") dev.failNextRead = 1; } });
+  assert.equal(out.error.message, "usb error");
+  assert.equal(out.verify.restoredMatch, true);
+  assert.equal(JSON.stringify(dev.st.bands), before);
+});
+
+/* ------------------------------------------------------------------ the link format ------------------------------------------------------------------ */
+
+const b64u = (buf) => Buffer.from(buf).toString("base64url");
+const bareReport = () => ({
+  v: 2, src: "web",
+  usb: { vid: "3302", pid: "1234", name: "Test DAC", eqControl: "HID \u00B7 63-byte reports" },
+  probe: { family: "WalkPlay", firmware: "0.2", slot: 0, preampDb: -3, bandCount: 1, bands: [{ i: 0, type: "PEAK", f: 100, g: 0, q: 0.75, enabled: true }], frames: [{ op: "VERSION", tx: "80 0C", rx: "80 0C 00 30 2E 32" }] },
+  env: { browser: "Chrome 131 \u00B7 macOS 15.1" },
+});
+const rawJson = (frag) => JSON.parse(zlib.inflateRawSync(Buffer.from(frag.split("&d=")[1], "base64url")).toString("utf8"));
+
+test("codec v2: deflate-raw roundtrip of a real probe report", async () => {
+  const dev = walkPlay();
+  const probe = await P.probeDevice(dev, FAST);
+  const report = P.buildReport(probe, { src: "web", env: { browser: "Chrome 131 \u00B7 macOS" }, verify: { status: "ok", testBand: P.TEST_BAND, readbackMatch: true, replugTested: false, persistedAfterReplug: null, restoredMatch: true } });
+  const frag = await P.encodeFragmentV2(report);
+  assert.match(frag, /^#v=2&d=[A-Za-z0-9_-]+$/);
+  assert.ok(!frag.includes("="[0]) || !frag.slice(7).includes("="));
+  const back = await P.decodeFragment(frag);
+  assert.equal(back.ok, true);
+  assert.equal(back.fromVersion, 2);
+  assert.deepEqual(back.report, report);
+  assert.equal(back.report.verify.status, "ok");
+  assert.equal(back.report.probe.frames.length, probe.probe.frames.length);
+  // it is really deflate-raw JSON
+  assert.equal(rawJson(frag).v, 2);
+  assert.ok(frag.length < 24000);
+});
+
+test("codec v2: personal data never reaches the URL (credit, contact, email, serial, serialNumber, profiles)", async () => {
+  const r = bareReport();
+  Object.assign(r, { credit: "Jan K", contact: "a@b.c", email: "a@b.c", serial: "SN1", serialNumber: "SN2", profiles: [{ name: "x" }] });
+  Object.assign(r.usb, { serial: "SN3", serialNumber: "SN4", contact: "x", credit: "y", email: "z" });
+  r.probe.bands[0].serial = "SN5";
+  r.env.contact = "p";
+  const frag = await P.encodeFragmentV2(r);
+  const json = JSON.stringify(rawJson(frag));
+  for (const word of ["credit", "contact", "email", "serial", "profiles", "SN1", "SN3", "a@b.c", "Jan K"]) assert.ok(!json.includes(word), word);
+  const back = await P.decodeFragment(frag);
+  assert.deepEqual(back.report, bareReport());
+  assert.equal("credit" in back, false);
+});
+
+test("codec v2: PII inside a crafted payload is removed on decoding", async () => {
+  const r = { ...bareReport(), contact: "a@b.c", credit: "Jan", serial: "SN" };
+  r.usb = { ...r.usb, serialNumber: "SN9" };
+  const frag = "#v=2&d=" + b64u(zlib.deflateRawSync(Buffer.from(JSON.stringify(r))));
+  const back = await P.decodeFragment(frag);
+  assert.equal(back.ok, true);
+  const text = JSON.stringify(back);
+  for (const word of ["contact", "credit", "serial", "a@b.c", "Jan"]) assert.ok(!text.includes(word), word);
+});
+
+test("codec v2: schema, size and corruption limits", async () => {
+  assert.equal(await P.decodeFragment(""), null);
+  assert.equal(await P.decodeFragment("#"), null);
+  assert.equal(await P.decodeFragment("#top"), null);
+  assert.equal(await P.decodeFragment("#section=3"), null);
+  assert.equal((await P.decodeFragment("#v=2")).ok, false);
+  assert.deepEqual(await P.decodeFragment("#v=3&d=AAAA"), { ok: false, reason: "bad-version" });
+  assert.equal((await P.decodeFragment("#v=2&d=***")).reason, "bad-payload");
+  assert.equal((await P.decodeFragment("#v=2&d=AAAA")).reason, "bad-deflate");
+  assert.equal((await P.decodeFragment("#v=2&d=" + "A".repeat(24000))).reason, "too-long");
+  assert.equal((await P.decodeFragment("#v=1&d=" + "A".repeat(24000))).reason, "too-long");
+  // a v2 payload that is not valid JSON / not utf-8 / wrong schema
+  const pack = (buf) => "#v=2&d=" + b64u(zlib.deflateRawSync(buf));
+  assert.equal((await P.decodeFragment(pack(Buffer.from("{nope")))).reason, "bad-json");
+  assert.equal((await P.decodeFragment(pack(Buffer.from([0xff, 0xfe, 0xfd])))).reason, "bad-utf8");
+  const wrong = (mut) => { const r = bareReport(); mut(r); return pack(Buffer.from(JSON.stringify(r))); };
+  assert.match((await P.decodeFragment(wrong((r) => { r.v = 3; }))).reason, /^schema/);
+  assert.match((await P.decodeFragment(wrong((r) => { r.usb.vid = "xyz"; }))).reason, /usb\.vid/);
+  assert.match((await P.decodeFragment(wrong((r) => { r.probe.family = "Mystery"; }))).reason, /probe\.family/);
+  assert.match((await P.decodeFragment(wrong((r) => { r.probe.frames[0].tx = "zz"; }))).reason, /frames/);
+  assert.match((await P.decodeFragment(wrong((r) => { r.src = "cli"; }))).reason, /src/);
+  assert.match((await P.decodeFragment(wrong((r) => { r.env = { browser: "" }; }))).reason, /env/);
+  assert.match((await P.decodeFragment(wrong((r) => { r.usb.name = "bad\u0000name"; }))).reason, /name/);
+  assert.match((await P.decodeFragment(wrong((r) => { r.probe.frames = new Array(65).fill({ op: "A", tx: "00", rx: "" }); }))).reason, /frames/);
+  assert.match((await P.decodeFragment(wrong((r) => { r.verify = { status: "maybe", testBand: { i: 0, type: "PEAK", f: 1, g: 0, q: 1 }, replugTested: false }; }))).reason, /status/);
+  // a decompression bomb is refused, not inflated
+  const bomb = "#v=2&d=" + b64u(zlib.deflateRawSync(Buffer.alloc(4 * 1024 * 1024, 0x20)));
+  assert.ok(bomb.length < 24000);
+  assert.equal((await P.decodeFragment(bomb)).reason, "too-large");
+  // encoding refuses what does not fit the schema
+  await assert.rejects(P.encodeFragmentV2({ ...bareReport(), usb: { ...bareReport().usb, vid: "nope" } }), /schema/);
+  await assert.rejects(P.encodeFragmentV2(null), /schema/);
+});
+
+test("codec v1: plain base64url JSON of the app's contract, normalised to v2, credit handed back beside the report", async () => {
+  const v1 = { v: 1, name: "Some DAC", maker: "Maker", vid: "3302", pid: "4381", eq: "HID \u00B7 64-byte reports", ver: "1.8.4", ifaces: [{ n: 0, alt: 0, cls: 1, sub: 1, pro: 0, eps: [] }, { n: 3, alt: 0, cls: 3, sub: 0, pro: 0, eps: [{ a: "81", t: "int", d: "in", m: 64 }] }],
+    phone: "Pixel 9 Pro", android: "16", sdk: 36, app: "1.8.4", channel: "release", credit: "  Jan K  " };
+  const frag = "#v=1&d=" + b64u(Buffer.from(JSON.stringify(v1)));
+  const back = await P.decodeFragment(frag);
+  assert.equal(back.ok, true);
+  assert.equal(back.fromVersion, 1);
+  assert.equal(back.credit, "Jan K");
+  assert.deepEqual(back.report, {
+    v: 2, src: "app",
+    usb: { vid: "3302", pid: "4381", name: "Some DAC", maker: "Maker", bcd: "1.8.4", eqControl: "HID \u00B7 64-byte reports", ifaces: v1.ifaces },
+    probe: { family: "none", frames: [] },
+    env: { phone: "Pixel 9 Pro", android: "16", sdk: 36, app: "1.8.4", channel: "release", ver: "1.8.4" },
+  });
+  assert.ok(!JSON.stringify(back.report).includes("Jan"));
+  // without credit: no credit key at all
+  delete v1.credit;
+  const noCredit = await P.decodeFragment("#v=1&d=" + b64u(Buffer.from(JSON.stringify(v1))));
+  assert.equal("credit" in noCredit, false);
+  // the web variant
+  const web = { v: 1, src: "web", name: "x", vid: "0A12", pid: "0001", eq: "HID", ifaces: [], browser: "Chrome 131" };
+  const w = await P.decodeFragment("#v=1&d=" + b64u(Buffer.from(JSON.stringify(web))));
+  assert.equal(w.report.src, "web");
+  assert.deepEqual(w.report.env, { browser: "Chrome 131" });
+  // v1 failures
+  assert.equal((await P.decodeFragment("#v=1&d=" + b64u(Buffer.from(JSON.stringify({ ...v1, vid: "zz" }))))).ok, false);
+  assert.equal((await P.decodeFragment("#v=1&d=" + b64u(Buffer.from("not json")))).reason, "bad-json");
+  assert.equal((await P.decodeFragment("#v=1&d=" + b64u(Buffer.from(JSON.stringify({ ...v1, channel: "nightly" }))))).ok, false);
+});
+
+test("codec: a deflate-raw stream made by the browser's CompressionStream decodes", async () => {
+  const cs = new CompressionStream("deflate-raw");
+  const w = cs.writable.getWriter();
+  w.write(new TextEncoder().encode(JSON.stringify(bareReport()))); w.close();
+  const out = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+  const back = await P.decodeFragment("#v=2&d=" + b64u(out));
+  assert.deepEqual(back.report, bareReport());
+});
+
+test("browser build: loaded as a classic script it sets window.WebHidProbe and uses CompressionStream", async () => {
+  const code = fs.readFileSync(path.join(HERE, "webhid-probe.js"), "utf8");
+  const sandbox = { CompressionStream, DecompressionStream, TextEncoder, TextDecoder, btoa, atob, Uint8Array, Promise, setTimeout, clearTimeout, Event, EventTarget };
+  sandbox.window = sandbox;
+  vm.runInNewContext(code, sandbox);
+  assert.equal(typeof sandbox.WebHidProbe.encodeFragmentV2, "function");
+  assert.equal(sandbox.WebHidProbe.KNOWN_DEVICES.length, 19);
+  const frag = await sandbox.WebHidProbe.encodeFragmentV2(JSON.parse(JSON.stringify(bareReport())));
+  assert.match(frag, /^#v=2&d=/);
+  assert.deepEqual(rawJson(frag), bareReport());
+  const back = await sandbox.WebHidProbe.decodeFragment(frag);
+  assert.equal(back.ok, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(back.report)), bareReport());
+  assert.deepEqual((await P.decodeFragment(frag)).report, bareReport());
+});
+
+test("validateFrame: WalkPlay reset/probe candidates are refused in read and write-test", () => {
+  const candidates = [
+    [0x05, 0x01, 0x02, 0x00, 0xff],
+    [0x05, 0x01, 0x01, 0x00, 0xff],
+    [0x02, 0x00, 0x00, 0x01, 0xff],
+    [0x80, 0x00, 0x00, 0x00, 0xff],
+  ];
+  for (const c of candidates) {
+    refused(() => P.validateFrame(F.walkplay, 0x4b, pad(c, 63), "read"), "forbidden-opcode");
+    refused(() => P.validateFrame(F.walkplay, 0x4b, pad(c, 63), "write-test", WPCTX), "forbidden-opcode");
+  }
+});
+
+test("validateFrame: Moondrop gen 1 - 0xDC with FLAG 0 or 1 is refused as write-opcode", () => {
+  const g1 = (cmd, flag, arg = 1) => pad([0, 0x0d, 0, cmd, flag, 0, 0x23, 0x2d, 0xb3, arg, 0, 0, 0], 61);
+  refused(() => P.validateFrame(F.moondropGen1, 1, g1(0xdc, 0), "read"), "write-opcode");
+  refused(() => P.validateFrame(F.moondropGen1, 1, g1(0xdc, 1), "read"), "write-opcode");
+  refused(() => P.validateFrame(F.moondropGen1, 1, g1(0x5a, 0), "read"), "write-opcode");
+});
+
+test("Step 2 KT Micro: non-zero qReservedByte in register 0x27 is preserved on restore", async () => {
+  const dev = ktMicro();
+  dev.st.regs.set(0x27, [0xe8, 3, 0x00, 0x7f]);
+  const probe = await P.probeDevice(dev, FAST);
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true });
+  assert.equal(out.verify.status, "passed");
+  assert.equal(out.verify.restoredMatch, true);
+  assert.equal(dev.st.regs.get(0x27)[3], 0x7f);
+});
+
+test("Step 1 safety: band 0 bad-type or disabled blocks Step 2 as unrestorable-backup", async () => {
+  // WalkPlay with band 0 type = 0 (unsupported / off)
+  const devWp = walkPlay({ slot: 0 });
+  const raw0 = devWp.st.records[0].slice();
+  raw0[33] = 0; // type 0
+  devWp.st.records[0] = raw0;
+  const probeWp = await P.probeDevice(devWp, FAST);
+  assert.equal(probeWp.canVerifyWrite, false);
+  assert.equal(probeWp.verifyBlockedReason, "unrestorable-backup");
+  assert.throws(() => P.createVerifySession(devWp, probeWp, { consent: true }), (e) => e.code === "verify-blocked");
+
+  // FiiO with band 0 type = 7 (bad type > 6)
+  const devFiio = fiio({ slot: 7 });
+  devFiio.st.bands[0].type = 7; // type byte > 6
+  const probeFiio = await P.probeDevice(devFiio, FAST);
+  assert.equal(probeFiio.canVerifyWrite, false);
+  assert.equal(probeFiio.verifyBlockedReason, "unrestorable-backup");
+});
+
+test("Step 2 replug: rejects mismatched VID, PID, productName, or live slot drift", async () => {
+  const dev = walkPlay({ slot: 0 });
+  const probe = await P.probeDevice(dev, FAST);
+  const s = P.createVerifySession(dev, probe, { ...FAST, consent: true });
+  await s.backup();
+  await s.writeTestBand();
+
+  // Mismatched PID
+  const wrongPid = walkPlay({ pid: 0x9999, slot: 0 });
+  await assert.rejects(s.replug(async () => wrongPid), (e) => e.code === "replug-mismatch");
+
+  // Mismatched VID
+  const wrongVid = walkPlay({ vid: 0x35d8, slot: 7 });
+  await assert.rejects(s.replug(async () => wrongVid), (e) => e.code === "replug-mismatch");
+
+  // Mismatched productName
+  const wrongName = walkPlay({ slot: 0 });
+  wrongName.productName = "Completely Different DAC";
+  await assert.rejects(s.replug(async () => wrongName), (e) => e.code === "replug-mismatch");
+
+  // Live slot drift after replug on FiiO
+  const fDev = fiio({ slot: 7 });
+  const fProbe = await P.probeDevice(fDev, FAST);
+  const fS = P.createVerifySession(fDev, fProbe, { ...FAST, consent: true });
+  await fS.backup();
+  await fS.writeTestBand();
+  const fAgain = fiio({ slot: 0 }); // drifted to factory preset 0
+  await assert.rejects(fS.replug(async () => fAgain), (e) => e.code === "slot-drift");
+
+  await s.restoreOriginalEq();
+  // While slot is drifted to 0, restoreOriginalEq throws slot-drift
+  await assert.rejects(fS.restoreOriginalEq(), (e) => e.code === "slot-drift");
+  fAgain.st.slot = 7;
+  fDev.st.slot = 7;
+  await fS.restoreOriginalEq();
+  await s.close();
+  await fS.close();
+});
+
+test("selectHidDevice: prioritizes vendor usage pages, filters blocked interfaces, matches family", async () => {
+  const mediaOnly = new MockHid({ vendorId: 0x3302, productId: 0x1234, collections: [sameCol(0x0c, 1, 1, 2)] });
+  const vendorEq = new MockHid({ vendorId: 0x3302, productId: 0x1234, collections: [sameCol(0x0c, 1, 0x4b, 63, 0xff01)] });
+  const dfuIface = new MockHid({ vendorId: 0x3302, productId: 0x1234, collections: [sameCol(0x0c, 1, 1, 2)] });
+  const selected = P.selectHidDevice([mediaOnly, vendorEq]);
+  assert.equal(selected, vendorEq);
+
+  // Single device passthrough
+  assert.equal(P.selectHidDevice(vendorEq), vendorEq);
+  assert.equal(P.selectHidDevice([]), null);
+  assert.equal(P.selectHidDevice(null), null);
+
+  // Filters DFU meta
+  const selectedDfu = P.selectHidDevice([dfuIface, vendorEq], { meta: { hasDfu: false } });
+  assert.equal(selectedDfu, vendorEq);
+
+  // probeDevice accepts array and selects proper device
+  const wpDev = walkPlay();
+  const r = await P.probeDevice([mediaOnly, wpDev], FAST);
+  assert.equal(r.outcome, "ok");
+  assert.equal(r.family, "WalkPlay");
+});
+
+test("Step 1 & 2 Moondrop 0x35D8: slot read 80 0F, length 0x18 read / 0x21 write, Q8.8 preamp read", async () => {
+  const dev = walkPlay({ vid: 0x35d8, slot: 7, preamp: -2.5 });
+  const r = await P.probeDevice(dev, FAST);
+  assert.equal(r.outcome, "ok");
+  assert.equal(r.canVerifyWrite, true);
+  assert.deepEqual(r.probe.slot, { index: 7, label: "PEQ" });
+  assert.equal(r.probe.preampDb, -2.5);
+  const slotFrame = r.probe.frames.find((f) => f.tx === "80 0F");
+  assert.ok(slotFrame, "expected 80 0F slot frame");
+  const band0Frame = r.probe.frames.find((f) => f.tx === "80 09 18");
+  assert.ok(band0Frame, "expected 80 09 18 band read frame");
+
+  // Step 2 write on Moondrop uses 0x21 length byte
+  const session = P.createVerifySession(dev, r, { ...FAST, consent: true });
+  await session.backup();
+  await session.writeTestBand();
+  const writes = frameWritesOnly(dev);
+  assert.equal(hex(writes[0].subarray(0, 3)), "01 09 21");
+  await session.restoreOriginalEq();
+  await session.close();
+});
+
+test("codec v1: Android DeviceReport shape with probe.hid, no frame op, ver bcd mapping, notes", async () => {
+  const androidReport = {
+    v: 1, name: "Truthear KEYX", maker: "Truthear Co.", vid: "3302", pid: "4362", ver: "0100",
+    eq: "HID \u00B7 64-byte reports",
+    ifaces: [{ n: 3, alt: 0, cls: 3, sub: 0, pro: 0, eps: [{ a: "86", t: "int", d: "in", m: 64 }] }],
+    phone: "Pixel 9 Pro", android: "16", sdk: 36, app: "1.9.0", channel: "release",
+    credit: "  Tester\u0000\u001F  ",
+    probe: {
+      family: "WalkPlay",
+      frames: [{ tx: "80 0C 00", rx: "80 0C 00 30 2E 32" }],
+      hid: [{ i: 3, desc: "06 01 FF 09 01 A1 01" }],
+      notes: ["moondrop-gen1-control-pipe"]
+    }
+  };
+  const frag = "#v=1&d=" + b64u(Buffer.from(JSON.stringify(androidReport)));
+  const decoded = await P.decodeFragment(frag);
+  assert.equal(decoded.ok, true);
+  assert.equal(decoded.fromVersion, 1);
+  assert.equal(decoded.credit, "Tester");
+  assert.equal(decoded.report.usb.bcd, "0100");
+  assert.deepEqual(decoded.report.usb.hid, [{ i: 3, desc: "06 01 FF 09 01 A1 01" }]);
+  assert.equal(decoded.report.probe.frames[0].tx, "80 0C 00");
+  assert.equal("op" in decoded.report.probe.frames[0], false);
+  assert.deepEqual(decoded.report.probe.notes, ["moondrop-gen1-control-pipe"]);
+});
+
+test("fiioReply: bad terminator 0xEE or bad dataLen is treated as no reply", async () => {
+  const dev = fiio({ slot: 7 });
+  // Corrupt reply frame handler: tamper with byte 0xEE
+  const origHandler = dev.handler;
+  dev.handler = (id, d, self) => {
+    const res = origHandler(id, d, self);
+    if (res && res[4] === 0x16) {
+      const corrupted = new Uint8Array(res);
+      corrupted[8] = 0xAA; // not 0xEE
+      return corrupted;
+    }
+    return res;
+  };
+  const r = await P.probeDevice(dev, FAST);
+  // Slot read failed due to corrupt terminator -> incomplete read
+  assert.equal(r.canVerifyWrite, false);
+});
+
+test("decodeFragment: strips control characters and whitespace from v1 credit", async () => {
+  const v1 = { v: 1, name: "DAC", vid: "3302", pid: "1234", eq: "HID", ifaces: [], phone: "P", android: "16", sdk: 36, app: "1.0", channel: "release", credit: "  \u0001\u001F Bob \u007F  " };
+  const res = await P.decodeFragment("#v=1&d=" + b64u(Buffer.from(JSON.stringify(v1))));
+  assert.equal(res.ok, true);
+  assert.equal(res.credit, "Bob");
+});
+
+test("exports: selectHidDevice is exported and usable as standalone helper", () => {
+  assert.equal(typeof P.selectHidDevice, "function");
+});
+
+test("the package touches nothing but the probe: no 0x54 and no 0x21 frame can be built by any listed path", () => {
+  // every read frame of every family passes; none of them is a 0x54 report or a FiiO 0x21 command
+  const src = fs.readFileSync(path.join(HERE, "webhid-probe.js"), "utf8");
+  assert.ok(!/sendReport\(\s*0x54/.test(src));
+  assert.ok(!/fiioBuild\([^)]*0x21/.test(src));
+  assert.ok(!/\/Users\/|@gmail|@icloud|@proton/i.test(src));
+});

@@ -1,0 +1,3 @@
+New DAC: Moondrop CHU II DSP. 5 bands of PEAK, LOW SHELF and HIGH SHELF from 10 Hz, up to +12 dB, every send read back (thanks, Geo_t, for asking).
+FiiO KA15: works in UAC 1.0 too, and the DAC page switches USB AUDIO between UAC 1.0 and 2.0 (thanks, con, for finding how).
+Smaller app: 3.7 MB instead of 4.5 MB. Screen readers name the buttons on library rows. In landscape nothing sits under the camera cutout.

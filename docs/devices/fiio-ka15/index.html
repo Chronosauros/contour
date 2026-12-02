@@ -32,7 +32,7 @@
       "name": "FiiO KA15 EQ app for Android - Contour EQ",
       "description": "Free, open-source Android app that reads and writes the FiiO KA15's 10-band EQ and preamp in USER1-3, plus its DAC settings. Tested on hardware.",
       "inLanguage": "en",
-      "dateModified": "2026-11-11",
+      "dateModified": "2026-11-29",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -83,8 +83,8 @@
       "description": "Free, open-source Android EQ manager for USB DACs: send profiles from your phone to CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim and EPZ dongles.",
       "operatingSystem": "Android",
       "applicationCategory": "MultimediaApplication",
-      "softwareVersion": "1.8.3",
-      "dateModified": "2026-11-28",
+      "softwareVersion": "1.8.5",
+      "dateModified": "2026-12-01",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -398,7 +398,7 @@ footer.fv p{margin:0}
     <p class="dv-lede">Contour EQ is a free, open-source Android app that reads and writes the parametric EQ stored inside the FiiO KA15. The EQ stays in the dongle, so it works in every app and on every device you plug it into.</p>
   </div>
   <div class="dv-side">
-    <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.8.3</span></p>
+    <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.8.5</span></p>
     <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">Install Contour</a>
   </div>
 </header>
@@ -423,7 +423,7 @@ footer.fv p{margin:0}
               <td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> bands</span></td>
               <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Band pass"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="All pass"><title>All pass</title><use href="#dv-g-all_pass"/></svg></td>
               <td class="dv-c dv-mem" role="cell">3 slots</td>
-              <td class="dv-c dv-set" role="cell"><span class="dv-pre">DAC settings: </span>Volume, Volume steps, Balance, Filter, Output, DRE, Brightness, Screen off, Rotation, Language</td>
+              <td class="dv-c dv-set" role="cell"><span class="dv-pre">DAC settings: </span>Volume, Volume steps, Balance, Filter, Output, DRE, Brightness, Screen off, Rotation, Language, USB audio</td>
             </tr>
           </tbody>
         </table>
@@ -433,7 +433,7 @@ footer.fv p{margin:0}
           <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.3.2</td></tr>
           <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">2972:0104</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">FiiO</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">EQ</th><td role="cell">Read and write to USER1, USER2 and USER3; every send is read back from the DAC. Slot names are read and written, and a slot can be renamed</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">EQ</th><td role="cell">Read and write to USER1, USER2 and USER3, in UAC 2.0 and, since 1.8.4, in UAC 1.0; every send is read back from the DAC. Slot names are read and written, and a slot can be renamed</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">10</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
@@ -441,8 +441,8 @@ footer.fv p{margin:0}
           <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-24 to 0 dB, whole dB</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Where the EQ is kept</th><td role="cell">In the USER slot you pick: USER1, USER2 or USER3, named after the profile (up to 7 letters and digits). The EQ and the slot name stay after unplugging.</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">DAC page</th><td role="cell">Since 1.6.0: VOLUME, VOLUME STEPS, BALANCE, FILTER, OUTPUT, DRE, BRIGHTNESS, SCREEN OFF, ROTATION and LANGUAGE; USB AUDIO is shown, read-only. FACTORY RESET saves a copy of your USER slots, their names and the settings on the phone first.</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Tested</th><td role="cell">By the developer on hardware and on a test rig, October 2026, firmware 1.1.6.</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">DAC page</th><td role="cell">Since 1.6.0: VOLUME, VOLUME STEPS, BALANCE, FILTER, OUTPUT, DRE, BRIGHTNESS, SCREEN OFF, ROTATION and LANGUAGE; since 1.8.4 also USB AUDIO, UAC 1.0 or UAC 2.0. FACTORY RESET saves a copy of your USER slots, their names and the settings on the phone first.</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Tested</th><td role="cell">By the developer on hardware and on a test rig, October 2026, firmware 1.1.6. UAC 1.0 and the USB AUDIO switch: on the developer's unit, on a Mac and a phone, November 2026.</td></tr>
         </tbody>
       </table>
     </div>
@@ -454,7 +454,6 @@ footer.fv p{margin:0}
     <h2 class="dv-h2" id="not-done-h">What Contour does not do on the KA15</h2>
     <ul class="dv-list">
       <li>Firmware updates.</li>
-      <li>Changing USB AUDIO. The DAC page shows it, but Contour does not change it.</li>
     </ul>
   </section>
   <div class="dv-tiles">
@@ -470,6 +469,7 @@ footer.fv p{margin:0}
   <ul class="dv-list dv-steps">
     <li>Pick USER1, USER2 or USER3 above HOLD TO SEND. Contour writes the profile to that slot and names the slot after it. Long-press a slot to rename it without changing its EQ.</li>
     <li>The KA15 answers only while audio is streaming to it, so Contour plays a silent stream to it while it reads or writes. Your music keeps playing.</li>
+    <li>To switch USB AUDIO between UAC 2.0 and UAC 1.0, use its row on the DAC page. The KA15 drops off USB and comes back in the other mode within about a second, and Android asks again for permission to use it, as for a new device. Allow it, and Contour reads the setting back. The EQ, the USER slots, their names and the volume stay as they were. If Android's prompt waits more than about 45 seconds, the page says the KA15 did not answer, but the mode has switched: the next read shows it.</li>
     <li>If the KA15 stops answering after a save, unplug it and plug it back in.</li>
   </ul>
   <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
@@ -489,12 +489,12 @@ footer.fv p{margin:0}
       <p>Yes. Contour EQ reads and writes the KA15's 10-band EQ and preamp in its USER slots from an Android phone. It is free and open source (Apache 2.0). FiiO's own tools for this DAC are the FiiO Control app and FiiO's web app.</p>
     </div>
     <div class="qa">
-      <h3>Does the EQ work on a PC or an iPhone?</h3>
-      <p>Yes. The EQ is stored in the KA15, so it plays on every device you plug the dongle into, PCs, Macs and iPhones included. You need an Android phone only to change it with Contour.</p>
+      <h3>Does Contour work with the KA15 set to UAC 1.0?</h3>
+      <p>Yes, since 1.8.4. In UAC 1.0 the KA15 shows up on USB as 2972:0103 instead of 2972:0104, and Contour reads and writes its EQ the same way; before 1.8.4 it showed NO DAC. You can also switch the mode from Contour's DAC page.</p>
     </div>
     <div class="qa">
-      <h3>Can Contour update the KA15's firmware?</h3>
-      <p>No. Contour does not update firmware. It reads and writes the EQ, the preamp, the slot names and the settings on the DAC page, and shows the firmware version at the top of the DAC page.</p>
+      <h3>Does the EQ work on a PC or an iPhone?</h3>
+      <p>Yes. The EQ is stored in the KA15, so it plays on every device you plug the dongle into, PCs, Macs and iPhones included. You need an Android phone only to change it with Contour.</p>
     </div>
     <div class="qa">
       <h3>Do I need a driver or root?</h3>
@@ -524,6 +524,8 @@ footer.fv p{margin:0}
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-dawn-pro-2/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">Dawn Pro 2</span></span></a><span class="dv-meta">8 bands, Moondrop</span></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-echo-a/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">Echo-A</span></span></a><span class="dv-meta">8 bands, WalkPlay</span></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-dusk/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">DUSK-SP</span></span></a><span class="dv-meta">9 bands, Moondrop FreeDSP (gen 1)</span></li>
+    <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-freedsp-mini/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">FreeDSP Mini</span></span></a><span class="dv-meta">8 bands, Moondrop</span></li>
+    <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-chu-ii-dsp/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">CHU II DSP</span></span></a><span class="dv-meta">5 bands, KT Micro</span></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/kiwi-ears-allegro-mini/"><span class="dv-brand">Kiwi Ears</span> <span class="dv-model"><span class="dv-mn">Allegro Mini</span></span></a><span class="dv-meta">5 bands, KT Micro</span></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/kiwi-ears-ad1/"><span class="dv-brand">Kiwi Ears</span> <span class="dv-model"><span class="dv-mn">AD1</span></span></a><span class="dv-meta">5 bands, KT Micro</span></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/jcally-jm12/"><span class="dv-brand">JCally</span> <span class="dv-model"><span class="dv-mn">JM12</span></span></a><span class="dv-meta">5 bands, KT Micro</span></li>

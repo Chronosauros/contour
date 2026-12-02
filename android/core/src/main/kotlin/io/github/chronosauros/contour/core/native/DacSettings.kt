@@ -75,15 +75,16 @@ data class DacSetting(
         }
     }
     /**
-     * The app writes this row: it has a write frame the DAC may take (USB AUDIO 0x20 never), and the write is proven ([writeVerified]) or this is a review build ([Proven.on]).
-     * The one test every write path and every control asks; the flag stays the row's own.
+     * The app writes this row: it has a write frame the DAC may take (USB AUDIO 0x20 only where the row re-enumerates under a known identity, [DacWrite.readOnly]),
+     * and the write is proven ([writeVerified]) or this is a review build ([Proven.on]). The one test every write path and every control asks; the flag stays the row's own.
      */
-    val writeEnabled: Boolean get() = writeCommand != null && writeCommand !in DacWrite.READ_ONLY && Proven.on(writeVerified)
+    val writeEnabled: Boolean get() = writeCommand != null && !DacWrite.readOnly(this, writeCommand) && Proven.on(writeVerified)
     /**
-     * The row can never be written, in any build: it has no write command, or its command is one no build sends (USB AUDIO 0x20, [DacWrite.READ_ONLY]: switching it re-enumerates the DAC).
-     * Unlike an unproven row ([writeVerified] false, which a review build opens through [Proven.on]) the page draws it as a value with no control.
+     * The row can never be written, in any build: it has no write command, or its command is one no build sends (USB AUDIO 0x20, [DacWrite.READ_ONLY]: switching it re-enumerates the DAC;
+     * the KA15's row, which comes back as 2972:0103 or 2972:0104, is the exception). Unlike an unproven row ([writeVerified] false, which a review build opens through [Proven.on]) the page
+     * draws it as a value with no control.
      */
-    val readOnly: Boolean get() = writeCommand == null || writeCommand in DacWrite.READ_ONLY
+    val readOnly: Boolean get() = writeCommand == null || DacWrite.readOnly(this, writeCommand)
     /** A CHOICE with more options than fit side by side: the row shows the current one and opens a list. */
     val longChoice: Boolean get() = kind == SettingKind.CHOICE && options.size > 3
     /** The text of option [i] where space is short. */

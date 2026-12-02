@@ -2,4 +2,4 @@ blank_issues_enabled: true
 contact_links:
   - name: Supported devices
     url: https://contoureq.app/install/#dacs
-    about: Check whether your DAC is listed, and find its VID:PID, before you report.
+    about: "Check whether your DAC is listed before you report. Easier: plug the DAC into Contour, tap REPORT and send it from contoureq.app/add - no account needed."

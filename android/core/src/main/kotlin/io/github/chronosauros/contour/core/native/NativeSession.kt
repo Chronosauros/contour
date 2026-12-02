@@ -361,12 +361,13 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
      * original -1 / +1 for a level, one step towards L when the balance is centred, else one step back to the centre), echo and read back, write the
      * original, echo and read back. VOLUME STEPS also logs the VOLUME before, after the write and after the restore (120 may rescale it). When the
      * restore does not read back the original the result is RESTORE_FAILED and nothing more is sent. Refuses a setting that is not in the model's
-     * list and 0x20 before any frame goes out.
+     * list, 0x20 where it is read-only, and any row whose write takes the DAC off the bus (the KA15's USB AUDIO: no read-back in one session) before any frame goes out.
      */
     fun writeTest(id: String, to: Int?, log: (String) -> Unit = {}): WriteTestResult = guarded {
         val c = codec()
         val s = target.settings.firstOrNull { it.id == id } ?: throw IllegalArgumentException("$id is not in the ${target.caps.name} list")
         DacWrite.checkSetting(c.config, s)
+        require(!s.reconnectsAfterWrite) { "${s.label} takes the DAC off the bus: the self-test cannot read it back in one session" }
         require(s.read is SettingRead.FiioGet) { "${s.label} has no read-back" }
         fun finish(r: WriteTestResult): WriteTestResult { log(r.line()); r.extra?.let(log); return r }
         val original = readValue(c, s, log) ?: return@guarded finish(WriteTestResult(id, null, to, null, null, "NO_REPLY"))
@@ -643,6 +644,12 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
             try {
                 val now = readValue(c, s, log)
                 if (now == value) { lines += "$label: unchanged"; continue }
+                // A row whose write takes the DAC off the bus (the KA15's USB AUDIO) is not written here: the slot select and the rows after it would go with
+                // the session. The restore says what the DAC holds instead; the DAC page switches it (DacSetting.reconnectsAfterWrite).
+                if (s.reconnectsAfterWrite) {
+                    lines += if (now == null) "$label: NOT restored: no reply" else "$label: NOT restored: the DAC reads $now, saved $value"
+                    ok = false; continue
+                }
                 when (val o = writeOne(c, s, value, log)) {
                     SettingWriteOutcome.Verified -> lines += "$label: restored"
                     is SettingWriteOutcome.Mismatch -> { lines += "$label: NOT restored: the DAC reads ${o.read}, saved $value"; ok = false }

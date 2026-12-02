@@ -105,7 +105,7 @@ class HidTransport private constructor(
         fun open(manager: UsbManager, device: UsbDevice, guard: () -> Unit = {}): HidTransport {
             val hids = firstConfigInterfaces(device).filter { it.interfaceClass == UsbConstants.USB_CLASS_HID }
             val target = DeviceIdentity.target(device) ?: throw IOException("Unsupported DAC")
-            // The FreeDSP Mini (read-only tester build): its identity goes to the log first, before anything below can throw.
+            // The FreeDSP Mini: its identity goes to the log first, before anything below can throw.
             if (target.moondrop?.freedspMini == true) logMiniIdentity(device)
             target.fiio?.let { return openNative(manager, device, hids, target, it.reportId, guard) }
             // Moondrop gen 1 (DUSK-SP): report 1 on the Consumer page, control pipe only; opened through the descriptor that proves its 62-byte report.

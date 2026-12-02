@@ -462,8 +462,12 @@ internal object CatalogDump {
         Triple(0x3302, 0x4381, "TANCHJIM-SPACE II"), Triple(0x3302, 0x4381, "TANCHJIM-SPACE PRO"), Triple(0x3302, 0x4381, null), Triple(0x3302, 0x4380, "TANCHJIM-SPACE II"),
         // appended with the EPZ TP65 (3302:4325, an experimental tester entry found by its exact USB name)
         Triple(0x3302, 0x4325, "TP65"), Triple(0x3302, 0x4325, "tp65"), Triple(0x3302, 0x4325, null), Triple(0x3302, 0x4326, "TP65"),
-        // appended with the Moondrop FreeDSP Mini (35D8:98D4, a read-only tester entry found by VID and PID alone, whatever its product string)
+        // appended with the Moondrop CHU II DSP (31B2:0113, a KT_0211L DAC on the Allegro Mini's VID, found by VID, PID and the exact USB name)
+        Triple(0x31B2, 0x0113, "Chu2 DSP"), Triple(0x31B2, 0x0113, "Chu2 dsp"), Triple(0x31B2, 0x0113, null), Triple(0x31B2, 0x0112, "Chu2 DSP"),
+        // appended with the Moondrop FreeDSP Mini (35D8:98D4, found by VID and PID alone, whatever its product string)
         Triple(0x35D8, 0x98D4, "FreeDSP Mini"), Triple(0x35D8, 0x98D4, "MOONDROP FreeDSP Mini"), Triple(0x35D8, 0x98D4, null), Triple(0x35D8, 0x98D5, "FreeDSP Mini"),
+        // appended with the FiiO KA15 in UAC 1.0 mode (2972:0103, the KA15 record's usb.altIds: found by VID, PID and the exact USB name; 2972:0104 still by VID:PID)
+        Triple(0x2972, 0x0103, "FIIO KA15"), Triple(0x2972, 0x0103, "FIIO KA15 "), Triple(0x2972, 0x0103, "fiio ka15"), Triple(0x2972, 0x0103, null), Triple(0x2972, 0x0105, "FIIO KA15"),
     )
 
     private fun identity(): JsonElement {
@@ -495,7 +499,7 @@ internal object CatalogDump {
     private fun nameOf(t: DeviceTarget): String = when (t) {
         DeviceTarget.MICRO -> "MICRO"; DeviceTarget.MAX -> "MAX"; DeviceTarget.TRN -> "TRN"; DeviceTarget.KA15 -> "KA15"
         DeviceTarget.K13 -> "K13"; DeviceTarget.MELODY -> "MELODY"; DeviceTarget.TINY_A -> "TINY_A"
-        DeviceTarget.DAWN_PRO_2 -> "DAWN_PRO_2"; DeviceTarget.ALLEGRO_MINI -> "ALLEGRO_MINI"; DeviceTarget.JCALLY_JM12 -> "JCALLY_JM12"; DeviceTarget.ECHO_A -> "ECHO_A"; DeviceTarget.FIIO_JA11 -> "FIIO_JA11"; DeviceTarget.MOONDROP_DUSK -> "MOONDROP_DUSK"; DeviceTarget.RETRO_NANO -> "SNOWSKY_RETRO_NANO"; DeviceTarget.FIIO_JIEZI -> "FIIO_JIEZI"; DeviceTarget.KIWI_EARS_AD1 -> "KIWI_EARS_AD1"; DeviceTarget.SPACE_2 -> "TANCHJIM_SPACE_II"; DeviceTarget.EPZ_TP65 -> "EPZ_TP65"; DeviceTarget.FREEDSP_MINI -> "MOONDROP_FREEDSP_MINI"
+        DeviceTarget.DAWN_PRO_2 -> "DAWN_PRO_2"; DeviceTarget.ALLEGRO_MINI -> "ALLEGRO_MINI"; DeviceTarget.JCALLY_JM12 -> "JCALLY_JM12"; DeviceTarget.ECHO_A -> "ECHO_A"; DeviceTarget.FIIO_JA11 -> "FIIO_JA11"; DeviceTarget.MOONDROP_DUSK -> "MOONDROP_DUSK"; DeviceTarget.RETRO_NANO -> "SNOWSKY_RETRO_NANO"; DeviceTarget.FIIO_JIEZI -> "FIIO_JIEZI"; DeviceTarget.KIWI_EARS_AD1 -> "KIWI_EARS_AD1"; DeviceTarget.SPACE_2 -> "TANCHJIM_SPACE_II"; DeviceTarget.EPZ_TP65 -> "EPZ_TP65"; DeviceTarget.MOONDROP_CHU_II_DSP -> "MOONDROP_CHU_II_DSP"; DeviceTarget.FREEDSP_MINI -> "MOONDROP_FREEDSP_MINI"
         else -> "UNKNOWN"
     }
 
@@ -512,6 +516,7 @@ internal object CatalogDump {
         "SNOWSKY_RETRO_NANO" to Spec(10, -12.0, 12.0, 0.25, 8.0, 8.0, 20.0, 20000.0, listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), -12.0, 12.0),
         "FIIO_JIEZI" to Spec(10, -12.0, 12.0, 0.1, 10.0, 10.0 / sqrt(2.0), 20.0, 20000.0, SEVEN, -12.0, 12.0),
         "KIWI_EARS_AD1" to Spec(5, -12.0, 12.0, 0.2, 10.0, 1.0, 20.0, 20000.0, THREE, 0.0, 0.0),
+        "MOONDROP_CHU_II_DSP" to Spec(5, -12.0, 12.0, 0.1, 10.0, 1.0, 10.0, 20000.0, THREE, 0.0, 0.0),
         "TANCHJIM_SPACE_II" to Spec(10, -12.0, 12.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), -30.0, 0.0),
         "EPZ_TP65" to Spec(10, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), -30.0, 0.0),
         "MOONDROP_FREEDSP_MINI" to Spec(8, -12.0, 12.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK), -30.0, 0.0),
@@ -709,8 +714,11 @@ internal object CatalogDump {
                 "globalGain" to s("${d(model.globalGainMinDb)}..${d(model.globalGainMaxDb)}")),
             "reportId" to toJson(model.reportId), "reportBytes" to toJson(model.reportBytes), "writableIndex" to toJson(model.writableIndex), "writableIndexes" to toJson(model.writableIndexes),
             "slotNames" to toJson(FreeDspMiniCodec.SLOT_NAMES), "readOnlyText" to s(MoondropCatalog.FREEDSP_MINI_READ_ONLY_TEXT), "notice" to s(MoondropCatalog.FREEDSP_MINI_NOTICE), "readOnly" to toJson(t.readOnly),
-            "texts" to obj("otherSlot" to s(FreeDspMiniCodec.otherSlotText(1)), "incomplete" to s(FreeDspMiniCodec.INCOMPLETE_READ_TEXT), "notTaken" to s(FreeDspMiniCodec.NOT_TAKEN_TEXT)),
-            "write" to obj("slot" to toJson(FreeDspMiniCodec.SLOT_CUSTOM), "type" to toJson(FreeDspMiniCodec.TYPE_PEAK), "commit" to s(hex(MoondropCodec.commitPayload())), "save" to s(hex(MoondropCodec.savePayload())),
+            "shelvesFlag" to toJson(MoondropCatalog.FREEDSP_MINI_SHELVES),
+            "texts" to obj("otherSlot" to s(FreeDspMiniCodec.otherSlotText(1)), "incomplete" to s(FreeDspMiniCodec.INCOMPLETE_READ_TEXT), "notTaken" to s(FreeDspMiniCodec.notTakenText(listOf(1, 2))),
+                "preGainNotTaken" to s(FreeDspMiniCodec.preGainNotTakenText(-1280, -512)), "preGainNoReply" to s(FreeDspMiniCodec.PRE_GAIN_NO_REPLY_TEXT)),
+            "write" to obj("slot" to toJson(FreeDspMiniCodec.SLOT_CUSTOM), "type" to toJson(FreeDspMiniCodec.TYPE_PEAK), "shelfTypes" to strs(listOf("LOW_SHELF ${FreeDspMiniCodec.TYPE_LOW_SHELF}", "HIGH_SHELF ${FreeDspMiniCodec.TYPE_HIGH_SHELF}")),
+                "offsetSave" to s(hex(FreeDspMiniCodec.offsetSavePayload())), "preGainRaw" to s("${FreeDspMiniCodec.PRE_GAIN_MIN_RAW}..${FreeDspMiniCodec.PRE_GAIN_MAX_RAW}"), "preGainDelayMs" to toJson(FreeDspMiniCodec.DELAY_PRE_GAIN_MS), "commit" to s(hex(MoondropCodec.commitPayload())), "save" to s(hex(MoondropCodec.savePayload())),
                 "delaysMs" to obj("band" to toJson(FreeDspMiniCodec.DELAY_BAND_MS), "commit" to toJson(FreeDspMiniCodec.DELAY_COMMIT_MS), "save" to toJson(FreeDspMiniCodec.DELAY_SAVE_MS)), "compareBytes" to s("${FreeDspMiniCodec.COMPARE_FROM}..${FreeDspMiniCodec.COMPARE_TO}")),
             "readQueries" to strs(FreeDspMiniCodec.readQueries(model).map { hex(it.payload) }),
         )
@@ -801,6 +809,8 @@ internal object CatalogDump {
         "TANCHJIM_SPACE_II" to Proven.asChannel(BuildChannel.PERF) { space2Json(DeviceTarget.SPACE_2) },
         // The EPZ TP65 (experimental tester entry, nothing measured on a Contour unit): dumped as a review build sees it, after the Space II.
         "EPZ_TP65" to Proven.asChannel(BuildChannel.PERF) { tp65Json(DeviceTarget.EPZ_TP65) },
+        // The Moondrop CHU II DSP (read on a unit, nothing written): dumped as a review build sees it (a release has it read only). Like the AD1's, its read is the JM12's constructed log: the unit answered the register reads in the same order; the unit's own tuning and EQ ON are not in the log.
+        "MOONDROP_CHU_II_DSP" to Proven.asChannel(BuildChannel.PERF) { ktJson("MOONDROP_CHU_II_DSP", DeviceTarget.MOONDROP_CHU_II_DSP, KtMicroCatalog.chu2Models, "jm12-read-constructed.log") },
         // The Moondrop FreeDSP Mini (read-only tester entry, nothing measured on a Contour unit): dumped as a review build sees it (a review build does not lift its read-only), after the TP65.
         "MOONDROP_FREEDSP_MINI" to Proven.asChannel(BuildChannel.PERF) { freedspMiniJson(DeviceTarget.FREEDSP_MINI) },
     )

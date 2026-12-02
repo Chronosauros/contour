@@ -44,7 +44,7 @@ object FamilySettings {
     )
 
     /**
-     * The FreeDSP Mini's rows (tester build, read only, nothing is ever written to it): the active EQ slot from the band replies, and the PRE GAIN register 0x23 when it answered. No GLOBAL GAIN row (register 0x03 is not
+     * The FreeDSP Mini's rows (read only on the page: Contour writes its bands and the pre-gain to Custom EQ from a send, never the slot, and the page has no control for either row): the active EQ slot from the band replies, and the PRE GAIN register 0x23 when it answered. No GLOBAL GAIN row (register 0x03 is not
      * asked). Neither row has a write command, so the page shows a value with no control ([DacSetting.readOnly]). The PRE GAIN bounds are the placeholder of PendingRecords (Contour's -30 dB floor to 0); the register's own range is unknown.
      */
     private val freedspMini = listOf(
@@ -87,6 +87,9 @@ object FamilySettings {
     /** The Kiwi Ears AD1: the JM12's two rows, both writes on. The Global Gain was written 13 -> 12 -> 13, saved, read back after the reconnect and restored on the unit (run 2026-11-13-kiwi-ears-ad1-01-mac T14); the EQ switch OFF was written from the DAC page on a phone and read back VERIFIED (phone check 13.11.2026). */
     private val ad1 = listOf(ktSwitch(writeVerified = true), ktGlobalGain(KtMicroCatalog.ad1Models.first(), writeVerified = true))
 
+    /** The Moondrop CHU II DSP: the same two rows, both writes off. Global Gain 13 -> 12 -> 13 was written and read back on the Mac (run 2026-11-20-moondrop-chu-ii-dsp-02-mac T14) and, with the EQ switch ON -> OFF -> ON, from a phone's DAC page (20.11.2026), but neither effect on the sound is measured. */
+    private val chu2 = listOf(ktSwitch(writeVerified = false), ktGlobalGain(KtMicroCatalog.chu2Models.first(), writeVerified = false))
+
     /**
      * The preset row of a Moondrop gen-1 cable: the Custom EQ and the firmware presets of the record (`slots.labels`), when the record offers the stock picker (`slots.stockPicker`). Choosing one selects it
      * (`5a 00 [5a, idx]`, the commit `dc 00 [ff]`) and reads the index back ([MoondropGen1Session.selectPreset]); a send always goes to the Custom EQ and leaves the cable on it. The row's write is
@@ -106,6 +109,7 @@ object FamilySettings {
             target.ktMicro.globalGainUserSteps == null -> ktSwitchOnly
             target.ktMicro in KtMicroCatalog.jm12Models -> jm12
             target.ktMicro in KtMicroCatalog.ad1Models -> ad1
+            target.ktMicro in KtMicroCatalog.chu2Models -> chu2
             else -> allegro
         }
         else -> emptyList()

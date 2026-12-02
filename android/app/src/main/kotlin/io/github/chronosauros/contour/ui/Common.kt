@@ -38,6 +38,7 @@ import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.usb.DeviceController
 import io.github.chronosauros.contour.usb.Link
+import io.github.chronosauros.contour.usb.UnknownDac
 
 /** The status LED when the DAC is connected. */
 private val LED_ON = Color(0xFF46D17A)
@@ -45,16 +46,21 @@ private val LED_ON = Color(0xFF46D17A)
 /**
  * Device status in the Library (a pill: label + LED): tap = USB permission, long-press = service screen.
  * Matches CLEAR EQ's 48 dp height and M corners; NO DAC also matches its text-based width.
+ * With no supported DAC but a USB audio device Contour does not know ([unknown]) the pill says NEW DAC (a likely EQ DAC, the dot filled with the accent) or USB AUDIO (a plain
+ * adapter, the dot hollow as for NO DAC) and a tap opens REPORT THIS DAC ([onReport]) instead of connecting.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DeviceStatus(device: DeviceController, onService: () -> Unit, modifier: Modifier = Modifier) {
+fun DeviceStatus(device: DeviceController, onService: () -> Unit, modifier: Modifier = Modifier, unknown: UnknownDac? = null, onReport: (UnknownDac) -> Unit = {}, unknownAlways: Boolean = false) {
     val haptics = LocalHaptics.current
     val p = pal
     val noDac = !device.busy && !device.tapToConnect && device.link == Link.NO_DAC
+    // [unknownAlways] (review hook `simulate unknown-real`): the real DAC is the unknown device, so the pill says so whatever the link is
+    val report = if (noDac || unknownAlways) unknown else null
     val label = stringResource(when {
         device.busy -> R.string.status_busy
         device.tapToConnect -> R.string.status_tap_to_connect
+        report != null -> if (report.likelyEq) R.string.status_new_dac else R.string.status_usb_audio
         noDac -> R.string.status_no_dac
         else -> R.string.status_connected
     })
@@ -68,14 +74,14 @@ fun DeviceStatus(device: DeviceController, onService: () -> Unit, modifier: Modi
     Box(
         modifier
             .height(Grid.ROW - Grid.INSET * 2)
-            .then(if (noDac) Modifier.width(compactWidth) else Modifier.widthIn(min = compactWidth))
+            .then(if (noDac && report == null) Modifier.width(compactWidth) else Modifier.widthIn(min = compactWidth))
             .lift(shape, Lift.RAISED)
             .clip(shape)
             .background(p.surface)
             .combinedClickable(
                 indication = null,
                 interactionSource = null,
-                onClick = { device.connect() },
+                onClick = { if (report != null) onReport(report) else device.connect() },
                 onLongClick = { haptics.longPress(); onService() },
             )
             .testTag("device_status"),
@@ -89,7 +95,8 @@ fun DeviceStatus(device: DeviceController, onService: () -> Unit, modifier: Modi
             Text(label, style = Type.segment, color = p.textDim, maxLines = 1, softWrap = false)
             Canvas(Modifier.size(8.dp)) {
                 val r = size.minDimension / 2
-                if (on) drawCircle(LED_ON, r)
+                if (report?.likelyEq == true) drawCircle(p.accent, r)
+                else if (on) drawCircle(LED_ON, r)
                 else drawCircle(p.textMute, r - 0.75.dp.toPx(), style = Stroke(1.5.dp.toPx()))
             }
         }

@@ -120,6 +120,22 @@
     "dongle": true
   },
   {
+    "id": "moondrop-freedsp-mini",
+    "name": "Moondrop FreeDSP Mini",
+    "url": "https://contoureq.app/devices/moondrop-freedsp-mini/",
+    "soundbloomsSlug": null,
+    "since": "1.8.6",
+    "dongle": true
+  },
+  {
+    "id": "moondrop-chu-ii-dsp",
+    "name": "Moondrop CHU II DSP",
+    "url": "https://contoureq.app/devices/moondrop-chu-ii-dsp/",
+    "soundbloomsSlug": null,
+    "since": "1.8.4",
+    "dongle": true
+  },
+  {
     "id": "kiwi-ears-allegro-mini",
     "name": "Kiwi Ears Allegro Mini",
     "url": "https://contoureq.app/devices/kiwi-ears-allegro-mini/",

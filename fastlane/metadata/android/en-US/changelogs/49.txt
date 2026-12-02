@@ -1,0 +1,1 @@
+New: report a DAC that Contour does not support yet. Plug it in and its Library card says NOT IN CONTOUR YET. REPORT lists what Contour read from it: USB ID, name, EQ control and, after CHECK, the chip (read only). No serial number, no profiles. SEND REPORT opens contoureq.app/add/, where you send it. The same page also reads a DAC in Chrome or Edge on a computer.

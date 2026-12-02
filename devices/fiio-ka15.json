@@ -13,6 +13,9 @@
     "matchByName": false,
     "recognisedBy": "find",
     "listOrder": 4,
+    "altIds": [
+      { "pid": "0x0103", "productName": "FIIO KA15", "listOrder": 21, "note": "the same unit with USB AUDIO set to UAC 1.0 (the unit's menu, or setting 0x20 = 0); the HID interface, report 7 and the 64-byte reports are the same as in UAC 2.0" }
+    ],
     "notes": [
       "capture fixture tests/captures/fiio_fiio_ka15.json; the only FiiO rule with a capture, so the only one whose DeviceCapabilities carry a vid/pid (core/native/FiioCatalog.kt:158, core/DeviceTarget.kt:28-32)",
       "ignore the upstream WalkPlay-SchemeNo10 collision for this pair (core/native/FiioCatalog.kt:160)",
@@ -20,7 +23,9 @@
       "the Android USB attach filter is generated from this record at build time",
       "HID interface 0, report 7, 64 bytes (research/protocol/PROTOCOL.md:201)",
       "Q 0.1-10 is the code's range; FiiO Control and the FiiO web app list 0.25-8 (kept as is)",
-      "after a filter change the echo and the read-back come late, so a restore re-reads before it declares a miss; an earlier filter write hung HID until a replug (17.10.2026)"
+      "after a filter change the echo and the read-back come late, so a restore re-reads before it declares a miss; an earlier filter write hung HID until a replug (17.10.2026)",
+      "UAC 1.0 mode (2972:0103, usb.altIds; reported by a user on Discord 29.11.2026, tested on the owner's unit the same day): the same HID interface, report and frames; on a Pixel it was recognised, read cold, written (VERIFIED) and kept the write over an unplug and replug, with the silent output track as in UAC 2.0",
+      "USB AUDIO (0x20) is written since 1.8.4: the unit leaves the bus with the frame and is back as the other PID after about 0.35-0.7 s; Android asks again for the USB permission (a new device), then the row is read back"
     ]
   },
   "family": "fiio",
@@ -67,7 +72,7 @@
     { "id": "filter", "section": null, "group": 0, "writeVerified": true },
     { "id": "output", "section": null, "group": 0, "writeVerified": true },
     { "id": "dre", "section": null, "group": 0, "writeVerified": true },
-    { "id": "uac", "section": "DEVICE", "group": 1, "writeVerified": false },
+    { "id": "uac", "section": "DEVICE", "group": 1, "writeVerified": true, "reconnectsAfterWrite": true },
     { "id": "brightness", "section": "SCREEN", "group": 2, "writeVerified": true },
     { "id": "screen-off", "section": null, "group": 2, "writeVerified": true },
     { "id": "rotation", "section": null, "group": 2, "writeVerified": true },
@@ -94,10 +99,10 @@
     "firmware": "V1.1.6 (bcdDevice 0x0116)",
     "contour": "1.6 perf builds",
     "rangesAccepted": { "result": "pass", "note": "Ten bands, USER1-3, all seven filter types and the preamp written and read back on the PC and on phones. A fractional preamp (-4.5, -3.5, -2.5 dB) resets the DAC during the send while every whole dB passes, so the plan rounds the preamp down to a whole dB." },
-    "acoustic": { "result": "pass", "note": "PK and both shelves within 0.010 dB at a 44.1 kHz stream (shelf Q = register / sqrt2); LP, HP, BP and AP passed in a later run; the preamp played -6.001 and -3.001 dB for -6 and -3. USER presets play 12 dB below Close EQ (register offset 12 dB)." },
+    "acoustic": { "result": "pass", "note": "PK and both shelves within 0.010 dB at a 44.1 kHz stream (shelf Q = register / sqrt2); LP, HP, BP and AP passed in a later run; the preamp played -6.001 and -3.001 dB for -6 and -3. USER presets play 12 dB below Close EQ (register offset 12 dB). In UAC 1.0 (2972:0103, 29.11.2026, accepted by the owner as partial): PK, both shelves, LP, HP and the preamp within tolerance from 100 Hz to 20 kHz (PK max 0.40 dB, shelves 0.33 dB, LP 0.47 dB, HP 0.33 dB, preamp -6.00 dB at 1 kHz, repeatability 0.27 dB); below 100 Hz the rig's noise, not judged." },
     "persistence": { "result": "pass", "note": "USER2 content and its name survived unplug and replug (Pixel)." },
-    "settings": { "result": "pass", "note": "Volume, volume steps, balance, filter, output, DRE, brightness, screen off, rotation and language written, read back and restored on a phone; the USB audio row is never written." },
+    "settings": { "result": "pass", "note": "Volume, volume steps, balance, filter, output, DRE, brightness, screen off, rotation and language written, read back and restored on a phone; USB AUDIO (UAC 1.0 / 2.0) switched both ways on a Pixel and read back once the unit was back under the other PID (29.11.2026)." },
     "beyondVendor": "FiiO Control and the FiiO web app list all seven filter types for the KA15; Contour offers them since 2026-10-25 (written and read back on the PC and a phone). FiiO Control hides the factory reset (command 0x21); Contour offers FACTORY RESET with a saved copy first (proven on a phone 2026-10-22: replug, six changes, restore OK).",
-    "runs": ["run:2026-10-20-fiio-ka15-01", "run:2026-10-20-fiio-ka15-04-fr", "run:2026-10-20-fiio-ka15-05-fr", "run:2026-10-20-fiio-ka15-09-eqtest", "run:2026-10-21-fiio-ka15-02-phone", "run:2026-10-22-fiio-ka15-05-phone", "run:2026-10-24-fiio-ka15-02-mac", "run:2026-10-24-fiio-ka15-06-mac-eqtest", "run:2026-10-25-contour16-r7-phone-nothing"]
+    "runs": ["run:2026-10-20-fiio-ka15-01", "run:2026-10-20-fiio-ka15-04-fr", "run:2026-10-20-fiio-ka15-05-fr", "run:2026-10-20-fiio-ka15-09-eqtest", "run:2026-10-21-fiio-ka15-02-phone", "run:2026-10-22-fiio-ka15-05-phone", "run:2026-10-24-fiio-ka15-02-mac", "run:2026-10-24-fiio-ka15-06-mac-eqtest", "run:2026-10-25-contour16-r7-phone-nothing", "run:2026-11-29-fiio-ka15-02-mac-uac-switch", "run:2026-11-29-fiio-ka15-03-mac-uac1", "run:2026-11-29-fiio-ka15-06-mac-uac1-quick", "run:2026-11-29-fiio-ka15-08-phone-uac1"]
   }
 }

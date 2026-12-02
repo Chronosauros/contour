@@ -3,7 +3,7 @@
 One strict-JSON file per supported or candidate device, named `<vendor>-<model>.json`. A record states what is
 known about a device: how it is found on USB, which driver family talks to it, what the PEQ can do, which
 settings the vendor software offers, and what was tested on the unit. Records are data only, and every device
-fact the app uses lives here once: the USB identity of all eighteen devices, the capabilities, preamp policy, factory flats
+fact the app uses lives here once: the USB identity of all twenty devices, the capabilities, preamp policy, factory flats
 and read bounds of the WalkPlay devices, the registers, ranges and delays of the Moondrop and KT Micro drivers, the ranges, presets, factory bank and pacing of the Moondrop gen-1 cable (DUSK-SP), and
 the FiiO configuration are generated from the records at build time (below). Codecs, write sequences, parsers and the
 Micro high-shelf emulation stay code. A golden test keeps the whole catalog from drifting.
@@ -19,7 +19,7 @@ One row per record, generated from `devices/*.json` by `python3 android/tools/ca
 | CrinEar Protocol Micro (`crinear-protocol-micro`, stable) | walkplay | 8 | PK, LS, HS; held: LP, HP | -10 to +10 | 0.1-10 | 20-20000 | -30 to 0 dB, whole dB | 1 (Custom) | none | 2026-11-25: ranges pass, acoustic pass, persistence pass, settings partial |
 | CrinEar Protocol Max (`crinear-protocol-max`, stable) | walkplay | 10 | PK, LS, HS, LP, HP | -12 to +12 | PK LP HP 0.1-10; LS HS 0.0707-7.07 | 20-20000 | -30 to 0 dB, whole dB | 1 (Custom) | none | 2026-11-10: ranges pass, acoustic pass, persistence pass, settings pass |
 | TRN Black Pearl (`trn-black-pearl`, stable) | walkplay | 10 | PK, LS, HS; held: LP, HP | -10 to +10 | PK 0.1-10; LS HS 0.0707-7.07 | 20-20000 | -30 to 0 dB, whole dB | 1 (Custom) | none | 2026-10-28: ranges pass, acoustic partial, persistence pass, settings pass |
-| FiiO KA15 (`fiio-ka15`, stable) | fiio | 10 | PK, LS, HS; held: BP, LP, HP, AP | -12 to +12 | PK 0.1-10; LS HS 0.0707-7.07 | 20-20000 | -24 to 0 dB, whole dB | 3 (USER1 to USER3) | volume, volume-steps, balance, filter, output, dre, uac (read only), brightness, screen-off, rotation, language | 2026-10-26: ranges pass, acoustic pass, persistence pass, settings pass |
+| FiiO KA15 (`fiio-ka15`, stable) | fiio | 10 | PK, LS, HS; held: BP, LP, HP, AP | -12 to +12 | PK 0.1-10; LS HS 0.0707-7.07 | 20-20000 | -24 to 0 dB, whole dB | 3 (USER1 to USER3) | volume, volume-steps, balance, filter, output, dre, uac, brightness, screen-off, rotation, language | 2026-10-26: ranges pass, acoustic pass, persistence pass, settings pass |
 | FiiO K13 R2R (`fiio-k13-r2r`, stable) | fiio | 10 | PK, LS, HS, BP, LP, HP, AP | -24 to +12 | PK 0.0707-7.07; LS HS BP LP HP AP 0.1-10 | 20-20000 | -24 to +12 dB | 10 (USER1 to USER10) | none | 2026-10-25: ranges pass, acoustic pass, persistence pass, settings not-run |
 | SnowSky Melody (`snowsky-melody`, stable) | fiio | 10 | PK, LS, HS; held: BP, LP, HP, AP | -12 to +12 | PK 0.1-10; LS HS 0.0707-7.07 | 20-20000 | -24 to 0 dB, whole dB | 3 (USER1 to USER3) | volume, volume-steps, balance, filter, gain, output, dre, mic, light, buttons, uac (read only) | 2026-10-25: ranges pass, acoustic partial, persistence not-run, settings pass |
 | SnowSky Tiny A (`snowsky-tiny-a`, stable) | fiio | 10 | PK, LS, HS, BP, LP, HP, AP | -12 to +12 | PK BP LP HP AP 0.1-10; LS HS 0.0707-7.07 | 20-20000 | -12 to +12 dB, whole dB | 3 (USER1 to USER3) | volume, volume-steps, balance, mic, light, uac (read only) | 2026-10-24: ranges pass, acoustic partial, persistence not-run, settings pass |
@@ -34,6 +34,8 @@ One row per record, generated from `devices/*.json` by `python3 android/tools/ca
 | Kiwi Ears AD1 (`kiwi-ears-ad1`, stable) | ktmicro | 5 | PK, LS, HS | PK -12 to +12; LS HS -6 to +6 | PK 0.2-10; LS HS 0.7-1 | 20-20000 | none; Global Gain -18 to +3 dB, 1.5 dB steps | 1 (Custom) | eq-switch, global-gain | 2026-11-13: ranges pass, acoustic partial, persistence pass, settings pass |
 | TANCHJIM SPACE II (`tanchjim-space-ii`, stable) | walkplay | 10 | PK, LS, HS, LP, HP | -12 to +12 | 0.1-10 | 20-20000 | -30 to 0 dB, whole dB | 1 (Custom) | none | 2026-11-13: ranges partial, acoustic pass, persistence pass, settings pass |
 | EPZ TP65 (`epz-tp65`, stable) | walkplay | 10 | PK, LS, HS | -10 to +10 | 0.1-10 | 20-20000 | read only (the DAC's 0 dB; a send needs 0 dB) | 1 (Custom) | none | 2026-11-27: by a community tester on their unit, no bench run |
+| Moondrop CHU II DSP (`moondrop-chu-ii-dsp`, stable) | ktmicro | 5 | PK, LS, HS | PK -12 to +12; LS HS -6 to +6 | PK 0.1-10; LS HS 0.7-1 | 10-20000 | none; Global Gain -18 to +3 dB, 1.5 dB steps | 1 (Custom) | eq-switch, global-gain | 2026-11-28: ranges pass, acoustic partial, persistence pass, settings partial |
+| Moondrop FreeDSP Mini (`moondrop-freedsp-mini`, stable) | moondrop | 8 | PK; held: LS, HS | -12 to +12 | 0.1-10 | 20-20000 | read only (the unit's own; a send needs the profile's pre-gain equal to it) | PEQ, EQ index 7 | none | 2026-11-28: by a community tester on their unit, no bench run |
 
 <!-- capability-table:end -->
 
@@ -44,7 +46,7 @@ The Echo-A is the one exception: its EQ write ships since 25.10.2026 (`WalkPlayP
 its record still holds `"unknown"` for the fields a `stable` walkplay record needs (band length, write sequence, slots, pacing); its `peq.freqHz` and `preamp` hold what the code applies (the Micro's 20-20000 Hz and -30..0 dB whole-dB preamp; the generator does not read them for a read-only record), so it stays `records-only` and the generator builds the
 `ReadOnlyWalkPlayData` for it. It becomes `stable` when those fields are measured. The Dawn Pro 2 and the Allegro Mini write in 1.6 and are `stable`.
 
-The JCally JM12 (chip KT02H20) shares 31B2:0111 with the Allegro Mini and was the first record in the new shape; all eighteen records have it now (no `evidence`, `conflicts` or top-level `src` blocks; a `tested` block and short `usb.notes` lines instead). Its record states what the unit was measured to play (peaks +-12 dB with Q 0.2-10, shelves +-6 dB with Q 0.7-1.0). A phone wrote and read back its EQ on 10.11.2026 (run 2026-11-10-jcally-jm12-11-phone), so `hardwareVerified` is true in code and it writes in every build.
+The JCally JM12 (chip KT02H20) shares 31B2:0111 with the Allegro Mini and was the first record in the new shape; all twenty records have it now (no `evidence`, `conflicts` or top-level `src` blocks; a `tested` block and short `usb.notes` lines instead). Its record states what the unit was measured to play (peaks +-12 dB with Q 0.2-10, shelves +-6 dB with Q 0.7-1.0). A phone wrote and read back its EQ on 10.11.2026 (run 2026-11-10-jcally-jm12-11-phone), so `hardwareVerified` is true in code and it writes in every build.
 
 ## Schema summary
 
@@ -52,7 +54,7 @@ The JCally JM12 (chip KT02H20) shares 31B2:0111 with the Allegro Mini and was th
 - `usb`: `vid`, `pid`, `productName`, `hidInterface`, `matchByName`, `nameAliases` (further exact product names a
   name-matched device reports), `recognisedBy` (`find`: VID:PID only, the 1.5 list; `findDevice`: the 1.6 lookup, which
   needs the product name for a record with `matchByName`), `listOrder` (position in the generated Android attach filter;
-  append new devices at the end; records that share a VID:PID share the filter line of the first), free-text `notes`. Two records may share one VID:PID only when every record of that VID:PID has `matchByName` true and their `productName` and `nameAliases` sets are disjoint (the Allegro Mini and the JM12, told apart by the USB name); the generator refuses every other duplicate.
+  append new devices at the end; records that share a VID:PID share the filter line of the first), `altIds` (optional: the same unit under another PID, each `{ pid, productName, listOrder, note }` - the FiiO KA15 with USB AUDIO set to UAC 1.0 is 2972:0103; an alternate id is always found by VID, PID and its exact USB name through `findDevice`, gets its own line in the attach filter at its `listOrder`, and generates `<ID>_USB_<PID>` and `<ID>_ALT_USB`), free-text `notes`. Two records may share one VID:PID only when every record of that VID:PID has `matchByName` true and their `productName` and `nameAliases` sets are disjoint (the Allegro Mini and the JM12, told apart by the USB name); the generator refuses every other duplicate.
 - `driver`: family-specific protocol values (report id, `schemeNo`, band length, write sequence, strict parse, import
   mode, A/B, design rate; for FiiO also `hardwareVerified` and `capture`; for Moondrop the register commands, delays
   and `reportBytes`; for KT Micro the payload length, read/save commands, `bandRegisters`, `writeAck`, the EQ and

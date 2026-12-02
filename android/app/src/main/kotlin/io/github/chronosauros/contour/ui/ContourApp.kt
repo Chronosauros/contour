@@ -28,6 +28,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -98,6 +102,7 @@ import io.github.chronosauros.contour.ui.sheets.BandSheet
 import io.github.chronosauros.contour.ui.sheets.EditSheet
 import io.github.chronosauros.contour.ui.sheets.FactoryResetSheet
 import io.github.chronosauros.contour.ui.sheets.NewProfileSheet
+import io.github.chronosauros.contour.ui.sheets.ReportSheet
 import io.github.chronosauros.contour.ui.sheets.SendFailureSheet
 import io.github.chronosauros.contour.ui.sheets.Sheet
 import io.github.chronosauros.contour.ui.sheets.ValueSheet
@@ -107,6 +112,8 @@ import io.github.chronosauros.contour.ui.tune.TuneScreen
 import io.github.chronosauros.contour.usb.DeviceController
 import io.github.chronosauros.contour.usb.Link
 import io.github.chronosauros.contour.usb.ResetUi
+import io.github.chronosauros.contour.usb.UnknownDac
+import io.github.chronosauros.contour.usb.UnknownDacs
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.chronosauros.contour.R
@@ -144,6 +151,8 @@ fun ContourApp(
     onSaveTxt: (profileId: String, fileName: String) -> Unit = { _, _ -> },
     onBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
+    /** The USB audio devices Contour does not support that are attached: the NEW DAC pill and card read them. */
+    unknownDacs: UnknownDacs? = null,
 ) {
     LaunchedEffect(device.protocol) { model.protocol = device.protocol }
     // An import with no DAC attached is fitted to the last DAC found, not to the Micro the editor falls back to (audit 10.11.2026, L7). Nothing reaches a DAC here.
@@ -325,6 +334,8 @@ fun ContourApp(
                 override fun licences() { sender.leaveAb { licences = true } }
                 // BACKUP never touches the DAC (no leaveAb: it may write to it); it only asks the system for a file
                 override fun backup() { onBackup() }
+                // REPORT THIS DAC reads the bus and writes nothing to a DAC (no leaveAb)
+                override fun report(dac: UnknownDac) { sheet = Sheet.Report(dac) }
             }
         }
         val tuneActions = remember(model) {
@@ -341,7 +352,10 @@ fun ContourApp(
             Modifier
                 .fillMaxSize()
                 .background(pal.bg)
-                .semantics { testTagsAsResourceId = true },
+                .semantics { testTagsAsResourceId = true }
+                // Landscape (E2E-2): the content stays clear of the camera cutout and of a side navigation bar; the background above is drawn edge to edge, so the strips beside the content
+                // have the page colour. Horizontal only: portrait has none of these insets, so it is laid out exactly as before. The insets are consumed here (DebugScreen and LicencesScreen below read safeDrawing too).
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
             HorizontalPager(
                 state = pager,
@@ -354,7 +368,7 @@ fun ContourApp(
                 val logical = pagesNow.value.getOrNull(page)
                 if (logical == Page.DAC) {
                     Box(Modifier.fillMaxSize().testTag("page_dac")) {
-                        DacScreen(device, top, bottom, onNotSent = ::toast)
+                        DacScreen(device, top, bottom, onNotSent = ::toast, onBack = { model.pageRequest = Page.DAC })
                     }
                 } else if (logical == Page.TUNE) {
                     Box(Modifier.fillMaxSize().testTag("page_tune")) {
@@ -370,6 +384,8 @@ fun ContourApp(
                             visible = pager.settledPage == page,
                             reorder = reorder,
                             onReorder = { reorder = it },
+                            unknown = unknownDacs?.devices.orEmpty(),
+                            unknownAlways = unknownDacs?.realAsUnknown == true,
                         )
                     }
                 }
@@ -475,6 +491,7 @@ fun ContourApp(
             is Sheet.Value -> ValueSheet(model, s.param, close)
             is Sheet.BandActions -> BandSheet(model, s.index, close)
             is Sheet.SendFailure -> SendFailureSheet(s.reason, close)
+            is Sheet.Report -> ReportSheet(s.dac, close) { toast(it) }
             null -> Unit
         }
         // The factory reset sheet is outside the DAC SETTINGS page: the DAC leaves the bus after the reset and the page goes with it.

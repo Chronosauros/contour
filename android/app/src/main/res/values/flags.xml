@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- REPORT THIS DAC (NEW DAC / USB AUDIO pill, Library card, sheet); false in the cn edition (owner 30.11.2026: DAC Adder is English only) -->
+    <bool name="device_report">true</bool>
+</resources>

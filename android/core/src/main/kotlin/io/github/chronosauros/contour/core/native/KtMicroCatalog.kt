@@ -27,6 +27,7 @@ object KtMicroCatalog {
     private val allegroData = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI
     private val jm12Data = GeneratedDevices.JCALLY_JM12
     private val ad1Data = GeneratedDevices.KIWI_EARS_AD1
+    private val chu2Data = GeneratedDevices.MOONDROP_CHU_II_DSP
     const val VENDOR_ID = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_VENDOR_ID
     data class RegisterPair(val gainFrequency: Int, val qType: Int)
     data class RegisterMap(val name: String, val bands: List<RegisterPair>, val enableRegister: Int,
@@ -90,6 +91,7 @@ object KtMicroCatalog {
         GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_USB to allegroData,
         GeneratedDevices.JCALLY_JM12_USB to jm12Data,
         GeneratedDevices.KIWI_EARS_AD1_USB to ad1Data,
+        GeneratedDevices.MOONDROP_CHU_II_DSP_USB to chu2Data,
     )
 
     /** Band i: gain-and-frequency register `base + 2 i`, Q-and-type register `base + 2 i + 1` (the record's `driver.bandRegisters`). */
@@ -99,6 +101,8 @@ object KtMicroCatalog {
     val kt02h20 = registerMap("KT02H20", jm12Data)
     /** The Kiwi Ears AD1 answered the register reads like the JM12 (13.11.2026); its chip is not named, so its map carries the model name. */
     val ad1Map = registerMap("AD1", ad1Data)
+    /** The Moondrop CHU II DSP is the Allegro Mini's chip: devicePEQ files PID 0x0113 under its KT_0211L group. */
+    val chu2Map = registerMap("KT_0211L", chu2Data)
 
     private fun modelsOf(d: KtMicroData, map: RegisterMap, verified: Boolean): List<Model> =
         (listOf(d.productName) + d.nameAliases).map { Model(it, setOf(d.productId), map, d.reconnectAfterSave ?: PendingRecords.ALLEGRO_RECONNECT_AFTER_SAVE, hardwareVerified = verified) }
@@ -118,10 +122,18 @@ object KtMicroCatalog {
      */
     val ad1Models: List<Model> = modelsOf(ad1Data, ad1Map, verified = true)
 
-    /** Every KT model of every record: what a plan, a switch write or a reset restore must be for. */
-    val allModels: List<Model> = models + jm12Models + ad1Models
+    /**
+     * The Moondrop CHU II DSP (31B2:0113, USB name "Chu2 DSP"). Identity from the devicePEQ "Chu2 DSP" entry and its KT_0211L group and from FreeDSP-Studio dsp_kt.rs (PID 0x0113); read on the owner's unit
+     * with READ frames only on 19.11.2026 (run 2026-11-19-moondrop-chu-ii-dsp-01-mac-read). Verified on the owner's unit: the perf app on a Pixel 9 Pro wrote a five-band edge profile (both shelves, 10 Hz,
+     * 20 kHz, +12 / -12 dB, Q 0.1 and 10) and the unit's own tuning, the SAVE re-enumerated the unit and each read after the reconnect was VERIFIED, and the cold read after an unplug and replug equalled
+     * the last send (phone check 28.11.2026, run 2026-11-28-moondrop-chu-ii-dsp-11-phone; Mac runs -05 to -10: the DSP designs at the 48 kHz stream rate).
+     */
+    val chu2Models: List<Model> = modelsOf(chu2Data, chu2Map, verified = true)
 
-    private val dataByProductName: Map<String, KtMicroData> = listOf(allegroData, jm12Data, ad1Data).flatMap { d -> (listOf(d.productName) + d.nameAliases).map { it to d } }.toMap()
+    /** Every KT model of every record: what a plan, a switch write or a reset restore must be for. */
+    val allModels: List<Model> = models + jm12Models + ad1Models + chu2Models
+
+    private val dataByProductName: Map<String, KtMicroData> = listOf(allegroData, jm12Data, ad1Data, chu2Data).flatMap { d -> (listOf(d.productName) + d.nameAliases).map { it to d } }.toMap()
         .also { require(it.size == allModels.size) { "two KT models share a USB product name" } }
 
     /** Exact VID, exact PID and the literal USB product name across all KT models; no VID-only or fuzzy-name route: the records' `usb` identities, name match included. */

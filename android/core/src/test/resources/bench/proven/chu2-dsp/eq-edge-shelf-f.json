@@ -1,0 +1,1 @@
+{"bands": [{"type": "LOW_SHELF", "freq": 10, "gain": 6, "q": 0.7}, {"type": "HIGH_SHELF", "freq": 20000, "gain": -6, "q": 1}], "preamp": 0.0, "eqEnabled": true}

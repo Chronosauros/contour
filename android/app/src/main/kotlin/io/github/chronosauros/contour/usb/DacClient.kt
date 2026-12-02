@@ -54,6 +54,7 @@ import java.io.IOException
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
@@ -139,10 +140,19 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         }
     }
 
-    private companion object {
+    companion object {
         /** One HID session at a time in the whole app. A recreated Activity (the relaunch after an update, a theme change) has a
          * second DacClient for a moment, and a second session claiming the interface breaks the first ("Short native output report"). */
-        val hidLock = Mutex()
+        private val hidLock = Mutex()
+
+        /**
+         * Runs [block] while it holds the app-wide HID lock, so it never claims an interface while a DAC session of [DacClient] has it ([ChipCheck] of REPORT THIS DAC, which may look at a
+         * unit Contour also drives). Waits at most [waitMs] for the lock; null = the lock stayed busy and [block] did not run.
+         */
+        suspend fun <T> withHidLock(waitMs: Long, block: suspend () -> T): T? {
+            if (withTimeoutOrNull(waitMs) { hidLock.lock(); true } != true) return null
+            try { return block() } finally { hidLock.unlock() }
+        }
     }
 
     private fun target(device: DacHandle): DeviceTarget = device.target
@@ -521,7 +531,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         val allegro = target.ktMicro
         val gen1 = target.gen1
         val state: FamilyState = when {
-            // the FreeDSP Mini (read-only tester build): FreeDSP-Studio's three read frames, best effort, never a write frame
+            // the FreeDSP Mini (supported since 1.8.6): FreeDSP-Studio's three read frames, best effort, never a write frame
             dawn != null && dawn.freedspMini -> FamilyState.FreeDspMini(dawn, MoondropSession(dawn, port).readMini())
             dawn != null -> FamilyState.Dawn(dawn, MoondropSession(dawn, port).read(withPreGain = true))
             gen1 != null -> FamilyState.Dusk(gen1, MoondropGen1Session(gen1, port).read())
@@ -561,21 +571,22 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
     }
 
     /**
-     * FreeDSP Mini (tester build 1.8.3-freedsptest2): the profile's PEAK bands to Custom EQ (slot 7) through [MoondropSession.writeMini], which reads the unit first (another slot or an unanswered band: nothing is sent), sends the
-     * eight band frames and the commit, reads the bands back and compares them byte for byte, and saves to flash only when all eight are equal. The pre-gain is never written. A refusal comes out as an exception with the
-     * owner's wording; a read-back that differs comes back as a result that is not verified.
+     * FreeDSP Mini (supported since 1.8.6, 1.8.5-freedsptest3): the profile's bands (PEAK, LOW SHELF, HIGH SHELF) and its effective pre-gain to Custom EQ (slot 7) through [MoondropSession.writeMini], which reads the unit first (another slot, an unanswered band
+     * or an unanswered pre-gain read: nothing is sent), lowers the pre-gain before the bands when the profile's is lower, sends the eight band frames and the commit, reads the bands back and compares them byte for byte, raises the pre-gain after them when the
+     * profile's is higher, reads it back, and saves to flash (`01 01 00`, then `01 04 00`) only when the bands and the pre-gain are exactly what was sent. A refusal comes out as an exception with the owner's wording; a read-back that differs comes back as a result that is not verified.
      */
     private suspend fun writeMini(device: DacHandle, profile: Profile, target: DeviceTarget, model: MoondropCatalog.Model,
                                   onProgress: ((Float) -> Unit)?): WriteResult {
         target.issues(profile).takeIf { it.isNotEmpty() }?.let { throw IOException(it.joinToString("; ")) }
         return withDevice(device) { t ->
             val start = SystemClock.elapsedRealtime()
-            // Frames planned: the read before and the read after (every query), the eight bands, the commit, the eight read-back queries, the save.
-            val steps = Steps(2 * 2 * FreeDspMiniCodec.readQueries(model).size + model.bandCount + 1 + model.bandCount + 1, onProgress)
+            // Frames planned: the read before and the read after (every query), the pre-gain write and its two reads, the eight bands, the commit, the eight read-back queries, the EQ save and the offset save.
+            val steps = Steps(2 * 2 * FreeDspMiniCodec.readQueries(model).size + 1 + 2 + model.bandCount + 1 + model.bandCount + 2, onProgress)
             val session = MoondropSession(model, WalkPlayPort(t, device) { steps.tick() })
-            UsbLog.line("write: ${target.caps.name}: PEAK bands to slot ${FreeDspMiniCodec.SLOT_CUSTOM} (read first, ${model.bandCount} bands, commit, read back, save only when equal)")
-            // the pre-gain is read only: the session refuses a profile whose pre-gain differs from the unit's (AUTO included)
-            val r = session.writeMini(profile.bands, explicitHold = true, preGainDb = runCatching { profile.effectivePreampDb(model.shelfForm) }.getOrNull())
+            // the effective preamp (AUTO included) is written as the PRE GAIN: a failure to compute it is a failure of the send, never "leave the pre-gain as it is" (target.issues above names it first)
+            val preGainDb = profile.effectivePreampDb(model.shelfForm)
+            UsbLog.line("write: ${target.caps.name}: bands and PRE GAIN ${"%.2f".format(java.util.Locale.ROOT, preGainDb)} dB to slot ${FreeDspMiniCodec.SLOT_CUSTOM} (read first, ${model.bandCount} bands, commit, read back, pre-gain, read back, saves only when equal)")
+            val r = session.writeMini(profile.bands, explicitHold = true, preGainDb = preGainDb)
             t.checkSession()
             val ms = SystemClock.elapsedRealtime() - start
             UsbLog.line("write: ${if (r.verified) "VERIFIED" else "NOT VERIFIED"}${r.reason?.let { ", $it" }.orEmpty()}, $ms ms")

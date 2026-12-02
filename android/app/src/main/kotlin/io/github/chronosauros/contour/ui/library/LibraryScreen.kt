@@ -99,6 +99,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
@@ -140,8 +141,11 @@ import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.ui.rememberShadowSteps
 import io.github.chronosauros.contour.ui.sink
 import io.github.chronosauros.contour.ui.steppedShadow
+import io.github.chronosauros.contour.ui.kit.DongleIcon
 import io.github.chronosauros.contour.usb.DeviceController
+import io.github.chronosauros.contour.usb.DeviceReport
 import io.github.chronosauros.contour.usb.Link
+import io.github.chronosauros.contour.usb.UnknownDac
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -165,6 +169,8 @@ interface LibraryActions {
     fun licences()
     /** BACKUP: the whole library to one file, through the system save dialog. */
     fun backup()
+    /** REPORT THIS DAC: the sheet for a USB audio device Contour does not support (the NEW DAC pill and card). */
+    fun report(dac: UnknownDac)
 }
 
 /** A row of the index: one quiet block of 64 dp rows, the lines between them across its full width (owner 25.11.2026). */
@@ -211,6 +217,10 @@ fun LibraryScreen(
     /** REORDER PROFILES is on (the shell keeps it: the page bar is DONE meanwhile and the pager stands still). */
     reorder: Boolean = false,
     onReorder: (Boolean) -> Unit = {},
+    /** The USB audio devices Contour does not support that are attached ([io.github.chronosauros.contour.usb.UnknownDacs]). */
+    unknown: List<UnknownDac> = emptyList(),
+    /** Review hook (`simulate unknown-real`): the pill shows the unknown device whatever the DAC link is. */
+    unknownAlways: Boolean = false,
 ) {
     val c = pal
     val listState = rememberLazyListState()
@@ -343,7 +353,11 @@ fun LibraryScreen(
             contentPadding = PaddingValues(top = top, bottom = bottom + 16.dp),
         ) {
             item(key = "header") {
-                LibraryHeader(model, device, onDac, actions, reorder)
+                LibraryHeader(model, device, onDac, actions, reorder, unknown.firstOrNull { it.likelyEq } ?: unknown.firstOrNull(), unknownAlways)
+            }
+            // a USB audio device with an EQ channel that Contour does not know: one card above the profiles (not part of the block, not a profile)
+            if (!reorder) unknown.filter { it.likelyEq }.forEach { d ->
+                item(key = "report-${d.key}") { ReportCard(d) { actions.report(d) } }
             }
             item(key = "block") {
                 // One block: every active profile and the empty slot as its last row. The block draws the shadow; each row draws its own surface
@@ -598,7 +612,7 @@ private fun FootHairline() {
  * under the title, only while a DAC is connected, its name and the profile on it ("TANCHJIM SPACE II · NIGHTFALL ON DAC", the profile part in accent).
  */
 @Composable
-private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<String>, actions: LibraryActions, reorder: Boolean) {
+private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<String>, actions: LibraryActions, reorder: Boolean, unknown: UnknownDac?, unknownAlways: Boolean) {
     val c = pal
     Row(
         // Same header height as Tune; the chip ends at the block's edge.
@@ -607,7 +621,7 @@ private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<
     ) {
         Text(stringResource(R.string.page_library), style = Type.screenTitle, color = c.text)
         Spacer(Modifier.weight(1f))
-        DeviceStatus(device, actions::service)
+        DeviceStatus(device, actions::service, unknown = unknown, onReport = actions::report, unknownAlways = unknownAlways)
     }
     val connected = device.link == Link.CONNECTED
     // REORDER PROFILES: the line says what to do (it fades in over the DAC line)
@@ -641,6 +655,44 @@ private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<
     } else {
         Spacer(Modifier.fillMaxWidth().height(8.dp))
     }
+    }
+}
+
+/**
+ * The card of a USB audio device that looks like a DAC with an EQ channel and that Contour does not support (owner 29.11.2026): above the profiles, raised, the accent edge of a selected
+ * profile on its left, a dongle icon, the USB name of the device in capitals, NOT IN CONTOUR YET, and REPORT in the accent colour on the right. A tap opens REPORT THIS DAC.
+ */
+@Composable
+private fun ReportCard(d: UnknownDac, onClick: () -> Unit) {
+    val c = pal
+    val haptics = LocalHaptics.current
+    val title = (d.name?.takeIf { it.isNotBlank() } ?: DeviceReport.fallbackName(d)).uppercase()
+    val edge = with(LocalDensity.current) { 4.dp.toPx() }
+    val rtl = layoutSign() < 0f
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = SIDE, end = SIDE, bottom = Grid.GAP)
+            .height(ROW_H)
+            .lift(BLOCK, Lift.CARD)
+            .clip(BLOCK)
+            .background(c.surface)
+            .drawBehind { drawRect(c.accent, Offset(if (rtl) size.width - edge else 0f, 0f), Size(edge, size.height)) }
+            .clickable(role = Role.Button) { haptics.tap(); onClick() }
+            .padding(horizontal = ROW_PAD)
+            .testTag("report_card"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(ICON_COL), contentAlignment = Alignment.CenterStart) {
+            Icon(DongleIcon, contentDescription = null, tint = c.accent, modifier = Modifier.size(24.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(title, style = ROW_NAME, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(2.dp))
+            Text(stringResource(R.string.report_card_status), style = Type.sub, color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.report_card_action), style = Type.sub, color = c.accent, maxLines = 1)
     }
 }
 
@@ -1111,11 +1163,16 @@ private fun ActionsLayer(
         content = {
             actions.forEachIndexed { i, a ->
                 val bg = if (i == n - 1) c.text else c.surface2
+                val label = stringResource(a.descriptionRes)
                 Box(
                     Modifier
                         .clip(PILL)
                         .drawBehind { drawRect(bg, alpha = g.pillAlpha(i, offset(), arm()) * fade) }
                         .clickable(enabled = enabled) { onRun(a) }
+                        // Closed strip: no node for a screen reader - the row offers the same actions itself (customActions) - instead of an
+                        // unnamed, disabled button at each edge (Google Play pre-launch report 1.8.3: "This item may not have a label readable by
+                        // screen readers"); open strip: the button with the action's name.
+                        .semantics { if (enabled) contentDescription = label else hideFromAccessibility() }
                         .testTag("row_${name}_${a.tag}"),
                 )
             }

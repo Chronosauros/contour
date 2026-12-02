@@ -100,7 +100,8 @@ private val FOOTER_H = 22.dp
  * ([DeviceController.dacIsPreview]) the controls move locally and nothing touches USB.
  */
 @Composable
-fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText) -> Unit) {
+/** [onBack]: a row whose write takes the DAC off the bus (KA15 USB AUDIO, JA11 IN-LINE MIC) removes this page until the DAC is back; called when it is back and read, so the app can return here. */
+fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText) -> Unit, onBack: () -> Unit = {}) {
     val context = LocalContext.current
     val target = device.dacTarget ?: return // the DAC went away while the page was leaving
     // the target's own settings, and MAX VOLUME first on the Protocol Micro (DeviceController.pageRows)
@@ -156,6 +157,8 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
         }
         device.writeSetting(s.id, v, onDropped = { settle() }) { outcome ->
             settle()
+            // the DAC left the bus with this write and the page went with it: back to it once the DAC is back and read
+            if (s.reconnectsAfterWrite && (outcome == SettingWriteOutcome.Verified || outcome is SettingWriteOutcome.Mismatch)) onBack()
             when (outcome) {
                 SettingWriteOutcome.Verified -> Unit
                 is SettingWriteOutcome.Mismatch -> onNotSent(UiText.res(R.string.dac_not_set_reads, UiText.Core(s.label), format(context, s, outcome.read)))
@@ -191,8 +194,8 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                     Text(header, style = Type.small, color = c.textDim, maxLines = 1, modifier = Modifier.testTag("dac_header"))
                 }
             }
-            // the FreeDSP Mini tester build: the page says what the build writes (PEAK bands to Custom EQ, slot 7, only); its slot and PRE GAIN rows below stay read only
-            if (target.moondrop?.freedspMini == true) Text(io.github.chronosauros.contour.core.native.MoondropCatalog.FREEDSP_MINI_NOTICE, style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
+            // the FreeDSP Mini: the page says what the build writes (Custom EQ, slot 7, only); its slot and PRE GAIN rows below stay read only
+            if (target.moondrop?.freedspMini == true) Text(UiText.Core(io.github.chronosauros.contour.core.native.MoondropCatalog.FREEDSP_MINI_NOTICE).asString(), style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
             settings.forEachIndexed { i, s ->
                 val shown: Shown
                 val value: Int?
@@ -243,9 +246,9 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                     modifier = Modifier.padding(start = 6.dp).testTag("dac_note_${s.id}"),
                 )
             }
-            // the FreeDSP Mini tester build: what was read (firmware, slot, pre-gain, every band) as plain text, so a tester without adb can screenshot it; it wraps and the page scrolls
+            // the FreeDSP Mini: what was read (firmware, slot, pre-gain, every band) as plain text, so a user without adb can screenshot it; it wraps and the page scrolls
             (device.snapshot?.familyState as? io.github.chronosauros.contour.core.native.FamilyState.FreeDspMini)?.let { mini ->
-                Text(mini.pageLines().joinToString("\n"), style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp, top = 8.dp).testTag("dac_mini_read"))
+                Text(mini.pageLines().joinToString("\n") { CoreText.translate(context, it) }, style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp, top = 8.dp).testTag("dac_mini_read"))
             }
             // SnowSky Melody and Tiny A, FiiO KA15 and the WalkPlay Micro, Echo-A and TRN: the factory reset. Dimmed (a tap only says why) until the reset is proven (FiioReset.VERIFIED,
             // WalkPlayReset.VERIFIED) or the build is a review build, which opens it and still says NOT VERIFIED; the sheet (ContourApp) runs the flow.

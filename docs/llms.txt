@@ -13,6 +13,7 @@ Brands: happy to test your DAC with Contour or review your IEMs on Soundblooms -
 - [Contour](https://contoureq.app/): what the app does and which USB DACs it supports.
 - [Install](https://contoureq.app/install/): how to install Contour on an Android phone and check that the APK is genuine.
 - [Guide](https://contoureq.app/guide/): a 6-minute film with full text on using Contour.
+- [Add a DAC](https://contoureq.app/add/): scan an unsupported USB DAC in the browser or from Contour and send a hardware report, without a GitHub account.
 - [Supported DACs](https://contoureq.app/install/#dacs): every USB DAC the released app supports, what works on each, with a page per device.
 - [From AutoEQ to the dongle](https://contoureq.app/autoeq-to-dongle/): make a parametric EQ on AutoEQ or squig.link and send it into a USB DAC dongle with Contour.
 - [EQ in the dongle](https://contoureq.app/eq-in-the-dongle/): why an EQ stored in the dongle plays in every app, and when a phone EQ app is the better choice.

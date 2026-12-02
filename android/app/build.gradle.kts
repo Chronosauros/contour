@@ -34,8 +34,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // v0.2 (versionCode 2) is on the Pixel; `install -r` refuses a lower code, and keeps the data only on update.
-        versionCode = 47
-        versionName = "1.8.3-freedsptest2" // literal: F-Droid reads it for update checks
+        versionCode = 51
+        versionName = "1.8.5-freedsptest3" // literal: F-Droid reads it for update checks
     }
 
     signingConfigs {
@@ -52,6 +52,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            // Unused resources of the libraries out of the APK (Google Play, Release dashboard 1.8.3: "Resource shrinking isn't enabled").
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
@@ -64,6 +66,8 @@ android {
             applicationIdSuffix = if (cnPreview) ".cn.perf" else ".perf"
             versionNameSuffix = if (cnPreview) "-cn-perf" else "-perf"
             manifestPlaceholders["perfLabel"] = if (cnPreview) "Contour CN Private" else "Contour Private"
+            // release renames (proguard-rules.pro); the review build keeps the source names
+            proguardFile("proguard-perf.pro")
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
@@ -159,11 +163,19 @@ abstract class GenerateUsbDeviceFilter : DefaultTask() {
             is String -> runCatching { Integer.decode(v) }.getOrNull() ?: throw GradleException("devices/$at \"$v\" is not a number")
             else -> throw GradleException("devices/$at must be a hex string or an integer")
         }
-        val rows = records.files.sortedBy { it.name }.map { f ->
+        val rows = records.files.sortedBy { it.name }.flatMap { f ->
             val rec = groovy.json.JsonSlurper().parse(f) as? Map<*, *> ?: throw GradleException("${f.name}: not a JSON object")
             val usb = rec["usb"] as? Map<*, *> ?: throw GradleException("${f.name}: no usb section")
-            Row((usb["listOrder"] as? Int) ?: throw GradleException("${f.name}: usb.listOrder must be an integer"),
-                usbId(usb["vid"], "${f.name}: usb.vid"), usbId(usb["pid"], "${f.name}: usb.pid"), rec["name"] as? String ?: throw GradleException("${f.name}: no name"))
+            val name = rec["name"] as? String ?: throw GradleException("${f.name}: no name")
+            val vid = usbId(usb["vid"], "${f.name}: usb.vid")
+            // `usb.altIds`: the same unit under another PID (the KA15 in UAC 1.0 mode), each with its own place in the filter; core's generator checks the rest.
+            val alts = (usb["altIds"] as? List<*>).orEmpty().mapIndexed { i, a ->
+                val alt = a as? Map<*, *> ?: throw GradleException("${f.name}: usb.altIds[$i] must be an object")
+                Row((alt["listOrder"] as? Int) ?: throw GradleException("${f.name}: usb.altIds[$i].listOrder must be an integer"),
+                    vid, usbId(alt["pid"], "${f.name}: usb.altIds[$i].pid"), "$name, alternate id")
+            }
+            listOf(Row((usb["listOrder"] as? Int) ?: throw GradleException("${f.name}: usb.listOrder must be an integer"),
+                vid, usbId(usb["pid"], "${f.name}: usb.pid"), name)) + alts
         }.sortedBy { it.order }
         if (rows.isEmpty()) throw GradleException("no device records in <repo>/devices")
         if (rows.map { it.order }.toSet().size != rows.size) throw GradleException("usb.listOrder is not unique across the device records")

@@ -95,29 +95,32 @@ sealed interface FamilyState {
     }
 
     /**
-     * The Moondrop FreeDSP Mini (tester build 1.8.3-freedsptest2): what [MoondropSession.readMini] got, field by field as the unit said it: the firmware string, the active EQ slot (from the band replies; [slot] is 0 where none
+     * The Moondrop FreeDSP Mini (supported since 1.8.6): what [MoondropSession.readMini] got, field by field as the unit said it: the firmware string, the active EQ slot (from the band replies; [slot] is 0 where none
      * answered), the bands of that slot and the pre-gain; a field no reply gave is unknown. The bands of a firmware voicing (slots 0-4) are shown as read, whatever their gain or type code, and are never opened in the editor.
-     * Contour's own bank is Custom EQ (slot 7): when the unit shows it on all eight bands and every band is a PEAK ([onCustomEq], [importable]) the bands open in the editor (FROM DAC) and a send ([MoondropSession.writeMini]) goes
-     * back to it; [holds] and [matches] say whether the profile's bands are the registers read. The pre-gain is shown only: it is never written.
+     * Contour's own bank is Custom EQ (slot 7): when the unit shows it on all eight bands and every band is of an offered type ([onCustomEq], [importable]: PEAK, and the shelves while [MoondropCatalog.FREEDSP_MINI_SHELVES]) the bands open in the editor
+     * (FROM DAC, each with its own type and register Q) and a send ([MoondropSession.writeMini]) goes back to it; [holds] says whether the profile's bands are the registers read, [matches] (ON DAC) also needs the unit's pre-gain to be the profile's.
      */
     data class FreeDspMini(val model: MoondropCatalog.Model, val read: FreeDspMiniCodec.Read) : FamilyState {
         override val slot: Int get() = read.slot ?: 0
         override val preampDb: Double? get() = read.preGain?.db
         /** All eight bands came back and every one names slot 7 (Custom EQ). */
         val onCustomEq: Boolean get() = read.bands.size == model.bandCount && read.bands.all { it != null && it.slot == FreeDspMiniCodec.SLOT_CUSTOM }
-        /** Custom EQ with PEAK bands only: what a send can write back unchanged. A shelf or any other type on slot 7 is shown, not opened. */
-        override val importable: Boolean get() = onCustomEq && read.bands.all { it?.type == FilterType.PEAK }
+        /** Custom EQ with every band of an offered type (PEAK, and the shelves while [MoondropCatalog.FREEDSP_MINI_SHELVES]): what a send can write back unchanged. Any other type code on slot 7 is shown, not opened. */
+        override val importable: Boolean get() = onCustomEq && read.bands.all { it?.type?.let { t -> t in MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES } == true }
         override fun holds(profile: Profile): Boolean = runCatching {
             importable && FreeDspMiniCodec.plan(model, profile.bands, read.bands).let { planned ->
                 planned.indices.all { i -> val b = requireNotNull(read.bands[i]); val e = planned[i]
                     e.frequencyHz == b.frequencyHz && e.qQ8 == b.qQ8 && e.gainQ8 == b.gainQ8 && e.nativeType == b.nativeType }
             }
         }.getOrDefault(false)
-        /** ON DAC: the bands read are exactly what a send would write (the pre-gain is not Contour's to write). */
-        override fun matches(profile: Profile): Boolean = holds(profile)
+        /** ON DAC: the bands read are exactly what a send would write and the unit's raw pre-gain is the profile's. */
+        override fun matches(profile: Profile): Boolean = runCatching {
+            holds(profile) && read.preGain?.rawQ8 == preGainQ8(profile.effectivePreampDb(model.shelfForm))
+        }.getOrDefault(false)
         override fun importExact(): ImportedEq {
-            require(importable) { "${model.productName} does not show eight PEAK bands on Custom EQ (slot ${FreeDspMiniCodec.SLOT_CUSTOM}): nothing to open" }
-            val bands = read.bands.map { b -> val r = requireNotNull(b); Band("dac${r.index}", FilterType.PEAK, r.frequencyHz.toDouble(), r.gainDb, r.q) }
+            require(importable) { "${model.productName} does not show eight bands of a type Contour writes on Custom EQ (slot ${FreeDspMiniCodec.SLOT_CUSTOM}): nothing to open" }
+            // each band keeps its own type and its register Q (a shelf's Q register is the Q, unscaled: shelfQScale is the placeholder 1.0)
+            val bands = read.bands.map { b -> val r = requireNotNull(b); Band("dac${r.index}", requireNotNull(r.type), r.frequencyHz.toDouble(), r.gainDb, r.q) }
             return ImportedEq(bands, read.preGain?.db?.takeIf { it in model.preGainMinDb..model.preGainMaxDb })
         }
         /** The two rows of the DAC page: the active slot when a band reply named it, the pre-gain in tenths of a dB when it answered ([FamilySettings]). */
@@ -131,7 +134,7 @@ sealed interface FamilyState {
             else -> "code ${b.nativeType}"
         }
         /**
-         * What was read, one plain line each, as the DAC page shows it to a tester who cannot read the log: firmware, the active slot with its full name, the pre-gain, then one line per band in order
+         * What was read, one plain line each, as the DAC page shows it to a user who cannot read the log: firmware, the active slot with its full name, the pre-gain, then one line per band in order
          * (`1  PK  105 Hz  +4.0 dB  Q 0.70`; a band that did not answer says `no reply`). Raw values as read: nothing is clamped or judged.
          */
         fun pageLines(): List<String> {
@@ -146,7 +149,7 @@ sealed interface FamilyState {
             }
         }
         override fun describe(): String =
-            "${model.productName}: test build, firmware ${read.firmware?.text ?: "unknown"}, EQ slot ${read.slot?.let { s -> "$s" + (FreeDspMiniCodec.slotName(s)?.let { " ($it)" } ?: "") } ?: "unknown"}\n" +
+            "${model.productName}: supported, firmware ${read.firmware?.text ?: "unknown"}, EQ slot ${read.slot?.let { s -> "$s" + (FreeDspMiniCodec.slotName(s)?.let { " ($it)" } ?: "") } ?: "unknown"}\n" +
                 pageLines().drop(2).joinToString("\n")
     }
 
@@ -307,7 +310,7 @@ object FamilyDevices {
     /** What HOLD TO SEND says on a read-only DAC. */
     val READ_ONLY_LABEL: String get() = if (Proven.channel == BuildChannel.PERF) "READ ONLY - NOT VERIFIED" else "READ ONLY"
 
-    /** What HOLD TO SEND says on [target] when it is read only: the FreeDSP Mini tester build is read only by design in every build, so it never says "NOT VERIFIED". */
+    /** What HOLD TO SEND says on [target] when it is read only: the FreeDSP Mini with its write switch off is read only by design in every build, so it never says "NOT VERIFIED". */
     fun readOnlyLabel(target: DeviceTarget): String = if (target.moondrop?.writesBlocked == true) "READ ONLY" else READ_ONLY_LABEL
 
     /** The Moondrop Echo-A, read through [WalkPlaySession] with the Micro SchemeNo11 profile: the version, slot, every band and the preamp. No session object
@@ -320,7 +323,7 @@ object FamilyDevices {
     /** Why HOLD TO SEND may not write [target] given what was last read ([state], null = nothing read); empty = it may. The profile's own limits are [DeviceTarget.issues]. */
     fun stateIssues(target: DeviceTarget, state: FamilyState?): List<String> = when (target.family) {
         DeviceTarget.Family.MOONDROP ->
-            if (target.moondrop?.writesBlocked == true) listOf(target.readOnlyIssue) // the FreeDSP Mini with its write switch off (test 1): nothing is written, whatever was read
+            if (target.moondrop?.writesBlocked == true) listOf(target.readOnlyIssue) // the FreeDSP Mini with its write switch off (the test 1 behaviour): nothing is written, whatever was read
             else if (state is FamilyState.Dawn || state is FamilyState.FreeDspMini) emptyList() else listOf(READ_FIRST)
         DeviceTarget.Family.KT_MICRO ->
             if (target.readOnly) listOf(DeviceTarget.READ_ONLY_ISSUE.format(target.caps.name))

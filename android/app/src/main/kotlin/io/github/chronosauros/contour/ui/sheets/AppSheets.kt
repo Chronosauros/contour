@@ -104,6 +104,7 @@ import io.github.chronosauros.contour.usb.Link
 import io.github.chronosauros.contour.usb.ResetUi
 import io.github.chronosauros.contour.usb.UsbLog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.chronosauros.contour.core.isShelf
@@ -118,6 +119,8 @@ sealed interface Sheet {
     data class Value(val param: Param) : Sheet
     data class BandActions(val index: Int) : Sheet
     data class SendFailure(val reason: UiText?) : Sheet
+    /** REPORT THIS DAC: a USB audio device Contour does not support ([ReportSheet]). */
+    data class Report(val dac: io.github.chronosauros.contour.usb.UnknownDac) : Sheet
 }
 
 /** A Material 3 bottom sheet whose contents keep their test tags as resource ids (it is its own window). [dismissible] false: a swipe, the scrim and BACK leave it open (the factory reset while it runs). */
@@ -126,12 +129,15 @@ sealed interface Sheet {
 fun SheetFrame(onDismiss: () -> Unit, dismissible: Boolean = true, doneHandle: Boolean = false, content: @Composable () -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { dismissible || it != SheetValue.Hidden })
     val scope = rememberCoroutineScope()
-    // [doneHandle]: the grab handle is a wider pressed-in pill with an orange DONE in it (owner 16.11.2026): tap it or pull the sheet down
+    // [doneHandle]: the grab handle is a wider pressed-in pill with an orange DONE in it (owner 16.11.2026): tap it or pull the sheet down.
+    // It is the sheet's first row, not Material's dragHandle: in that slot Material wraps it in a clickable of its own, two clickables on one spot
+    // (Google Play pre-launch report 1.8.3: "Multiple clickable items share this location").
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
-        dragHandle = if (doneHandle) ({ DoneHandle { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } } }) else ({ BottomSheetDefaults.DragHandle() }),
+        dragHandle = if (doneHandle) null else ({ BottomSheetDefaults.DragHandle() }),
     ) {
+        if (doneHandle) DoneHandle { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
         Column(
             Modifier
                 .fillMaxWidth()
@@ -311,7 +317,9 @@ private fun IconBoard(current: String, onPick: (String) -> Unit, onDismiss: () -
     val shown = ProfileIcons.shown(current)
     var picked by remember { mutableStateOf(false) }
     val cell = RoundedCornerShape(Radii.M)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, dragHandle = { DoneHandle(close) }) {
+    // DONE as the first row, not in Material's dragHandle slot (see [SheetFrame])
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, dragHandle = null) {
+        DoneHandle(close)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -377,10 +385,19 @@ fun NewProfileSheet(model: AppModel, device: DeviceController, editor: DacEditor
             }
         }
     }
+    // The clipboard is read and parsed off the main thread: coerceToText reads a copied file (a content URI) whole, so a slow provider or a long text
+    // held the main thread while the sheet opened (an ANR risk). A text longer than a file import takes ([ImportFile.MAX_BYTES]) is no EQ to paste.
+    val clipRead = remember { arrayOfNulls<Job>(1) }
     fun readClipboard() {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val text = runCatching { cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
-        clip = Importer.parse(text)?.let { Importer.fit(it, model.importTarget) }
+        val target = model.importTarget
+        clipRead[0]?.cancel()
+        clipRead[0] = scope.launch {
+            clip = withContext(Dispatchers.IO) {
+                val text = runCatching { cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
+                text?.takeIf { it.length <= ImportFile.MAX_BYTES }?.let(Importer::parse)?.let { Importer.fit(it, target) }
+            }
+        }
     }
     LaunchedEffect(model.importTarget) { readClipboard() }
     val snapshot = device.snapshot

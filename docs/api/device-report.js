@@ -1,0 +1,822 @@
+'use strict';
+
+/*
+  POST /api/device-report/ (trailing slash: docs/vercel.json has trailingSlash true) - files a DAC report from
+  contoureq.app/add (v2, or legacy v1 from contoureq.app/report) as a public GitHub issue, and optionally stores
+  tester contact details in an isolated private repository.
+
+  Plain Node (req, res), no framework helpers, no dependencies, CommonJS: the site has no package.json, so Vercel
+  treats a .js file as CommonJS and needs no build step. Everything in the request is hostile input.
+
+  Env:
+    CONTOUR_REPORT_TOKEN   GitHub token that may create/comment issues in CONTOUR_REPORT_REPO.
+                           Not set = test mode: the function answers what it would file and calls nothing.
+    CONTOUR_REPORT_REPO    owner/name, default Chronosauros/contour.
+    CONTOUR_CONTACT_TOKEN  GitHub token that may create issues in CONTOUR_CONTACT_REPO (used ONLY when contact is set).
+    CONTOUR_CONTACT_REPO   owner/name, default Chronosauros/contour-dev.
+
+  Rate limit: in memory, per function instance (5 per IP per hour). Best effort only - a Vercel firewall rule on
+  /api/device-report is the durable one.
+*/
+
+const DEFAULT_REPO = 'Chronosauros/contour';
+const DEFAULT_CONTACT_REPO = 'Chronosauros/contour-dev';
+const LABEL = 'device-report';
+const CONTACT_LABEL = 'tester-contact';
+const MAX_BODY = 32 * 1024;
+const RATE_MAX = 5;
+const RATE_WINDOW_MS = 60 * 60 * 1000;
+const GITHUB_TIMEOUT_MS = 8000;
+
+const HEX4 = /^[0-9A-F]{4}$/;
+const HEX4_ANY = /^[0-9A-Fa-f]{4}$/;
+const HEX2 = /^[0-9A-Fa-f]{2}$/;
+const APP_VER_RE = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,23}$/;
+const CHANNELS = ['release', 'beta', 'cn', 'perf'];
+const EP_TYPES = ['ctl', 'iso', 'bulk', 'int'];
+const HID_REPORT_KINDS = ['in', 'out', 'feat'];
+const VERIFY_STATUSES = ['passed', 'ok', 'failed', 'readback-mismatch', 'restore-mismatch', 'error', 'skipped'];
+const PII_KEYS = new Set(['contact', 'email', 'serial', 'serialnumber', 'profiles', 'credit']);
+
+// Origins that may post: the site, the project's own vercel.app names (contour-lac, contour-chronosauros-projects,
+// contour-git-<branch>-chronosauros-projects, contour-<id>-chronosauros-projects) and nothing else.
+const ORIGIN_OK = [
+  /^https:\/\/contoureq\.app$/,
+  /^https:\/\/www\.contoureq\.app$/,
+  /^https:\/\/contour-lac\.vercel\.app$/,
+  /^https:\/\/contour(-[a-z0-9]+)*-chronosauros-projects\.vercel\.app$/,
+];
+
+class Reject extends Error {
+  constructor(status, code) {
+    super(code);
+    this.status = status;
+    this.code = code;
+  }
+}
+const bad = (code, status) => { throw new Reject(status || 400, code); };
+
+/* ---------- text hygiene ---------- */
+
+// @ (mentions), backticks (code), < > (HTML), control characters, zero-width and bidi characters.
+const STRIP = /[@`<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
+// For private contact only: strips backticks, < >, control, zero-width and bidi characters, but KEEPS @ (emails & Discord handles).
+const STRIP_CONTACT = /[`<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
+
+const clean = (s) => String(s).replace(/[\t\n\r]/g, ' ').replace(STRIP, '');
+const cleanContact = (s) => String(s).replace(/[\t\n\r]/g, ' ').replace(STRIP_CONTACT, '').trim();
+const hasUrl = (s) => /:\/\/|www\./i.test(s);
+
+const isPlainObj = (x) => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+const isStr = (x, max) => typeof x === 'string' && x.length <= max;
+const isInt = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+const isNum = (x, min, max) => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max;
+const absent = (x) => x === undefined || x === null;
+const roundNum = (x, d) => {
+  const f = Math.pow(10, d);
+  return Math.round(x * f) / f;
+};
+
+// Recursively drops any forbidden PII key from arbitrary input before and alongside whitelist validation.
+function stripPii(x) {
+  if (Array.isArray(x)) return x.map(stripPii);
+  if (!isPlainObj(x)) return x;
+  const out = {};
+  for (const k of Object.keys(x)) {
+    const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (PII_KEYS.has(norm)) continue;
+    out[k] = stripPii(x[k]);
+  }
+  return out;
+}
+
+/* ---------- shared field validators ---------- */
+
+function validateCredit(rawCredit) {
+  if (absent(rawCredit)) return undefined;
+  if (typeof rawCredit !== 'string' || rawCredit.length > 200) bad('bad_credit');
+  const raw = rawCredit.trim();
+  if (!raw) return undefined;
+  if (raw.length > 40) bad('bad_credit');
+  const cleaned = clean(raw).trim();
+  if (hasUrl(raw) || hasUrl(cleaned)) bad('bad_credit');
+  return cleaned || undefined;
+}
+
+function validateContact(rawContact) {
+  if (absent(rawContact)) return undefined;
+  if (typeof rawContact !== 'string' || rawContact.length > 300) bad('bad_contact');
+  const raw = rawContact.trim();
+  if (!raw) return undefined;
+  if (raw.length > 120) bad('bad_contact');
+  const cleaned = cleanContact(raw);
+  return cleaned || undefined;
+}
+
+function validateIfaces(list) {
+  if (!Array.isArray(list) || list.length > 16) bad('bad_ifaces');
+  return list.map((i) => {
+    if (!isPlainObj(i)) bad('bad_ifaces');
+    if (!isInt(i.n, 0, 255) || !isInt(i.alt, 0, 255) || !isInt(i.cls, 0, 255) || !isInt(i.sub, 0, 255) || !isInt(i.pro, 0, 255)) bad('bad_ifaces');
+    if (!Array.isArray(i.eps) || i.eps.length > 8) bad('bad_ifaces');
+    const eps = i.eps.map((e) => {
+      if (!isPlainObj(e)) bad('bad_ifaces');
+      if (typeof e.a !== 'string' || !HEX2.test(e.a)) bad('bad_ifaces');
+      if (!EP_TYPES.includes(e.t) || (e.d !== 'in' && e.d !== 'out') || !isInt(e.m, 0, 65535)) bad('bad_ifaces');
+      return { a: e.a.toUpperCase(), t: e.t, d: e.d, m: e.m };
+    });
+    return { n: i.n, alt: i.alt, cls: i.cls, sub: i.sub, pro: i.pro, eps };
+  });
+}
+
+function validateHidV2(list) {
+  if (!Array.isArray(list) || list.length > 16) bad('bad_hid');
+  return list.map((item) => {
+    if (!isPlainObj(item)) bad('bad_hid');
+    // Shape A: Android HID report descriptor { i: int(0..255), desc: string(<= 2048) }
+    if (!absent(item.i) || !absent(item.desc)) {
+      if (!isInt(item.i, 0, 255) || !isStr(item.desc, 2048)) bad('bad_hid');
+      return { i: item.i, desc: clean(item.desc).trim() };
+    }
+    // Shape B: WebHID collection summary { page: HEX4, usage: HEX4, reports: [...] }
+    if (typeof item.page === 'string' && HEX4_ANY.test(item.page) &&
+        typeof item.usage === 'string' && HEX4_ANY.test(item.usage) &&
+        Array.isArray(item.reports) && item.reports.length <= 32) {
+      const reports = item.reports.map((rep) => {
+        if (!isPlainObj(rep) || !HID_REPORT_KINDS.includes(rep.kind)) bad('bad_hid');
+        if (!isInt(rep.id, 0, 255) || !isInt(rep.bytes, 0, 65535)) bad('bad_hid');
+        const outRep = { kind: rep.kind, id: rep.id, bytes: rep.bytes };
+        if (!absent(rep.pages)) {
+          if (!Array.isArray(rep.pages) || rep.pages.length > 8) bad('bad_hid');
+          outRep.pages = rep.pages.map((pg) => {
+            if (typeof pg !== 'string' || !HEX4_ANY.test(pg)) bad('bad_hid');
+            return pg.toUpperCase();
+          });
+        }
+        return outRep;
+      });
+      return { page: item.page.toUpperCase(), usage: item.usage.toUpperCase(), reports };
+    }
+    bad('bad_hid');
+  });
+}
+
+function validateBand(b, errCode, allowEnabled) {
+  if (!isPlainObj(b)) bad(errCode);
+  if (!isInt(b.i, 0, 31)) bad(errCode);
+  if (typeof b.type !== 'string' || b.type.length < 1 || b.type.length > 24) bad(errCode);
+  const type = clean(b.type).trim();
+  if (!type || !/^[A-Za-z0-9_-]{1,24}$/.test(type)) bad(errCode);
+  if (!isNum(b.f, 0, 4294967295)) bad(errCode);
+  if (!isNum(b.g, -1000, 1000)) bad(errCode);
+  if (!isNum(b.q, 0, 100000)) bad(errCode);
+  const out = {
+    i: b.i,
+    type,
+    f: Number.isInteger(b.f) ? b.f : roundNum(b.f, 3),
+    g: roundNum(b.g, 3),
+    q: roundNum(b.q, 4),
+  };
+  if (allowEnabled && !absent(b.enabled)) {
+    if (typeof b.enabled !== 'boolean') bad(errCode);
+    out.enabled = b.enabled;
+  }
+  return out;
+}
+
+function validateProbeV2(p) {
+  if (!isPlainObj(p)) bad('bad_probe');
+  if (typeof p.family !== 'string' || p.family.length < 1 || p.family.length > 32) bad('bad_probe');
+  const family = clean(p.family).trim();
+  if (!family || hasUrl(p.family)) bad('bad_probe');
+
+  const out = { family };
+
+  if (p.firmware === null) {
+    out.firmware = null;
+  } else if (p.firmware !== undefined) {
+    if (!isStr(p.firmware, 32)) bad('bad_probe');
+    const fw = clean(p.firmware).trim();
+    out.firmware = fw || null;
+  }
+
+  if (p.slot === null) {
+    out.slot = null;
+  } else if (p.slot !== undefined) {
+    if (isInt(p.slot, 0, 255)) {
+      out.slot = p.slot;
+    } else if (isPlainObj(p.slot) && isInt(p.slot.index, 0, 255)) {
+      const slotObj = { index: p.slot.index };
+      if (p.slot.label === null) {
+        slotObj.label = null;
+      } else if (p.slot.label !== undefined) {
+        if (!isStr(p.slot.label, 32)) bad('bad_probe');
+        slotObj.label = clean(p.slot.label).trim() || null;
+      }
+      out.slot = slotObj;
+    } else {
+      bad('bad_probe');
+    }
+  }
+
+  if (p.preampDb === null) {
+    out.preampDb = null;
+  } else if (p.preampDb !== undefined) {
+    if (!isNum(p.preampDb, -128, 32)) bad('bad_probe');
+    out.preampDb = roundNum(p.preampDb, 3);
+  }
+
+  if (p.bandCount === null) {
+    out.bandCount = null;
+  } else if (p.bandCount !== undefined) {
+    if (!isInt(p.bandCount, 0, 32)) bad('bad_probe');
+    out.bandCount = p.bandCount;
+  }
+
+  if (!absent(p.bands)) {
+    if (!Array.isArray(p.bands) || p.bands.length > 32) bad('bad_probe');
+    out.bands = p.bands.map((b) => validateBand(b, 'bad_probe', true));
+  }
+
+  if (!Array.isArray(p.frames) || p.frames.length > 64) bad('bad_probe');
+  out.frames = p.frames.map((f) => {
+    if (!isPlainObj(f)) bad('bad_probe');
+    if (!isStr(f.tx, 256) || !isStr(f.rx, 256)) bad('bad_probe');
+    const frame = {};
+    if (!absent(f.op)) {
+      if (!isStr(f.op, 32)) bad('bad_probe');
+      const op = clean(f.op).trim();
+      if (op) frame.op = op;
+    }
+    frame.tx = clean(f.tx).trim();
+    frame.rx = clean(f.rx).trim();
+    return frame;
+  });
+
+  return out;
+}
+
+function validateVerifyV2(v) {
+  if (absent(v)) return undefined;
+  if (!isPlainObj(v)) bad('bad_verify');
+  if (!VERIFY_STATUSES.includes(v.status)) bad('bad_verify');
+  if (typeof v.replugTested !== 'boolean') bad('bad_verify');
+
+  const checkNullableBool = (x) => {
+    if (absent(x)) return null;
+    if (typeof x !== 'boolean') bad('bad_verify');
+    return x;
+  };
+
+  const out = { status: v.status };
+  if (!absent(v.testBand)) out.testBand = validateBand(v.testBand, 'bad_verify', false);
+  out.readbackMatch = checkNullableBool(v.readbackMatch);
+  out.replugTested = v.replugTested;
+  out.persistedAfterReplug = checkNullableBool(v.persistedAfterReplug);
+  out.restoredMatch = checkNullableBool(v.restoredMatch);
+  return out;
+}
+
+function validateEnvV2(env, src) {
+  if (!isPlainObj(env)) bad('bad_env');
+  if (src === 'web') {
+    if (typeof env.browser !== 'string' || env.browser.length < 1 || env.browser.length > 80) bad('bad_browser');
+    const browser = clean(env.browser).trim();
+    if (!browser) bad('bad_browser');
+    return { browser };
+  }
+  if (typeof env.phone !== 'string' || env.phone.length < 1 || env.phone.length > 80) bad('bad_phone');
+  if (typeof env.android !== 'string' || env.android.length < 1 || env.android.length > 16) bad('bad_android');
+  if (!isInt(env.sdk, 1, 99)) bad('bad_sdk');
+  if (typeof env.app !== 'string' || !APP_VER_RE.test(env.app)) bad('bad_app');
+  if (!CHANNELS.includes(env.channel)) bad('bad_channel');
+  const out = {
+    phone: clean(env.phone),
+    android: clean(env.android),
+    sdk: env.sdk,
+    app: env.app,
+    channel: env.channel,
+  };
+  if (!absent(env.ver)) {
+    if (!isStr(env.ver, 32)) bad('bad_ver');
+    const ver = clean(env.ver).trim();
+    if (ver) out.ver = ver;
+  }
+  return out;
+}
+
+/* ---------- validation (v1 & v2) ---------- */
+
+function validateV1(r, credit) {
+  const src = absent(r.src) ? 'app' : r.src;
+  if (src !== 'app' && src !== 'web') bad('bad_src');
+
+  if (!isStr(r.name, 64)) bad('bad_name');
+  if (!absent(r.maker) && !isStr(r.maker, 64)) bad('bad_maker');
+  if (typeof r.vid !== 'string' || typeof r.pid !== 'string' || !HEX4.test(r.vid) || !HEX4.test(r.pid)) bad('bad_hex');
+  if (typeof r.eq !== 'string' || r.eq.length < 1 || r.eq.length > 64) bad('bad_eq');
+
+  const out = { v: 1, src, name: clean(r.name), vid: r.vid, pid: r.pid, eq: clean(r.eq) };
+  if (!absent(r.maker) && r.maker !== '') out.maker = clean(r.maker);
+  if (credit) out.credit = credit;
+
+  if (src === 'web') {
+    if (!Array.isArray(r.ifaces) || r.ifaces.length !== 0) bad('bad_ifaces');
+    if (typeof r.browser !== 'string' || r.browser.length < 1 || r.browser.length > 64) bad('bad_browser');
+    out.ifaces = [];
+    out.browser = clean(r.browser);
+    return { version: 1, v1: out, vid: out.vid, pid: out.pid, usbName: out.name, credit };
+  }
+
+  if (!absent(r.ver)) {
+    if (!isStr(r.ver, 32)) bad('bad_ver');
+    out.ver = clean(r.ver);
+  }
+  out.ifaces = validateIfaces(r.ifaces);
+  if (typeof r.phone !== 'string' || r.phone.length < 1 || r.phone.length > 80) bad('bad_phone');
+  if (typeof r.android !== 'string' || r.android.length < 1 || r.android.length > 16) bad('bad_android');
+  if (!isInt(r.sdk, 1, 99)) bad('bad_sdk');
+  if (typeof r.app !== 'string' || !APP_VER_RE.test(r.app)) bad('bad_app');
+  if (!CHANNELS.includes(r.channel)) bad('bad_channel');
+  out.phone = clean(r.phone);
+  out.android = clean(r.android);
+  out.sdk = r.sdk;
+  out.app = r.app;
+  out.channel = r.channel;
+  return { version: 1, v1: out, vid: out.vid, pid: out.pid, usbName: out.name, credit };
+}
+
+function validateV2(r, credit) {
+  if (r.src !== 'web' && r.src !== 'app') bad('bad_src');
+  const u = r.usb;
+  if (!isPlainObj(u)) bad('bad_usb');
+  if (typeof u.vid !== 'string' || typeof u.pid !== 'string' || !HEX4.test(u.vid) || !HEX4.test(u.pid)) bad('bad_hex');
+  if (!isStr(u.name, 64)) bad('bad_name');
+  if (!absent(u.maker) && !isStr(u.maker, 64)) bad('bad_maker');
+  if (!absent(u.bcd) && !isStr(u.bcd, 16)) bad('bad_bcd');
+  if (typeof u.eqControl !== 'string' || u.eqControl.length < 1 || u.eqControl.length > 64) bad('bad_eq');
+  const eqControl = clean(u.eqControl).trim();
+  if (!eqControl) bad('bad_eq');
+
+  const usb = {
+    vid: u.vid,
+    pid: u.pid,
+    name: clean(u.name),
+  };
+  if (!absent(u.maker) && u.maker !== '') {
+    const maker = clean(u.maker).trim();
+    if (maker) usb.maker = maker;
+  }
+  if (!absent(u.bcd) && u.bcd !== '') {
+    const bcd = clean(u.bcd).trim();
+    if (!bcd || hasUrl(u.bcd)) bad('bad_bcd');
+    usb.bcd = bcd;
+  }
+  usb.eqControl = eqControl;
+  if (!absent(u.ifaces)) usb.ifaces = validateIfaces(u.ifaces);
+  if (!absent(u.hid)) usb.hid = validateHidV2(u.hid);
+
+  const probe = validateProbeV2(r.probe);
+  const verify = validateVerifyV2(r.verify);
+  const env = validateEnvV2(r.env, r.src);
+
+  // Public machine-readable object: NEVER carries credit, contact, email, serial, serialNumber or profiles.
+  const report = { v: 2, src: r.src, usb, probe };
+  if (verify !== undefined) report.verify = verify;
+  report.env = env;
+
+  return { version: 2, v2: report, vid: usb.vid, pid: usb.pid, usbName: usb.name, credit };
+}
+
+function validateRequest(body) {
+  if (!isPlainObj(body.report)) bad('bad_report');
+  const rawCredit = !absent(body.credit) ? body.credit : body.report.credit;
+  const credit = validateCredit(rawCredit);
+  const contact = validateContact(body.contact);
+
+  const stripped = stripPii(body.report);
+  if (stripped.v === 1) return { ...validateV1(stripped, credit), contact };
+  if (stripped.v === 2) return { ...validateV2(stripped, credit), contact };
+  bad('bad_version');
+}
+
+/* ---------- issue formatting ---------- */
+
+const titleNameFrom = (usbName, vid, pid) => (usbName.replace(/\s+/g, ' ').trim() || vid + ':' + pid);
+const fence = (text) => '```text\n' + text + '\n```';
+const code = (s) => '`' + s + '`';
+
+// Escapes any backticks or angle brackets inside serialized JSON so it can never break out of ```json or </details>.
+function safeJsonBlock(obj) {
+  const raw = JSON.stringify(obj, null, 2)
+    .replace(/`/g, '\\u0060')
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e');
+  return '<details><summary>Machine-readable report (v2)</summary>\n\n```json\n' + raw + '\n```\n\n</details>';
+}
+
+function ifaceLine(i) {
+  const eps = i.eps.map((e) => `, ${e.t} ${e.d} 0x${e.a} ${e.m}`).join('');
+  return `IF ${i.n} alt ${i.alt}: class ${i.cls}/${i.sub}/${i.pro}${eps}`;
+}
+
+// v1 formatting (preserved for backward compatibility)
+function plainTextV1(n) {
+  const L = [];
+  L.push('Device report: ' + titleNameFrom(n.name, n.vid, n.pid));
+  L.push('Name: ' + n.name);
+  if (n.maker) L.push('Maker: ' + n.maker);
+  L.push('USB ID: ' + n.vid + ':' + n.pid);
+  L.push('USB name: "' + n.name + '"');
+  L.push('EQ control: ' + n.eq);
+  if (n.src === 'web') {
+    L.push('Browser: ' + n.browser);
+  } else {
+    L.push('Phone: ' + n.phone + ', Android ' + n.android);
+    L.push('Contour: ' + n.app + ' (' + n.channel + ')');
+    if (n.ifaces.length) {
+      L.push('Interfaces:');
+      n.ifaces.forEach((i) => L.push(ifaceLine(i)));
+    } else {
+      L.push('Interfaces: none');
+    }
+  }
+  return L.join('\n');
+}
+
+function buildIssueV1(n) {
+  const web = n.src === 'web';
+  const sections = [
+    ['Device name', code(n.name.trim() || 'unknown')],
+    ['VID:PID', code(n.vid + ':' + n.pid)],
+    ['USB product name, exactly as shown', code('"' + n.name + '"')],
+    ['How the compatibility page lists it', 'not listed'],
+    ['App', web ? 'Not applicable (sent from the website)' : code('Contour ' + n.app + ' (' + n.channel + ')')],
+    ['Phone and Android version', web ? 'Computer: ' + code(n.browser) : code(n.phone + ', Android ' + n.android)],
+    ['What went wrong', web ? 'Sent from contoureq.app/add on a computer.' : 'Sent from Contour: the DAC shows NEW DAC.'],
+    ['Logs (optional)', fence(plainTextV1(n))],
+  ];
+  if (n.credit) sections.push(['Credit', code(n.credit)]);
+  return {
+    title: 'Device report: ' + titleNameFrom(n.name, n.vid, n.pid),
+    body: sections.map(([h, v]) => '### ' + h + '\n\n' + v).join('\n\n') + '\n',
+  };
+}
+
+function buildCommentV1(n) {
+  const where = n.src === 'web' ? 'contoureq.app/add on a computer' : 'Contour';
+  let text = 'Another report of this DAC, sent from ' + where + ':\n\n' + fence(plainTextV1(n));
+  if (n.credit) text += '\n\nCredit: ' + code(n.credit);
+  return text + '\n';
+}
+
+// v2 formatting
+function formatChipSummary(probe) {
+  if (!probe || probe.family === 'none') return code('none') + ' (new or unrecognised chip)';
+  let s = code(probe.family);
+  if (probe.firmware) s += ' · firmware ' + code(probe.firmware);
+  return s;
+}
+
+function formatSlotSummary(slot) {
+  if (absent(slot)) return null;
+  if (typeof slot === 'number') return 'slot ' + code(String(slot));
+  if (slot.label) return 'slot ' + code(slot.index + ' (' + slot.label + ')');
+  return 'slot ' + code(String(slot.index));
+}
+
+function formatReadEqSummary(probe) {
+  if (!probe) return 'not read';
+  const parts = [];
+  if (typeof probe.bandCount === 'number') parts.push(probe.bandCount + (probe.bandCount === 1 ? ' band' : ' bands'));
+  else if (Array.isArray(probe.bands)) parts.push(probe.bands.length + (probe.bands.length === 1 ? ' band' : ' bands'));
+  if (typeof probe.preampDb === 'number') parts.push('preamp ' + code((probe.preampDb > 0 ? '+' : '') + probe.preampDb + ' dB'));
+  const sl = formatSlotSummary(probe.slot);
+  if (sl) parts.push(sl);
+  return parts.length ? parts.join(' · ') : 'not read';
+}
+
+function formatVerifySummary(verify) {
+  if (!verify) return 'not run';
+  const details = [];
+  if (verify.readbackMatch !== null) details.push(verify.readbackMatch ? 'read-back match' : 'read-back mismatch');
+  if (verify.replugTested) {
+    if (verify.persistedAfterReplug === true) details.push('persisted after replug');
+    else if (verify.persistedAfterReplug === false) details.push('volatile across replug');
+    else details.push('replug tested');
+  } else {
+    details.push('replug skipped');
+  }
+  if (verify.restoredMatch !== null) details.push(verify.restoredMatch ? 'original restored' : 'restore mismatch');
+  return code(verify.status) + (details.length ? ' (' + details.join(', ') + ')' : '');
+}
+
+function formatSourceSummary(r) {
+  if (r.src === 'web') return 'Web (contoureq.app/add) · ' + code(r.env.browser);
+  return code('Contour ' + r.env.app + ' (' + r.env.channel + ')') + ' · ' + code(r.env.phone + ', Android ' + r.env.android + ' (SDK ' + r.env.sdk + ')');
+}
+
+function summaryLinesV2(r, credit) {
+  const u = r.usb;
+  const devLabel = code(u.name.trim() || 'unknown') + (u.maker ? ' (' + code(u.maker) + ')' : '');
+  const usbIdLabel = code(u.vid + ':' + u.pid) + (u.bcd ? ' · bcdDevice ' + code(u.bcd) : '');
+  const lines = [
+    '- **Device:** ' + devLabel,
+    '- **USB ID:** ' + usbIdLabel,
+    '- **USB product name:** ' + code('"' + u.name + '"'),
+    '- **EQ control:** ' + code(u.eqControl),
+    '- **Chip family:** ' + formatChipSummary(r.probe),
+    '- **Read EQ:** ' + formatReadEqSummary(r.probe),
+    '- **Safe write test:** ' + formatVerifySummary(r.verify),
+    '- **Source:** ' + formatSourceSummary(r),
+  ];
+  if (credit) lines.push('- **Credit:** ' + code(credit));
+  return lines.join('\n');
+}
+
+function buildIssueV2(r, credit) {
+  const tName = titleNameFrom(r.usb.name, r.usb.vid, r.usb.pid);
+  const body = [
+    '### Summary',
+    summaryLinesV2(r, credit),
+    '### USB product name, exactly as shown\n\n' + code('"' + r.usb.name + '"'),
+    safeJsonBlock(r),
+  ].join('\n\n') + '\n';
+  return { title: 'Device report: ' + tName, body };
+}
+
+function buildCommentV2(r, credit) {
+  const where = r.src === 'web' ? 'contoureq.app/add on a computer' : 'Contour';
+  return [
+    'Another report of this DAC, sent from ' + where + ':',
+    '### Summary\n\n' + summaryLinesV2(r, credit),
+    safeJsonBlock(r),
+  ].join('\n\n') + '\n';
+}
+
+function buildPublicIssue(parsed) {
+  return parsed.version === 1 ? buildIssueV1(parsed.v1) : buildIssueV2(parsed.v2, parsed.credit);
+}
+
+function buildPublicComment(parsed) {
+  return parsed.version === 1 ? buildCommentV1(parsed.v1) : buildCommentV2(parsed.v2, parsed.credit);
+}
+
+function buildContactIssue(pubRepo, issueRef, parsed, contact) {
+  const tName = titleNameFrom(parsed.usbName, parsed.vid, parsed.pid);
+  const pubUrl = `https://github.com/${pubRepo}/issues/${issueRef}`;
+  const lines = [
+    '### Tester contact',
+    '',
+    `- Public issue: ${pubUrl} (${pubRepo}#${issueRef})`,
+    `- Device: ${code(tName)}`,
+    `- USB ID: ${code(parsed.vid + ':' + parsed.pid)}`,
+    `- USB product name: ${code('"' + parsed.usbName + '"')}`,
+    `- Contact: ${code(contact)}`,
+    `- Public nick: ${parsed.credit ? code(parsed.credit) : 'none'}`,
+    `- Submitted: ${code(new Date().toISOString())}`,
+    '',
+    'Delete after release or on request.',
+  ];
+  return {
+    title: `Tester contact · contour#${issueRef} · ${tName}`,
+    body: lines.join('\n') + '\n',
+  };
+}
+
+/* ---------- GitHub ---------- */
+
+function repoName() {
+  const r = process.env.CONTOUR_REPORT_REPO;
+  return r && /^[\w.-]+\/[\w.-]+$/.test(r) ? r : DEFAULT_REPO;
+}
+
+function contactRepo() {
+  const r = process.env.CONTOUR_CONTACT_REPO;
+  return r && /^[\w.-]+\/[\w.-]+$/.test(r) ? r : DEFAULT_CONTACT_REPO;
+}
+
+async function gh(token, path, init, logTag) {
+  const res = await fetch('https://api.github.com' + path, {
+    method: init && init.method,
+    body: init && init.body,
+    headers: {
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'contoureq-device-report',
+      'Content-Type': 'application/json',
+    },
+    signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+  });
+  if (!res.ok) {
+    console.error('device-report:', logTag || 'github', init && init.method ? init.method : 'GET', res.status);
+    throw new Reject(502, 'github');
+  }
+  return res.json();
+}
+
+// An open issue is a duplicate only when it has the same VID:PID AND the same USB product name: several real DACs share
+// a VID:PID and differ only by name. The name is compared exactly (after cleaning) against either the v1/v2 USB name
+// section or the v2 Summary line; an older issue without either section is matched on its title.
+function sameDevice(item, usbName, title) {
+  if (!item || !Number.isInteger(item.number)) return false;
+  const body = typeof item.body === 'string' ? item.body.replace(/\r\n/g, '\n') : '';
+  const exactVal = code('"' + usbName + '"');
+  if (body.includes('### USB product name, exactly as shown')) {
+    const section = '### USB product name, exactly as shown\n\n' + exactVal;
+    return body.includes(section + '\n') || body.endsWith(section);
+  }
+  if (body.includes('- **USB product name:** ')) {
+    const bullet = '- **USB product name:** ' + exactVal;
+    return body.includes(bullet + '\n') || body.endsWith(bullet);
+  }
+  return item.title === title;
+}
+
+async function findOpenIssue(token, repo, parsed, title) {
+  try {
+    const q = `"${parsed.vid}:${parsed.pid}" repo:${repo} is:issue is:open`;
+    const data = await gh(token, '/search/issues?per_page=30&q=' + encodeURIComponent(q));
+    const hit = data && Array.isArray(data.items) && data.items.find((i) => sameDevice(i, parsed.usbName, title));
+    return hit ? hit.number : null;
+  } catch (e) {
+    return null; // dedupe is best effort: when the search fails, file a new issue
+  }
+}
+
+function extractIssueNumber(created) {
+  if (created && Number.isInteger(created.number) && created.number > 0) return created.number;
+  if (created && typeof created.html_url === 'string') {
+    const m = /\/issues\/(\d+)(?:$|[/?#])/.exec(created.html_url);
+    if (m) return Number(m[1]);
+  }
+  return null;
+}
+
+async function savePrivateContact(pubRepo, issueNumber, parsed) {
+  const cToken = process.env.CONTOUR_CONTACT_TOKEN;
+  if (!cToken) return false;
+  const cRepo = contactRepo();
+  const cIssue = buildContactIssue(pubRepo, issueNumber || 'unknown', parsed, parsed.contact);
+  try {
+    const created = await gh(cToken, `/repos/${cRepo}/issues`, {
+      method: 'POST',
+      body: JSON.stringify({ title: cIssue.title, body: cIssue.body, labels: [CONTACT_LABEL] }),
+    }, 'contact-github');
+    return Boolean(created && (typeof created.html_url === 'string' || Number.isInteger(created.number)));
+  } catch (e) {
+    if (!(e instanceof Reject)) console.error('device-report: contact-github', e && e.name ? e.name : 'error');
+    return false;
+  }
+}
+
+async function file(token, parsed) {
+  const repo = repoName();
+  const issue = buildPublicIssue(parsed);
+  const existing = await findOpenIssue(token, repo, parsed, issue.title);
+  let url;
+  let duplicate;
+  let issueNumber;
+
+  if (existing) {
+    const c = await gh(token, `/repos/${repo}/issues/${existing}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ body: buildPublicComment(parsed) }),
+    });
+    url = c && typeof c.html_url === 'string' && c.html_url.startsWith('https://github.com/')
+      ? c.html_url
+      : `https://github.com/${repo}/issues/${existing}`;
+    duplicate = true;
+    issueNumber = existing;
+  } else {
+    const created = await gh(token, `/repos/${repo}/issues`, {
+      method: 'POST',
+      body: JSON.stringify({ title: issue.title, body: issue.body, labels: [LABEL] }),
+    });
+    if (!created || typeof created.html_url !== 'string' || !created.html_url.startsWith('https://github.com/')) {
+      throw new Reject(502, 'github');
+    }
+    url = created.html_url;
+    duplicate = false;
+    issueNumber = extractIssueNumber(created);
+  }
+
+  const out = { url, duplicate };
+  if (issueNumber !== null) out.issueNumber = issueNumber;
+  if (parsed.contact) {
+    out.contactSaved = await savePrivateContact(repo, issueNumber, parsed);
+  }
+  return out;
+}
+
+/* ---------- request plumbing ---------- */
+
+const hits = new Map(); // ip -> [timestamps]
+function rateLimited(ip) {
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (list.length >= RATE_MAX) {
+    hits.set(ip, list);
+    return true;
+  }
+  list.push(now);
+  hits.set(ip, list);
+  if (hits.size > 5000) {
+    for (const [k, v] of hits) if (!v.some((t) => now - t < RATE_WINDOW_MS)) hits.delete(k);
+  }
+  return false;
+}
+
+function clientIp(req) {
+  const xff = req.headers['x-forwarded-for'];
+  if (typeof xff === 'string' && xff) return xff.split(',')[0].trim();
+  const real = req.headers['x-real-ip'];
+  if (typeof real === 'string' && real) return real.trim();
+  return (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const declared = Number(req.headers['content-length']);
+    if (declared > MAX_BODY) return reject(new Reject(413, 'too_large'));
+    const chunks = [];
+    let size = 0;
+    let failed = false;
+    req.on('data', (c) => {
+      if (failed) return;
+      size += c.length;
+      if (size > MAX_BODY) {
+        failed = true;
+        chunks.length = 0;
+        reject(new Reject(413, 'too_large'));
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => { if (!failed) resolve(Buffer.concat(chunks).toString('utf8')); });
+    req.on('error', () => { if (!failed) { failed = true; reject(new Reject(400, 'bad_body')); } });
+  });
+}
+
+function send(res, status, obj, extra) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  if (extra) for (const k of Object.keys(extra)) res.setHeader(k, extra[k]);
+  res.end(JSON.stringify(obj));
+}
+
+async function handler(req, res) {
+  try {
+    if (req.method !== 'POST') bad('method', 405);
+
+    const origin = req.headers.origin;
+    if (typeof origin !== 'string' || !ORIGIN_OK.some((re) => re.test(origin))) bad('origin', 403);
+
+    const type = String(req.headers['content-type'] || '').toLowerCase();
+    if (!type.startsWith('application/json')) bad('type', 415);
+
+    if (rateLimited(clientIp(req))) {
+      send(res, 429, { error: 'rate' }, { 'Retry-After': '3600' });
+      return;
+    }
+
+    const raw = await readBody(req);
+    let body;
+    try { body = JSON.parse(raw); } catch (e) { bad('bad_json'); }
+    if (!isPlainObj(body)) bad('bad_json');
+
+    // Honeypot: a hidden input that people leave empty.
+    if (!absent(body.website) && body.website !== '') bad('rejected');
+
+    const parsed = validateRequest(body);
+    const token = process.env.CONTOUR_REPORT_TOKEN;
+    if (!token) {
+      const issue = buildPublicIssue(parsed);
+      const out = { test: true, title: issue.title, body: issue.body };
+      if (parsed.contact) {
+        const preview = buildContactIssue(repoName(), 'test', parsed, parsed.contact);
+        out.contactSaved = true;
+        out.contactPreview = {
+          repo: contactRepo(),
+          title: preview.title,
+          body: preview.body,
+          labels: [CONTACT_LABEL],
+        };
+      }
+      send(res, 200, out);
+      return;
+    }
+    send(res, 200, await file(token, parsed));
+  } catch (e) {
+    if (e instanceof Reject) {
+      send(res, e.status, { error: e.code });
+    } else {
+      console.error('device-report: unexpected', e && e.name);
+      send(res, 500, { error: 'server' });
+    }
+  }
+}
+
+module.exports = handler;

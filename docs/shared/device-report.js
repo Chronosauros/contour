@@ -1,0 +1,2382 @@
+/*
+  contoureq.app/add/ (English only, owner 30.11.2026: no Chinese DAC Adder): WebHID hardware scan, optional safe write verification,
+  and app handoff (#v=2&d=... and legacy #v=1&d=...) controller for Contour.
+
+  Security contract:
+  - Every string from USB descriptors, URL fragments, user inputs, or network responses is placed into the DOM
+    exclusively through document.createElement / createElementNS and textContent / createTextNode.
+  - External links from API responses are accepted only when matching https://github.com/Chronosauros/...
+  - Personal contact never enters the URL fragment or the public report object; it is sent only in the POST body
+    for isolated storage in Chronosauros/contour-dev.
+*/
+(function (root, factory) {
+  "use strict";
+  var mod = factory();
+  if (typeof module === "object" && module && module.exports) {
+    module.exports = mod;
+  }
+  if (root) {
+    root.ContourDeviceReport = mod;
+    if (root.document && root.document.getElementById && root.document.getElementById("add-card")) {
+      if (root.document.readyState === "loading") {
+        root.document.addEventListener("DOMContentLoaded", function () {
+          mod.createController({ window: root, document: root.document, autoStart: true });
+        });
+      } else {
+        mod.createController({ window: root, document: root.document, autoStart: true });
+      }
+    }
+  }
+})(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  var API_ENDPOINT = "/api/device-report/";
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var SAFE_GITHUB_URL_RE = /^https:\/\/github\.com\/Chronosauros\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_./#-]+$/;
+  var SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+  /* ============================================================================================================ */
+  /* UI strings (English only)                                                                                    */
+  /* ============================================================================================================ */
+
+  var I18N = {
+    en: {
+      hero: {
+        eyebrow: "Add a DAC",
+        eyebrowDiagnostic: "USB DAC Diagnostic",
+        webHead: "Add your DAC to Contour",
+        webSub: "Plug in your USB DAC. Contour reads its EQ safely — nothing is changed without asking.",
+        appHead: "Review and send this report",
+        appHeadSave: "Save and send your report",
+        appSub: "This hardware scan came from Contour on your phone, with no personal contact info. Check it and send.",
+        appBannerBadge: "FROM CONTOUR APP",
+        appBannerText: "Received hardware scan from Contour, with no personal contact details."
+      },
+      theme: {
+        toLight: "Light mode",
+        toDark: "Dark mode",
+        ariaToLight: "Switch to light theme",
+        ariaToDark: "Switch to dark theme"
+      },
+      buttons: {
+        checkDac: "Check DAC",
+        checkAnotherDac: "Check another DAC",
+        checking: "Checking…",
+        showTechDetails: "Technical details",
+        hideTechDetails: "Technical details",
+        copyJson: "Copy raw JSON",
+        copiedJson: "Copied JSON ✓",
+        restoreOriginalEq: "Restore original EQ",
+        restoringEq: "Restoring original EQ…",
+        replugNow: "Replug now",
+        skipReplug: "Skip replug",
+        checkWriteSafely: "Run safe write test",
+        continueToSend: "Continue to send report",
+        sendReadOnlyReport: "Send read-only report",
+        sendVerifiedReport: "Send verified report",
+        sendReport: "Send report",
+        sending: "Sending…",
+        backToScan: "Back to scan",
+        openDevicePage: "Open {name} setup guide",
+        openDevicesList: "Supported devices",
+        downloadContourApk: "Install Contour on Android",
+        sendAnyway: "Send report anyway (if this DAC has PEQ)"
+      },
+      pills: {
+        ready: "READY",
+        reading: "READING",
+        readOk: "READ OK",
+        captured: "CAPTURED",
+        supported: "SUPPORTED",
+        testing: "TESTING",
+        replug: "REPLUG",
+        verified: "VERIFIED",
+        sent: "SENT",
+        noUsb: "NO WEBHID",
+        blocked: "SKIPPED",
+        error: "ERROR"
+      },
+      rows: {
+        name: "Name",
+        maker: "Maker",
+        usbId: "USB ID",
+        usbName: "USB Name",
+        eq: "EQ Control",
+        family: "Chip Family",
+        firmware: "Firmware",
+        bands: "EQ Bands",
+        bandsRead: "Bands Read",
+        preamp: "Preamp",
+        slot: "Active Slot",
+        writeTest: "Write Test",
+        hid: "HID Descriptor",
+        privacy: "Privacy",
+        privacyValue: "No serial number · No personal profiles",
+        phone: "Phone",
+        contour: "Contour",
+        browser: "Browser"
+      },
+      filterTypes: {
+        PEAK: "Peak",
+        LOW_SHELF: "Low shelf",
+        HIGH_SHELF: "High shelf",
+        LOW_PASS: "Low pass",
+        HIGH_PASS: "High pass",
+        BAND_PASS: "Band pass",
+        ALL_PASS: "All pass"
+      },
+      states: {
+        idle: {
+          head: "Add your DAC to Contour",
+          desktopLine: "Plug in your USB DAC and press Check DAC. Works in Chrome and Edge — read-only by default.",
+          graphOverlay: "Waiting for USB DAC · Chrome or Edge",
+          footNote: "Read-only by default · No serial number · No account required",
+          phoneEndNote: "On a phone, open Contour instead — it reads your DAC directly over USB.",
+          phoneLinkText: "Install Contour for Android",
+          phoneLinkHref: "/install/",
+          noneChosen: "No DAC selected."
+        },
+        reading: {
+          head: "Reading {name}…",
+          headGeneric: "Reading DAC…",
+          sub: "Inspecting USB and HID descriptors, chip family, and current EQ bands.",
+          verdictTitle: "Safe read-only scan in progress",
+          verdictDesc: "Sending read-only queries only. Zero write commands sent.",
+          steps: {
+            device: "Read USB device & HID report descriptors",
+            family: "Identify chip protocol family",
+            bandsAndPreamp: "Read active slot, EQ bands, and preamp",
+            backupNote: "Capture snapshot so your EQ stays safe"
+          }
+        },
+        read: {
+          subKnown: "Good news — Contour already understands {family} and read your live EQ.",
+          bandsActive: "{active} active / {total}",
+          bandsCount: "{count} bands",
+          preampNone: "None",
+          step2Title: "Optional Step 2 · Safe write test (30 sec)",
+          step2Desc: "Helps unlock write support faster. Saves a copy of your EQ first, writes a gentle -1 dB cut at 1000 Hz (PEAK, Q 1.0) on band 0 — never louder, keep headphones on — checks read-back, then restores your exact original EQ.",
+          step2ConsentLabel: "I understand and agree: temporarily write PEAK -1 dB @ 1000 Hz (Q 1.0) to band 0, check read-back, and restore my original EQ backup.",
+          step2ConsentRequired: "Please tick the confirmation box first to run the safe write test.",
+          fiioSwitchUser1Title: "Switch to USER1 to run the write test",
+          fiioSwitchUser1Desc: "Your FiiO DAC is currently on a factory or bypass preset. Switch it to USER1 and press Check DAC again to test writing, or send this read-only report right away.",
+          moondropGen1ReadOnlyTitle: "Safe write test unavailable over WebHID",
+          moondropGen1ReadOnlyDesc: "Moondrop first-generation cables do not support safe read-back write testing in desktop WebHID. Send this read-only report as is.",
+          writeUnavailableTitle: "Safe write test skipped for this state",
+          writeUnavailableDesc: "Write verification is disabled ({reason}). You can send this read-only report right away.",
+          blockedReasons: {
+            "factory-slot": "active slot is a factory preset",
+            "bypass-slot": "EQ is currently bypassed or off",
+            "incomplete-backup": "current EQ backup is incomplete",
+            "unrestorable-backup": "band 0 cannot be restored byte-for-byte",
+            "not-restorable": "write test not supported over WebHID for this chip",
+            "no-family": "unrecognised chip protocol",
+            "no-answer": "device did not answer read commands",
+            "blocked-device": "protected by hardware safety gate",
+            "already-supported": "already supported by Contour",
+            "error": "read error"
+          }
+        },
+        verifying: {
+          title: "Running safe write verification…",
+          steps: [
+            "Backup current EQ snapshot",
+            "Write PEAK -1 dB @ 1000 Hz (Q 1.0) to band 0",
+            "Read back & compare coefficients",
+            "Check persistence after replug (optional)",
+            "Restore original EQ & verify read-back"
+          ],
+          restoreHint: "You can write your original EQ backup back immediately at any time.",
+          restoreDone: "Original EQ restored and confirmed by read-back.",
+          restoreFailed: "Could not confirm full EQ restore yet. Press Restore original EQ to try again."
+        },
+        replug: {
+          title: "Unplug and plug this DAC back in",
+          desc: "Unplug this DAC, plug it back in, and press Replug now to check whether EQ settings survive power off — or press Skip replug to restore your original EQ right away.",
+          wrongDevice: "The selected device does not match the DAC being tested. Plug the same DAC back in, or press Skip replug.",
+          slotChanged: "The active EQ slot changed after replugging. Automatic write-back stopped for safety — please check your DAC's active slot."
+        },
+        verified: {
+          title: "Write verified · Original EQ restored",
+          descPersisted: "Read-back matched and survived a USB replug. Your original EQ is back on the DAC.",
+          descNotPersisted: "Read-back matched (volatile across power-off by default during RAM test). Your original EQ is back on the DAC.",
+          descSkippedReplug: "Read-back matched, replug check skipped. Your original EQ is back on the DAC.",
+          partialTitle: "Write test finished with a mismatch",
+          readbackMismatchDesc: "Read-back after the test write did not match as expected, and restore was attempted. Sending this report helps us inspect the protocol.",
+          restoreMismatchDesc: "Restore read-back did not confirm an exact match. Press Restore original EQ to retry, and send this report so we can investigate."
+        },
+        finish: {
+          eyebrow: "Ready to send",
+          eyebrowVerified: "Verified · Ready to send",
+          subKnownReadOnly: "{family} · {bandCount} bands read · Read-only scan",
+          subKnownVerified: "{family} · {bandCount} bands read · Safe write verified",
+          subUnknown: "{vid}:{pid} · {eqControl}",
+          creditLabel: "Name on the supported devices list (optional)",
+          creditBadge: "Optional · Public",
+          creditPlaceholder: "e.g. Alex or handle (optional)",
+          creditHint: "Sending posts a public issue on GitHub (Chronosauros/contour). Your name appears only if you type one.",
+          contactLabel: "Notify me when supported (optional)",
+          contactBadge: "Optional · Private",
+          contactPlaceholder: "Email or Discord handle (optional)",
+          contactHint: "Never posted in the public issue. Stored separately in the private repository Chronosauros/contour-dev only to send test builds or support updates, and deleted once added or on request (privacy@contoureq.app)."
+        },
+        sent: {
+          head: "Sent. Thank you!",
+          subVerified: "Your full EQ scan and safe write verification give us nearly everything needed to add support.",
+          subReadOnly: "Your USB profile and chip scan are logged. You can follow progress on GitHub.",
+          yourReport: "Your public report:",
+          duplicate: "This DAC was already reported — your scan was added to it:",
+          replies: "Progress and test builds are posted there.",
+          contactSavedTrueTitle: "Private contact saved separately",
+          contactSavedTrueDesc: "Stored only in the isolated private repository Chronosauros/contour-dev — never shown publicly. Deleted after release or whenever you ask.",
+          contactSavedFalseTitle: "No private contact stored",
+          contactSavedFalseDesc: "No private contact was saved. Follow the GitHub issue above for updates.",
+          contactSavedFalseWithContactTitle: "Public report sent, but private contact could not be saved",
+          contactSavedFalseWithContactDesc: "Your hardware report is live on GitHub, but saving your private contact failed this time. To get test builds, email chronosaur@soundblooms.com with the issue link above.",
+          contactSavedFalseNoContactTitle: "Public report sent (no private contact attached)",
+          contactSavedFalseNoContactDesc: "You left the private contact field empty. Follow the GitHub issue above for updates.",
+          testMode: "Test mode: nothing was sent to GitHub.",
+          testModeTitleLabel: "Preview title:",
+          testModeContactNote: "In test mode, private contact details are previewed locally and not stored anywhere.",
+          contactBefore: "Want to test a build for your DAC? Write to ",
+          contactAfter: "."
+        },
+        alreadySupported: {
+          head: "Contour already supports {name}",
+          desc: "Good news — Contour supports this DAC out of the box, so there is no need to send a report.",
+          statusValue: "Supported",
+          devicePageLinkText: "Open {name} page",
+          devicePageHrefTemplate: "/devices/{slug}/",
+          listHref: "/install/"
+        },
+        plainAdapter: {
+          head: "No hardware PEQ interface detected",
+          sub: "Standard USB audio adapter (media buttons only, no hardware PEQ chip).",
+          desc: "This adapter exposes only playback buttons (volume / play-pause Consumer HID) without a programmable hardware PEQ interface. Contour supports USB DACs with built-in hardware PEQ."
+        },
+        unknownChip: {
+          head: "USB & HID descriptors captured",
+          sub: "Hardware profile captured. This chip family is new to Contour — sending this report helps us investigate.",
+          desc: "Contour does not recognise this DAC's PEQ protocol yet, so no write test is run. Send this descriptor report to help us evaluate support.",
+          familyValue: "New to Contour"
+        },
+        noAnswer: {
+          head: "No reply over WebHID",
+          descFamily: "This DAC matches the {family} descriptor shape, but did not reply in desktop WebHID. You can still send the captured descriptor report.",
+          descMoondropGen1: "This device uses the Moondrop first-generation chip family, which answers only on the USB control pipe (GET_REPORT) — a path desktop WebHID does not expose. Open Contour on an Android phone to scan it, or send this descriptor report now.",
+          descTroubleshooting: "Tip: close vendor audio apps that may hold the HID interface; on Linux, Chrome and Edge need udev permissions for hidraw. Retry or send the current report."
+        },
+        noWebHid: {
+          head: "Use Chrome or Edge on a computer, or Contour on Android",
+          desc: "This browser does not support WebHID (Safari, Firefox, and mobile browsers cannot talk to USB DACs directly). Open this page in Chrome or Edge on a computer, or install Contour on Android and plug your DAC in — it shows NEW DAC and prepares this report for you.",
+          apkLinkText: "Install Contour on Android",
+          apkHref: "/install/"
+        },
+        errors: {
+          incomplete: "This report link looks incomplete. Please open it again from Contour.",
+          blockedDfuTitle: "DFU firmware interface detected — probe skipped",
+          blockedDfuDesc: "This device exposes a USB DFU firmware update interface (class 0xFE). For hardware safety, Contour sends zero probe commands to DFU devices.",
+          blockedBtTitle: "Shared Bluetooth VID (0x0A12) — probe skipped",
+          blockedBtDesc: "USB VID 0x0A12 is shared across many Bluetooth audio chips. For safety, Contour skips active probing on unlisted 0x0A12 devices; you can still send basic USB details.",
+          incompleteBandsTitle: "Could not read all EQ bands",
+          incompleteBandsDesc: "The DAC did not return a complete EQ band list, so safe write verification is disabled. You can still send the captured report.",
+          timeoutTitle: "Device timed out",
+          timeoutDesc: "The DAC did not reply in time. Make sure headphones are plugged into the dongle (some DACs wake USB only with headphones connected), close other audio apps, and try again.",
+          genericError: "Could not finish reading this DAC. Replug it and try again."
+        },
+        networkErrors: {
+          sendFailed: "Could not send right now. Please try again in a minute.",
+          rateLimited: "Too many reports sent recently (HTTP 429). Please wait a few minutes and try again.",
+          badCredit: "The display name contains unsupported characters or a link. Please edit it and retry.",
+          payloadTooLarge: "This report exceeds the size limit (HTTP 413). Refresh the page and scan again.",
+          offline: "Network request failed. Check your connection, or open Technical details to copy the raw JSON.",
+          duplicateFound: "This DAC was already reported — your scan was added to it:"
+        }
+      }
+    }
+  };
+
+  /* ============================================================================================================ */
+  /* Pure helpers (exported for unit tests)                                                                       */
+  /* ============================================================================================================ */
+
+  function fmt(template, vars) {
+    var s = String(template == null ? "" : template);
+    if (!vars) return s;
+    return s.replace(/\{([A-Za-z0-9_]+)\}/g, function (m, k) {
+      return Object.prototype.hasOwnProperty.call(vars, k) && vars[k] !== undefined && vars[k] !== null
+        ? String(vars[k])
+        : m;
+    });
+  }
+
+  function isSafeGithubUrl(url) {
+    if (typeof url !== "string" || url.length > 240) return false;
+    if (url.indexOf("..") >= 0 || url.indexOf("@") >= 0 || url.indexOf("\\") >= 0) return false;
+    if (/[\s<>"'`\u0000-\u001F\u007F]/.test(url)) return false;
+    return SAFE_GITHUB_URL_RE.test(url);
+  }
+
+  function safeDeviceHref(slug) {
+    var s = typeof slug === "string" ? slug.trim() : "";
+    if (!SAFE_SLUG_RE.test(s)) return "/install/";
+    return fmt(I18N.en.states.alreadySupported.devicePageHrefTemplate, { slug: s });
+  }
+
+  function safeInternalOrMailHref(href) {
+    if (typeof href !== "string") return "#";
+    if (/^\/[A-Za-z0-9_./#-]*$/.test(href) && href.indexOf("//") !== 0 && href.indexOf("..") < 0) return href;
+    if (href === "mailto:chronosaur@soundblooms.com" || href === "mailto:privacy@contoureq.app") return href;
+    if (isSafeGithubUrl(href)) return href;
+    return "#";
+  }
+
+  function formatSlotText(slot) {
+    if (slot === null || slot === undefined) return "";
+    if (typeof slot === "number" && isFinite(slot)) return String(slot);
+    if (typeof slot === "object" && !Array.isArray(slot)) {
+      var hasIdx = typeof slot.index === "number" && isFinite(slot.index);
+      var lbl = typeof slot.label === "string" ? slot.label.trim() : "";
+      if (lbl && hasIdx) return lbl + " (" + slot.index + ")";
+      if (lbl) return lbl;
+      if (hasIdx) return String(slot.index);
+    }
+    return "";
+  }
+
+  function formatSlotChipLabel(slot) {
+    if (slot === null || slot === undefined) return "";
+    if (typeof slot === "number" && isFinite(slot)) return "Slot " + slot;
+    if (typeof slot === "object" && !Array.isArray(slot)) {
+      if (typeof slot.label === "string" && slot.label.trim()) return slot.label.trim();
+      if (typeof slot.index === "number" && isFinite(slot.index)) return "Slot " + slot.index;
+    }
+    return "";
+  }
+
+  function formatHidSummary(hidList) {
+    if (!Array.isArray(hidList) || !hidList.length) return "";
+    var parts = [];
+    for (var i = 0; i < hidList.length && i < 4; i++) {
+      var item = hidList[i];
+      if (!item || typeof item !== "object") continue;
+      if (typeof item.page === "string" && typeof item.usage === "string") {
+        var repCount = Array.isArray(item.reports) ? item.reports.length : 0;
+        parts.push("0x" + item.page + ":0x" + item.usage + " (" + repCount + ")");
+      } else if (typeof item.i === "number" && typeof item.desc === "string") {
+        var byteCount = item.desc.trim() ? item.desc.trim().split(/\s+/).length : 0;
+        parts.push("IF " + item.i + " (" + byteCount + " B)");
+      }
+    }
+    return parts.join(", ");
+  }
+
+  function familyDisplayName(family) {
+    var map = {
+      walkplay: "WalkPlay",
+      ktmicro: "KT Micro",
+      fiio: "FiiO",
+      moondrop: "Moondrop",
+      "moondrop-gen1": "Moondrop gen 1"
+    };
+    var k = String(family || "");
+    return map[k.toLowerCase()] || k;
+  }
+
+  function collectSiblingDevices(pickedDevices, allGrantedDevices) {
+    var picked = Array.isArray(pickedDevices) ? pickedDevices.filter(Boolean) : (pickedDevices ? [pickedDevices] : []);
+    if (!picked.length) return [];
+    var first = picked[0];
+    var out = picked.slice();
+    var granted = Array.isArray(allGrantedDevices) ? allGrantedDevices.filter(Boolean) : [];
+    for (var i = 0; i < granted.length; i++) {
+      var d = granted[i];
+      if (d.vendorId === first.vendorId && d.productId === first.productId && out.indexOf(d) < 0) {
+        out.push(d);
+      }
+    }
+    return out;
+  }
+
+  function classifyProbeState(probeResult) {
+    if (!probeResult || typeof probeResult !== "object") {
+      return { phase: "error", step2Mode: "none", blockedReason: "error" };
+    }
+    var outcome = probeResult.outcome;
+    if (outcome === "alreadySupported") return { phase: "alreadySupported", step2Mode: "none", blockedReason: "already-supported" };
+    if (outcome === "blocked") return { phase: "blocked", step2Mode: "none", blockedReason: probeResult.reason || "blocked-device" };
+    if (outcome === "plainAdapter") return { phase: "plainAdapter", step2Mode: "none", blockedReason: "no-family" };
+    if (outcome === "unknownChip") return { phase: "unknownChip", step2Mode: "none", blockedReason: "no-family" };
+    if (outcome === "noAnswer") {
+      var notes = (probeResult.probe && Array.isArray(probeResult.probe.notes)) ? probeResult.probe.notes : [];
+      var isGen1Pipe = notes.indexOf("moondrop-gen1-control-pipe") >= 0;
+      return { phase: "noAnswer", step2Mode: "none", blockedReason: "no-answer", moondropGen1Pipe: isGen1Pipe };
+    }
+    if (outcome === "ok") {
+      if (probeResult.canVerifyWrite === true) {
+        return { phase: "read", step2Mode: "ready", blockedReason: null };
+      }
+      var fam = (probeResult.probe && probeResult.probe.family) || probeResult.family || "";
+      var reason = probeResult.verifyBlockedReason || "unavailable";
+      if (fam === "FiiO" && (reason === "factory-slot" || reason === "bypass-slot")) {
+        return { phase: "read", step2Mode: "fiio-switch-user1", blockedReason: reason };
+      }
+      if (fam === "Moondrop gen 1" || reason === "not-restorable") {
+        return { phase: "read", step2Mode: "moondrop-gen1-readonly", blockedReason: reason };
+      }
+      if (reason === "incomplete-backup") {
+        return { phase: "read", step2Mode: "incomplete-bands", blockedReason: reason };
+      }
+      return { phase: "read", step2Mode: "unavailable", blockedReason: reason };
+    }
+    return { phase: "error", step2Mode: "none", blockedReason: probeResult.reason || "error" };
+  }
+
+  /* ============================================================================================================ */
+  /* Real RBJ Biquad Magnitude Response (20 Hz to 20 kHz, matches prototype.html & Contour ResponseGraph.kt)      */
+  /* ============================================================================================================ */
+
+  function bandResponseDb(band, freq) {
+    if (!band || band.enabled === false) return 0;
+    var f0 = Number(band.f);
+    if (!(f0 > 0) || !(freq > 0)) return 0;
+    var fs = 96000;
+    var w0 = (2 * Math.PI * f0) / fs;
+    var cosw = Math.cos(w0);
+    var sinw = Math.sin(w0);
+    var g = Number(band.g) || 0;
+    var A = Math.pow(10, g / 40);
+    var Q = Math.max(0.1, Number(band.q) || 0.71);
+    var alpha = sinw / (2 * Q);
+    var b0, b1, b2, a0, a1, a2;
+    var type = String(band.type || "PEAK").toUpperCase();
+
+    if (type === "LOW_SHELF" || type === "LS" || type === "LSQ") {
+      var twoSqrtAAlphaL = 2 * Math.sqrt(A) * alpha;
+      b0 = A * ((A + 1) - (A - 1) * cosw + twoSqrtAAlphaL);
+      b1 = 2 * A * ((A - 1) - (A + 1) * cosw);
+      b2 = A * ((A + 1) - (A - 1) * cosw - twoSqrtAAlphaL);
+      a0 = (A + 1) + (A - 1) * cosw + twoSqrtAAlphaL;
+      a1 = -2 * ((A - 1) + (A + 1) * cosw);
+      a2 = (A + 1) + (A - 1) * cosw - twoSqrtAAlphaL;
+    } else if (type === "HIGH_SHELF" || type === "HS" || type === "HSQ") {
+      var twoSqrtAAlphaH = 2 * Math.sqrt(A) * alpha;
+      b0 = A * ((A + 1) + (A - 1) * cosw + twoSqrtAAlphaH);
+      b1 = -2 * A * ((A - 1) + (A + 1) * cosw);
+      b2 = A * ((A + 1) + (A - 1) * cosw - twoSqrtAAlphaH);
+      a0 = (A + 1) - (A - 1) * cosw + twoSqrtAAlphaH;
+      a1 = 2 * ((A - 1) - (A + 1) * cosw);
+      a2 = (A + 1) - (A - 1) * cosw - twoSqrtAAlphaH;
+    } else if (type === "LOW_PASS" || type === "LP") {
+      b0 = (1 - cosw) / 2;
+      b1 = 1 - cosw;
+      b2 = (1 - cosw) / 2;
+      a0 = 1 + alpha;
+      a1 = -2 * cosw;
+      a2 = 1 - alpha;
+    } else if (type === "HIGH_PASS" || type === "HP") {
+      b0 = (1 + cosw) / 2;
+      b1 = -(1 + cosw);
+      b2 = (1 + cosw) / 2;
+      a0 = 1 + alpha;
+      a1 = -2 * cosw;
+      a2 = 1 - alpha;
+    } else if (type === "BAND_PASS" || type === "BP") {
+      b0 = alpha;
+      b1 = 0;
+      b2 = -alpha;
+      a0 = 1 + alpha;
+      a1 = -2 * cosw;
+      a2 = 1 - alpha;
+    } else if (type === "ALL_PASS" || type === "AP") {
+      return 0;
+    } else {
+      b0 = 1 + alpha * A;
+      b1 = -2 * cosw;
+      b2 = 1 - alpha * A;
+      a0 = 1 + alpha / A;
+      a1 = -2 * cosw;
+      a2 = 1 - alpha / A;
+    }
+
+    var w = (2 * Math.PI * freq) / fs;
+    var phi = Math.sin(w / 2);
+    var phi2 = phi * phi;
+    var b0n = b0 / a0, b1n = b1 / a0, b2n = b2 / a0;
+    var a1n = a1 / a0, a2n = a2 / a0;
+
+    var num = Math.pow(b0n + b1n + b2n, 2) - 4 * (b0n * b1n + 4 * b0n * b2n + b1n * b2n) * phi2 + 16 * b0n * b2n * phi2 * phi2;
+    var den = Math.pow(1 + a1n + a2n, 2) - 4 * (a1n + 4 * a2n + a1n * a2n) * phi2 + 16 * a2n * phi2 * phi2;
+    if (den <= 0 || num <= 0) return 0;
+    return 10 * Math.log10(num / den);
+  }
+
+  function totalResponseDb(bands, freq) {
+    if (!Array.isArray(bands) || !bands.length) return 0;
+    var sum = 0;
+    for (var i = 0; i < bands.length; i++) {
+      sum += bandResponseDb(bands[i], freq);
+    }
+    return sum;
+  }
+
+  function drawEqGraph(canvas, opts, win) {
+    if (!canvas || typeof canvas.getContext !== "function") return;
+    opts = opts || {};
+    var wObj = win || (typeof window !== "undefined" ? window : null);
+    var dpr = Math.min((wObj && wObj.devicePixelRatio) || 1, 2);
+    var rect = typeof canvas.getBoundingClientRect === "function" ? canvas.getBoundingClientRect() : { width: 520, height: 204 };
+    if (!rect || !rect.width || !rect.height) return;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    if (typeof ctx.setTransform === "function") ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.scale(dpr, dpr);
+
+    var w = rect.width;
+    var h = rect.height;
+    var padX = 18;
+    var padY = 18;
+    var plotW = w - padX * 2;
+    var plotH = h - padY * 2;
+
+    var doc = canvas.ownerDocument || (wObj && wObj.document) || null;
+    var style = (wObj && doc && doc.documentElement && typeof wObj.getComputedStyle === "function")
+      ? wObj.getComputedStyle(doc.documentElement)
+      : null;
+    function token(name, fallback) {
+      var v = style && typeof style.getPropertyValue === "function" ? String(style.getPropertyValue(name) || "").trim() : "";
+      return v || fallback;
+    }
+
+    var cGrid = token("--grid", "#34312E");
+    var cMute = token("--text-mute", "#77726C");
+    var cCurve = token("--curve-stroke", "#F3F0EC");
+    var cGhost = token("--curve-ghost", "rgba(243, 240, 236, 0.25)");
+    var cFill = token("--fill", "#D9D5D0");
+    var cBg = token("--bg", "#171615");
+    var cAccent = token("--accent", "#F07A3A");
+    var cOnAccent = token("--on-accent", "#2B1A10");
+    var cLed = token("--led", "#46D17A");
+
+    var logSpan = Math.log(1000);
+    function xOf(f) {
+      var clamped = Math.max(20, Math.min(20000, Number(f) || 1000));
+      return padX + plotW * (Math.log(clamped / 20) / logSpan);
+    }
+    function yOf(db) {
+      return padY + plotH * ((8 - Math.max(-8, Math.min(8, db))) / 16);
+    }
+
+    ctx.clearRect(0, 0, w, h);
+
+    var gridFreqs = [30, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 15000];
+    ctx.strokeStyle = cGrid;
+    ctx.lineWidth = 1;
+    for (var gf = 0; gf < gridFreqs.length; gf++) {
+      var gx = Math.round(xOf(gridFreqs[gf])) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(gx, 6);
+      ctx.lineTo(gx, h - 6);
+      ctx.stroke();
+    }
+
+    var dbLines = [-6, 0, 6];
+    for (var gi = 0; gi < dbLines.length; gi++) {
+      var gdb = dbLines[gi];
+      var gy = Math.round(yOf(gdb)) + 0.5;
+      ctx.strokeStyle = gdb === 0 ? cMute : cGrid;
+      ctx.globalAlpha = gdb === 0 ? 0.35 : 1;
+      ctx.beginPath();
+      ctx.moveTo(6, gy);
+      ctx.lineTo(w - 6, gy);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.font = '600 10.5px "Google Sans Flex", system-ui, sans-serif';
+    ctx.fillStyle = cMute;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    var axisLabels = [[100, "100"], [1000, "1K"], [2000, "2K"], [5000, "5K"], [10000, "10K"]];
+    for (var ai = 0; ai < axisLabels.length; ai++) {
+      ctx.fillText(axisLabels[ai][1], xOf(axisLabels[ai][0]), h - 6);
+    }
+    ctx.textAlign = "left";
+    ctx.fillText("+6", 10, yOf(6) - 4);
+    ctx.fillText("-6", 10, yOf(-6) - 4);
+
+    var rawBands = Array.isArray(opts.bands) ? opts.bands : [];
+    var bands = rawBands.filter(function (b) { return b && b.enabled !== false && Number(b.f) > 0; });
+    var mix = opts.testMix !== undefined ? opts.testMix : (opts.testActive ? 1 : 0);
+    var testBandSpec = opts.testBand || { i: 0, type: "PEAK", f: 1000, g: -1.0, q: 1.0 };
+
+    // During Step 2 test write on band 0, morph band 0 from its backup value toward TEST_BAND
+    var activeBands;
+    if (mix > 0.005) {
+      var others = bands.filter(function (b) { return b.i !== 0; });
+      var orig0 = null;
+      for (var bi = 0; bi < rawBands.length; bi++) {
+        if (rawBands[bi] && rawBands[bi].i === 0) { orig0 = rawBands[bi]; break; }
+      }
+      var blended = [];
+      if (orig0 && orig0.enabled !== false && (1 - mix) > 0.005) {
+        blended.push({ i: 0, type: orig0.type, f: orig0.f, g: (Number(orig0.g) || 0) * (1 - mix), q: orig0.q, enabled: true });
+      }
+      blended.push({
+        i: 99,
+        type: testBandSpec.type || "PEAK",
+        f: testBandSpec.f || 1000,
+        g: (Number(testBandSpec.g) || -1.0) * mix,
+        q: testBandSpec.q || 1.0,
+        enabled: true,
+        isTest: true
+      });
+      activeBands = others.concat(blended);
+    } else {
+      activeBands = bands;
+    }
+
+    if (mix > 0.005 && bands.length) {
+      ctx.save();
+      ctx.strokeStyle = cGhost;
+      ctx.lineWidth = 1.75;
+      if (typeof ctx.setLineDash === "function") ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      var ghostSteps = 120;
+      for (var gs = 0; gs <= ghostSteps; gs++) {
+        var gf2 = 20 * Math.pow(1000, gs / ghostSteps);
+        var gx2 = xOf(gf2);
+        var gy2 = yOf(totalResponseDb(bands, gf2));
+        if (gs === 0) ctx.moveTo(gx2, gy2); else ctx.lineTo(gx2, gy2);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    var reveal = opts.reveal !== undefined ? opts.reveal : 1;
+    var showCurve = opts.showCurve !== false;
+    if (showCurve) {
+      var steps = 140;
+      var maxX = padX + plotW * reveal;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, maxX, h);
+      if (typeof ctx.clip === "function") ctx.clip();
+
+      ctx.strokeStyle = opts.dimCurve ? cMute : cCurve;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      for (var s = 0; s <= steps; s++) {
+        var f = 20 * Math.pow(1000, s / steps);
+        var db = activeBands.length ? totalResponseDb(activeBands, f) : 0;
+        var x = xOf(f);
+        var y = yOf(db);
+        if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      if (reveal > 0 && reveal < 1) {
+        ctx.save();
+        ctx.strokeStyle = cAccent;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(maxX, 10);
+        ctx.lineTo(maxX, h - 10);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (!opts.hideNodes) {
+        var nodeBands = activeBands.filter(function (b) {
+          if (b.isTest) return true;
+          var t = String(b.type || "PEAK").toUpperCase();
+          if (t === "LOW_PASS" || t === "HIGH_PASS" || t === "BAND_PASS") return true;
+          return Math.abs(Number(b.g) || 0) > 0.01 || activeBands.length <= 5;
+        });
+        for (var ni = 0; ni < nodeBands.length; ni++) {
+          var nb = nodeBands[ni];
+          var nx = xOf(nb.f);
+          if (nx > maxX + 2) continue;
+          var ny = yOf(totalResponseDb(activeBands, nb.f));
+          var radius = nb.isTest ? 11.5 : 10;
+          ctx.beginPath();
+          ctx.arc(nx, ny, radius, 0, Math.PI * 2);
+          ctx.fillStyle = nb.isTest ? (opts.testVerified ? cLed : cAccent) : (ni === 0 ? cAccent : cFill);
+          ctx.fill();
+
+          ctx.fillStyle = (nb.isTest || ni === 0) ? cOnAccent : cBg;
+          ctx.font = '700 10.5px "Google Sans Flex", system-ui, sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          var nodeLabel = nb.isTest ? (opts.testVerified ? "✓" : "-1") : String((typeof nb.i === "number" ? nb.i : ni) + 1);
+          ctx.fillText(nodeLabel, nx, ny + 0.5);
+        }
+      }
+    }
+  }
+
+  /* ============================================================================================================ */
+  /* Browser environment & safe report construction                                                               */
+  /* ============================================================================================================ */
+
+  function detectBrowserString(nav) {
+    if (!nav) return "Browser";
+    var ua = nav.userAgentData;
+    var name = "";
+    var ver = "";
+    if (ua && Array.isArray(ua.brands)) {
+      var order = ["Microsoft Edge", "Google Chrome", "Opera", "Brave", "Chromium"];
+      for (var i = 0; i < order.length && !name; i++) {
+        for (var j = 0; j < ua.brands.length; j++) {
+          if (ua.brands[j] && ua.brands[j].brand === order[i]) {
+            name = order[i] === "Google Chrome" ? "Chrome" : order[i] === "Microsoft Edge" ? "Edge" : order[i];
+            ver = String(ua.brands[j].version || "");
+            break;
+          }
+        }
+      }
+    }
+    if (!name) {
+      var m = /(Edg|Chrome|OPR)\/(\d+)/.exec(String(nav.userAgent || ""));
+      if (m) {
+        name = m[1] === "Edg" ? "Edge" : m[1] === "OPR" ? "Opera" : "Chrome";
+        ver = m[2];
+      }
+    }
+    var platform = (ua && ua.platform) || "";
+    if (!platform) {
+      var s = String(nav.userAgent || "");
+      platform = /Windows/.test(s) ? "Windows" : /Mac OS X|Macintosh/.test(s) ? "macOS" : /CrOS/.test(s) ? "ChromeOS" : /Linux/.test(s) ? "Linux" : "";
+    }
+    var base = (name || "Browser") + (ver ? " " + ver : "");
+    var full = (base + (platform ? " · " + platform : "")).replace(/[\u0000-\u001F\u007F]/g, "").trim();
+    return (full || "Browser").slice(0, 64);
+  }
+
+  function detectBrowserEnvAsync(nav) {
+    var baseSync = detectBrowserString(nav);
+    var ua = nav && nav.userAgentData;
+    if (ua && typeof ua.getHighEntropyValues === "function" && ua.platform) {
+      return ua.getHighEntropyValues(["platformVersion"]).then(function (v) {
+        var plat = ua.platform;
+        if (plat === "Windows") plat = parseInt(v && v.platformVersion, 10) >= 13 ? "Windows 11" : "Windows 10";
+        else if (plat === "macOS" && v && v.platformVersion) plat = "macOS " + String(v.platformVersion).split(".").slice(0, 2).join(".");
+        var left = baseSync.split(" · ")[0] || "Browser";
+        return (left + (plat ? " · " + plat : "")).replace(/[\u0000-\u001F\u007F]/g, "").slice(0, 64) || "Browser";
+      }).catch(function () {
+        return baseSync;
+      });
+    }
+    return Promise.resolve(baseSync);
+  }
+
+  function buildSafeReportFromProbe(probeResult, browserStr, verifyObj, probeApi) {
+    var env = { browser: String(browserStr || "Browser").slice(0, 64) };
+    if (probeApi && typeof probeApi.buildReport === "function" && probeResult && probeResult.usb && probeResult.probe) {
+      try {
+        return probeApi.buildReport(probeResult, {
+          src: "web",
+          env: env,
+          verify: verifyObj || undefined,
+          maker: probeResult.usb.maker || undefined
+        });
+      } catch (e) {
+        /* Fall back to explicit sanitized v2 structure if schema helper rejects an edge field */
+      }
+    }
+    var u = (probeResult && probeResult.usb) || {};
+    var p = (probeResult && probeResult.probe) || { family: "none", frames: [] };
+    var usbOut = {
+      vid: /^[0-9A-Fa-f]{4}$/.test(String(u.vid || "")) ? String(u.vid).toUpperCase() : "0000",
+      pid: /^[0-9A-Fa-f]{4}$/.test(String(u.pid || "")) ? String(u.pid).toUpperCase() : "0000",
+      name: String(u.name || "").replace(/[\u0000-\u001F\u007F]/g, "").slice(0, 64),
+      eqControl: String(u.eqControl || "HID").replace(/[\u0000-\u001F\u007F]/g, "").slice(0, 64) || "HID"
+    };
+    if (u.maker) usbOut.maker = String(u.maker).replace(/[\u0000-\u001F\u007F]/g, "").slice(0, 64);
+    if (u.bcd) usbOut.bcd = String(u.bcd).replace(/[\u0000-\u001F\u007F]/g, "").slice(0, 16);
+    if (Array.isArray(u.hid) && u.hid.length) usbOut.hid = JSON.parse(JSON.stringify(u.hid));
+
+    var probeOut = {
+      family: String(p.family || "none").slice(0, 32),
+      frames: Array.isArray(p.frames) ? JSON.parse(JSON.stringify(p.frames.slice(0, 64))) : []
+    };
+    if (p.firmware) probeOut.firmware = String(p.firmware).slice(0, 32);
+    if (p.slot !== undefined && p.slot !== null) probeOut.slot = JSON.parse(JSON.stringify(p.slot));
+    if (typeof p.preampDb === "number" && isFinite(p.preampDb)) probeOut.preampDb = p.preampDb;
+    if (typeof p.bandCount === "number" && isFinite(p.bandCount)) probeOut.bandCount = p.bandCount;
+    if (Array.isArray(p.bands) && p.bands.length) probeOut.bands = JSON.parse(JSON.stringify(p.bands.slice(0, 32)));
+
+    var out = { v: 2, src: "web", usb: usbOut, probe: probeOut };
+    if (verifyObj) out.verify = JSON.parse(JSON.stringify(verifyObj));
+    out.env = env;
+    if (probeApi && typeof probeApi.stripPii === "function") return probeApi.stripPii(out);
+    return out;
+  }
+
+  /* ============================================================================================================ */
+  /* Safe DOM builders (strict createElement / createElementNS + textContent only)                                */
+  /* ============================================================================================================ */
+
+  function clearNode(node) {
+    if (!node) return;
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function makeDomFactory(doc) {
+    function el(tag, props, children) {
+      var node = doc.createElement(tag);
+      if (props) {
+        var keys = Object.keys(props);
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          var v = props[k];
+          if (v === undefined || v === null || v === false) continue;
+          if (k === "className") node.className = String(v);
+          else if (k === "text") node.textContent = String(v);
+          else if (k === "id") node.id = String(v);
+          else if (k === "type") node.type = String(v);
+          else if (k === "name") node.name = String(v);
+          else if (k === "value") node.value = String(v);
+          else if (k === "placeholder") node.placeholder = String(v);
+          else if (k === "maxLength") node.maxLength = Number(v);
+          else if (k === "tabIndex") node.tabIndex = Number(v);
+          else if (k === "autocomplete") node.autocomplete = String(v);
+          else if (k === "htmlFor") { node.htmlFor = String(v); if (node.setAttribute) node.setAttribute("for", String(v)); }
+          else if (k === "disabled") node.disabled = Boolean(v);
+          else if (k === "checked") node.checked = Boolean(v);
+          else if (k === "open") { node.open = Boolean(v); if (v && node.setAttribute) node.setAttribute("open", ""); }
+          else if (k === "hidden") node.hidden = Boolean(v);
+          else if (k === "rel") node.rel = String(v);
+          else if (k === "target") node.target = String(v);
+          else if (k === "role") node.setAttribute("role", String(v));
+          else if (k === "href") {
+            var safe = safeInternalOrMailHref(String(v));
+            node.href = safe;
+            if (node.setAttribute) node.setAttribute("href", safe);
+          } else if (k === "dataset" && typeof v === "object") {
+            var dks = Object.keys(v);
+            for (var di = 0; di < dks.length; di++) {
+              var dk = dks[di];
+              if (v[dk] !== undefined && v[dk] !== null) {
+                if (node.dataset) node.dataset[dk] = String(v[dk]);
+                if (node.setAttribute) {
+                  var attrName = "data-" + dk.replace(/[A-Z]/g, function (m) { return "-" + m.toLowerCase(); });
+                  node.setAttribute(attrName, String(v[dk]));
+                }
+              }
+            }
+          } else if (k === "style" && typeof v === "object") {
+            var sks = Object.keys(v);
+            for (var si = 0; si < sks.length; si++) {
+              if (node.style) node.style[sks[si]] = String(v[sks[si]]);
+            }
+          } else if (k.indexOf("aria-") === 0) {
+            node.setAttribute(k, String(v));
+          } else if (k.indexOf("on") === 0 && typeof v === "function") {
+            node.addEventListener(k.slice(2).toLowerCase(), v);
+          }
+        }
+      }
+      if (Array.isArray(children)) {
+        for (var ci = 0; ci < children.length; ci++) {
+          var child = children[ci];
+          if (child === null || child === undefined || child === false) continue;
+          if (typeof child === "string" || typeof child === "number") {
+            node.appendChild(doc.createTextNode(String(child)));
+          } else {
+            node.appendChild(child);
+          }
+        }
+      }
+      return node;
+    }
+
+    function svg(attrs, pathDefs) {
+      var s = doc.createElementNS ? doc.createElementNS(SVG_NS, "svg") : doc.createElement("svg");
+      var base = Object.assign({
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "2",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "aria-hidden": "true"
+      }, attrs || {});
+      var keys = Object.keys(base);
+      for (var i = 0; i < keys.length; i++) s.setAttribute(keys[i], String(base[keys[i]]));
+      var list = pathDefs || [];
+      for (var j = 0; j < list.length; j++) {
+        var p = doc.createElementNS ? doc.createElementNS(SVG_NS, "path") : doc.createElement("path");
+        p.setAttribute("d", list[j]);
+        s.appendChild(p);
+      }
+      return s;
+    }
+
+    function iconDongle() {
+      return svg({ width: "22", height: "22", "stroke-width": "1.8" }, [
+        "M2.5 10.2 H6.5 V13.8 H2.5 Z M9 7.5 H19 A2.5 2.5 0 0 1 21.5 10 V14 A2.5 2.5 0 0 1 19 16.5 H9 A2.5 2.5 0 0 1 6.5 14 V10 A2.5 2.5 0 0 1 9 7.5 Z M15.2 12 H18"
+      ]);
+    }
+
+    function iconCheck() {
+      return svg({ width: "24", height: "24", "stroke-width": "2.4" }, ["M5 13l4 4L19 7"]);
+    }
+
+    function iconArrow() {
+      return svg({ width: "16", height: "16", "stroke-width": "2.3" }, ["M5 12h14M13 6l6 6-6 6"]);
+    }
+
+    return { el: el, iconDongle: iconDongle, iconCheck: iconCheck, iconArrow: iconArrow };
+  }
+
+  /* ============================================================================================================ */
+  /* Main UI Controller                                                                                           */
+  /* ============================================================================================================ */
+
+  function resolveDefaultProbeApi(win) {
+    if (win && win.WebHidProbe) return win.WebHidProbe;
+    try {
+      if (typeof require === "function") return require("./webhid-probe.js");
+    } catch (e) { /* browser without require */ }
+    return null;
+  }
+
+  function createController(options) {
+    options = options || {};
+    var win = options.window || (typeof window !== "undefined" ? window : null);
+    var doc = options.document || (win && win.document) || null;
+    if (!doc) throw new Error("document is required");
+
+    var nav = options.navigator !== undefined ? options.navigator : (win && win.navigator ? win.navigator : null);
+    var fetchFn = options.fetch || (win && typeof win.fetch === "function" ? win.fetch.bind(win) : (typeof fetch === "function" ? fetch : null));
+    var probeApi = options.probeApi || resolveDefaultProbeApi(win);
+    var T = I18N.en;
+    var dom = makeDomFactory(doc);
+    var h = dom.el;
+
+    var card = options.rootCard || doc.getElementById("add-card");
+    var themeBtn = options.themeButton || doc.getElementById("btn-theme");
+
+    var state = {
+      phase: "idle",
+      fromApp: false,
+      fromVersion: null,
+      browserStr: detectBrowserString(nav),
+      siblings: [],
+      probeResult: null,
+      classification: null,
+      report: null,
+      verifySession: null,
+      verifyResult: null,
+      verifyStep: 0,
+      testMix: 0,
+      consentChecked: false,
+      consentError: "",
+      replugError: "",
+      restoreNotice: "",
+      restoringBusy: false,
+      idleNotice: "",
+      networkError: "",
+      sending: false,
+      credit: "",
+      contact: "",
+      trap: "",
+      submittedCredit: "",
+      submittedContact: "",
+      sentResponse: null,
+      copiedJson: false,
+      techOpen: false
+    };
+
+    function currentTheme() {
+      var htmlEl = doc.documentElement;
+      var attr = htmlEl && ((htmlEl.dataset && htmlEl.dataset.theme) || (htmlEl.getAttribute && htmlEl.getAttribute("data-theme")));
+      if (attr === "light" || attr === "dark") return attr;
+      try {
+        if (win && win.matchMedia && win.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+      } catch (e) { /* ignore */ }
+      return "dark";
+    }
+
+    function syncThemeButton() {
+      if (!themeBtn) return;
+      var cur = currentTheme();
+      var label = cur === "dark" ? T.theme.toLight : T.theme.toDark;
+      var aria = cur === "dark" ? T.theme.ariaToLight : T.theme.ariaToDark;
+      themeBtn.textContent = label;
+      if (themeBtn.setAttribute) themeBtn.setAttribute("aria-label", aria);
+    }
+
+    function applyTheme(nextTheme, persist) {
+      var htmlEl = doc.documentElement;
+      if (htmlEl) {
+        if (htmlEl.dataset) htmlEl.dataset.theme = nextTheme;
+        if (htmlEl.setAttribute) htmlEl.setAttribute("data-theme", nextTheme);
+      }
+      if (persist && win && win.localStorage) {
+        try { win.localStorage.setItem("contour-theme", nextTheme); } catch (e) { /* private mode */ }
+      }
+      syncThemeButton();
+      redrawCanvas();
+    }
+
+    function toggleTheme() {
+      applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
+    }
+
+    function hasWebHid() {
+      return Boolean(nav && nav.hid && typeof nav.hid.requestDevice === "function");
+    }
+
+    function isVerifiedPass() {
+      var v = state.verifyResult || (state.report && state.report.verify) || null;
+      return Boolean(v && (v.status === "passed" || v.status === "ok"));
+    }
+
+    function currentBandsForGraph() {
+      var p = (state.report && state.report.probe) || (state.probeResult && state.probeResult.probe) || null;
+      return (p && Array.isArray(p.bands)) ? p.bands : [];
+    }
+
+    function hasKnownLiveCurve() {
+      var p = (state.report && state.report.probe) || (state.probeResult && state.probeResult.probe) || null;
+      return Boolean(p && p.family && p.family !== "none" && Array.isArray(p.bands) && p.bands.length > 0);
+    }
+
+    function redrawCanvas() {
+      if (!card) return;
+      var canvas = doc.getElementById ? doc.getElementById("add-canvas") : null;
+      if (!canvas) return;
+      var bands = currentBandsForGraph();
+      var knownCurve = hasKnownLiveCurve();
+      drawEqGraph(canvas, {
+        bands: (state.phase !== "idle" && knownCurve) ? bands : [],
+        reveal: state.phase === "reading" ? 0.55 : 1,
+        dimCurve: state.phase === "idle" || !knownCurve,
+        hideNodes: state.phase === "idle" || !knownCurve,
+        testMix: state.testMix,
+        testVerified: state.phase === "verifying" && state.verifyStep >= 3,
+        testBand: probeApi && probeApi.TEST_BAND ? probeApi.TEST_BAND : undefined
+      }, win);
+    }
+
+    function scheduleRedraw() {
+      if (win && typeof win.requestAnimationFrame === "function") {
+        win.requestAnimationFrame(redrawCanvas);
+      } else {
+        redrawCanvas();
+      }
+    }
+
+    /* ---------- Shared UI building blocks ---------- */
+
+    function renderPill(label, pillState) {
+      return h("div", { className: "status-pill", dataset: { state: pillState } }, [
+        h("span", { text: label }),
+        h("span", { className: "led" })
+      ]);
+    }
+
+    function renderHead(eyebrow, title, subtitle, pillLabel, pillState) {
+      return h("div", { className: "inst-head" }, [
+        h("div", { className: "inst-title-group" }, [
+          eyebrow ? h("div", { className: "inst-eyebrow", text: eyebrow }) : null,
+          h("h1", { className: "inst-title", id: "add-title", text: title }),
+          subtitle ? h("p", { className: "inst-sub", text: subtitle }) : null
+        ]),
+        renderPill(pillLabel, pillState)
+      ]);
+    }
+
+    function renderGraphBox(compact) {
+      var p = (state.report && state.report.probe) || (state.probeResult && state.probeResult.probe) || null;
+      var knownCurve = hasKnownLiveCurve();
+      var showOverlay = state.phase === "idle";
+      var chipParts = [];
+      if (p && p.family && p.family !== "none") {
+        chipParts.push(p.family + (p.firmware ? (/^v/i.test(p.firmware) ? " " + p.firmware : " v" + p.firmware) : ""));
+        var sl = formatSlotChipLabel(p.slot);
+        if (sl) chipParts.push(sl);
+      }
+      var showTag = !showOverlay && state.phase !== "reading" && chipParts.length > 0;
+      return h("div", { className: "graph-box" + (compact ? " compact" : "") }, [
+        h("canvas", { id: "add-canvas" }),
+        h("div", { className: "graph-overlay" + (showOverlay ? "" : " hidden") }, [
+          h("div", { className: "dongle-badge" }, [dom.iconDongle()]),
+          h("div", { className: "graph-overlay-label", text: T.states.idle.graphOverlay })
+        ]),
+        h("div", { className: "graph-chip-tag" + (showTag ? " show" : ""), text: chipParts.join(" · ") })
+      ]);
+    }
+
+    function renderVerdict(tone, title, desc, extraChild) {
+      return h("div", { className: "verdict", dataset: { tone: tone || "ok" } }, [
+        h("span", { className: "verdict-dot" }),
+        h("div", { className: "verdict-body" }, [
+          title ? h("div", { className: "verdict-title", text: title }) : null,
+          desc ? h("div", { className: "verdict-desc", text: desc }) : null,
+          extraChild || null
+        ])
+      ]);
+    }
+
+    function renderFactStrip(cells) {
+      return h("div", { className: "fact-strip" }, cells.map(function (c) {
+        return h("div", { className: "fact-cell" }, [
+          h("div", { className: "fact-k", text: c.k }),
+          h("div", { className: "fact-v", style: c.color ? { color: c.color } : undefined, text: c.v })
+        ]);
+      }));
+    }
+
+    function renderKnownFacts(reportObj) {
+      var p = (reportObj && reportObj.probe) || (state.probeResult && state.probeResult.probe) || {};
+      var bands = Array.isArray(p.bands) ? p.bands : [];
+      var activeCount = bands.filter(function (b) { return b && b.enabled !== false && Math.abs(Number(b.g) || 0) > 0.001; }).length;
+      var totalCount = typeof p.bandCount === "number" ? p.bandCount : bands.length;
+      var bandsText = totalCount > 0
+        ? fmt(T.states.read.bandsActive, { active: activeCount, total: totalCount })
+        : T.states.read.preampNone;
+      var preampText = typeof p.preampDb === "number" && isFinite(p.preampDb)
+        ? ((p.preampDb > 0 ? "+" : "") + p.preampDb.toFixed(1) + " dB")
+        : T.states.read.preampNone;
+      var chipText = (p.family || "") + (p.firmware ? (/^v/i.test(p.firmware) ? " " + p.firmware : " v" + p.firmware) : "");
+      return renderFactStrip([
+        { k: T.rows.family, v: chipText || T.states.read.preampNone },
+        { k: T.rows.bandsRead, v: bandsText },
+        { k: T.rows.preamp, v: preampText }
+      ]);
+    }
+
+    function renderEmergencyRestoreBox() {
+      if (!state.verifySession || typeof state.verifySession.needsRestore !== "function" || !state.verifySession.needsRestore()) {
+        return state.restoreNotice
+          ? renderVerdict(state.restoreNotice === T.states.verifying.restoreDone ? "ok" : "warn", state.restoreNotice, "")
+          : null;
+      }
+      return h("div", { className: "emergency-box" }, [
+        h("div", { className: "verify-sub", text: state.restoreNotice || T.states.verifying.restoreHint }),
+        h("button", {
+          type: "button",
+          id: "btn-emergency-restore",
+          className: "c-btn c-btn-secondary c-btn-compact",
+          disabled: state.restoringBusy,
+          onclick: handleEmergencyRestore,
+          text: state.restoringBusy ? T.buttons.restoringEq : T.buttons.restoreOriginalEq
+        })
+      ]);
+    }
+
+    function renderTechDetails(reportObj) {
+      if (!reportObj || !reportObj.usb) return null;
+      var u = reportObj.usb;
+      var p = reportObj.probe || {};
+      var env = reportObj.env || {};
+      var kvPairs = [];
+      kvPairs.push([T.rows.usbId, u.vid + ":" + u.pid + (u.bcd ? " · bcd " + u.bcd : "")]);
+      kvPairs.push([T.rows.usbName, '"' + (u.name || "") + '"']);
+      if (u.maker) kvPairs.push([T.rows.maker, u.maker]);
+      kvPairs.push([T.rows.eq, u.eqControl || "HID"]);
+      if (p.family && p.family !== "none") {
+        kvPairs.push([T.rows.family, p.family + (p.firmware ? (/^v/i.test(p.firmware) ? " " + p.firmware : " v" + p.firmware) : "")]);
+      }
+      var slotStr = formatSlotText(p.slot);
+      if (slotStr) kvPairs.push([T.rows.slot, slotStr]);
+      var hidStr = formatHidSummary(u.hid);
+      if (hidStr) kvPairs.push([T.rows.hid, hidStr]);
+      if (reportObj.src === "app" && env.phone) {
+        kvPairs.push([T.rows.phone, env.phone + " · Android " + (env.android || "")]);
+        if (env.app) kvPairs.push([T.rows.contour, env.app + (env.channel ? " (" + env.channel + ")" : "")]);
+      } else if (env.browser) {
+        kvPairs.push([T.rows.browser, env.browser]);
+      }
+      kvPairs.push([T.rows.privacy, T.rows.privacyValue]);
+
+      var jsonStr = JSON.stringify(reportObj, null, 2);
+      var detailsNode = h("details", {
+        className: "tech",
+        open: state.techOpen,
+        ontoggle: function (ev) {
+          if (ev && ev.target) state.techOpen = Boolean(ev.target.open);
+        }
+      }, [
+        h("summary", { text: T.buttons.showTechDetails }),
+        h("div", { className: "tech-body" },
+          kvPairs.map(function (pair) {
+            return h("div", { className: "tech-kv" }, [
+              h("span", { text: pair[0] }),
+              h("span", { text: pair[1] })
+            ]);
+          }).concat([
+            h("pre", { className: "tech-pre", id: "tech-json-pre", text: jsonStr }),
+            h("button", {
+              type: "button",
+              id: "btn-copy-json",
+              className: "c-btn c-btn-secondary c-btn-compact",
+              style: { alignSelf: "flex-start" },
+              onclick: function () {
+                if (nav && nav.clipboard && typeof nav.clipboard.writeText === "function") {
+                  nav.clipboard.writeText(jsonStr).catch(function () {});
+                }
+                state.copiedJson = true;
+                render();
+                if (win && typeof win.setTimeout === "function") {
+                  win.setTimeout(function () {
+                    state.copiedJson = false;
+                    var b = doc.getElementById && doc.getElementById("btn-copy-json");
+                    if (b) b.textContent = T.buttons.copyJson;
+                  }, 1800);
+                }
+              },
+              text: state.copiedJson ? T.buttons.copiedJson : T.buttons.copyJson
+            })
+          ])
+        )
+      ]);
+      return detailsNode;
+    }
+
+    /* ---------- State renderers ---------- */
+
+    function renderNoWebHid() {
+      return [
+        renderHead(T.hero.eyebrow, T.states.noWebHid.head, "", T.pills.noUsb, "mute"),
+        renderVerdict("mute", "", T.states.noWebHid.desc),
+        h("a", {
+          className: "c-btn c-btn-primary",
+          id: "link-install-android",
+          href: T.states.noWebHid.apkHref
+        }, [
+          h("span", { text: T.states.noWebHid.apkLinkText }),
+          dom.iconArrow()
+        ])
+      ];
+    }
+
+    function renderIncomplete() {
+      var out = [
+        renderHead(T.hero.eyebrow, T.hero.appHead, "", T.pills.error, "accent"),
+        renderVerdict("warn", T.states.errors.incomplete, "")
+      ];
+      if (hasWebHid()) {
+        out.push(h("button", {
+          type: "button",
+          id: "btn-check-dac",
+          className: "c-btn c-btn-secondary",
+          onclick: handleCheckDac
+        }, [dom.iconDongle(), h("span", { text: T.buttons.checkDac })]));
+      }
+      return out;
+    }
+
+    function renderIdle() {
+      return [
+        renderHead(T.hero.eyebrowDiagnostic, T.states.idle.head, T.states.idle.desktopLine, T.pills.ready, "mute"),
+        renderGraphBox(false),
+        state.idleNotice ? renderVerdict("mute", state.idleNotice, "") : null,
+        h("button", {
+          type: "button",
+          id: "btn-check-dac",
+          className: "c-btn c-btn-primary",
+          onclick: handleCheckDac
+        }, [dom.iconDongle(), h("span", { text: T.buttons.checkDac })]),
+        h("div", { className: "idle-foot" }, [
+          h("div", { text: T.states.idle.footNote }),
+          h("div", { className: "idle-phone-line" }, [
+            h("span", { text: T.states.idle.phoneEndNote + " " }),
+            h("a", { href: T.states.idle.phoneLinkHref, text: T.states.idle.phoneLinkText })
+          ])
+        ])
+      ];
+    }
+
+    function renderReading() {
+      var uName = (state.probeResult && state.probeResult.usb && state.probeResult.usb.name) || "";
+      var title = uName ? fmt(T.states.reading.head, { name: uName }) : T.states.reading.headGeneric;
+      var stepLabels = [
+        T.states.reading.steps.device,
+        T.states.reading.steps.family,
+        T.states.reading.steps.bandsAndPreamp,
+        T.states.reading.steps.backupNote
+      ];
+      return [
+        renderHead(T.hero.eyebrowDiagnostic, title, T.states.reading.sub, T.pills.reading, "busy"),
+        renderGraphBox(false),
+        renderVerdict("warn", T.states.reading.verdictTitle, T.states.reading.verdictDesc),
+        h("div", { className: "verify-card" }, [
+          h("div", { className: "step-list" }, stepLabels.map(function (lbl, idx) {
+            return h("div", { className: "step-item" + (idx === 0 ? " active" : "") }, [
+              h("span", { className: "step-icon", text: String(idx + 1) }),
+              h("span", { text: lbl })
+            ]);
+          }))
+        ])
+      ];
+    }
+
+    function renderAlreadySupported() {
+      var known = (state.probeResult && state.probeResult.known) || { id: "", name: "DAC", family: "", bands: 0 };
+      var u = (state.probeResult && state.probeResult.usb) || {};
+      var devHref = safeDeviceHref(known.id);
+      return [
+        renderHead(
+          u.maker || T.hero.eyebrow,
+          fmt(T.states.alreadySupported.head, { name: known.name }),
+          T.states.alreadySupported.desc,
+          T.pills.supported,
+          "live"
+        ),
+        renderFactStrip([
+          { k: T.rows.writeTest, v: T.states.alreadySupported.statusValue, color: "var(--led)" },
+          { k: T.rows.family, v: familyDisplayName(known.family) },
+          { k: T.rows.bands, v: fmt(T.states.read.bandsCount, { count: known.bands || 0 }) }
+        ]),
+        h("a", {
+          className: "c-btn c-btn-primary",
+          id: "link-supported-device",
+          href: devHref
+        }, [
+          h("span", { text: fmt(T.states.alreadySupported.devicePageLinkText, { name: known.name }) }),
+          dom.iconArrow()
+        ]),
+        h("a", {
+          className: "c-btn c-btn-secondary",
+          href: T.states.alreadySupported.listHref,
+          text: T.buttons.openDevicesList
+        }),
+        h("button", {
+          type: "button",
+          id: "btn-reset",
+          className: "c-btn c-btn-ghost",
+          onclick: resetToIdle,
+          text: T.buttons.checkAnotherDac
+        })
+      ];
+    }
+
+    function renderBlocked() {
+      var u = (state.probeResult && state.probeResult.usb) || { vid: "0000", pid: "0000", name: "" };
+      var isDfu = state.classification && state.classification.blockedReason === "dfu";
+      var vTitle = isDfu ? T.states.errors.blockedDfuTitle : T.states.errors.blockedBtTitle;
+      var vDesc = isDfu ? T.states.errors.blockedDfuDesc : T.states.errors.blockedBtDesc;
+      var out = [
+        renderHead(T.hero.eyebrowDiagnostic, u.name || (u.vid + ":" + u.pid), "", T.pills.blocked, "accent"),
+        renderVerdict("warn", vTitle, vDesc),
+        renderTechDetails(state.report)
+      ];
+      if (!isDfu && state.report) {
+        out.push(h("button", {
+          type: "button",
+          id: "btn-continue-send",
+          className: "c-btn c-btn-primary",
+          onclick: goToFinish
+        }, [h("span", { text: T.buttons.continueToSend }), dom.iconArrow()]));
+      }
+      out.push(h("button", {
+        type: "button",
+        id: "btn-reset",
+        className: "c-btn c-btn-ghost",
+        onclick: resetToIdle,
+        text: T.buttons.checkAnotherDac
+      }));
+      return out;
+    }
+
+    function renderPlainAdapter() {
+      var u = (state.probeResult && state.probeResult.usb) || {};
+      return [
+        renderHead(u.maker || T.hero.eyebrowDiagnostic, u.name || T.states.plainAdapter.head, T.states.plainAdapter.sub, T.pills.captured, "mute"),
+        renderGraphBox(false),
+        renderVerdict("mute", T.states.plainAdapter.head, T.states.plainAdapter.desc),
+        renderTechDetails(state.report),
+        h("button", {
+          type: "button",
+          id: "btn-continue-send",
+          className: "c-btn c-btn-secondary",
+          onclick: goToFinish,
+          text: T.buttons.sendAnyway
+        }),
+        h("button", {
+          type: "button",
+          id: "btn-reset",
+          className: "c-btn c-btn-ghost",
+          onclick: resetToIdle,
+          text: T.buttons.checkAnotherDac
+        })
+      ];
+    }
+
+    function renderUnknownChip() {
+      var u = (state.probeResult && state.probeResult.usb) || { vid: "0000", pid: "0000", name: "", eqControl: "HID" };
+      return [
+        renderHead(u.maker || T.hero.eyebrowDiagnostic, u.name || T.states.unknownChip.head, T.states.unknownChip.sub, T.pills.captured, "accent"),
+        renderGraphBox(false),
+        renderFactStrip([
+          { k: T.rows.usbId, v: u.vid + ":" + u.pid },
+          { k: T.rows.eq, v: u.eqControl || "HID" },
+          { k: T.rows.family, v: T.states.unknownChip.familyValue, color: "var(--accent)" }
+        ]),
+        renderVerdict("warn", T.states.unknownChip.head, T.states.unknownChip.desc),
+        renderTechDetails(state.report),
+        h("button", {
+          type: "button",
+          id: "btn-continue-send",
+          className: "c-btn c-btn-primary",
+          onclick: goToFinish
+        }, [h("span", { text: T.buttons.continueToSend }), dom.iconArrow()]),
+        h("button", {
+          type: "button",
+          id: "btn-reset",
+          className: "c-btn c-btn-ghost",
+          onclick: resetToIdle,
+          text: T.buttons.checkAnotherDac
+        })
+      ];
+    }
+
+    function renderNoAnswer() {
+      var u = (state.probeResult && state.probeResult.usb) || { vid: "0000", pid: "0000", name: "" };
+      var fam = (state.probeResult && (state.probeResult.family || (state.probeResult.probe && state.probeResult.probe.family))) || "HID";
+      var isGen1Pipe = Boolean(state.classification && state.classification.moondropGen1Pipe);
+      var desc = isGen1Pipe
+        ? T.states.noAnswer.descMoondropGen1
+        : fmt(T.states.noAnswer.descFamily, { family: fam }) + " " + T.states.noAnswer.descTroubleshooting;
+
+      return [
+        renderHead(u.maker || T.hero.eyebrowDiagnostic, u.name || (u.vid + ":" + u.pid), T.states.noAnswer.head, T.pills.captured, "accent"),
+        renderGraphBox(false),
+        renderVerdict("warn", T.states.noAnswer.head, desc),
+        renderTechDetails(state.report),
+        h("button", {
+          type: "button",
+          id: "btn-continue-send",
+          className: "c-btn c-btn-primary",
+          onclick: goToFinish
+        }, [h("span", { text: T.buttons.continueToSend }), dom.iconArrow()]),
+        h("button", {
+          type: "button",
+          id: "btn-reset",
+          className: "c-btn c-btn-ghost",
+          onclick: resetToIdle,
+          text: T.buttons.checkAnotherDac
+        })
+      ];
+    }
+
+    function renderError() {
+      var u = (state.probeResult && state.probeResult.usb) || null;
+      var reason = String((state.probeResult && state.probeResult.reason) || "");
+      var isTimeout = /timeout/i.test(reason);
+      var vTitle = isTimeout ? T.states.errors.timeoutTitle : T.pills.error;
+      var vDesc = isTimeout ? T.states.errors.timeoutDesc : T.states.errors.genericError;
+      var hasUsb = Boolean(u && u.vid && u.vid !== "0000");
+
+      var out = [
+        renderHead(T.hero.eyebrowDiagnostic, (u && u.name) || vTitle, "", T.pills.error, "accent"),
+        renderVerdict("warn", vTitle, vDesc)
+      ];
+      if (hasUsb && state.report) {
+        out.push(renderTechDetails(state.report));
+        out.push(h("button", {
+          type: "button",
+          id: "btn-continue-send",
+          className: "c-btn c-btn-secondary",
+          onclick: goToFinish
+        }, [h("span", { text: T.buttons.continueToSend }), dom.iconArrow()]));
+      }
+      out.push(h("button", {
+        type: "button",
+        id: "btn-check-dac",
+        className: "c-btn c-btn-primary",
+        onclick: handleCheckDac
+      }, [dom.iconDongle(), h("span", { text: T.buttons.checkAnotherDac })]));
+      return out;
+    }
+
+    function renderStep2Block() {
+      var mode = (state.classification && state.classification.step2Mode) || "unavailable";
+      var reasonKey = (state.classification && state.classification.blockedReason) || "error";
+
+      if (mode === "ready") {
+        return h("div", { className: "verify-card", id: "step2-card" }, [
+          h("div", { className: "verify-top" }, [
+            h("div", null, [
+              h("div", { className: "verify-head", text: T.states.read.step2Title }),
+              h("div", { className: "verify-sub", text: T.states.read.step2Desc })
+            ])
+          ]),
+          h("label", { className: "consent-row", htmlFor: "in-consent" }, [
+            h("input", {
+              type: "checkbox",
+              id: "in-consent",
+              checked: state.consentChecked,
+              onchange: function (ev) {
+                state.consentChecked = Boolean(ev && ev.target && ev.target.checked);
+                if (state.consentChecked) state.consentError = "";
+                render();
+              }
+            }),
+            h("span", { text: T.states.read.step2ConsentLabel })
+          ]),
+          state.consentError ? h("div", { className: "consent-err", role: "alert", text: state.consentError }) : null,
+          h("button", {
+            type: "button",
+            id: "btn-run-verify",
+            className: "c-btn c-btn-secondary",
+            onclick: handleStartVerify,
+            text: T.buttons.checkWriteSafely
+          })
+        ]);
+      }
+
+      if (mode === "fiio-switch-user1") {
+        return renderVerdict("warn", T.states.read.fiioSwitchUser1Title, T.states.read.fiioSwitchUser1Desc,
+          h("button", {
+            type: "button",
+            id: "btn-recheck-fiio",
+            className: "c-btn c-btn-secondary c-btn-compact",
+            style: { marginTop: "10px" },
+            onclick: handleCheckDac,
+            text: T.buttons.checkDac
+          })
+        );
+      }
+
+      if (mode === "moondrop-gen1-readonly") {
+        return renderVerdict("mute", T.states.read.moondropGen1ReadOnlyTitle, T.states.read.moondropGen1ReadOnlyDesc);
+      }
+
+      if (mode === "incomplete-bands") {
+        return renderVerdict("warn", T.states.errors.incompleteBandsTitle, T.states.errors.incompleteBandsDesc);
+      }
+
+      var localizedReason = (T.states.read.blockedReasons && T.states.read.blockedReasons[reasonKey]) || reasonKey;
+      return renderVerdict(
+        "mute",
+        T.states.read.writeUnavailableTitle,
+        fmt(T.states.read.writeUnavailableDesc, { reason: localizedReason })
+      );
+    }
+
+    function renderRead() {
+      var u = (state.probeResult && state.probeResult.usb) || { vid: "0000", pid: "0000", name: "" };
+      var p = (state.probeResult && state.probeResult.probe) || { family: "HID" };
+      return [
+        renderHead(
+          u.maker || T.hero.eyebrowDiagnostic,
+          u.name || (u.vid + ":" + u.pid),
+          fmt(T.states.read.subKnown, { family: p.family }),
+          T.pills.readOk,
+          "live"
+        ),
+        renderGraphBox(false),
+        renderKnownFacts(state.report),
+        renderStep2Block(),
+        renderTechDetails(state.report),
+        h("button", {
+          type: "button",
+          id: "btn-continue-send",
+          className: "c-btn c-btn-primary",
+          onclick: goToFinish
+        }, [h("span", { text: T.buttons.sendReadOnlyReport }), dom.iconArrow()]),
+        h("button", {
+          type: "button",
+          id: "btn-reset",
+          className: "c-btn c-btn-ghost",
+          onclick: resetToIdle,
+          text: T.buttons.checkAnotherDac
+        })
+      ];
+    }
+
+    function renderVerifyingOrReplug() {
+      var u = (state.probeResult && state.probeResult.usb) || { vid: "0000", pid: "0000", name: "" };
+      var p = (state.probeResult && state.probeResult.probe) || { family: "HID" };
+      var isReplug = state.phase === "replug";
+      var pillLabel = isReplug ? T.pills.replug : T.pills.testing;
+      var pillState = isReplug ? "accent" : "busy";
+      var stepLabels = T.states.verifying.steps;
+
+      return [
+        renderHead(
+          u.maker || T.hero.eyebrowDiagnostic,
+          u.name || (u.vid + ":" + u.pid),
+          fmt(T.states.read.subKnown, { family: p.family }),
+          pillLabel,
+          pillState
+        ),
+        renderGraphBox(false),
+        renderKnownFacts(state.report),
+        h("div", { className: "verify-card" }, [
+          h("div", { className: "verify-head", text: isReplug ? T.states.replug.title : T.states.verifying.title }),
+          isReplug ? h("div", { className: "verify-sub", text: T.states.replug.desc }) : null,
+          h("div", { className: "step-list" }, stepLabels.map(function (lbl, idx) {
+            var n = idx + 1;
+            var cls = n < state.verifyStep ? "done" : (n === state.verifyStep ? "active" : "");
+            var sym = n < state.verifyStep ? "✓" : String(n);
+            return h("div", { className: "step-item" + (cls ? " " + cls : "") }, [
+              h("span", { className: "step-icon", text: sym }),
+              h("span", { text: lbl })
+            ]);
+          })),
+          isReplug && state.replugError ? h("div", { className: "consent-err", role: "alert", text: state.replugError }) : null,
+          isReplug ? h("div", { className: "replug-actions" }, [
+            h("button", {
+              type: "button",
+              id: "btn-replug-now",
+              className: "c-btn c-btn-primary c-btn-compact",
+              style: { flex: "1" },
+              onclick: handleReplugNow,
+              text: T.buttons.replugNow
+            }),
+            h("button", {
+              type: "button",
+              id: "btn-skip-replug",
+              className: "c-btn c-btn-secondary c-btn-compact",
+              onclick: handleSkipReplug,
+              text: T.buttons.skipReplug
+            })
+          ]) : null,
+          renderEmergencyRestoreBox()
+        ])
+      ];
+    }
+
+    function renderVerified() {
+      var u = (state.probeResult && state.probeResult.usb) || { vid: "0000", pid: "0000", name: "" };
+      var p = (state.probeResult && state.probeResult.probe) || { family: "HID" };
+      var vr = state.verifyResult || {};
+      var passed = vr.status === "passed" || vr.status === "ok";
+      var vTitle, vDesc, tone;
+      if (passed) {
+        tone = "ok";
+        vTitle = T.states.verified.title;
+        if (vr.replugTested && vr.persistedAfterReplug === true) vDesc = T.states.verified.descPersisted;
+        else if (vr.replugTested && vr.persistedAfterReplug === false) vDesc = T.states.verified.descNotPersisted;
+        else vDesc = T.states.verified.descSkippedReplug;
+      } else {
+        tone = "warn";
+        vTitle = T.states.verified.partialTitle;
+        vDesc = vr.status === "restore-mismatch"
+          ? T.states.verified.restoreMismatchDesc
+          : (state.replugError || T.states.verified.readbackMismatchDesc);
+      }
+
+      return [
+        renderHead(
+          u.maker || T.hero.eyebrowDiagnostic,
+          u.name || (u.vid + ":" + u.pid),
+          fmt(T.states.read.subKnown, { family: p.family }),
+          passed ? T.pills.verified : T.pills.captured,
+          passed ? "live" : "accent"
+        ),
+        renderGraphBox(false),
+        renderKnownFacts(state.report),
+        renderVerdict(tone, vTitle, vDesc),
+        renderEmergencyRestoreBox(),
+        renderTechDetails(state.report),
+        h("button", {
+          type: "button",
+          id: "btn-continue-send",
+          className: "c-btn c-btn-primary",
+          onclick: goToFinish
+        }, [
+          h("span", { text: passed ? T.buttons.sendVerifiedReport : T.buttons.continueToSend }),
+          dom.iconArrow()
+        ]),
+        h("button", {
+          type: "button",
+          id: "btn-reset",
+          className: "c-btn c-btn-ghost",
+          onclick: resetToIdle,
+          text: T.buttons.checkAnotherDac
+        })
+      ];
+    }
+
+    function renderFinish() {
+      var r = state.report || { usb: { vid: "0000", pid: "0000", name: "", eqControl: "HID" }, probe: { family: "none", frames: [] }, env: {} };
+      var u = r.usb;
+      var p = r.probe || { family: "none" };
+      var verified = isVerifiedPass();
+      var known = Boolean(p.family && p.family !== "none");
+      var bandCount = typeof p.bandCount === "number" ? p.bandCount : (Array.isArray(p.bands) ? p.bands.length : 0);
+
+      var subtitle = known
+        ? fmt(verified ? T.states.finish.subKnownVerified : T.states.finish.subKnownReadOnly, {
+            family: p.family + (p.firmware ? (/^v/i.test(p.firmware) ? " " + p.firmware : " v" + p.firmware) : ""),
+            bandCount: bandCount
+          })
+        : fmt(T.states.finish.subUnknown, { vid: u.vid, pid: u.pid, eqControl: u.eqControl || "HID" });
+
+      var submitLabel = state.sending
+        ? T.buttons.sending
+        : (verified ? T.buttons.sendVerifiedReport : T.buttons.sendReport);
+
+      return [
+        state.fromApp ? h("div", { className: "handoff-banner", id: "app-handoff-banner" }, [
+          h("span", { className: "pill-badge accent", text: T.hero.appBannerBadge }),
+          h("span", { text: T.hero.appBannerText })
+        ]) : null,
+        renderHead(
+          verified ? T.states.finish.eyebrowVerified : T.states.finish.eyebrow,
+          u.name || (u.vid + ":" + u.pid),
+          subtitle,
+          verified ? T.pills.verified : T.pills.ready,
+          verified ? "live" : "accent"
+        ),
+        hasKnownLiveCurve() ? renderGraphBox(true) : null,
+        known ? renderKnownFacts(r) : renderFactStrip([
+          { k: T.rows.usbId, v: u.vid + ":" + u.pid },
+          { k: T.rows.eq, v: u.eqControl || "HID" },
+          { k: state.fromApp ? T.rows.contour : T.rows.browser, v: state.fromApp ? ((r.env && r.env.app) || "App") : ((r.env && r.env.browser) || "Web") }
+        ]),
+        h("form", {
+          id: "add-finish-form",
+          className: "field-stack",
+          autocomplete: "off",
+          onsubmit: function (ev) {
+            if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+            handleSubmitReport();
+          }
+        }, [
+          h("div", { className: "field" }, [
+            h("label", { htmlFor: "in-credit" }, [
+              h("span", { text: T.states.finish.creditLabel }),
+              h("span", { className: "field-badge", text: T.states.finish.creditBadge })
+            ]),
+            h("input", {
+              type: "text",
+              id: "in-credit",
+              maxLength: 40,
+              autocomplete: "off",
+              placeholder: T.states.finish.creditPlaceholder,
+              value: state.credit,
+              oninput: function (ev) { state.credit = ev && ev.target ? ev.target.value : ""; }
+            }),
+            h("div", { className: "field-hint", text: T.states.finish.creditHint })
+          ]),
+          h("div", { className: "field" }, [
+            h("label", { htmlFor: "in-contact" }, [
+              h("span", { text: T.states.finish.contactLabel }),
+              h("span", { className: "field-badge priv", text: T.states.finish.contactBadge })
+            ]),
+            h("input", {
+              type: "text",
+              id: "in-contact",
+              maxLength: 120,
+              autocomplete: "off",
+              placeholder: T.states.finish.contactPlaceholder,
+              value: state.contact,
+              oninput: function (ev) { state.contact = ev && ev.target ? ev.target.value : ""; }
+            }),
+            h("div", { className: "field-hint", text: T.states.finish.contactHint })
+          ]),
+          h("div", { className: "add-trap", "aria-hidden": "true" }, [
+            h("label", null, [
+              "Website",
+              h("input", {
+                type: "text",
+                id: "in-website",
+                name: "website",
+                tabIndex: -1,
+                autocomplete: "off",
+                value: state.trap,
+                oninput: function (ev) { state.trap = ev && ev.target ? ev.target.value : ""; }
+              })
+            ])
+          ]),
+          state.networkError ? renderVerdict("warn", state.networkError, "") : null,
+          renderTechDetails(r),
+          h("div", { className: "action-stack" }, [
+            h("button", {
+              type: "submit",
+              id: "btn-submit-report",
+              className: "c-btn c-btn-primary",
+              disabled: state.sending
+            }, [
+              h("span", { text: submitLabel }),
+              dom.iconArrow()
+            ]),
+            !state.fromApp ? h("button", {
+              type: "button",
+              id: "btn-back-scan",
+              className: "c-btn c-btn-ghost",
+              disabled: state.sending,
+              onclick: function () {
+                state.networkError = "";
+                if (state.verifyResult) state.phase = "verified";
+                else if (state.classification) state.phase = state.classification.phase;
+                else state.phase = "idle";
+                render();
+              },
+              text: T.buttons.backToScan
+            }) : null
+          ])
+        ])
+      ];
+    }
+
+    function renderSent() {
+      var res = state.sentResponse || {};
+      var r = state.report || { usb: { vid: "0000", pid: "0000", name: "" } };
+      var u = r.usb || { vid: "0000", pid: "0000", name: "" };
+
+      if (res.test === true) {
+        var previewNodes = [
+          h("div", { className: "sent-top" }, [
+            h("div", { className: "sent-check" }, [dom.iconCheck()]),
+            renderPill(T.pills.sent, "accent")
+          ]),
+          h("div", null, [
+            h("h1", { className: "inst-title", text: T.states.sent.head }),
+            h("p", { className: "inst-sub", text: T.states.sent.testMode })
+          ]),
+          renderVerdict("warn", T.states.sent.testMode, T.states.sent.testModeContactNote),
+          h("div", { className: "c-well test-preview", id: "test-mode-preview" }, [
+            typeof res.title === "string" ? h("div", { className: "tech-kv" }, [
+              h("span", { text: T.states.sent.testModeTitleLabel }),
+              h("span", { text: res.title })
+            ]) : null,
+            typeof res.body === "string" ? h("pre", { className: "tech-pre", text: res.body }) : null,
+            res.contactPreview && typeof res.contactPreview === "object" ? h("div", { className: "contact-preview" }, [
+              h("div", { className: "tech-kv" }, [
+                h("span", { text: "Private repo" }),
+                h("span", { text: String(res.contactPreview.repo || "Chronosauros/contour-dev") })
+              ]),
+              typeof res.contactPreview.title === "string" ? h("div", { className: "tech-kv" }, [
+                h("span", { text: T.states.sent.testModeTitleLabel }),
+                h("span", { text: res.contactPreview.title })
+              ]) : null,
+              typeof res.contactPreview.body === "string" ? h("pre", { className: "tech-pre", text: res.contactPreview.body }) : null
+            ]) : null
+          ])
+        ];
+        if (hasWebHid()) {
+          previewNodes.push(h("button", {
+            type: "button",
+            id: "btn-reset",
+            className: "c-btn c-btn-secondary",
+            onclick: resetToIdle,
+            text: T.buttons.checkAnotherDac
+          }));
+        }
+        return [h("div", { className: "sent-box" }, previewNodes)];
+      }
+
+      var issueUrl = isSafeGithubUrl(res.url) ? res.url : "";
+      var displayUrl = issueUrl ? issueUrl.replace(/^https:\/\//, "") : "";
+      var subMeta = u.vid + ":" + u.pid + (state.submittedCredit ? " · " + state.submittedCredit : "");
+
+      var contactVerdict;
+      if (state.submittedContact) {
+        if (res.contactSaved === true) {
+          contactVerdict = renderVerdict("ok", T.states.sent.contactSavedTrueTitle, T.states.sent.contactSavedTrueDesc);
+        } else {
+          contactVerdict = renderVerdict("warn", T.states.sent.contactSavedFalseWithContactTitle, T.states.sent.contactSavedFalseWithContactDesc);
+        }
+      } else {
+        contactVerdict = renderVerdict("mute", T.states.sent.contactSavedFalseNoContactTitle, T.states.sent.contactSavedFalseNoContactDesc);
+      }
+
+      var children = [
+        h("div", { className: "sent-top" }, [
+          h("div", { className: "sent-check" }, [dom.iconCheck()]),
+          renderPill(T.pills.sent, "live")
+        ]),
+        h("div", null, [
+          h("h1", { className: "inst-title", text: T.states.sent.head }),
+          h("p", { className: "inst-sub", text: isVerifiedPass() ? T.states.sent.subVerified : T.states.sent.subReadOnly })
+        ]),
+        h("div", { className: "sent-issue-group" }, [
+          h("div", { className: "sent-issue-lead", text: res.duplicate ? T.states.sent.duplicate : T.states.sent.yourReport }),
+          issueUrl ? h("a", {
+            className: "issue-link-card",
+            id: "sent-issue-link",
+            href: issueUrl,
+            rel: "noopener",
+            target: "_blank"
+          }, [
+            h("div", null, [
+              h("strong", { text: displayUrl }),
+              h("span", { text: subMeta + " · " + T.states.sent.replies })
+            ]),
+            dom.iconArrow()
+          ]) : null
+        ]),
+        contactVerdict,
+        h("div", { className: "sent-mail-line" }, [
+          h("span", { text: T.states.sent.contactBefore }),
+          h("a", { href: "mailto:chronosaur@soundblooms.com", text: "chronosaur@soundblooms.com" }),
+          h("span", { text: T.states.sent.contactAfter })
+        ])
+      ];
+
+      if (hasWebHid()) {
+        children.push(h("button", {
+          type: "button",
+          id: "btn-reset",
+          className: "c-btn c-btn-secondary",
+          onclick: resetToIdle,
+          text: T.buttons.checkAnotherDac
+        }));
+      }
+
+      return [h("div", { className: "sent-box" }, children)];
+    }
+
+    function render() {
+      if (!card) return;
+      clearNode(card);
+      var nodes;
+      if (state.phase === "noWebHid") nodes = renderNoWebHid();
+      else if (state.phase === "incomplete") nodes = renderIncomplete();
+      else if (state.phase === "reading") nodes = renderReading();
+      else if (state.phase === "alreadySupported") nodes = renderAlreadySupported();
+      else if (state.phase === "blocked") nodes = renderBlocked();
+      else if (state.phase === "plainAdapter") nodes = renderPlainAdapter();
+      else if (state.phase === "unknownChip") nodes = renderUnknownChip();
+      else if (state.phase === "noAnswer") nodes = renderNoAnswer();
+      else if (state.phase === "error") nodes = renderError();
+      else if (state.phase === "read") nodes = renderRead();
+      else if (state.phase === "verifying" || state.phase === "replug") nodes = renderVerifyingOrReplug();
+      else if (state.phase === "verified") nodes = renderVerified();
+      else if (state.phase === "finish") nodes = renderFinish();
+      else if (state.phase === "sent") nodes = renderSent();
+      else nodes = renderIdle();
+
+      for (var i = 0; i < nodes.length; i++) {
+        if (nodes[i]) card.appendChild(nodes[i]);
+      }
+      scheduleRedraw();
+    }
+
+    /* ---------- Async Action Handlers ---------- */
+
+    async function closeActiveSessionSafely() {
+      if (state.verifySession) {
+        try {
+          if (typeof state.verifySession.close === "function") await state.verifySession.close();
+        } catch (e) { /* ignore */ }
+        state.verifySession = null;
+      }
+    }
+
+    async function resetToIdle() {
+      await closeActiveSessionSafely();
+      if (win && win.history && typeof win.history.replaceState === "function" && win.location && win.location.hash) {
+        try { win.history.replaceState(null, "", win.location.pathname + win.location.search); } catch (e) { /* ignore */ }
+      }
+      state.fromApp = false;
+      state.fromVersion = null;
+      state.siblings = [];
+      state.probeResult = null;
+      state.classification = null;
+      state.report = null;
+      state.verifyResult = null;
+      state.verifyStep = 0;
+      state.testMix = 0;
+      state.consentChecked = false;
+      state.consentError = "";
+      state.replugError = "";
+      state.restoreNotice = "";
+      state.restoringBusy = false;
+      state.idleNotice = "";
+      state.networkError = "";
+      state.sending = false;
+      state.sentResponse = null;
+      state.copiedJson = false;
+      state.techOpen = false;
+      state.phase = hasWebHid() ? "idle" : "noWebHid";
+      render();
+    }
+
+    function goToFinish() {
+      state.networkError = "";
+      state.phase = "finish";
+      render();
+    }
+
+    async function handleCheckDac() {
+      if (!hasWebHid() || !probeApi || typeof probeApi.probeDevice !== "function") {
+        state.phase = "noWebHid";
+        render();
+        return;
+      }
+      await closeActiveSessionSafely();
+      state.idleNotice = "";
+      state.consentChecked = false;
+      state.consentError = "";
+      state.verifyResult = null;
+      state.testMix = 0;
+
+      var picked;
+      try {
+        picked = await nav.hid.requestDevice({ filters: [] });
+      } catch (e) {
+        state.idleNotice = T.states.idle.noneChosen;
+        state.phase = "idle";
+        render();
+        return;
+      }
+      if (!picked || !picked.length) {
+        state.idleNotice = T.states.idle.noneChosen;
+        state.phase = "idle";
+        render();
+        return;
+      }
+
+      var allGranted = [];
+      if (typeof nav.hid.getDevices === "function") {
+        try { allGranted = await nav.hid.getDevices(); } catch (e) { allGranted = []; }
+      }
+      var siblings = collectSiblingDevices(picked, allGranted);
+      state.siblings = siblings;
+      var chosenPreview = (typeof probeApi.selectHidDevice === "function" ? probeApi.selectHidDevice(siblings) : siblings[0]) || siblings[0];
+      state.probeResult = { usb: { name: String((chosenPreview && chosenPreview.productName) || "") } };
+      state.phase = "reading";
+      render();
+
+      var browserStr = await detectBrowserEnvAsync(nav);
+      state.browserStr = browserStr;
+
+      var result;
+      try {
+        result = await probeApi.probeDevice(siblings);
+      } catch (err) {
+        result = {
+          outcome: "error",
+          reason: err && err.message ? String(err.message) : "error",
+          usb: { vid: "0000", pid: "0000", name: String((chosenPreview && chosenPreview.productName) || "").slice(0, 64), eqControl: "HID" },
+          probe: { family: "none", frames: [] },
+          canVerifyWrite: false,
+          verifyBlockedReason: "error"
+        };
+      }
+      loadProbeResult(result);
+    }
+
+    function loadProbeResult(result) {
+      state.fromApp = false;
+      state.probeResult = result;
+      state.verifyResult = null;
+      state.testMix = 0;
+      state.classification = classifyProbeState(result);
+      if (result && result.outcome !== "alreadySupported") {
+        state.report = buildSafeReportFromProbe(result, state.browserStr, null, probeApi);
+      } else {
+        state.report = null;
+      }
+      state.phase = state.classification.phase;
+      render();
+    }
+
+    async function handleStartVerify() {
+      if (!state.consentChecked) {
+        state.consentError = T.states.read.step2ConsentRequired;
+        render();
+        return;
+      }
+      if (!probeApi || typeof probeApi.createVerifySession !== "function" || !state.probeResult || !state.probeResult.canVerifyWrite) {
+        return;
+      }
+      state.consentError = "";
+      state.replugError = "";
+      state.restoreNotice = "";
+      var devicesInput = state.siblings && state.siblings.length ? state.siblings : state.probeResult.device;
+      var session;
+      try {
+        session = probeApi.createVerifySession(devicesInput, state.probeResult, { consent: true });
+      } catch (e) {
+        state.consentError = e && e.message ? String(e.message) : T.states.errors.genericError;
+        render();
+        return;
+      }
+
+      state.verifySession = session;
+      state.phase = "verifying";
+      state.verifyStep = 1;
+      state.testMix = 0;
+      render();
+
+      try {
+        await session.backup();
+        state.verifyStep = 2;
+        state.testMix = 1;
+        render();
+
+        await session.writeTestBand();
+        state.verifyStep = 3;
+        render();
+
+        await session.readBack();
+        state.phase = "replug";
+        state.verifyStep = 4;
+        render();
+      } catch (err) {
+        session.setError(err);
+        await finishRestoreAndVerify(session);
+      }
+    }
+
+    async function finishRestoreAndVerify(session) {
+      state.phase = "verifying";
+      state.verifyStep = 5;
+      state.testMix = 0;
+      render();
+
+      try {
+        if (session.needsRestore()) {
+          var ok = await session.restore();
+          state.restoreNotice = ok ? "" : T.states.verifying.restoreFailed;
+        }
+      } catch (e) {
+        session.setError(e);
+        if (e && e.code === "slot-drift") state.replugError = T.states.replug.slotChanged;
+        state.restoreNotice = T.states.verifying.restoreFailed;
+      } finally {
+        if (!session.needsRestore()) {
+          try { await session.close(); } catch (e2) { /* ignore */ }
+        }
+      }
+
+      state.verifyResult = session.result();
+      state.report = buildSafeReportFromProbe(state.probeResult, state.browserStr, state.verifyResult, probeApi);
+      state.phase = "verified";
+      render();
+    }
+
+    async function handleSkipReplug() {
+      var session = state.verifySession;
+      if (!session) return;
+      state.replugError = "";
+      session.skipReplug();
+      await finishRestoreAndVerify(session);
+    }
+
+    async function handleReplugNow() {
+      var session = state.verifySession;
+      if (!session || !hasWebHid()) return;
+      state.replugError = "";
+      var filters = [];
+      if (state.probeResult && state.probeResult.vid && state.probeResult.pid) {
+        filters.push({ vendorId: state.probeResult.vid, productId: state.probeResult.pid });
+      }
+      var picked;
+      try {
+        picked = await nav.hid.requestDevice({ filters: filters });
+      } catch (e) {
+        return;
+      }
+      if (!picked || !picked.length) return;
+      var granted = [];
+      if (typeof nav.hid.getDevices === "function") {
+        try { granted = await nav.hid.getDevices(); } catch (e) { granted = []; }
+      }
+      var replugSiblings = collectSiblingDevices(picked, granted);
+
+      try {
+        await session.replug(function () { return replugSiblings; });
+      } catch (err) {
+        if (err && err.code === "replug-mismatch") {
+          state.replugError = T.states.replug.wrongDevice;
+          render();
+          return;
+        }
+        if (err && err.code === "slot-drift") {
+          state.replugError = T.states.replug.slotChanged;
+          session.setError(err);
+          state.verifyResult = session.result();
+          state.report = buildSafeReportFromProbe(state.probeResult, state.browserStr, state.verifyResult, probeApi);
+          state.phase = "verified";
+          render();
+          return;
+        }
+        session.setError(err);
+      }
+      await finishRestoreAndVerify(session);
+    }
+
+    async function handleEmergencyRestore() {
+      var session = state.verifySession;
+      if (!session || typeof session.restoreOriginalEq !== "function") return;
+      state.restoringBusy = true;
+      render();
+      try {
+        var restored = await session.restoreOriginalEq();
+        state.restoreNotice = restored ? T.states.verifying.restoreDone : T.states.verifying.restoreFailed;
+        if (restored) {
+          try { await session.close(); } catch (e) { /* ignore */ }
+          if (state.phase === "verifying" || state.phase === "replug") {
+            state.testMix = 0;
+            state.verifyResult = session.result();
+            state.report = buildSafeReportFromProbe(state.probeResult, state.browserStr, state.verifyResult, probeApi);
+            state.phase = "verified";
+          }
+        }
+      } catch (err) {
+        state.restoreNotice = (err && err.code === "slot-drift") ? T.states.replug.slotChanged : T.states.verifying.restoreFailed;
+      } finally {
+        state.restoringBusy = false;
+        render();
+      }
+    }
+
+    async function handleSubmitReport() {
+      if (!state.report || state.sending || !fetchFn) return;
+      state.sending = true;
+      state.networkError = "";
+      render();
+
+      var cleanReport = probeApi && typeof probeApi.stripPii === "function"
+        ? probeApi.stripPii(state.report)
+        : JSON.parse(JSON.stringify(state.report));
+      delete cleanReport.credit;
+      delete cleanReport.contact;
+
+      var creditTrim = String(state.credit || "").trim().slice(0, 40);
+      var contactTrim = String(state.contact || "").trim().slice(0, 120);
+      var payload = {
+        report: cleanReport,
+        credit: creditTrim,
+        contact: contactTrim,
+        website: String(state.trap || "")
+      };
+
+      try {
+        var res = await fetchFn(API_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        var data = null;
+        try { data = await res.json(); } catch (eJson) { data = null; }
+
+        if (!res.ok || !data) {
+          var errCode = data && typeof data.error === "string" ? data.error : "";
+          if (res.status === 429 || errCode === "rate") state.networkError = T.states.networkErrors.rateLimited;
+          else if (res.status === 413 || errCode === "too_large") state.networkError = T.states.networkErrors.payloadTooLarge;
+          else if (errCode === "bad_credit") state.networkError = T.states.networkErrors.badCredit;
+          else state.networkError = T.states.networkErrors.sendFailed;
+          state.sending = false;
+          render();
+          return;
+        }
+
+        if (data.test === true) {
+          state.submittedCredit = creditTrim;
+          state.submittedContact = contactTrim;
+          state.sentResponse = data;
+          state.sending = false;
+          state.phase = "sent";
+          render();
+          if (win && typeof win.scrollTo === "function") win.scrollTo(0, 0);
+          return;
+        }
+
+        if (isSafeGithubUrl(data.url)) {
+          state.submittedCredit = creditTrim;
+          state.submittedContact = contactTrim;
+          state.sentResponse = {
+            url: data.url,
+            duplicate: data.duplicate === true,
+            contactSaved: data.contactSaved === true
+          };
+          state.sending = false;
+          state.phase = "sent";
+          render();
+          if (win && typeof win.scrollTo === "function") win.scrollTo(0, 0);
+          return;
+        }
+
+        state.networkError = T.states.networkErrors.sendFailed;
+        state.sending = false;
+        render();
+      } catch (netErr) {
+        state.networkError = T.states.networkErrors.offline;
+        state.sending = false;
+        render();
+      }
+    }
+
+    /* ---------- Initialization & Hash Handoff ---------- */
+
+    async function startFromHashOrBrowser(explicitHash) {
+      syncThemeButton();
+      var hash = explicitHash !== undefined ? String(explicitHash) : String((win && win.location && win.location.hash) || "");
+
+      if (hash.length >= 2 && probeApi && typeof probeApi.decodeFragment === "function") {
+        var decoded = await probeApi.decodeFragment(hash);
+        if (decoded !== null) {
+          if (!decoded.ok || !decoded.report) {
+            state.phase = "incomplete";
+            render();
+            return state;
+          }
+          state.fromApp = true;
+          state.fromVersion = decoded.fromVersion || 2;
+          state.report = decoded.report;
+          state.verifyResult = decoded.report.verify || null;
+          if (decoded.credit && !state.credit) state.credit = String(decoded.credit).slice(0, 40);
+          state.phase = "finish";
+          render();
+          return state;
+        }
+      }
+
+      state.phase = hasWebHid() ? "idle" : "noWebHid";
+      render();
+      return state;
+    }
+
+    if (themeBtn) {
+      themeBtn.addEventListener("click", toggleTheme);
+      syncThemeButton();
+    }
+    if (win && typeof win.addEventListener === "function") {
+      win.addEventListener("resize", scheduleRedraw);
+      win.addEventListener("hashchange", function () {
+        startFromHashOrBrowser();
+      });
+    }
+
+    var readyPromise = options.autoStart ? startFromHashOrBrowser() : Promise.resolve(state);
+
+    return {
+      state: state,
+      ready: readyPromise,
+      start: startFromHashOrBrowser,
+      render: render,
+      loadProbeResult: loadProbeResult,
+      checkDac: handleCheckDac,
+      startVerify: handleStartVerify,
+      replugNow: handleReplugNow,
+      skipReplug: handleSkipReplug,
+      emergencyRestore: handleEmergencyRestore,
+      submitReport: handleSubmitReport,
+      reset: resetToIdle,
+      toggleTheme: toggleTheme
+    };
+  }
+
+  return {
+    I18N: I18N,
+    fmt: fmt,
+    isSafeGithubUrl: isSafeGithubUrl,
+    safeDeviceHref: safeDeviceHref,
+    formatSlotText: formatSlotText,
+    formatHidSummary: formatHidSummary,
+    collectSiblingDevices: collectSiblingDevices,
+    classifyProbeState: classifyProbeState,
+    bandResponseDb: bandResponseDb,
+    totalResponseDb: totalResponseDb,
+    drawEqGraph: drawEqGraph,
+    createController: createController
+  };
+});

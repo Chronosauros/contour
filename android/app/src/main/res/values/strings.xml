@@ -137,6 +137,41 @@
     <string name="status_tap_to_connect">TAP TO CONNECT</string>
     <string name="status_no_dac">NO DAC</string>
     <string name="status_connected">CONNECTED</string>
+    <!-- The same pill with no supported DAC but a USB audio device Contour does not know: NEW DAC (it looks like a DAC with an EQ channel, a filled accent dot) or USB AUDIO (a plain adapter); a tap opens REPORT THIS DAC -->
+    <string name="status_new_dac">NEW DAC</string>
+    <string name="status_usb_audio">USB AUDIO</string>
+    <!-- Report a DAC Contour does not support: the card of the Library (title = the USB name of the device), the sheet and its snackbars. The report is a link to contoureq.app/add/; the app itself stays offline -->
+    <string name="report_card_status">NOT IN CONTOUR YET</string>
+    <string name="report_card_action">REPORT</string>
+    <string name="report_title">REPORT THIS DAC</string>
+    <string name="report_row_name">NAME</string>
+    <string name="report_row_maker">MAKER</string>
+    <string name="report_row_usb_id">USB ID</string>
+    <string name="report_row_usb_name">USB NAME</string>
+    <string name="report_row_eq_control">EQ CONTROL</string>
+    <string name="report_row_phone">PHONE</string>
+    <string name="report_row_contour">CONTOUR</string>
+    <!-- Words of the EQ CONTROL row. The report itself always carries the English words; %1$d = the largest interrupt report of the device, in bytes -->
+    <string name="report_eq_hid_reports">HID · %1$d-byte reports</string>
+    <string name="report_eq_hid">HID</string>
+    <string name="report_eq_buttons">Buttons only</string>
+    <string name="report_eq_none">No HID interface</string>
+    <!-- The CHIP row of the sheet: CHECK asks for the USB permission and reads (never writes) what chip family the device answers as; %1$s = the family (WalkPlay, KT Micro, FiiO, Moondrop gen 1), %2$s = a version -->
+    <string name="report_row_chip">CHIP</string>
+    <string name="report_check">CHECK</string>
+    <string name="report_chip_not_checked">Not checked</string>
+    <string name="report_chip_answers">%1$s · answers</string>
+    <string name="report_chip_version">%1$s · version %2$s</string>
+    <string name="report_chip_shape">%1$s shape · no answer</string>
+    <string name="report_chip_none">Not a chip Contour knows</string>
+    <string name="report_helper">Contour read this from the DAC. No serial number, no profiles.</string>
+    <string name="report_send">SEND REPORT</string>
+    <string name="report_send_note">Opens contoureq.app with this report. You send it from there.</string>
+    <string name="report_copy">COPY</string>
+    <string name="report_copied">Report copied</string>
+    <string name="report_no_browser">No browser found. Use COPY instead.</string>
+    <!-- The page that receives the report (format v2); the report follows as the fragment of the address. Empty in the cn edition: no DAC reporting there (flags.xml device_report=false) -->
+    <string name="report_url" translatable="false">https://contoureq.app/add/</string>
     <!-- Button that sets the EQ back to one flat band (Tune header, EDIT PROFILE sheet) -->
     <string name="action_clear_eq">CLEAR EQ</string>
 
@@ -613,6 +648,31 @@
     <string name="core_issue_auto_no_response">AUTO preamp: no finite response; cannot send to %1$s</string>
     <!-- EPZ TP65: Contour sends no preamp frame to it, so a profile whose preamp is not 0 dB is refused. %1$s = the preamp the profile asks for, in whole dB -->
     <string name="core_issue_tp65_preamp">Contour does not write the EPZ TP65 preamp yet, so it stays at 0 dB; this EQ asks for %1$s dB. Reduce the boosts, or set the preamp to 0 dB (boosts may then clip).</string>
+    <!-- Moondrop FreeDSP Mini: the line of the DAC page and the EQ page, what Contour writes to it -->
+    <string name="core_note_freedsp_mini_write">Contour writes to Custom EQ (slot 7) only</string>
+    <!-- Moondrop FreeDSP Mini refuses a send when the unit is on another EQ slot. %1$s = the slot\'s name as the unit calls it (Default, Bass Enhance ... kept in English), %2$s = the slot number -->
+    <string name="core_issue_freedsp_mini_other_slot">The FreeDSP Mini is on %1$s (slot %2$s). Switch it to Custom EQ in the Moondrop app first. Nothing was sent.</string>
+    <!-- Moondrop FreeDSP Mini: the unit did not read back the PRE GAIN a send wrote, so nothing was saved. %1$s = the pre-gain sent in dB, %2$s = the pre-gain the unit reads in dB (one decimal, two when the raw value is off the 0.1 dB grid); PRE GAIN is the DAC page row -->
+    <string name="core_issue_freedsp_mini_pre_gain">The FreeDSP Mini did not take PRE GAIN (sent %1$s dB, reads %2$s dB), so nothing was saved. Unplug and replug it to go back to its saved EQ.</string>
+    <string name="core_issue_freedsp_mini_pre_gain_no_reply">The FreeDSP Mini did not answer the PRE GAIN read, so nothing was saved. Unplug and replug it to go back to its saved EQ.</string>
+    <string name="core_issue_freedsp_mini_incomplete_read">The FreeDSP Mini did not answer every read. Nothing was sent. Unplug and replug it, then try again.</string>
+    <!-- Moondrop FreeDSP Mini: what the DAC page shows of the unit, one line each. The lines with two spaces are in quotes so that Android keeps the spaces. %1$s = the firmware as the unit says it, %2$s = the slot name as the unit calls it (kept in English), %3$s = the slot number -->
+    <string name="core_freedsp_mini_firmware">Firmware %1$s</string>
+    <string name="core_freedsp_mini_firmware_not_read">Firmware not read</string>
+    <string name="core_freedsp_mini_slot_named">EQ slot %1$s %2$s</string>
+    <string name="core_freedsp_mini_slot">EQ slot %1$s</string>
+    <string name="core_freedsp_mini_slot_not_read">EQ slot not read</string>
+    <!-- %1$s = the pre-gain with its sign and one decimal (+0.0, -2.0), then " dB" is part of the line -->
+    <string name="core_freedsp_mini_pre_gain_read">Pre-gain %1$s dB</string>
+    <string name="core_freedsp_mini_pre_gain_not_read">Pre-gain not read</string>
+    <!-- One line per band, in quotes (two spaces). %1$s = the band number, %2$s = the filter type as the unit shows it (PK, LS, HS, LP, HP, or "code N" for a type Contour has no name for), %3$s = the frequency in whole Hz, %4$s = the gain with its sign and one decimal, %5$s = Q with two decimals -->
+    <string name="core_freedsp_mini_band">"%1$s  %2$s  %3$s Hz  %4$s dB  Q %5$s"</string>
+    <!-- A band the unit did not answer. %1$s = the band number -->
+    <string name="core_freedsp_mini_band_no_reply">"%1$s  no reply"</string>
+    <!-- %1$s = the band numbers as the EQ page numbers them (1, 2), separated by commas -->
+    <string name="core_issue_freedsp_mini_not_taken">The FreeDSP Mini did not take the bands (%1$s), so nothing was saved. Unplug and replug it to go back to its saved EQ.</string>
+    <!-- KT Micro DACs (Allegro Mini, JM12, AD1, CHU II DSP): a send is blocked while the channel layout is unknown -->
+    <string name="core_issue_kt_channels_unknown">Can\'t send: Contour can\'t tell how this DAC\'s channels are set up.</string>
     <!-- Note of a Moondrop Dawn Pro 2 that is on one of its own presets. %1$s = the EQ index it is on, %2$s = the index (or "7 or 9") Contour writes -->
     <string name="core_note_dawn_bank">The DAC is on EQ index %1$s, one of its own presets. Switch the DAC to its PEQ mode (EQ index %2$s): HOLD TO SEND writes the EQ the DAC is on.</string>
     <!-- Import report: a filter line of the file whose values could not be read was left out. %1$s = its number in the file -->

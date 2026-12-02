@@ -502,6 +502,29 @@ class FiioResetTest {
         assertTrue(dac.tx.drop(resetAt + 1).none { u(it, 4) == 0x21 }, "the restore and the reads after the frame never send another")
     }
 
+    /** USB AUDIO is writable on the KA15 since 1.8.4, but its write takes the DAC off the bus: a restore never sends it (the slot select and the rows after it would be lost); it says what the DAC holds. */
+    @Test fun `KA15 restore after a reset leaves USB AUDIO to the DAC page and still restores the rest and the slot`() {
+        val dac = simKa()
+        dac.settings[0x20] = listOf(0)                                                                // UAC 1.0 before the reset
+        val session = NativeSession(ka, dac)
+        val flow = FiioResetFlow(kaConfig)
+        val before = session.captureForReset(true, 1L)
+        assertEquals(0, before.settings["uac"])
+        flow.begin(before)
+        session.factoryReset(flow.confirm(ownerConsent = true))
+        flow.sent()
+        dac.settings[0x20] = listOf(1)                                                                // the reset puts it back to UAC 2.0
+        flow.compared(session.captureForReset(true, 2L), labelOf = { it })
+        val restoreFrom = dac.tx.size
+        val restored = session.restoreAfterReset(requireNotNull(flow.backup))
+        assertFalse(restored.ok, restored.lines.toString())
+        assertTrue("USB AUDIO: NOT restored: the DAC reads 1, saved 0" in restored.lines, restored.lines.toString())
+        assertTrue(dac.tx.drop(restoreFrom).none { u(it, 0) == 0xAA && u(it, 4) == 0x20 }, "no USB AUDIO write in a restore")
+        assertTrue("BRIGHTNESS: restored" in restored.lines && "VOLUME: restored" in restored.lines, restored.lines.toString())
+        assertEquals("The DAC is back on ${label(8)}", restored.lines.last())
+        assertEquals(8, dac.active)
+    }
+
     @Test fun `the DAC is read and written again after a reset only once it was unplugged and plugged back in - a detach alone, or an attach alone, is not a replug`() {
         assertFalse(FiioReset.replugSeen(3, 3, 5, 5, sawMissing = false))               // nothing happened
         assertFalse(FiioReset.replugSeen(3, 4, 5, 5, sawMissing = false))               // a detach report while the DAC stayed plugged in (seen on the KA15)

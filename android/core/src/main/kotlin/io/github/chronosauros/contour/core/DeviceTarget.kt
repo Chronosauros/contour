@@ -50,7 +50,7 @@ data class DeviceTarget private constructor(
      */
     val readOnly: Boolean get() = when {
         echo != null -> !echo.writeOn
-        // the FreeDSP Mini tester build writes only through its own allow-list (MoondropCatalog.FREEDSP_MINI_TESTER_WRITE), in every channel: it is not "proven" and a release does not wait for Proven, a review build does not widen it
+        // the FreeDSP Mini writes only through its own allow-list (MoondropCatalog.FREEDSP_MINI_TESTER_WRITE), in every channel: it is not "proven" by a bench run and a release does not wait for Proven, a review build does not widen it
         moondrop != null -> moondrop.writesBlocked || (!moondrop.freedspMini && !Proven.on(moondrop.hardwareVerified))
         ktMicro != null -> !Proven.on(ktMicro.hardwareVerified)
         gen1 != null -> !Proven.on(gen1.hardwareVerified)
@@ -58,7 +58,7 @@ data class DeviceTarget private constructor(
         fiioRecord != null -> !Proven.on(fiioRecord.hardwareVerified)
         else -> false
     }
-    /** Why this read-only DAC is not written: the FreeDSP Mini tester build says so in its own words (always, in every build); every other DAC uses [READ_ONLY_ISSUE]. */
+    /** Why this read-only DAC is not written: the FreeDSP Mini says so in its own words while its write switch is off (not in a shipped build); every other DAC uses [READ_ONLY_ISSUE]. */
     val readOnlyIssue: String get() = if (moondrop?.writesBlocked == true) MoondropCatalog.FREEDSP_MINI_READ_ONLY_TEXT else READ_ONLY_ISSUE.format(caps.name)
     /** The DAC has a preamp the app writes; the Allegro Mini has none (its Global Gain is the analog DAC gain, never written). */
     val hasPreamp: Boolean get() = ktMicro == null && gen1 == null
@@ -102,7 +102,7 @@ data class DeviceTarget private constructor(
     } ?: familyCaps()
     /** The limits of the 1.6 families, from their :core catalogs; only what Contour offers is in [DeviceCapabilities.types] (the Dawn Pro 2: PEAK, plus its shelves and pass filters behind their flags). */
     private fun familyCaps(): DeviceCapabilities = when {
-        // the FreeDSP Mini: its own name and what it offers (PEAK; its shelves are held), the record's ranges
+        // the FreeDSP Mini: its own name and what it offers (PEAK, plus the shelves while MoondropCatalog.FREEDSP_MINI_SHELVES), the record's ranges
         moondrop != null && moondrop.freedspMini -> DeviceCapabilities(MoondropCatalog.FREEDSP_MINI_NAME, MoondropCatalog.VENDOR_ID, moondrop.productIds.min(), moondrop.bandCount,
             moondrop.minGainDb, moondrop.maxGainDb, moondrop.minQ, moondrop.maxQ, moondrop.minFrequencyHz, moondrop.maxFrequencyHz, MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES, false, shelfForm = moondrop.shelfForm, shelfQScale = moondrop.shelfQScale)
         moondrop != null -> DeviceCapabilities(MOONDROP_NAME, MoondropCatalog.VENDOR_ID, moondrop.productIds.min(), moondrop.bandCount,
@@ -248,17 +248,16 @@ data class DeviceTarget private constructor(
         }
         // AUTO is computed from the curve, and a band with no real response (a strong, steep shelf inside the DAC's own ranges) has no curve: that is a reason
         // to name, like the same band with a manual preamp, never an exception for the page that asks while it draws (1.6.5 threw it from here).
-        // The FreeDSP Mini's pre-gain is never written (read only on its page): no preamp rule applies to a send, and its bands are held to its own writer's rules.
-        if (moondrop?.freedspMini == true) return found.ifEmpty { FreeDspMiniCodec.issues(moondrop, profile.bands) }
         val gain = if (!hasPreamp && moondrop == null) null else runCatching { profile.effectivePreampDb(shelfForm) }.getOrElse { e ->
             if (found.isNotEmpty()) return found
-            return moondrop?.let { MoondropCodec.planFor(it, profile.bands, null).issues }.orEmpty().ifEmpty { listOf(e.message ?: "Unrepresentable EQ") }
+            // the FreeDSP Mini has its own writer's rules (a shelf with no real response, a band that does not fit Q30); the Dawn Pro 2's planner is not asked about it
+            return moondrop?.let { if (it.freedspMini) FreeDspMiniCodec.issues(it, profile.bands) else MoondropCodec.planFor(it, profile.bands, null).issues }.orEmpty().ifEmpty { listOf(e.message ?: "Unrepresentable EQ") }
         }
         if (hasPreamp && gain != null && !(gain.isFinite() && gain in preampMin..preampMax))
             found += "Pregain %.1f outside %.1f..%.1f dB".format(java.util.Locale.ROOT, gain, preampMin, preampMax)
         if (found.isNotEmpty()) return found
         return when {
-            moondrop != null -> MoondropCodec.planFor(moondrop, profile.bands, gain).issues
+            moondrop != null -> if (moondrop.freedspMini) FreeDspMiniCodec.issues(moondrop, profile.bands) else MoondropCodec.planFor(moondrop, profile.bands, gain).issues
             gen1 != null -> MoondropGen1Codec.issues(gen1, profile.bands)
             else -> KtMicroCodec.issues(requireNotNull(ktMicro), profile.copy(preampDb = 0.0))
         }
@@ -316,13 +315,15 @@ data class DeviceTarget private constructor(
         /** The Melody as the app plans with it now is [MELODY]; this is it with LP, HP, BP and AP offered whatever the flag says (the bench's `--pass-filters` and the tests). */
         fun melody(passFilters: Boolean): DeviceTarget = if (passFilters) MELODY_WITH_PASS else MELODY
         val DAWN_PRO_2 = DeviceTarget(moondrop = MoondropCatalog.dawnPro2)
-        /** The Moondrop FreeDSP Mini (35D8:98D4, found by VID and PID): an EXPERIMENTAL READ-ONLY tester entry (1.8.2-freedsptest1, issue 2), [readOnly] in every build ([MoondropCatalog.FREEDSP_MINI_TESTER_WRITE]); nothing was measured on a Contour unit. */
+        /** The Moondrop FreeDSP Mini (35D8:98D4, found by VID and PID; supported since 1.8.6, tested by two Mini owners on their units with the tester versions 1.8.2-freedsptest1 and 1.8.3-freedsptest2, issue 2): PEAK and shelf bands and the pre-gain to Custom EQ (slot 7) in every build through its own allow-list ([MoondropCatalog.FREEDSP_MINI_TESTER_WRITE], [MoondropCatalog.FREEDSP_MINI_SHELVES]); nothing was measured by Contour. */
         val FREEDSP_MINI = DeviceTarget(moondrop = MoondropCatalog.freedspMini)
         val ALLEGRO_MINI = DeviceTarget(ktMicro = KtMicroCatalog.models.first())
         /** The JCally JM12 (KT02H20, same VID:PID as the Allegro Mini, found by its USB name): written and read back from a phone on 10.11.2026 (run 2026-11-10-jcally-jm12-11-phone), so it writes in every build. */
         val JCALLY_JM12 = DeviceTarget(ktMicro = KtMicroCatalog.jm12Models.first())
         /** The Kiwi Ears AD1 (3302:20E3, a KT Micro register DAC on the WalkPlay vendor id, found by its USB name): written and read back from a phone on 13.11.2026, so it writes in every build. */
         val KIWI_EARS_AD1 = DeviceTarget(ktMicro = KtMicroCatalog.ad1Models.first())
+        /** The Moondrop CHU II DSP (31B2:0113, KT_0211L like the Allegro Mini, found by its USB name "Chu2 DSP"; its DSP designs at the 48 kHz stream rate, unlike the Allegro Mini): written and read back from a phone and kept over a replug on 28.11.2026, so it writes in every build. */
+        val MOONDROP_CHU_II_DSP = DeviceTarget(ktMicro = KtMicroCatalog.chu2Models.first())
         /** The Tanchjim Space II (3302:4381, WalkPlay SchemeNo16 on the Protocol Max's code, found by its USB name): written and read back from a phone on 13.11.2026, so it writes in every build. */
         val SPACE_2 = DeviceTarget(walkplay = DeviceProtocol.SPACE_2)
         /** The EPZ TP65 (3302:4325, found by its USB name; supported since 1.8.2): read by Contour on a TP65 owner's unit (1.8.0-tp65test2) and written there with its own sequence ([WalkPlayProfiles.TP65_TESTER_WRITE]; PEAK with 1.8.1-tp65test3, the shelves with tp65test4, each VERIFIED); no DAC settings, the preamp read only. */
@@ -358,6 +359,7 @@ data class DeviceTarget private constructor(
             GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_USB.recordId to ALLEGRO_MINI,
             GeneratedDevices.JCALLY_JM12_USB.recordId to JCALLY_JM12,
             GeneratedDevices.KIWI_EARS_AD1_USB.recordId to KIWI_EARS_AD1,
+            GeneratedDevices.MOONDROP_CHU_II_DSP_USB.recordId to MOONDROP_CHU_II_DSP,
             GeneratedDevices.TANCHJIM_SPACE_II_USB.recordId to SPACE_2,
             GeneratedDevices.EPZ_TP65_USB.recordId to EPZ_TP65,
             GeneratedDevices.MOONDROP_ECHO_A_USB.recordId to ECHO_A,

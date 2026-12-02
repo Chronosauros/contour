@@ -48,6 +48,8 @@ import io.github.chronosauros.contour.ui.sheets.Sheet
 import io.github.chronosauros.contour.ui.tune.Param
 import io.github.chronosauros.contour.usb.DeviceController
 import io.github.chronosauros.contour.usb.Link
+import io.github.chronosauros.contour.usb.UnknownDacSimulation
+import io.github.chronosauros.contour.usb.UnknownDacs
 import io.github.chronosauros.contour.usb.UsbLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +74,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var device: DeviceController
     private lateinit var sender: Sender
     private lateinit var editor: DacEditor
+    /** The USB audio devices Contour does not support (NEW DAC): its own list and receiver, nothing of the DAC link. Null where there is no DAC reporting (R.bool.device_report false: the cn edition). */
+    private var unknownDacs: UnknownDacs? = null
 
     /** Theme override from the launch intent (debug and perf builds only): null = follow the system. */
     private var forcedDark by mutableStateOf<Boolean?>(null)
@@ -171,6 +175,20 @@ class MainActivity : ComponentActivity() {
     private val reviewBuild: Boolean
         get() = packageName.endsWith(".perf") || (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
+    /** Whether the system is in dark mode now, as [isSystemInDarkTheme] reads it inside the composition. */
+    private fun systemDark(): Boolean = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    /** The system bars' look last applied: [applySystemBars] runs once before the first frame and again only when dark mode flips. */
+    private var barsDark: Boolean? = null
+
+    /** Edge to edge with transparent bars whose icons suit [dark]. */
+    private fun applySystemBars(dark: Boolean) {
+        if (barsDark == dark) return
+        barsDark = dark
+        val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
     /** Latin digits in the app's own texts on a phone whose language writes others (Arabic, Persian): see [latinDigitLocales]. Nothing changes elsewhere. */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -201,20 +219,24 @@ class MainActivity : ComponentActivity() {
         device.onDacProfile = { sender.onDacId?.let { id -> model.profiles.firstOrNull { it.id == id } } }
         editor = DacEditor(model, device, lifecycleScope)
         device.start()
+        unknownDacs = if (resources.getBoolean(R.bool.device_report)) UnknownDacs(this).also { it.start() } else null
         applyReviewExtras(intent, first = true)
         // Not again when the system recreates the Activity and hands it the launch intent a second time.
         if (savedInstanceState == null) runProbe(intent)
         // Not again when the system recreates the Activity and hands it the launch intent a second time.
         pendingSaveId = savedInstanceState?.getString(KEY_SAVE_ID)
         if (savedInstanceState == null) readIncoming(intent) else restoreIncoming(savedInstanceState)
+        // Edge to edge before the first frame: on Android 14 and older a call from the composition came after the first frame, which was
+        // then laid out once more with the bars' insets; the call here also stays visible to Google Play's edge-to-edge check (proguard-rules.pro).
+        applySystemBars(forcedDark ?: systemDark())
 
         setContent {
             LaunchedEffect(model.loading) {
                 if (!model.loading && !model.loadError) applyReviewExtras(intent, first = false)
             }
             val dark = forcedDark ?: isSystemInDarkTheme()
-            val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-            LaunchedEffect(dark) { enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style) }
+            // the theme changes in place (uiMode is in configChanges): only a change of dark re-applies the bars
+            LaunchedEffect(dark) { applySystemBars(dark) }
             val widthPx = LocalWindowInfo.current.containerSize.width
             val screen = emulate?.let { (widthDp, fontScale) -> Density(widthPx / widthDp, fontScale) } ?: LocalDensity.current
             CompositionLocalProvider(LocalDensity provides fitDensity(screen, widthPx)) {
@@ -225,6 +247,7 @@ class MainActivity : ComponentActivity() {
                         onSaveTxt = ::startSaveTxt,
                         onBackup = ::startBackup,
                         onRestoreBackup = ::startRestore,
+                        unknownDacs = unknownDacs,
                     )
                 }
             }
@@ -239,6 +262,8 @@ class MainActivity : ComponentActivity() {
      * a list - controls move locally, nothing touches USB - or back to the real DAC),
      * `--es simulate micro|max|trn|ka15|k13|melody|tinya|dawn|allegro|echo|off` (the app behaves as if that DAC were attached and connected: read, send, slots, settings and resets run
      * on a simulated DAC, nothing touches USB; `off` = the real bus; see [DeviceController.simulate]),
+     * `--es simulate keyx|plain` (a USB audio device Contour does not support is attached, no DAC: the NEW DAC / USB AUDIO pill, the card and REPORT THIS DAC; see [UnknownDacSimulation]),
+     * `--es simulate unknown-real` (the REAL supported DAC that is attached is shown as an unknown device and CHECK runs the real chip check on it; the DAC session stays as it is),
      * `--es channel release|review` (what a release build gates and says, or what a review build runs: [Proven.channel]; applied first, best as a cold start, `am start -S`),
      * `--es writetest <id> [--ei to <v>]` (the DAC write self-test, see [runWriteTest]: onNewIntent only).
      * No other mutating or exporting intent extras: this activity is exported for USB attachment (through the alias UsbAttachLauncher).
@@ -257,7 +282,17 @@ class MainActivity : ComponentActivity() {
             "dark" -> forcedDark = true
         }
         // before "dac" and "screen": the DAC pages exist only while a DAC (the simulated one included) is connected
-        i.getStringExtra("simulate")?.let { device.simulate(it.takeIf { n -> n != "off" }) }        // before "screen": the DAC page exists only while the preview (or a DAC with settings) is there
+        i.getStringExtra("simulate")?.let { value ->
+            // a comma list (`micro,keyx`) combines a simulated DAC with a simulated unknown device; keyx, plain and unknown-real are unknown devices (no DAC link), every other name is a simulated DAC or `off`
+            val names = value.split(',').map { it.trim() }
+            val unknown = names.firstNotNullOfOrNull { UnknownDacSimulation.open(it) }
+            val real = names.any { UnknownDacSimulation.realAsUnknown(it) }
+            unknownDacs?.simulate(unknown)
+            unknownDacs?.treatRealAsUnknown(real)
+            val dacName = names.firstOrNull { UnknownDacSimulation.open(it) == null && !UnknownDacSimulation.realAsUnknown(it) }
+            device.simulate(dacName?.takeIf { it != "off" })
+        }
+        // before "screen": the DAC page exists only while the preview (or a DAC with settings) is there
         when (i.getStringExtra("dac")) {
             "tinya" -> device.dacPreview = io.github.chronosauros.contour.core.DeviceTarget.TINY_A
             "melody" -> device.dacPreview = io.github.chronosauros.contour.core.DeviceTarget.MELODY
@@ -303,6 +338,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED) {
             UsbLog.line("attached")
+            unknownDacs?.refresh()
             refreshDevice()
         }
         applyReviewExtras(intent, first = false)
@@ -381,6 +417,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         sender.onResume()
+        unknownDacs?.refresh()
         refreshDevice()
     }
 
@@ -403,6 +440,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        unknownDacs?.stop()
         val previous = pendingAbCleanup
         pendingAbCleanup = sender.leaveAb { device.stop() } ?: previous?.takeIf { it.isActive }
         super.onDestroy()
