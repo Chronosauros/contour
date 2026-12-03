@@ -171,6 +171,9 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
                 else -> LightButton(stringResource(R.string.report_send), "add_send") { sendReport() }
             }
         }
+        // the risk notice stands under the two buttons that lead to a write on a DAC nobody has tested (owner 03.12.2026), so it is read before the tap; it stays while the test runs, so the sheet does not jump
+        val offersTest = state is DacCheck.State.Read && !state.restoreOwed && UnknownTest.offer(state.outcome.read, state.outcome.plan, dac.name, dac.pid) == null
+        if (offersTest || state is DacCheck.State.Testing || (finished != null && !finished.test.backupKept && template != null)) OwnRiskNotice()
         // DETAILS: the technical rows of the old sheet and COPY, collapsed
         val rowShape = RoundedCornerShape(Radii.L)
         Box(
@@ -309,6 +312,12 @@ private fun Works(outcome: UnknownProbe.Outcome) {
         ReportRow(stringResource(R.string.report_row_chip), (read?.family?.label ?: "").uppercase(), "add_row_chip")
         ReportRow(stringResource(R.string.add_row_bands), (read?.bands?.size ?: 0).toString(), "add_row_bands")
     }
+}
+
+/** The notice of the ADD flow: a DAC nobody has tested is used at the person's own risk. Under TEST EQ and ADD TO CONTOUR, and on the DAC page of an added DAC under TEST. */
+@Composable
+internal fun OwnRiskNotice(modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center) {
+    Text(stringResource(R.string.add_own_risk), style = Type.notice, color = pal.text, textAlign = align, modifier = modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("add_own_risk"))
 }
 
 /** One step of the test: [state] 0 = to come, 1 = now, 2 = done. */

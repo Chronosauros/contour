@@ -156,7 +156,7 @@
           preampNone: "None",
           step2Title: "Optional Step 2 · Safe write test (30 sec)",
           step2Desc: "Helps unlock write support faster. Saves a copy of your EQ first, writes a gentle -1 dB cut at 1000 Hz (PEAK, Q 1.0) on band 0 — never louder, keep headphones on — checks read-back, then restores your exact original EQ.",
-          step2ConsentLabel: "I understand and agree: temporarily write PEAK -1 dB @ 1000 Hz (Q 1.0) to band 0, check read-back, and restore my original EQ backup.",
+          step2ConsentLabel: "I understand and agree: temporarily write PEAK -1 dB @ 1000 Hz (Q 1.0) to band 0, check read-back, and restore my original EQ backup. I do this at my own risk and, as far as the law allows, the developer is not liable for any damage.",
           step2ConsentRequired: "Please tick the confirmation box first to run the safe write test.",
           fiioSwitchUser1Title: "Switch to USER1 to run the write test",
           fiioSwitchUser1Desc: "Your FiiO DAC is currently on a factory or bypass preset. Switch it to USER1 and press Check DAC again to test writing, or send this read-only report right away.",

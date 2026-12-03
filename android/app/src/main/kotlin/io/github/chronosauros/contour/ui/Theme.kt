@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
@@ -248,6 +249,8 @@ object Type {
     val small = s(10, FontWeight.SemiBold, 0.08.em)
     val graph = s(11, FontWeight.Medium)
     val node = s(12, FontWeight.Bold)
+    /** A full sentence the person has to read before a tap (the risk notice of the ADD flow), not a label: no capitals, no wide spacing. */
+    val notice = s(13, FontWeight.Medium).copy(lineHeight = 18.sp, lineBreak = LineBreak.Heading) // balanced lines: no single word on the last one
 }
 
 private fun typography(): Typography {

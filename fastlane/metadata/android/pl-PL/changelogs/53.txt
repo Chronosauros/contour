@@ -1,0 +1,3 @@
+Zanim sprawdzisz albo dodasz DAC, którego Contour jeszcze nie obsługuje, aplikacja mówi teraz, że autor go nie testował i że używasz go na własne ryzyko.
+Nowe w 1.9: podłącz nieobsługiwany DAC i stuknij ADD. Contour sprawdzi jego EQ i przywróci Twoje ustawienia. Wielu DAC-ów można używać od razu.
+Także nowe w 1.9: Moondrop FreeDSP Mini, do 8 pasm PEAK, i koniec awarii przy ponad 1500 profilach.

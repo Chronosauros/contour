@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.pal
+import io.github.chronosauros.contour.ui.sheets.OwnRiskNotice
 import io.github.chronosauros.contour.usb.DeviceReport
 import io.github.chronosauros.contour.usb.TestWatch
 import kotlinx.coroutines.launch
@@ -68,6 +70,7 @@ fun TestDacPage(added: AddedDac, top: Dp, bottom: Dp, onToast: (UiText) -> Unit,
     ) {
         Text(added.name.uppercase(), style = Type.rowName, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("test_dac_name"))
         Text(stringResource(R.string.status_test), style = Type.sub, color = c.accent, maxLines = 1, modifier = Modifier.testTag("test_dac_mark"))
+        OwnRiskNotice(align = TextAlign.Start)
         Spacer(Modifier.height(Grid.GAP))
         if (payload != null) {
             PageButton(stringResource(R.string.report_send), "test_dac_send") {

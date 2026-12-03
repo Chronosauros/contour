@@ -188,6 +188,8 @@
     <string name="add_row_bands">BANDS</string>
     <string name="add_read_dac">TRY AGAIN</string>
     <string name="add_to_contour">ADD TO CONTOUR</string>
+    <!-- The risk notice under TEST EQ and ADD TO CONTOUR and on the DAC page of an added DAC (owner 03.12.2026): a whole sentence, not a label -->
+    <string name="add_own_risk">The developer has not tested this DAC. It may stop working or play too loud, so start with low volume. You use it at your own risk and, as far as the law allows, the developer is not liable for any damage.</string>
     <string name="add_restore">RESTORE EQ</string>
     <string name="add_details">DETAILS</string>
     <!-- The card of the Library after an added (TEST) DAC was unplugged and plugged in again: whether its EQ stayed. REPORT opens the report page with that result -->
