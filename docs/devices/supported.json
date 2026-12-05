@@ -12,6 +12,18 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Max volume"
+      ]
     }
   },
   {
@@ -27,6 +39,21 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Filter",
+        "Output",
+        "Balance",
+        "Mic gain"
+      ]
     }
   },
   {
@@ -42,6 +69,28 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-24 to 0 dB, whole dB",
+      "kept": "3 slots",
+      "dacSettings": [
+        "Volume",
+        "Volume steps",
+        "Balance",
+        "Filter",
+        "Output",
+        "DRE",
+        "Brightness",
+        "Screen off",
+        "Rotation",
+        "Language",
+        "USB audio"
+      ]
     }
   },
   {
@@ -57,6 +106,16 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS",
+      "gain": "-24 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-24 to +12 dB",
+      "kept": "10 slots",
+      "dacSettings": []
     }
   },
   {
@@ -72,6 +131,19 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-24 to 0 dB",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Volume",
+        "In-line mic"
+      ]
     }
   },
   {
@@ -87,6 +159,20 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-12 to +12 dB, whole dB",
+      "kept": "3 slots",
+      "dacSettings": [
+        "Volume",
+        "Balance",
+        "In-line mic"
+      ]
     }
   },
   {
@@ -102,6 +188,27 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-24 to 0 dB, whole dB",
+      "kept": "3 slots",
+      "dacSettings": [
+        "Volume",
+        "Volume steps",
+        "Balance",
+        "Filter",
+        "Gain",
+        "Output",
+        "DRE",
+        "In-line mic",
+        "Light",
+        "Buttons"
+      ]
     }
   },
   {
@@ -117,6 +224,22 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-12 to +12 dB, whole dB",
+      "kept": "3 slots",
+      "dacSettings": [
+        "Volume",
+        "Volume steps",
+        "Balance",
+        "In-line mic",
+        "Light"
+      ]
     }
   },
   {
@@ -132,6 +255,16 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.25 to 8",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-12 to +12 dB, whole dB",
+      "kept": "3 slots",
+      "dacSettings": []
     }
   },
   {
@@ -147,6 +280,21 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Filter",
+        "Output",
+        "Gain",
+        "Balance"
+      ]
     }
   },
   {
@@ -162,6 +310,24 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Filter",
+        "Output",
+        "Gain",
+        "Balance",
+        "Mic gain",
+        "DRE",
+        "Volume"
+      ]
     }
   },
   {
@@ -182,6 +348,16 @@
       ],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "Read only: stays at the DAC's 0 dB",
+      "kept": "1 EQ",
+      "dacSettings": []
     }
   },
   {
@@ -197,6 +373,21 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Filter",
+        "Balance",
+        "Volume",
+        "Mic gain"
+      ]
     }
   },
   {
@@ -212,6 +403,21 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-18 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "pre-gain, stored with the profile",
+      "kept": "PEQ bank",
+      "dacSettings": [
+        "EQ index",
+        "Global gain",
+        "Pre gain"
+      ],
+      "dacSettingsReadOnly": true
     }
   },
   {
@@ -227,6 +433,16 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "up to 0 dB",
+      "kept": "1 EQ",
+      "dacSettings": []
     }
   },
   {
@@ -242,6 +458,18 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "9",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB",
+      "q": "0.2 to 10 (shelves up to 5.02 at 12 dB of boost or cut)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Preset"
+      ]
     }
   },
   {
@@ -266,6 +494,20 @@
       ],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "Read only: a profile's PRE GAIN has to equal the DAC's",
+      "kept": "Custom EQ",
+      "dacSettings": [
+        "EQ index",
+        "Pre gain"
+      ],
+      "dacSettingsReadOnly": true
     }
   },
   {
@@ -281,6 +523,20 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
+      "q": "0.1 to 10 (shelves 0.7 to 1.0)",
+      "frequency": "10 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "EQ on/off",
+        "Global gain"
+      ],
+      "dacSettingsReadOnly": true
     }
   },
   {
@@ -296,6 +552,19 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "40 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "EQ on/off",
+        "Global gain"
+      ]
     }
   },
   {
@@ -311,6 +580,19 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
+      "q": "0.2 to 10 (shelves 0.7 to 1.0)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "EQ on/off",
+        "Global gain"
+      ]
     }
   },
   {
@@ -326,6 +608,19 @@
       "community": [],
       "sent": null,
       "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
+      "q": "0.2 to 10 (shelves 0.7 to 1.0)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "EQ on/off",
+        "Global gain"
+      ]
     }
   }
 ]
