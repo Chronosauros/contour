@@ -1,6 +1,6 @@
 <p>Contour is a free, open-source app for the parametric EQ stored inside your USB DAC. Keep your EQ profiles on your phone, plug the DAC in, pick a profile and hold to send. Contour writes the EQ into the DAC and reads it back to check every value.</p>
 <p>The EQ stays in the dongle. It is written into the DAC itself, so it works in every app, not just one. On the DACs where Contour has confirmed it, the EQ stays after you unplug and plays on every device you plug the DAC into: another phone, a laptop, a PC or an iPhone. Each DAC's page says what was confirmed. No system equalizer, nothing running in the background.</p>
-<p><b>Supported DACs</b></p>
+<p><b>Supported DACs, each tested on real hardware</b></p>
 <ul>
 <li>CrinEar Protocol Micro</li>
 <li>CrinEar Protocol Max</li>
@@ -17,7 +17,6 @@
 <li>Kiwi Ears AD1</li>
 <li>Tanchjim Space 2 (Space II)</li>
 <li>EPZ TP65</li>
-<li>AFUL EMBER-01</li>
 <li>JCally JM12</li>
 </ul>
 <p><b>Made for your DAC</b></p>
@@ -55,4 +54,4 @@
 </ul>
 <p>Each DAC has a page with its limits and notes: contoureq.app/install</p>
 <p>Contour is free and open source (Apache-2.0) and part of Soundblooms, a small audio label by Chronosaur.</p>
-<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ or AFUL. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>
+<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally or EPZ. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>

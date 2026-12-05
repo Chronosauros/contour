@@ -190,7 +190,7 @@ class ChipCheck(private val context: Context) {
                 if (n == length) hids += UnknownProbe.Hid(h.id, d)
             }
             if (hids.isEmpty()) return Access.Failed
-            val plan = UnknownProbe.plan(device.vendorId, hids, dfu, device.productId)
+            val plan = UnknownProbe.plan(device.vendorId, hids, dfu)
             log("${hids.size} descriptor(s), " + (plan?.let { "row ${it.family.label}, interface ${it.interfaceId}" } ?: "no row: no frame is sent"))
             return Access.Ok(work(Opened(device, connection, hids, plan, claimed)))
         } finally {
@@ -242,7 +242,7 @@ class ChipCheck(private val context: Context) {
             log("${plan.family.label} TX " + UsbLog.hex(wire) + if (plan.row.controlPipe) " (control pipe)" else if (epOut != null) " (interrupt OUT 0x%02x)".format(epOut.address) else " (SET_REPORT)")
             val deadline = SystemClock.elapsedRealtime() + timeoutMs
             if (plan.row.controlPipe) {
-                // gen 1 and CAPE: SET_REPORT(Output), then GET_REPORT(Input) on the control pipe; no interrupt endpoint is used
+                // gen 1: SET_REPORT(Output), then GET_REPORT(Input) on the control pipe; no interrupt endpoint is used
                 val sent = connection.controlTransfer(0x21, 0x09, (OUTPUT shl 8) or plan.row.reportId, intf.id, wire, wire.size, CONTROL_TIMEOUT_MS)
                 log("SET_REPORT sent $sent of ${wire.size} bytes")
                 if (sent == wire.size) {

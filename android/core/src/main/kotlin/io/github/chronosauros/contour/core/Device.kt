@@ -38,15 +38,7 @@ data class DeviceCapabilities(
      * one would be a different filter. The TRN Black Pearl plays the registers like the Max (its record says it computes shelves from the registers and does not play the band-frame bytes), but the wrapped band was measured and enabled on the Max only, so on the TRN this stays false and an overflowing band is refused.
      */
     val wrapQ30: Boolean = false,
-    /**
-     * The gain register of a shelf over the gain the DAC plays (record `peq.shelfGainScale`): the AFUL EMBER-01 plays a shelf at twice its register (+5 dB stored, +10 dB played; dac-lab run
-     * 2026-12-04-aful-ember-01-06-mac-eqtest), so its register holds half of the intended gain. 1.0 = the register is the gain (every other DAC). The editor, the graph and AUTO work on the intended gain.
-     */
-    val shelfGainScale: Double = 1.0,
 ) {
-    /** The register-over-intended gain factor for a band of [type]. */
-    fun gainScale(type: FilterType): Double = if (type.isShelf) shelfGainScale else 1.0
-
     /** The gain a band of [type] may have: the device range, narrowed to [shelfLimits] for a shelf. */
     fun gainRange(type: FilterType): ClosedFloatingPointRange<Double> =
         if (type.isShelf && shelfLimits != null) maxOf(gainMinDb, shelfLimits.gainMinDb)..minOf(gainMaxDb, shelfLimits.gainMaxDb) else gainMinDb..gainMaxDb
@@ -111,10 +103,6 @@ internal object SendBlocked {
     /** AUTO needs [neededDb] of attenuation but the device takes down to [minDb] only. */
     fun auto(neededDb: Int, minDb: Int): String =
         "this EQ needs $neededDb dB; Contour supports down to $minDb dB for this device. Reduce the combined boosts."
-
-    /** AUTO of the AFUL EMBER-01 needs a band of its own for the cut ([EmberHeadroom]) and all [bands] are taken. */
-    fun autoNoBand(bands: Int): String =
-        "these boosts would distort loud music, and all $bands bands are in use. Turn one band off or reduce the boosts."
 }
 
 /**

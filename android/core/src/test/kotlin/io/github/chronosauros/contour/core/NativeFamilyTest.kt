@@ -1121,20 +1121,19 @@ class NativeFamilyTest {
         assertFalse(dawn.writesBlocked); assertFalse(dawn.freedspMini); assertTrue(mini.freedspMini)
     }
 
-    @Test fun `the FreeDSP Mini writes in every build through its own allow-list only, offers PEAK and the shelves, checks the pre-gain range and keeps its two rows read only - the Dawn Pro 2 is untouched`() {
+    @Test fun `the FreeDSP Mini writes in every build through its own allow-list only, offers PEAK only and keeps its two rows read only - the Dawn Pro 2 is untouched`() {
         for (channel in BuildChannel.entries) Proven.asChannel(channel) {
             val t = DeviceTarget.FREEDSP_MINI
             assertFalse(t.readOnly, "$channel")
-            assertEquals("Contour writes to Custom EQ (slot 7) only", MoondropCatalog.FREEDSP_MINI_NOTICE)
+            assertEquals("Contour writes PEAK bands to Custom EQ (slot 7) only", MoondropCatalog.FREEDSP_MINI_NOTICE)
             assertEquals("Moondrop FreeDSP Mini", t.caps.name)
-            assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), t.caps.types)
+            assertEquals(setOf(FilterType.PEAK), t.caps.types)
             assertEquals(emptyList(), t.issues(eqOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0))))
-            assertEquals(emptyList(), t.issues(eqOf(Band("a", FilterType.LOW_SHELF, 100.0, 3.0, 0.7))), "the shelves are offered (MoondropCatalog.FREEDSP_MINI_SHELVES)")
-            assertTrue(t.issues(eqOf(Band("a", FilterType.LOW_PASS, 100.0, 0.0, 0.7))).isNotEmpty(), "the pass filters are not")
+            assertTrue(t.issues(eqOf(Band("a", FilterType.LOW_SHELF, 100.0, 3.0, 0.7))).isNotEmpty(), "shelves stay held")
             assertTrue(t.issues(eqOf(Band("a", FilterType.PEAK, 1000.0, 13.0, 1.0))).isNotEmpty())
             assertTrue(t.issues(eqOf(Band("a", FilterType.PEAK, 10.0, 3.0, 1.0))).isNotEmpty())
             assertTrue(t.issues(eqOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 11.0))).isNotEmpty())
-            assertEquals(1, t.issues(eqOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0)).copy(preampDb = 5.0)).size, "its pre-gain is written: the preamp range of the other families applies (-30..0 dB)")
+            assertEquals(emptyList(), t.issues(eqOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0)).copy(preampDb = 5.0)), "its pre-gain is never written: no preamp rule on a send")
             assertEquals(listOf(FamilyDevices.READ_FIRST), FamilyDevices.stateIssues(t, null))
             assertEquals(emptyList(), FamilyDevices.stateIssues(t, FamilyState.FreeDspMini(mini, MoondropSession(mini, FakeFreeDspMini()).readMini())))
             assertEquals(8, t.caps.bands); assertEquals(-12.0, t.caps.gainMinDb); assertEquals(12.0, t.caps.gainMaxDb)

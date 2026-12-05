@@ -20,7 +20,7 @@ data class DeviceTarget private constructor(
     val moondrop: MoondropCatalog.Model? = null,
     val ktMicro: KtMicroCatalog.Model? = null,
     val echo: WalkPlayProfile? = null,
-    /** A Moondrop gen-1 cable (DUSK-SP, MAY: report 1 over the control pipe): its own session, no preamp, nine bands. */
+    /** The Moondrop DUSK-SP (gen-1 protocol, report 1 over the control pipe): its own session, no preamp, nine bands. */
     val gen1: MoondropGen1Catalog.Model? = null,
     /** A DAC the person added after a passed TEST EQ (marked TEST): the template of a supported relative with this identity ([forAdded]); null for every supported DAC. */
     val added: AddedDac? = null,
@@ -61,7 +61,7 @@ data class DeviceTarget private constructor(
         // the FreeDSP Mini writes only through its own allow-list (MoondropCatalog.FREEDSP_MINI_TESTER_WRITE), in every channel: it is not "proven" by a bench run and a release does not wait for Proven, a review build does not widen it
         moondrop != null -> moondrop.writesBlocked || (!moondrop.freedspMini && !Proven.on(moondrop.hardwareVerified))
         ktMicro != null -> !Proven.on(ktMicro.hardwareVerified)
-        gen1 != null -> !Proven.on(gen1.writesInRelease)
+        gen1 != null -> !Proven.on(gen1.hardwareVerified)
         walkplay != null -> !WalkPlayProfiles.of(walkplay).writeOn
         fiioRecord != null -> !Proven.on(fiioRecord.hardwareVerified)
         else -> false
@@ -105,7 +105,7 @@ data class DeviceTarget private constructor(
     fun heldPreamp(preampDb: Double): Double = if (preampStep == 0.1) preampDb else Preamp.floorTo(preampDb, preampStep)
     val caps: DeviceCapabilities get() = baseCaps.let { c ->
         // an added DAC: its own name and identity, the band count it answered and PEAK, LOW SHELF and HIGH SHELF (never a pass filter); everything else (ranges, shelf limits and conventions, preamp, rate) is its template's
-        added?.let { a -> c.copy(name = a.name, vendorId = a.vid, productId = a.pid, bands = a.bands, types = c.types.filterTo(linkedSetOf()) { it in a.offeredTypes }) } ?: c
+        added?.let { a -> c.copy(name = a.name, vendorId = a.vid, productId = a.pid, bands = a.bands, types = c.types.filterTo(linkedSetOf()) { it in AddedDac.OFFERED_TYPES }) } ?: c
     }
     private val baseCaps: DeviceCapabilities get() = walkplay?.caps ?: fiio?.let { f ->
 
@@ -115,7 +115,7 @@ data class DeviceTarget private constructor(
     } ?: familyCaps()
     /** The limits of the 1.6 families, from their :core catalogs; only what Contour offers is in [DeviceCapabilities.types] (the Dawn Pro 2: PEAK, plus its shelves and pass filters behind their flags). */
     private fun familyCaps(): DeviceCapabilities = when {
-        // the FreeDSP Mini: its own name and what it offers (PEAK, plus the shelves while MoondropCatalog.FREEDSP_MINI_SHELVES), the record's ranges
+        // the FreeDSP Mini: its own name and what it offers (PEAK; its shelves are held), the record's ranges
         moondrop != null && moondrop.freedspMini -> DeviceCapabilities(MoondropCatalog.FREEDSP_MINI_NAME, MoondropCatalog.VENDOR_ID, moondrop.productIds.min(), moondrop.bandCount,
             moondrop.minGainDb, moondrop.maxGainDb, moondrop.minQ, moondrop.maxQ, moondrop.minFrequencyHz, moondrop.maxFrequencyHz, MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES, false, shelfForm = moondrop.shelfForm, shelfQScale = moondrop.shelfQScale)
         moondrop != null -> DeviceCapabilities(MOONDROP_NAME, MoondropCatalog.VENDOR_ID, moondrop.productIds.min(), moondrop.bandCount,
@@ -211,9 +211,8 @@ data class DeviceTarget private constructor(
 
     fun issues(profile: Profile): List<String> {
         // an added DAC offers PEAK and the two shelves only, whatever its template's planner would take (the pass filters of the Echo-A, the Max and the Tiny A are refused here)
-        // (a SchemeNo18, PEAK only: the planner below refuses the type with the DAC's name)
-        if (added != null && added.offeredTypes == AddedDac.OFFERED_TYPES) profile.bands.forEachIndexed { i, b -> if (b.enabled && b.type !in caps.types) return listOf("Band ${i + 1}: type unsupported") }
-        if (walkplay != null) return ((if (added != null) walkplay.plan(profile.bands, profile.preampDb, caps) else walkplay.plan(profile)) as? DevicePlan.Rejected)?.issues.orEmpty() // an added DAC: the template's limits, its own name
+        if (added != null) profile.bands.forEachIndexed { i, b -> if (b.enabled && b.type !in caps.types) return listOf("Band ${i + 1}: type unsupported") }
+        if (walkplay != null) return (walkplay.plan(profile) as? DevicePlan.Rejected)?.issues.orEmpty()
         val f = fiio ?: return familyIssues(profile)
         return runCatching {
             require(f.codecBlockers.isEmpty()) { f.codecBlockers.joinToString("; ") }
@@ -264,16 +263,17 @@ data class DeviceTarget private constructor(
         }
         // AUTO is computed from the curve, and a band with no real response (a strong, steep shelf inside the DAC's own ranges) has no curve: that is a reason
         // to name, like the same band with a manual preamp, never an exception for the page that asks while it draws (1.6.5 threw it from here).
+        // The FreeDSP Mini's pre-gain is never written (read only on its page): no preamp rule applies to a send, and its bands are held to its own writer's rules.
+        if (moondrop?.freedspMini == true) return found.ifEmpty { FreeDspMiniCodec.issues(moondrop, profile.bands) }
         val gain = if (!hasPreamp && moondrop == null) null else runCatching { profile.effectivePreampDb(shelfForm) }.getOrElse { e ->
             if (found.isNotEmpty()) return found
-            // the FreeDSP Mini has its own writer's rules (a shelf with no real response, a band that does not fit Q30); the Dawn Pro 2's planner is not asked about it
-            return moondrop?.let { if (it.freedspMini) FreeDspMiniCodec.issues(it, profile.bands) else MoondropCodec.planFor(it, profile.bands, null).issues }.orEmpty().ifEmpty { listOf(e.message ?: "Unrepresentable EQ") }
+            return moondrop?.let { MoondropCodec.planFor(it, profile.bands, null).issues }.orEmpty().ifEmpty { listOf(e.message ?: "Unrepresentable EQ") }
         }
         if (hasPreamp && gain != null && !(gain.isFinite() && gain in preampMin..preampMax))
             found += "Pregain %.1f outside %.1f..%.1f dB".format(java.util.Locale.ROOT, gain, preampMin, preampMax)
         if (found.isNotEmpty()) return found
         return when {
-            moondrop != null -> if (moondrop.freedspMini) FreeDspMiniCodec.issues(moondrop, profile.bands) else MoondropCodec.planFor(moondrop, profile.bands, gain).issues
+            moondrop != null -> MoondropCodec.planFor(moondrop, profile.bands, gain).issues
             gen1 != null -> MoondropGen1Codec.issues(gen1, profile.bands)
             else -> KtMicroCodec.issues(requireNotNull(ktMicro), profile.copy(preampDb = 0.0))
         }
@@ -302,8 +302,6 @@ data class DeviceTarget private constructor(
         fun blockLabel(issues: List<String>): String {
             val issue = issues.firstOrNull()?.trim() ?: return BLOCK_LABEL_GENERIC
             if (issue == "Read the DAC first") return "READ THE DAC FIRST"
-            // an added KT Micro whose bands contradict the design rate of the table ([KtMicroCodec.Snapshot.writeBlocker]): read, never written
-            if (issue.contains(Regex(""" is read only(:| in Contour$)"""))) return FamilyDevices.READ_ONLY_LABEL
             if (issue.startsWith("Pregain") || issue.contains("preamp", ignoreCase = true)) return "PREAMP OUT OF RANGE"
             bandCountIssue.find(issue)?.let { return "${it.groupValues[1]} BANDS - MAX ${it.groupValues[2]}" }
             val m = bandIssue.find(issue) ?: return BLOCK_LABEL_GENERIC
@@ -333,7 +331,7 @@ data class DeviceTarget private constructor(
         /** The Melody as the app plans with it now is [MELODY]; this is it with LP, HP, BP and AP offered whatever the flag says (the bench's `--pass-filters` and the tests). */
         fun melody(passFilters: Boolean): DeviceTarget = if (passFilters) MELODY_WITH_PASS else MELODY
         val DAWN_PRO_2 = DeviceTarget(moondrop = MoondropCatalog.dawnPro2)
-        /** The Moondrop FreeDSP Mini (35D8:98D4, found by VID and PID; supported since 1.9.0, tested by two Mini owners on their units with the tester versions 1.8.2-freedsptest1, 1.8.3-freedsptest2 and 1.8.5-freedsptest3, issue 2): PEAK and shelf bands and the pre-gain to Custom EQ (slot 7) in every build through its own allow-list ([MoondropCatalog.FREEDSP_MINI_TESTER_WRITE], [MoondropCatalog.FREEDSP_MINI_SHELVES]); nothing was measured by Contour. */
+        /** The Moondrop FreeDSP Mini (35D8:98D4, found by VID and PID; supported since 1.9.0, tested by two Mini owners on their units with the tester versions 1.8.2-freedsptest1 and 1.8.3-freedsptest2, issue 2): PEAK bands to Custom EQ (slot 7) in every build through its own allow-list ([MoondropCatalog.FREEDSP_MINI_TESTER_WRITE]); nothing was measured by Contour. */
         val FREEDSP_MINI = DeviceTarget(moondrop = MoondropCatalog.freedspMini)
         val ALLEGRO_MINI = DeviceTarget(ktMicro = KtMicroCatalog.models.first())
         /** The JCally JM12 (KT02H20, same VID:PID as the Allegro Mini, found by its USB name): written and read back from a phone on 10.11.2026 (run 2026-11-10-jcally-jm12-11-phone), so it writes in every build. */
@@ -346,30 +344,22 @@ data class DeviceTarget private constructor(
         val SPACE_2 = DeviceTarget(walkplay = DeviceProtocol.SPACE_2)
         /** The EPZ TP65 (3302:4325, found by its USB name; supported since 1.8.2): read by Contour on a TP65 owner's unit (1.8.0-tp65test2) and written there with its own sequence ([WalkPlayProfiles.TP65_TESTER_WRITE]; PEAK with 1.8.1-tp65test3, the shelves with tp65test4, each VERIFIED); no DAC settings, the preamp read only. */
         val EPZ_TP65 = DeviceTarget(walkplay = DeviceProtocol.EPZ_TP65)
-        /** The AFUL EMBER-01 (3302:44D9, WalkPlay SchemeNo18, found by its USB name): [WalkPlayProfiles.EMBER_01_VERIFIED] says whether a release writes it. */
-        val AFUL_EMBER_01 = DeviceTarget(walkplay = DeviceProtocol.EMBER_01)
         val ECHO_A = DeviceTarget(echo = WalkPlayProfiles.echoA)
-        /** The templates of added DACs without an identity: what [of] answers for a read of an added one; no lookup returns them. */
-        private val SCHEME_15 = DeviceTarget(walkplay = DeviceProtocol.SCHEME_15)
-        private val SCHEME_16 = DeviceTarget(walkplay = DeviceProtocol.SCHEME_16)
         /** The Moondrop DUSK-SP (35D8:1499, found by its USB name; [readOnly] in a release until its record says `hardwareVerified`). */
         val MOONDROP_DUSK = DeviceTarget(gen1 = MoondropGen1Catalog.duskSp)
-        /** The Moondrop MAY (35D8:1497, found by its USB name, the DUSK-SP's protocol): read by two owners with 1.9.1, not yet written by anyone with Contour; [MoondropGen1Catalog.MAY_TESTER_WRITE] says whether a release writes it. */
-        val MOONDROP_MAY = DeviceTarget(gen1 = MoondropGen1Catalog.may)
         /** An Echo-A target for [profile] (tests: the writable variant, `echoA.copy(hardwareVerified = true)`). */
         internal fun forEcho(profile: WalkPlayProfile) = DeviceTarget(echo = profile)
 
         /**
          * The target of an added DAC ([AddedDac]): the template of its relative with its identity. WALKPLAY_ECHO is the Echo-A's profile (the Protocol Micro's code and coefficient rate), WALKPLAY_MAX the Protocol Max's
-         * code with the libraries' limits, WALKPLAY_SCHEME15 the same with 8 bands ([AddedTemplates]); all three have the write of an added DAC ([WalkPlay.addedWriteSequence]) and a preamp up to 0 dB in every channel. FIIO_TINY the Tiny A's config. Null for a kind this version cannot drive (KT Micro until its template is in).
+         * code, FIIO_TINY the Tiny A's config. Null for a kind this version cannot drive (KT Micro until its template is in).
          */
         fun forAdded(a: AddedDac): DeviceTarget? = when (a.kind) {
             AddedDac.Kind.WALKPLAY_ECHO -> WalkPlayProfiles.echoA.let { e ->
                 val caps = e.caps.copy(name = a.name, vendorId = a.vid, productId = a.pid, bands = a.bands, types = e.caps.types.filterTo(linkedSetOf()) { it in AddedDac.OFFERED_TYPES })
-                DeviceTarget(echo = e.copy(id = WalkPlayProfiles.ADDED_ID + a.pid, name = a.name, vendorId = a.vid, productId = a.pid, schemeNo = 11, hardwareVerified = true, usbName = a.name, capsOverride = caps, preampMaxOverride = 0), added = a)
+                DeviceTarget(echo = e.copy(id = "added-${a.pid}", name = a.name, vendorId = a.vid, productId = a.pid, schemeNo = 11, hardwareVerified = true, usbName = a.name, capsOverride = caps), added = a)
             }
-            AddedDac.Kind.WALKPLAY_MAX -> DeviceTarget(walkplay = DeviceProtocol.SCHEME_16, added = a)
-            AddedDac.Kind.WALKPLAY_SCHEME15 -> DeviceTarget(walkplay = DeviceProtocol.SCHEME_15, added = a)
+            AddedDac.Kind.WALKPLAY_MAX -> DeviceTarget(walkplay = DeviceProtocol.MAX, added = a)
             AddedDac.Kind.FIIO_TINY -> DeviceTarget(fiioRecord = AddedDacs.tinyConfig(a), added = a)
             AddedDac.Kind.KT_MICRO -> if (a.designRateHz == 24000 || a.designRateHz == 48000) DeviceTarget(ktMicro = KtMicroCatalog.addedModel(a), added = a) else null
         }
@@ -391,9 +381,6 @@ data class DeviceTarget private constructor(
             DeviceProtocol.TRN -> TRN
             DeviceProtocol.SPACE_2 -> SPACE_2
             DeviceProtocol.EPZ_TP65 -> EPZ_TP65
-            DeviceProtocol.EMBER_01 -> AFUL_EMBER_01
-            DeviceProtocol.SCHEME_15 -> SCHEME_15
-            DeviceProtocol.SCHEME_16 -> SCHEME_16
         }
 
         /** The target of each device record, by record id; the identities themselves are [GeneratedDevices.USB_IDS], the records' `usb` sections. */
@@ -415,11 +402,9 @@ data class DeviceTarget private constructor(
             GeneratedDevices.MOONDROP_CHU_II_DSP_USB.recordId to MOONDROP_CHU_II_DSP,
             GeneratedDevices.TANCHJIM_SPACE_II_USB.recordId to SPACE_2,
             GeneratedDevices.EPZ_TP65_USB.recordId to EPZ_TP65,
-            GeneratedDevices.AFUL_EMBER_01_USB.recordId to AFUL_EMBER_01,
             GeneratedDevices.MOONDROP_ECHO_A_USB.recordId to ECHO_A,
             GeneratedDevices.MOONDROP_DUSK_USB.recordId to MOONDROP_DUSK,
             GeneratedDevices.MOONDROP_FREEDSP_MINI_USB.recordId to FREEDSP_MINI,
-            GeneratedDevices.MOONDROP_MAY_USB.recordId to MOONDROP_MAY,
         ).also { m -> require(m.keys == GeneratedDevices.USB_IDS.map { it.recordId }.toSet()) { "a device record has no DeviceTarget (or the other way round)" } }
 
         /**

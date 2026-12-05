@@ -37,7 +37,5 @@ internal class SimIo(private val target: DeviceTarget, private val dac: NativePo
         return dac.request(id, payload, matches).also { checkSession() }
     }
 
-    override fun classRequest(toDevice: Boolean, request: Int, value: Int, entity: Int, data: ByteArray): Int = dac.classRequest(toDevice, request, value, entity, data)
-
     override fun close() {}
 }

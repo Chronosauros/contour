@@ -240,7 +240,7 @@ class AddedKtTest {
         val read = UnknownRead.read(plan(), KtProbe(allegro))
         fun planOf(vid: Int) = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, ktDescriptor)), false))
         // 24000: the maker's KT-0211L ids; 48000: KT-0113L (AD1 Pro, measured on the CHU II DSP)
-        for ((vid, pid, rate) in listOf(Triple(0x31B2, 0x0111, 24000), Triple(0x31B2, 0x0117, 24000), Triple(0x31B2, 0x011B, 24000), Triple(0x3302, 0x20E3, 24000), Triple(0x3302, 0x2017, 24000), Triple(0x3302, 0x2043, 24000), Triple(0x31B2, 0x0113, 48000))) {
+        for ((vid, pid, rate) in listOf(Triple(0x31B2, 0x0111, 24000), Triple(0x31B2, 0x0117, 24000), Triple(0x31B2, 0x011B, 24000), Triple(0x3302, 0x20E3, 24000), Triple(0x3302, 0x2017, 24000), Triple(0x31B2, 0x0113, 48000))) {
             val a = assertNotNull(AddedDacs.templateFor(read, planOf(vid), "Test KT $pid", pid), "%04X:%04X".format(vid, pid))
             assertEquals(AddedDac.Kind.KT_MICRO, a.kind); assertEquals(rate, a.designRateHz); assertEquals(vid, a.vid)
         }
@@ -253,6 +253,6 @@ class AddedKtTest {
         assertEquals("design rate 24000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, 0x0111))
         assertEquals("design rate 24000 Hz: from the chip name KT-0211L, not measured on this product id", UnknownReport.rateNote(0x31B2, 0x0117))
         assertEquals("design rate 48000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, 0x0113))
-        assertEquals(7, KtDesignRates.TABLE.size)
+        assertEquals(6, KtDesignRates.TABLE.size)
     }
 }

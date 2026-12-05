@@ -19,6 +19,4 @@ interface HidIo : Closeable {
     fun requestOnce(report: ByteArray, matches: (ByteArray) -> Boolean): ByteArray
     fun sendNative(id: Int, kind: NativeHidReports.Kind, payload: ByteArray)
     fun requestNative(id: Int, payload: ByteArray, matches: (ByteArray) -> Boolean): ByteArray
-    /** [io.github.chronosauros.contour.core.native.NativePort.classRequest]: a class request to the held HID interface on the control pipe. */
-    fun classRequest(toDevice: Boolean, request: Int, value: Int, entity: Int, data: ByteArray): Int = -1
 }

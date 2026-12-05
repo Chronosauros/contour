@@ -14,9 +14,6 @@
     "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 12,
-    "altIds": [
-      { "pid": "0x0101", "productName": "JadeAudio JA11", "listOrder": 23, "note": "the same model with USB AUDIO set to UAC 1.0 (setting 0x20 = 0): a user's device report (GitHub issue #24, 03.12.2026) shows UAC 1.0 audio interfaces (bInterfaceProtocol 0x00; UAC 2.0 has 0x20), the same USB name, bcdDevice 0x0220 (firmware 2.20, as our unit) and, on HID interface 2, the same reports 0x01, 0x4B, 0x54 and 0x02 (20 data bytes) over IN 0x83 and OUT 0x03. Nobody at Contour has had a JA11 in this mode in hand: no frame was sent under this PID" }
-    ],
     "notes": [
       "found by VID, PID and the exact USB product name \"JadeAudio JA11\" (findDevice), so the 1.5 list of DeviceTarget.find stays as it was",
       "the tested unit is a retail FiiO JadeAudio JA11 (chip KT02H20) on FiiO's firmware V2.2: bcdDevice 0x0200 (the USB version shows 2.20 on Android); one HID interface (2) with reports 0x01 (consumer), 0x4B (10 bytes, the KT Micro registers: never written by this record), 0x54 (the bootloader unlock: never sent) and 0x02 (20 data bytes, the FiiO frame protocol); Android saw interrupt IN 0x83 and OUT 0x03",

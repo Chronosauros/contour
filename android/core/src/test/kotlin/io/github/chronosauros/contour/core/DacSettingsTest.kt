@@ -295,7 +295,7 @@ class DacSettingsTest {
         assertEquals(0x20, DacWrite.checkSetting(FiioCatalog.KA15, ka15Uac))
         assertEquals(0x20, DacWrite.check(FiioCatalog.KA15, ka15Uac, 0)); assertEquals(0x20, DacWrite.check(FiioCatalog.KA15, ka15Uac, 1))
         assertFailsWith<IllegalArgumentException> { DacWrite.check(FiioCatalog.KA15, ka15Uac, 2) }
-        for (t in listOf(DeviceTarget.MELODY, DeviceTarget.TINY_A, DeviceTarget.FIIO_JA11, DeviceTarget.FIIO_JIEZI)) { // the JA11, the JIEZI and the Melody have the other mode's identity (usb.altIds) too, but nobody has switched one
+        for (t in listOf(DeviceTarget.MELODY, DeviceTarget.TINY_A, DeviceTarget.FIIO_JA11)) {
             val row = t.settings.single { it.id == "uac" }
             assertTrue(row.readOnly, t.caps.name); assertTrue(!row.writeEnabled, t.caps.name)
             assertFailsWith<IllegalArgumentException> { DacWrite.checkSetting(requireNotNull(t.fiio), row) }

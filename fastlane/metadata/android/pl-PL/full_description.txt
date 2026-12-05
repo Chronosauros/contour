@@ -1,6 +1,6 @@
 <p>Contour to darmowa aplikacja open source do parametrycznego korektora (EQ, PEQ) zapisanego w przetworniku USB. Trzymasz profile EQ w telefonie, wpinasz przetwornik, wybierasz profil i przytrzymujesz, żeby wysłać. Contour zapisuje EQ w przetworniku i odczytuje go z powrotem, żeby sprawdzić każdą wartość.</p>
 <p>EQ zostaje w donglu. Jest zapisany w samym przetworniku, więc działa w każdej aplikacji, nie tylko w jednej. W przetwornikach, w których Contour to potwierdził, zostaje po odłączeniu i gra na każdym urządzeniu, do którego podłączysz przetwornik: w innym telefonie, laptopie, komputerze czy iPhonie. Bez korektora systemowego i bez aplikacji działającej w tle.</p>
-<p><b>Obsługiwane przetworniki</b></p>
+<p><b>Obsługiwane przetworniki, każdy sprawdzony na prawdziwym sprzęcie</b></p>
 <ul>
 <li>CrinEar Protocol Micro</li>
 <li>CrinEar Protocol Max</li>
@@ -17,7 +17,6 @@
 <li>Kiwi Ears AD1</li>
 <li>Tanchjim Space 2 (Space II)</li>
 <li>EPZ TP65</li>
-<li>AFUL EMBER-01</li>
 <li>JCally JM12</li>
 </ul>
 <p><b>Dopasowany do przetwornika</b></p>
@@ -52,4 +51,4 @@
 </ul>
 <p>Każdy obsługiwany przetwornik ma swoją stronę z limitami i uwagami (po angielsku): contoureq.app/install</p>
 <p>Contour jest darmowy i open source (Apache-2.0) i należy do Soundblooms, małej marki audio, którą prowadzi Chronosaur.</p>
-<p>Aplikacja nieoficjalna, niezwiązana z CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ ani AFUL. AutoEQ, squig.link i Equalizer APO są wymienione tylko jako formaty profili, które Contour potrafi odczytać.</p>
+<p>Aplikacja nieoficjalna, niezwiązana z CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally ani EPZ. AutoEQ, squig.link i Equalizer APO są wymienione tylko jako formaty profili, które Contour potrafi odczytać.</p>

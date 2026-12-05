@@ -10,18 +10,14 @@ enum class EvidenceRank { HW, VB, VB_MINUS, OS, MP, CM }
 
 /**
  * How a setting is read, per source. The page and the controller know only [DacSetting]; the reader that runs a [SettingRead] is
- * chosen by the device family (the FiiO/SnowSky frame session, the WalkPlay session). [UacVolume] is not a HID report at all but the standard USB Audio Class volume.
+ * chosen by the device family (the FiiO/SnowSky frame session today). A third source is meant to fit here later - standard USB Audio
+ * Class controls (hardware volume, per-channel volume) that any USB DAC may have - as one more case; it is not built yet.
  */
 sealed interface SettingRead {
     /** FiiO frame `bb 0b SEQ cmd 00 CRC ee` on report 7 (FiiO, SnowSky). [decode] gets the logical reply (see [FiioCodec.settingReply]). */
     data class FiioGet(val command: Int, val decode: (ByteArray) -> Int?, val replyData: Int = 1) : SettingRead
     /** WalkPlay report 0x4B, `d[0]` = 0x80 read (Protocol Micro, Max). No WalkPlay setting has a reader yet: the lists are empty. */
     data class WalkPlayGet(val command: Int, val decode: (ByteArray) -> Int?) : SettingRead
-    /**
-     * The standard USB Audio Class 2.0 volume of Feature Unit [unit], channels 1 and 2 (AFUL EMBER-01): GET / SET CUR of control 0x02, two bytes, little endian, signed, 1/256 dB, on the control pipe ([NativePort.classRequest]).
-     * The row's value is in half dB, the unit's own step.
-     */
-    data class UacVolume(val unit: Int) : SettingRead
 }
 
 /**
@@ -66,8 +62,6 @@ data class DacSetting(
     val reconnectsAfterWrite: Boolean = false,
     /** CHOICE: the DAC page shows every option as a full-width button on the page itself (no dropdown or sheet): a few options the person picks between all the time (the DUSK-SP presets, record `slots.stockPickerInline`). */
     val inlineChoice: Boolean = false,
-    /** The DAC plays a moment at full volume when this row is written while something plays (the EMBER-01's FILTER): the app mutes the music for about three seconds, keeps an inaudible noise on the DAC over the write, and sends nothing where that does not run. */
-    val quietWrite: Boolean = false,
 ) {
     init {
         require(id.isNotBlank() && label.isNotBlank())

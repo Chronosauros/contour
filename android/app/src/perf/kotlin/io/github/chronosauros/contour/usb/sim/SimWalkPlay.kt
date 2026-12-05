@@ -23,8 +23,6 @@ internal class SimWalkPlay(private val profile: WalkPlayProfile, peakOnly: Boole
     private var slot = if (profile.protocol == DeviceProtocol.TRN) 0 else 101
     private var preamp = 0
     private var mic = 0
-    private var micLow = 0
-    private val ember = profile.id == "ember-01"
     private var filter = 0
     private var work = 0
     private var gain = 0
@@ -59,7 +57,7 @@ internal class SimWalkPlay(private val profile: WalkPlayProfile, peakOnly: Boole
         when (b[2].toInt() and 0xFF) {
             WalkPlay.CMD_PEQ -> bandFrames[b[5].toInt() and 0xFF] = b.copyOf().also { it[1] = WalkPlay.READ.toByte(); it[3] = 0 }
             WalkPlay.CMD_GLOBAL_GAIN -> preamp = v
-            WalkPlaySettings.CMD_MIC -> { mic = v; micLow = b[4].toInt() } // the EMBER-01 and the Max: 16 bits, lsb first
+            WalkPlaySettings.CMD_MIC -> mic = v
             WalkPlaySettings.CMD_DAC_FILTER -> filter = one - 1
             WalkPlaySettings.CMD_WORK_MODE -> work = one
             WalkPlaySettings.CMD_GAIN_MODE -> gain = one
@@ -76,26 +74,16 @@ internal class SimWalkPlay(private val profile: WalkPlayProfile, peakOnly: Boole
             WalkPlay.CMD_VERSION -> report("4b 80 0c 00").also { "0.6".toByteArray().copyInto(it, 4) }
             WalkPlay.CMD_GLOBAL_GAIN -> report("4b 80 03 02 00").also { it[5] = preamp.toByte() }
             WalkPlay.CMD_PEQ -> bandFrames[b[5].toInt() and 0xFF]?.copyOf()?.also { it[36] = slot.toByte() } ?: silent()
-            WalkPlaySettings.CMD_MIC -> report("4b 80 02 02 00").also { it[5] = mic.toByte(); if (ember) it[4] = micLow.toByte() }
-            WalkPlaySettings.CMD_DAC_FILTER -> if (profile.id == "trn" || ember) report("4b 80 11 01 00").also { it[4] = (filter + 1).toByte() } else silent()
+            WalkPlaySettings.CMD_MIC -> report("4b 80 02 02 00").also { it[5] = mic.toByte() }
+            WalkPlaySettings.CMD_DAC_FILTER -> if (profile.id == "trn") report("4b 80 11 01 00").also { it[4] = (filter + 1).toByte() } else silent()
             WalkPlaySettings.CMD_WORK_MODE -> if (profile.id == "trn") report("4b 80 1d 01 00").also { it[4] = work.toByte() } else silent()
             WalkPlaySettings.CMD_GAIN_MODE -> if (profile.id == "trn") report("4b 80 19 01 00").also { it[4] = gain.toByte() } else silent()
-            WalkPlaySettings.CMD_BALANCE -> if (profile.id == "trn" || ember) report("4b 80 16 02 00 00 00").also { it[4] = b[4]; it[6] = (if (b[4].toInt() == 0) balanceR0 else balanceR1).toByte() } else silent()
+            WalkPlaySettings.CMD_BALANCE -> if (profile.id == "trn") report("4b 80 16 02 00 00 00").also { it[4] = b[4]; it[6] = (if (b[4].toInt() == 0) balanceR0 else balanceR1).toByte() } else silent()
             else -> silent()
         }
         val back = reply.copyOfRange(1, reply.size)
         if (!matches(back)) throw IOException("Native request timed out or returned invalid state")
         return back
-    }
-
-    /** The EMBER-01's USB Audio volume, per channel (1 and 2), 1/256 dB. */
-    private val uacVolume = IntArray(3)
-    override fun classRequest(toDevice: Boolean, request: Int, value: Int, entity: Int, data: ByteArray): Int {
-        val ch = value and 255
-        if (!ember || request != 1 || value shr 8 != 2 || entity != 0x0A || ch !in 1..2) return -1
-        if (toDevice) uacVolume[ch] = (data[0].toInt() and 255) or (data[1].toInt() shl 8)
-        else { data[0] = uacVolume[ch].toByte(); data[1] = (uacVolume[ch] shr 8).toByte() }
-        return data.size
     }
 
     /** No answer: the session's own timeout, like a command the real unit ignores. */

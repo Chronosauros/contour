@@ -21,7 +21,6 @@ import io.github.chronosauros.contour.core.WalkPlay
  * Settings writes follow the tabs WalkPlay shows for the scheme: `01 11`, `01 16` and `01 1D` on the TRN and the Protocol Max (SchemeNo16, the DAC Filter tab, see
  * [WalkPlaySettings]), `01 19` (gain mode) on the TRN and the Tanchjim Space II only (the Max has a physical Eco / Boost switch that wins after every replug; the Space II kept LOW over a replug); `01 02` (mic) on every WalkPlay DAC (the MIC tab; the Max
  * exposes no audio input, its row is vendor parity); `01 32` (DRE) and `01 85` (the DAC's own volume) on the Tanchjim Space II only; nothing else. `01 01 00` (the flash save after a mic write) goes to the Max only in [Context.MIC_SAVE]: there `01 01 x` is also the EQ enable / flash frame.
- * An added WalkPlay DAC (TEST) gets an allow-list of writes in every context ([addedWriteRefusal]): its band frames, the preamp up to 0 dB and its two commit frames.
  * `01 04` (the flash save after a Space II volume write) goes to the Space II only in [Context.VOLUME_SAVE]; the Micro, the Max and the Echo-A never get it. The TRN's own write sequence ends with a `01 04 00` of its
  * own (offset and preamp flash, [WalkPlay.trnWriteSequence], proven on its unit): that one stays allowed on the TRN, which has no volume row.
  */
@@ -67,52 +66,11 @@ object WalkPlayGuard {
         return if (ok) null else "${hex(p.take(7).map { it.toInt() and 255 })} is not a frame validated on the ${profile.name} (only its band reads and writes, the version, the slot byte, the preamp read 80 03 01 and the RAM apply 01 0A leave for it): never sent"
     }
 
-    /**
-     * An added WalkPlay DAC (no unit of Contour's, [WalkPlayProfile.added]): the only writes that leave for it are the frames of [WalkPlay.addedWriteSequence] - a band frame `01 09 18 00 i 00 00` (i below its band count), the preamp
-     * `01 03 02 00 g` with g up to 0 and the commit `01 0A 04 00 00 FF FF`, `01 01 01` - in every context. `01 05`, `01 17`, `01 01 00`, `01 04`, every setting, reset and probe write is refused.
-     */
-    private fun addedWriteRefusal(p: ByteArray, profile: WalkPlayProfile): String? {
-        val ok = when (u(p, 1)) {
-            WalkPlay.CMD_PEQ -> u(p, 2) == WalkPlay.BAND_LEN && u(p, 3) == 0 && u(p, 4) in 0 until profile.bands && u(p, 5) == 0 && u(p, 6) == 0
-            WalkPlay.CMD_GLOBAL_GAIN -> u(p, 2) == 2 && u(p, 3) == 0 && p[4] <= 0 && zerosFrom(p, 5)
-            else -> WalkPlay.ADDED_COMMIT.any { p.contentEquals(it.copyOfRange(1, WalkPlay.REPORT_SIZE)) }
-        }
-        return if (ok) null else "${hex(p.take(7).map { it.toInt() and 255 })} is not a frame of the ${profile.name} write (its bands, the preamp up to 0 dB, 01 0A and 01 01 01): never sent"
-    }
-
-    /**
-     * The only class requests that ever leave on the control pipe ([NativePort.classRequest]): GET and SET CUR of the volume of the EMBER-01's Feature Unit 0x0A on channels 1 and 2, two bytes, and a SET holds -80 to 0 dB in
-     * steps of 0.5 dB, what the unit says it takes (RANGE, dac-lab run 2026-12-05-aful-ember-01-30-mac-controls). Every other request, unit, control, channel, value and DAC is refused. Null = it may leave.
-     */
-    fun classRefusal(profile: WalkPlayProfile, toDevice: Boolean, request: Int, value: Int, entity: Int, data: ByteArray): String? {
-        val raw = if (data.size == 2) (data[0].toInt() and 255) or (data[1].toInt() shl 8) else null
-        val ok = profile.protocol == io.github.chronosauros.contour.core.DeviceProtocol.EMBER_01 && request == 0x01 && value in 0x0201..0x0202 && entity == WalkPlaySettings.EMBER_VOLUME_UNIT && raw != null &&
-            (!toDevice || (raw in -80 * 256..0 && raw % 128 == 0))
-        return if (ok) null else "class request %s %02x %04x %02x on the %s is not its volume: never sent".format(if (toDevice) "21" else "a1", request, value, entity, profile.name)
-    }
-
-    /**
-     * The AFUL EMBER-01 (SchemeNo18): the writes of an added DAC ([addedWriteRefusal]: bands, the preamp up to 0 dB, `01 0A` and `01 01 01`) and its settings rows - the filter `01 11 01 t` (t 1-5), the balance
-     * `01 16 04 c 00 a 00`, the mic gain `01 02 02 lsb msb` and the flash save `01 01 00` right after a mic write ([Context.MIC_SAVE]). `01 05`, `01 17`, `01 04`, the gain mode `01 19` and everything else never leave for it.
-     */
-    private fun emberWriteRefusal(p: ByteArray, profile: WalkPlayProfile, context: Context): String? {
-        val ok = when (u(p, 1)) {
-            WalkPlaySettings.CMD_DAC_FILTER -> u(p, 2) == 1 && u(p, 3) in 1..5 && zerosFrom(p, 4)
-            WalkPlaySettings.CMD_BALANCE -> u(p, 2) == 4 && u(p, 3) in 0..1 && u(p, 4) == 0 && zerosFrom(p, 6)
-            WalkPlaySettings.CMD_MIC -> u(p, 2) == 2 && zerosFrom(p, 5)
-            WalkPlaySettings.CMD_SAVE -> if (u(p, 2) == 0) context == Context.MIC_SAVE && zerosFrom(p, 2) else return addedWriteRefusal(p, profile)
-            else -> return addedWriteRefusal(p, profile)
-        }
-        return if (ok) null else "${hex(p.take(7).map { it.toInt() and 255 })} is not a frame of the ${profile.name} settings: never sent"
-    }
-
     /** Why [payload] (the bytes after the report id, `d[0]` first) must not leave in [context] for [profile], or null. */
     fun refusal(payload: ByteArray, profile: WalkPlayProfile, context: Context): String? {
         if (profile.protocol == DeviceProtocol.EPZ_TP65) return tp65Refusal(payload, profile)
         val op = u(payload, 0)
         val cmd = u(payload, 1)
-        if (profile.added && op == WalkPlay.WRITE) return addedWriteRefusal(payload, profile)
-        if (profile.protocol == DeviceProtocol.EMBER_01 && op == WalkPlay.WRITE) return emberWriteRefusal(payload, profile, context)
         for (c in CANDIDATES) if (c.indices.all { u(payload, it) == c[it] }) return "reset/probe candidate of another WalkPlay class (${hex(c)}): never sent"
         if (op == WalkPlay.WRITE) {
             if (cmd in CB1300D_WRITES) return "0x%02x is a CB1300D frame: never sent".format(cmd)

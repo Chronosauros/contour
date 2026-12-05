@@ -3,11 +3,11 @@ package io.github.chronosauros.contour.core.native
 import io.github.chronosauros.contour.core.Band
 
 /**
- * Reads, selects and writes a Moondrop gen-1 cable (DUSK-SP, MAY) through a [NativePort]. The port carries one request as SET_REPORT(Output, id 1), a wait of the model's `replyWaitMs`, and
+ * Reads, selects and writes a Moondrop gen-1 cable (DUSK-SP) through a [NativePort]. The port carries one request as SET_REPORT(Output, id 1), a wait of the model's `replyWaitMs`, and
  * GET_REPORT(Input, id 1): the transport of this family, not an interrupt endpoint. Every frame of the session is a request, writes included: a write's reply is only checked to be a
  * whole report (the cable echoes the request with the flag's bit 7 set, measured), and the proof of a write is the read-back of the nine meta records and the active preset ([verifyAfterReturn]).
  *
- * Contour writes the Custom EQ (index 0) only; the firmware presets (1-5) are selected with [selectPreset] and never written. The commit that ends a write restarts the cable onto preset 1 (measured on a DUSK-SP; nothing here relies on which preset it is)
+ * Contour writes the Custom EQ (index 0) only; the firmware presets (1-5) are selected with [selectPreset] and never written. The commit that ends a write restarts the cable onto preset 1
  * ([write], [verifyAfterReturn]); a select is RAM only. On a preset the bands a read returns are the Custom bank, not what plays ([MoondropGen1Codec.Snapshot.onCustom]).
  */
 class MoondropGen1Session(val model: MoondropGen1Catalog.Model, private val port: NativePort) {

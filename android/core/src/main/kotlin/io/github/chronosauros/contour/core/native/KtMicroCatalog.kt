@@ -89,8 +89,6 @@ object KtMicroCatalog {
         val eqEnableStatusBytes: Boolean get() = data.eqEnableStatusBytes
         /** An added DAC: the switch is bit 0 of register 0x24 and the value read is 0-3 ([KtMicroCodec.eqOn], [KtMicroCodec.eqOff]); the records keep the validated 2 and 3. */
         val eqSwitchBit: Boolean get() = data.eqSwitchBit
-        /** An added DAC: a known digital DAC gain (0x66) other than 0 is left as found and does not refuse a send; a record refuses it. */
-        val digitalGainAsFound: Boolean get() = data.digitalGainAsFound
     }
 
     private val usbByRecord: List<Pair<UsbIdentity, KtMicroData>> = listOf(
@@ -160,15 +158,12 @@ object KtMicroCatalog {
             gainMinDb = -12.0, gainMaxDb = 12.0, qMin = 0.2, qMax = 10.0, globalGainUserSteps = null, designRateHz = rate.toDouble(), assumedStreamHz = 48000.0,
             // the shelves are the JM12's, AD1's and CHU II DSP's (their three records agree): type codes 3 and 4, the register Q is the shelf Q, within +-6 dB and Q 0.7 to 1.0
             shelfForm = jm12Data.shelfForm, shelfQScale = jm12Data.shelfQScale, shelfLimits = jm12Data.shelfLimits,
-            reconnectAfterSave = true, resetOffered = false, eqEnableStatusBytes = true, sendTurnsEqOn = true, eqSwitchBit = true, digitalGainAsFound = true, readTypes = null,
+            reconnectAfterSave = true, resetOffered = false, eqEnableStatusBytes = true, sendTurnsEqOn = true, eqSwitchBit = true, readTypes = null,
         )
         addedData[a.name] = data
         val map = registerMap("ADDED", data)
         return Model(a.name, setOf(a.pid), map, true, hardwareVerified = true).also { addedModels[a.name] = it }
     }
-
-    /** A model built by [addedModel]: a DAC the person added, not a record. */
-    fun isAdded(m: Model): Boolean = m !in allModels && addedModels[m.productName] == m
 
     /** A model Contour may compile frames for: one of the records, or one built by [addedModel] in this process. */
     fun qualified(m: Model): Boolean = m in allModels || addedModels[m.productName] == m

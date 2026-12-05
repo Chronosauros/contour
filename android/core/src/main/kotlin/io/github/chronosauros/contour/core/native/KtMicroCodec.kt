@@ -2,7 +2,6 @@ package io.github.chronosauros.contour.core.native
 
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.BuildChannel
-import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.Proven
@@ -66,9 +65,7 @@ object KtMicroCodec {
         val hasZeroDigitalGain: Boolean get() = digitalGain?.isZero ?: registers.singleOrNull {
             it.register == DIGITAL_GAIN_REGISTER
         }?.value?.take(2)?.all { it == 0 } ?: false
-        val writeBlocker: String? get() = if (digitalGain == null && !hasZeroDigitalGain) UNKNOWN_GAIN_WRITE_BLOCKER
-            // an added unit whose own bands contradict the design rate of its table row ([KtDesignRates.contradiction]): an EQ would play at other frequencies, so it is read and never written; a record's DAC was measured
-            else if (KtMicroCatalog.isAdded(model) && KtDesignRates.contradiction(model.designRateHz.toInt(), bands.map { it.storedFrequencyHz }) != null) DeviceTarget.READ_ONLY_ISSUE.format(model.productName) else null
+        val writeBlocker: String? get() = if (digitalGain == null && !hasZeroDigitalGain) UNKNOWN_GAIN_WRITE_BLOCKER else null
     }
     class Plan internal constructor(val model: KtMicroCatalog.Model, val deviceKey: String,
         val frames: List<Frame>, val expectedRegisters: List<RegisterValue>,
@@ -178,7 +175,7 @@ object KtMicroCodec {
         profile.bands.forEachIndexed { i, b -> validateBand(model, b, i + 1) }
         val requestedPregain = profile.effectivePreampDb(model.shelfForm)
         require(requestedPregain.isFinite() && requestedPregain == 0.0) { "${model.productName} has no preamp: only 0 dB is accepted (its Global Gain is the analog DAC gain, not written)" }
-        require(before.hasZeroDigitalGain || model.digitalGainAsFound) { "Nonzero device digital DAC gain is read-only; cannot realize requested 0 dB" }
+        require(before.hasZeroDigitalGain) { "Nonzero device digital DAC gain is read-only; cannot realize requested 0 dB" }
         val bands = List(model.bandCount) { i ->
             val b = profile.bands.getOrNull(i)
             if (b == null || !b.enabled) RawBand(i, 0, 100, 1000, 0)

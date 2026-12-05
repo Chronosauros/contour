@@ -317,20 +317,6 @@ class HidTransport private constructor(
         throw IOException("Native request timed out or returned invalid state")
     }
 
-    /**
-     * The low byte of wIndex is the HID interface this transport holds, whatever unit the request is for: usbfs checks that byte only, so the audio interface stays with the system and what plays is not interrupted
-     * (AFUL EMBER-01, whose unit does not look at the interface number).
-     */
-    override fun classRequest(toDevice: Boolean, request: Int, value: Int, entity: Int, data: ByteArray): Int {
-        checkSession()
-        val type = if (toDevice) 0x21 else 0xA1
-        val index = (entity shl 8) or intf.id
-        val n = connection.controlTransfer(type, request, value, index, data, data.size, WRITE_TIMEOUT_MS)
-        UsbLog.line("control %02x %02x %04x %04x | %s -> %d".format(type, request, value, index, UsbLog.hex(data, data.size), n))
-        checkSession()
-        return n
-    }
-
     override fun close() {
         runCatching { connection.releaseInterface(intf) }
         connection.close()

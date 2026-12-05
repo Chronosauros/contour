@@ -1,6 +1,0 @@
-New DAC: AFUL EMBER-01. 10 bands, AUTO preamp, FILTER, BALANCE, VOLUME and MIC GAIN.
-FreeDSP Mini: LOW SHELF, HIGH SHELF and PRE GAIN work now too. Thanks ajmalabdulla93-sudo!
-WalkPlay DACs that you added yourself: 1.9.0 and 1.9.1 could reset their filter, output mode and gain. Fixed.
-You can add the Truthear KEYX and the MUSE HiFi U3 yourself. They say TEST.
-Moondrop MAY: Contour reads its EQ, sending is off for now. Thanks jrequiroso!
-JIEZI, JA11 and Melody are recognised in UAC 1.0.

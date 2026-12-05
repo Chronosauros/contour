@@ -527,21 +527,6 @@ test("renders plainAdapter, unknownChip, and noAnswer with moondrop-gen1-control
   assert.match(env.card.textContent, /GET_REPORT/);
 });
 
-test("Synaptics CAPE: a chip that answered without a band is not called a read EQ, and no write test is offered", () => {
-  const base = { outcome: "ok", family: "Synaptics CAPE", usb: { vid: "06CB", pid: "1595", name: "CX31993+MAX97220 HiFiAudio", eqControl: "HID · 61-byte reports" }, canVerifyWrite: false, verifyBlockedReason: "not-restorable" };
-  const band = { i: 0, type: "PEAK", f: 500, g: 0, q: 1, enabled: true };
-  for (const [bands, phase, text] of [[[], "unknownChip", /New to Contour/], [[band], "read", /read-only report/i]]) {
-    const env = createMockEnv({ lang: "en" });
-    const ctrl = DeviceReport.createController({ window: env.win, document: env.doc, navigator: env.nav, probeApi: WebHidProbe });
-    ctrl.loadProbeResult({ ...base, probe: { family: "Synaptics CAPE", bandCount: bands.length, bands, frames: [] } });
-    assert.equal(ctrl.state.phase, phase);
-    assert.match(env.card.textContent, text);
-    assert.doesNotMatch(env.card.textContent, /Moondrop/);
-    assert.ok(env.doc.getElementById("btn-continue-send"));
-    assert.equal(env.doc.getElementById("btn-run-verify"), null);
-  }
-});
-
 test("renders blocked DFU (no send button) vs blocked 0x0A12 Bluetooth VID (allows basic USB report)", () => {
   const env = createMockEnv({ lang: "en" });
   const ctrl = DeviceReport.createController({ window: env.win, document: env.doc, navigator: env.nav, probeApi: WebHidProbe });

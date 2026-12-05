@@ -379,8 +379,7 @@
       ktmicro: "KT Micro",
       fiio: "FiiO",
       moondrop: "Moondrop",
-      "moondrop-gen1": "Moondrop gen 1",
-      "synaptics-cape": "Synaptics CAPE"
+      "moondrop-gen1": "Moondrop gen 1"
     };
     var k = String(family || "");
     return map[k.toLowerCase()] || k;
@@ -423,11 +422,6 @@
       var reason = probeResult.verifyBlockedReason || "unavailable";
       if (fam === "FiiO" && (reason === "factory-slot" || reason === "bypass-slot")) {
         return { phase: "read", step2Mode: "fiio-switch-user1", blockedReason: reason };
-      }
-      if (fam === "Synaptics CAPE") {
-        // the chip answered but not with an EQ (an error to every EQ read): the page must not say that it read one
-        var hasBands = Boolean(probeResult.probe && Array.isArray(probeResult.probe.bands) && probeResult.probe.bands.length);
-        return { phase: hasBands ? "read" : "unknownChip", step2Mode: hasBands ? "unavailable" : "none", blockedReason: reason };
       }
       if (fam === "Moondrop gen 1" || reason === "not-restorable") {
         return { phase: "read", step2Mode: "moondrop-gen1-readonly", blockedReason: reason };

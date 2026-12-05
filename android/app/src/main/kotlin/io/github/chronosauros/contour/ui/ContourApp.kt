@@ -164,19 +164,18 @@ fun ContourApp(
         if (attached) lastDac.seen(device.protocol)
         model.importTarget = if (attached) device.protocol else lastDac.target ?: device.protocol
     }
-    val haptics = rememberHaptics()
     if (model.loading || model.loadError) {
         Box(Modifier.fillMaxSize().background(pal.bg).padding(24.dp), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (model.loadError) {
                     Text(stringResource(R.string.app_library_load_error), color = pal.text)
-                    // AppButton reads LocalHaptics, and this screen is drawn outside the provider below: without it the app closed here instead of offering the retry
-                    CompositionLocalProvider(LocalHaptics provides haptics) { AppButton(stringResource(R.string.app_retry_loading), { model.load() }) }
+                    AppButton(stringResource(R.string.app_retry_loading), { model.load() })
                 } else Text(stringResource(R.string.app_loading_library), color = pal.text)
             }
         }
         return
     }
+    val haptics = rememberHaptics()
     val pagerLock = remember { PagerLock() }
     // LocalContentColor: every Text without an explicit color follows the theme (dark mode drew them black)
     val gatedFeedback = rememberGatedHapticFeedback(haptics)
