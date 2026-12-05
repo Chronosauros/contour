@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.core
 
 import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import io.github.chronosauros.contour.core.native.FiioCatalog
+import io.github.chronosauros.contour.core.native.NativeHidReports
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -35,10 +36,10 @@ class DeviceRecognitionTest {
         assertEquals(expected.keys, found)
         // Near misses: the PID next to the TRN Black Pearl, other FiiO captures, KT Micro, Fosi DS3, Qudelix, swapped bytes.
         for ((vid, pid) in listOf(0x3302 to 0x43E9, 0x2972 to 0x0128, 0x2972 to 0x0105, 0x2972 to 0x0127,
-                0x31B2 to 0x0111, 0x152A to 0x88DB, 0x0A12 to 0x4005, 0x0233 to 0x0F2C, 0x7229 to 0x0401).filter { it != k13 && it != melody && it != tinyA })
+                0x31B2 to 0x0111, 0x152A to 0x88DB, 0x152A to 0x889B, 0x0A12 to 0x4005, 0x0233 to 0x0F2C, 0x7229 to 0x0401).filter { it != k13 && it != melody && it != tinyA })
             assertNull(DeviceTarget.find(vid, pid), "%04X:%04X".format(vid, pid))
         // Structure behind "exactly": three WalkPlay entries and four native FiiO rules.
-        assertEquals(listOf(DeviceProtocol.MICRO, DeviceProtocol.MAX, DeviceProtocol.TRN, DeviceProtocol.SPACE_2, DeviceProtocol.EPZ_TP65), DeviceProtocol.entries.toList()) // the Space II and the TP65 are found by findDevice only
+        assertEquals(listOf(DeviceProtocol.MICRO, DeviceProtocol.MAX, DeviceProtocol.TRN, DeviceProtocol.SPACE_2, DeviceProtocol.EPZ_TP65, DeviceProtocol.EMBER_01, DeviceProtocol.SCHEME_15, DeviceProtocol.SCHEME_16), DeviceProtocol.entries.toList()) // the Space II, the TP65 and the EMBER-01 are found by findDevice only; SCHEME_15 and SCHEME_16 are templates of added DACs, found by nothing
         assertEquals(listOf("FIIO KA15", "FIIO K13 R2R", "SNOWSKY Melody", "SNOWSKY TINY A", "JadeAudio JA11", "RETRO NANO", "JadeAudio JIEZI"), FiioCatalog.rules.map { it.productName })
         assertEquals(10610 to 260, FiioCatalog.KA15.capture!!.let { it.vendorId to it.productId })
         assertNull(FiioCatalog.JA11.capture); assertNull(DeviceTarget.find(0x2972, 0x0102)) // the JA11 is found by findDevice only: the 1.5 list stays
@@ -60,6 +61,32 @@ class DeviceRecognitionTest {
     }
 
     /**
+     * The JIEZI, the JA11 and the SnowSky Melody with USB AUDIO set to UAC 1.0 enumerate as 2972:0150, 2972:0101 and 2972:0127: the same targets, found by VID, PID and the exact USB name only.
+     * The HID report descriptors are the ones the device reports carry (GitHub issues #21, #24 and #38); the app opens the interface only when its descriptor passes [NativeHidReports.Shape.qualify].
+     */
+    @Test fun `JIEZI, JA11 and Melody in UAC1 mode are their records found by the USB name, and the reported HID descriptors pass`() {
+        data class Reported(val pid: Int, val mainPid: Int, val name: String, val target: DeviceTarget, val recordId: String, val rawBytes: Int, val descriptor: String)
+        val reported = listOf(
+            Reported(0x0150, 0x0151, "JadeAudio JIEZI", DeviceTarget.FIIO_JIEZI, "fiio-jiezi", 64,
+                "05 0C 09 01 A1 01 85 03 15 00 25 03 75 01 95 02 09 E9 09 EA 81 02 95 04 09 CD 09 CF 09 B5 09 B6 81 02 95 02 81 01 06 01 FF 85 4B 75 08 95 3F 09 01 81 03 95 3F 09 02 91 02 85 07 75 08 95 3F 09 03 81 03 95 3F 09 04 91 02 C0"),
+            Reported(0x0101, 0x0102, "JadeAudio JA11", DeviceTarget.FIIO_JA11, "fiio-ja11", 21,
+                "05 0C 09 01 A1 01 85 01 15 00 25 01 75 01 95 02 09 E9 09 EA 81 02 95 02 09 CD 09 CF 81 02 95 04 81 01 06 01 FF 85 4B 75 08 95 0A 09 01 81 03 95 0A 09 02 91 02 85 54 75 08 95 0A 09 03 81 03 95 0A 09 04 91 02 85 02 75 08 95 14 09 01 81 03 95 14 09 02 91 02 C0"),
+            Reported(0x0127, 0x0126, "SNOWSKY Melody", DeviceTarget.MELODY, "snowsky-melody", 64,
+                "05 0C 09 01 A1 01 85 03 15 00 25 03 75 01 95 02 09 E9 09 EA 81 02 95 04 09 CD 09 CF 09 B5 09 B6 81 02 95 02 81 01 06 01 FF 85 4B 75 08 95 3F 09 01 81 03 95 3F 09 02 91 02 85 07 75 08 95 3F 09 03 81 03 95 3F 09 04 91 02 C0"),
+        )
+        for (r in reported) {
+            val found = assertNotNull(DeviceTarget.findDevice(0x2972, r.pid, r.name), r.name)
+            assertEquals(r.target, found); assertEquals(DeviceTarget.findDevice(0x2972, r.mainPid, r.name), found); assertEquals(r.recordId, DeviceTarget.recordIdOf(found))
+            for (name in listOf(null, "", "${r.name} ", r.name.lowercase(), "FIIO KA15", reported.first { it != r }.name)) assertNull(DeviceTarget.findDevice(0x2972, r.pid, name), "%04X \"%s\"".format(r.pid, name))
+            assertNull(DeviceTarget.find(0x2972, r.pid)); assertNull(DeviceTarget.findDevice(0x0A12, r.pid, r.name))
+            val fiio = assertNotNull(found.fiio)
+            val shape = NativeHidReports.parse(r.descriptor.split(" ").map { it.toInt(16).toByte() }.toByteArray(), undefinedDesktop = true)
+            shape.qualify(found, fiio.reportId)
+            for (kind in listOf(NativeHidReports.Kind.OUTPUT, NativeHidReports.Kind.INPUT)) assertEquals(r.rawBytes, shape.rawSize(fiio.reportId, kind), r.name)
+        }
+    }
+
+    /**
      * The USB attach prompt (the generated device_filter.xml) lists the seven 1.5 identities in their old order, then the three 1.6 ones, in decimal;
      * the list is the same as `GeneratedDevices.USB_IDS`, and every one of those identities is a DeviceTarget.
      */
@@ -67,14 +94,14 @@ class DeviceRecognitionTest {
         val xml = java.io.File(requireNotNull(System.getProperty("contour.usbFilterXml"))).readText()
         val listed = Regex("""<usb-device\s+vendor-id="(\d+)"\s+product-id="(\d+)"""").findAll(xml)
             .map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }.toList()
-        val added = listOf(0x35D8 to 0x011D, 0x31B2 to 0x0111, 0x3302 to 0x12C5, 0x2972 to 0x0102, 0x35D8 to 0x1499, 0x0A12 to 0x4007, 0x2972 to 0x0151, 0x3302 to 0x20E3, 0x3302 to 0x4381, 0x3302 to 0x4325, 0x31B2 to 0x0113, 0x35D8 to 0x98D4, 0x2972 to 0x0103) // Dawn Pro 2, Allegro Mini, Echo-A, FiiO JA11, Moondrop DUSK-SP, SnowSky RETRO NANO, FiiO JIEZI, Kiwi Ears AD1, Tanchjim Space II, EPZ TP65 (experimental tester entry), Moondrop CHU II DSP, Moondrop FreeDSP Mini (tested entry, PEAK to Custom EQ), FiiO KA15 in UAC 1.0 mode
+        val added = listOf(0x35D8 to 0x011D, 0x31B2 to 0x0111, 0x3302 to 0x12C5, 0x2972 to 0x0102, 0x35D8 to 0x1499, 0x0A12 to 0x4007, 0x2972 to 0x0151, 0x3302 to 0x20E3, 0x3302 to 0x4381, 0x3302 to 0x4325, 0x31B2 to 0x0113, 0x35D8 to 0x98D4, 0x2972 to 0x0103, 0x2972 to 0x0150, 0x2972 to 0x0101, 0x35D8 to 0x1497, 0x3302 to 0x44D9, 0x2972 to 0x0127) // Dawn Pro 2, Allegro Mini, Echo-A, FiiO JA11, Moondrop DUSK-SP, SnowSky RETRO NANO, FiiO JIEZI, Kiwi Ears AD1, Tanchjim Space II, EPZ TP65 (experimental tester entry), Moondrop CHU II DSP, Moondrop FreeDSP Mini (tested entry, PEAK to Custom EQ), FiiO KA15, JIEZI and JA11 in UAC 1.0 mode, the Moondrop MAY, the AFUL EMBER-01, the SnowSky Melody in UAC 1.0 mode
         assertEquals(expected.keys.toList() + added, listed)
         assertEquals(GeneratedDevices.USB_IDS.map { it.vendorId to it.productId }.distinct(), listed) // one line per VID:PID: the JM12 shares the Allegro Mini's
         for ((vid, pid) in added) assertNull(DeviceTarget.find(vid, pid), "%04X:%04X is not in the 1.5 list".format(vid, pid))
     }
 
-    /** `findDevice` knows all twenty records; the Dawn Pro 2, the Allegro Mini, the JM12 (the last two share 31B2:0111), the JA11, the DUSK-SP, the RETRO NANO, the JIEZI, the AD1, the Space II, the TP65 and the CHU II DSP need their exact USB product name, the Echo-A and the FreeDSP Mini (VID and PID only) do not. */
-    @Test fun `findDevice recognises the nineteen records, the JM12 and the Allegro Mini told apart by the USB name`() {
+    /** `findDevice` knows every record; the Dawn Pro 2, the Allegro Mini, the JM12 (the last two share 31B2:0111), the JA11, the DUSK-SP, the MAY, the RETRO NANO, the JIEZI, the AD1, the Space II, the TP65, the CHU II DSP and the EMBER-01 need their exact USB product name, the Echo-A and the FreeDSP Mini (VID and PID only) do not. */
+    @Test fun `findDevice recognises every record, the JM12 and the Allegro Mini told apart by the USB name`() {
         expected.forEach { (id, target) -> assertEquals(target, DeviceTarget.findDevice(id.first, id.second, null)) }
         assertEquals(DeviceTarget.DAWN_PRO_2, DeviceTarget.findDevice(0x35D8, 0x011D, GeneratedDevices.MOONDROP_DAWN_PRO_2.productName))
         assertEquals(DeviceTarget.ALLEGRO_MINI, DeviceTarget.findDevice(0x31B2, 0x0111, GeneratedDevices.KIWI_EARS_ALLEGRO_MINI.productName))
@@ -87,7 +114,7 @@ class DeviceRecognitionTest {
         assertNull(DeviceTarget.findDevice(0x31B2, 0x0112, "KT02H20 HIFI Audio")); assertNull(DeviceTarget.find(0x31B2, 0x0111))
         // Every identity of the records resolves to its own target, and no two records resolve to one target.
         val targets = GeneratedDevices.USB_IDS.map { u -> DeviceTarget.findDevice(u.vendorId, u.productId, u.productName) ?: error("${u.recordId} is not recognised") }
-        assertEquals(20, targets.toSet().size)
+        assertEquals(GeneratedDevices.USB_IDS.map { it.recordId }.distinct().size, targets.toSet().size)
         assertEquals(DeviceTarget.MOONDROP_DUSK, DeviceTarget.findDevice(0x35D8, 0x1499, "DUSK-SP")); assertNull(DeviceTarget.findDevice(0x35D8, 0x1499, null))
         assertEquals(DeviceTarget.RETRO_NANO, DeviceTarget.findDevice(0x0A12, 0x4007, "RETRO NANO")); assertNull(DeviceTarget.findDevice(0x0A12, 0x4007, null)); assertNull(DeviceTarget.findDevice(0x0A12, 0x4007, "Retro Nano"))
         assertEquals(DeviceTarget.KIWI_EARS_AD1, DeviceTarget.findDevice(0x3302, 0x20E3, "AD1")); assertNull(DeviceTarget.findDevice(0x3302, 0x20E3, null)); assertNull(DeviceTarget.find(0x3302, 0x20E3))
@@ -96,6 +123,7 @@ class DeviceRecognitionTest {
         // The TP65 (experimental tester entry): its own PID and its exact USB name; another name on its PID, and its name on the Space II's PID, match nothing
         assertEquals(DeviceTarget.EPZ_TP65, DeviceTarget.findDevice(0x3302, 0x4325, "TP65")); assertNull(DeviceTarget.findDevice(0x3302, 0x4325, null)); assertNull(DeviceTarget.find(0x3302, 0x4325))
         assertNull(DeviceTarget.findDevice(0x3302, 0x4325, "tp65")); assertNull(DeviceTarget.findDevice(0x3302, 0x4325, "TANCHJIM-SPACE II")); assertNull(DeviceTarget.findDevice(0x3302, 0x4381, "TP65"))
+        assertEquals(DeviceTarget.AFUL_EMBER_01, DeviceTarget.findDevice(0x3302, 0x44D9, "AFUL EMBER-01")); assertNull(DeviceTarget.findDevice(0x3302, 0x44D9, null)); assertNull(DeviceTarget.findDevice(0x3302, 0x44D9, "aful ember-01")); assertNull(DeviceTarget.find(0x3302, 0x44D9))
         assertEquals(DeviceTarget.FIIO_JIEZI, DeviceTarget.findDevice(0x2972, 0x0151, "JadeAudio JIEZI")); assertNull(DeviceTarget.findDevice(0x2972, 0x0151, null)); assertNull(DeviceTarget.findDevice(0x2972, 0x0151, "JadeAudio JA11"))
         // The FreeDSP Mini (read-only tester entry): VID 35D8 and PID 98D4 alone, whatever the product string says (it is logged, not trusted); another PID, another VID and the 1.5 list match nothing
         for (name in listOf(null, "FreeDSP Mini", "MOONDROP FreeDSP Mini", "FREEDSP MINI", "")) assertEquals(DeviceTarget.FREEDSP_MINI, DeviceTarget.findDevice(0x35D8, 0x98D4, name), "name $name")

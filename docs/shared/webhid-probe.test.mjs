@@ -170,16 +170,20 @@ function fiio({ slot = 7, count = 10, preamp = -30, answerPreamp = true, pid = 0
   return dev;
 }
 
-function gen1({ answer = true } = {}) {
+/** [cape]: the JCally JM6 Pro's ids and the version command; [eq]: "bands", "error" (-1056 in the length of every EQ reply) or "echo" (the request comes back without the reply bit). */
+function gen1({ answer = true, cape = false, pid = cape ? 0x1595 : 0x2222, eq = "bands" } = {}) {
   const st = { violations: [] };
   const dev = new MockHid({
-    vendorId: 0x35d8, productId: 0x2222, collections: [sameCol(0x0c, 1, 1, 61)],
+    vendorId: cape ? 0x06cb : 0x35d8, productId: pid, collections: [sameCol(0x0c, 1, 1, 61)],
     handler(id, d) {
       if (id !== 1) { st.violations.push("id " + id); return null; }
       if (d[4] !== 1 || d[0] !== 0 || d[1] !== 0x0d) { st.violations.push("write " + hex(d.subarray(0, 6))); return null; }
       if (!answer) return null;
       const r = new Uint8Array(61);
+      if (eq === "echo") return d;
       r.set(d.subarray(0, 9)); r[4] = 0x81;
+      if (cape && d[3] === 0x03) { r[1] = 4; r[9] = 1; r[13] = 2; r[17] = 3; r[21] = 4; return r; }
+      if (eq === "error") { r[1] = 0xe0; r[2] = 0xfb; return r; }
       if (d[3] === 0x5a) { r[13] = 1; return r; }
       if (d[3] === 0xdd) { const n = d[9]; r[13] = n; r[17] = (n * 100) & 255; r[18] = (n * 100) >> 8; r[21] = 0; r[22] = 1; r[25] = 0; r[29] = n === 2 ? 0xfd : 0; r[30] = n === 2 ? 0xff : 0; r[31] = n === 2 ? 0xff : 0; return r; }
       st.violations.push("cmd " + d[3]);
@@ -210,24 +214,23 @@ test("WalkPlay biquad: 0 dB peak has b0 = 2^30 and b1 = -(-a1); an overflowing Q
 
 /* ------------------------------------------------------------------ catalog ------------------------------------------------------------------ */
 
-test("KNOWN_DEVICES lists exactly the 20 records of devices/*.json", () => {
+test("KNOWN_DEVICES lists exactly the records of devices/*.json", () => {
   const dir = path.resolve(HERE, "../../devices");
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
-  assert.equal(files.length, 20);
-  assert.equal(P.KNOWN_DEVICES.length, 20);
+  assert.equal(P.KNOWN_DEVICES.length, files.length);
   for (const f of files) {
     const d = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
     const k = P.KNOWN_DEVICES.find((x) => x.id === d.id);
     assert.ok(k, "missing " + d.id);
     assert.deepEqual(
-      { id: k.id, name: k.name, family: k.family, status: k.status, bands: k.bands, vid: k.vid, pid: k.pid, productName: k.productName, matchByName: k.matchByName, nameAliases: [...k.nameAliases] },
-      { id: d.id, name: d.name, family: d.family, status: d.status, bands: d.peq.bands, vid: parseInt(d.usb.vid, 16), pid: parseInt(d.usb.pid, 16), productName: d.usb.productName, matchByName: !!d.usb.matchByName, nameAliases: d.usb.nameAliases || [] },
+      { id: k.id, name: k.name, family: k.family, status: k.status, bands: k.bands, vid: k.vid, pid: k.pid, productName: k.productName, matchByName: k.matchByName, nameAliases: [...k.nameAliases], altIds: (k.altIds || []).map((a) => ({ ...a })) },
+      { id: d.id, name: d.name, family: d.family, status: d.status, bands: d.peq.bands, vid: parseInt(d.usb.vid, 16), pid: parseInt(d.usb.pid, 16), productName: d.usb.productName, matchByName: !!d.usb.matchByName, nameAliases: d.usb.nameAliases || [], altIds: (d.usb.altIds || []).map((a) => ({ pid: parseInt(a.pid, 16), productName: a.productName })) },
       d.id
     );
     // every record is found by its own identity
     assert.equal(P.findKnownDevice(k.vid, k.pid, k.productName)?.id !== undefined, true, d.id);
   }
-  assert.equal(new Set(P.KNOWN_DEVICES.map((k) => k.id)).size, 20);
+  assert.equal(new Set(P.KNOWN_DEVICES.map((k) => k.id)).size, files.length);
 });
 
 test("findKnownDevice: by name where the record says so, by VID/PID otherwise", () => {
@@ -247,6 +250,12 @@ test("findKnownDevice: by name where the record says so, by VID/PID otherwise", 
   assert.equal(P.findKnownDevice(0x31b2, 0x0111, "Kiwi Ears Allegro Mini").id, "kiwi-ears-allegro-mini");
   assert.equal(P.findKnownDevice(0x31b2, 0x0111, "Something else"), null);
   assert.equal(P.findKnownDevice(0x2972, 0x9999, "FIIO KA15"), null);
+  // usb.altIds: a FiiO set to UAC 1.0 has another PID; found only with its exact USB name
+  for (const [pid, name, id] of [[0x0150, "JadeAudio JIEZI", "fiio-jiezi"], [0x0101, "JadeAudio JA11", "fiio-ja11"], [0x0103, "FIIO KA15", "fiio-ka15"], [0x0127, "SNOWSKY Melody", "snowsky-melody"]]) {
+    assert.equal(P.findKnownDevice(0x2972, pid, name).id, id);
+    for (const other of [undefined, "", name + " ", name.toLowerCase(), "FIIO KA13"]) assert.equal(P.findKnownDevice(0x2972, pid, other), null, id + " " + other);
+    assert.equal(P.findKnownDevice(0x3302, pid, name), null);
+  }
 });
 
 /* ------------------------------------------------------------------ blocks and gate ------------------------------------------------------------------ */
@@ -268,6 +277,8 @@ test("matchFamilyGate: the four families by VID and descriptor shape", () => {
   assert.equal(P.matchFamilyGate(ktMicro({ vid: 0x3302 })).label, "KT Micro");
   assert.equal(P.matchFamilyGate(fiio()).label, "FiiO");
   assert.equal(P.matchFamilyGate(gen1()).label, "Moondrop gen 1");
+  assert.equal(P.matchFamilyGate(gen1({ cape: true })).label, "Synaptics CAPE");
+  for (const pid of [0x0000, 0x1594, 0x1596, 0x00bd, 0x1499]) assert.equal(P.matchFamilyGate(gen1({ cape: true, pid })), null, "another Synaptics product gets no frame");
   const g = P.matchFamilyGate(fiio());
   assert.equal(g.reportId, 7); assert.equal(g.outputBytes, 63);
 });
@@ -442,6 +453,17 @@ test("validateFrame: Moondrop gen 1 - reads only, no write test at all", () => {
   refused(() => P.validateFrame(F.moondropGen1, 1, g1(0x5a, 0x5a, 0), "read"), "write-opcode");
   refused(() => P.validateFrame(F.moondropGen1, 1, g1(0x77, 1), "read"), "unknown-opcode");
   refused(() => P.validateFrame(F.moondropGen1, 1, g1(0x5a, 0x5a), "write-test", { vid: 0x35d8 }), "write-forbidden");
+});
+
+test("validateFrame: Synaptics CAPE - the version, the preset and the bands, never an update, reset or write command", () => {
+  const f = (cmd, arg, flag = 1) => pad([0, 0x0d, 0, cmd, flag, 0, 0x23, 0x2d, 0xb3, arg, 0, 0, 0], 61);
+  const passed = [];
+  for (let cmd = 0; cmd < 256; cmd++) for (const flag of [0, 1, 2, 0x80]) for (const arg of [0, 1, 9, 10, 0x5a, 0xff]) {
+    try { P.validateFrame(F.synapticsCape, 1, f(cmd, arg, flag), "read"); passed.push([cmd, flag, arg].map((x) => x.toString(16)).join(" ")); } catch (e) { assert.ok(e instanceof P.ProbeSafetyError); }
+    assert.throws(() => P.validateFrame(F.synapticsCape, 1, f(cmd, arg, flag), "write-test", { vid: 0x06cb, slot: 0 }), (e) => e.code === "write-forbidden");
+  }
+  assert.deepEqual(passed, ["3 1 0", "5a 1 5a", "dd 1 1", "dd 1 9"]);
+  refused(() => P.validateFrame(F.moondropGen1, 1, f(0x03, 0), "read"), "unknown-opcode");
 });
 
 /* ------------------------------------------------------------------ Step 1 ------------------------------------------------------------------ */
@@ -620,6 +642,33 @@ test("Step 1 Moondrop gen 1: read only, canVerifyWrite is false", async () => {
   assert.deepEqual(dev.st.violations, []);
   assert.ok(dev.sent.every((s) => s.id === 1 && s.bytes[4] === 1 && s.bytes.length === 61));
   assert.throws(() => P.createVerifySession(dev, r, { consent: true }), (e) => e.code === "verify-blocked");
+});
+
+test("Step 1 Synaptics CAPE: bands, an error and an echo all end in a report that says what came, and the link is accepted", async () => {
+  const env = { browser: "Chrome 142 · macOS 15.3" };
+  const ok = await P.probeDevice(gen1({ cape: true }), FAST);
+  assert.equal(ok.outcome, "ok");
+  assert.equal(ok.probe.family, "Synaptics CAPE");
+  assert.equal(ok.probe.firmware, "1.2.3.4");
+  assert.equal(ok.probe.bandCount, 9);
+  assert.equal(ok.canVerifyWrite, false);
+  const dev = gen1({ cape: true, eq: "error" });
+  const err = await P.probeDevice(dev, FAST);
+  assert.deepEqual(dev.st.violations, []);
+  assert.equal(err.probe.firmware, "1.2.3.4");
+  assert.equal(err.probe.bandCount, 0);
+  assert.deepEqual(err.probe.frames.map((f) => [f.op, f.rx]).slice(1), [["PRESET", "00 E0 FB 5A 81 00 23 2D B3"], ["BAND1", "00 E0 FB DD 81 00 23 2D B3"]]);
+  assert.deepEqual(err.probe.notes, ["PRESET answered with error -1056", "BAND1 answered with error -1056"]);
+  assert.equal(err.canVerifyWrite, false);
+  const echo = await P.probeDevice(gen1({ cape: true, eq: "echo" }), FAST);
+  assert.equal(echo.outcome, "noAnswer");
+  assert.deepEqual(echo.probe.frames.map((f) => f.rx), echo.probe.frames.map((f) => f.tx));
+  for (const r of [ok, err, echo]) {
+    const back = await P.decodeFragment(await P.encodeFragmentV2(P.buildReport(r, { env })));
+    assert.equal(back.ok, true);
+    assert.deepEqual(back.report.probe.frames, r.probe.frames);
+    assert.equal(back.report.probe.family, "Synaptics CAPE");
+  }
 });
 
 test("Step 1: already supported devices get no frame (FiiO KA15, Chu2 DSP by exact name)", async () => {
@@ -1042,7 +1091,7 @@ test("browser build: loaded as a classic script it sets window.WebHidProbe and u
   sandbox.window = sandbox;
   vm.runInNewContext(code, sandbox);
   assert.equal(typeof sandbox.WebHidProbe.encodeFragmentV2, "function");
-  assert.equal(sandbox.WebHidProbe.KNOWN_DEVICES.length, 20);
+  assert.equal(sandbox.WebHidProbe.KNOWN_DEVICES.length, P.KNOWN_DEVICES.length);
   const frag = await sandbox.WebHidProbe.encodeFragmentV2(JSON.parse(JSON.stringify(bareReport())));
   assert.match(frag, /^#v=2&d=/);
   assert.deepEqual(rawJson(frag), bareReport());

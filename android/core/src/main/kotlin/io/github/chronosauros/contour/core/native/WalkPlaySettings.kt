@@ -154,6 +154,13 @@ object WalkPlaySettings {
     /** -15..15 in the vendor's steps (no unit): negative = the sound moves to the left, the right channel (1) is quieter. */
     private val balance = DacSetting(BALANCE, "BALANCE", SettingKind.BALANCE, EvidenceRank.VB, max = BALANCE_STEPS, group = 0,
         readCommand = CMD_BALANCE, read = SettingRead.WalkPlayGet(CMD_BALANCE, balanceDecode), writeCommand = CMD_BALANCE, writeVerified = true)
+    private val swappedBalanceDecode: (ByteArray) -> Int? = { buf -> balanceDecode(buf) }
+    /**
+     * The balance of a DAC whose channel 1 is the LEFT one (the AFUL EMBER-01): on the TRN, the Max and the Space II channel 1 is the right one. Measured on the EMBER-01 with a different tone on each side (dac-lab run
+     * 2026-12-04-aful-ember-01-08-mac-settings-effect): attenuating channel 1 lowers the left output and leaves the right one. Same frames and the same -15..15 for the person; [isSwappedBalance] tells the two apart.
+     */
+    private val swappedBalance = balance.copy(read = SettingRead.WalkPlayGet(CMD_BALANCE, swappedBalanceDecode))
+    private fun isSwappedBalance(s: DacSetting) = (s.read as? SettingRead.WalkPlayGet)?.decode === swappedBalanceDecode
 
     /**
      * The Space II's DRE row: TOGGLE OFF | ON, `80 32` read, `01 32 01 r` write with the register inverted (reply `00` = ON, `01` = OFF; write ON = `01 32 01 00`, OFF = `01 32 01 01`), no save frame after it (the
@@ -236,20 +243,46 @@ object WalkPlaySettings {
     private val space2Rows = listOf(dacFilter, space2WorkMode, gainMode, balance).map { it.copy(writeVerified = SPACE2_VERIFIED) } +
         dre.copy(writeVerified = SPACE2_DRE_VERIFIED) + volume.copy(writeVerified = SPACE2_VOLUME_VERIFIED) + maxMic.copy(writeVerified = SPACE2_MIC_VERIFIED)
 
+    /**
+     * THE verification flag of the AFUL EMBER-01's rows BALANCE and MIC GAIN. Measured at the Mac on firmware 0.5 (dac-lab runs 2026-12-04-aful-ember-01-08, -12 and -20): BALANCE takes 1.00 dB a step at full volume, channel 1 the
+     * left one ([swappedBalance]); MIC GAIN -15..+15 reads back right and its flash save leaves the EQ alone. Both written on a Pixel 9 Pro with a tone playing and kept over an unplug (run 2026-12-05-aful-ember-01-31-phone).
+     * No GAIN row: the switch on the case sets the gain mode (LOW plays 6.02 dB below HIGH) and wins after every unplug, like the Max's. No OUTPUT or DRE row: the work mode (0x1D), DRE (0x32) and the vendor volume (0x85) do not answer.
+     */
+    const val EMBER_VERIFIED = true
+    /**
+     * The EMBER-01's FILTER row alone (owner 04.12 and 05.12.2026: the DAC takes it, so it is offered, measurable or not). The register 0x11 takes 1-6, reads them back and keeps them over an unplug; no difference of the output was
+     * measured at 44.1, 48 and 96 kHz. The first sound after a change plays at FULL volume for 130-180 ms, whatever the USB volume or the keys are set to (44 of 44, +27 to +30 dB; run 2026-12-05-aful-ember-01-30-mac-controls; two
+     * reviews on head-fi.org/showcase/aful-ember-01.29644 describe it), so the row is written with nothing but an inaudible noise on the DAC ([DacSetting.quietWrite]): 0 jumps in 40 changes on a Pixel 9 Pro with the DAC at -17.5 dB (20 under a tone, 20 after a pause) and in 6 more with the
+     * phone at volume 5 of 25, +17.5 dB in 2 of 2 without it, all recorded at the output (run 2026-12-05-aful-ember-01-31-phone). With this false no build has the row, not even a review build.
+     */
+    const val EMBER_FILTER_VERIFIED = true
+    /**
+     * The EMBER-01's VOLUME row: the standard USB Audio volume of its Feature Unit 0x0A, -80..0 dB in 0.5 dB, both channels alike (dac-lab run 2026-12-05-aful-ember-01-30-mac-controls, RESULT.md). The keys on the case move
+     * another attenuator, which nothing reads or writes. The request names the HID interface (wIndex 0x0A00): the unit does not look at the interface number, and the app holds that interface, not the audio one.
+     * On a Pixel 9 Pro (run 2026-12-05-aful-ember-01-31-phone) it works while music plays, Android's own volume is digital and leaves it alone, a start of playback too; an unplug puts it back to 0 dB, and the app restores
+     * nothing by itself (the owner asked for the row, 05.12.2026).
+     */
+    const val EMBER_VOLUME_VERIFIED = true
+    const val EMBER_VOLUME_UNIT = 0x0A
+    private val emberVolume = DacSetting(VOLUME, "VOLUME", SettingKind.LEVEL, EvidenceRank.HW, min = -160, max = 0, unit = "dB", scale = 2, group = 1,
+        read = SettingRead.UacVolume(EMBER_VOLUME_UNIT), writeCommand = EMBER_VOLUME_UNIT, writeVerified = EMBER_VOLUME_VERIFIED)
+    private val emberRows = listOf(dacFilter.copy(writeVerified = EMBER_FILTER_VERIFIED, quietWrite = true), swappedBalance.copy(writeVerified = EMBER_VERIFIED), emberVolume, maxMic.copy(writeVerified = EMBER_VERIFIED))
+
     /** The rows of [profile]'s DAC Settings (see the class comment): empty for a DAC the plan does not cover. */
     fun of(profile: WalkPlayProfile): List<DacSetting> = when (profile.id) {
         "trn" -> listOf(dacFilter, workMode, gainMode, balance, readOnlyMic)
         "max" -> maxRows
         "space-2" -> space2Rows
+        "ember-01" -> emberRows
         "micro", "echo-a" -> listOf(readOnlyMic)
         else -> emptyList()
     }
 
     /**
      * The rows the app puts on the DAC Settings page for [profile]: [of] where the row is proven or the build runs unproven features ([Proven.on]). A release shows the TRN's
-     * four DAC Filter tab rows (the mic stays in review builds), the Max's FILTER, WORK MODE, BALANCE and MIC GAIN (each behind its own flag, [MAX_WORK_MODE_VERIFIED] and [MAX_MIC_VERIFIED], both true) and no page for the Micro or the Echo-A.
+     * four DAC Filter tab rows (the mic stays in review builds; a [DacSetting.quietWrite] row that is not proven is in no build, a review build can play loud too), the Max's FILTER, WORK MODE, BALANCE and MIC GAIN (each behind its own flag, [MAX_WORK_MODE_VERIFIED] and [MAX_MIC_VERIFIED], both true) and no page for the Micro or the Echo-A.
      */
-    fun offered(profile: WalkPlayProfile): List<DacSetting> = of(profile).filter { Proven.on(it.writeVerified) }
+    fun offered(profile: WalkPlayProfile): List<DacSetting> = of(profile).filter { Proven.on(it.writeVerified) && (it.writeVerified || !it.quietWrite) }
 
     /** The row [id] of [profile], or the reason there is none. */
     fun row(profile: WalkPlayProfile, id: String): DacSetting =
@@ -269,6 +302,9 @@ object WalkPlaySettings {
     /** The value of [s] a reply holds (the balance: see [balance]), or null when the bytes make no sense. */
     fun decode(s: DacSetting, buf: ByteArray): Int? = (s.read as? SettingRead.WalkPlayGet)?.decode?.invoke(buf)
 
+    /** [balanceValue] for the row [s]: on a DAC whose channel 1 is the left one the two replies change places. */
+    fun balanceValue(s: DacSetting, channel0: ByteArray, channel1: ByteArray): Int? = if (isSwappedBalance(s)) balanceValue(channel1, channel0) else balanceValue(channel0, channel1)
+
     /** The balance the two channel replies make, in the vendor's steps: channel 0 is the left one (the owner's listening test), so a positive value moves the sound to the right. */
     fun balanceValue(channel0: ByteArray, channel1: ByteArray): Int? {
         val left = balanceDecode(channel0) ?: return null
@@ -287,7 +323,8 @@ object WalkPlaySettings {
             DAC_FILTER -> listOf(WalkPlay.report(WalkPlay.WRITE, CMD_DAC_FILTER, 0x01, value + 1))
             WORK_MODE -> listOf(WalkPlay.report(WalkPlay.WRITE, CMD_WORK_MODE, 0x01, value))
             GAIN_MODE -> listOf(WalkPlay.report(WalkPlay.WRITE, CMD_GAIN_MODE, 0x01, value))
-            BALANCE -> listOf(balanceFrame(RIGHT, maxOf(-value, 0)), balanceFrame(LEFT, maxOf(value, 0)))
+            BALANCE -> if (isSwappedBalance(s)) listOf(balanceFrame(1, maxOf(value, 0)), balanceFrame(0, maxOf(-value, 0)))
+                else listOf(balanceFrame(RIGHT, maxOf(-value, 0)), balanceFrame(LEFT, maxOf(value, 0)))
             DRE -> listOf(WalkPlay.report(WalkPlay.WRITE, CMD_DRE, 0x01, 1 - value))
             VOLUME -> listOf(WalkPlay.report(WalkPlay.WRITE, CMD_VOLUME, 0x01, value))
             MIC -> listOf(if (isMaxMic(s)) maxMicReport(value) else WalkPlay.report(WalkPlay.WRITE, CMD_MIC, 0x02, 0x80, value and 0xFF))

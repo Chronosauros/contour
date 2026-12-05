@@ -103,6 +103,19 @@ class NativeIntegrationTest {
         port.state = port.state.copy(activeSlot = 4)
         assertFalse((NativeSession(t, port).read() as NativeState.Fiio).let { back.codec.matches(expected, it.raw) })
     }
+    /** In UAC 1.0 the JA11 leaves the bus on SAVE as 2972:0101 and is back under that PID, not 0102: the app looks the DAC up again by VID, PID and name, so the read that proves the write runs on what [DeviceTarget.findDevice] gives then. */
+    @Test fun `a JA11 in UAC1 mode that comes back from SAVE as 2972 0101 is the same DAC and its read proves the write`() {
+        val sentTo = assertNotNull(DeviceTarget.findDevice(0x2972, 0x0101, "JadeAudio JA11"))
+        val port = FiioPort(sentTo); port.detachOnSave = true
+        port.state = port.state.copy(activeSlot = 4, count = 5, bands = List(5) { FiioRegisters(it, 1000, 0, 70, 0) })
+        val r = NativeSession(sentTo, port).write(profile(count = 5, preamp = 0.0), true)
+        assertTrue(r.pending); assertEquals("write:25", port.events.last(), port.events.toString())
+        port.live = true; port.detachOnSave = false
+        val back = assertNotNull(DeviceTarget.findDevice(0x2972, 0x0101, "JadeAudio JA11"))
+        assertEquals(sentTo, back) // the app drops a pending send when the DAC that comes back is another one
+        assertTrue((NativeSession(back, port).read() as NativeState.Fiio).let { it.codec.matches(requireNotNull(r.expected), it.raw) })
+        assertNull(DeviceTarget.findDevice(0x2972, 0x0101, null)) // without its name it is no DAC of ours: nothing is read, the send stays unconfirmed
+    }
     @Test fun `a SAVE whose session check fails after the transfer (the DAC detached with the frame) is still pending, never a failed send`() {
         val t = DeviceTarget.FIIO_JA11; val port = FiioPort(t); port.throwAfterSave = true
         port.state = port.state.copy(activeSlot = 4, count = 5, bands = List(5) { FiioRegisters(it, 1000, 0, 70, 0) })

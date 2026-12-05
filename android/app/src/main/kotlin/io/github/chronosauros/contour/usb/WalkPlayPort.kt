@@ -46,6 +46,8 @@ internal class WalkPlayPort(
         tick()
     }
 
+    override fun classRequest(toDevice: Boolean, request: Int, value: Int, entity: Int, data: ByteArray): Int = t.classRequest(toDevice, request, value, entity, data)
+
     override fun request(id: Int, payload: ByteArray, matches: (ByteArray) -> Boolean): ByteArray {
         require(id == reportId) { "Only report 0x%02x".format(reportId) }
         val reply = if (t.isNative) t.requestNative(id, payload, matches)

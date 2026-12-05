@@ -104,6 +104,7 @@ sealed interface ResetUi {
  */
 class DeviceController(private val context: Context, private val scope: CoroutineScope) {
     private val manager = context.getSystemService(UsbManager::class.java)
+    private val quietMusic = QuietMusic(context)
     /** MAX VOLUME per DAC (the Protocol Micro's DAC page): every send and every read of that DAC goes through [client] with it. */
     val volumeTrims = VolumeTrims(context)
     val client = DacClient(manager, { d -> sessionGuard(d) }, { d -> UsbAudioKeepAlive.start(context, d) }, { t -> volumeTrims.of(t) })
@@ -421,7 +422,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 busy = false
                 return awaitSettingAfterReturn(id, value)
             }
-            outcome = if (walkplay) client.writeWalkPlaySetting(d, id, value) else client.writeSetting(d, id, value)
+            suspend fun write() = if (walkplay) client.writeWalkPlaySetting(d, id, value) else client.writeSetting(d, id, value)
+            outcome = if (s.quietWrite) quietMusic.during(d.usb) { write() } ?: SettingWriteOutcome.NotQuiet else write()
             if (epoch == connectionEpoch) when (val o = outcome) {
                 SettingWriteOutcome.Verified -> readValues = readValues + (id to SettingReading(id, value, null))
                 is SettingWriteOutcome.Mismatch -> readValues = readValues + (id to SettingReading(id, o.read, null))

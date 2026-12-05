@@ -486,6 +486,8 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         target.moondrop?.let { return writeDawn(device, profile, target, it, onProgress) }
         target.ktMicro?.let { return writeAllegro(device, profile, target, it, onProgress) }
         target.gen1?.let { return writeGen1(device, profile, target, it, onProgress) }
+        // an added DAC offers less than its template's planner would take (no pass filter, PEAK only on a SchemeNo18): held here too, below the button
+        if (target.added != null) target.issues(profile).takeIf { it.isNotEmpty() }?.let { throw IOException(it.joinToString("; ")) }
         if (!target.native) return when (val plan = requireNotNull(target.walkplay).plan(profile, trim)) {
             is DevicePlan.Rejected -> throw IOException(plan.issues.joinToString("; "))
             is DevicePlan.Ready -> writePlan(device, plan, onProgress, trim)
@@ -571,21 +573,22 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
     }
 
     /**
-     * FreeDSP Mini (supported since 1.9.0, its wire that of 1.8.3-freedsptest2): the profile's PEAK bands to Custom EQ (slot 7) through [MoondropSession.writeMini], which reads the unit first (another slot or an unanswered band: nothing is sent), sends the
-     * eight band frames and the commit, reads the bands back and compares them byte for byte, and saves to flash only when all eight are equal. The pre-gain is never written. A refusal comes out as an exception with the
-     * owner's wording; a read-back that differs comes back as a result that is not verified.
+     * FreeDSP Mini (supported since 1.9.0; shelves and pre-gain since 1.10.0, the wire of 1.8.5-freedsptest3): the profile's bands (PEAK, LOW SHELF, HIGH SHELF) and its effective pre-gain to Custom EQ (slot 7) through [MoondropSession.writeMini], which reads the unit first (another slot, an unanswered band
+     * or an unanswered pre-gain read: nothing is sent), lowers the pre-gain before the bands when the profile's is lower, sends the eight band frames and the commit, reads the bands back and compares them byte for byte, raises the pre-gain after them when the
+     * profile's is higher, reads it back, and saves to flash (`01 01 00`, then `01 04 00`) only when the bands and the pre-gain are exactly what was sent. A refusal comes out as an exception with the owner's wording; a read-back that differs comes back as a result that is not verified.
      */
     private suspend fun writeMini(device: DacHandle, profile: Profile, target: DeviceTarget, model: MoondropCatalog.Model,
                                   onProgress: ((Float) -> Unit)?): WriteResult {
         target.issues(profile).takeIf { it.isNotEmpty() }?.let { throw IOException(it.joinToString("; ")) }
         return withDevice(device) { t ->
             val start = SystemClock.elapsedRealtime()
-            // Frames planned: the read before and the read after (every query), the eight bands, the commit, the eight read-back queries, the save.
-            val steps = Steps(2 * 2 * FreeDspMiniCodec.readQueries(model).size + model.bandCount + 1 + model.bandCount + 1, onProgress)
+            // Frames planned: the read before and the read after (every query), the pre-gain write and its two reads, the eight bands, the commit, the eight read-back queries, the EQ save and the offset save.
+            val steps = Steps(2 * 2 * FreeDspMiniCodec.readQueries(model).size + 1 + 2 + model.bandCount + 1 + model.bandCount + 2, onProgress)
             val session = MoondropSession(model, WalkPlayPort(t, device) { steps.tick() })
-            UsbLog.line("write: ${target.caps.name}: PEAK bands to slot ${FreeDspMiniCodec.SLOT_CUSTOM} (read first, ${model.bandCount} bands, commit, read back, save only when equal)")
-            // the pre-gain is read only: the session refuses a profile whose pre-gain differs from the unit's (AUTO included)
-            val r = session.writeMini(profile.bands, explicitHold = true, preGainDb = runCatching { profile.effectivePreampDb(model.shelfForm) }.getOrNull())
+            // the effective preamp (AUTO included) is written as the PRE GAIN: a failure to compute it is a failure of the send, never "leave the pre-gain as it is" (target.issues above names it first)
+            val preGainDb = profile.effectivePreampDb(model.shelfForm)
+            UsbLog.line("write: ${target.caps.name}: bands and PRE GAIN ${"%.2f".format(java.util.Locale.ROOT, preGainDb)} dB to slot ${FreeDspMiniCodec.SLOT_CUSTOM} (read first, ${model.bandCount} bands, commit, read back, pre-gain, read back, saves only when equal)")
+            val r = session.writeMini(profile.bands, explicitHold = true, preGainDb = preGainDb)
             t.checkSession()
             val ms = SystemClock.elapsedRealtime() - start
             UsbLog.line("write: ${if (r.verified) "VERIFIED" else "NOT VERIFIED"}${r.reason?.let { ", $it" }.orEmpty()}, $ms ms")
@@ -619,8 +622,8 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
     }
 
     /**
-     * DUSK-SP (Moondrop gen 1): the nine bands to the Custom EQ ([MoondropGen1Session.write]): a read, the 56 requests with the record's pacing, ending at the commit. The commit stores the bank and
-     * RESTARTS the cable (it leaves the bus ~650 ms after the commit and is back 0.5-0.7 s later, on preset 1), so the result is pending: once it is back the controller selects the Custom EQ in RAM
+     * DUSK-SP and MAY (Moondrop gen 1): the nine bands to the Custom EQ ([MoondropGen1Session.write]): a read, the 56 requests with the record's pacing, ending at the commit. The commit stores the bank and
+     * RESTARTS the cable (DUSK-SP, measured: it leaves the bus ~650 ms after the commit and is back 0.5-0.7 s later, on preset 1; the MAY: unknown, and one that never leaves is read where it is after the no-detach time), so the result is pending: once it is back the controller selects the Custom EQ in RAM
      * ([PendingSave.afterReturn]) and the read after it must show preset 0 and the nine meta records written. It has no preamp: only the bands reach the codec.
      */
     private suspend fun writeGen1(device: DacHandle, profile: Profile, target: DeviceTarget, model: MoondropGen1Catalog.Model,
@@ -635,7 +638,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
             session.write(profile.bands, explicitHold = true)
             val planned = requireNotNull(session.lastPlanned)
             val ms = SystemClock.elapsedRealtime() - start
-            UsbLog.line("write: commit sent, $ms ms; the cable restarts (leaves the bus, comes back on preset ${model.powerUpPreset}); not verified until it is back, selected onto the Custom EQ and read again")
+            UsbLog.line("write: commit sent, $ms ms; ${model.powerUpPreset?.let { "the cable restarts (leaves the bus, comes back on preset $it)" } ?: "the cable should restart (not measured on this model)"}; not verified until it is back, selected onto the Custom EQ and read again")
             WriteResult(false, emptyList(), ms, 0, null, pending = PendingSave(afterReturn = { d ->
                 val r = selectGen1Preset(d, model.customIndex)
                 if (!r.verified) throw IOException(r.mismatches.firstOrNull() ?: "the cable did not take the Custom EQ")
@@ -647,7 +650,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
     }
 
     /**
-     * DUSK-SP: selects firmware preset (or the Custom EQ) [index] ([MoondropGen1Session.selectPreset]: the select frame alone, no commit, then a read of the preset) and reads the cable again, so the result
+     * DUSK-SP and MAY: selects firmware preset (or the Custom EQ) [index] ([MoondropGen1Session.selectPreset]: the select frame alone, no commit, then a read of the preset) and reads the cable again, so the result
      * carries the state a read shows. The choice is RAM only (kept until the cable restarts or is plugged in again); nothing is written to any bank. Verified when the cable reports [index].
      */
     suspend fun selectGen1Preset(device: DacHandle, index: Int): WriteResult = withDevice(device) { t ->

@@ -12,6 +12,11 @@ interface NativePort {
     /** Payload bytes (after the report ID) of the descriptor's [kind] report [id]. Only the families that check exact
      * input lengths ask (native Moondrop); the app's own port keeps this default, the bench tool answers it. */
     fun payloadSize(id: Int, kind: NativeHidReports.Kind): Int = error("This port does not know the HID report descriptor")
+    /**
+     * One class request to the HID interface the app holds, on the control pipe: [toDevice] true is `21`, false `A1`; [request], [value] and the high byte of wIndex ([entity]) are the caller's, the low byte of wIndex is the
+     * interface. Returns the bytes moved, below 0 when the DAC or the port does not take it (the bench tool has no control pipe). Only [SettingRead.UacVolume] uses it.
+     */
+    fun classRequest(toDevice: Boolean, request: Int, value: Int, entity: Int, data: ByteArray): Int = -1
     /** A note from a session for the operator (the bench tool prints it); the app ignores it. */
     fun log(message: String) {}
 }
@@ -49,6 +54,8 @@ sealed interface SettingWriteOutcome {
     data object Verified : SettingWriteOutcome
     data class Mismatch(val read: Int) : SettingWriteOutcome
     data object NoReply : SettingWriteOutcome
+    /** Nothing was sent: the row is only written over an inaudible noise with the music muted ([DacSetting.quietWrite]), and the phone did not let that run. The app's controller says it, no session does. */
+    data object NotQuiet : SettingWriteOutcome
 }
 /** The write self-test of one setting: [result] is OK, MISMATCH, NO_REPLY or RESTORE_FAILED; a value is null where the DAC did not answer. */
 data class WriteTestResult(val id: String, val from: Int?, val to: Int?, val back: Int?, val restored: Int?, val result: String, val extra: String? = null) {
@@ -323,7 +330,7 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
     private fun back(o: SettingWriteOutcome, wrote: Int): Int? = when (o) {
         SettingWriteOutcome.Verified -> wrote
         is SettingWriteOutcome.Mismatch -> o.read
-        SettingWriteOutcome.NoReply -> null
+        SettingWriteOutcome.NoReply, SettingWriteOutcome.NotQuiet -> null
     }
     /**
      * Sets one setting of the connected model and reads it back ([writeOne]). Refuses (IllegalArgumentException) what [DacWrite] refuses: a setting
@@ -399,7 +406,7 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
         val result = when (first) {
             SettingWriteOutcome.Verified -> "OK"
             is SettingWriteOutcome.Mismatch -> "MISMATCH"
-            SettingWriteOutcome.NoReply -> "NO_REPLY"
+            SettingWriteOutcome.NoReply, SettingWriteOutcome.NotQuiet -> "NO_REPLY"
         }
         finish(WriteTestResult(id, original, goal, backValue, restored, result, extra))
     }
@@ -653,7 +660,7 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
                 when (val o = writeOne(c, s, value, log)) {
                     SettingWriteOutcome.Verified -> lines += "$label: restored"
                     is SettingWriteOutcome.Mismatch -> { lines += "$label: NOT restored: the DAC reads ${o.read}, saved $value"; ok = false }
-                    SettingWriteOutcome.NoReply -> { lines += "$label: NOT restored: no reply"; ok = false }
+                    SettingWriteOutcome.NoReply, SettingWriteOutcome.NotQuiet -> { lines += "$label: NOT restored: no reply"; ok = false }
                 }
             } catch (e: java.io.IOException) {
                 lines += "$label: NOT restored: ${e.message}"; ok = false; lost = true

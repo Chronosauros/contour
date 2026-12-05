@@ -6,7 +6,7 @@ import io.github.chronosauros.contour.core.WalkPlay
  * The WRITE allow-list of the unknown-DAC test (`UnknownTest`): the second table, separate from the read table of [UnknownProbe]. Every frame of the test (the one test band, its RAM apply, the put-back of the
  * backup, the FiiO slot select) is checked against it frame by frame right before it is sent ([UnknownRead.Link.write] and the port's gate), and a frame it does not list is refused. It is the JavaScript's
  * `checkWalkPlayWrite`, `checkKtWrite` and `checkFiioWrite` (`docs/shared/webhid-probe.js`, mode "write-test") and one frame more: the FiiO active-slot select, for a model that [FiioUserSlots] lists.
- * Moondrop gen 1 has no write at all. Nothing here is reachable without the tap of the ADD sheet: [UnknownTest] takes a [UnknownTest.Consent] that only that tap makes. `research/protocol/PROTOCOL.md`,
+ * Moondrop gen 1 and Synaptics CAPE have no write at all. Nothing here is reachable without the tap of the ADD sheet: [UnknownTest] takes a [UnknownTest.Consent] that only that tap makes. `research/protocol/PROTOCOL.md`,
  * "Unknown-device check (report flow)", has the same table in words.
  *
  * Never: a WalkPlay frame other than the band-0 write and the apply (no `01 05`, `01 17`, `01 01`, `01 04`, `01 03`, `01 FF`, no preamp, no flash), a Moondrop (VID 0x35D8) write to a slot below 7 (factory
@@ -104,6 +104,7 @@ object UnknownWriteTable {
     fun validate(row: UnknownProbe.Row, wire: ByteArray, ctx: Context): ByteArray {
         require(row in UnknownProbe.TABLE) { "Not a row of the allow-list" }
         require(row.family != UnknownProbe.Family.MOONDROP_GEN1) { "Moondrop gen 1: no write is ever sent (its coefficients cannot be read back)" }
+        require(row.family != UnknownProbe.Family.SYNAPTICS_CAPE) { "Synaptics CAPE: no write is ever sent (nobody knows yet whether the DAC has an EQ)" }
         require(wire.isNotEmpty() && u(wire[0]) == row.reportId && row.reportId != UnknownProbe.NEVER_REPORT) { "Report id is not the row's" }
         require(ctx.vid in row.vids && ctx.vid != UnknownProbe.VID_SHARED_BLUETOOTH) { "VID %04X is not a VID of ${row.family}".format(ctx.vid) }
         val data = wire.copyOfRange(1, wire.size)
@@ -111,7 +112,7 @@ object UnknownWriteTable {
             UnknownProbe.Family.WALKPLAY -> checkWalkPlay(data, ctx)
             UnknownProbe.Family.KT_MICRO -> checkKt(data, ctx)
             UnknownProbe.Family.FIIO -> checkFiio(data, ctx)
-            UnknownProbe.Family.MOONDROP_GEN1 -> "no write"
+            UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE -> "no write"
         }
         require(why == null) { why!! }
         return wire

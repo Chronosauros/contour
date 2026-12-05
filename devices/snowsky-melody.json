@@ -13,6 +13,9 @@
     "matchByName": false,
     "recognisedBy": "find",
     "listOrder": 6,
+    "altIds": [
+      { "pid": "0x0127", "productName": "SNOWSKY Melody", "listOrder": 32, "note": "the same model with USB AUDIO set to UAC 1.0 (setting 0x20 = 0): a user's device report (GitHub issue #38, 05.12.2026) shows UAC 1.0 audio interfaces (bInterfaceProtocol 0x00; UAC 2.0 has 0x20), the same USB name and, on HID interface 0, a report descriptor byte for byte the same as our unit's (run:2026-10-22-snowsky-melody-01-phone); the unit answered the slot query 0x16 on report 7 with slot 0 (Contour 1.8.5, no audio stream started). Its bcdDevice is 0x0110 (firmware 1.1.0; our unit's 0x0120). Nobody at Contour has had a Melody in this mode in hand: no EQ read or write was seen under this PID" }
+    ],
     "notes": [
       "USB product id measured on the unit 11-13.10.2026 (core/native/FiioCatalog.kt:126-127)",
       "no capture fixture: routed by the product id alone (core/native/FiioCatalog.kt:239, core/DeviceTarget.kt:158); DeviceCapabilities therefore carry vid/pid 0 today (core/DeviceTarget.kt:28-32)",

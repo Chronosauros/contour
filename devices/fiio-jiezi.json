@@ -14,6 +14,14 @@
     "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 15,
+    "altIds": [
+      {
+        "pid": "0x0150",
+        "productName": "JadeAudio JIEZI",
+        "listOrder": 22,
+        "note": "the same model with USB AUDIO set to UAC 1.0 (setting 0x20 = 0): a user's device report (GitHub issue #21, 02.12.2026) shows UAC 1.0 audio interfaces (bInterfaceProtocol 0x00; UAC 2.0 has 0x20), the same USB name and, on HID interface 0, the same one collection with reports 0x03, 0x4B and 0x07 (63 data bytes each way); the unit answered the slot query 0x16 on report 7 (Contour 1.8.5, no audio stream started). Its bcdDevice is 0x0150 (our unit's 0x0130). Nobody at Contour has had a JIEZI in this mode in hand: no EQ read or write was seen under this PID"
+      }
+    ],
     "notes": [
       "found by VID, PID and the exact USB product name \"JadeAudio JIEZI\" (findDevice), so the 1.5 list of DeviceTarget.find stays as it was",
       "identity read from the unit on 13.11.2026: manufacturer string \"FIIO\", bcdDevice 0x0130; one HID interface (0) with one collection: report 0x03 (consumer), report 0x4B (Input and Output 63 data bytes, vendor page 0xFF01: never written by this record) and report 0x07 (Input and Output 63 data bytes), which carries the FiiO frame protocol",

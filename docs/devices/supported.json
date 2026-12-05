@@ -185,6 +185,21 @@
     }
   },
   {
+    "id": "aful-ember-01",
+    "name": "AFUL EMBER-01",
+    "url": "https://contoureq.app/devices/aful-ember-01/",
+    "soundbloomsSlug": "aful-ember-01",
+    "since": "1.10.0",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "community": [],
+      "sent": null,
+      "backed": null
+    }
+  },
+  {
     "id": "moondrop-dawn-pro-2",
     "name": "Moondrop Dawn Pro 2",
     "url": "https://contoureq.app/devices/moondrop-dawn-pro-2/",

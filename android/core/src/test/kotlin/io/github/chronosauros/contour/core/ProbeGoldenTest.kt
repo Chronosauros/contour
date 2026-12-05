@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
  * The Kotlin full read ([UnknownRead]) against the JavaScript contract: `android/tools/catalog/gen_probe_golden.mjs` runs `probeDevice` of `docs/shared/webhid-probe.js` against simulated devices
  * and writes `src/test/resources/probe/golden-read.json` (every report the JS driver sent, retries included, what the device answered, the frames, the decoded EQ and the raw backup). Here a fake
  * port replays that device to the Kotlin driver and compares: the same reports in the same order (byte for byte), the same frames, bands, slot, preamp, `complete` and backup. The scenarios:
- * all four families (WalkPlay on VID 0x3302 and on Moondrop's 0x35D8, KT Micro, FiiO with 14 bands and on its bypass slot, Moondrop gen 1), a band of unknown type, a band at 0 Hz, one silent device
+ * all five families (WalkPlay on VID 0x3302 and on Moondrop's 0x35D8, KT Micro, FiiO with 14 bands and on its bypass slot, Moondrop gen 1, Synaptics CAPE with bands and with an error to every EQ read), a band of unknown type, a band at 0 Hz, one silent device
  * per transport and the partial answers (KT bands silent, WalkPlay without a preamp, Moondrop pre-gain silent so the preamp read follows, FiiO silent on the count, the preamp or band 5, a gen-1 band silent). When the JS drivers change, run the generator again and review the diff of the fixture.
  */
 class ProbeGoldenTest {
@@ -76,7 +76,7 @@ class ProbeGoldenTest {
         put("complete", complete)
     }
 
-    @Test fun `the Kotlin drivers send the same reports in the same order as the JS drivers and decode the same EQ, for all four families, a silent device and a partial answer`() {
+    @Test fun `the Kotlin drivers send the same reports in the same order as the JS drivers and decode the same EQ, for all five families, a silent device and a partial answer`() {
         val text = requireNotNull(javaClass.getResourceAsStream("/probe/golden-read.json")) { "golden-read.json missing: run android/tools/catalog/gen_probe_golden.mjs" }.bufferedReader().readText()
         val scenarios = Json.parseToJsonElement(text).jsonObject.getValue("scenarios").jsonArray
         assertTrue(scenarios.size >= 9)
@@ -88,7 +88,7 @@ class ProbeGoldenTest {
         for (sc in scenarios.map { it.jsonObject }) {
             val name = sc.getValue("name").jsonPrimitive.content
             val vid = sc.getValue("vid").jsonPrimitive.int
-            val plan = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, unhex(sc.getValue("descriptor").jsonPrimitive.content))), false), "$name: the gate")
+            val plan = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, unhex(sc.getValue("descriptor").jsonPrimitive.content))), false, sc.getValue("pid").jsonPrimitive.int), "$name: the gate")
             assertEquals(sc.getValue("family").jsonPrimitive.content, plan.family.label, name)
             families += plan.family.label
             val exchanges = sc.getValue("exchanges").jsonArray.map { e ->
@@ -160,6 +160,6 @@ class ProbeGoldenTest {
 
         println("probe golden: ${families.size} families (${families.joinToString()}), ${scenarios.size} devices, $compared reports compared byte for byte ($retries of them retries of a silent frame), ${differences.size} differences")
         assertTrue(differences.isEmpty(), differences.joinToString("\n"))
-        assertEquals(setOf("WalkPlay", "KT Micro", "FiiO", "Moondrop gen 1"), families)
+        assertEquals(setOf("WalkPlay", "KT Micro", "FiiO", "Moondrop gen 1", "Synaptics CAPE"), families)
     }
 }

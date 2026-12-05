@@ -7,7 +7,7 @@ import io.github.chronosauros.contour.core.devices.GeneratedDevices
  * The unknown-device check of the report flow: which chip family does a USB audio device that Contour does not support answer as, and what EQ does it hold? It sends only the READ frames of a
  * family Contour already ships, and only when the device passes the gate of that family: its VID AND the shape of its HID report descriptor. The table [TABLE] is the whole allow-list (and
  * `research/protocol/PROTOCOL.md`, "Unknown-device check (report flow)", says the same in words): a frame that does not pass the row's [Row.check] cannot be sent, every built frame is
- * checked against it by [validate], and the check never writes. The frames are the ones the JavaScript twin sends (`docs/shared/webhid-probe.js`, `readEq` of the four drivers), no others.
+ * checked against it by [validate], and the check never writes. The frames are the ones the JavaScript twin sends (`docs/shared/webhid-probe.js`, `readEq` of the drivers), no others.
  * [UnknownRead] sends them (family by family, over a [ProbePort]).
  *
  * Always allowed besides the table (standard USB, no vendor command): reading the HID report descriptor of each HID interface (the app's job, [Hid]).
@@ -22,6 +22,9 @@ object UnknownProbe {
     const val VID_SHARED_BLUETOOTH = 0x0A12
     /** The Moondrop vendor id: on a WalkPlay row it selects the Moondrop band query and the EQ index and pre-gain reads. */
     const val VID_MOONDROP = 0x35D8
+    /** The Synaptics vendor id and the one product of it that is asked anything: the JCally JM6 Pro (CX31993). The vendor id is also on laptop touchpads and fingerprint readers, so the row is never opened for the whole of it. */
+    const val VID_SYNAPTICS = 0x06CB
+    const val PID_JM6_PRO = 0x1595
     /** Interface class of a DFU (firmware update) device: such a device gets no frame at all. */
     const val CLASS_DFU = 0xFE
     /** Report 0x54 (the bootloader unlock of the KT family and the WalkPlay twin) is never sent. */
@@ -34,11 +37,13 @@ object UnknownProbe {
 
     /** The families of the table; [label] is what the person and the report read. */
     enum class Family(val label: String) {
-        WALKPLAY("WalkPlay"), KT_MICRO("KT Micro"), FIIO("FiiO"), MOONDROP_GEN1("Moondrop gen 1")
+        WALKPLAY("WalkPlay"), KT_MICRO("KT Micro"), FIIO("FiiO"), MOONDROP_GEN1("Moondrop gen 1"),
+        /** The command channel of the Conexant / Synaptics chips (fwupd calls it CAPE), whose EQ commands Moondrop's gen-1 cables use. Report only: it says whether the firmware of the DAC has those commands at all. */
+        SYNAPTICS_CAPE("Synaptics CAPE"),
     }
 
     /**
-     * One row of the allow-list. [vids]: the gate's first half. [reportId], [outputDataBytes] (the Output report's size without its ID, as the descriptor declares it) and [vendorPages]
+     * One row of the allow-list. [vids]: the gate's first half; [pids] narrows it to the product ids listed (null = every product id of the VIDs). [reportId], [outputDataBytes] (the Output report's size without its ID, as the descriptor declares it) and [vendorPages]
      * (the usage pages the Output items of that report must all sit on, null = any vendor page) or [consumerPage] (gen 1: the Consumer page 0x0C): the gate's second half.
      * [controlPipe]: the frame goes out by SET_REPORT and the reply is GET_REPORT, no interrupt endpoint is used (gen 1). [check]: the frames of the row, as bytes after the report ID with the
      * zero padding (and the VID: Moondrop's WalkPlay frames differ), null when the frame is one the row sends and the reason it is not otherwise.
@@ -52,6 +57,7 @@ object UnknownProbe {
         val consumerPage: Boolean = false,
         val undefinedDesktop: Boolean = false,
         val controlPipe: Boolean = false,
+        val pids: Set<Int>? = null,
         val check: (data: ByteArray, vid: Int) -> String?,
     )
 
@@ -124,20 +130,32 @@ object UnknownProbe {
     }
 
     /** The Moondrop gen-1 reads: the active preset (CMD 0x5a FLAG 1 [0x5a]) and band n (CMD 0xdd FLAG 1 [n], n 1-9), `00 0D 00 CMD 01 00 23 2D B3` and one dword. */
-    private fun checkGen1(d: ByteArray, @Suppress("UNUSED_PARAMETER") vid: Int): String? {
-        if (d.size < 13) return "Moondrop gen 1: a read is at least 13 bytes"
+    private fun checkGen1(d: ByteArray, @Suppress("UNUSED_PARAMETER") vid: Int): String? = checkGen1Read(d, "Moondrop gen 1", version = false)
+
+    /** The version command of the CAPE channel (fwupd `GetVersion` 0x103: CMD 0x03 with the read flag), no argument: `00 0D 00 03 01 00 23 2D B3`. It proves the channel; the gen-1 cables are not asked for it. */
+    const val CAPE_VERSION = 0x03
+
+    /**
+     * The Synaptics CAPE reads: the version and the two gen-1 reads. The same channel carries the firmware update (0xC8, 0xC9, 0xCA), the reset (0xAF) and the gen-1 write (0xDC): none of them is one of the three commands, with
+     * either flag, so none can be built.
+     */
+    private fun checkCape(d: ByteArray, @Suppress("UNUSED_PARAMETER") vid: Int): String? = checkGen1Read(d, "Synaptics CAPE", version = true)
+
+    private fun checkGen1Read(d: ByteArray, name: String, version: Boolean): String? {
+        if (d.size < 13) return "$name: a read is at least 13 bytes"
         val head = intArrayOf(0x00, 0x0D, 0x00)
-        for (i in head.indices) if (g(d, i) != head[i]) return "Moondrop gen 1: 00 0D 00"
-        if (g(d, 6) != 0x23 || g(d, 7) != 0x2D || g(d, 8) != 0xB3 || g(d, 5) != 0) return "Moondrop gen 1: 00 23 2D B3"
-        if (g(d, 4) != MoondropGen1Codec.FLAG_READ) return "Moondrop gen 1: FLAG 0 is a write, never sent"
+        for (i in head.indices) if (g(d, i) != head[i]) return "$name: 00 0D 00"
+        if (g(d, 6) != 0x23 || g(d, 7) != 0x2D || g(d, 8) != 0xB3 || g(d, 5) != 0) return "$name: 00 23 2D B3"
+        if (g(d, 4) != MoondropGen1Codec.FLAG_READ) return "$name: FLAG 0 is a write, never sent"
         val cmd = g(d, 3)
         val arg = g(d, 9) or (g(d, 10) shl 8) or (g(d, 11) shl 16) or (g(d, 12) shl 24)
-        when (cmd) {
-            MoondropGen1Codec.CMD_PRESET -> if (arg != MoondropGen1Codec.CMD_PRESET) return "Moondrop gen 1 preset read: argument 5A"
-            MoondropGen1Codec.CMD_BAND_READ -> if (arg !in 1..9) return "Moondrop gen 1 band read: band 1-9"
-            else -> return "Moondrop gen 1: command %02X is not a listed read".format(cmd)
+        when {
+            version && cmd == CAPE_VERSION -> if (arg != 0) return "$name version read: no argument"
+            cmd == MoondropGen1Codec.CMD_PRESET -> if (arg != MoondropGen1Codec.CMD_PRESET) return "$name preset read: argument 5A"
+            cmd == MoondropGen1Codec.CMD_BAND_READ -> if (arg !in 1..9) return "$name band read: band 1-9"
+            else -> return "$name: command %02X is not a listed read".format(cmd)
         }
-        return if (zerosFrom(d, 13)) null else "Moondrop gen 1 read padding"
+        return if (zerosFrom(d, 13)) null else "$name read padding"
     }
 
     /** The whole allow-list. */
@@ -146,6 +164,7 @@ object UnknownProbe {
         Row(Family.KT_MICRO, setOf(0x31B2, 0x3302), KtMicroCodec.REPORT_ID, setOf(KtMicroCodec.PAYLOAD_BYTES), vendorPages = setOf(0xFF01), check = ::checkKt),
         Row(Family.FIIO, setOf(0x2972), GeneratedDevices.FIIO_KA15.reportId, setOf(63, 65), vendorPages = null, undefinedDesktop = true, check = ::checkFiio),
         Row(Family.MOONDROP_GEN1, setOf(VID_MOONDROP), MoondropGen1Codec.REPORT_ID, setOf(MoondropGen1Codec.PAYLOAD_BYTES), vendorPages = null, consumerPage = true, controlPipe = true, check = ::checkGen1),
+        Row(Family.SYNAPTICS_CAPE, setOf(VID_SYNAPTICS), MoondropGen1Codec.REPORT_ID, setOf(MoondropGen1Codec.PAYLOAD_BYTES), vendorPages = null, consumerPage = true, controlPipe = true, pids = setOf(PID_JM6_PRO), check = ::checkCape),
     )
 
     /** A HID interface of the device with its report descriptor, as the app read it (standard GET_DESCRIPTOR, no vendor command). */
@@ -196,12 +215,13 @@ object UnknownProbe {
 
     /**
      * The frame check for a device with [vid] and the HID interfaces [hids], or null when no row of the table matches (the device then gets no vendor frame at all). [hasDfu]: the device has an
-     * interface of class 0xFE. The gate is the VID AND the shape of the descriptor of one HID interface; a descriptor that does not parse is no match.
+     * interface of class 0xFE. The gate is the VID (on a row with [Row.pids] the product id too: without a [pid] such a row never matches) AND the shape of the descriptor of one HID interface; a descriptor that does not
+     * parse is no match.
      */
-    fun plan(vid: Int, hids: List<Hid>, hasDfu: Boolean): Plan? {
+    fun plan(vid: Int, hids: List<Hid>, hasDfu: Boolean, pid: Int? = null): Plan? {
         if (hasDfu || vid == VID_SHARED_BLUETOOTH) return null
         for (row in TABLE) {
-            if (vid !in row.vids) continue
+            if (vid !in row.vids || (row.pids != null && pid !in row.pids)) continue
             for (h in hids) {
                 val plan = runCatching { match(row, h, vid) }.getOrNull() ?: continue
                 return plan

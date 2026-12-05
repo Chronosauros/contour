@@ -161,7 +161,7 @@ object UnknownTest {
                     j.getValue("registers").jsonArray.map { e -> e.jsonObject.getValue("reg").jsonPrimitive.int to e.jsonObject.getValue("value").jsonArray.map { it.jsonPrimitive.int } })
                 UnknownProbe.Family.FIIO -> UnknownRead.FiioBackup(vid, j.getValue("slot").jsonPrimitive.int, j.getValue("count").jsonPrimitive.int, j.getValue("preampTenths").intOrNullNN(),
                     j.getValue("bands").jsonArray.map { e -> e.jsonObject.let { UnknownRead.FiioRawBand(it.getValue("i").jsonPrimitive.int, it.getValue("gainTenths").jsonPrimitive.int, it.getValue("freq").jsonPrimitive.int, it.getValue("qHundredths").jsonPrimitive.int, it.getValue("type").jsonPrimitive.int) } })
-                UnknownProbe.Family.MOONDROP_GEN1 -> UnknownRead.Gen1Backup(vid, j.getValue("slot").intOrNullNN(), emptyList())
+                UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE -> UnknownRead.Gen1Backup(vid, j.getValue("slot").intOrNullNN(), emptyList())
             }
         }
         Saved(vid, o.getValue("pid").jsonPrimitive.int, o.getValue("name").jsonPrimitive.content, family, backup, o.getValue("originalSlot").intOrNullNN())
@@ -238,7 +238,7 @@ object UnknownTest {
         UnknownProbe.Family.FIIO -> link.ask("BAND0", link.fiio.queryBand(0).payload(), UnknownRead.fiioReply(FiioCodec.BAND, 8) { d -> UnknownRead.u(d[6]) == 0 })?.let { b ->
             FiioBand0(UnknownRead.i16be(b, 7), UnknownRead.u16be(b, 9), UnknownRead.u16be(b, 11), UnknownRead.u(b[13]))
         }
-        UnknownProbe.Family.MOONDROP_GEN1 -> null
+        UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE -> null
     }
 
     /** The JavaScript's `matches`: [slack] allows the FiiO Q drift (the DAC stores 0.10 as 0.09), of the test band and of a restore: the Tiny A reads a Q of 3.67 that is written back as 3.68 (02.12.2026), so an exact compare never ends. */
@@ -282,7 +282,7 @@ object UnknownTest {
     private fun decide(read: UnknownRead.Result, plan: UnknownProbe.Plan, pid: Int, snowsky: Boolean = false): String? {
         if (!read.answered) return NO_ANSWER
         if (plan.family == UnknownProbe.Family.KT_MICRO && ktOtherLayout(pid)) return KT_OTHER_LAYOUT
-        if (plan.family == UnknownProbe.Family.MOONDROP_GEN1) return NOT_RESTORABLE
+        if (plan.family == UnknownProbe.Family.MOONDROP_GEN1 || plan.family == UnknownProbe.Family.SYNAPTICS_CAPE) return NOT_RESTORABLE
         val backup = read.backup
         if (!(if (snowsky) bankComplete(read) else read.complete) || backup == null) return INCOMPLETE_BACKUP
         if (plan.family == UnknownProbe.Family.KT_MICRO && !ktBandsPlausible(read)) return KT_BANDS_IMPLAUSIBLE

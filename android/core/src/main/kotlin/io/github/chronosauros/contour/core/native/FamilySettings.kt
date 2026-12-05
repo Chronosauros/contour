@@ -20,7 +20,7 @@ object FamilySettings {
     const val GLOBAL_GAIN = "global-gain"
     const val PRE_GAIN = "pre-gain"
     const val EQ_SWITCH = "eq-switch"
-    /** The active preset of a Moondrop gen-1 cable (DUSK-SP): option 0 is the Custom EQ Contour writes, 1-5 are the firmware presets. */
+    /** The active preset of a Moondrop gen-1 cable (DUSK-SP, MAY): option 0 is the Custom EQ Contour writes, 1-5 are the firmware presets. */
     const val PRESET = "preset"
 
     /** The page's mark for a row whose value comes from the family read; [command] is the register the value lives in. */
@@ -44,8 +44,8 @@ object FamilySettings {
     )
 
     /**
-     * The FreeDSP Mini's rows (read only: Contour writes its PEAK bands to Custom EQ, never the slot or the pre-gain): the active EQ slot from the band replies, and the PRE GAIN register 0x23 when it answered. No GLOBAL GAIN row (register 0x03 is not
-     * asked). Neither row has a write command, so the page shows a value with no control ([DacSetting.readOnly]). The PRE GAIN bounds are the placeholder of PendingRecords (Contour's -30 dB floor to 0); the register's own range is unknown.
+     * The FreeDSP Mini's rows (read only on the page: Contour writes its bands and the pre-gain to Custom EQ from a send, never the slot, and the page has no control for either row): the active EQ slot from the band replies, and the PRE GAIN register 0x23 when it answered. No GLOBAL GAIN row (register 0x03 is not
+     * asked). Neither row has a write command, so the page shows a value with no control ([DacSetting.readOnly]). The PRE GAIN bounds are the record's `preamp.db`, what Contour writes (-30 to 0 dB); the maker's web tool gives the register -128 to 0 dB.
      */
     private val freedspMini = listOf(
         DacSetting(EQ_INDEX, "EQ INDEX", SettingKind.LEVEL, EvidenceRank.VB, min = PendingRecords.DAWN_EQ_INDEX_RANGE.first, max = PendingRecords.DAWN_EQ_INDEX_RANGE.last, group = 0,
@@ -93,18 +93,18 @@ object FamilySettings {
     /**
      * The preset row of a Moondrop gen-1 cable: the Custom EQ and the firmware presets of the record (`slots.labels`), when the record offers the stock picker (`slots.stockPicker`). Choosing one selects it
      * (`5a 00 [5a, idx]`, the commit `dc 00 [ff]`) and reads the index back ([MoondropGen1Session.selectPreset]); a send always goes to the Custom EQ and leaves the cable on it. The row's write is
-     * for a review build until a unit has taken it (`driver.hardwareVerified` of the record opens it everywhere).
+     * for a review build until a unit has taken it (`driver.hardwareVerified` of the record opens it everywhere, [MoondropGen1Catalog.MAY_TESTER_WRITE] the MAY's for its testers).
      */
     private fun gen1(model: MoondropGen1Catalog.Model): List<DacSetting> =
         if (!model.stockPicker) emptyList() else listOf(DacSetting(PRESET, "PRESET", SettingKind.CHOICE, EvidenceRank.OS,
             options = model.presetLabels.toSortedMap().values.map { it.uppercase(java.util.Locale.ROOT) }, group = 0, inlineChoice = model.stockPickerInline,
-            read = mark(MoondropGen1Codec.CMD_PRESET), writeCommand = MoondropGen1Codec.CMD_PRESET, writeVerified = model.hardwareVerified))
+            read = mark(MoondropGen1Codec.CMD_PRESET), writeCommand = MoondropGen1Codec.CMD_PRESET, writeVerified = model.writesInRelease))
 
-    private val dusk = gen1(MoondropGen1Catalog.duskSp)
+    private val gen1Rows = MoondropGen1Catalog.models.associateWith(::gen1)
 
     fun of(target: DeviceTarget): List<DacSetting> = when {
         target.moondrop != null -> if (target.moondrop.freedspMini) freedspMini else dawn
-        target.gen1 != null -> dusk
+        target.gen1 != null -> gen1Rows.getValue(target.gen1)
         target.ktMicro != null -> when {
             target.ktMicro.globalGainUserSteps == null -> ktSwitchOnly
             target.ktMicro in KtMicroCatalog.jm12Models -> jm12

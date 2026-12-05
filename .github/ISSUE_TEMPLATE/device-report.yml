@@ -40,6 +40,7 @@ body:
     attributes:
       label: App
       options:
+        - Contour 1.10.0
         - Contour 1.9.1
         - Contour 1.9.0
         - Contour 1.8.5

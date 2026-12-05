@@ -162,7 +162,7 @@ object UnknownDacSimulation {
             dac.key == "simulated:plain" -> PLAIN_DESCRIPTOR
             else -> return null
         })
-        return hid to UnknownProbe.plan(dac.vid, listOf(hid), false)
+        return hid to UnknownProbe.plan(dac.vid, listOf(hid), false, dac.pid)
     }
 
     /** What the chip check finds on the simulated [dac]: its descriptor goes through the real gate, and the full read of the real [UnknownRead] runs on it. Null for a device that is not simulated. */

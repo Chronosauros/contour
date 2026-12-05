@@ -1,6 +1,8 @@
 package io.github.chronosauros.contour.core
 
+import io.github.chronosauros.contour.core.devices.FlatBand
 import io.github.chronosauros.contour.core.devices.GeneratedDevices
+import io.github.chronosauros.contour.core.devices.WalkPlayData
 import io.github.chronosauros.contour.core.native.AddableDacs
 import io.github.chronosauros.contour.core.native.FiioUserSlotsLookup
 import io.github.chronosauros.contour.core.native.FiioCaptureIdentity
@@ -15,13 +17,40 @@ import io.github.chronosauros.contour.core.native.UnknownTest
  * and the band count the DAC answered ([bands]); the existing sessions, planners, guards and read-back do the work.
  */
 data class AddedDac(val kind: Kind, val vid: Int, val pid: Int, val name: String, val bands: Int, val designRateHz: Int? = null) {
-    /** WALKPLAY_ECHO: SchemeNo11, the Echo-A's path (the Protocol Micro's code); WALKPLAY_MAX: SchemeNo16 and SchemeNo18, the Protocol Max's path; FIIO_TINY: the Tiny A's config; KT_MICRO: register base 0x26. */
-    enum class Kind { WALKPLAY_ECHO, WALKPLAY_MAX, FIIO_TINY, KT_MICRO }
+    /**
+     * WALKPLAY_ECHO: SchemeNo11, the Echo-A's path (the Protocol Micro's code); WALKPLAY_MAX: SchemeNo16 and SchemeNo18, the Protocol Max's path with 10 bands; WALKPLAY_SCHEME15: SchemeNo15, the same with 8 bands ([AddedTemplates]);
+     * FIIO_TINY: the Tiny A's config; KT_MICRO: register base 0x26. The three WalkPlay kinds share one write ([WalkPlay.addedWriteSequence]). The names are stored (`files/added-dacs.json`): a name is never changed, and a version
+     * that does not know one skips that entry.
+     */
+    enum class Kind { WALKPLAY_ECHO, WALKPLAY_MAX, FIIO_TINY, KT_MICRO, WALKPLAY_SCHEME15 }
+
+    /**
+     * What this added DAC offers: [OFFERED_TYPES], but PEAK alone on a SchemeNo18 WalkPlay. The only unit of that scheme that was measured (AFUL EMBER-01, 3302:44D9) plays a LOW and a HIGH SHELF at twice the gain of its register, so a
+     * shelf may come out far too strong. It goes by the product id, so an entry stored by 1.9.0 or 1.9.1 follows it too. The read still shows every type ([DeviceProtocol.importExact]).
+     */
+    val offeredTypes: Set<FilterType> get() = if (kind == Kind.WALKPLAY_MAX && pid in AddableDacs.SCHEME_18) setOf(FilterType.PEAK) else OFFERED_TYPES
 
     companion object {
         /** What an added DAC offers: PEAK and the two shelves, each as its template (the relative) writes it - never a pass filter or any other type. The shelves follow the relative and are not measured on the unit itself. */
         val OFFERED_TYPES: Set<FilterType> = setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF)
     }
+}
+
+/**
+ * The templates of an added WalkPlay that runs the Protocol Max's strict code: SchemeNo15 ([DeviceProtocol.SCHEME_15], 8 bands, the Truthear KEYX of issue 23) and SchemeNo16 and 18 ([DeviceProtocol.SCHEME_16], 10 bands). No unit of
+ * Contour's: the limits are what devicePEQ (`walkplayPeq8Band10dBFullShelves`, `peq10Band10dBFullShelves`, `walkplayPeq10Band10dBFullShelves`) and FreeDSP-Studio (`SCHEMES`) both say, +-10 dB, PEAK and the two shelves, never what was
+ * measured on the Max alone (+-12 dB, LOW PASS and HIGH PASS). What is not known of these DACs stays on the careful side: a shelf boost whose coefficients overflow signed Q30 is refused, never sent wrapped (the Max was measured to play
+ * the registers, an added DAC was not), and the write is devicePEQ's v0.22 one ([WalkPlay.addedWriteSequence]). The shelf Q convention is the Max's, not measured.
+ */
+internal object AddedTemplates {
+    /** No USB product id: a template is nobody's identity, so [DeviceProtocol.find] never returns it. */
+    private const val NO_PRODUCT_ID = -1
+    private fun template(id: String, name: String, schemeNo: Int, bands: Int, flat: List<FlatBand>) = GeneratedDevices.CRINEAR_PROTOCOL_MAX.copy(
+        id = id, name = name, productId = NO_PRODUCT_ID, usbName = null, schemeNo = schemeNo, bands = bands, gainMinDb = -10.0, gainMaxDb = 10.0, types = AddedDac.OFFERED_TYPES, factoryFlat = flat)
+    /** A spare band is the one the KEYX holds: PEAK, 100 Hz, 0 dB, Q 1 (devicePEQ's `defaultResetFiltersValues`). The coefficients the KEYX holds are the Max's (RBJ at 96 000 Hz, [AddedKeyxTest]). */
+    val SCHEME_15: WalkPlayData = template("scheme-15", "WalkPlay SchemeNo15", 15, 8, List(8) { FlatBand(100, 1.0) })
+    /** The spare bands stay the Max's, as 1.9.0 and 1.9.1 sent them. */
+    val SCHEME_16: WalkPlayData = template("scheme-16", "WalkPlay SchemeNo16", 16, GeneratedDevices.CRINEAR_PROTOCOL_MAX.bands, GeneratedDevices.CRINEAR_PROTOCOL_MAX.factoryFlat)
 }
 
 object AddedDacs {
@@ -58,9 +87,9 @@ object AddedDacs {
     fun supportedByRecord(vid: Int, pid: Int, name: String?): Boolean = DeviceTarget.findRecord(vid, pid, name) != null // false for everything while [recordsIgnored]
 
     /**
-     * The template a DAC that passed TEST EQ may be added with, or null (report only): a WalkPlay DAC of VID 0x3302 whose product id both devicePEQ and FreeDSP-Studio list under SchemeNo11, 16 or 18 ([AddableDacs]),
-     * with the band count its template drives (8 for the Echo-A's path, 10 for the Max's); a FiiO of [native.FiioUserSlots] with the Tiny A's band count (10). Moondrop gen 1 and a Moondrop VID 0x35D8 are
-     * report only (the FreeDSP Mini's path needs frames of its own that data alone does not give). KT Micro is offered when [KtDesignRates] has its VID and PID (the rate cannot be found by an acoustic check on an unsaved band): anything else on KT Micro is the test and the report only.
+     * The template a DAC that passed TEST EQ may be added with, or null (report only): a WalkPlay DAC of VID 0x3302 whose product id both devicePEQ and FreeDSP-Studio list under SchemeNo11, 15, 16 or 18 ([AddableDacs]),
+     * with the band count its template drives (8 for the Echo-A's path and SchemeNo15, 10 for the Max's); a FiiO of [native.FiioUserSlots] with the Tiny A's band count (10). Moondrop gen 1 and a Moondrop VID 0x35D8 are
+     * report only (the FreeDSP Mini's path needs frames of its own that data alone does not give). KT Micro is offered when [KtDesignRates] has its VID and PID (the rate cannot be found by an acoustic check on an unsaved band): anything else on KT Micro is the test and the report only, and so is a unit whose own bands contradict the table ([KtDesignRates.contradiction]).
      */
     fun templateFor(read: UnknownRead.Result, plan: UnknownProbe.Plan, productName: String?, pid: Int): AddedDac? {
         val name = productName?.takeIf { it.isNotBlank() } ?: return null
@@ -69,13 +98,14 @@ object AddedDacs {
             UnknownProbe.Family.WALKPLAY -> when {
                 plan.vid != 0x3302 -> null
                 (pid in AddableDacs.SCHEME_11 && read.bands.size == DeviceProtocol.MICRO.caps.bands) || standIn(11, pid, read.bands.size) -> AddedDac(AddedDac.Kind.WALKPLAY_ECHO, plan.vid, pid, name, read.bands.size)
+                pid in AddableDacs.SCHEME_15 && read.bands.size == DeviceProtocol.SCHEME_15.caps.bands -> AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, plan.vid, pid, name, read.bands.size)
                 ((pid in AddableDacs.SCHEME_16 || pid in AddableDacs.SCHEME_18) && read.bands.size == DeviceProtocol.MAX.caps.bands) || standIn(16, pid, read.bands.size) -> AddedDac(AddedDac.Kind.WALKPLAY_MAX, plan.vid, pid, name, read.bands.size)
                 else -> null
             }
             UnknownProbe.Family.FIIO -> if (FiioUserSlotsLookup.has(name) && read.bands.size == GeneratedDevices.SNOWSKY_TINY_A.maxFilters) AddedDac(AddedDac.Kind.FIIO_TINY, plan.vid, pid, name, read.bands.size) else null
             // a KT chip whose bands are not at 0x26 (KT_1132L, KT_3016L) is report only: the test and the template write register 0x26 and up
-            UnknownProbe.Family.KT_MICRO -> if (UnknownTest.ktOtherLayout(pid) || ktGainUnknown(read)) null else KtDesignRates.find(plan.vid, pid)?.let { AddedDac(AddedDac.Kind.KT_MICRO, plan.vid, pid, name, read.bands.size, it.rateHz) }
-            UnknownProbe.Family.MOONDROP_GEN1 -> null
+            UnknownProbe.Family.KT_MICRO -> if (UnknownTest.ktOtherLayout(pid) || ktGainUnknown(read)) null else KtDesignRates.find(plan.vid, pid)?.takeIf { KtDesignRates.contradiction(it.rateHz, read.bands.map { b -> b.f.toInt() }) == null }?.let { AddedDac(AddedDac.Kind.KT_MICRO, plan.vid, pid, name, read.bands.size, it.rateHz) }
+            UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE -> null
         }
     }
 

@@ -142,7 +142,7 @@ class ProvenLogReplayTest {
 
     /** `--pass-filters` and `--positive-preamp` widen the WalkPlay profile as the bench tool does (the flags the run gave every call). */
     private fun walkPlayProfile(p: Proof): WalkPlayProfile {
-        var wp = when (p.dac) { "micro" -> WalkPlayProfiles.micro; "max" -> WalkPlayProfiles.max; "trn" -> WalkPlayProfiles.trn; "space-2" -> WalkPlayProfiles.space2; "echo-a" -> WalkPlayProfiles.echoA; else -> error("Not a WalkPlay cell: ${p.cell}") }
+        var wp = when (p.dac) { "micro" -> WalkPlayProfiles.micro; "max" -> WalkPlayProfiles.max; "trn" -> WalkPlayProfiles.trn; "space-2" -> WalkPlayProfiles.space2; "ember-01" -> WalkPlayProfiles.ember01; "echo-a" -> WalkPlayProfiles.echoA; else -> error("Not a WalkPlay cell: ${p.cell}") }
         if ("pass-filters" in p.flags) { val caps = ProtocolMicro.capabilities(true); wp = wp.copy(capsOverride = caps, types = caps.types) }
         if ("positive-preamp" in p.flags) wp = wp.copy(preampMaxOverride = ProtocolMicro.VENDOR_PREAMP_MAX_DB)
         return wp
@@ -214,7 +214,7 @@ class ProvenLogReplayTest {
                     else -> fail("command $command is not replayed for the Allegro Mini")
                 }
             }
-            "micro", "echo-a", "trn", "max", "space-2" -> {
+            "micro", "echo-a", "trn", "max", "space-2", "ember-01" -> {
                 val wp = walkPlayProfile(p)
                 val rp = port(0x4B, 64)
                 val session = WalkPlaySession(wp, rp)
