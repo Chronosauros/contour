@@ -3,7 +3,7 @@
 One strict-JSON file per supported or candidate device, named `<vendor>-<model>.json`. A record states what is
 known about a device: how it is found on USB, which driver family talks to it, what the PEQ can do, which
 settings the vendor software offers, and what was tested on the unit. Records are data only, and every device
-fact the app uses lives here once: the USB identity of all twenty devices, the capabilities, preamp policy, factory flats
+fact the app uses lives here once: the USB identity of all twenty-one devices, the capabilities, preamp policy, factory flats
 and read bounds of the WalkPlay devices, the registers, ranges and delays of the Moondrop and KT Micro drivers, the ranges, presets, factory bank and pacing of the Moondrop gen-1 cable (DUSK-SP), and
 the FiiO configuration are generated from the records at build time (below). Codecs, write sequences, parsers and the
 Micro high-shelf emulation stay code. A golden test keeps the whole catalog from drifting.
@@ -36,6 +36,7 @@ One row per record, generated from `devices/*.json` by `python3 android/tools/ca
 | EPZ TP65 (`epz-tp65`, stable) | walkplay | 10 | PK, LS, HS | -10 to +10 | 0.1-10 | 20-20000 | read only (the DAC's 0 dB; a send needs 0 dB) | 1 (Custom) | none | 2026-11-27: by a community tester on their unit, no bench run |
 | Moondrop CHU II DSP (`moondrop-chu-ii-dsp`, stable) | ktmicro | 5 | PK, LS, HS | PK -12 to +12; LS HS -6 to +6 | PK 0.1-10; LS HS 0.7-1 | 10-20000 | none; Global Gain -18 to +3 dB, 1.5 dB steps | 1 (Custom) | eq-switch, global-gain | 2026-11-28: ranges pass, acoustic partial, persistence pass, settings partial |
 | Moondrop FreeDSP Mini (`moondrop-freedsp-mini`, stable) | moondrop | 8 | PK; held: LS, HS | -12 to +12 | 0.1-10 | 20-20000 | read only (the unit's own; a send needs the profile's pre-gain equal to it) | PEQ, EQ index 7 | none | 2026-11-28: by a community tester on their unit, no bench run |
+| AFUL EMBER-01 (`aful-ember-01`, stable) | walkplay | 10 | PK, LS, HS, LP, HP | -12 to +12 | 0.1-10 | 20-20000 | -30 to 0 dB, whole dB | 1 (Custom) | none | 2026-12-05: ranges pass, acoustic pass, persistence pass, settings pass |
 
 <!-- capability-table:end -->
 
@@ -46,7 +47,7 @@ The Echo-A is the one exception: its EQ write ships since 25.10.2026 (`WalkPlayP
 its record still holds `"unknown"` for the fields a `stable` walkplay record needs (band length, write sequence, slots, pacing); its `peq.freqHz` and `preamp` hold what the code applies (the Micro's 20-20000 Hz and -30..0 dB whole-dB preamp; the generator does not read them for a read-only record), so it stays `records-only` and the generator builds the
 `ReadOnlyWalkPlayData` for it. It becomes `stable` when those fields are measured. The Dawn Pro 2 and the Allegro Mini write in 1.6 and are `stable`.
 
-The JCally JM12 (chip KT02H20) shares 31B2:0111 with the Allegro Mini and was the first record in the new shape; all twenty records have it now (no `evidence`, `conflicts` or top-level `src` blocks; a `tested` block and short `usb.notes` lines instead). Its record states what the unit was measured to play (peaks +-12 dB with Q 0.2-10, shelves +-6 dB with Q 0.7-1.0). A phone wrote and read back its EQ on 10.11.2026 (run 2026-11-10-jcally-jm12-11-phone), so `hardwareVerified` is true in code and it writes in every build.
+The JCally JM12 (chip KT02H20) shares 31B2:0111 with the Allegro Mini and was the first record in the new shape; all twenty-one records have it now (no `evidence`, `conflicts` or top-level `src` blocks; a `tested` block and short `usb.notes` lines instead). Its record states what the unit was measured to play (peaks +-12 dB with Q 0.2-10, shelves +-6 dB with Q 0.7-1.0). A phone wrote and read back its EQ on 10.11.2026 (run 2026-11-10-jcally-jm12-11-phone), so `hardwareVerified` is true in code and it writes in every build.
 
 ## Schema summary
 
@@ -70,6 +71,8 @@ The JCally JM12 (chip KT02H20) shares 31B2:0111 with the Allegro Mini and was th
 - `peq.shelfGainDb` / `peq.shelfQ` (KT Micro records that offer a shelf; both or neither): a shelf's own gain range in dB and INTENDED Q range, inside `peq.gainDb` and the Q range: what a unit was measured to play within tolerance (JM12: peaks +-12 dB, Q 0.2-10; shelves +-6 dB, Q 0.7-1.0). They reach `DeviceCapabilities.shelfLimits`; the planner, the issue texts, the importer and the editor (sliders, typed values, the graph drag) use `gainRange(type)` and `qRange(type)`; a record without them gives a shelf the device-wide limits.
 - `peq.shelfQScale` / `peq.peakQScale`: the Q convention measured on the DAC for that type, a positive number or `"sqrt2"`: the register holds intended Q x the scale (the DAC plays
   Q = register / scale), so the editor offers the register range divided by it. FiiO records have both; a WalkPlay record has `shelfQScale` (the TRN: `"sqrt2"`). 1.0 = the register is the Q.
+- `peq.shelfGainScale` (optional, WalkPlay records; absent = 1.0): the gain register of a shelf over the gain the DAC plays. The AFUL EMBER-01 plays a shelf at twice its register, so its record has 0.5 and Contour writes half of the gain the person set; a read is converted back (`DeviceCapabilities.gainScale`).
+- `peq.wrapQ30` (optional, WalkPlay records; absent = false): the DAC was measured to play the registers and not the coefficient bytes, so a band whose biquad overflows signed Q30 (a high-shelf boost) is sent wrapped instead of being refused (`DeviceCapabilities.wrapQ30`).
 - `peq.shelfForm` (every record, required): how the DAC builds a LOW or HIGH SHELF from the band's Q. `"q"`: the DAC builds the shelf from its registers, RBJ with `alpha = sin(w0) / (2*Q)`, Q = register / `shelfQScale`
   (the DAC plays the Q the user typed; the same filter family as the slope form, 3-4 dB higher at Q 2-3). `"slope"`: the DAC plays the biquad coefficients Contour computes (`WalkPlay.scaledCoefficients`, the Moondrop gen 1 bytes), RBJ shelf slope S = Q.
   `"unknown"`: allowed only where `peq.types` offers no shelf (the Allegro Mini); the code then uses the slope form. The two forms coincide only at S = 1 (Q 0.7071). The field changes only what the editor draws and what AUTO preamp computes

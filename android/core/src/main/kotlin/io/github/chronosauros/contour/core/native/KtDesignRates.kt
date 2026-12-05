@@ -24,8 +24,16 @@ object KtDesignRates {
 
     fun find(vid: Int, pid: Int): Row? = TABLE.firstOrNull { it.vid == vid && it.pid == pid }
 
-    /** The line of the report's notes: which rate was used and whether it is measured on this product id or taken from the chip name; for an id that is not in the table, that it is report only. */
-    fun note(vid: Int, pid: Int): String = find(vid, pid)?.let { r ->
+    /**
+     * The highest band frequency register of [registersHz] that a DSP designing at [rateHz] cannot have, or null when every one fits: a biquad designed at 24 000 Hz has no band above 12 000 Hz. A unit that holds one does not design at the
+     * rate of its row, whatever its product id says (issue 32: "CDS KTAudio", 31B2:0111, firmware "V01.", a band at register 15655), and an EQ written for that rate would play at other frequencies. Only added DACs are asked; a unit of the
+     * table whose EQ another tool wrote above half the rate is held back too, until that band is changed there.
+     */
+    fun contradiction(rateHz: Int, registersHz: List<Int>): Int? = registersHz.filter { it > rateHz / 2 }.maxOrNull()
+
+    /** The line of the report's notes: which rate was used and whether it is measured on this product id or taken from the chip name; for an id that is not in the table, that it is report only; for a unit whose bands ([registersHz], as read) contradict the table, that too. */
+    fun note(vid: Int, pid: Int, registersHz: List<Int> = emptyList()): String = find(vid, pid)?.let { r ->
+        contradiction(r.rateHz, registersHz)?.let { return "design rate ${r.rateHz} Hz does not fit this unit: a band is at register $it, above ${r.rateHz / 2}: report only" }
         "design rate ${r.rateHz} Hz: " + if (r.measured) "measured on this product id" else "from the chip name ${r.maker.substringBefore(' ')}, not measured on this product id"
     } ?: "design rate unknown for this product id: report only"
 }

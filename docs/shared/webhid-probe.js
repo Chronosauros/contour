@@ -218,6 +218,7 @@
   /* ================================================================================================================================ */
 
   var KNOWN_DEVICES = deepFreeze([
+    { id: "aful-ember-01", name: "AFUL EMBER-01", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x44D9, productName: "AFUL EMBER-01", matchByName: true, nameAliases: [] },
     { id: "crinear-protocol-max", name: "CrinEar Protocol Max", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43CC, productName: "Protocol Max", matchByName: false, nameAliases: [] },
     { id: "crinear-protocol-micro", name: "CrinEar Protocol Micro", family: "walkplay", status: "stable", bands: 8, vid: 0x3302, pid: 0xC20F, productName: "unknown", matchByName: false, nameAliases: [] },
     { id: "epz-tp65", name: "EPZ TP65", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x4325, productName: "TP65", matchByName: true, nameAliases: [] },

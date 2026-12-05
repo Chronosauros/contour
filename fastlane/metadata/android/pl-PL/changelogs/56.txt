@@ -1,0 +1,7 @@
+AFUL EMBER-01: 10 pasm EQ (-12 do +12 dB), AUTO chroni przed przesterem.
+Strona DAC-a: FILTER (5), BALANCE, VOLUME i MIC GAIN.
+FILTER wycisza muzykę na ok. 3 s, żeby nie zagrała pełną głośnością.
+Ściszysz VOLUME i odłączysz DAC - głośność wraca na pełną.
+DAC-i WalkPlay dodane przez ADD (TEST) nie dostają już komend, które mogą zresetować gain.
+Dodane DAC-i z układem jak EMBER-01: na razie tylko PEAK.
+Niektóre DAC-i KT Micro można tylko zgłosić, nie dodać.

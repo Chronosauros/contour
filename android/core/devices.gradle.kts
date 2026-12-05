@@ -352,6 +352,14 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         p("preampWholeDb", wholeDb.toString()); p("preampMinDb", "${name}_PREAMP_MIN_DB"); p("preampMaxDb", "${name}_PREAMP_MAX_DB")
         p("factoryFlat", "listOf(" + flat.joinToString(", ") + ")")
         p("readBoundsHz", readBounds?.first ?: "null"); p("readBoundsDb", readBounds?.second ?: "null")
+        // optional (absent = 1.0): the gain register of a shelf over the gain the DAC plays (AFUL EMBER-01: 0.5)
+        if (peq.containsKey("shelfGainScale")) {
+            val scale = (field(peq, "shelfGainScale", "$at.peq") as? Number)?.toDouble() ?: fail("$at.peq.shelfGainScale must be a number")
+            if (!(scale > 0.0)) fail("$at.peq.shelfGainScale must be above 0")
+            p("shelfGainScale", dl(scale))
+        }
+        // optional (absent = false): measured to play the registers, so a biquad that overflows signed Q30 goes out wrapped
+        if (peq.containsKey("wrapQ30")) p("wrapQ30", bool(peq, "wrapQ30", "$at.peq").toString())
         out.append("    )\n")
     }
 

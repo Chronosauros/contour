@@ -123,7 +123,7 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
     // after a passed test, a DAC whose chip Contour knows can be added at once (marked TEST); the others send the report only
     val finished = state as? DacCheck.State.Finished
     // a KT Micro report says which design rate was used and whether it is measured on this product id or taken from the chip name (KtDesignRates)
-    val rateNote = if (outcome?.plan?.family == UnknownProbe.Family.KT_MICRO) KtDesignRates.note(dac.vid, dac.pid) else null
+    val rateNote = if (outcome?.plan?.family == UnknownProbe.Family.KT_MICRO) KtDesignRates.note(dac.vid, dac.pid, outcome?.read?.bands.orEmpty().map { it.f.toInt() }) else null
     val template: AddedDac? = finished?.takeIf { it.test.passed }?.let { f ->
         val plan = f.outcome.plan; val read = f.outcome.read
         if (plan != null && read != null) AddedDacs.templateFor(read, plan, dac.name, dac.pid) else null

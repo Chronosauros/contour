@@ -73,6 +73,7 @@ object CoreText {
         rule("""^(.+) band (\d+) cannot be represented safely\. Reduce the boost, raise the shelf frequency or adjust Q\.$""", R.string.core_issue_band_unsafe_shelf),
         rule("""^(.+) band (\d+) cannot be represented safely\. Reduce the boost or adjust frequency/Q\.$""", R.string.core_issue_band_unsafe),
         rule("""^this EQ needs (\S+) dB; Contour supports down to (\S+) dB for this device\. Reduce the combined boosts\.$""", R.string.core_issue_auto_needs),
+        rule("""^these boosts would distort loud music, and all (\d+) bands are in use\. Turn one band off or reduce the boosts\.$""", R.string.core_issue_auto_no_band),
         rule("""^AUTO preamp: no finite response; cannot send to (.+)$""", R.string.core_issue_auto_no_response),
         rule("""^Contour does not write the EPZ TP65 preamp yet, so it stays at 0 dB; this EQ asks for (\S+) dB\. Reduce the boosts, or set the preamp to 0 dB \(boosts may then clip\)\.$""", R.string.core_issue_tp65_preamp),
         rule("""^Contour writes PEAK bands to Custom EQ \(slot 7\) only$""", R.string.core_note_freedsp_mini_write),

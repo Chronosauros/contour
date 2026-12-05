@@ -57,6 +57,12 @@ notes, and the devices and ideas for later; nothing new is enabled until it is c
 - No DAC page (no DAC settings), LOW PASS, HIGH PASS or reset.
 - Left: the preamp write, and a measurement on a test rig.
 
+## AFUL EMBER-01 (WalkPlay SchemeNo18)
+- Supported since Contour 1.9.2, tested on the developer's own hardware and on a test rig (Mac and Pixel 9 Pro, 04-05.12.2026, firmware 0.5): USB `3302:44D9` with the name `AFUL EMBER-01` matched exactly. 10 bands, PEAK, LOW SHELF, HIGH SHELF, LOW PASS and HIGH PASS, -12..+12 dB, Q 0.1-10, preamp -30..0 dB in whole dB; every band and the preamp are read back after a send, and the EQ stays after unplugging. One EQ, no slots.
+- Protocol: details in `research/protocol/PROTOCOL.md`. A shelf plays twice its gain register, so Contour writes half. The DAC takes 5 dB off by itself once one gain register is above 1 dB, and its preamp sits behind the filters, so AUTO works inside the EQ. Measured: cuts to -12 dB and boosts to +9 dB; +12 dB boosts are written and read back but were not played on the rig.
+- DAC page: FILTER (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC, NON-OS), BALANCE (15 steps each side) and MIC GAIN (-15 to +15), each read back and kept after unplugging, and VOLUME (the USB Audio volume, -80..0 dB in 0.5 dB), which goes back to 0 dB after unplugging. FILTER is written with the music muted, because the DAC plays a moment at full volume after a change. No GAIN, the switch on the case wins at every plug-in; no CLASS H / AB in this DAC.
+- Not yet: a UAC 1.0 / 2.0 switch and reset.
+
 ## High pass, low pass, band pass, all pass
 - Done in 1.6.0: HIGH PASS, LOW PASS, BAND PASS and ALL PASS on the FiiO KA15, FiiO K13 R2R, SnowSky Melody and Tiny A (FiiO type bytes PK 0, LS 1, HS 2, BP 3, LP 4, HP 5, AP 6, captured from FiiO's web app on 14.10.2026); LOW PASS and HIGH PASS on the CrinEar Protocol Micro, Moondrop Dawn Pro 2 and Echo-A. Contour keeps the gain of a pass filter at 0 dB and refuses to import one that the DAC holds with a gain. Evidence table: research/filter-support-2026-10-14/FINDINGS.md.
 - Done in 1.7.0: LOW PASS and HIGH PASS on the CrinEar Protocol Max and the FiiO JadeAudio JA11, each measured on a test rig.
@@ -125,6 +131,6 @@ Suggested order after 1.8.4: more FiiO models (the handler is already in our cop
 
 ## Reddit feedback 27.09.2026 (freestyler7) - to check later
 - Clear EQ - done in 1.1.1 (CLEAR EQ in EDIT PROFILE).
-- A screen with the DAC's own settings (01.10) - done in 1.6.0 as the DAC page on the KA15, Melody, Tiny A, Dawn Pro 2 and Allegro Mini. Hardware volume (30.09) - done there as VOLUME on the KA15, Melody and Tiny A, later on the JA11, JIEZI and SPACE II (1.8.1); on the Protocol Micro since 1.8.1 as MAX VOLUME, a cut through the preamp (its hardware volume would need WalkPlay's own tool).
+- A screen with the DAC's own settings (01.10) - done in 1.6.0 as the DAC page on the KA15, Melody, Tiny A, Dawn Pro 2 and Allegro Mini. Hardware volume (30.09) - done there as VOLUME on the KA15, Melody and Tiny A, later on the JA11, JIEZI, SPACE II (1.8.1) and EMBER-01 (1.9.2); on the Protocol Micro since 1.8.1 as MAX VOLUME, a cut through the preamp (its hardware volume would need WalkPlay's own tool).
 - Quick A/B button: bypass the EQ but keep the preamp - done in 1.2.0 for the Protocol Micro. It switches through RAM (only the changed bands + TEMP_WRITE, no preamp, no ramp - the quietest method in the ear test) and never commits to flash; after unplugging, the DAC falls back to the last sent EQ. Other DACs: not yet.
 - Question: does the DAC have an in-memory (RAM) mode? Answered 29.09: yes, TEMP_WRITE applies band writes live and is lost on unplug. CLEAR EQ stays as it is (flash write) unless the owner decides otherwise.

@@ -147,7 +147,8 @@ object UnknownReport {
     private fun shelfNotes(usb: Usb, chip: UnknownProbe.Outcome?, test: UnknownTest.Outcome?): List<String> {
         val read = chip?.read ?: return emptyList()
         val plan = chip.plan ?: return emptyList()
-        if (test?.passed != true || io.github.chronosauros.contour.core.AddedDacs.templateFor(read, plan, usb.name, usb.pid) == null) return emptyList()
+        val added = (if (test?.passed == true) io.github.chronosauros.contour.core.AddedDacs.templateFor(read, plan, usb.name, usb.pid) else null) ?: return emptyList()
+        if (added.offeredTypes != io.github.chronosauros.contour.core.AddedDac.OFFERED_TYPES) return listOf("PEAK only: a measured SchemeNo18 unit plays shelves at twice the gain of the register")
         return listOf("shelves (LOW, HIGH) follow the supported relative's code and limits, not measured on this unit")
     }
 

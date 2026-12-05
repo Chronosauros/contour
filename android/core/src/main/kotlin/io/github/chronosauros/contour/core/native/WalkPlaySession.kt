@@ -38,17 +38,27 @@ data class WalkPlayProfile(
     val capsOverride: DeviceCapabilities? = null,
     val preampMaxOverride: Int? = null,
 ) {
+    /**
+     * A DAC the person added (TEST, [DeviceTarget.forAdded][io.github.chronosauros.contour.core.DeviceTarget.forAdded]): its own write ([writeSequence]) and [WalkPlayGuard]'s allow-list of writes. The [id] says it
+     * ([WalkPlayProfiles.ADDED_ID]): a record's profile has the same fields as before, so the catalog golden stays.
+     */
+    val added: Boolean get() = id.startsWith(WalkPlayProfiles.ADDED_ID)
     val bands: Int get() = protocol.caps.bands
     val caps: DeviceCapabilities get() = capsOverride ?: protocol.caps
     val preampMaxDb: Int get() = preampMaxOverride ?: if (protocol == DeviceProtocol.MICRO && productId == WalkPlayProfiles.ECHO_A_PRODUCT_ID) ProtocolMicro.ECHO_A_PREAMP_MAX_EFFECTIVE_DB else protocol.preampMax
     /** The app writes this DAC: its flag is proven, or this is a review build. */
     val writeOn: Boolean get() = Proven.on(hardwareVerified)
+    /** The reports of one send: the protocol's ([DeviceProtocol.writeSequence]), for an added DAC [WalkPlay.addedWriteSequence] whatever code plans it. */
+    fun writeSequence(plan: DevicePlan.Ready, slot: Int, current: List<WalkPlay.Registers>? = null): List<WalkPlay.Step> =
+        if (added) WalkPlay.addedWriteSequence(plan.bands, plan.preampDb.toDouble(), slot) else protocol.writeSequence(plan, slot, current)
 }
 
 object WalkPlayProfiles {
     // Identity, name, filter types and SchemeNo of every profile are its record's (devices/*.json); what stays here is which protocol code drives it and
     // that no write of Contour ever reached the Echo-A.
     const val ECHO_A_PRODUCT_ID = GeneratedDevices.MOONDROP_ECHO_A_PRODUCT_ID
+    /** What the id of every added DAC's profile starts with ([WalkPlayProfile.added]); no record id does. */
+    const val ADDED_ID = "added-"
 
     /**
      * THE verification flag of the Echo-A EQ write (PEAK, LOW SHELF and the emulated HIGH SHELF, LOW PASS, HIGH PASS, preamp -30..0). True since the desk measurement of 25.10.2026 at a
@@ -76,6 +86,12 @@ object WalkPlayProfiles {
      */
     const val TP65_TESTER_WRITE = true
     val tp65 = stable("epz-tp65", DeviceProtocol.EPZ_TP65, TP65_TESTER_WRITE)
+    /**
+     * THE write flag of the AFUL EMBER-01. True since the phone check of 05.12.2026 (Pixel 9 Pro, run 2026-12-05-aful-ember-01-31-phone): six sends VERIFIED, ten bands with every type at the edges among them, and the EQ the same
+     * after 29 s without power. False would show it read only in a release.
+     */
+    const val EMBER_01_VERIFIED = true
+    val ember01 = stable("ember-01", DeviceProtocol.EMBER_01, EMBER_01_VERIFIED)
     val echoA = GeneratedDevices.MOONDROP_ECHO_A.let { d ->
         // The Echo-A runs the Protocol Micro's code, so its record has to agree with that protocol on what the code takes from it.
         require(d.bands == DeviceProtocol.MICRO.caps.bands && d.schemeNo == DeviceProtocol.MICRO.data.schemeNo && d.reportId == WalkPlay.REPORT_ID) {
@@ -87,7 +103,9 @@ object WalkPlayProfiles {
             shelfForm = d.shelfForm, coefficientRateHz = d.coefficientRateHz)
         WalkPlayProfile("echo-a", d.name, d.vendorId, d.productId, DeviceProtocol.MICRO, d.types, d.schemeNo, ECHO_A_HARDWARE_VERIFIED, usbName = d.usbName, capsOverride = caps)
     }
-    val all = listOf(micro, max, trn, echoA, space2, tp65)
+    /** The template of added DACs ([DeviceProtocol.SCHEME_16]): not a record, so not in [all]. Each DAC passed the write test before it was added. */
+    val scheme16 = stable(ADDED_ID + "scheme-16", DeviceProtocol.SCHEME_16)
+    val all = listOf(micro, max, trn, echoA, space2, tp65, ember01)
 
     fun find(vendorId: Int, productId: Int): WalkPlayProfile? = all.singleOrNull { it.vendorId == vendorId && it.productId == productId }
 
@@ -98,6 +116,8 @@ object WalkPlayProfiles {
         DeviceProtocol.TRN -> trn
         DeviceProtocol.SPACE_2 -> space2
         DeviceProtocol.EPZ_TP65 -> tp65
+        DeviceProtocol.EMBER_01 -> ember01
+        DeviceProtocol.SCHEME_16 -> scheme16
     }
 }
 
@@ -198,14 +218,14 @@ class WalkPlaySession(val profile: WalkPlayProfile, private val port: NativePort
     private fun rename(r: DevicePlan.Rejected): DevicePlan.Rejected =
         if (profile.name == p.caps.name) r else DevicePlan.Rejected(r.issues.map { it.replace(p.caps.name, profile.name).replace(p.caps.name.removePrefix("CrinEar Protocol "), profile.name) })
 
-    /** The EQ a read holds, as the app imports it; rejected when it cannot be re-encoded exactly. */
+    /** The EQ a read holds, as the app imports it (the EMBER-01: the registers as they stand, which is what the rig writes back); rejected when it cannot be re-encoded exactly. */
     fun importExact(s: WalkPlaySnapshot): DacImport =
-        if (p == DeviceProtocol.MICRO) ProtocolMicro.importExact(s.bands, s.preampDb, profile.caps, profile.preampMaxDb) else p.importExact(s.bands, s.preampDb, profile.caps)
+        if (p == DeviceProtocol.MICRO) ProtocolMicro.importExact(s.bands, s.preampDb, profile.caps, profile.preampMaxDb) else p.importExact(s.bands, s.preampDb, profile.caps, asHeld = true)
 
     /** Frames [writePlan] puts on the wire (requests and reports), for a progress bar: the read before (the whole state on Max and TRN,
      * version and slot on Micro), every report of the write sequence, the read-back. */
     fun plannedFrames(plan: DevicePlan.Ready): Int =
-        (if (p.experimental) profile.bands + 3 else 2) + runCatching { p.writeSequence(plan, 0).size }.getOrDefault(plan.bands.size + 8) + profile.bands + 3
+        (if (p.experimental) profile.bands + 3 else 2) + runCatching { profile.writeSequence(plan, 0).size }.getOrDefault(plan.bands.size + 8) + profile.bands + 3
 
     /**
      * A/B (Protocol Micro only): the supplied bands and TEMP_WRITE, RAM only, no read-back (the DSP is not verified by one). The sequence is
@@ -244,7 +264,7 @@ class WalkPlaySession(val profile: WalkPlayProfile, private val port: NativePort
      */
     fun writePlan(plan: DevicePlan.Ready, explicitHold: Boolean, slotByte: Int? = null): WriteOutcome<WalkPlaySnapshot> = io.guarded {
         require(explicitHold) { "HOLD TO SEND required" }
-        val steps0 = runCatching { p.writeSequence(plan, 0) }.getOrNull() // preflight: nothing leaves if a band does not encode
+        val steps0 = runCatching { profile.writeSequence(plan, 0) }.getOrNull() // preflight: nothing leaves if a band does not encode
         requireNotNull(steps0) { "The plan does not encode" }
         var current: List<WalkPlay.Registers>? = null
         val found = if (p.experimental) {
@@ -263,12 +283,23 @@ class WalkPlaySession(val profile: WalkPlayProfile, private val port: NativePort
         val slot = slotByte ?: found
         lastPlan = plan
         lastSlot = slot
-        for (step in p.writeSequence(plan, slot, current)) {
+        for (step in profile.writeSequence(plan, slot, current)) {
             send(step.report)
             io.pause(step.delayAfterMs)
         }
-        val back = read()
-        val problems = mismatches(plan, back, slot)
+        var back = read()
+        var problems = mismatches(plan, back, slot)
+        // The EMBER-01 loses an output frame now and then (dac-lab run 2026-12-04-aful-ember-01-12-mac-full-volume: about one in two hundred, sometimes two in twenty), so a send that did not read back is sent whole
+        // once more and read again; what it reads then is the verdict. Only the EMBER-01: the other DACs' proven frames stay as they are.
+        if (problems.isNotEmpty() && p == DeviceProtocol.EMBER_01) {
+            port.log("${profile.name}: ${problems.joinToString("; ")}: sent once more")
+            for (step in profile.writeSequence(plan, slot, current)) {
+                send(step.report)
+                io.pause(step.delayAfterMs)
+            }
+            back = read()
+            problems = mismatches(plan, back, slot)
+        }
         WriteOutcome(problems.isEmpty(), false, problems.joinToString("; ").ifEmpty { null }, back)
     }
 
@@ -287,13 +318,28 @@ class WalkPlaySession(val profile: WalkPlayProfile, private val port: NativePort
 
     // ---- settings (walkplay-plan.md item 7 and 8; the app writes the rows [WalkPlaySettings.offered] gives it: the TRN's four proven ones, the rest in review builds only) ---------------------------------------------------
 
+    /** One volume request of [uac] on [channel], held to [WalkPlayGuard.classRefusal] like every report to [WalkPlayGuard.refusal]. */
+    private fun classRequest(toDevice: Boolean, channel: Int, uac: SettingRead.UacVolume, data: ByteArray): Int {
+        val value = UAC_VOLUME shl 8 or channel
+        WalkPlayGuard.classRefusal(profile, toDevice, UAC_CUR, value, uac.unit, data)?.let { throw IllegalArgumentException("Refused, never sent: $it") }
+        return io.guarded { port.classRequest(toDevice, UAC_CUR, value, uac.unit, data) }
+    }
+
     /** One row's value, or null when the DAC stays silent (the Micro does not answer 0x11/0x16/0x19/0x1B/0x1D). The reads are the plan's, one report (the balance: two). */
     private fun readValue(s: DacSetting): Int? = try {
-        if (s.id == WalkPlaySettings.BALANCE) {
+        val uac = s.read as? SettingRead.UacVolume
+        if (uac != null) {
+            // the two channels are always written alike; where another program set them apart, the louder one is shown
+            UAC_CHANNELS.map { ch ->
+                val b = ByteArray(2)
+                if (classRequest(false, ch, uac, b) != b.size) return null
+                ((b[0].toInt() and 255) or (b[1].toInt() shl 8)) / 128 // 1/256 dB -> half dB
+            }.max().takeIf { it in s.min..s.max }
+        } else if (s.id == WalkPlaySettings.BALANCE) {
             val asks = WalkPlaySettings.readRequests(s)
             val c0 = request(asks[0], "${s.label} channel 0") { WalkPlaySettings.isReply(s, it, 0) }
             val c1 = request(asks[1], "${s.label} channel 1") { WalkPlaySettings.isReply(s, it, 1) }
-            WalkPlaySettings.balanceValue(c0, c1)
+            WalkPlaySettings.balanceValue(s, c0, c1)
         } else {
             WalkPlaySettings.decode(s, request(WalkPlaySettings.readRequests(s).single(), s.label) { WalkPlaySettings.isReply(s, it) })
         }
@@ -314,9 +360,19 @@ class WalkPlaySession(val profile: WalkPlayProfile, private val port: NativePort
     fun writeSetting(id: String, value: Int, explicitHold: Boolean, save: Boolean = false): WriteOutcome<Int> = io.guarded {
         require(explicitHold) { "HOLD TO SEND required" }
         val s = WalkPlaySettings.row(profile, id)
-        val frames = WalkPlaySettings.writeReports(s, value)
+        val uac = s.read as? SettingRead.UacVolume
+        val frames = if (uac != null) emptyList<ByteArray>().also { DacWrite.checkValue(s, value) } else WalkPlaySettings.writeReports(s, value)
         lastSettingBefore = readValue(s)
         fun write() {
+            if (uac != null) {
+                val raw = value * 128
+                for (ch in UAC_CHANNELS) {
+                    val b = byteArrayOf(raw.toByte(), (raw shr 8).toByte())
+                    if (classRequest(true, ch, uac, b) != b.size) throw IOException("the DAC did not take the ${s.label.lowercase()} of channel $ch")
+                }
+                io.pause(SETTING_GAP_MS)
+                return
+            }
             for (f in frames) { send(f); io.pause(SETTING_GAP_MS) }
             if (id == WalkPlaySettings.VOLUME) {
                 // the Space II's volume is always followed by the vendor's flash save `01 04` (not the mic's `01 01 00`); the guard lets it through in this context only
@@ -334,9 +390,9 @@ class WalkPlaySession(val profile: WalkPlayProfile, private val port: NativePort
         }
         write()
         var back = readValue(s)
-        if (back != value && p == DeviceProtocol.SPACE_2) {
+        if (back != value && (p == DeviceProtocol.SPACE_2 || p == DeviceProtocol.EMBER_01)) {
             // The Space II drops an output frame now and then (a band frame in 3 of 16 A/B switches on a phone, 16.11.2026), so a SET that did not land is sent once
-            // more, with its save, and the row read again; what it reads then is the verdict. Only the Space II: the other DACs' proven frames stay as they are.
+            // more, with its save, and the row read again; what it reads then is the verdict. Only the Space II and the EMBER-01 (it left a read unanswered once, 04.12.2026): the other DACs' proven frames stay as they are.
             port.log("setting ${s.id}: the DAC reads ${back ?: "nothing"}, wrote $value: sent once more")
             write()
             back = readValue(s)
@@ -433,6 +489,10 @@ class WalkPlaySession(val profile: WalkPlayProfile, private val port: NativePort
     }
 
     private companion object {
+        /** USB Audio Class 2.0: request CUR, the volume control of a Feature Unit, and the channels of a stereo one. */
+        const val UAC_CUR = 0x01
+        const val UAC_VOLUME = 0x02
+        val UAC_CHANNELS = 1..2
         /** The pause after a settings write before the next frame or the read, and after the flash save: Contour's, the vendor's code has none. */
         const val SETTING_GAP_MS = 100L
         const val SAVE_GAP_MS = 200L

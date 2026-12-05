@@ -17,6 +17,7 @@
 <li>Kiwi Ears AD1</li>
 <li>Tanchjim Space 2 (Space II)</li>
 <li>EPZ TP65</li>
+<li>AFUL EMBER-01</li>
 <li>JCally JM12</li>
 </ul>
 <p><b>Made for your DAC</b></p>
@@ -54,4 +55,4 @@
 </ul>
 <p>Each DAC has a page with its limits and notes: contoureq.app/install</p>
 <p>Contour is free and open source (Apache-2.0) and part of Soundblooms, a small audio label by Chronosaur.</p>
-<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally or EPZ. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>
+<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ or AFUL. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>

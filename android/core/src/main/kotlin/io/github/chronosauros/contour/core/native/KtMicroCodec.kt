@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.core.native
 
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.BuildChannel
+import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.Proven
@@ -65,7 +66,9 @@ object KtMicroCodec {
         val hasZeroDigitalGain: Boolean get() = digitalGain?.isZero ?: registers.singleOrNull {
             it.register == DIGITAL_GAIN_REGISTER
         }?.value?.take(2)?.all { it == 0 } ?: false
-        val writeBlocker: String? get() = if (digitalGain == null && !hasZeroDigitalGain) UNKNOWN_GAIN_WRITE_BLOCKER else null
+        val writeBlocker: String? get() = if (digitalGain == null && !hasZeroDigitalGain) UNKNOWN_GAIN_WRITE_BLOCKER
+            // an added unit whose own bands contradict the design rate of its table row ([KtDesignRates.contradiction]): an EQ would play at other frequencies, so it is read and never written; a record's DAC was measured
+            else if (KtMicroCatalog.isAdded(model) && KtDesignRates.contradiction(model.designRateHz.toInt(), bands.map { it.storedFrequencyHz }) != null) DeviceTarget.READ_ONLY_ISSUE.format(model.productName) else null
     }
     class Plan internal constructor(val model: KtMicroCatalog.Model, val deviceKey: String,
         val frames: List<Frame>, val expectedRegisters: List<RegisterValue>,

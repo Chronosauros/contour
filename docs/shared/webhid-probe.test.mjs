@@ -210,11 +210,11 @@ test("WalkPlay biquad: 0 dB peak has b0 = 2^30 and b1 = -(-a1); an overflowing Q
 
 /* ------------------------------------------------------------------ catalog ------------------------------------------------------------------ */
 
-test("KNOWN_DEVICES lists exactly the 20 records of devices/*.json", () => {
+test("KNOWN_DEVICES lists exactly the 21 records of devices/*.json", () => {
   const dir = path.resolve(HERE, "../../devices");
   const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
-  assert.equal(files.length, 20);
-  assert.equal(P.KNOWN_DEVICES.length, 20);
+  assert.equal(files.length, 21);
+  assert.equal(P.KNOWN_DEVICES.length, 21);
   for (const f of files) {
     const d = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
     const k = P.KNOWN_DEVICES.find((x) => x.id === d.id);
@@ -227,7 +227,7 @@ test("KNOWN_DEVICES lists exactly the 20 records of devices/*.json", () => {
     // every record is found by its own identity
     assert.equal(P.findKnownDevice(k.vid, k.pid, k.productName)?.id !== undefined, true, d.id);
   }
-  assert.equal(new Set(P.KNOWN_DEVICES.map((k) => k.id)).size, 20);
+  assert.equal(new Set(P.KNOWN_DEVICES.map((k) => k.id)).size, 21);
 });
 
 test("findKnownDevice: by name where the record says so, by VID/PID otherwise", () => {
@@ -1042,7 +1042,7 @@ test("browser build: loaded as a classic script it sets window.WebHidProbe and u
   sandbox.window = sandbox;
   vm.runInNewContext(code, sandbox);
   assert.equal(typeof sandbox.WebHidProbe.encodeFragmentV2, "function");
-  assert.equal(sandbox.WebHidProbe.KNOWN_DEVICES.length, 20);
+  assert.equal(sandbox.WebHidProbe.KNOWN_DEVICES.length, 21);
   const frag = await sandbox.WebHidProbe.encodeFragmentV2(JSON.parse(JSON.stringify(bareReport())));
   assert.match(frag, /^#v=2&d=/);
   assert.deepEqual(rawJson(frag), bareReport());

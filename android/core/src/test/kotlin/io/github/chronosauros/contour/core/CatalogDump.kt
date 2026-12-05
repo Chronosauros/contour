@@ -71,6 +71,7 @@ internal object CatalogDump {
             // an optional field that is null (or an optional flag that is false) is left out, so a field added later for one device (DeviceCapabilities.shelfLimits, .wrapQ30) leaves every other device's entry as it was
             val fields = v.javaClass.declaredFields.filter { !Modifier.isStatic(it.modifiers) && !it.isSynthetic }
                 .filter { f -> f.name != "shelfLimits" || run { f.isAccessible = true; f.get(v) != null } }
+                .filter { f -> f.name != "shelfGainScale" && f.name != "gainScale" || run { f.isAccessible = true; f.get(v) != 1.0 } }
                 .filter { f -> f.name != "wrapQ30" || run { f.isAccessible = true; f.get(v) == true } }
                 .filter { f -> f.name != "bypassPreampAnswersAsCount" || run { f.isAccessible = true; f.get(v) == true } }
                 .filter { f -> f.name != "freedspMini" || run { f.isAccessible = true; f.get(v) == true } }.sortedBy { it.name }
@@ -102,12 +103,14 @@ internal object CatalogDump {
                 null -> JsonNull
                 is SettingRead.FiioGet -> obj("type" to s("FiioGet"), "command" to toJson(read.command), "replyData" to toJson(read.replyData))
                 is SettingRead.WalkPlayGet -> obj("type" to s("WalkPlayGet"), "command" to toJson(read.command))
+                is SettingRead.UacVolume -> obj("type" to s("UacVolume"), "unit" to toJson(read.unit))
             },
             "readProbe" to strs(settingProbes.map { (label, a) ->
                 val r = when (read) {
                     null -> "no-read"
                     is SettingRead.FiioGet -> catching0 { read.decode(a).toString() }
                     is SettingRead.WalkPlayGet -> catching0 { read.decode(a).toString() }
+                    is SettingRead.UacVolume -> "no HID reply" // a class request on the control pipe
                 }
                 "$label -> $r"
             }),
@@ -466,6 +469,8 @@ internal object CatalogDump {
         Triple(0x31B2, 0x0113, "Chu2 DSP"), Triple(0x31B2, 0x0113, "Chu2 dsp"), Triple(0x31B2, 0x0113, null), Triple(0x31B2, 0x0112, "Chu2 DSP"),
         // appended with the Moondrop FreeDSP Mini (35D8:98D4, found by VID and PID alone, whatever its product string)
         Triple(0x35D8, 0x98D4, "FreeDSP Mini"), Triple(0x35D8, 0x98D4, "MOONDROP FreeDSP Mini"), Triple(0x35D8, 0x98D4, null), Triple(0x35D8, 0x98D5, "FreeDSP Mini"),
+        // appended with the AFUL EMBER-01 (3302:44D9, found by VID, PID and the exact USB name)
+        Triple(0x3302, 0x44D9, "AFUL EMBER-01"), Triple(0x3302, 0x44D9, "aful ember-01"), Triple(0x3302, 0x44D9, null), Triple(0x3302, 0x44D8, "AFUL EMBER-01"),
         // appended with the FiiO KA15 in UAC 1.0 mode (2972:0103, the KA15 record's usb.altIds: found by VID, PID and the exact USB name; 2972:0104 still by VID:PID)
         Triple(0x2972, 0x0103, "FIIO KA15"), Triple(0x2972, 0x0103, "FIIO KA15 "), Triple(0x2972, 0x0103, "fiio ka15"), Triple(0x2972, 0x0103, null), Triple(0x2972, 0x0105, "FIIO KA15"),
     )
@@ -499,7 +504,7 @@ internal object CatalogDump {
     private fun nameOf(t: DeviceTarget): String = when (t) {
         DeviceTarget.MICRO -> "MICRO"; DeviceTarget.MAX -> "MAX"; DeviceTarget.TRN -> "TRN"; DeviceTarget.KA15 -> "KA15"
         DeviceTarget.K13 -> "K13"; DeviceTarget.MELODY -> "MELODY"; DeviceTarget.TINY_A -> "TINY_A"
-        DeviceTarget.DAWN_PRO_2 -> "DAWN_PRO_2"; DeviceTarget.ALLEGRO_MINI -> "ALLEGRO_MINI"; DeviceTarget.JCALLY_JM12 -> "JCALLY_JM12"; DeviceTarget.ECHO_A -> "ECHO_A"; DeviceTarget.FIIO_JA11 -> "FIIO_JA11"; DeviceTarget.MOONDROP_DUSK -> "MOONDROP_DUSK"; DeviceTarget.RETRO_NANO -> "SNOWSKY_RETRO_NANO"; DeviceTarget.FIIO_JIEZI -> "FIIO_JIEZI"; DeviceTarget.KIWI_EARS_AD1 -> "KIWI_EARS_AD1"; DeviceTarget.SPACE_2 -> "TANCHJIM_SPACE_II"; DeviceTarget.EPZ_TP65 -> "EPZ_TP65"; DeviceTarget.MOONDROP_CHU_II_DSP -> "MOONDROP_CHU_II_DSP"; DeviceTarget.FREEDSP_MINI -> "MOONDROP_FREEDSP_MINI"
+        DeviceTarget.DAWN_PRO_2 -> "DAWN_PRO_2"; DeviceTarget.ALLEGRO_MINI -> "ALLEGRO_MINI"; DeviceTarget.JCALLY_JM12 -> "JCALLY_JM12"; DeviceTarget.ECHO_A -> "ECHO_A"; DeviceTarget.FIIO_JA11 -> "FIIO_JA11"; DeviceTarget.MOONDROP_DUSK -> "MOONDROP_DUSK"; DeviceTarget.RETRO_NANO -> "SNOWSKY_RETRO_NANO"; DeviceTarget.FIIO_JIEZI -> "FIIO_JIEZI"; DeviceTarget.KIWI_EARS_AD1 -> "KIWI_EARS_AD1"; DeviceTarget.SPACE_2 -> "TANCHJIM_SPACE_II"; DeviceTarget.EPZ_TP65 -> "EPZ_TP65"; DeviceTarget.MOONDROP_CHU_II_DSP -> "MOONDROP_CHU_II_DSP"; DeviceTarget.FREEDSP_MINI -> "MOONDROP_FREEDSP_MINI"; DeviceTarget.AFUL_EMBER_01 -> "AFUL_EMBER_01"
         else -> "UNKNOWN"
     }
 
@@ -518,6 +523,7 @@ internal object CatalogDump {
         "KIWI_EARS_AD1" to Spec(5, -12.0, 12.0, 0.2, 10.0, 1.0, 20.0, 20000.0, THREE, 0.0, 0.0),
         "MOONDROP_CHU_II_DSP" to Spec(5, -12.0, 12.0, 0.1, 10.0, 1.0, 10.0, 20000.0, THREE, 0.0, 0.0),
         "TANCHJIM_SPACE_II" to Spec(10, -12.0, 12.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), -30.0, 0.0),
+        "AFUL_EMBER_01" to Spec(10, -12.0, 12.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), -30.0, 0.0),
         "EPZ_TP65" to Spec(10, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), -30.0, 0.0),
         "MOONDROP_FREEDSP_MINI" to Spec(8, -12.0, 12.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK), -30.0, 0.0),
     )
@@ -690,6 +696,13 @@ internal object CatalogDump {
         return JsonObject(entries)
     }
 
+    /** The AFUL EMBER-01 (WalkPlay SchemeNo18, the Space II's strict code with its own commit): the same dump as the Space II's. */
+    private fun ember01Json(t: DeviceTarget): JsonElement {
+        val entries = familyBase("AFUL_EMBER_01", t)
+        entries["walkplay"] = walkplayJson("AFUL_EMBER_01", requireNotNull(t.walkplay), familySpecs.getValue("AFUL_EMBER_01"))
+        return JsonObject(entries)
+    }
+
     /** The EPZ TP65 (experimental tester entry, the Space II's code with the catalog's range): the same dump as the Space II's. */
     private fun tp65Json(t: DeviceTarget): JsonElement {
         val entries = familyBase("EPZ_TP65", t)
@@ -810,6 +823,8 @@ internal object CatalogDump {
         "MOONDROP_CHU_II_DSP" to Proven.asChannel(BuildChannel.PERF) { ktJson("MOONDROP_CHU_II_DSP", DeviceTarget.MOONDROP_CHU_II_DSP, KtMicroCatalog.chu2Models, "jm12-read-constructed.log") },
         // The Moondrop FreeDSP Mini (read-only tester entry, nothing measured on a Contour unit): dumped as a review build sees it (a review build does not lift its read-only), after the TP65.
         "MOONDROP_FREEDSP_MINI" to Proven.asChannel(BuildChannel.PERF) { freedspMiniJson(DeviceTarget.FREEDSP_MINI) },
+        // The AFUL EMBER-01 (WalkPlay SchemeNo18): dumped as a review build sees it, after the FreeDSP Mini.
+        "AFUL_EMBER_01" to Proven.asChannel(BuildChannel.PERF) { ember01Json(DeviceTarget.AFUL_EMBER_01) },
     )
 
     /** The whole dump as pretty JSON text, LF line endings, one trailing newline. */

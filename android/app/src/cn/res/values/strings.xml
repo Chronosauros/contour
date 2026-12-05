@@ -424,6 +424,7 @@
     <string name="dac_not_set_reads">设置失败：%1$s 回读为 %2$s</string>
     <string name="dac_not_set_no_reply">设置失败：%1$s 无响应</string>
     <string name="dac_not_set_busy">设置失败：%1$s 正忙</string>
+    <string name="dac_not_set_not_quiet">设置失败：请关闭其他播放器，调高闹钟音量并关闭勿扰模式，然后再更改 %1$s</string>
     <string name="dac_max_volume_send_first">设置失败：请先向 %1$s 发送一个配置</string>
     <!-- The line under MAX VOLUME on the Protocol Micro's DAC page (a fixed cut under every profile, kept in the DAC) -->
     <string name="dac_max_volume_note">作用于所有配置 · 保存在 DAC 中</string>
@@ -679,6 +680,7 @@
     <string name="core_issue_band_unsafe">频段 %2$s（%1$s）无法安全实现。请降低提升量，或者调整频率或 Q。</string>
     <!-- AUTO preamp needs more than the DAC takes. %1$s = the dB it needs, %2$s = the lowest the DAC takes -->
     <string name="core_issue_auto_needs">这个 EQ 需要 %1$s dB；在这台设备上 Contour 最低只支持 %2$s dB。请减少叠加的提升量。</string>
+    <string name="core_issue_auto_no_band">这些提升会让大音量的音乐失真，而 %1$s 个频段都已用上。请关闭一个频段或降低提升量。</string>
     <!-- %1$s = the DAC\'s name -->
     <string name="core_issue_auto_no_response">自动前置增益：无法算出有效的频响，不能写入 %1$s</string>
     <!-- EPZ TP65: Contour sends no preamp frame to it, so a profile whose preamp is not 0 dB is refused. %1$s = the preamp the profile asks for, in whole dB -->

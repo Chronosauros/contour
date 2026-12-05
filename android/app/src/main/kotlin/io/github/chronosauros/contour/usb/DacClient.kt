@@ -486,6 +486,8 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         target.moondrop?.let { return writeDawn(device, profile, target, it, onProgress) }
         target.ktMicro?.let { return writeAllegro(device, profile, target, it, onProgress) }
         target.gen1?.let { return writeGen1(device, profile, target, it, onProgress) }
+        // an added DAC offers less than its template's planner would take (no pass filter, PEAK only on a SchemeNo18): held here too, below the button
+        if (target.added != null) target.issues(profile).takeIf { it.isNotEmpty() }?.let { throw IOException(it.joinToString("; ")) }
         if (!target.native) return when (val plan = requireNotNull(target.walkplay).plan(profile, trim)) {
             is DevicePlan.Rejected -> throw IOException(plan.issues.joinToString("; "))
             is DevicePlan.Ready -> writePlan(device, plan, onProgress, trim)

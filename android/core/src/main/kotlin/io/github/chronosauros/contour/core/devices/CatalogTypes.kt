@@ -69,9 +69,13 @@ internal data class WalkPlayData(
     /** What a read accepts (the register format, not the editor caps); null = the record gives none and the read is held to the caps. */
     val readBoundsHz: IntRange?,
     val readBoundsDb: ClosedFloatingPointRange<Double>?,
+    /** The gain register of a shelf over the gain played (record `peq.shelfGainScale`, optional; the AFUL EMBER-01: 0.5); 1.0 = the register is the gain. */
+    val shelfGainScale: Double = 1.0,
+    /** The DAC plays the registers and not the coefficient bytes, measured (record `peq.wrapQ30`, optional): a biquad that overflows signed Q30 is sent wrapped instead of refused ([DeviceCapabilities.wrapQ30]). */
+    val wrapQ30: Boolean = false,
 ) {
     fun caps() = DeviceCapabilities(name, vendorId, productId, bands, gainMinDb, gainMaxDb, qMin, qMax, freqMinHz, freqMaxHz, types, preampWholeDb,
-        shelfQScale = shelfQScale, shelfForm = shelfForm, coefficientRateHz = coefficientRateHz)
+        shelfQScale = shelfQScale, shelfForm = shelfForm, coefficientRateHz = coefficientRateHz, shelfGainScale = shelfGainScale, wrapQ30 = wrapQ30)
 }
 
 /** The WalkPlay record of a device Contour only reads (the Echo-A): what its profile and its caps take from the record; the rest is [PendingRecords]. */

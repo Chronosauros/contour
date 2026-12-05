@@ -172,13 +172,17 @@ object WalkPlay {
         val qScale: Double = 1.0, val rateHz: Double = DESIGN_FS,
         /** The biquad is sent wrapped to int32 when it overflows signed Q30 ([DeviceCapabilities.wrapQ30]) instead of being refused. */
         val wrapQ30: Boolean = false,
+        /** The gain register over the intended gain ([DeviceCapabilities.shelfGainScale]); [gainDb] is the intended gain, like [q]. */
+        val gainScale: Double = 1.0,
     ) {
         /** The Q register value this write stores. */
         internal val qRegister: Int get() = toInt32(jsRound(q * qScale * 256)) and 0xFFFF
+        /** The gain register value this write stores (the low 16 bits). */
+        internal val gainRegister: Int get() = toInt32(jsRound(gainDb * gainScale * 256)) and 0xFFFF
 
         /** The registers the device will hold after this write (for the read-back comparison). */
         fun registers(): Registers {
-            var g = toInt32(jsRound(gainDb * 256)) and 0xFFFF
+            var g = gainRegister
             if (g > 32767) g -= 65536
             return Registers(index, toInt32(freq) and 0xFFFF, qRegister, g, typeCode)
         }
@@ -196,13 +200,16 @@ object WalkPlay {
 
     /** [bandWrite] for a DAC with measured conventions: the Q register scale of the band's type and the coefficient rate of [caps]. */
     fun bandWrite(index: Int, band: Band, caps: DeviceCapabilities): BandWrite =
-        bandWrite(index, band).copy(qScale = caps.qScale(band.type), rateHz = caps.coefficientRateHz, wrapQ30 = caps.wrapQ30)
+        bandWrite(index, band).copy(qScale = caps.qScale(band.type), rateHz = caps.coefficientRateHz, wrapQ30 = caps.wrapQ30, gainScale = caps.gainScale(band.type))
 
     /**
      * The decoded band of a read-back, in the intended domain: the register Q divided by the scale of its type. The inverse of [bandWrite]'s Q register
      * (the editor and every comparison work on intended values; the registers stay as read).
      */
     fun intendedQ(q256: Int, type: FilterType, caps: DeviceCapabilities): Double = q256 / 256.0 / caps.qScale(type)
+
+    /** The gain a read-back plays: the register gain divided by the scale of its type ([DeviceCapabilities.shelfGainScale]). */
+    fun intendedGain(gain256: Int, type: FilterType, caps: DeviceCapabilities): Double = gain256 / 256.0 / caps.gainScale(type)
 
     /** A band whose biquad does not fit signed Q30: refused, never wrapped into a different filter. */
     class Q30Overflow(message: String) : IllegalArgumentException(message)
@@ -243,7 +250,7 @@ object WalkPlay {
     /** [q30Violation] for the values the registers of [w] would hold, i.e. what a read-back decodes (the Q back in the intended domain, see [BandWrite.qScale]). */
     fun q30ViolationQuantized(w: BandWrite): String? {
         val r = w.registers()
-        return q30Violation(r.freq.toDouble(), r.gain256 / 256.0, r.q256 / 256.0 / w.qScale, r.typeCode, w.rateHz)
+        return q30Violation(r.freq.toDouble(), r.gain256 / 256.0 / w.gainScale, r.q256 / 256.0 / w.qScale, r.typeCode, w.rateHz)
     }
 
     /** computeIIRFilter before rounding: 2^30 x [b0, b1, b2, -a1, -a2] / a0, RBJ at [rateHz] (the vendor's tool designs for [DESIGN_FS]). */
@@ -323,7 +330,7 @@ object WalkPlay {
         // makes) they agree, so Contour's rule stays as it is for every DAC.
         val f = toInt32(w.freq) and 0xFFFF
         val q = w.qRegister
-        val g = toInt32(jsRound(w.gainDb * 256)) and 0xFFFF
+        val g = w.gainRegister
         val payload = IntArray(7 + 20 + 10)
         intArrayOf(WRITE, CMD_PEQ, lenByte, 0x00, w.index, 0x00, 0x00).copyInto(payload)
         biquad.forEachIndexed { i, b -> payload[7 + i] = b.toInt() and 0xFF }
@@ -369,6 +376,21 @@ object WalkPlay {
         }
         return steps
     }
+
+    /** The last two frames of [COMMIT_SEQUENCE], the whole commit of an added WalkPlay DAC: TEMP_WRITE (latch the bands) and FLASH_EQ (`01 01 01`, persist with the EQ on). */
+    val ADDED_COMMIT: List<ByteArray> get() = COMMIT_SEQUENCE.takeLast(2)
+
+    /**
+     * The write of an added WalkPlay DAC (TEST; SchemeNo11, 16 and 18): devicePEQ's push as it is since v0.22 (commit f4630d2, walkplayHidHandler.js L176-210) - every band with 20 ms after it, 100 ms more, the preamp
+     * and 50 ms, TEMP_WRITE and 50 ms, FLASH_EQ; 200 ms at the end. It is [writeSequence] without `01 05` and `01 17`: v0.22 dropped the two because WalkPlay's own Android app names them ERASE_FLASH and RESTORE_FACTORY and they
+     * reset the DAC filter, the work mode and the gain mode of a CS43198-SGM8262-TFT-BLE on every push (not on every DAC: a Space II kept its filter); WalkPlay's web page sends them in `resetDevice()` only. The DACs proven with the four-frame commit (Micro, Echo-A, Max, Space II) keep it.
+     */
+    fun addedWriteSequence(bands: List<BandWrite>, preampDb: Double, slot: Int): List<Step> =
+        bands.mapIndexed { i, b -> Step(bandWriteReport(b, slot), if (i == bands.lastIndex) 120 else 20) } + listOf(
+            Step(preampWriteReport(preampDb), 50),
+            Step(ADDED_COMMIT[0], 50),
+            Step(ADDED_COMMIT[1], 200),
+        )
 
     /**
      * The TRN Black Pearl's write: `write_bank` of FreeDSP-Studio (MIT, (c) 2026 EffectiveEquivalent, dsp2.rs, commit 1b42f63),

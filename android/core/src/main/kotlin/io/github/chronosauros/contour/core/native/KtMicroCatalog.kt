@@ -165,6 +165,9 @@ object KtMicroCatalog {
         return Model(a.name, setOf(a.pid), map, true, hardwareVerified = true).also { addedModels[a.name] = it }
     }
 
+    /** A model built by [addedModel]: a DAC the person added, not a record. */
+    fun isAdded(m: Model): Boolean = m !in allModels && addedModels[m.productName] == m
+
     /** A model Contour may compile frames for: one of the records, or one built by [addedModel] in this process. */
     fun qualified(m: Model): Boolean = m in allModels || addedModels[m.productName] == m
 
