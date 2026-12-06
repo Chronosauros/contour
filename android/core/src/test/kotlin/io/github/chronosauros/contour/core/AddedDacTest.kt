@@ -150,17 +150,18 @@ class AddedDacTest {
         assertTrue(t.issues(withLowPass()).single().contains("type unsupported"), "LOW PASS stays refused")
     }
 
-    /** The two kinds of an added WalkPlay, built from the entries a version 1.9.0 or 1.9.1 stored. */
-    private fun addedWalkPlay(): List<WalkPlayProfile> = listOf(AddedDac(AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x12CA, "Hi-MAX", 8), AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39C3, "Octave", 10)).map { requireNotNull(assertNotNull(DeviceTarget.forAdded(it)).walkplayProfile) }
+    /** The three kinds of an added WalkPlay, built from the entries a version 1.9.0 or 1.9.1 stored (the first two) and from this one's. */
+    private fun addedWalkPlay(): List<WalkPlayProfile> = listOf(AddedDac(AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x12CA, "Hi-MAX", 8), AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39C3, "Octave", 10),
+        AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, 0x3302, 0x4362, "Truthear KEYX", 8)).map { requireNotNull(assertNotNull(DeviceTarget.forAdded(it)).walkplayProfile) }
 
-    @Test fun `no frame of a send to an added DAC of SchemeNo11, 16 or 18 is 01 05 or 01 17 - every product id, from ADD to the read-back`() {
+    @Test fun `no frame of a send to an added DAC of SchemeNo11, 15, 16 or 18 is 01 05 or 01 17 - every product id, from ADD to the read-back`() {
         var sent = 0
-        for ((ids, bands) in listOf(AddableDacs.SCHEME_11 to 8, AddableDacs.SCHEME_16 to 10, AddableDacs.SCHEME_18 to 10)) for (pid in ids) {
+        for ((ids, bands) in listOf(AddableDacs.SCHEME_11 to 8, AddableDacs.SCHEME_15 to 8, AddableDacs.SCHEME_16 to 10, AddableDacs.SCHEME_18 to 10)) for (pid in ids) {
             // a product id a record supports is not added (Micro, Echo-A, Max, TRN): its record drives it
-            val a = AddedDacs.templateFor(read(UnknownProbe.Family.WALKPLAY, 0x3302, bands), plan(0x3302), "Test DAC", pid) ?: run { assertNotNull(DeviceTarget.findRecord(0x3302, pid, "Test DAC")); null } ?: continue
-            val t = assertNotNull(DeviceTarget.forAdded(a)); val p = requireNotNull(t.walkplayProfile)
-            // (a SchemeNo18 takes PEAK only)
-            assertEquals(pid !in AddableDacs.SCHEME_18, t.issues(bassBoost()).isEmpty(), "%04X".format(pid))
+            val a = AddedDacs.templateFor(read(UnknownProbe.Family.WALKPLAY, 0x3302, bands), plan(0x3302), "Test DAC", pid, scheme15 = true) ?: run { assertNotNull(DeviceTarget.findRecord(0x3302, pid, "Test DAC")); null } ?: continue
+            val t = assertNotNull(DeviceTarget.forAdded(a, octaveShelf = true)); val p = requireNotNull(t.walkplayProfile)
+            // (a SchemeNo18 takes PEAK only, the Octave aside: its shelves are on while AddedDacs.OCTAVE_SHELF_TESTER; the test asks for the Beta's state, the switches are given, not read)
+            assertEquals(pid !in AddableDacs.SCHEME_18 || pid == AddedDacs.OCTAVE_PID, t.issues(bassBoost()).isEmpty(), "%04X".format(pid))
             for (eq in listOf(peaks(), bassBoost()).filter { t.issues(it).isEmpty() }) {
                 val dac = WalkPlaySessionTest.FakeDac(p, 23)
                 val r = WalkPlaySession(p, dac).write(eq, explicitHold = true)
@@ -171,7 +172,7 @@ class AddedDacTest {
             }
             sent++
         }
-        assertEquals(AddableDacs.SCHEME_11.size + AddableDacs.SCHEME_16.size + AddableDacs.SCHEME_18.size - 4, sent)
+        assertEquals(AddableDacs.SCHEME_11.size + AddableDacs.SCHEME_15.size + AddableDacs.SCHEME_16.size + AddableDacs.SCHEME_18.size - 4, sent)
     }
 
     @Test fun `only the frames of its own write leave for an added WalkPlay, and the records keep theirs`() {
@@ -199,7 +200,7 @@ class AddedDacTest {
     }
 
     @Test fun `an EQ that 1_9_1 sent an added SchemeNo16 with the Max's wider limits is read as what it is, and a send of it is refused by its range`() {
-        val t = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39C3, "Octave", 10)))
+        val t = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39C4, "Octave", 10)))
         val template = requireNotNull(t.walkplay)
         for (bands in listOf(listOf(Band("a", FilterType.PEAK, 1000.0, 11.0, 1.0)), trebleBoost().bands, withLowPass().bands)) {
             val eq = peaks(-12.0).copy(bands = bands)
@@ -218,7 +219,8 @@ class AddedDacTest {
 
     /** AFUL EMBER-01 (3302:44D9, SchemeNo18) plays a shelf at twice the gain of its register (dac-lab run 2026-12-04-aful-ember-01-06-mac-eqtest): the scheme offers PEAK alone, whatever version stored the entry. */
     @Test fun `a SchemeNo18 takes PEAK only, refuses a shelf in its own name and still reads the shelf it holds`() {
-        for (pid in AddableDacs.SCHEME_18) {
+        // (the Octave, 3302:39C3, is the one exception while AddedDacs.OCTAVE_SHELF_TESTER is true: OctaveShelfTest)
+        for (pid in AddableDacs.SCHEME_18 - AddedDacs.OCTAVE_PID) {
             val t = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, pid, "Octave", 10)))
             assertEquals(setOf(FilterType.PEAK), t.caps.types, "%04X".format(pid)); assertEquals(10, t.caps.bands)
             assertTrue(t.issues(peaks()).isEmpty())
@@ -227,7 +229,7 @@ class AddedDacTest {
             assertEquals(listOf("Band 4: outside Octave supported types/ranges"), t.issues(withLowPass()))
         }
         // what 1.9.1 sent it: a shelf on the DAC is read as a shelf and is still the EQ it holds
-        val template = requireNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39C3, "Octave", 10))!!.walkplay)
+        val template = requireNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39C4, "Octave", 10))!!.walkplay)
         val held = assertNotNull(DeviceProtocol.MAX.plan(bassBoost()) as? DevicePlan.Ready)
         assertTrue(template.matches(bassBoost(), held.bands.map { it.registers() }, held.preampDb))
         val replies = held.bands.map { template.parseBand(WalkPlay.bandWriteReport(it, 0).also { r -> r[1] = WalkPlay.READ.toByte(); r[3] = 0 }, it.index) }

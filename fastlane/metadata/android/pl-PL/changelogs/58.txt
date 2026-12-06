@@ -1,0 +1,6 @@
+Moondrop FreeDSP Mini: zapisuje LOW SHELF, HIGH SHELF i PRE GAIN (podbicie HIGH SHELF nietestowane).
+AFUL EMBER-01: FILTER ma 6 filtrów z nazwami AFUL.
+JIEZI/JA11 w UAC 1.0 czytają EQ, do zapisu proszą o UAC 2.0; SnowSky Melody działa w UAC 1.0.
+Dodane DAC-i: karta po odłączeniu znika dopiero po REPORT lub X.
+KT Micro 31B2:0111: tylko znane nazwy; starsze bez ustalonej częstotliwości tylko do odczytu.
+Poprawka: RETRY zamiast awarii, gdy biblioteka się nie wczyta.

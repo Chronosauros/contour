@@ -33,6 +33,11 @@ class HidTransport private constructor(
      * there is no IN endpoint to read and no OUT endpoint to write. Null = every other DAC.
      */
     private val controlReplyWaitMs: Long? = null,
+    /**
+     * The FiiO Air Link ([io.github.chronosauros.contour.core.native.FiioConfig.replyOnCollectionInputs]): the unit has Output [nativeReportId] and no Input [nativeReportId]; these are the Input reports of that Output's collection
+     * (read from the descriptor) a reply may come on, each parsed with its own size. Empty = every other DAC: replies on Input [nativeReportId] only.
+     */
+    private val replyInputIds: Set<Int> = emptySet(),
 ) : HidIo {
 
     companion object {
@@ -151,7 +156,9 @@ class HidTransport private constructor(
         private fun openNative(manager: UsbManager, device: UsbDevice, hids: List<UsbInterface>, target: DeviceTarget, reportId: Int,
                                guard: () -> Unit, gen1: MoondropGen1Catalog.Model? = null): HidTransport {
             guard()
-            data class Target(val intf: UsbInterface, val input: UsbEndpoint?, val output: UsbEndpoint?, val shape: NativeHidReports.Shape)
+            data class Target(val intf: UsbInterface, val input: UsbEndpoint?, val output: UsbEndpoint?, val shape: NativeHidReports.Shape, val replies: Set<Int> = emptySet())
+            // The FiiO Air Link only: Output [reportId] and no Input [reportId]; the replies come on the Input reports of Output [reportId]'s own collection, read from the descriptor (FiioConfig.replyOnCollectionInputs).
+            val collectionReplies = target.fiio?.replyOnCollectionInputs == true
             val connection = manager.openDevice(device) ?: throw IOException("openDevice failed (permission?)")
             try {
                 val targets = hids.filter { it.alternateSetting == 0 }.mapNotNull { h ->
@@ -169,13 +176,16 @@ class HidTransport private constructor(
                         val eps = (0 until h.endpointCount).map { h.getEndpoint(it) }.filter { it.type == UsbConstants.USB_ENDPOINT_XFER_INT }
                         // gen 1: report 1 is on the Consumer page and exactly 62 bytes each way (its own rule); every other family: a vendor page and at least the size the protocol needs
                         val shape = if (gen1 != null) NativeHidReports.parseGen1(descriptor) else NativeHidReports.parse(descriptor, undefinedDesktop = true)
-                        if (gen1 != null) shape.qualifyGen1() else shape.qualify(target, reportId)
+                        val replies: Set<Int> = if (gen1 != null) { shape.qualifyGen1(); emptySet() }
+                            else if (collectionReplies) shape.qualifyCollectionReplies(target, reportId).toSet().also { UsbLog.line("HID if ${h.id} output report $reportId; replies on the input reports of its collection: ${it.sorted().joinToString(", ")}") }
+                            else { shape.qualify(target, reportId); emptySet() }
                         if (gen1 != null) {
                             UsbLog.line("HID if ${h.id} native output via SET_REPORT control, replies via GET_REPORT control (no interrupt endpoint is used)")
                             return@runCatching Target(h, null, null, shape)
                         }
                         val outSize = shape.rawSize(reportId, NativeHidReports.Kind.OUTPUT)
-                        val inSize = shape.rawSize(reportId, NativeHidReports.Kind.INPUT)
+                        // the biggest reply report decides how much one transfer takes in (the Air Link: Input 8 and 9)
+                        val inSize = if (replies.isEmpty()) shape.rawSize(reportId, NativeHidReports.Kind.INPUT) else replies.maxOf { shape.rawSize(it, NativeHidReports.Kind.INPUT) }
                         val ins = eps.filter { it.direction == UsbConstants.USB_DIR_IN }
                         // A report bigger than one packet arrives as several packets of one transfer; receive() asks for the
                         // whole report, so the only IN endpoint still serves it (SnowSky RETRO NANO: report 7 of 66 bytes on a
@@ -188,14 +198,14 @@ class HidTransport private constructor(
                         // Send like the FiiO web app (WebHID writes to the interrupt OUT endpoint when there is one).
                         val out = eps.firstOrNull { it.direction == UsbConstants.USB_DIR_OUT && it.maxPacketSize >= outSize }
                         UsbLog.line("HID if ${h.id} native output via ${if (out != null) "interrupt OUT 0x${Integer.toHexString(out.address)}" else "SET_REPORT control"}")
-                        Target(h, input, out, shape)
+                        Target(h, input, out, shape, replies)
                     }.onFailure { connection.releaseInterface(h); UsbLog.line("HID if ${h.id} rejected: ${it.message ?: it.javaClass.simpleName}") }.getOrNull()
                 }
                 val target = targets.singleOrNull() ?: throw IOException("No unambiguous descriptor-proven native HID interface")
                 guard()
                 if (!connection.claimInterface(target.intf, true)) throw IOException("claimInterface failed")
                 return HidTransport(connection, target.intf, target.input, target.output, target.shape, reportId, guard,
-                    controlReplyWaitMs = gen1?.replyWaitMs).also { it.drain() }
+                    controlReplyWaitMs = gen1?.replyWaitMs, replyInputIds = target.replies).also { it.drain() }
             } catch (e: Exception) {
                 connection.close(); throw e
             }
@@ -203,7 +213,9 @@ class HidTransport private constructor(
     }
 
     private val inBuf = ByteArray(maxOf(epIn?.maxPacketSize ?: 0, WalkPlay.REPORT_SIZE,
-        nativeReports?.let { s -> nativeReportId?.let { id -> s.rawSizes[NativeHidReports.Key(id, NativeHidReports.Kind.INPUT)] } } ?: 0))
+        nativeReports?.let { s -> nativeReportId?.let { id -> s.rawSizes[NativeHidReports.Key(id, NativeHidReports.Kind.INPUT)] } } ?: 0,
+        // the Air Link: the biggest of the reply reports (no other DAC has any, so this is 0 and the line above decides)
+        nativeReports?.let { s -> replyInputIds.maxOfOrNull { s.rawSizes[NativeHidReports.Key(it, NativeHidReports.Kind.INPUT)] ?: 0 } } ?: 0))
 
     /** Opened through its HID report descriptor (FiiO, native Moondrop, KT Micro and the read-only Echo-A): the report sizes are proven. */
     override val isNative: Boolean get() = nativeReports != null
@@ -227,8 +239,9 @@ class HidTransport private constructor(
         val n = connection.bulkTransfer(ep, inBuf, inBuf.size, timeoutMs.coerceAtLeast(1))
         if (n <= 0) return null
         val r = inBuf.copyOf(n)
-        // Native: a report with our ID must have exactly the descriptor's Input size.
-        if (nativeReports != null && (r[0].toInt() and 255) == nativeReportId) nativeReports.payload(requireNotNull(nativeReportId), NativeHidReports.Kind.INPUT, r)
+        // Native: a report with our ID must have exactly the descriptor's Input size. The Air Link has no Input report with its Output's ID: there every reply report (replyInputIds) must have its own Input size.
+        if (nativeReports != null && replyInputIds.isEmpty() && (r[0].toInt() and 255) == nativeReportId) nativeReports.payload(requireNotNull(nativeReportId), NativeHidReports.Kind.INPUT, r)
+        else if (nativeReports != null && (r[0].toInt() and 255) in replyInputIds) nativeReports.payload(r[0].toInt() and 255, NativeHidReports.Kind.INPUT, r)
         return r.also { UsbLog.rx(it) }
     }
 
@@ -281,8 +294,10 @@ class HidTransport private constructor(
             val left = deadline - SystemClock.elapsedRealtime()
             if (left <= 0) break
             val raw = receive(left.toInt()) ?: break
-            if ((raw[0].toInt() and 255) != id) continue
-            val p = requireNotNull(nativeReports).payload(id, NativeHidReports.Kind.INPUT, raw)
+            val got = raw[0].toInt() and 255
+            // every DAC: a reply is an Input report [id]; the Air Link has none, its reply is any Input report of Output [id]'s collection, parsed with that report's own size
+            if (if (replyInputIds.isEmpty()) got != id else got !in replyInputIds) continue
+            val p = requireNotNull(nativeReports).payload(got, NativeHidReports.Kind.INPUT, raw)
             if (matches(p)) { checkSession(); return p }
         }
         throw IOException("Native request timed out or returned invalid state")

@@ -97,27 +97,30 @@ sealed interface FamilyState {
     /**
      * The Moondrop FreeDSP Mini (supported since 1.9.0): what [MoondropSession.readMini] got, field by field as the unit said it: the firmware string, the active EQ slot (from the band replies; [slot] is 0 where none
      * answered), the bands of that slot and the pre-gain; a field no reply gave is unknown. The bands of a firmware voicing (slots 0-4) are shown as read, whatever their gain or type code, and are never opened in the editor.
-     * Contour's own bank is Custom EQ (slot 7): when the unit shows it on all eight bands and every band is a PEAK ([onCustomEq], [importable]) the bands open in the editor (FROM DAC) and a send ([MoondropSession.writeMini]) goes
-     * back to it; [holds] and [matches] say whether the profile's bands are the registers read. The pre-gain is shown only: it is never written.
+     * Contour's own bank is Custom EQ (slot 7): when the unit shows it on all eight bands and every band is of an offered type ([onCustomEq], [importable]: PEAK, and the shelves while [MoondropCatalog.FREEDSP_MINI_SHELVES]) the bands open in the editor
+     * (FROM DAC, each with its own type and register Q) and a send ([MoondropSession.writeMini]) goes back to it; [holds] says whether the profile's bands are the registers read, [matches] (ON DAC) also needs the unit's pre-gain to be the profile's.
      */
     data class FreeDspMini(val model: MoondropCatalog.Model, val read: FreeDspMiniCodec.Read) : FamilyState {
         override val slot: Int get() = read.slot ?: 0
         override val preampDb: Double? get() = read.preGain?.db
         /** All eight bands came back and every one names slot 7 (Custom EQ). */
         val onCustomEq: Boolean get() = read.bands.size == model.bandCount && read.bands.all { it != null && it.slot == FreeDspMiniCodec.SLOT_CUSTOM }
-        /** Custom EQ with PEAK bands only: what a send can write back unchanged. A shelf or any other type on slot 7 is shown, not opened. */
-        override val importable: Boolean get() = onCustomEq && read.bands.all { it?.type == FilterType.PEAK }
+        /** Custom EQ with every band of an offered type (PEAK, and the shelves while [MoondropCatalog.FREEDSP_MINI_SHELVES]): what a send can write back unchanged. Any other type code on slot 7 is shown, not opened. */
+        override val importable: Boolean get() = onCustomEq && read.bands.all { it?.type?.let { t -> t in MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES } == true }
         override fun holds(profile: Profile): Boolean = runCatching {
             importable && FreeDspMiniCodec.plan(model, profile.bands, read.bands).let { planned ->
                 planned.indices.all { i -> val b = requireNotNull(read.bands[i]); val e = planned[i]
                     e.frequencyHz == b.frequencyHz && e.qQ8 == b.qQ8 && e.gainQ8 == b.gainQ8 && e.nativeType == b.nativeType }
             }
         }.getOrDefault(false)
-        /** ON DAC: the bands read are exactly what a send would write (the pre-gain is not Contour's to write). */
-        override fun matches(profile: Profile): Boolean = holds(profile)
+        /** ON DAC: the bands read are exactly what a send would write and the unit's raw pre-gain is the profile's. */
+        override fun matches(profile: Profile): Boolean = runCatching {
+            holds(profile) && read.preGain?.rawQ8 == preGainQ8(profile.effectivePreampDb(model.shelfForm))
+        }.getOrDefault(false)
         override fun importExact(): ImportedEq {
-            require(importable) { "${model.productName} does not show eight PEAK bands on Custom EQ (slot ${FreeDspMiniCodec.SLOT_CUSTOM}): nothing to open" }
-            val bands = read.bands.map { b -> val r = requireNotNull(b); Band("dac${r.index}", FilterType.PEAK, r.frequencyHz.toDouble(), r.gainDb, r.q) }
+            require(importable) { "${model.productName} does not show eight bands of a type Contour writes on Custom EQ (slot ${FreeDspMiniCodec.SLOT_CUSTOM}): nothing to open" }
+            // each band keeps its own type and its register Q (a shelf's Q register is the Q, unscaled: shelfQScale is the placeholder 1.0)
+            val bands = read.bands.map { b -> val r = requireNotNull(b); Band("dac${r.index}", requireNotNull(r.type), r.frequencyHz.toDouble(), r.gainDb, r.q) }
             return ImportedEq(bands, read.preGain?.db?.takeIf { it in model.preGainMinDb..model.preGainMaxDb })
         }
         /** The two rows of the DAC page: the active slot when a band reply named it, the pre-gain in tenths of a dB when it answered ([FamilySettings]). */
@@ -191,9 +194,9 @@ sealed interface FamilyState {
     }
 
     /**
-     * A Moondrop gen-1 cable (DUSK-SP): the active preset and the nine meta records of the Custom bank. What PLAYS is the Custom bank when the preset is the Custom one ([onCustom]); on one of the
+     * A Moondrop gen-1 cable (DUSK-SP, MAY): the active preset and the nine meta records of the Custom bank. What PLAYS is the Custom bank when the preset is the Custom one ([onCustom]); on one of the
      * firmware presets (1-5) the bands that read back are the Custom bank, NOT what plays, and what plays is the preset's table ([presetBands], record `slots.presetBands`: the cable cannot report it,
-     * so the app shows the published values as if that profile had been sent). [holds], [matches] and [importExact] all speak of what plays.
+     * so the app shows the published values as if that profile had been sent; a preset without a table, every one of the MAY's, is only named: nothing is opened and no profile is ON DAC). [holds], [matches] and [importExact] all speak of what plays.
      * The Custom bank is compared on the meta records (type, integer Hz, Q x 256, whole-dB gain): the coefficients, which carry the exact gain, cannot be read back, so a band whose meta record equals what a send
      * would write counts as the same band (the gain on screen is the exact one, the record's is rounded half away from zero). A firmware preset is compared on the table itself, exactly (see [samePreset]).
      */
@@ -233,7 +236,7 @@ sealed interface FamilyState {
 
         override fun readings(): List<SettingReading> = listOf(SettingReading(FamilySettings.PRESET, snapshot.activeIndex, null))
         override fun describe(): String =
-            "${model.productName}: preset ${snapshot.activeIndex} (${model.presetName(snapshot.activeIndex)})" + (if (onCustom) "" else "; the bands below are the preset's table, the cable cannot report what plays") + "\n" +
+            "${model.productName}: preset ${snapshot.activeIndex} (${model.presetName(snapshot.activeIndex)})" + (if (onCustom) "" else if (presetBands != null) "; the bands below are the preset's table, the cable cannot report what plays" else "; the bands below are its Custom EQ, not what plays") + "\n" +
                 (presetBands?.mapIndexed { i, b -> "${i + 1}  ${b.type.name.take(2)} ${b.freqHz} Hz ${b.gainDb} dB Q ${"%.3f".format(java.util.Locale.ROOT, b.q)}" }
                     ?: snapshot.bands.map { b -> "${b.index}  ${b.type?.name?.take(2) ?: "--"} ${b.freqHz} Hz ${b.gainDb} dB Q ${"%.3f".format(java.util.Locale.ROOT, b.q)}" }).joinToString("\n")
     }
@@ -284,7 +287,7 @@ private fun isFiller(r: MoondropCodec.RawBand): Boolean = MoondropCodec.neutralB
 }
 /** The Allegro Mini band holds exactly what a send writes for a missing band ([KtMicroCodec.compile]: 0 dB, stored 100 Hz, Q 1.000, PEAK). */
 private fun isFiller(r: KtMicroCodec.RawBand): Boolean = r.gainTenths == 0 && r.storedFrequencyHz == 100 && r.qMilli == 1000 && r.nativeType == 0
-/** A Moondrop gen-1 band that is exactly the factory band of its position (what a send writes for a missing band: PEAK, 0 dB, Q 1.0 at the position's frequency). */
+/** A Moondrop gen-1 band that is exactly the factory band of its position (what a send writes for a missing band, [MoondropGen1Codec.neutralBand]). */
 private fun isFiller(model: MoondropGen1Catalog.Model, r: MoondropGen1Codec.RawBand): Boolean =
     MoondropGen1Codec.meta(MoondropGen1Codec.neutralBand(model, r.index - 1)) == r.meta
 /** A profile's audible bands (enabled, not at 0 dB) are exactly the firmware preset's table, in any order: same type, frequency, gain and Q (to what the table prints: 0.5 Hz, 0.01 dB, 0.01 Q). */
@@ -308,7 +311,7 @@ object FamilyDevices {
     val READ_ONLY_LABEL: String get() = if (Proven.channel == BuildChannel.PERF) "READ ONLY - NOT VERIFIED" else "READ ONLY"
 
     /** What HOLD TO SEND says on [target] when it is read only: the FreeDSP Mini with its write switch off is read only by design in every build, so it never says "NOT VERIFIED". */
-    fun readOnlyLabel(target: DeviceTarget): String = if (target.moondrop?.writesBlocked == true) "READ ONLY" else READ_ONLY_LABEL
+    fun readOnlyLabel(target: DeviceTarget): String = if (target.moondrop?.writesBlocked == true || target.usbWritesOff) "READ ONLY" else READ_ONLY_LABEL
 
     /** The Moondrop Echo-A, read through [WalkPlaySession] with the Micro SchemeNo11 profile: the version, slot, every band and the preamp. No session object
      * leaves here; the write (only when [WalkPlayProfiles.ECHO_A_HARDWARE_VERIFIED] is true) is the app's own session in `DacClient.writeProfile`. */

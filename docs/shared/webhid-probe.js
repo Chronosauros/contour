@@ -6,7 +6,7 @@
   timeouts. Everything here is data-in / data-out; the page decides what to show.
 
   What it does
-    1. KNOWN_DEVICES / findKnownDevice: every device of devices/*.json (a device Contour already supports needs no probe).
+    1. KNOWN_DEVICES / findKnownDevice: every device of devices/*.json that has a device page (a device Contour already supports needs no probe); the records of TESTER_ONLY in android/tools/site/devices/gen_device_pages.py are left out in the release.
     2. isDeviceBlocked, matchFamilyGate, isPlainAdapter: which device gets NO frame at all, and which one passes the gate of a family
        (VID AND the shape of the WebHID report descriptor: report id, Output/Input size in one collection, usage page).
     3. validateFrame: the runtime check that runs on EVERY frame right before device.sendReport() - never a report id other than the family's,
@@ -223,10 +223,10 @@
     { id: "crinear-protocol-max", name: "CrinEar Protocol Max", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43CC, productName: "Protocol Max", matchByName: false, nameAliases: [] },
     { id: "crinear-protocol-micro", name: "CrinEar Protocol Micro", family: "walkplay", status: "stable", bands: 8, vid: 0x3302, pid: 0xC20F, productName: "unknown", matchByName: false, nameAliases: [] },
     { id: "epz-tp65", name: "EPZ TP65", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x4325, productName: "TP65", matchByName: true, nameAliases: [] },
-    { id: "fiio-ja11", name: "FiiO JadeAudio JA11", family: "fiio", status: "stable", bands: 5, vid: 0x2972, pid: 0x0102, productName: "JadeAudio JA11", matchByName: true, nameAliases: [] },
-    { id: "fiio-jiezi", name: "FiiO JadeAudio JIEZI", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0151, productName: "JadeAudio JIEZI", matchByName: true, nameAliases: [] },
+    { id: "fiio-ja11", name: "FiiO JadeAudio JA11", family: "fiio", status: "stable", bands: 5, vid: 0x2972, pid: 0x0102, productName: "JadeAudio JA11", matchByName: true, nameAliases: [], altIds: [{ pid: 0x0101, productName: "JadeAudio JA11" }] },
+    { id: "fiio-jiezi", name: "FiiO JadeAudio JIEZI", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0151, productName: "JadeAudio JIEZI", matchByName: true, nameAliases: [], altIds: [{ pid: 0x0150, productName: "JadeAudio JIEZI" }] },
     { id: "fiio-k13-r2r", name: "FiiO K13 R2R", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0120, productName: "FIIO K13 R2R", matchByName: false, nameAliases: [] },
-    { id: "fiio-ka15", name: "FiiO KA15", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0104, productName: "FIIO KA15", matchByName: false, nameAliases: [] },
+    { id: "fiio-ka15", name: "FiiO KA15", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0104, productName: "FIIO KA15", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0103, productName: "FIIO KA15" }] },
     { id: "jcally-jm12", name: "JCally JM12", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0111, productName: "KT02H20 HIFI Audio", matchByName: true, nameAliases: [] },
     { id: "kiwi-ears-ad1", name: "Kiwi Ears AD1", family: "ktmicro", status: "stable", bands: 5, vid: 0x3302, pid: 0x20E3, productName: "AD1", matchByName: true, nameAliases: [] },
     { id: "kiwi-ears-allegro-mini", name: "Kiwi Ears Allegro Mini", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0111, productName: "Kiwi Ears-Allegro Mini", matchByName: true, nameAliases: ["Kiwi Ears Allegro Mini"] },
@@ -235,7 +235,7 @@
     { id: "moondrop-dusk", name: "Moondrop DUSK-SP", family: "moondrop-gen1", status: "stable", bands: 9, vid: 0x35D8, pid: 0x1499, productName: "DUSK-SP", matchByName: true, nameAliases: [] },
     { id: "moondrop-echo-a", name: "Moondrop Echo-A", family: "walkplay", status: "records-only", bands: 8, vid: 0x3302, pid: 0x12C5, productName: "ECHO-A", matchByName: false, nameAliases: [] },
     { id: "moondrop-freedsp-mini", name: "Moondrop FreeDSP Mini", family: "moondrop", status: "stable", bands: 8, vid: 0x35D8, pid: 0x98D4, productName: "FreeDSP Mini", matchByName: false, nameAliases: [] },
-    { id: "snowsky-melody", name: "SnowSky Melody", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0126, productName: "SNOWSKY Melody", matchByName: false, nameAliases: [] },
+    { id: "snowsky-melody", name: "SnowSky Melody", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0126, productName: "SNOWSKY Melody", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0127, productName: "SNOWSKY Melody" }] },
     { id: "snowsky-retro-nano", name: "SnowSky RETRO NANO", family: "fiio", status: "stable", bands: 10, vid: 0x0A12, pid: 0x4007, productName: "RETRO NANO", matchByName: true, nameAliases: [] },
     { id: "snowsky-tiny-a", name: "SnowSky Tiny A", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0147, productName: "SNOWSKY TINY A", matchByName: false, nameAliases: [] },
     { id: "tanchjim-space-ii", name: "TANCHJIM SPACE II", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x4381, productName: "TANCHJIM-SPACE II", matchByName: true, nameAliases: [] },
@@ -244,7 +244,8 @@
 
   /**
    * The record of a device Contour already supports, or null. matchByName: VID and PID and the exact USB product name (the record's productName or one
-   * of its nameAliases, compared with ===); otherwise VID and PID alone. [vid] and [pid] are numbers (or "0x3302" / "3302").
+   * of its nameAliases, compared with ===); otherwise VID and PID alone. altIds (the record's usb.altIds: the same unit under another PID, a FiiO set to
+   * UAC 1.0) always need the exact USB product name. [vid] and [pid] are numbers (or "0x3302" / "3302").
    */
   function findKnownDevice(vid, pid, productName) {
     var v = parseId(vid);
@@ -252,7 +253,9 @@
     if (!(v >= 0) || !(p >= 0)) return null;
     for (var i = 0; i < KNOWN_DEVICES.length; i++) {
       var k = KNOWN_DEVICES[i];
-      if (k.vid !== v || k.pid !== p) continue;
+      if (k.vid !== v) continue;
+      if (k.altIds && k.altIds.some(function (a) { return a.pid === p && a.productName === productName; })) return k;
+      if (k.pid !== p) continue;
       if (!k.matchByName) return k;
       if (typeof productName === "string" && (productName === k.productName || k.nameAliases.indexOf(productName) >= 0)) return k;
     }

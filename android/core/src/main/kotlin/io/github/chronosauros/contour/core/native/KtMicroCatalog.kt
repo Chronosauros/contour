@@ -28,6 +28,39 @@ object KtMicroCatalog {
     private val jm12Data = GeneratedDevices.JCALLY_JM12
     private val ad1Data = GeneratedDevices.KIWI_EARS_AD1
     private val chu2Data = GeneratedDevices.MOONDROP_CHU_II_DSP
+
+    /**
+     * THE write switch of the Kiwi Ears AD1 Pro (31B2:0113, USB name "Kiwi Ears AD1 Pro", https://github.com/Chronosauros/contour/issues/12), and with it the record itself. Nobody has sent an EQ to an AD1 Pro with Contour: its record
+     * (`devices/kiwi-ears-ad1-pro.json`) holds the reads of two reports and the CHU II DSP's measurements, so no [Model.hardwareVerified] says it writes. true = the Beta builds with the record: the AD1 Pro is recognised by its name (Global Gain, the
+     * EQ switch row), its EQ and both settings are written in every build ([Model.testerWrite], [Model.writesInRelease]) and its DAC page shows the risk notice of an added DAC, for the tester who asked for Global Gain (xicor22 in issue 12) to
+     * confirm a send of a profile, an unplug and the REPORT card, and a tone probe at 48 000 Hz. false = the record is not in this build at all (no recognition, no model, no settings row): an AD1 Pro is what 1.9.2 made of it, ADD, TEST EQ and
+     * ADD TO CONTOUR as a TEST DAC at 48 000 Hz from the table, without settings. The release switches it to false when nobody has confirmed; the one line to change. Once a unit has taken a send, the model's `hardwareVerified` becomes true and this switch decides nothing.
+     */
+    const val AD1PRO_TESTER = false
+
+    /**
+     * THE switch of the Kiwi Ears S-Link (31B2:3016, https://github.com/Chronosauros/contour/issues/28), whose chip KT_3016L keeps its EQ switch at 0x34 and its bands out of order from 0x35 ([kt3016Map]), while 0x24-0x2F hold its name and a date. true = the Beta
+     * reads it with that map (plus 0x24-0x2F as frames of the report), runs TEST EQ on band 0 at its own registers, adds it as TEST (ADD TO CONTOUR) and writes a send with SAVE, at the design rate [KtDesignRates.rateFor] gives it (an assumed one, while
+     * [KtDesignRates.KT_RATE_TESTER]; without one it is read only, with the map). false = as 1.9.2: refused for the test ([UnknownTest.KT_OTHER_LAYOUT]), report only, and an entry stored earlier is no target at all ([io.github.chronosauros.contour.core.DeviceTarget.forAdded] null:
+     * it would read the text as bands). The Beta is built with true and the release switches it to false when nobody has confirmed: the reporter of issue 28 compares the read with https://equalizer.kiwiears.com and makes a tone probe. The other product ids of that layout
+     * group (0x1132, 0x3006, 0x3001, 0x3030) stay report only whatever this says.
+     */
+    const val KT3016_TESTER = false
+
+    /**
+     * THE switch of the extra read of a KT unit whose registers 0x24-0x2F hold text (the Tangzu HE-ZBSM, 3302:232D, https://github.com/Chronosauros/contour/issues/30; [UnknownRead.ktRegistersAreText]) and that is not an S-Link: true = the read also asks 0x34-0x3F (the read
+     * command only), so that what those registers hold goes into the report; nothing decodes them (the layout of that unit is not known), no test, no ADD. false = no such frames. The Beta is built with true; the reporter of issue 30 confirms it with the frames of the report.
+     */
+    const val KT_TEXT_READ_TESTER = false
+
+    /** The S-Link: VID 0x31B2, PID 0x3016. */
+    fun is3016(vid: Int, pid: Int): Boolean = vid == 0x31B2 && pid == 0x3016
+
+    /**
+     * The AD1 Pro's record data: register 0x24 is read by its bit 0 ([KtMicroData.eqSwitchBit]), because both reports of issue 12 read it as 01 (the maker's tool writes 0 and 1) where the records of the other KT units read 2 and 3, so a read of the real unit
+     * would be refused as an unqualified EQ enable value without it. It is the one value the generated record cannot say.
+     */
+    private val ad1ProData = GeneratedDevices.KIWI_EARS_AD1_PRO.copy(eqSwitchBit = true)
     const val VENDOR_ID = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_VENDOR_ID
     data class RegisterPair(val gainFrequency: Int, val qType: Int)
     data class RegisterMap(val name: String, val bands: List<RegisterPair>, val enableRegister: Int,
@@ -46,7 +79,12 @@ object KtMicroCatalog {
         /** False until the owner's unit has taken a write from the phone app and read it back: the JCally JM12 has (Nothing Phone (3a) 10.11.2026, run 2026-11-10-jcally-jm12-11-phone: five-band edge profile VERIFIED after the reconnect, cold read equal, EQ switch OFF/ON VERIFIED), and the Allegro Mini has (Nothing Phone 25.10.2026, run 2026-10-25-kiwi-ears-allegro-mini-05-phone-nothing: registers = intended f x 24000 / 48000, VERIFIED; EQ switch and Global Gain on the Pixel run 2026-10-24-kiwi-ears-allegro-mini-04-phone). */
         val hardwareVerified: Boolean = false,
     ) {
-        internal val data: KtMicroData get() = dataByProductName[productName] ?: addedData.getValue(productName)
+        /** The record's data; an ADDED model of the same USB name (an AD1 Pro added by hand, under the review hook or before this record existed) has its own, never the record's. */
+        internal val data: KtMicroData get() = if (addedModels[productName] == this) addedData.getValue(productName) else dataByProductName[productName] ?: addedData.getValue(productName)
+        /** Nobody has confirmed a send to this model yet (no `hardwareVerified`) and [AD1PRO_TESTER] lets its owners try one: the AD1 Pro's record. */
+        val testerWrite: Boolean get() = !hardwareVerified && this in ad1ProModels
+        /** Every build writes this model's EQ and settings: proven on a unit ([hardwareVerified]) or opened for its testers ([testerWrite]). Anything else is written by a review build only ([Proven.on]). */
+        val writesInRelease: Boolean get() = hardwareVerified || testerWrite
         /** The display name of the record ("Kiwi Ears Allegro Mini", "JCally JM12"). */
         val name: String get() = data.name
         val nativeTypes: Set<FilterType> get() = data.types
@@ -89,6 +127,8 @@ object KtMicroCatalog {
         val eqEnableStatusBytes: Boolean get() = data.eqEnableStatusBytes
         /** An added DAC: the switch is bit 0 of register 0x24 and the value read is 0-3 ([KtMicroCodec.eqOn], [KtMicroCodec.eqOff]); the records keep the validated 2 and 3. */
         val eqSwitchBit: Boolean get() = data.eqSwitchBit
+        /** An added DAC: a known digital DAC gain (0x66) other than 0 is left as found and does not refuse a send; a record refuses it. */
+        val digitalGainAsFound: Boolean get() = data.digitalGainAsFound
     }
 
     private val usbByRecord: List<Pair<UsbIdentity, KtMicroData>> = listOf(
@@ -96,7 +136,7 @@ object KtMicroCatalog {
         GeneratedDevices.JCALLY_JM12_USB to jm12Data,
         GeneratedDevices.KIWI_EARS_AD1_USB to ad1Data,
         GeneratedDevices.MOONDROP_CHU_II_DSP_USB to chu2Data,
-    )
+    ) + if (AD1PRO_TESTER) listOf(GeneratedDevices.KIWI_EARS_AD1_PRO_USB to ad1ProData) else emptyList()
 
     /** Band i: gain-and-frequency register `base + 2 i`, Q-and-type register `base + 2 i + 1` (the record's `driver.bandRegisters`). */
     private fun registerMap(chip: String, d: KtMicroData) =
@@ -107,6 +147,16 @@ object KtMicroCatalog {
     val ad1Map = registerMap("AD1", ad1Data)
     /** The Moondrop CHU II DSP is the Allegro Mini's chip: devicePEQ files PID 0x0113 under its KT_0211L group. */
     val chu2Map = registerMap("KT_0211L", chu2Data)
+    /** The Kiwi Ears AD1 Pro is the CHU II DSP's chip (the same PID, devicePEQ's KT_0211L group). */
+    private val ad1ProMap = registerMap("KT_0211L", ad1ProData)
+
+    /**
+     * The register map of the Kiwi Ears S-Link's chip KT_3016L (31B2:3016): the EQ switch at 0x34, and the five bands in the order of their frequencies at these registers (gain and frequency, Q and type): band 0 0x37 and 0x38, band 1 0x3B and 0x3C, band 2 0x3D and 0x3F,
+     * band 3 0x39 and 0x3A, band 4 0x35 and 0x36. Register 0x3E is never written (devicePEQ: "0x3E is phantom"). Sources: devicePEQ `usbDeviceConfig.js` "Kiwi Ears KT_3016L" (lines 1202-1219 of 0617f382, "verified on-device: this mapping yields ascending band frequencies,
+     * and a write-readback confirmed band2 Q lives at 0x3F"), and the maker's table of register maps by product id (switch 0x34 and bands from 0x35 for 31B2:3016; research/protocol/PROTOCOL.md). devicePEQ writes the switch to 0x24, where this unit keeps its name and a date: never here.
+     */
+    val kt3016Map = RegisterMap("KT_3016L", listOf(RegisterPair(0x37, 0x38), RegisterPair(0x3B, 0x3C), RegisterPair(0x3D, 0x3F), RegisterPair(0x39, 0x3A), RegisterPair(0x35, 0x36)),
+        enableRegister = 0x34, writeAck = 3, digitalGainRegister = 0x66)
 
     private fun modelsOf(d: KtMicroData, map: RegisterMap, verified: Boolean): List<Model> =
         (listOf(d.productName) + d.nameAliases).map { Model(it, setOf(d.productId), map, d.reconnectAfterSave ?: PendingRecords.ALLEGRO_RECONNECT_AFTER_SAVE, hardwareVerified = verified) }
@@ -134,10 +184,16 @@ object KtMicroCatalog {
      */
     val chu2Models: List<Model> = modelsOf(chu2Data, chu2Map, verified = true)
 
-    /** Every KT model of every record: what a plan, a switch write or a reset restore must be for. */
-    val allModels: List<Model> = models + jm12Models + ad1Models + chu2Models
+    /**
+     * The Kiwi Ears AD1 Pro (31B2:0113, USB name "Kiwi Ears AD1 Pro"): empty while [AD1PRO_TESTER] is false, and then it is nowhere. Not verified on a unit: two device reports (issue 12) and the CHU II DSP's measurements, which share its PID and chip. [Model.testerWrite]
+     * opens its writes for the Beta.
+     */
+    val ad1ProModels: List<Model> = if (AD1PRO_TESTER) modelsOf(ad1ProData, ad1ProMap, verified = false) else emptyList()
 
-    private val dataByProductName: Map<String, KtMicroData> = listOf(allegroData, jm12Data, ad1Data, chu2Data).flatMap { d -> (listOf(d.productName) + d.nameAliases).map { it to d } }.toMap()
+    /** Every KT model of every record: what a plan, a switch write or a reset restore must be for. */
+    val allModels: List<Model> = models + jm12Models + ad1Models + chu2Models + ad1ProModels
+
+    private val dataByProductName: Map<String, KtMicroData> = (listOf(allegroData, jm12Data, ad1Data, chu2Data) + if (AD1PRO_TESTER) listOf(ad1ProData) else emptyList()).flatMap { d -> (listOf(d.productName) + d.nameAliases).map { it to d } }.toMap()
         .also { require(it.size == allModels.size) { "two KT models share a USB product name" } }
 
     /** The data of the added DACs ([addedModel]), by USB product name: only what a TEST DAC needs, built at runtime from the Allegro Mini's record. */
@@ -156,12 +212,14 @@ object KtMicroCatalog {
         val data = allegroData.copy(
             name = a.name, vendorId = a.vid, productId = a.pid, productName = a.name, nameAliases = emptyList(), bands = a.bands, types = io.github.chronosauros.contour.core.AddedDac.OFFERED_TYPES,
             gainMinDb = -12.0, gainMaxDb = 12.0, qMin = 0.2, qMax = 10.0, globalGainUserSteps = null, designRateHz = rate.toDouble(), assumedStreamHz = 48000.0,
+            enableRegister = if (is3016(a.vid, a.pid)) kt3016Map.enableRegister else allegroData.enableRegister,
             // the shelves are the JM12's, AD1's and CHU II DSP's (their three records agree): type codes 3 and 4, the register Q is the shelf Q, within +-6 dB and Q 0.7 to 1.0
             shelfForm = jm12Data.shelfForm, shelfQScale = jm12Data.shelfQScale, shelfLimits = jm12Data.shelfLimits,
-            reconnectAfterSave = true, resetOffered = false, eqEnableStatusBytes = true, sendTurnsEqOn = true, eqSwitchBit = true, readTypes = null,
+            reconnectAfterSave = true, resetOffered = false, eqEnableStatusBytes = true, sendTurnsEqOn = true, eqSwitchBit = true, digitalGainAsFound = true, readTypes = null,
         )
         addedData[a.name] = data
-        val map = registerMap("ADDED", data)
+        // the S-Link's chip keeps its bands elsewhere ([kt3016Map]); every other added unit has the layout from 0x26 ([UnknownTest.ktOtherLayout] keeps the other chips away)
+        val map = if (is3016(a.vid, a.pid)) kt3016Map.copy(name = "ADDED") else registerMap("ADDED", data)
         return Model(a.name, setOf(a.pid), map, true, hardwareVerified = true).also { addedModels[a.name] = it }
     }
 

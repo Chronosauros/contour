@@ -32,6 +32,7 @@ import io.github.chronosauros.contour.core.native.FamilyDevices
 import io.github.chronosauros.contour.core.native.FamilySettings
 import io.github.chronosauros.contour.core.native.FamilyState
 import io.github.chronosauros.contour.core.native.KtMicroSaveWait
+import io.github.chronosauros.contour.core.native.FiioAirLink
 import io.github.chronosauros.contour.core.native.FiioCodec
 import io.github.chronosauros.contour.core.native.FiioConfig
 import io.github.chronosauros.contour.core.native.FiioMelodyExchange
@@ -250,7 +251,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     /** Review hook only (`--es dac tinya|melody|ka15`): the target whose list the page shows while no attached DAC has a list; nothing touches USB. */
     var dacPreview by mutableStateOf<DeviceTarget?>(null)
     /** A DAC with a settings list is attached (or plugged in and waiting for permission): the page shows that DAC, never the preview. */
-    private val attachedHasSettings: Boolean get() = link != Link.NO_DAC && (protocol.isTest || pageRows(protocol).isNotEmpty())
+    // The FiiO Air Link has no rows: its page (the title and the risk notice of its testers) is there while FiioAirLink.AIRLINK_TESTER is on ([DeviceTarget.fiioTesterWrite]).
+    private val attachedHasSettings: Boolean get() = link != Link.NO_DAC && (protocol.isTest || protocol.fiioTesterWrite || pageRows(protocol).isNotEmpty())
     /** The DAC page shows an added (TEST) DAC: no settings rows, its own page ([io.github.chronosauros.contour.ui.dac.TestDacPage]). */
     val dacIsTest: Boolean get() = dacTarget?.takeIf { !dacIsPreview }?.isTest == true
     /** The DAC whose settings the page shows: the one attached (when it has a list), else the preview (also over an attached DAC without a list). Null = no DAC Settings page. */
@@ -930,6 +932,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                     rereadSoon()
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
+                    AirLinkFallback.clear(usbDevice(intent)) // a FiiO Air Link that was left to the report path is a record again at its next attach
                     if (!isDac(intent)) return
                     dacDetaches++
                     UsbLog.line("detached")
@@ -996,6 +999,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
 
     /** Recomputes the link; when connected and [read], reads the DAC (read-only). */
     fun refresh(read: Boolean) {
+        if (simulated == null) AirLinkFallback.prune(manager.deviceList.values) // an Air Link left to the report path that is no longer on the bus (a detach this controller did not hear) is a record again
         val d = findDac()
         val found = d?.target
         if (found != null && lastProtocol != null && found != lastProtocol) {
@@ -1066,7 +1070,11 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 beginTransfer(Kind.CONNECT_READ)
             }
             try {
-                snapshot = client.readDevice(d)
+                snapshot = try { client.readDevice(d) } catch (e: Exception) {
+                    // The FiiO Air Link only: its first read of a connection failed (descriptor rejected, or no answer: an older firmware may have no PEQ). No error; it is not a record until it is detached.
+                    if (e is CancellationException || !FiioAirLink.fallsBackToReport(d.target, first) || !leaveAirLinkToReport(d, e)) throw e
+                    return@launchOp
+                }
                 publishFamilySettings()
                 resolvePending()
                 recordSlot()
@@ -1087,6 +1095,19 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 }
             }
         }
+    }
+
+    /**
+     * The FiiO Air Link's first read failed: nothing is shown as an error, the unit is remembered as "not a record" until it is detached ([AirLinkFallback], [DeviceIdentity]), the link goes back to NO DAC and the
+     * unknown-device card and report take it ([UnknownDacs] lists the bus again on the change). False for a simulated unit (no USB device): the error shows as for any DAC.
+     */
+    private fun leaveAirLinkToReport(d: DacHandle, e: Exception): Boolean {
+        val usb = d.usb ?: return false
+        UsbLog.line("FiiO Air Link: the first read failed (${e.message}); not a record until it is detached, the unknown-device card takes it")
+        AirLinkFallback.add(usb)
+        error = null
+        refresh(read = false)
+        return true
     }
 
     // ---- background scan on connect (SnowSky Melody, Tiny A, K13 R2R) ------------------------------------------------
@@ -1423,7 +1444,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             error = if (r.verified) FailureText.note(r.mismatches.firstOrNull()) else null
             if (r.verified) dismissInterruptedSend()
             // an added DAC (TEST): its first verified send is what the next plug-in is compared with
-            if (r.verified && d.target.isTest) TestWatch.onVerifiedSend(context, d.target, d.key, back)
+            if (d.target.isTest) { if (r.verified) TestWatch.onVerifiedSend(context, d.target, d.key, back) else TestWatch.onSendUnverified(context, d.target) }
             if (r.verified) SendOutcome(true, null) else SendOutcome(false, FailureText.readBack(r.mismatches.firstOrNull()), "READ-BACK MISMATCH: ${r.mismatches.firstOrNull().orEmpty()}")
         } catch (e: WriteRefused) {
             // the FreeDSP Mini's session refused before it sent a frame with OP 0x01: the DAC holds what it held, so what is known of it stays and the send is not "interrupted"
@@ -1548,7 +1569,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         // Fail closed like every non-WalkPlay target: a write that is not proven leaves no read to call ON DAC.
         snapshot = if (v.verified) back else null
         // an added KT DAC (TEST): the proof came from the read after it was back, and that connection is the one the next plug-in is compared against
-        if (v.verified && back != null && protocol.isTest) findDac()?.key?.let { TestWatch.onVerifiedSend(context, protocol, it, back) }
+        if (protocol.isTest) { if (v.verified && back != null) findDac()?.key?.let { TestWatch.onVerifiedSend(context, protocol, it, back) } else TestWatch.onSendUnverified(context, protocol) }
         publishFamilySettings()
         error = v.reason
         return if (v.verified) SendOutcome(true, null) else SendOutcome(false, v.reason, v.log, v.notConfirmed)

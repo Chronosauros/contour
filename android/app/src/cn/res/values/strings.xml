@@ -424,7 +424,8 @@
     <string name="dac_not_set_reads">设置失败：%1$s 回读为 %2$s</string>
     <string name="dac_not_set_no_reply">设置失败：%1$s 无响应</string>
     <string name="dac_not_set_busy">设置失败：%1$s 正忙</string>
-    <string name="dac_not_set_not_quiet">设置失败：请关闭其他播放器，调高闹钟音量并关闭勿扰模式，然后再更改 %1$s</string>
+    <!-- %1$s = the setting's name (FILTER): the DAC plays a moment at full volume after it changes, so the app writes it over an inaudible sound that goes out as an alarm; with the alarm volume off, or Do Not Disturb silencing alarms, it cannot -->
+    <string name="dac_not_set_not_quiet">Not set - close other players, turn the alarm volume up and Do Not Disturb off, then change %1$s</string>
     <string name="dac_max_volume_send_first">设置失败：请先向 %1$s 发送一个配置</string>
     <!-- The line under MAX VOLUME on the Protocol Micro's DAC page (a fixed cut under every profile, kept in the DAC) -->
     <string name="dac_max_volume_note">作用于所有配置 · 保存在 DAC 中</string>
@@ -649,6 +650,8 @@
     <string name="core_issue_read_dac_first">请先读取 DAC</string>
     <!-- %1$s = the DAC\'s name -->
     <string name="core_issue_read_only">%1$s 在 Contour 中为只读</string>
+    <!-- %1$s = the DAC\'s name -->
+    <string name="core_issue_uac2_only">%1$s 仅在 UAC 2.0 模式下接收 EQ：请在 FiiO Control 中把 UAC 版本设为 UAC 2.0</string>
     <!-- %1$s = the band number, %2$s = the value, %3$s - %4$s = the range the DAC takes -->
     <string name="core_issue_band_type_unsupported">频段 %1$s：类型不支持</string>
     <string name="core_issue_band_freq_outside">频段 %1$s：频率 %2$s Hz 不在 %3$s 至 %4$s Hz 范围内</string>
@@ -680,18 +683,19 @@
     <string name="core_issue_band_unsafe">频段 %2$s（%1$s）无法安全实现。请降低提升量，或者调整频率或 Q。</string>
     <!-- AUTO preamp needs more than the DAC takes. %1$s = the dB it needs, %2$s = the lowest the DAC takes -->
     <string name="core_issue_auto_needs">这个 EQ 需要 %1$s dB；在这台设备上 Contour 最低只支持 %2$s dB。请减少叠加的提升量。</string>
-    <string name="core_issue_auto_no_band">这些提升会让大音量的音乐失真，而 %1$s 个频段都已用上。请关闭一个频段或降低提升量。</string>
+    <string name="core_issue_auto_no_band">these boosts would distort loud music, and all %1$s bands are in use. Turn one band off or reduce the boosts.</string>
     <!-- %1$s = the DAC\'s name -->
     <string name="core_issue_auto_no_response">自动前置增益：无法算出有效的频响，不能写入 %1$s</string>
     <!-- EPZ TP65: Contour sends no preamp frame to it, so a profile whose preamp is not 0 dB is refused. %1$s = the preamp the profile asks for, in whole dB -->
     <string name="core_issue_tp65_preamp">Contour 暂不支持写入 EPZ TP65 的前置增益，因此它保持 0 dB；这个 EQ 需要 %1$s dB。请降低提升量，或把前置增益设为 0 dB（这样提升可能会削波）。</string>
     <!-- Moondrop FreeDSP Mini: the line of the DAC page and the EQ page, what Contour writes to it -->
-    <string name="core_note_freedsp_mini_write">Contour 只向 Custom EQ（存储位 7）写入峰值频段</string>
+    <string name="core_note_freedsp_mini_write">Contour 只写入 Custom EQ（存储位 7）</string>
     <!-- Moondrop FreeDSP Mini refuses a send when the unit is on another EQ slot. %1$s = the slot\'s name as the unit calls it (Default, Bass Enhance ... kept in English), %2$s = the slot number -->
     <string name="core_issue_freedsp_mini_other_slot">FreeDSP Mini 当前使用的是 %1$s（存储位 %2$s）。请先在 Moondrop 应用中切换到 Custom EQ。未写入任何内容。</string>
-    <!-- Moondrop FreeDSP Mini refuses a send whose pre-gain differs from the unit\'s (Contour never writes it). %1$s = the unit\'s pre-gain in dB, one decimal, used twice; PRE GAIN is the DAC page row -->
-    <string name="core_issue_freedsp_mini_pre_gain">Contour 暂不修改 FreeDSP Mini 的前置增益（%1$s dB）。请把前置增益设为 %1$s dB 后再写入。未写入任何内容。</string>
-    <string name="core_issue_freedsp_mini_incomplete_read">FreeDSP Mini 未对全部频段作出响应。未写入任何内容。请重新插拔后再试。</string>
+    <!-- Moondrop FreeDSP Mini: the unit did not read back the PRE GAIN a send wrote, so nothing was saved. %1$s = the pre-gain sent in dB, %2$s = the pre-gain the unit reads in dB (one decimal, two when the raw value is off the 0.1 dB grid); PRE GAIN is the DAC page row -->
+    <string name="core_issue_freedsp_mini_pre_gain">FreeDSP Mini 没有接受前置增益（已发送 %1$s dB，读取为 %2$s dB），因此未保存。重新插拔即可恢复设备中已保存的 EQ。</string>
+    <string name="core_issue_freedsp_mini_pre_gain_no_reply">FreeDSP Mini 未对前置增益读取作出响应，因此未保存。重新插拔即可恢复设备中已保存的 EQ。</string>
+    <string name="core_issue_freedsp_mini_incomplete_read">FreeDSP Mini 未对全部读取作出响应。未写入任何内容。请重新插拔后再试。</string>
     <!-- Moondrop FreeDSP Mini: what the DAC page shows of the unit, one line each. The lines with two spaces are in quotes so that Android keeps the spaces. %1$s = the firmware as the unit says it, %2$s = the slot name as the unit calls it (kept in English), %3$s = the slot number -->
     <string name="core_freedsp_mini_firmware">固件 %1$s</string>
     <string name="core_freedsp_mini_firmware_not_read">固件未读取</string>
@@ -705,7 +709,8 @@
     <string name="core_freedsp_mini_band">"%1$s  %2$s  %3$s Hz  %4$s dB  Q %5$s"</string>
     <!-- A band the unit did not answer. %1$s = the band number -->
     <string name="core_freedsp_mini_band_no_reply">"%1$s  无响应"</string>
-    <string name="core_issue_freedsp_mini_not_taken">FreeDSP Mini 没有接受这些频段，因此未保存。重新插拔即可恢复设备中已保存的 EQ。</string>
+    <!-- %1$s = the band numbers as the EQ page numbers them (1, 2), separated by commas -->
+    <string name="core_issue_freedsp_mini_not_taken">FreeDSP Mini 没有接受这些频段（%1$s），因此未保存。重新插拔即可恢复设备中已保存的 EQ。</string>
     <!-- KT Micro DACs (Allegro Mini, JM12, AD1, CHU II DSP): a send is blocked while the channel layout is unknown -->
     <string name="core_issue_kt_channels_unknown">无法写入：Contour 无法判断这款 DAC 的声道配置。</string>
     <!-- Note of a Moondrop Dawn Pro 2 that is on one of its own presets. %1$s = the EQ index it is on, %2$s = the index (or "7 or 9") Contour writes -->

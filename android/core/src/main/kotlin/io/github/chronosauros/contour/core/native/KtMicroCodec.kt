@@ -21,6 +21,7 @@ object KtMicroCodec {
     const val READ = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_READ_OP
     const val WRITE = 0x57
     const val SAVE = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_SAVE_COMMAND
+    /** The EQ switch of the layout from 0x26 (every record and every ordinary added unit); a model with another map (the S-Link, [KtMicroCatalog.kt3016Map]) has its own: always [KtMicroCatalog.RegisterMap.enableRegister] in a frame. */
     const val EQ_ENABLE_REGISTER = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_EQ_ENABLE_REGISTER
     const val EQ_OFF = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_EQ_OFF
     const val EQ_ON = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_EQ_ON
@@ -178,7 +179,7 @@ object KtMicroCodec {
         profile.bands.forEachIndexed { i, b -> validateBand(model, b, i + 1) }
         val requestedPregain = profile.effectivePreampDb(model.shelfForm)
         require(requestedPregain.isFinite() && requestedPregain == 0.0) { "${model.productName} has no preamp: only 0 dB is accepted (its Global Gain is the analog DAC gain, not written)" }
-        require(before.hasZeroDigitalGain) { "Nonzero device digital DAC gain is read-only; cannot realize requested 0 dB" }
+        require(before.hasZeroDigitalGain || model.digitalGainAsFound) { "Nonzero device digital DAC gain is read-only; cannot realize requested 0 dB" }
         val bands = List(model.bandCount) { i ->
             val b = profile.bands.getOrNull(i)
             if (b == null || !b.enabled) RawBand(i, 0, 100, 1000, 0)
@@ -187,13 +188,13 @@ object KtMicroCodec {
         val encoded = bands.flatMap { encodeRawBand(model.registers, it) }
         val enableValue = enableTail(model, before)
         val writes = mutableListOf<Frame>()
-        if (before.eqControl != eqControl) writes += Frame(packet(EQ_ENABLE_REGISTER, WRITE, listOf(eqControl) + enableValue),
+        if (before.eqControl != eqControl) writes += Frame(packet(model.registers.enableRegister, WRITE, listOf(eqControl) + enableValue),
             mutating = true, expectsReply = true)
         writes += encoded.map { Frame(packet(it.register, WRITE, it.value), mutating = true, expectsReply = true) }
         writes += Frame(packet(0, SAVE), mutating = true, delayAfterMs = 1000)
         val expected = before.registers.map { reg ->
             encoded.singleOrNull { it.register == reg.register }
-                ?: if (reg.register == EQ_ENABLE_REGISTER) RegisterValue(EQ_ENABLE_REGISTER, listOf(eqControl) + reg.value.drop(1)) else reg
+                ?: if (reg.register == model.registers.enableRegister) RegisterValue(reg.register, listOf(eqControl) + reg.value.drop(1)) else reg
         }.sortedBy { it.register }
         return Plan(model, before.deviceKey, writes.toList(), expected, bands, eqControl)
     }
@@ -209,23 +210,23 @@ object KtMicroCodec {
         require(before.eqControl != eqControl) { "The EQ on ${model.productName} is already ${if (eqEnabled) "ON" else "OFF"}" }
         val enableValue = enableTail(model, before)
         val writes = listOf(
-            Frame(packet(EQ_ENABLE_REGISTER, WRITE, listOf(eqControl) + enableValue), mutating = true, expectsReply = true),
+            Frame(packet(model.registers.enableRegister, WRITE, listOf(eqControl) + enableValue), mutating = true, expectsReply = true),
             Frame(packet(0, SAVE), mutating = true, delayAfterMs = 1000),
         )
         val expected = before.registers.map { reg ->
-            if (reg.register == EQ_ENABLE_REGISTER) RegisterValue(EQ_ENABLE_REGISTER, listOf(eqControl) + reg.value.drop(1)) else reg
+            if (reg.register == model.registers.enableRegister) RegisterValue(reg.register, listOf(eqControl) + reg.value.drop(1)) else reg
         }.sortedBy { it.register }
         return Plan(model, before.deviceKey, writes, expected, before.bands, eqControl)
     }
 
     /** Bytes 1-3 a switch write sends: what the read held (echoed, Allegro Mini), or zeros where they are device status ([KtMicroCatalog.Model.eqEnableStatusBytes], JM12). */
     private fun enableTail(model: KtMicroCatalog.Model, before: Snapshot): List<Int> =
-        if (model.eqEnableStatusBytes) listOf(0, 0, 0) else before.registers.single { it.register == EQ_ENABLE_REGISTER }.value.drop(1)
+        if (model.eqEnableStatusBytes) listOf(0, 0, 0) else before.registers.single { it.register == model.registers.enableRegister }.value.drop(1)
 
     /** Does [read] hold what [e] expects? Register 0x24 of a model whose bytes 1-3 are status is compared on byte 0 (the switch) only. */
     fun sameRegister(model: KtMicroCatalog.Model, e: RegisterValue, read: RegisterValue): Boolean =
-        if (e.register == EQ_ENABLE_REGISTER && model.eqSwitchBit) (e.value[0] xor read.value[0]) and 1 == 0
-        else if (e.register == EQ_ENABLE_REGISTER && model.eqEnableStatusBytes) e.value[0] == read.value[0] else e.value == read.value
+        if (e.register == model.registers.enableRegister && model.eqSwitchBit) (e.value[0] xor read.value[0]) and 1 == 0
+        else if (e.register == model.registers.enableRegister && model.eqEnableStatusBytes) e.value[0] == read.value[0] else e.value == read.value
 
     /** The vendor tool's Global Gain steps (register 0x3B, `DacAnaGain_ALL`): 1-15 = -18..+3 dB in 1.5 dB, 13 = 0 dB (the default). Step 0 has no dB in the tool: never written. */
     const val GLOBAL_GAIN_STEP_MIN = 1

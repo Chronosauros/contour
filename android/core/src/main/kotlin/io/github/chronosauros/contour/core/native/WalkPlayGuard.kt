@@ -92,12 +92,12 @@ object WalkPlayGuard {
     }
 
     /**
-     * The AFUL EMBER-01 (SchemeNo18): the writes of an added DAC ([addedWriteRefusal]: bands, the preamp up to 0 dB, `01 0A` and `01 01 01`) and its settings rows - the filter `01 11 01 t` (t 1-5), the balance
+     * The AFUL EMBER-01 (SchemeNo18): the writes of an added DAC ([addedWriteRefusal]: bands, the preamp up to 0 dB, `01 0A` and `01 01 01`) and its settings rows - the filter `01 11 01 t` (t 1-6), the balance
      * `01 16 04 c 00 a 00`, the mic gain `01 02 02 lsb msb` and the flash save `01 01 00` right after a mic write ([Context.MIC_SAVE]). `01 05`, `01 17`, `01 04`, the gain mode `01 19` and everything else never leave for it.
      */
     private fun emberWriteRefusal(p: ByteArray, profile: WalkPlayProfile, context: Context): String? {
         val ok = when (u(p, 1)) {
-            WalkPlaySettings.CMD_DAC_FILTER -> u(p, 2) == 1 && u(p, 3) in 1..5 && zerosFrom(p, 4)
+            WalkPlaySettings.CMD_DAC_FILTER -> u(p, 2) == 1 && u(p, 3) in 1..6 && zerosFrom(p, 4)
             WalkPlaySettings.CMD_BALANCE -> u(p, 2) == 4 && u(p, 3) in 0..1 && u(p, 4) == 0 && zerosFrom(p, 6)
             WalkPlaySettings.CMD_MIC -> u(p, 2) == 2 && zerosFrom(p, 5)
             WalkPlaySettings.CMD_SAVE -> if (u(p, 2) == 0) context == Context.MIC_SAVE && zerosFrom(p, 2) else return addedWriteRefusal(p, profile)

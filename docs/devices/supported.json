@@ -497,11 +497,11 @@
     },
     "facts": {
       "bands": "8",
-      "filterTypes": "PEAK",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
       "gain": "-12 to +12 dB",
-      "q": "0.1 to 10",
+      "q": "0.1 to 10 (shelves up to 5.02 at 12 dB of boost or cut)",
       "frequency": "20 Hz to 20 kHz",
-      "preamp": "Read only: a profile's PRE GAIN has to equal the DAC's",
+      "preamp": "-30 to 0 dB",
       "kept": "Custom EQ",
       "dacSettings": [
         "EQ index",

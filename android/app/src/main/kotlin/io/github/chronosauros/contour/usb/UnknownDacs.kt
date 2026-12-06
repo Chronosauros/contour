@@ -123,10 +123,13 @@ class UnknownDacs(private val context: Context) {
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        // a FiiO Air Link left to the report path ([AirLinkFallback]) appears here (and goes again at its detach) without waiting for a broadcast
+        AirLinkFallback.onChange = { refresh() }
         refresh()
     }
 
     fun stop() {
+        AirLinkFallback.onChange = null
         runCatching { context.unregisterReceiver(receiver) }
     }
 

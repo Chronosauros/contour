@@ -24,7 +24,7 @@ private fun bytes(s: String) = s.trim().split(Regex("\\s+")).filter { it.isNotEm
 /**
  * The allow-list of the unknown-device check ([UnknownProbe]): every row builds exactly the frames its family reads with and nothing else, and what the gate refuses produces no frame. The
  * descriptors are real ones: the Protocol Micro's (research/protocol/report-descriptor.txt), the Allegro Mini's (the unit's, run 2026-10-22-kiwi-ears-allegro-mini-01-phone), the DUSK-SP's
- * (PROTOCOL.md, "Moondrop gen 1"); the FiiO one is the shape of the KA15's report 7 (vendor page, 63 data bytes each way).
+ * (PROTOCOL.md, "Moondrop gen 1"); the row of seven (VID, PID) pairs, Synaptics CAPE, is in [SynapticsCapeTest]; the FiiO one is the shape of the KA15's report 7 (vendor page, 63 data bytes each way).
  */
 class UnknownProbeTest {
     private val walkPlayDescriptor = bytes(
@@ -49,13 +49,15 @@ class UnknownProbeTest {
         return crc
     }
 
-    @Test fun `the table is the four rows and nothing else`() {
-        assertEquals(listOf(Family.WALKPLAY, Family.KT_MICRO, Family.FIIO, Family.MOONDROP_GEN1), UnknownProbe.TABLE.map { it.family })
+    @Test fun `the table is the five rows and nothing else`() {
+        assertEquals(listOf(Family.WALKPLAY, Family.KT_MICRO, Family.FIIO, Family.MOONDROP_GEN1, Family.SYNAPTICS_CAPE), UnknownProbe.TABLE.map { it.family })
         assertEquals(setOf(0x3302, 0x35D8), UnknownProbe.TABLE[0].vids)
         assertEquals(setOf(0x31B2, 0x3302), UnknownProbe.TABLE[1].vids)
         assertEquals(setOf(0x2972), UnknownProbe.TABLE[2].vids)
         assertEquals(setOf(0x35D8), UnknownProbe.TABLE[3].vids)
-        assertEquals(listOf(0x4B, 0x4B, 0x07, 0x01), UnknownProbe.TABLE.map { it.reportId })
+        assertEquals(setOf(0x06CB, 0x3302), UnknownProbe.TABLE[4].vids)
+        assertEquals(listOf(null, null, null, null, UnknownProbe.CAPE_PRODUCTS), UnknownProbe.TABLE.map { it.products })
+        assertEquals(listOf(0x4B, 0x4B, 0x07, 0x01, 0x01), UnknownProbe.TABLE.map { it.reportId })
         assertTrue(UnknownProbe.TABLE.none { it.reportId == UnknownProbe.NEVER_REPORT })
         assertTrue(UnknownProbe.TABLE.none { 0x0A12 in it.vids })
         assertEquals(2, UnknownProbe.MAX_ATTEMPTS)
@@ -167,7 +169,7 @@ class UnknownProbeTest {
         Family.WALKPLAY -> WalkPlay.versionRequest().copyOfRange(1, 4)
         Family.KT_MICRO -> KtMicroCodec.readRegister(0x24).payload
         Family.FIIO -> ProbePlan.fiioFrame(FiioCodec(GeneratedDevices.FIIO_KA15), ProbePlan.FIIO_SLOT).payload()
-        Family.MOONDROP_GEN1 -> MoondropGen1Codec.presetQuery().payload
+        Family.MOONDROP_GEN1, Family.SYNAPTICS_CAPE -> MoondropGen1Codec.presetQuery().payload
     })
 
     @Test fun `the outcome shows the version of WalkPlay only, and the report caps a frame at 64 bytes`() {

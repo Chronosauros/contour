@@ -27,6 +27,8 @@ internal data class UsbIdentity(
     val matchByName: Boolean,
     val nameAliases: List<String>,
     val recognition: Recognition,
+    /** False for an alternate identity (`usb.altIds[].writes`) under which the unit is read and never written (the JIEZI in UAC 1.0). */
+    val writes: Boolean = true,
 ) {
     fun matches(vendorId: Int, productId: Int, productName: String?): Boolean =
         this.vendorId == vendorId && this.productId == productId &&
@@ -171,16 +173,18 @@ internal data class KtMicroData(
     val shelfLimits: ShelfLimits? = null,
     /** An ADDED KT DAC (TEST) only: the types the READ decodes (PEAK, LOW_SHELF, HIGH_SHELF: a slot that holds a shelf shows as it is); Null = [types] (an added KT DAC offers PEAK, LOW_SHELF and HIGH_SHELF, which is what the read decodes as well). */
     val readTypes: Set<FilterType>? = null,
-    /** An ADDED KT DAC (TEST) only, never a record: register 0x24 is read by its bit 0 (the switch; bit 1 is a state the unit keeps, the maker's `play_eq_para.all_en`: 0 off, 1 on, any other value than 0 reads as on). Contour's units answer 2 and 3, the AD1 Pro 1. ON writes the value read with bit 0 set. */
+    /** An ADDED KT DAC (TEST) and the AD1 Pro's record (set in [io.github.chronosauros.contour.core.native.KtMicroCatalog], the generated record cannot say it: both reports of issue 12 read 01), no other record: register 0x24 is read by its bit 0 (the switch; bit 1 is a state the unit keeps, the maker's `play_eq_para.all_en`: 0 off, 1 on, any other value than 0 reads as on). Contour's units answer 2 and 3, the AD1 Pro 1. ON writes the value read with bit 0 set. */
     val eqSwitchBit: Boolean = false,
+    /** An ADDED KT DAC (TEST) only, never a record: a digital DAC gain (0x66) that is known and not zero does not refuse a send; it is read, never written, and stays as it is (the MUSE HiFi U3 of issue 25 holds 01). An unknown one (0x01 silent) still does. */
+    val digitalGainAsFound: Boolean = false,
 )
 
 /** One band of a firmware preset of a gen-1 cable: a PEAK filter in Hz, dB and Q. */
 internal data class Gen1PresetBand(val freqHz: Double, val gainDb: Double, val q: Double)
 
 /**
- * The Moondrop gen-1 record (DUSK-SP; MAY, FreeDSP and Echo-B speak the same protocol): nine bands, a meta record and five coefficient sets per band, a firmware preset list,
- * and the control-pipe pacing. [factoryBank] is what the Custom EQ holds from the factory, by band position (PEAK, 0 dB, Q 1.0 at these frequencies): a band Contour does not use is written as that.
+ * A Moondrop gen-1 record (DUSK-SP, MAY; the FreeDSP and Echo-B speak the same protocol): nine bands, a meta record and five coefficient sets per band, a firmware preset list,
+ * and the control-pipe pacing. [factoryFrequenciesHz], [factoryQ] and [factoryType] are what the Custom EQ holds from the factory, by band position (0 dB): a band Contour does not use is written as that.
  */
 internal data class MoondropGen1Data(
     val id: String,
@@ -208,23 +212,25 @@ internal data class MoondropGen1Data(
     val stockPicker: Boolean,
     /** `slots.stockPickerInline`: the DAC page shows the presets as buttons on the page. */
     val stockPickerInline: Boolean,
-    /** The factory bank by band position (record `slots.factoryBank`): the frequency of each band, all PEAK, 0 dB, Q = [factoryQ]. */
+    /** The factory bank by band position (record `slots.factoryBank`): the frequency of each band, all [factoryType], 0 dB, Q = [factoryQ]. */
     val factoryFrequenciesHz: List<Int>,
     val factoryQ: Double,
+    /** The type of every factory band: PEAK on the DUSK-SP, LOW_SHELF on the MAY. */
+    val factoryType: FilterType,
     /** `pacing`: the wait between SET_REPORT and GET_REPORT of every request, the pause after a band or coefficient write, after the commit of a write, and after a preset select. */
     val replyWaitMs: Long,
     val writeGapMs: Long,
     val afterCommitMs: Long,
     val afterSelectMs: Long,
-    /** The commit stores the Custom bank and restarts the cable (measured, runs 2026-11-11-moondrop-dusk-02/04-mac): it leaves the bus [restartLeavesAfterMs] after the commit's reply and is back after [restartAwayMinMs]..[restartAwayMaxMs]; the rig waits [reconnectGoneWaitMs] for it to leave and [reconnectBackWaitMs] for it to return. */
-    val restartLeavesAfterMs: Long,
-    val restartAwayMinMs: Long,
-    val restartAwayMaxMs: Long,
+    /** The commit stores the Custom bank and restarts the cable (measured on a DUSK-SP, runs 2026-11-11-moondrop-dusk-02/04-mac; null = not measured, the MAY): it leaves the bus [restartLeavesAfterMs] after the commit's reply and is back after [restartAwayMinMs]..[restartAwayMaxMs]; the rig waits [reconnectGoneWaitMs] for it to leave and [reconnectBackWaitMs] for it to return. */
+    val restartLeavesAfterMs: Long?,
+    val restartAwayMinMs: Long?,
+    val restartAwayMaxMs: Long?,
     val reconnectGoneWaitMs: Long,
     val reconnectBackWaitMs: Long,
-    /** `slots.powerUpPreset`: the preset the cable plays after every restart and every plug-in (1, DUSK-Default). */
-    val powerUpPreset: Int,
-    /** `slots.presetBands`: the bands each firmware preset plays by index (all PEAK, no preamp), which the cable cannot report; the Custom EQ has no entry. */
+    /** `slots.powerUpPreset`: the preset the cable plays after every restart and every plug-in (DUSK-SP: 1, DUSK-Default); null = nobody knows (the record says "unknown": the MAY). */
+    val powerUpPreset: Int?,
+    /** `slots.presetBands`: the bands each firmware preset plays by index (all PEAK, no preamp), which the cable cannot report; the Custom EQ has no entry. Empty = nobody published them (the MAY). */
     val presetBands: Map<Int, List<Gen1PresetBand>>,
     /** `driver.hardwareVerified`: false keeps the app from writing the cable in a release build (a review build writes it). */
     val hardwareVerified: Boolean,

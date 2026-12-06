@@ -311,7 +311,7 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
             // KA15, K13 R2R, Melody and Tiny A: read, write and persistence confirmed on hardware (FiioConfig.hardwareVerified)
             if (Proven.channel == BuildChannel.PERF && device.protocol.fiio != null && !device.hardwareVerified) Text("Native beta recipe: not hardware tested. Readback verifies registers, not audio/persistence.", color = pal.textDim, style = Type.small)
             FamilyNotes(device)
-            if (!device.protocol.readOnly) device.sendIssues(p).firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
+            if (!device.protocol.readOnly || device.protocol.usbWritesOff) device.sendIssues(p).firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
             if (device.protocol.native) device.error?.let { Text(it.asString(), color = pal.textDim, style = Type.small) }
         }
     }
@@ -362,7 +362,7 @@ private fun FamilyNotes(device: DeviceController) {
     val dim = pal.textDim
     val review = Proven.channel == BuildChannel.PERF
     when {
-        // the FreeDSP Mini: said in every build (the user has to know what it writes): with the write switch off it only reads, with it on it writes PEAK bands to Custom EQ (slot 7) only
+        // the FreeDSP Mini: said in every build (the user has to know what it writes): with the write switch off it only reads, with it on it writes bands and the pre-gain to Custom EQ (slot 7) only
         target.moondrop?.writesBlocked == true -> Text(target.readOnlyIssue + ". Contour reads the unit and logs what it holds (tag ContourUsb); the DAC page shows its EQ slot and pre-gain.", color = dim, style = Type.small)
         target.moondrop?.freedspMini == true -> Text(UiText.Core(MoondropCatalog.FREEDSP_MINI_NOTICE).asString(), color = dim, style = Type.small)
         target.readOnly -> if (review) Text("READ ONLY - NOT VERIFIED ON HARDWARE. Contour reads ${target.caps.name} and sends nothing to it.", color = dim, style = Type.small)

@@ -1,0 +1,6 @@
+Moondrop FreeDSP Mini: writes LOW SHELF, HIGH SHELF and PRE GAIN (HIGH SHELF boost untested).
+AFUL EMBER-01: FILTER now has all 6 filters with AFUL's names.
+JIEZI/JA11 in UAC 1.0 read EQ and ask for UAC 2.0 to send; SnowSky Melody works in UAC 1.0.
+Added DACs: the unplugging card stays until REPORT or X.
+KT Micro 31B2:0111 adds only under known names; older ones without a known frequency are read only.
+Fix: shows RETRY instead of crashing if the library cannot load.

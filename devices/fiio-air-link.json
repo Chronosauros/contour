@@ -1,0 +1,109 @@
+{
+  "id": "fiio-air-link",
+  "name": "FiiO Air Link",
+  "shortName": null,
+  "productName": "FIIO Air Link",
+  "vendor": "FiiO",
+  "status": "stable",
+  "usb": {
+    "vid": "0x2972",
+    "pid": "0x0158",
+    "productName": "FIIO Air Link",
+    "hidInterface": "unknown",
+    "matchByName": true,
+    "nameAliases": [],
+    "recognisedBy": "findDevice",
+    "listOrder": 33,
+    "notes": [
+      "identity from two web reports (contoureq.app/add) of https://github.com/Chronosauros/contour/issues/17, identical: VID 0x2972, PID 0x0158, USB product name exactly \"FIIO Air Link\", firmware 1.4.0; the reporter says the PEQ works in FiiO's own app. Found by VID, PID and that exact name (findDevice); no other FiiO record has this PID",
+      "HID layout of both reports (vendor page 0xFF00; the web probe's byte counts are data bytes, reportSize x reportCount / 8, so the report ID is not in them): collection A, usage 0x0001: Input 2 and Input 6 of 62 bytes, Output 1 and Output 5 of 254 bytes, Feature 3 and Feature 4 of 62 bytes; collection B, usage 0x0003: Input 8 and Input 9 of 446 bytes and Output 7 of 446 bytes. There is NO Input 7",
+      "transport: the FiiO frame protocol is sent on Output 7 (devicePEQ's default report 7, research/protocol/devicepeq-ref/usbDeviceConfig.js entry \"FIIO Air Link\", fiioUsbHidHandler.js). Every other FiiO record needs Input and Output 7 in one collection; this one has Output 7 only, so Contour opens it by Output 7 with the Input reports of Output 7's own collection (Input 8 and 9) and takes a reply on either (FiioConfig.replyOnCollectionInputs, set in FiioAirLink.CONFIG). devicePEQ's input handler also takes any input report. Which of Input 8 and 9 answers is NOT known: the reports carry no frames",
+      "hidInterface: the interface number is not in the reports. HidTransport scans every HID interface by its report descriptor and uses the one that qualifies, so the number is read nowhere; it stays \"unknown\"",
+      "OUT path not known: the frame goes out padded to the descriptor's Output 7 size (447 bytes with the ID) through an interrupt OUT endpoint when one is big enough, else HID SET_REPORT (the code's usual choice); not seen on a unit",
+      "no protocol frame was ever exchanged with this unit: issue 17 has none (probe.frames empty). The frames are the FiiO ones devicePEQ sends to the KA15 and K13 R2R; nothing of this unit is measured",
+      "ranges: devicePEQ gives peq10Band12dBWideAllFilters (10 bands, -24..+12 dB, Q 0.1-10, all FiiO filter types). Contour offers a subset: PEAK, LOW SHELF and HIGH SHELF at -12..+12 dB, Q written as it is (devicePEQ's handler writes Q x 100 with no compensation for this entry; shelfQScale and peakQScale 1.0); BAND PASS, LOW PASS, HIGH PASS and ALL PASS are held. None of the KA15's, JIEZI's or K13 R2R's measured values (register offsets, Q scales) is assumed here",
+      "preamp: devicePEQ writes the global gain in tenths of a dB; whole dB only here, because a fractional preamp reset the KA15 during a send. The register offset is not known (the KA15 measured 12 dB, the K13 R2R 0): 0 is taken, which the generator ties to the preamp range: -12..+12 dB equals the band gain range (a +12 dB preamp is offered; AUTO and a profile never need it)",
+      "slots: devicePEQ contradicts itself: firstWritableEQSlot 7 with maxWritableEQSlots 3 (slots 7, 8, 9: the KA15's hardware-confirmed user slots) while its availableSlots label 4 as USER1 and 7 as Hip-hop (the pattern of its KA17, Q7 and BT11 entries). Contour writes only 8 and 9, which are user slots under both readings, and never 4 or 7; the labels are devicePEQ's availableSlots, 11 is its disabledPresetId (Close EQ). A read that finds the unit on slot 4 or 7 reads it as a stock preset and writes nothing there",
+      "pacing: write gap 300 ms (the K13 R2R's, the same devicePEQ constraint group; no write echoes are assumed), 2000 ms after the flash save (the KA15's, the quieter choice), a silent output track kept on the DAC while the HID session runs (the KA15 stops answering without a stream; silence does no harm), probe gap 200 ms",
+      "never sent to this device: any frame before a unit has answered in a beta; the factory reset (command 0x21), the settings commands, rename (names \"none\"), USB AUDIO"
+    ]
+  },
+  "family": "fiio",
+  "driver": {
+    "reportId": 7,
+    "saveCommand": 25,
+    "snowskyExchange": false,
+    "disconnectOnSave": false,
+    "peakingGainCompensation": false,
+    "shelfAlphaCompensation": false,
+    "hardwareVerified": false,
+    "capture": null
+  },
+  "peq": {
+    "bands": 10,
+    "fixedBandCount": true,
+    "freqHz": [20, 20000],
+    "gainDb": [-12, 12],
+    "q": [0.1, 10],
+    "types": { "PEAK": 0, "LOW_SHELF": 1, "HIGH_SHELF": 2 },
+    "heldTypes": { "BAND_PASS": 3, "LOW_PASS": 4, "HIGH_PASS": 5, "ALL_PASS": 6 },
+    "shelfQScale": 1.0,
+    "shelfForm": "q",
+    "peakQScale": 1.0,
+    "emulation": null
+  },
+  "preamp": { "present": true, "db": [-12, 12], "step": 0.1, "wholeDb": true, "registerOffsetDb": 0 },
+  "slots": {
+    "user": [8, 9],
+    "declaredWritable": [8, 9],
+    "stock": [0, 1, 2, 3, 4, 5, 6, 7],
+    "bypass": 11,
+    "labels": { "0": "Jazz", "1": "Pop", "2": "Rock", "3": "Dance", "4": "USER1", "5": "R&B", "6": "Classic", "7": "Hip-hop", "8": "USER2", "9": "USER3", "11": "Close EQ" },
+    "picker": false,
+    "names": "none",
+    "nameLength": 7
+  },
+  "pacing": { "writeGapMs": 300, "afterSaveMs": 2000, "consumeEchoes": false, "checksum": false, "needsAudioStream": true, "probeGapMs": 200 },
+  "readback": { "qSlack": "fiio-1+q/250" },
+  "settings": [],
+  "info": [],
+  "preview": {},
+  "reset": { "offered": false, "src": "never sent: no frame of this unit is known, and FiiO's factory reset (command 0x21) is not part of this record" },
+  "hwVolume": { "inScope": false, "src": "no HID volume read or write is known for this unit" },
+  "upstream": {
+    "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L236",
+    "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json#L994",
+    "constraintsRef": "peq10Band12dBWideAllFilters",
+    "vendorIds": [10610, 2578],
+    "oracle": false,
+    "status": "beta-unverified",
+    "experimental": false,
+    "bestGuessProductName": false,
+    "codecBlockers": [],
+    "evidenceCaveats": ["No protocol frames: the USB identity and the HID layout come from two web reports of issue 17; every other value is devicePEQ's entry for this name or a quieter choice"]
+  },
+  "tested": {
+    "date": null,
+    "firmware": "1.4.0 (as the reporter of issue 17 gives it; not read by Contour)",
+    "contour": "none: no Contour version has opened this unit; two web reports only (issue 17)",
+    "by": "community",
+    "rangesAccepted": {
+      "result": "not-run",
+      "note": "Nothing was sent to this unit with Contour. The ranges are a subset of devicePEQ's constraints for the name; none was written."
+    },
+    "acoustic": {
+      "result": "not-run",
+      "note": "Nothing measured and nothing heard with Contour. The Q is written as it is and the shelf form is the other FiiO DACs' (\"q\"), none of it measured on an Air Link."
+    },
+    "persistence": {
+      "result": "not-run",
+      "note": "No send, no unplug and no replug yet: the reporter is asked for a send, the DAC page's read after it and a replug (issue 17)."
+    },
+    "settings": {
+      "result": "not-run",
+      "note": "The record has no settings rows; Contour sends no settings frame to this unit."
+    },
+    "beyondVendor": "FiiO's own app does the PEQ on this unit (the reporter); it was not read for limits. Contour offers PEAK and both shelves with ten bands, -12..+12 dB, Q 0.1-10 and the two user slots 8 and 9, which are devicePEQ's subset of its all-filters constraints.",
+    "runs": []
+  }
+}

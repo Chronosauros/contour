@@ -103,6 +103,19 @@ class NativeIntegrationTest {
         port.state = port.state.copy(activeSlot = 4)
         assertFalse((NativeSession(t, port).read() as NativeState.Fiio).let { back.codec.matches(expected, it.raw) })
     }
+    /** In UAC 1.0 the JA11 is 2972:0101 (the record's altId): found by VID, PID and its name and read like under 0102, never written - a send is refused before any frame with the UAC 2.0 reason. */
+    @Test fun `a JA11 in UAC1 mode (2972 0101) is found by its name and read, and a send is refused before a frame`() {
+        // since 06.12.2026 the record's altId says "writes": false (owner: his JA11 could not be tested, and the JIEZI hung in UAC 1.0 on the band-count frame)
+        val t = assertNotNull(DeviceTarget.findDevice(0x2972, 0x0101, "JadeAudio JA11"))
+        assertTrue(t.readOnly)
+        val port = FiioPort(t)
+        port.state = port.state.copy(activeSlot = 4, count = 5, bands = List(5) { FiioRegisters(it, 1000, 0, 70, 0) })
+        val refused = assertFailsWith<IllegalArgumentException> { NativeSession(t, port).write(profile(count = 5, preamp = 0.0), true) }
+        assertEquals("JadeAudio JA11 takes an EQ only in UAC 2.0: set UAC version to UAC 2.0 in FiiO Control", refused.message)
+        assertTrue(port.events.none { it.startsWith("write:") }, port.events.toString())
+        assertTrue(NativeSession(t, port).read() is NativeState.Fiio) // the read runs as on 0102
+        assertNull(DeviceTarget.findDevice(0x2972, 0x0101, null)) // without its name it is no DAC of ours
+    }
     @Test fun `a SAVE whose session check fails after the transfer (the DAC detached with the frame) is still pending, never a failed send`() {
         val t = DeviceTarget.FIIO_JA11; val port = FiioPort(t); port.throwAfterSave = true
         port.state = port.state.copy(activeSlot = 4, count = 5, bands = List(5) { FiioRegisters(it, 1000, 0, 70, 0) })

@@ -59,7 +59,7 @@ class ProbeReportLinkTest {
         val usb = UnknownReport.Usb(0x3302, 0x4362, "Truthear KEYX", "Truthear Co.", "1.00", "HID", emptyList())
         val env = UnknownReport.Env("Google Pixel 9 Pro", "16", 36, "1.8.6", "perf")
         val test = UnknownTest.Outcome(UnknownTest.Status.PASSED, true, true, null, false)
-        val payload = UnknownReport.payload(usb, env, UnknownProbe.Outcome(emptyList(), plan, read), 0, test, UnknownReport.rateNote(0x31B2, 0x0113)).toString()
+        val payload = UnknownReport.payload(usb, env, UnknownProbe.Outcome(emptyList(), plan, read), 0, test, UnknownReport.rateNote(0x31B2, 0x0113, "Kiwi Ears AD1 Pro")).toString()
         val before = Json.parseToJsonElement(payload).jsonObject.getValue("verify").jsonObject
         assertEquals("false", before.getValue("replugTested").jsonPrimitive.content)
         assertTrue(Json.parseToJsonElement(payload).jsonObject.getValue("probe").jsonObject.getValue("notes").jsonArray.any { it.jsonPrimitive.content == "design rate 48000 Hz: measured on this product id" })

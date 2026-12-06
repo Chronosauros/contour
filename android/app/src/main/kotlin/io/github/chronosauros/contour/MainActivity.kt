@@ -285,7 +285,7 @@ class MainActivity : ComponentActivity() {
      * `--es probe <label>` (the DAC probe: reads only, see [runProbe]),
      * `--es dac tinya|melody|ka15|off` (the DAC Settings page for that DAC's list and the values its hardware showed, while no attached DAC has
      * a list - controls move locally, nothing touches USB - or back to the real DAC),
-     * `--es simulate micro|max|trn|ka15|k13|melody|tinya|dawn|allegro|echo|off` (the app behaves as if that DAC were attached and connected: read, send, slots, settings and resets run
+     * `--es simulate micro|max|trn|ka15|k13|melody|tinya|dawn|allegro|ad1pro|airlink|echo|off` (the app behaves as if that DAC were attached and connected: read, send, slots, settings and resets run
      * on a simulated DAC, nothing touches USB; `off` = the real bus; see [DeviceController.simulate]),
      * `--es simulate keyx|keyx-fail|keyx-silent|keyx-owed|newchip|plain` (a USB audio device Contour does not support is attached, no DAC: the NEW DAC / USB AUDIO pill, the card and the ADD sheet; see [UnknownDacSimulation]),
      * `--es simulate unknown-real` (the REAL supported DAC that is attached is shown as an unknown device and CHECK runs the real chip check on it; the DAC session stays as it is),

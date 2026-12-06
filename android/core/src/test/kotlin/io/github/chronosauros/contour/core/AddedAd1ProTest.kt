@@ -77,13 +77,24 @@ class AddedAd1ProTest {
         override fun delete(key: String) { files.remove(key) }
     }
 
+    /**
+     * The ADD path of an AD1 Pro, with the data of the ADDED DAC and never the record's. While [KtMicroCatalog.AD1PRO_TESTER] is true the record "Kiwi Ears AD1 Pro" is the DAC and nothing is added under that name, except under the review hook that
+     * ignores the records (`--es simulate unknown-real`, perf builds): the same path, and the added model of the same USB name must keep its own data (no Global Gain, `hardwareVerified`). With the switch false there is no record and no hook is needed.
+     */
+    private fun <T> asAdded(block: () -> T): T = Proven.asChannel(BuildChannel.PERF) {
+        AddedDacs.setReviewRealHardware(KtMicroCatalog.AD1PRO_TESTER)
+        try { block() } finally { AddedDacs.setReviewRealHardware(false) }
+    }
+
     private fun plan() = assertNotNull(UnknownProbe.plan(0x31B2, listOf(UnknownProbe.Hid(3, ktDescriptor)), false))
     private val tap = UnknownTest.Consent.fromTap()
     private val threeBands = Profile("id", "t", bands = listOf(
         Band("a", FilterType.PEAK, 100.0, 3.0, 1.0), Band("b", FilterType.PEAK, 1000.0, -2.5, 2.0), Band("c", FilterType.PEAK, 8000.0, 1.5, 0.7)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
 
     /** The whole way on a unit whose switch reads [switch]: [afterSend] is what the switch reads after a verified send. */
-    private fun wholeWay(switch: Int, afterSend: Int) {
+    private fun wholeWay(switch: Int, afterSend: Int) = asAdded { wholeWayAdded(switch, afterSend) }
+
+    private fun wholeWayAdded(switch: Int, afterSend: Int) {
         val unit = Ad1Pro(switch)
         val original = unit.snapshot()
         // not a record: it is found by nothing but the added list, and no record answers 31B2:0113 under this name
@@ -101,7 +112,7 @@ class AddedAd1ProTest {
         assertTrue(store.files.isEmpty())
         assertTrue(unit.snapshot().all { (r, v) -> v.contentEquals(original.getValue(r)) })
         // ADD TO CONTOUR: 31B2:0113 is in the design-rate table at 48000 Hz (the maker's KT-0113L AD1 Pro, measured on the CHU II DSP)
-        assertEquals("design rate 48000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, pid))
+        assertEquals("design rate 48000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, pid, name))
         val added = assertNotNull(AddedDacs.templateFor(read, plan(), name, pid))
         assertEquals(AddedDac.Kind.KT_MICRO, added.kind); assertEquals(48000, added.designRateHz)
         // added: a TEST DAC
@@ -110,6 +121,8 @@ class AddedAd1ProTest {
         assertTrue(target.isTest); assertFalse(target.readOnly)
         val model = requireNotNull(target.ktMicro)
         assertTrue(model.sendTurnsEqOn && model.eqSwitchBit)
+        // the added DAC has its own data, whatever the record of the same USB name says: no Global Gain and no settings row, hardwareVerified, nothing a tester switch opens
+        assertNull(model.globalGainUserSteps); assertTrue(target.settings.isEmpty()); assertTrue(model.hardwareVerified); assertFalse(model.testerWrite); assertTrue(KtMicroCatalog.isAdded(model))
         assertTrue(target.issues(threeBands).isEmpty())
         // a three-band PEAK send: the switch is turned on when it reads off and left when it reads on; VERIFIED after the read-back
         unit.writes.clear()
@@ -145,7 +158,7 @@ class AddedAd1ProTest {
         }
     }
 
-    @Test fun `the read also asks the channel flags 0x01, the report carries them, and a unit that does not answer them while 0x66 is not zero is report only with the reason in the notes`() {
+    @Test fun `the read also asks the channel flags 0x01, the report carries them, and a unit that does not answer them while 0x66 is not zero is report only with the reason in the notes`() = asAdded {
         val answered = UnknownRead.read(plan(), Ad1Pro(1))
         assertTrue(answered.frames.any { it.op == "REG_01" && it.rx != null }, "0x01 is asked and kept")
         assertTrue((answered.backup as UnknownRead.KtBackup).registers.any { it.first == 0x01 })
@@ -162,6 +175,7 @@ class AddedAd1ProTest {
         // no answer to 0x01 but 0x66 zero: nothing in the way
         val zero = Ad1Pro(1).also { it.regs.remove(0x01); it.regs[0x66] = ByteArray(4) }
         assertNotNull(AddedDacs.templateFor(UnknownRead.read(plan(), zero), plan(), name, pid))
+        Unit
     }
 
     private fun KtMicroCatalog_addedFor() = requireNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, pid, name, 5, 48000))?.ktMicro)

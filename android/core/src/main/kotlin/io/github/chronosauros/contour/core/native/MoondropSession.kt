@@ -14,9 +14,9 @@ import io.github.chronosauros.contour.core.WalkPlay
  * in [Snapshot.activeIndex] of the read-back.
  * [selectIndex], [readWritableBank] and [enableAllPeq] stay as bench tools.
  *
- * The FreeDSP Mini ([MoondropCatalog.freedspMini], supported since 1.9.0, its wire that of 1.8.3-freedsptest2) has two operations: [readMini] and [writeMini] (PEAK bands to slot 7, saved only after they read back exactly as sent). Every Dawn method that
+ * The FreeDSP Mini ([MoondropCatalog.freedspMini], supported since 1.9.0; shelves and pre-gain since 1.9.3, the wire of 1.8.5-freedsptest3) has two operations: [readMini] and [writeMini] (PEAK and shelf bands and the pre-gain to slot 7, saved only after they read back exactly as sent). Every Dawn method that
  * can send a frame with OP 0x01 ([write], [writeGain], [selectIndex], [enableAllPeq], [readWritableBank]) throws before any I/O for it, and so do [read] and [readFirmware], which ask the Dawn's questions (EQ index, global gain).
- * The port the session talks through is a [MiniAllowListPort]: it passes the three read frames, the Mini's band frame (slot 7, type 2), the commit and the save and throws on everything else, whoever built the frame, and
+ * The port the session talks through is a [MiniAllowListPort]: it passes the three read frames, the Mini's band frame (slot 7, type 1, 2 or 3), the commit, the pre-gain, the EQ save and the offset save and throws on everything else, whoever built the frame, and
  * on every frame with OP 0x01 while [MoondropCatalog.FREEDSP_MINI_TESTER_WRITE] is false; no caller, build type or [io.github.chronosauros.contour.core.Proven] channel changes that.
  */
 class MoondropSession(val model: MoondropCatalog.Model, port: NativePort) {
@@ -165,15 +165,22 @@ class MoondropSession(val model: MoondropCatalog.Model, port: NativePort) {
         private set
 
     /**
-     * The FreeDSP Mini's only write (supported since 1.9.0, its wire that of 1.8.3-freedsptest2): PEAK bands to Custom EQ (slot 7), in FreeDSP-Studio's order (`write_bank`, dsp2.rs 644-695, without its preamp, `01 04` and slot-switch parts), saved to flash only after
-     * the unit has shown the eight bands exactly as they were sent.
-     *  1. Preflight, before any I/O: [explicitHold]; at most eight bands, every enabled one PEAK, 20-20000 Hz, -12..+12 dB, Q 0.1-10 and Q30-representable ([FreeDspMiniCodec.issues]). Any issue throws, nothing is sent.
-     *  2. The read before ([readMini], kept in [lastMiniBefore]): the unit must show slot 7 on all eight bands. Another slot throws [FreeDspMiniCodec.otherSlotText], an incomplete read [FreeDspMiniCodec.INCOMPLETE_READ_TEXT]; nothing is
-     *     sent either way (no frame with OP 0x01 leaves the session before this check passes).
-     *  3. The eight band frames ([FreeDspMiniCodec.bandWrite]: the biquad designed from the rounded registers, a disabled or missing band PEAK 0 dB at the frequency and Q the unit had), 25 ms after each, then the commit
-     *     `01 0A 04 00 00 FF FF` (50 ms), then a read of the eight bands; every reply's bytes 7..35 are compared with the frame sent (a band whose reply is lost is asked again once).
-     *  4. All eight equal: the save `01 01 00` (200 ms), a read again; the outcome is verified. Any difference or unread band: NO save, the outcome is not verified and its reason is [FreeDspMiniCodec.NOT_TAKEN_TEXT].
-     * Every frame goes through [MoondropCodec.requireSendable], through [FreeDspMiniCodec.isAllowed] here and again at the port. Never sent: `01 0F`, `01 23`, `01 03`, `01 04`, `01 05`, `01 FF`. The outcome's readback is the last read.
+     * The FreeDSP Mini's only write (supported since 1.9.0; shelves and pre-gain since 1.9.3, the wire of 1.8.5-freedsptest3): PEAK, LOW SHELF and HIGH SHELF bands and the pre-gain to Custom EQ (slot 7), in FreeDSP-Studio's order (`write_bank`, dsp2.rs 644-695, without its slot-switch part), saved to flash only after
+     * the unit has shown the eight bands and the pre-gain exactly as they were sent. [preGainDb] is the profile's effective pre-gain (the app always passes it; `null` = the pre-gain is left alone and no pre-gain frame, read or offset save is sent).
+     * Nothing may ever play louder than the profile: a lower pre-gain goes out and reads back before the first band frame, a higher one only after the bands read back equal.
+     *  1. Preflight, before any I/O: [explicitHold]; at most eight bands, every enabled one an offered type, 20-20000 Hz, -12..+12 dB, Q 0.1-10 and Q30-representable ([FreeDspMiniCodec.issues]); the pre-gain raw value (round(dB x 256), signed Q8.8) in -7680..0.
+     *     Any issue throws, nothing is sent.
+     *  2. The read before ([readMini], kept in [lastMiniBefore]): the unit must show slot 7 on all eight bands and, with a pre-gain to write, answer the pre-gain read. Another slot throws [FreeDspMiniCodec.otherSlotText], an incomplete read
+     *     [FreeDspMiniCodec.INCOMPLETE_READ_TEXT]: [WriteRefused], no frame with OP 0x01 leaves the session.
+     *  3. The profile's pre-gain below the unit's: `01 23 02 lo hi`, 65 ms, a read of `80 23 00`; not equal (or no reply) = stop, no band frame, no save.
+     *  4. The eight band frames ([FreeDspMiniCodec.bandWrite]: the biquad designed from the rounded registers, a disabled or missing band PEAK 0 dB at the frequency and Q the unit had), 25 ms after each, then the commit
+     *     `01 0A 04 00 00 FF FF` (50 ms), then a read of the eight bands; every reply's bytes 7..35 are compared with the frame sent (a band whose reply is lost is asked again once). Any difference or unread band: NO save,
+     *     the reason is [FreeDspMiniCodec.notTakenText] with the band numbers.
+     *  5. The profile's pre-gain above the unit's: `01 23`, 65 ms.
+     *  6. With a pre-gain: `80 23 00` must read exactly what was sent, else NO save ([FreeDspMiniCodec.preGainNotTakenText], [FreeDspMiniCodec.PRE_GAIN_NO_REPLY_TEXT]).
+     *  7. The EQ save `01 01 00` (200 ms), with a pre-gain the offset save `01 04 00` (200 ms) - both also when the pre-gain was already the unit's (RAM may hold one an interrupted send left, flash must end up with what plays) - then a read again.
+     * Every frame goes through [MoondropCodec.requireSendable] (except `01 04 00`, which only [FreeDspMiniCodec.isAllowed] knows), through [FreeDspMiniCodec.isAllowed] here and again at the port. Never sent: `01 0F`, `01 03`, `01 05`, `01 FF`.
+     * The outcome's readback is the last read, the pre-gain included.
      */
     fun writeMini(bands: List<Band>, explicitHold: Boolean, preGainDb: Double? = null): WriteOutcome<FreeDspMiniCodec.Read> {
         check(model.freedspMini) { "writeMini is the write of the FreeDSP Mini" }
@@ -181,6 +188,7 @@ class MoondropSession(val model: MoondropCatalog.Model, port: NativePort) {
         // the preflight: nothing of the port is touched, not even the session guard
         require(explicitHold) { "HOLD TO SEND required" }
         FreeDspMiniCodec.issues(model, bands).takeIf { it.isNotEmpty() }?.let { throw IllegalArgumentException(it.joinToString("; ")) }
+        val want: Int? = preGainDb?.let { FreeDspMiniCodec.preGainRaw(it) }
         return io.guarded<WriteOutcome<FreeDspMiniCodec.Read>> {
             val before = readMini().also { lastMiniBefore = it }
             val slots = before.bands.filterNotNull().map { it.slot }.distinct()
@@ -193,11 +201,15 @@ class MoondropSession(val model: MoondropCatalog.Model, port: NativePort) {
                 port.log("FreeDSP Mini write: no write, the read before is incomplete (slots $slots, no valid reply to: ${before.unanswered.joinToString(", ").ifEmpty { "none" }})")
                 throw WriteRefused(FreeDspMiniCodec.INCOMPLETE_READ_TEXT)
             }
-            // The pre-gain is never written: a profile that asks for another one than the unit holds is refused, so a send cannot report VERIFIED over a pre-gain it ignored. No read of it = nothing to compare.
-            val held = before.preGain
-            if (preGainDb != null && preGainDb.isFinite() && held != null && FreeDspMiniCodec.tenths(preGainDb) != FreeDspMiniCodec.tenths(held.db)) {
-                port.log("FreeDSP Mini write: no write, the profile's pre-gain ${preGainDb} dB differs from the unit's ${held.db} dB")
-                throw WriteRefused(FreeDspMiniCodec.preGainRefusal(held.db))
+            // The pre-gain to write: the profile's raw value, the unit's raw value, the frame. No answer to the read before = nothing to compare and nothing to attenuate against: nothing is sent.
+            val pre: PreGainSend? = if (want == null) null else {
+                val held = before.preGain?.rawQ8
+                if (held == null) {
+                    port.log("FreeDSP Mini write: no write, the unit did not answer the pre-gain read")
+                    throw WriteRefused(FreeDspMiniCodec.INCOMPLETE_READ_TEXT)
+                }
+                port.log("FreeDSP Mini write: pre-gain held ${FreeDspMiniCodec.dbText(held)} dB (raw $held), want ${FreeDspMiniCodec.dbText(want)} dB (raw $want)")
+                PreGainSend(want, held, FreeDspMiniCodec.preGainPayload(model, want))
             }
             val full = try { FreeDspMiniCodec.plan(model, bands, before.bands) } catch (e: IllegalArgumentException) {
                 port.log("FreeDSP Mini write: no write, ${e.message}")
@@ -206,34 +218,76 @@ class MoondropSession(val model: MoondropCatalog.Model, port: NativePort) {
             val frames = full.map { FreeDspMiniCodec.bandPayload(it) }
             val commit = MoondropCodec.commitPayload()
             val save = MoondropCodec.savePayload()
-            // every frame is proven sendable before the first one goes out
-            (frames + listOf(commit, save)).forEach { MoondropCodec.requireSendable(it); check(FreeDspMiniCodec.isAllowed(it)) { "refused before I/O: ${it.joinToString(" ") { b -> "%02x".format(b.toInt() and 255) }}" } }
+            val offsetSave = FreeDspMiniCodec.offsetSavePayload()
+            // every frame is proven sendable before the first one goes out; `01 04 00` is refused by MoondropCodec.requireSendable for every DAC, so this one frame is checked by the Mini's own list alone
+            (frames + listOf(commit, save) + listOfNotNull(pre?.payload)).forEach { MoondropCodec.requireSendable(it); check(FreeDspMiniCodec.isAllowed(it)) { "refused before I/O: ${hexAll(it)}" } }
+            check(FreeDspMiniCodec.isAllowed(offsetSave)) { "refused before I/O: ${hexAll(offsetSave)}" }
             lastMiniExpected = full
+            var preRead: MoondropCodec.Gain? = before.preGain // the pre-gain last read
+            fun readPreGain(): MoondropCodec.Gain? = miniAsk(FreeDspMiniCodec.preGainQuery(), FreeDspMiniCodec::parsePreGain).also { preRead = it }
+            fun sendPreGain(p: PreGainSend) {
+                io.send(model.reportId, p.payload); io.pause(FreeDspMiniCodec.DELAY_PRE_GAIN_MS)
+                port.log("FreeDSP Mini write: pre-gain written ${FreeDspMiniCodec.dbText(p.want)} dB (raw ${p.want})")
+            }
+            /** Reads `80 23 00`: null when it equals what was sent, else the failure text. */
+            fun checkPreGain(p: PreGainSend): String? {
+                val got = readPreGain()
+                return when {
+                    got == null -> { port.log("FreeDSP Mini write: pre-gain no reply to the read-back"); FreeDspMiniCodec.PRE_GAIN_NO_REPLY_TEXT }
+                    got.rawQ8 != p.want -> { port.log("FreeDSP Mini write: pre-gain DIFFERS: sent raw ${p.want}, got raw ${got.rawQ8}"); FreeDspMiniCodec.preGainNotTakenText(p.want, got.rawQ8) }
+                    else -> { port.log("FreeDSP Mini write: pre-gain read back = sent (${FreeDspMiniCodec.dbText(got.rawQ8)} dB)"); null }
+                }
+            }
+            fun failed(reason: String, bandsNow: List<FreeDspMiniCodec.Band?>): WriteOutcome<FreeDspMiniCodec.Read> {
+                port.log("FreeDSP Mini write: no save: $reason")
+                val unanswered = bandsNow.indices.filter { bandsNow[it] == null }.map { "band $it" } + (if (pre != null && preRead == null) listOf("pre-gain") else emptyList())
+                return WriteOutcome(false, false, reason, FreeDspMiniCodec.Read(before.firmware, bandsNow.firstNotNullOfOrNull { it?.slot } ?: before.slot, bandsNow, preRead, unanswered))
+            }
+            // Attenuate first: nothing may ever play louder than the profile
+            if (pre != null && pre.want < pre.held) {
+                sendPreGain(pre)
+                checkPreGain(pre)?.let { return@guarded failed(it, before.bands) }
+            }
             frames.forEach { io.send(model.reportId, it); io.pause(FreeDspMiniCodec.DELAY_BAND_MS) }
             io.send(model.reportId, commit); io.pause(FreeDspMiniCodec.DELAY_COMMIT_MS)
             val replies = List(model.bandCount) { i -> miniAsk(FreeDspMiniCodec.bandQuery(i)) { p -> FreeDspMiniCodec.parseBand(p, i); p.copyOf() } }
             val problems = ArrayList<String>()
+            val notTaken = ArrayList<Int>()
             replies.forEachIndexed { i, r ->
-                if (r == null) { problems += "band $i not read back"; port.log("FreeDSP Mini write: band $i: no reply to the read-back") }
+                if (r == null) { problems += "band $i not read back"; notTaken += i + 1; port.log("FreeDSP Mini write: band $i: no reply to the read-back") }
                 else FreeDspMiniCodec.differences(frames[i], r).let { d ->
                     if (d.isEmpty()) port.log("FreeDSP Mini write: band $i read back = sent")
-                    else { problems += "band $i: ${d.joinToString(", ")}"; port.log("FreeDSP Mini write: band $i DIFFERS: ${d.joinToString(", ")}; sent ${hexRange(frames[i])}, got ${hexRange(r)}") }
+                    else { problems += "band $i: ${d.joinToString(", ")}"; notTaken += i + 1; port.log("FreeDSP Mini write: band $i DIFFERS: ${d.joinToString(", ")}; sent ${hexRange(frames[i])}, got ${hexRange(r)}") }
                 }
             }
             val parsed = replies.mapIndexed { i, r -> r?.let { FreeDspMiniCodec.parseBand(it, i) } }
-            val back = FreeDspMiniCodec.Read(before.firmware, parsed.firstNotNullOfOrNull { it?.slot }, parsed, before.preGain, replies.indices.filter { replies[it] == null }.map { "band $it" })
             if (problems.isNotEmpty()) {
                 port.log("FreeDSP Mini write: no save: ${problems.joinToString("; ")}")
-                return@guarded WriteOutcome(false, false, FreeDspMiniCodec.NOT_TAKEN_TEXT, back)
+                return@guarded failed(FreeDspMiniCodec.notTakenText(notTaken), parsed)
+            }
+            // A higher pre-gain is never raised before the bands have read back equal
+            if (pre != null) {
+                if (pre.want > pre.held) sendPreGain(pre)
+                checkPreGain(pre)?.let { return@guarded failed(it, parsed) }
             }
             io.send(model.reportId, save); io.pause(FreeDspMiniCodec.DELAY_SAVE_MS)
-            port.log("FreeDSP Mini write: save sent")
+            port.log("FreeDSP Mini write: EQ save sent")
+            if (pre != null) {
+                io.send(model.reportId, offsetSave); io.pause(FreeDspMiniCodec.DELAY_SAVE_MS)
+                port.log("FreeDSP Mini write: offset save sent")
+            }
             val after = readMini()
-            val afterProblems = after.bands.mapIndexedNotNull { i, b -> if (b == null) "band $i not read" else if (b.frequencyHz != full[i].frequencyHz || b.qQ8 != full[i].qQ8 || b.gainQ8 != full[i].gainQ8 || b.nativeType != full[i].nativeType || b.slot != FreeDspMiniCodec.SLOT_CUSTOM) "band $i" else null }
-            port.log("FreeDSP Mini write: read after the save: " + if (afterProblems.isEmpty()) "the eight bands equal what was sent" else "differs or unread: ${afterProblems.joinToString(", ")}")
+            val afterProblems = after.bands.mapIndexedNotNull { i, b -> if (b == null) "band $i not read" else if (b.frequencyHz != full[i].frequencyHz || b.qQ8 != full[i].qQ8 || b.gainQ8 != full[i].gainQ8 || b.nativeType != full[i].nativeType || b.slot != FreeDspMiniCodec.SLOT_CUSTOM) "band $i" else null } +
+                (if (pre != null && after.preGain?.rawQ8 != pre.want) listOf("pre-gain ${after.preGain?.rawQ8 ?: "not read"}") else emptyList())
+            port.log("FreeDSP Mini write: read after the save: " + if (afterProblems.isEmpty()) "the eight bands${if (pre != null) " and the pre-gain" else ""} equal what was sent" else "differs or unread: ${afterProblems.joinToString(", ")}")
             WriteOutcome(true, false, null, after)
         }
     }
+
+    /** The pre-gain of one send: the profile's raw value [want], the unit's [held] (the read before) and the frame. */
+    private class PreGainSend(val want: Int, val held: Int, val payload: ByteArray)
+
+    private fun hexAll(p: ByteArray) = p.joinToString(" ") { b -> "%02x".format(b.toInt() and 255) }
 
     private fun hexRange(p: ByteArray) = (FreeDspMiniCodec.COMPARE_FROM..minOf(FreeDspMiniCodec.COMPARE_TO, p.size - 1)).joinToString(" ") { "%02x".format(p[it].toInt() and 255) }
 
@@ -352,8 +406,8 @@ class MoondropSession(val model: MoondropCatalog.Model, port: NativePort) {
 }
 
 /**
- * The port a [MoondropSession] of the FreeDSP Mini talks through. It lets through exactly [FreeDspMiniCodec.isAllowed]: FreeDSP-Studio's three read frames, a band write (OP 01, CMD 09, LEN 0x21, slot byte 07, type byte 02), the commit
- * `01 0A 04 00 00 FF FF` and the EQ save `01 01 00`, and throws before the real port is touched on anything else, in [send] and in [request] alike, whatever the session, the build type or
+ * The port a [MoondropSession] of the FreeDSP Mini talks through. It lets through exactly [FreeDspMiniCodec.isAllowed]: FreeDSP-Studio's three read frames, a band write (OP 01, CMD 09, LEN 0x21, slot byte 07, type byte 01, 02 or 03), the commit
+ * `01 0A 04 00 00 FF FF`, the pre-gain `01 23 02 lo hi` (-30..0 dB), the EQ save `01 01 00` and the offset save `01 04 00`, and throws before the real port is touched on anything else, in [send] and in [request] alike, whatever the session, the build type or
  * [io.github.chronosauros.contour.core.Proven] says. With [writesOn] false (the test 1 behaviour, [MoondropCatalog.FREEDSP_MINI_TESTER_WRITE]) every frame with OP 0x01 is refused with the read-only text.
  */
 internal class MiniAllowListPort(private val inner: NativePort, private val writesOn: Boolean = MoondropCatalog.FREEDSP_MINI_TESTER_WRITE) : NativePort by inner {

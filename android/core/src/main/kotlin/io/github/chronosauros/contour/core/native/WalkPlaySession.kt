@@ -103,8 +103,10 @@ object WalkPlayProfiles {
             shelfForm = d.shelfForm, coefficientRateHz = d.coefficientRateHz)
         WalkPlayProfile("echo-a", d.name, d.vendorId, d.productId, DeviceProtocol.MICRO, d.types, d.schemeNo, ECHO_A_HARDWARE_VERIFIED, usbName = d.usbName, capsOverride = caps)
     }
-    /** The template of added DACs ([DeviceProtocol.SCHEME_16]): not a record, so not in [all]. Each DAC passed the write test before it was added. */
+    /** The templates of added DACs ([DeviceProtocol.SCHEME_15], [DeviceProtocol.SCHEME_16]): not records, so not in [all]. Each DAC passed the write test before it was added. */
+    val scheme15 = stable(ADDED_ID + "scheme-15", DeviceProtocol.SCHEME_15)
     val scheme16 = stable(ADDED_ID + "scheme-16", DeviceProtocol.SCHEME_16)
+    val scheme18Shelves = stable(ADDED_ID + "scheme-18-shelves", DeviceProtocol.SCHEME_18_SHELVES)
     val all = listOf(micro, max, trn, echoA, space2, tp65, ember01)
 
     fun find(vendorId: Int, productId: Int): WalkPlayProfile? = all.singleOrNull { it.vendorId == vendorId && it.productId == productId }
@@ -117,7 +119,9 @@ object WalkPlayProfiles {
         DeviceProtocol.SPACE_2 -> space2
         DeviceProtocol.EPZ_TP65 -> tp65
         DeviceProtocol.EMBER_01 -> ember01
+        DeviceProtocol.SCHEME_15 -> scheme15
         DeviceProtocol.SCHEME_16 -> scheme16
+        DeviceProtocol.SCHEME_18_SHELVES -> scheme18Shelves
     }
 }
 

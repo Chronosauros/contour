@@ -9,7 +9,7 @@
 // What is generated, per family: every record -> its USB identity row (GeneratedDevices.USB_IDS, in `usb.listOrder`) and the <ID>_VENDOR_ID and
 // <ID>_PRODUCT_ID constants; fiio -> FiioConfig; walkplay -> WalkPlayData (caps, preamp policy, factory flat, read bounds) or, for a record that is
 // not stable, ReadOnlyWalkPlayData; moondrop -> MoondropData; ktmicro -> KtMicroData (one per record: Allegro Mini, JCally JM12, ...);
-// moondrop-gen1 -> MoondropGen1Data (DUSK-SP: the report-0x01 control-pipe protocol FreeDSP-Studio calls gen 1).
+// moondrop-gen1 -> MoondropGen1Data (DUSK-SP, MAY: the report-0x01 control-pipe protocol FreeDSP-Studio calls gen 1).
 //
 // Gate: a record must carry every key its driver needs, and none of them may be the placeholder "unknown" - the task throws, so the build
 // fails. A value the code uses while its record still says "unknown" is not read from the record: it lives in core/devices/PendingRecords.kt
@@ -114,15 +114,17 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
             val alts = if (usb.containsKey("altIds")) list(usb["altIds"], "$id.usb.altIds").mapIndexed { i, e ->
                 val at = "$id.usb.altIds[$i]"
                 val a = obj(e, at)
-                (a.keys - setOf("pid", "productName", "listOrder", "note")).takeIf { it.isNotEmpty() }?.let { fail("$at has unknown keys $it (pid | productName | listOrder | note)") }
+                (a.keys - setOf("pid", "productName", "listOrder", "note", "writes")).takeIf { it.isNotEmpty() }?.let { fail("$at has unknown keys $it (pid | productName | listOrder | note | writes)") }
                 noUnknown(field(a, "pid", at), "$at.pid")
                 val altPid = usbId(field(a, "pid", at), "$at.pid")
                 if (altPid == pid) fail("$at.pid repeats usb.pid")
                 val altName = str(a, "productName", at)
                 if (altName == "unknown") fail("$at.productName is \"unknown\": an alternate identity is found by its exact USB name")
                 str(a, "note", at)
+                // `writes` (optional, default true): false = the unit is recognised and read under this PID but never written (the JIEZI in UAC 1.0, test of 06.12.2026)
+                val writes = if (a.containsKey("writes")) (a["writes"] as? Boolean ?: fail("$at.writes must be true or false")) else true
                 val valName = "${ident(id)}_USB_%04X".format(altPid)
-                Row(int(a, "listOrder", at), "    val $valName: UsbIdentity = UsbIdentity(${ks(id)}, ${ks(str(rec, "name", id))}, $vid, $altPid, ${ks(altName)}, true, emptyList(), Recognition.FIND_DEVICE)\n",
+                Row(int(a, "listOrder", at), "    val $valName: UsbIdentity = UsbIdentity(${ks(id)}, ${ks(str(rec, "name", id))}, $vid, $altPid, ${ks(altName)}, true, emptyList(), Recognition.FIND_DEVICE${if (writes) "" else ", writes = false"})\n",
                     "%04X:%04X".format(vid, altPid), valName, id, true, listOf(altName))
             } else emptyList()
             listOf(main) + alts
@@ -571,7 +573,7 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         out.append("    )\n")
     }
 
-    // ---- one Moondrop gen-1 record (DUSK-SP) ------------------------------------------------------------------------------------------------------
+    // ---- one Moondrop gen-1 record (DUSK-SP, MAY) ------------------------------------------------------------------------------------------------------
 
     private fun moondropGen1Record(out: StringBuilder, file: String, rec: Map<String, Any?>) {
         val at = str(rec, "id", file)
@@ -583,10 +585,14 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         val pacing = obj(field(rec, "pacing", at), "$at.pacing")
         for (k in listOf("reportId", "reportBytes", "customIndex", "hardwareVerified")) noUnknown(field(driver, k, "$at.driver"), "$at.driver.$k")
         for (k in listOf("bands", "freqHz", "gainDb", "q", "types")) noUnknown(field(peq, k, "$at.peq"), "$at.peq.$k")
-        for (k in listOf("replyWaitMs", "writeGapMs", "afterCommitMs", "afterSelectMs", "restartLeavesAfterMs", "restartAwayMs", "reconnectGoneWaitMs", "reconnectBackWaitMs")) noUnknown(field(pacing, k, "$at.pacing"), "$at.pacing.$k")
-        if (!bool(driver, "restartsAfterCommit", "$at.driver")) fail("$at.driver.restartsAfterCommit must be true: the gen-1 code ends a write at the commit, which restarts the cable (measured on a DUSK-SP)")
-        val away = range(pacing, "restartAwayMs", "$at.pacing")
-        val powerUp = int(slots, "powerUpPreset", "$at.slots")
+        for (k in listOf("replyWaitMs", "writeGapMs", "afterCommitMs", "afterSelectMs", "reconnectGoneWaitMs", "reconnectBackWaitMs")) noUnknown(field(pacing, k, "$at.pacing"), "$at.pacing.$k")
+        // The gen-1 code ends a write at the commit and proves it once the cable is back, or once it has not left the bus in the time a restart takes. What was measured on a unit (the restart, its times, the preset after
+        // it) is a value; on a cable nobody measured it is "unknown", never another cable's number.
+        fun known(m: Map<String, Any?>, key: String, where: String) = field(m, key, where) != "unknown"
+        if (known(driver, "restartsAfterCommit", "$at.driver") && !bool(driver, "restartsAfterCommit", "$at.driver")) fail("$at.driver.restartsAfterCommit must be true (measured) or \"unknown\": the gen-1 code ends a write at the commit, which restarts the cable (measured on a DUSK-SP)")
+        val leavesAfter = if (known(pacing, "restartLeavesAfterMs", "$at.pacing")) "${int(pacing, "restartLeavesAfterMs", "$at.pacing")}L" else "null"
+        val away = if (known(pacing, "restartAwayMs", "$at.pacing")) range(pacing, "restartAwayMs", "$at.pacing") else null
+        val powerUp = if (known(slots, "powerUpPreset", "$at.slots")) int(slots, "powerUpPreset", "$at.slots") else null
         for (k in listOf("vid", "pid", "productName")) noUnknown(field(usb, k, "$at.usb"), "$at.usb.$k")
         noUnknown(field(rec, "name", at), "$at.name")
         if (bool(preamp, "present", "$at.preamp")) fail("$at.preamp.present must be false: the gen-1 cable has no preamp register and Contour offers none")
@@ -610,15 +616,17 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         if (!labels.containsKey(customIndex.toString())) fail("$at.slots.labels must name the Custom EQ index $customIndex")
         val factory = list(field(slots, "factoryBank", "$at.slots"), "$at.slots.factoryBank").mapIndexed { i, e ->
             val row = list(e, "$at.slots.factoryBank[$i]")
-            if (row.size != 3 || row[0] !is Int || row[1] !is Number || row[2] != "PEAK") fail("$at.slots.factoryBank[$i] must be [frequency Hz, Q, \"PEAK\"] (a factory band is a peak at 0 dB)")
-            (row[0] as Int) to (row[1] as Number).toDouble()
+            if (row.size != 3 || row[0] !is Int || row[1] !is Number || types.none { it.first == row[2] }) fail("$at.slots.factoryBank[$i] must be [frequency Hz, Q, type] with a type of peq.types (a factory band is that filter at 0 dB)")
+            Triple(row[0] as Int, (row[1] as Number).toDouble(), row[2] as String)
         }
         if (factory.size != bands) fail("$at.slots.factoryBank has ${factory.size} rows but peq.bands is $bands")
-        if (factory.map { it.second }.toSet().size != 1) fail("$at.slots.factoryBank: the gen-1 code takes one Q for every factory band")
-        // The firmware presets' bands (Crinacle's published values): what plays on preset 1-5, which the cable cannot report. Every label but the Custom EQ needs its table; all PEAK, inside the ranges.
-        val presetTable = obj(field(obj(field(slots, "presetBands", "$at.slots"), "$at.slots.presetBands"), "bands", "$at.slots.presetBands"), "$at.slots.presetBands.bands")
+        if (factory.map { it.second to it.third }.toSet().size != 1) fail("$at.slots.factoryBank: the gen-1 code takes one Q and one type for every factory band")
+        // The firmware presets' bands (the DUSK-SP: Crinacle's published values): what plays on preset 1-5, which the cable cannot report. Every label but the Custom EQ needs its table; all PEAK, inside the ranges.
+        // "unknown" = nobody published them (the MAY): the app then names the preset and draws nothing for it.
+        val presetTable = if (!known(slots, "presetBands", "$at.slots")) emptyMap() else
+            obj(field(obj(field(slots, "presetBands", "$at.slots"), "$at.slots.presetBands"), "bands", "$at.slots.presetBands"), "$at.slots.presetBands.bands")
         val presetIndexes = labels.keys.map { it.toInt() }.filter { it != customIndex }.toSet()
-        if (presetTable.keys.map { it.toIntOrNull() ?: fail("$at.slots.presetBands.bands key \"$it\" is not a preset index") }.toSet() != presetIndexes) fail("$at.slots.presetBands.bands must have exactly the firmware presets $presetIndexes of slots.labels")
+        if (known(slots, "presetBands", "$at.slots") && presetTable.keys.map { it.toIntOrNull() ?: fail("$at.slots.presetBands.bands key \"$it\" is not a preset index") }.toSet() != presetIndexes) fail("$at.slots.presetBands.bands must have exactly the firmware presets $presetIndexes of slots.labels")
         val presetBands = presetTable.entries.sortedBy { it.key.toInt() }.map { (k, v) ->
             val rows = list(v, "$at.slots.presetBands.bands.$k")
             if (rows.isEmpty() || rows.size > bands) fail("$at.slots.presetBands.bands.$k must have 1-$bands bands")
@@ -642,12 +650,12 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         p("shelfForm", shelfForm(peq, types.any { it.first != "PEAK" }, "$at.peq"))
         p("presetLabels", "mapOf($labelText)"); p("customIndex", customIndex.toString())
         p("stockPicker", (slots["stockPicker"] == true).toString()); p("stockPickerInline", (slots["stockPickerInline"] == true).toString())
-        p("factoryFrequenciesHz", "listOf(" + factory.joinToString(", ") { it.first.toString() } + ")"); p("factoryQ", dl(factory.first().second))
+        p("factoryFrequenciesHz", "listOf(" + factory.joinToString(", ") { it.first.toString() } + ")"); p("factoryQ", dl(factory.first().second)); p("factoryType", "FilterType.${factory.first().third}")
         p("replyWaitMs", "${int(pacing, "replyWaitMs", "$at.pacing")}L"); p("writeGapMs", "${int(pacing, "writeGapMs", "$at.pacing")}L")
         p("afterCommitMs", "${int(pacing, "afterCommitMs", "$at.pacing")}L"); p("afterSelectMs", "${int(pacing, "afterSelectMs", "$at.pacing")}L")
-        p("restartLeavesAfterMs", "${int(pacing, "restartLeavesAfterMs", "$at.pacing")}L"); p("restartAwayMinMs", "${away.first.toLong()}L"); p("restartAwayMaxMs", "${away.second.toLong()}L")
+        p("restartLeavesAfterMs", leavesAfter); p("restartAwayMinMs", away?.let { "${it.first.toLong()}L" } ?: "null"); p("restartAwayMaxMs", away?.let { "${it.second.toLong()}L" } ?: "null")
         p("reconnectGoneWaitMs", "${int(pacing, "reconnectGoneWaitMs", "$at.pacing")}L"); p("reconnectBackWaitMs", "${int(pacing, "reconnectBackWaitMs", "$at.pacing")}L")
-        if (!labels.containsKey(powerUp.toString())) fail("$at.slots.powerUpPreset $powerUp is not in slots.labels")
+        if (powerUp != null && !labels.containsKey(powerUp.toString())) fail("$at.slots.powerUpPreset $powerUp is not in slots.labels")
         p("powerUpPreset", powerUp.toString())
         p("presetBands", "mapOf(" + presetBands.joinToString(", ") { (k, rows) -> "$k to listOf(" + rows.joinToString(", ") + ")" } + ")")
         p("hardwareVerified", bool(driver, "hardwareVerified", "$at.driver").toString())

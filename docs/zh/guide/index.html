@@ -270,7 +270,7 @@ th{word-break:keep-all}
     <p><strong>水月雨 Dawn Pro 2。</strong>它有 8 个频段和一个自定义 EQ，也就是水月雨应用（Moondrop Hub）使用的那个；Contour 把配置写入解码器当前启用的参数均衡（PEQ）组，回读校验，并且从不覆盖解码器自带的预设。自定义 EQ 需要在解码器上打开：据水月雨介绍，每次插上后它都处于关闭状态，同时按住两个音量键 2 秒即可开关。</p>
     <p><strong>水月雨 Echo-A。</strong>它有 8 个频段，滤波器有峰值（PEAK）、低架（LOW SHELF）、低通（LOW PASS）和高通（HIGH PASS）。高架（HIGH SHELF）由一个低架滤波器加前置增益组合而成，所以它的增益只能取整数 dB，Contour 也可能为此降低前置增益（例如从 -6 降到 -9 dB）。</p>
     <p><strong>水月雨 DUSK-SP。</strong>这根 DSP 线材有 9 个频段，滤波器有峰值、低架和高架，没有前置增益。Contour 把配置写入它的 CUSTOM EQ（自定义 EQ），从不覆盖水月雨的五个预设。每次写入后，线材会重启，大约需要一秒，Android 可能会再次询问是否允许 USB 访问：请允许。每次插上后，线材播放的是 DUSK-DEFAULT 预设，你的 CUSTOM EQ 仍然保存在线材里。这时，在你选择或修改配置之前，EQ 页面底部的按钮会显示正在播放的预设；点按它打开 DAC 页，再点按 CUSTOM EQ 即可。写入配置后，线材也会切回 CUSTOM EQ。</p>
-    <p><strong>水月雨 FreeDSP Mini。</strong>它有 8 个频段，Contour 只写入峰值滤波器，而且只写入 Custom EQ（自定义 EQ，存储位 7）。Contour 从不覆盖水月雨的五个预设；Mini 处于其中某个预设时，Contour 不会写入任何内容，所以请先在水月雨的应用中把它切换到 Custom EQ。每次写入后，Contour 会回读校验全部 8 个频段，全部一致才把它们保存到解码器内部；否则不保存任何内容，拔下后解码器会恢复原来的 EQ。前置增益（PRE GAIN）只能读取：只有当配置的前置增益与 DAC 页上显示的数值相同时，配置才会写入；不相同时，Contour 会说明原因。Mini 里已有的搁架滤波器会显示在 DAC 页上，但 Contour 不会写入搁架滤波器。这款解码器由两位 Mini 用户用 Contour 测试版在自己的设备上测试，并非由开发者测试，也没有做过任何测量；在接受过 Contour 写入的那台设备上，拔下后 EQ 依然保留。</p>
+    <p><strong>水月雨 FreeDSP Mini。</strong>它有 8 个频段，Contour 写入峰值、低架（LOW SHELF）、高架（HIGH SHELF）和前置增益（PRE GAIN），而且只写入 Custom EQ（自定义 EQ，存储位 7）；搁架滤波器和前置增益自 1.9.3 起支持。Contour 从不覆盖水月雨的五个预设；Mini 处于其中某个预设时，Contour 不会写入任何内容，所以请先在水月雨的应用中把它切换到 Custom EQ。每次写入后，Contour 会回读校验所有频段和前置增益，全部一致才把它们保存到解码器内部；否则不保存任何内容，拔下后解码器会恢复原来的 EQ。这款解码器由两位 Mini 用户用 Contour 测试版在自己的设备上测试，并非由开发者测试，也没有做过任何测量；在接受过 Contour 写入的那台设备上，峰值频段、一个低架、一个高架衰减和前置增益在拔下后依然保留。目前还没有人用 Contour 给 Mini 写入过高架提升。</p>
     <p><strong>水月雨 CHU II DSP。</strong>这款入耳式耳机（IEM）的线材内置 DSP，有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6 dB，Q 值为 0.7 至 1.0，频段最低可到 10 Hz。写入时如果 EQ 处于关闭状态，会自动把它打开。每次写入后，CHU II DSP 会从 USB 断开大约 1.5 秒，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。和 Allegro Mini、AD1、JM12 不同，它按实际播放的 48 kHz 音频流来计算滤波器，因此 Contour 按显示的频率写入每个频段。</p>
     <p><strong>Kiwi Ears Allegro Mini。</strong>它有 5 个频段，只支持峰值，没有前置增益。频段更多、含其他滤波类型或设有前置增益的配置，需要先修改才能写入；“按住写入”下方的红色提示会说明需要改什么。每次写入后，Allegro Mini 会从 USB 断开大约一秒，然后自动重新连接。这款解码器按 24 kHz 的音频流来计算滤波器，因此 Contour 假定使用常见的 48 kHz 音频流，写入按此换算后的频率。</p>
     <p><strong>Kiwi Ears AD1。</strong>它有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6 dB，Q 值为 0.7 至 1.0。新的 AD1 出厂时 EQ 处于关闭状态，第一次写入时会把它打开。每次写入后，AD1 会从 USB 断开大约一秒，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。它按 24 kHz 的音频流来计算滤波器，因此 Contour 写入按常见的 48 kHz 音频流换算后的频率。</p>
@@ -398,7 +398,7 @@ th{word-break:keep-all}
 <tr><td>水月雨 Dawn Pro 2</td><td>8</td><td>PK、LS、HS、LP、HP；搁架滤波器 Q 值最高 7.07</td><td>-18&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;0</td></tr>
 <tr><td>水月雨 Echo-A</td><td>8</td><td>PK、LS、HS（镜像）、LP、HP</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
 <tr><td>水月雨 DUSK-SP</td><td>9</td><td>PK、LS、HS；Q 值 0.2 至 10</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
-<tr><td>水月雨 FreeDSP Mini</td><td>8</td><td>仅 PK</td><td>-12&nbsp;至&nbsp;+12</td><td>只读（解码器的前置增益）</td></tr>
+<tr><td>水月雨 FreeDSP Mini</td><td>8</td><td>PK、LS、HS；增益 12&nbsp;dB 时搁架滤波器 Q 值最高 5.02</td><td>-12&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;0（前置增益）</td></tr>
 <tr><td>水月雨 CHU II DSP</td><td>5</td><td>PK、LS、HS；10 Hz 至 20 kHz；搁架滤波器 -6 至 +6&nbsp;dB，Q 值 0.7 至 1.0</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
 <tr><td>Kiwi Ears Allegro Mini</td><td>5</td><td>仅 PK；40 Hz 至 20 kHz</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
 <tr><td>Kiwi Ears AD1</td><td>5</td><td>PK、LS、HS；Q 值 0.2 至 10；搁架滤波器 -6 至 +6&nbsp;dB，Q 值 0.7 至 1.0</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>

@@ -52,18 +52,25 @@ object MoondropCatalog {
         (if (passFiltersOn) setOf(FilterType.LOW_PASS, FilterType.HIGH_PASS) else emptySet()) +
         (if (shelvesOn) setOf(FilterType.LOW_SHELF, FilterType.HIGH_SHELF) else emptySet())
     /**
-     * THE write switch of the Moondrop FreeDSP Mini (record `moondrop-freedsp-mini`; supported since 1.9.0, tested by two Mini owners on their units with the tester versions 1.8.2-freedsptest1 and
-     * 1.8.3-freedsptest2, https://github.com/Chronosauros/contour/issues/2). false = every frame with OP 0x01 is refused before I/O (the read-only test 1 behaviour); true = the allow-list of [MoondropSession] only: PEAK band
-     * frames to slot 7 ([FreeDspMiniCodec.requireMiniSendable]), the commit and, after the eight bands read back exactly as sent, the EQ save. The wire is that of 1.8.3-freedsptest2, unchanged.
+     * THE write switch of the Moondrop FreeDSP Mini (record `moondrop-freedsp-mini`; supported since 1.9.0, tested by two Mini owners on their units with the tester versions 1.8.2-freedsptest1, 1.8.3-freedsptest2 and
+     * 1.8.5-freedsptest3, https://github.com/Chronosauros/contour/issues/2). false = every frame with OP 0x01 is refused before I/O (the read-only test 1 behaviour); true = the allow-list of [MoondropSession] only: PEAK (and, while [FREEDSP_MINI_SHELVES], LOW SHELF and HIGH SHELF) band
+     * frames to slot 7 ([FreeDspMiniCodec.isAllowed]), the commit, the pre-gain (`01 23`) and, after the eight bands and the pre-gain read back exactly as sent, the EQ save and the offset save (`01 04 00`).
      * It is checked in every public [MoondropSession] method that can send an OP 0x01 frame and again at the port the session talks through, whatever [Proven.on], the build type or the caller says. The one line a later build changes.
      */
     const val FREEDSP_MINI_TESTER_WRITE = true
+
+    /**
+     * THE shelf switch of the Moondrop FreeDSP Mini (since 1.9.3, the wire of 1.8.5-freedsptest3, run by one Mini owner): true = LOW SHELF (type code 1) and HIGH SHELF (3) are offered and written, exactly as the maker's web tool (hub.moondroplab.com) and FreeDSP-Studio (`dsp2.rs`) encode them
+     * (registers first, the Q register the profile's Q unscaled, the biquad in the slope form at 96 kHz from those registers); false = PEAK only, as 1.8.3-freedsptest2. Nothing about the shelves is measured on a unit: the record's
+     * `shelfQScale` 1.0 and `shelfForm` "slope" are that encoding. It is what keeps them in [FREEDSP_MINI_OFFERED_TYPES] and in the allow-list ([FreeDspMiniCodec.isAllowed]). One line to disable: set this to false.
+     */
+    const val FREEDSP_MINI_SHELVES = true
 
     /** What the app and the session say when something would write to the FreeDSP Mini while [FREEDSP_MINI_TESTER_WRITE] is false. */
     const val FREEDSP_MINI_READ_ONLY_TEXT = "Contour writes nothing to the FreeDSP Mini"
 
     /** The DAC page line of the FreeDSP Mini while [FREEDSP_MINI_TESTER_WRITE] is true. */
-    const val FREEDSP_MINI_WRITE_TEXT = "Contour writes PEAK bands to Custom EQ (slot 7) only"
+    const val FREEDSP_MINI_WRITE_TEXT = "Contour writes to Custom EQ (slot 7) only"
 
     /** The line a screen shows for the FreeDSP Mini: [FREEDSP_MINI_WRITE_TEXT] while the write switch is on, else [FREEDSP_MINI_READ_ONLY_TEXT]. */
     val FREEDSP_MINI_NOTICE: String get() = if (FREEDSP_MINI_TESTER_WRITE) FREEDSP_MINI_WRITE_TEXT else FREEDSP_MINI_READ_ONLY_TEXT
@@ -115,9 +122,9 @@ object MoondropCatalog {
     val freedspMini = Model(mini.productName, setOf(mini.productId), mini.bands, mini.reportId, mini.writableIndex, mini.writableIndexes,
         mini.gainMinDb, mini.gainMaxDb, mini.qMin, mini.qMax, mini.shelfQScale, mini.shelfForm, mini.freqMinHz, mini.freqMaxHz,
         mini.preGainMinDb, mini.preGainMaxDb, mini.globalGainMinDb, mini.globalGainMaxDb, mini.reportBytes, hardwareVerified = false, freedspMini = true)
-    /** The Mini's display name (record `name`) and what Contour offers on it (PEAK; its shelves are the record's `heldTypes`). */
+    /** The Mini's display name (record `name`) and what Contour offers on it: the record's types (PEAK, LOW SHELF, HIGH SHELF); PEAK only while [FREEDSP_MINI_SHELVES] is false. */
     val FREEDSP_MINI_NAME: String = mini.name
-    val FREEDSP_MINI_OFFERED_TYPES: Set<FilterType> = mini.offeredTypes
+    val FREEDSP_MINI_OFFERED_TYPES: Set<FilterType> = if (FREEDSP_MINI_SHELVES) mini.offeredTypes else setOf(FilterType.PEAK)
 
     /** Exact VID, exact PID and the literal USB product name ("DAWN PRO 2" with a space is another, WalkPlay-routed name): the record's `usb` identity, name match included. The FreeDSP Mini is found by VID and PID alone. */
     fun find(vendorId: Int, productId: Int, productName: String?): Model? = when {

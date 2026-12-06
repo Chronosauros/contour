@@ -7,8 +7,10 @@ import io.github.chronosauros.contour.core.devices.GeneratedDevices
  * The unknown-device check of the report flow: which chip family does a USB audio device that Contour does not support answer as, and what EQ does it hold? It sends only the READ frames of a
  * family Contour already ships, and only when the device passes the gate of that family: its VID AND the shape of its HID report descriptor. The table [TABLE] is the whole allow-list (and
  * `research/protocol/PROTOCOL.md`, "Unknown-device check (report flow)", says the same in words): a frame that does not pass the row's [Row.check] cannot be sent, every built frame is
- * checked against it by [validate], and the check never writes. The frames are the ones the JavaScript twin sends (`docs/shared/webhid-probe.js`, `readEq` of the four drivers), no others.
+ * checked against it by [validate], and the check never writes. The frames are the ones the JavaScript twin sends (`docs/shared/webhid-probe.js`, `readEq` of the drivers), no others.
  * [UnknownRead] sends them (family by family, over a [ProbePort]).
+ *
+ * The Synaptics CAPE row is the one gated by (VID, PID) pairs ([CAPE_PRODUCTS], the CX31993 dongles whose descriptor is the Moondrop MAY's) and by the switch [CAPE_READ_TESTER]: with it off, those devices get no frame.
  *
  * Always allowed besides the table (standard USB, no vendor command): reading the HID report descriptor of each HID interface (the app's job, [Hid]).
  * Never: a frame with a write opcode, a report id other than the row's, report 0x54, any device with an interface of class 0xFE (DFU), VID 0x0A12 (a Bluetooth-chip vendor shared by many
@@ -22,6 +24,29 @@ object UnknownProbe {
     const val VID_SHARED_BLUETOOTH = 0x0A12
     /** The Moondrop vendor id: on a WalkPlay row it selects the Moondrop band query and the EQ index and pre-gain reads. */
     const val VID_MOONDROP = 0x35D8
+    /** The Synaptics vendor id. It is also on laptop touchpads and fingerprint readers, so the CAPE row is never opened for the whole of it, only for the pairs of [CAPE_PRODUCTS]. */
+    const val VID_SYNAPTICS = 0x06CB
+    /** The TTGK vendor id (Audiocular, KM-HIFI and other CX31993 dongles): also on WalkPlay and KT Micro devices, so the CAPE row is opened for the pairs of [CAPE_PRODUCTS] only. */
+    const val VID_TTGK = 0x3302
+    /** The JCally JM6 Pro (06CB:1595, CX31993), the first product the CAPE row was opened for. */
+    const val PID_JM6_PRO = 0x1595
+
+    /**
+     * Whether the Synaptics CAPE row is open: the version, the active preset and the bands 1-9 are READ from the [CAPE_PRODUCTS] (CX31993 dongles with the descriptor of the Moondrop MAY) and the answer goes into the report,
+     * nothing else. Decision of the owner (06.12.2026): Contour Beta 1.9.3-test1 is built with `true`, the release 1.9.3 sets `false` (then these devices get no frame at all, family none, only the report, as in 1.9.2).
+     * Whoever reports it: the owners of the devices of issues 10, 27, 29 (06CB:1595), 34, 43, 45 (06CB:1594), 31 (3302:33B4), 33 (3302:3395), 40 (3302:3366), 44 (3302:3365) and 47 (3302:33A7). It never writes and
+     * never offers TEST EQ or ADD TO CONTOUR. The twin on the page is `CAPE_READ_TESTER` in `docs/shared/webhid-probe.js`; both are found by `grep -rn "_TESTER = "` / `grep -rn "CAPE_READ_TESTER"`.
+     */
+    const val CAPE_READ_TESTER = false
+
+    /**
+     * The (VID, PID) pairs of the CAPE row, exactly these and no others (a flat set of VIDs times a flat set of PIDs would also open 06CB:33xx and 3302:159x): 06CB:1594 (issues 34, 43, 45), 06CB:1595 (the JCally JM6 Pro,
+     * issues 10, 27, 29), 3302:33B4 (Audiocular BEAM, 31), 3302:3395 (Audiocular D07, 33), 3302:3366 (KM-HIFI, 40), 3302:3365 (CX31993 384Khz, 44) and 3302:33A7 (Audiocular Spark, 47).
+     */
+    val CAPE_PRODUCTS: Set<Pair<Int, Int>> = setOf(
+        VID_SYNAPTICS to 0x1594, VID_SYNAPTICS to PID_JM6_PRO,
+        VID_TTGK to 0x33B4, VID_TTGK to 0x3395, VID_TTGK to 0x3366, VID_TTGK to 0x3365, VID_TTGK to 0x33A7,
+    )
     /** Interface class of a DFU (firmware update) device: such a device gets no frame at all. */
     const val CLASS_DFU = 0xFE
     /** Report 0x54 (the bootloader unlock of the KT family and the WalkPlay twin) is never sent. */
@@ -34,11 +59,13 @@ object UnknownProbe {
 
     /** The families of the table; [label] is what the person and the report read. */
     enum class Family(val label: String) {
-        WALKPLAY("WalkPlay"), KT_MICRO("KT Micro"), FIIO("FiiO"), MOONDROP_GEN1("Moondrop gen 1")
+        WALKPLAY("WalkPlay"), KT_MICRO("KT Micro"), FIIO("FiiO"), MOONDROP_GEN1("Moondrop gen 1"),
+        /** The command channel of the Conexant / Synaptics chips (fwupd calls it CAPE), whose EQ commands Moondrop's gen-1 cables use. Report only: it says whether the firmware of the DAC has those commands at all. */
+        SYNAPTICS_CAPE("Synaptics CAPE"),
     }
 
     /**
-     * One row of the allow-list. [vids]: the gate's first half. [reportId], [outputDataBytes] (the Output report's size without its ID, as the descriptor declares it) and [vendorPages]
+     * One row of the allow-list. [vids]: the gate's first half; [products] narrows it to the (VID, PID) pairs listed (null = every product id of the VIDs). [reportId], [outputDataBytes] (the Output report's size without its ID, as the descriptor declares it) and [vendorPages]
      * (the usage pages the Output items of that report must all sit on, null = any vendor page) or [consumerPage] (gen 1: the Consumer page 0x0C): the gate's second half.
      * [controlPipe]: the frame goes out by SET_REPORT and the reply is GET_REPORT, no interrupt endpoint is used (gen 1). [check]: the frames of the row, as bytes after the report ID with the
      * zero padding (and the VID: Moondrop's WalkPlay frames differ), null when the frame is one the row sends and the reason it is not otherwise.
@@ -52,7 +79,10 @@ object UnknownProbe {
         val consumerPage: Boolean = false,
         val undefinedDesktop: Boolean = false,
         val controlPipe: Boolean = false,
+        val products: Set<Pair<Int, Int>>? = null,
         val check: (data: ByteArray, vid: Int) -> String?,
+        /** The check of a plan that [Plan.ktReadExtended] (KT only): the read frames of [check] and the reads of 0x34-0x3F; null = the row has none. */
+        val extendedCheck: ((data: ByteArray, vid: Int) -> String?)? = null,
     )
 
     private fun u(b: Byte) = b.toInt() and 255
@@ -93,13 +123,20 @@ object UnknownProbe {
     /** The KT registers the read asks: the EQ switch 0x24, the five bands' 0x26-0x2F, the firmware 0x04, the digital gain 0x66 and the channel flags 0x01 (read, never written). */
     private val KT_READ_REGISTERS: Set<Int> = setOf(0x24, 0x04, 0x66, 0x01) + (0x26..0x2F)
 
-    private fun checkKt(d: ByteArray, @Suppress("UNUSED_PARAMETER") vid: Int): String? {
+    /** The reads of 0x34-0x3F (the S-Link's switch and bands, and what a text unit holds there): allowed only for a plan that [Plan.ktReadExtended]. Register 0x34 is read with plain zeros, as every register but 0x24. */
+    private val KT_READ_REGISTERS_EXTENDED: Set<Int> = KT_READ_REGISTERS + (0x34..0x3F)
+
+    private fun checkKt(d: ByteArray, vid: Int): String? = checkKt(d, vid, KT_READ_REGISTERS)
+
+    private fun checkKtExtended(d: ByteArray, vid: Int): String? = checkKt(d, vid, KT_READ_REGISTERS_EXTENDED)
+
+    private fun checkKt(d: ByteArray, @Suppress("UNUSED_PARAMETER") vid: Int, registers: Set<Int>): String? {
         if (d.size < KtMicroCodec.PAYLOAD_BYTES) return "KT Micro: frames are ${KtMicroCodec.PAYLOAD_BYTES} bytes"
         if (!zerosAt(d, 1, 2, 3, 5)) return "KT Micro: bytes 1-3 and 5 are 0"
         val op = g(d, 4); val reg = g(d, 0)
         if (op == KtMicroCodec.WRITE || op == KtMicroCodec.SAVE || op == KtMicroReset.COMMAND) return "KT Micro: op %02X is a write, never sent".format(op)
         if (op != KtMicroCodec.READ) return "KT Micro: op %02X is not the read".format(op)
-        if (reg !in KT_READ_REGISTERS) return "KT Micro: register %02X is not a listed read".format(reg)
+        if (reg !in registers) return "KT Micro: register %02X is not a listed read".format(reg)
         val tail = if (reg == KtMicroCodec.EQ_ENABLE_REGISTER) g(d, 6) == 3 && zerosAt(d, 7, 8, 9) else zerosAt(d, 6, 7, 8, 9)
         return if (tail && zerosFrom(d, KtMicroCodec.PAYLOAD_BYTES)) null else "KT Micro read: value bytes and padding"
     }
@@ -124,28 +161,41 @@ object UnknownProbe {
     }
 
     /** The Moondrop gen-1 reads: the active preset (CMD 0x5a FLAG 1 [0x5a]) and band n (CMD 0xdd FLAG 1 [n], n 1-9), `00 0D 00 CMD 01 00 23 2D B3` and one dword. */
-    private fun checkGen1(d: ByteArray, @Suppress("UNUSED_PARAMETER") vid: Int): String? {
-        if (d.size < 13) return "Moondrop gen 1: a read is at least 13 bytes"
+    private fun checkGen1(d: ByteArray, @Suppress("UNUSED_PARAMETER") vid: Int): String? = checkGen1Read(d, "Moondrop gen 1", version = false)
+
+    /** The version command of the CAPE channel (fwupd `GetVersion` 0x103: CMD 0x03 with the read flag), no argument: `00 0D 00 03 01 00 23 2D B3`. It proves the channel; the gen-1 cables are not asked for it. */
+    const val CAPE_VERSION = 0x03
+
+    /**
+     * The Synaptics CAPE reads: the version and the two gen-1 reads. The same channel carries the firmware update (0xC8, 0xC9, 0xCA), the reset (0xAF) and the gen-1 write (0xDC): none of them is one of the three commands, with
+     * either flag, so none can be built.
+     */
+    private fun checkCape(d: ByteArray, @Suppress("UNUSED_PARAMETER") vid: Int): String? = checkGen1Read(d, "Synaptics CAPE", version = true)
+
+    private fun checkGen1Read(d: ByteArray, name: String, version: Boolean): String? {
+        if (d.size < 13) return "$name: a read is at least 13 bytes"
         val head = intArrayOf(0x00, 0x0D, 0x00)
-        for (i in head.indices) if (g(d, i) != head[i]) return "Moondrop gen 1: 00 0D 00"
-        if (g(d, 6) != 0x23 || g(d, 7) != 0x2D || g(d, 8) != 0xB3 || g(d, 5) != 0) return "Moondrop gen 1: 00 23 2D B3"
-        if (g(d, 4) != MoondropGen1Codec.FLAG_READ) return "Moondrop gen 1: FLAG 0 is a write, never sent"
+        for (i in head.indices) if (g(d, i) != head[i]) return "$name: 00 0D 00"
+        if (g(d, 6) != 0x23 || g(d, 7) != 0x2D || g(d, 8) != 0xB3 || g(d, 5) != 0) return "$name: 00 23 2D B3"
+        if (g(d, 4) != MoondropGen1Codec.FLAG_READ) return "$name: FLAG 0 is a write, never sent"
         val cmd = g(d, 3)
         val arg = g(d, 9) or (g(d, 10) shl 8) or (g(d, 11) shl 16) or (g(d, 12) shl 24)
-        when (cmd) {
-            MoondropGen1Codec.CMD_PRESET -> if (arg != MoondropGen1Codec.CMD_PRESET) return "Moondrop gen 1 preset read: argument 5A"
-            MoondropGen1Codec.CMD_BAND_READ -> if (arg !in 1..9) return "Moondrop gen 1 band read: band 1-9"
-            else -> return "Moondrop gen 1: command %02X is not a listed read".format(cmd)
+        when {
+            version && cmd == CAPE_VERSION -> if (arg != 0) return "$name version read: no argument"
+            cmd == MoondropGen1Codec.CMD_PRESET -> if (arg != MoondropGen1Codec.CMD_PRESET) return "$name preset read: argument 5A"
+            cmd == MoondropGen1Codec.CMD_BAND_READ -> if (arg !in 1..9) return "$name band read: band 1-9"
+            else -> return "$name: command %02X is not a listed read".format(cmd)
         }
-        return if (zerosFrom(d, 13)) null else "Moondrop gen 1 read padding"
+        return if (zerosFrom(d, 13)) null else "$name read padding"
     }
 
     /** The whole allow-list. */
     val TABLE: List<Row> = listOf(
         Row(Family.WALKPLAY, setOf(0x3302, VID_MOONDROP), WalkPlay.REPORT_ID, setOf(63), vendorPages = setOf(0xFF01), check = ::checkWalkPlay),
-        Row(Family.KT_MICRO, setOf(0x31B2, 0x3302), KtMicroCodec.REPORT_ID, setOf(KtMicroCodec.PAYLOAD_BYTES), vendorPages = setOf(0xFF01), check = ::checkKt),
+        Row(Family.KT_MICRO, setOf(0x31B2, 0x3302), KtMicroCodec.REPORT_ID, setOf(KtMicroCodec.PAYLOAD_BYTES), vendorPages = setOf(0xFF01), check = ::checkKt, extendedCheck = ::checkKtExtended),
         Row(Family.FIIO, setOf(0x2972), GeneratedDevices.FIIO_KA15.reportId, setOf(63, 65), vendorPages = null, undefinedDesktop = true, check = ::checkFiio),
         Row(Family.MOONDROP_GEN1, setOf(VID_MOONDROP), MoondropGen1Codec.REPORT_ID, setOf(MoondropGen1Codec.PAYLOAD_BYTES), vendorPages = null, consumerPage = true, controlPipe = true, check = ::checkGen1),
+        Row(Family.SYNAPTICS_CAPE, CAPE_PRODUCTS.map { it.first }.toSet(), MoondropGen1Codec.REPORT_ID, setOf(MoondropGen1Codec.PAYLOAD_BYTES), vendorPages = null, consumerPage = true, controlPipe = true, products = CAPE_PRODUCTS, check = ::checkCape),
     )
 
     /** A HID interface of the device with its report descriptor, as the app read it (standard GET_DESCRIPTOR, no vendor command). */
@@ -155,13 +205,27 @@ object UnknownProbe {
      * The gate's result: a row, the interface it matched and the sizes of its reports. [wire] makes every report that goes out: the report ID and the data of one frame, zero padded to the
      * descriptor's Output size and checked by [validate] (so nothing outside the allow-list can be built); [vid] is the device's.
      */
-    class Plan internal constructor(val row: Row, val interfaceId: Int, val vid: Int, val outputRawBytes: Int, val inputRawBytes: Int) {
+    class Plan internal constructor(
+        val row: Row, val interfaceId: Int, val vid: Int, val outputRawBytes: Int, val inputRawBytes: Int,
+        /** The product id the plan was made for (null = not given). */
+        val pid: Int? = null,
+        /** The Kiwi Ears S-Link (31B2:3016) while [KtMicroCatalog.KT3016_TESTER]: its bands and switch are read at the registers of [KtMicroCatalog.kt3016Map] and the test writes band 0 there. */
+        val kt3016: Boolean = false,
+        /** A KT unit whose registers 0x24-0x2F hold text is asked 0x34-0x3F as well, while [KtMicroCatalog.KT_TEXT_READ_TESTER] (reads only). */
+        val ktTextRead: Boolean = false,
+        /** The CAPE switch this plan was made with ([CAPE_READ_TESTER] unless a test says otherwise): every frame of the CAPE row is refused while it is off. */
+        internal val capeRead: Boolean = CAPE_READ_TESTER,
+    ) {
         val family: Family get() = row.family
+        /** The read frames may name 0x34-0x3F: the S-Link's map and the extra read of a text unit. */
+        val ktReadExtended: Boolean get() = family == Family.KT_MICRO && (kt3016 || ktTextRead)
+        /** The two registers of band 0 the write test uses and puts back: 0x26 and 0x27, or the S-Link's 0x37 and 0x38. */
+        val ktBand0: Pair<Int, Int> get() = if (kt3016) KtMicroCatalog.kt3016Map.bands[0].let { it.gainFrequency to it.qType } else 0x26 to 0x27
         /** The whole report for [data], the bytes after the report ID; throws [IllegalArgumentException] for a frame the row does not send. */
         fun wire(data: ByteArray): ByteArray {
             require(data.size <= outputRawBytes - 1) { "A frame of ${data.size} bytes does not fit the ${outputRawBytes - 1}-byte Output report" }
             val wire = ByteArray(outputRawBytes).also { it[0] = row.reportId.toByte(); data.copyInto(it, 1) }
-            return validate(row, wire, vid)
+            return validate(row, wire, vid, ktReadExtended, capeRead)
         }
 
         /**
@@ -180,7 +244,7 @@ object UnknownProbe {
         /** The check a port runs on the very bytes that leave: a read frame of the allow-list, or - while the write test runs ([writeContext]) - a frame of the write table. Throws otherwise. */
         fun gate(wire: ByteArray): ByteArray {
             val ctx = writeContext
-            val readError = runCatching { validate(row, wire, vid) }.exceptionOrNull() ?: return wire
+            val readError = runCatching { validate(row, wire, vid, ktReadExtended, capeRead) }.exceptionOrNull() ?: return wire
             if (ctx == null) throw readError
             return UnknownWriteTable.validate(row, wire, ctx)
         }
@@ -196,21 +260,28 @@ object UnknownProbe {
 
     /**
      * The frame check for a device with [vid] and the HID interfaces [hids], or null when no row of the table matches (the device then gets no vendor frame at all). [hasDfu]: the device has an
-     * interface of class 0xFE. The gate is the VID AND the shape of the descriptor of one HID interface; a descriptor that does not parse is no match.
+     * interface of class 0xFE. The gate is the VID (on a row with [Row.products] the (VID, PID) pair: without a [pid] such a row never matches) AND the shape of the descriptor of one HID interface; a descriptor that does not
+     * parse is no match. The CAPE row is open only while [CAPE_READ_TESTER] is true.
      */
-    fun plan(vid: Int, hids: List<Hid>, hasDfu: Boolean): Plan? {
+    fun plan(
+        vid: Int, hids: List<Hid>, hasDfu: Boolean, pid: Int? = null,
+        kt3016Tester: Boolean = KtMicroCatalog.KT3016_TESTER, ktTextReadTester: Boolean = KtMicroCatalog.KT_TEXT_READ_TESTER,
+        /** The CAPE switch (the tests give it to see both states whatever the constant is). */
+        capeRead: Boolean = CAPE_READ_TESTER,
+    ): Plan? {
         if (hasDfu || vid == VID_SHARED_BLUETOOTH) return null
         for (row in TABLE) {
-            if (vid !in row.vids) continue
+            if (row.family == Family.SYNAPTICS_CAPE && !capeRead) continue
+            if (vid !in row.vids || (row.products != null && (pid == null || (vid to pid) !in row.products))) continue
             for (h in hids) {
-                val plan = runCatching { match(row, h, vid) }.getOrNull() ?: continue
+                val plan = runCatching { match(row, h, vid, pid, kt3016Tester, ktTextReadTester, capeRead) }.getOrNull() ?: continue
                 return plan
             }
         }
         return null
     }
 
-    private fun match(row: Row, h: Hid, vid: Int): Plan? {
+    private fun match(row: Row, h: Hid, vid: Int, pid: Int?, kt3016Tester: Boolean, ktTextReadTester: Boolean, capeRead: Boolean): Plan? {
         val shape = if (row.consumerPage) NativeHidReports.parseGen1(h.descriptor) else NativeHidReports.parse(h.descriptor, row.undefinedDesktop)
         val outKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.OUTPUT)
         val inKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.INPUT)
@@ -220,7 +291,8 @@ object UnknownProbe {
         // Input and Output of the report in one collection, as the sessions of the families require
         if (shape.owners[outKey] != shape.owners[inKey]) return null
         if (row.vendorPages != null && !outputPagesOk(h.descriptor, row.reportId, row.vendorPages)) return null
-        return Plan(row, h.id, vid, outRaw, inRaw)
+        val kt = row.family == Family.KT_MICRO
+        return Plan(row, h.id, vid, outRaw, inRaw, pid, kt3016 = kt && kt3016Tester && pid != null && KtMicroCatalog.is3016(vid, pid), ktTextRead = kt && ktTextReadTester, capeRead = capeRead)
     }
 
     /** True when every Output item of report [id] in [descriptor] sits on one of [pages] (and there is one). */
@@ -250,13 +322,14 @@ object UnknownProbe {
     /**
      * The check every built frame passes before it can leave: the report id is the row's (and never 0x54), the data is one of the frames the row reads with (the padding after it zero), and no byte
      * of it is a write opcode. [vid] is the device's (the Moondrop frames of the WalkPlay row differ). Throws [IllegalArgumentException] otherwise; [Plan.wire] runs it on every frame it builds, and
-     * the app runs it once more on the bytes that go out.
+     * the app runs it once more on the bytes that go out. The CAPE row is refused while its switch ([capeRead], [CAPE_READ_TESTER] unless a test says otherwise) is off.
      */
-    fun validate(row: Row, wire: ByteArray, vid: Int): ByteArray {
+    fun validate(row: Row, wire: ByteArray, vid: Int, ktReadExtended: Boolean = false, capeRead: Boolean = CAPE_READ_TESTER): ByteArray {
         require(row in TABLE) { "Not a row of the allow-list" }
+        require(row.family != Family.SYNAPTICS_CAPE || capeRead) { "Synaptics CAPE: the read is off in this build" }
         require(wire.isNotEmpty() && u(wire[0]) == row.reportId && row.reportId != NEVER_REPORT) { "Report id is not the row's" }
         require(vid in row.vids && vid != VID_SHARED_BLUETOOTH) { "VID %04X is not a VID of ${row.family}".format(vid) }
-        val why = row.check(wire.copyOfRange(1, wire.size), vid)
+        val why = (if (ktReadExtended) row.extendedCheck ?: row.check else row.check)(wire.copyOfRange(1, wire.size), vid)
         require(why == null) { why!! }
         return wire
     }

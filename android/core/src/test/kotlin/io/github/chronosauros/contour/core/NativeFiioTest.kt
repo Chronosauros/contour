@@ -75,7 +75,7 @@ class NativeFiioTest {
     @Test fun `stable catalog is exactly the KA15, K13 R2R, Melody, Tiny A, JA11, RETRO NANO and JIEZI rules not a VID fallback`() {
         val oracle = json("catalog-oracle.json").jsonArray
         // The oracle holds the upstream rows of the KA15 and K13 R2R; Melody and Tiny A are measured on hardware (see FiioCatalog).
-        assertEquals(7, FiioCatalog.rules.size) // the JA11, the RETRO NANO and the JIEZI come after the Tiny A: found by their USB names, not in the oracle
+        assertEquals(if (FiioAirLink.AIRLINK_TESTER) 8 else 7, FiioCatalog.rules.size) // the JA11, the RETRO NANO and the JIEZI come after the Tiny A: found by their USB names, not in the oracle; the Air Link last, while its switch is on
         assertEquals(oracle.map { it.jsonObject.getValue("productName").jsonPrimitive.content }.toSet(), FiioCatalog.rules.take(2).map { it.productName }.toSet())
         for (row in oracle) {
             val r = row.jsonObject
@@ -330,7 +330,8 @@ class NativeFiioTest {
     @Test fun `the wait after the flash save is per model - the KA15 about 2 s, the others 800 ms - and the plan carries the model's own`() {
         val waits = FiioCatalog.rules.associate { it.productName to it.afterSaveMs }
         assertEquals(2000, waits.getValue("FIIO KA15"))
-        for ((name, ms) in waits) if (name != "FIIO KA15") assertEquals(800, ms, name)
+        for ((name, ms) in waits) if (name != "FIIO KA15" && name != "FIIO Air Link") assertEquals(800, ms, name)
+        if (FiioAirLink.AIRLINK_TESTER) assertEquals(2000, waits.getValue("FIIO Air Link")) // the Air Link takes the KA15's wait (the quieter choice, nothing measured on it)
         for (c in FiioCatalog.rules.filter { it.userSlots.isNotEmpty() }.map { FiioCodec(it) }) assertEquals(c.config.afterSaveMs, plan(c).delayAfterSaveMs, c.config.productName)
     }
     @Test fun `NaN infinity range unsupported type missing preamp and implicit action rejected atomically`() {

@@ -500,13 +500,31 @@ class WalkPlayExtrasTest {
         assertEquals(listOf("dac-filter", "balance", "volume", "mic"), WalkPlaySettings.of(ember).map { it.id })
         // FILTER plays a moment at full volume when the music goes on after it: written over an inaudible noise only, and not even a review build has the row until that is proven
         assertTrue(WalkPlaySettings.row(ember, "dac-filter").quietWrite); assertEquals(WalkPlaySettings.EMBER_FILTER_VERIFIED, WalkPlaySettings.offered(ember).any { it.id == "dac-filter" })
-        for (t in 1..5) assertNull(WalkPlayGuard.refusal(report("4b 01 11 01 0$t").copyOfRange(1, WalkPlay.REPORT_SIZE), ember, WalkPlayGuard.Context.NORMAL))
+        for (t in 1..6) assertNull(WalkPlayGuard.refusal(report("4b 01 11 01 0$t").copyOfRange(1, WalkPlay.REPORT_SIZE), ember, WalkPlayGuard.Context.NORMAL))
         val row = WalkPlaySettings.row(ember, WalkPlaySettings.BALANCE)
         assertEquals(listOf("4b 01 16 04 01 00 00", "4b 01 16 04 00 00 fa"), WalkPlaySettings.writeReports(row, -6).map { hex(it).take(20) })
         val b = Dac(ember, 0)
         assertTrue(WalkPlaySession(ember, b).writeSetting("balance", 6, explicitHold = true).verified); assertEquals(0 to 250, b.balanceR0 to b.balanceR1)
-        for (bad in listOf("4b 01 05 00", "4b 01 17 00", "4b 01 04 00", "4b 01 19 01 00", "4b 01 11 01 00", "4b 01 11 01 06", "4b 01 1d 01 01", "4b 01 01 00"))
+        for (bad in listOf("4b 01 05 00", "4b 01 17 00", "4b 01 04 00", "4b 01 19 01 00", "4b 01 11 01 00", "4b 01 11 01 07", "4b 01 1d 01 01", "4b 01 01 00"))
             assertNotNull(WalkPlayGuard.refusal(report(bad).copyOfRange(1, WalkPlay.REPORT_SIZE), ember, WalkPlayGuard.Context.NORMAL), bad)
+    }
+
+    /** The EMBER-01's FILTER carries the six names of the AFUL Device Console (register 0x11 = 1..6, read from the page on the unit 06.12.2026); the TRN, the Max and the Space II keep the WalkPlay tool's five. */
+    @Test fun `the EMBER-01 filter has the AFUL names and reads 0 to 5, the TRN keeps its five names and 0 to 4`() = Proven.asChannel(BuildChannel.PERF) {
+        val ember = WalkPlaySettings.row(WalkPlayProfiles.ember01, "dac-filter")
+        assertEquals(listOf("FAST-LL", "SLOW-LL", "APOD-FAST", "APOD-SLOW", "BRICK-WALL", "CORRECTED-MINIMUM"), ember.options)
+        assertTrue(ember.quietWrite); assertEquals(WalkPlaySettings.EMBER_FILTER_VERIFIED, ember.writeVerified)
+        for (reg in 1..6) assertEquals(reg - 1, WalkPlaySettings.decode(ember, report("4b 80 11 01 0$reg")), "register $reg")
+        assertNull(WalkPlaySettings.decode(ember, report("4b 80 11 01 00"))); assertNull(WalkPlaySettings.decode(ember, report("4b 80 11 01 07")))
+        assertEquals(hex(report("4b 01 11 01 05")), hex(WalkPlaySettings.writeReports(ember, 4).single()))
+        assertEquals(hex(report("4b 01 11 01 06")), hex(WalkPlaySettings.writeReports(ember, 5).single()))
+        val dac = Dac(WalkPlayProfiles.ember01, 0)
+        assertTrue(WalkPlaySession(WalkPlayProfiles.ember01, dac).writeSetting("dac-filter", 5, explicitHold = true).verified); assertEquals(5, dac.filter)
+        for (p in listOf(WalkPlayProfiles.trn, WalkPlayProfiles.max, WalkPlayProfiles.space2)) {
+            val row = WalkPlaySettings.row(p, "dac-filter")
+            assertEquals(listOf("FAST-LL", "FAST-PC", "SLOW-LL", "SLOW-PC", "NON-OS"), row.options, p.name)
+            assertEquals(4, WalkPlaySettings.decode(row, report("4b 80 11 01 05")), p.name); assertNull(WalkPlaySettings.decode(row, report("4b 80 11 01 06")), p.name)
+        }
     }
 
     /** The EMBER-01's VOLUME is the USB Audio volume of its Feature Unit (dac-lab run 2026-12-05-aful-ember-01-30-mac-controls): class requests on the control pipe, both channels alike, no HID frame and no flash save. */

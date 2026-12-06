@@ -32,12 +32,15 @@ enum class DeviceProtocol private constructor(internal val data: WalkPlayData, v
     // The AFUL EMBER-01 (WalkPlay SchemeNo18, found by its USB name): the Space II's strict code with its own record and the commit without `01 05` and `01 17` ([WalkPlay.addedWriteSequence],
     // devicePEQ's push since v0.22), because WalkPlay's own app names the two ERASE_FLASH and RESTORE_FACTORY; [WalkPlayGuard] refuses them for it.
     EMBER_01(GeneratedDevices.AFUL_EMBER_01),
-    // Not a DAC: the template of a WalkPlay the person added after a passed TEST EQ ([AddedDac.Kind.WALKPLAY_MAX], SchemeNo16 and 18). The Max's strict code with the libraries' limits and its own write ([AddedTemplates],
-    // [writeSequence]); [find] never returns it, the identity is the added DAC's. An added SchemeNo11 runs MICRO with its own profile ([DeviceTarget.forAdded]).
-    SCHEME_16(AddedTemplates.SCHEME_16);
+    // Not DACs: the templates of a WalkPlay the person added after a passed TEST EQ ([AddedDac.Kind.WALKPLAY_SCHEME15], the Truthear KEYX first, and [AddedDac.Kind.WALKPLAY_MAX], SchemeNo16 and 18). The Max's strict code with
+    // the libraries' limits and their own write ([AddedTemplates], [writeSequence]); [find] never returns one, the identity is the added DAC's. An added SchemeNo11 runs MICRO with its own profile ([DeviceTarget.forAdded]).
+    SCHEME_15(AddedTemplates.SCHEME_15),
+    SCHEME_16(AddedTemplates.SCHEME_16),
+    // The Octave's while [AddedDacs.OCTAVE_SHELF_TESTER] is true: SCHEME_16 with the gain register of a shelf at half of the intended gain ([AddedTemplates.SCHEME_18_SHELVES]).
+    SCHEME_18_SHELVES(AddedTemplates.SCHEME_18_SHELVES);
 
     /** A template of added DACs ([AddedTemplates]), not a DAC of Contour's. */
-    val addedTemplate: Boolean get() = this == SCHEME_16
+    val addedTemplate: Boolean get() = this == SCHEME_15 || this == SCHEME_16 || this == SCHEME_18_SHELVES
 
     /** The record's caps; the Micro's, the TRN's and the Max's follow their verification flags ([ProtocolMicro.PASS_FILTERS_VERIFIED], [ProtocolTrn.PASS_FILTERS_VERIFIED], [ProtocolMax.CANDIDATES_VERIFIED]). */
     val caps: DeviceCapabilities get() = when {

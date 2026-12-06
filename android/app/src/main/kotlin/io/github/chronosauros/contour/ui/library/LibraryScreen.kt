@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Sync
@@ -860,7 +861,7 @@ private fun ReportCard(d: UnknownDac, owed: Boolean, onClick: () -> Unit) {
 
 /**
  * The card of an added (TEST) DAC after the unplug test: the DAC's name, EQ STAYED AFTER UNPLUGGING or EQ LOST AFTER UNPLUGGING, and REPORT in the accent colour. It looks like [ReportCard]. A tap opens the report page with the result in the link
- * (`verify.replugTested`, `persistedAfterReplug`) and the card goes; so does a swipe to either side.
+ * (`verify.replugTested`, `persistedAfterReplug`) and the card goes. Only REPORT and the X (an icon, no caption) act: a tap beside them and a swipe leave the card where it is, so it is not closed by a slip (owner 06.12.2026).
  */
 @Composable
 private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card) {
@@ -870,8 +871,6 @@ private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card) {
     val base = stringResource(R.string.report_url)
     val edge = with(LocalDensity.current) { 4.dp.toPx() }
     val rtl = layoutSign() < 0f
-    val away = with(LocalDensity.current) { 96.dp.toPx() }
-    var drag by remember { mutableFloatStateOf(0f) }
     fun dismiss() = io.github.chronosauros.contour.usb.TestWatch.dismiss(context.applicationContext, card)
     fun send() {
         io.github.chronosauros.contour.usb.TestWatch.linkFor(base, card)?.let { url ->
@@ -885,20 +884,12 @@ private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card) {
         Modifier
             .fillMaxWidth()
             .padding(start = SIDE, end = SIDE, bottom = Grid.GAP)
-            .graphicsLayer { translationX = drag; alpha = 1f - (kotlin.math.abs(drag) / (away * 3f)).coerceIn(0f, 0.6f) }
             .height(ROW_H)
             .lift(BLOCK, Lift.CARD)
             .clip(BLOCK)
             .background(c.surface)
             .drawBehind { drawRect(c.accent, Offset(if (rtl) size.width - edge else 0f, 0f), Size(edge, size.height)) }
-            .pointerInput(card) {
-                detectHorizontalDragGestures(
-                    onDragEnd = { if (kotlin.math.abs(drag) > away) { haptics.tap(); dismiss() } else drag = 0f },
-                    onDragCancel = { drag = 0f },
-                ) { change, dx -> change.consume(); drag += dx }
-            }
-            .clickable(role = Role.Button) { haptics.tap(); send() }
-            .padding(horizontal = ROW_PAD)
+            .padding(start = ROW_PAD)
             .testTag("test_card"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -910,8 +901,15 @@ private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card) {
             Spacer(Modifier.height(2.dp))
             Text(stringResource(if (card.kept) R.string.test_card_kept else R.string.test_card_lost), style = Type.sub, color = c.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("test_card_status"))
         }
-        Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.test_card_action), style = Type.sub, color = c.accent, maxLines = 1)
+        // REPORT and the X are the only places that act; each has the full 56 dp of the row grid as its touch target
+        Box(
+            Modifier.height(Grid.ROW).clickable(role = Role.Button) { haptics.tap(); send() }.padding(horizontal = 10.dp).testTag("test_card_report"),
+            contentAlignment = Alignment.Center,
+        ) { Text(stringResource(R.string.test_card_action), style = Type.sub, color = c.accent, maxLines = 1) }
+        Box(
+            Modifier.size(Grid.ROW).clickable(role = Role.Button) { haptics.tap(); dismiss() }.testTag("test_card_close"),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = c.textDim, modifier = Modifier.size(20.dp)) }
     }
 }
 

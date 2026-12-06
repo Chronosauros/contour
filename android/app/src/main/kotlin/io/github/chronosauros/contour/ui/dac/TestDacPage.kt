@@ -74,7 +74,7 @@ fun TestDacPage(added: AddedDac, top: Dp, bottom: Dp, onToast: (UiText) -> Unit,
         Spacer(Modifier.height(Grid.GAP))
         if (payload != null) {
             PageButton(stringResource(R.string.report_send), "test_dac_send") {
-                val url = DeviceReport.linkOf(base, payload, null)
+                val url = DeviceReport.linkOf(base, payload, null, TestWatch.noteOf(added.vid, added.pid, added.name))
                 val opened = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess
                 if (!opened) onToast(UiText.res(R.string.report_no_browser))
             }

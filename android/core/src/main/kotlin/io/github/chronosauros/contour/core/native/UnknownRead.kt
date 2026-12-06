@@ -32,7 +32,7 @@ interface ProbePort {
 
 /**
  * The full read of a device the check matched to a family: firmware, active slot, preamp and every EQ band, the way the JavaScript twin reads it (`docs/shared/webhid-probe.js`, `readEq` of the
- * four drivers; the report flow of the page contoureq.app/add), so a report from the app carries what a report from the page does. Read only: every frame is built from the codec of its family
+ * five drivers; the report flow of the page contoureq.app/add), so a report from the app carries what a report from the page does. Read only: every frame is built from the codec of its family
  * ([WalkPlay], [KtMicroCodec], [FiioCodec], [MoondropGen1Codec]), passes [UnknownProbe.validate] when [UnknownProbe.Plan.wire] makes it and again where the transport sends it, and is asked at most
  * [UnknownProbe.MAX_ATTEMPTS] times for [UnknownProbe.REPLY_TIMEOUT_MS]. No frame is invented: the order, the retries and the stop conditions are the JavaScript's.
  *
@@ -44,7 +44,7 @@ object UnknownRead {
     /** One band as the report carries it (`probe.bands`): [type] the name the family gives its type code (`TYPE_n` for a code it does not know), [f] in Hz, [g] in dB, [q]. */
     class Band(val i: Int, val type: String, val f: Long, val g: Double, val q: Double, val enabled: Boolean)
 
-    /** One frame exchanged (`probe.frames`): [op] the name, [tx] the bytes sent after the report ID, [rx] the reply after its ID (null = silence); [txHex] and [rxHex] are what the report shows. */
+    /** One frame exchanged (`probe.frames`): [op] the name, [tx] the bytes sent after the report ID, [rx] the reply after its ID (null = silence; a CAPE frame without an answer keeps what came instead, see [Link.ask]); [txHex] and [rxHex] are what the report shows. */
     class Frame(val op: String, val tx: ByteArray, val rx: ByteArray?) {
         val txHex: String get() = hex(tx)
         val rxHex: String get() = rx?.let { hex(it) } ?: ""
@@ -166,16 +166,23 @@ object UnknownRead {
          * A read: answered by the first input report [match] accepts, null on silence (after the attempts) or once the read has stopped. A [strict] link (the write test's) does not swallow a refused
          * frame or a transport error: they go to the caller, which must know that it could not read.
          */
-        fun ask(op: String, data: ByteArray, match: (ByteArray) -> Boolean): ByteArray? {
+        fun ask(op: String, data: ByteArray, match: (ByteArray) -> Boolean): ByteArray? = ask(op, data, false, match)
+
+        /**
+         * The same read; with [keepOther], when no report is the answer, the frame keeps the last whole report that came instead (the CAPE read: what a DAC says that does not know the command is the
+         * finding). The read itself is still null.
+         */
+        fun ask(op: String, data: ByteArray, keepOther: Boolean, match: (ByteArray) -> Boolean): ByteArray? {
             if (stopped) return null
-            val safe: (ByteArray) -> Boolean = { d -> runCatching { match(d) }.getOrDefault(false) }
+            var other: ByteArray? = null
+            val safe: (ByteArray) -> Boolean = { d -> runCatching { match(d) }.getOrDefault(false).also { if (!it && keepOther) other = d } }
             var rx: ByteArray? = null
             for (attempt in 0 until UnknownProbe.MAX_ATTEMPTS) {
                 val wire = try { plan.wire(data) } catch (e: IllegalArgumentException) { if (strict) throw e; stop("$op refused: ${e.message}"); return null }
                 try { rx = port.exchange(wire, UnknownProbe.REPLY_TIMEOUT_MS, safe) } catch (e: IOException) { if (strict) throw e; stop("$op: transport error: ${e.message}"); break }
                 if (rx != null) break
             }
-            if (frames.size < MAX_FRAMES) frames += Frame(op, data, rx)
+            if (frames.size < MAX_FRAMES) frames += Frame(op, data, rx ?: other)
             if (rx == null && !stopped && !silentNoted) { silentNoted = true; note("no answer to $op") }
             return rx
         }
@@ -286,7 +293,29 @@ object UnknownRead {
     /** The channel flags (0x01) did not answer and the digital gain register 0x66 holds something other than 0 in its first two bytes: the digital DAC gain is not known, and Contour's KT send refuses to write. */
     internal fun ktGainUnknown(regs: Map<Int, List<Int>>): Boolean = 0x01 !in regs && (regs[0x66]?.take(2)?.any { it != 0 } == true)
 
+    /**
+     * The registers 0x24 and 0x26-0x2F of a KT unit hold text, not an EQ: every non-zero byte of them is a printable ASCII character (0x20-0x7E) and there are at least four. The Kiwi Ears S-Link keeps its name and a date there (issue 28:
+     * 0x24 "2026", 0x26 "0935", 0x2C-0x2F "Kiwi Ears S-Link"), the Tangzu HE-ZBSM too (issue 30: "3302", "2605", "15", "HE-Z", "BSM"). A unit that holds bands has the EQ switch at 0x24 (0-3: a control byte, never printable) and Q and gain words with a
+     * byte above 0x7E or below 0x20 in them somewhere, so no unit of the repo's records and proven logs and none of the reports 12, 32, 37, 39 and 50 is taken for text; a switch byte is enough to say no.
+     */
+    internal fun ktRegistersAreText(regs: Map<Int, List<Int>>): Boolean {
+        var characters = 0
+        for ((reg, value) in regs) {
+            if (reg != 0x24 && reg !in 0x26..0x2F) continue
+            for (b in value) {
+                if (b == 0) continue
+                if (b < 0x20 || b > 0x7E) return false
+                characters++
+            }
+        }
+        return characters >= 4
+    }
+
+    /** The registers 0x34-0x3F the S-Link read and the extra read of a text unit ask, in this order; the S-Link's skips 0x3E, which is never touched ([KtMicroCatalog.kt3016Map]). */
+    private val KT_EXTRA_REGISTERS = 0x34..0x3F
+
     private fun readKt(link: Link, acc: Acc) {
+        val plan = link.plan
         val regs = LinkedHashMap<Int, List<Int>>()
         fun value(d: ByteArray) = (6..9).map { u(d[it]) }
         val sw = link.ask(regName(0x24), ktRead(0x24), ktReply(0x24)) ?: return
@@ -298,6 +327,20 @@ object UnknownRead {
             if (d == null) { all = false; continue }
             regs[r] = value(d)
         }
+        // registers that hold text are no bands: whatever 0x24-0x2F say stays in the frames of the report
+        val text = ktRegistersAreText(regs)
+        val mapped = plan.kt3016
+        if (mapped || (text && plan.ktTextRead)) {
+            // the S-Link's switch and bands (and what an unknown text unit holds there): reads only; two silent registers in a row end it
+            var misses = 0
+            for (r in KT_EXTRA_REGISTERS) {
+                if (misses >= 2 || (mapped && r == 0x3E)) continue
+                val d = link.ask(regName(r), ktRead(r), ktReply(r))
+                if (d == null) { misses++; continue }
+                misses = 0
+                regs[r] = value(d)
+            }
+        }
         val fw = link.ask(regName(0x04), ktRead(0x04), ktReply(0x04))
         if (fw != null) { ascii(fw, 6, 10).takeIf { it.length >= 2 }?.let { acc.firmware = it }; regs[0x04] = value(fw) }
         val dg = link.ask(regName(0x66), ktRead(0x66), ktReply(0x66))
@@ -306,15 +349,18 @@ object UnknownRead {
         val fl = link.ask(regName(0x01), ktRead(0x01), ktReply(0x01))
         if (fl != null) regs[0x01] = value(fl)
         else if (dg != null && ktGainUnknown(regs)) link.note("channel flags (0x01) not answered and 0x66 is not zero: the digital DAC gain is not known")
-        for (i in 0 until 5) {
-            val gf = regs[0x26 + 2 * i]; val qt = regs[0x27 + 2 * i]
+        val map = if (mapped) KtMicroCatalog.kt3016Map else KtMicroCatalog.kt0211
+        if (text && !mapped) link.note("registers 0x24-0x2F hold text, not bands: no band is read")
+        if (mapped) link.note("bands read at the KT_3016L registers: switch 0x34, bands 0x35-0x3D and 0x3F")
+        if (!text || mapped) for (i in 0 until 5) {
+            val gf = regs[map.bands[i].gainFrequency]; val qt = regs[map.bands[i].qType]
             if (gf == null || qt == null) break
             val gfb = gf.map { it.toByte() }.toByteArray(); val qtb = qt.map { it.toByte() }.toByteArray()
             val freq = u16le(gfb, 2); val q = u16le(qtb, 0) / 1000.0
             acc.bands += Band(i, typeName(KT_TYPES, qt[2].toLong()), freq.toLong(), i16le(gfb, 0) / 10.0, q, freq > 0 && q > 0)
         }
-        acc.bandCount = acc.bands.size
-        acc.complete = all && acc.bands.size == 5
+        acc.bandCount = if (text && !mapped) null else acc.bands.size
+        acc.complete = if (text && !mapped) false else if (mapped) map.enableRegister in regs && acc.bands.size == 5 else all && acc.bands.size == 5
         acc.backup = KtBackup(acc.vid, acc.firmware, regs.entries.sortedBy { it.key }.map { it.key to it.value })
     }
 
@@ -381,24 +427,68 @@ object UnknownRead {
         val p = link.ask("PRESET", MoondropGen1Codec.presetQuery().payload, gen1Reply(MoondropGen1Codec.CMD_PRESET))
         if (p == null) { link.note("moondrop-gen1-control-pipe"); return }
         acc.answered = true
-        val preset = u32le(p, 13)
-        if (preset <= 255) acc.slot = preset.toInt()
+        acc.complete = gen1Eq(acc, p) { n -> link.ask("BAND$n", MoondropGen1Codec.bandQuery(n).payload, gen1Reply(MoondropGen1Codec.CMD_BAND_READ, n.toLong())) }
+    }
+
+    /** The preset of its reply [p] (null = not read) and the bands 1-9 as [band] brings them, up to the first it does not; true when all nine were read. */
+    private fun gen1Eq(acc: Acc, p: ByteArray?, band: (n: Int) -> ByteArray?): Boolean {
+        val preset = p?.let { u32le(it, 13) }
+        if (preset != null && preset <= 255) acc.slot = preset.toInt()
         val raws = ArrayList<Gen1RawBand>()
-        var ok = true
-        var n = 1
-        while (n <= 9 && ok) {
-            val d = link.ask("BAND$n", MoondropGen1Codec.bandQuery(n).payload, gen1Reply(MoondropGen1Codec.CMD_BAND_READ, n.toLong()))
-            if (d == null) { ok = false; break }
+        for (n in 1..9) {
+            val d = band(n) ?: break
             var gain = u(d[29]) or (u(d[30]) shl 8) or (u(d[31]) shl 16)
             if (gain and 0x800000 != 0) gain -= 0x1000000
             val f = u32le(d, 17); val qRaw = u32le(d, 21); val type = u32le(d, 25)
             acc.bands += Band(n - 1, typeName(GEN1_TYPES, type), f, gain.toDouble(), Math.floor(qRaw / 256.0 * 1000 + 0.5) / 1000, f > 0)
             raws += Gen1RawBand(n - 1, f, qRaw, type, gain)
-            n++
         }
         acc.bandCount = acc.bands.size
-        acc.complete = ok
         acc.backup = Gen1Backup(acc.vid, acc.slot, raws)
+        return raws.size == 9
+    }
+
+    // ---- Synaptics CAPE -----------------------------------------------------------------------------------------------------------------------------------------
+
+    /** The error code of a CAPE reply, or null: its bytes 1-2 are the length in dwords as a signed number, and below zero they are the error (fwupd `FuSynapticsCapeError`, -1056 = the command is not supported). */
+    private fun capeError(d: ByteArray): Int? = i16le(d, 1).takeIf { it < 0 }
+
+    /**
+     * True when the band fields of a band reply are all zero: frequency (u32 at 17), Q (u32 at 21), type (u32 at 25) and gain (the three bytes at 29-31). A firmware that has the command handler but no band table answers every band so
+     * (the Audiocular D07, issue 45: bytes 14-37 with the report ID, offsets 13-36 without it, all zero).
+     */
+    private fun capeBandEmpty(d: ByteArray): Boolean = u32le(d, 17) == 0L && u32le(d, 21) == 0L && u32le(d, 25) == 0L && (29..31).all { d[it] == 0.toByte() }
+
+    /**
+     * The answer to [cmd]: a whole report that repeats the command with the reply bit, and either an error or - for a band - the number asked for, or an empty band (the number asked for or 0, every band field zero: the answer of a
+     * firmware without a band table).
+     */
+    private fun capeReply(cmd: Int, arg: Long? = null): (ByteArray) -> Boolean = { d ->
+        gen1Reply(cmd)(d) && (capeError(d) != null || gen1Reply(cmd, arg)(d) || (cmd == MoondropGen1Codec.CMD_BAND_READ && u32le(d, 13) == 0L && capeBandEmpty(d)))
+    }
+
+    /**
+     * The version (it proves the channel), the active preset and the bands, the last two with the gen-1 frames. Whether this firmware has the EQ commands is the question, so the preset and band 1 are asked whatever came before
+     * them, and an error is an answer: its frame carries the reply and a note its code. The bands end at the first that is not read. So does an empty band (every band field zero): the frame keeps the bytes that came, a note says
+     * `BANDn answered with an empty band`, the band is not added and the DAC counts as answered. The band reply of the Audiocular D07 is built from the description of the reporter of issue 45 (all fields zero), not from copied
+     * bytes: that issue quotes only the PRESET frame word for word.
+     */
+    private fun readCape(link: Link, acc: Acc) {
+        fun ask(op: String, data: ByteArray, cmd: Int, arg: Long? = null): ByteArray? {
+            val d = link.ask(op, data, keepOther = true, match = capeReply(cmd, arg)) ?: return null
+            acc.answered = true
+            val error = capeError(d) ?: return d
+            link.note("$op answered with error $error")
+            return null
+        }
+        // the version is the lowest byte of each of the four dwords (fwupd fu_synaptics_cape_device_setup_version)
+        ask("VERSION", MoondropGen1Codec.payload(UnknownProbe.CAPE_VERSION, MoondropGen1Codec.FLAG_READ), UnknownProbe.CAPE_VERSION)?.let { v -> acc.firmware = (0..3).joinToString(".") { u(v[9 + 4 * it]).toString() } }
+        val p = ask("PRESET", MoondropGen1Codec.presetQuery().payload, MoondropGen1Codec.CMD_PRESET)
+        val all = gen1Eq(acc, p) { n ->
+            ask("BAND$n", MoondropGen1Codec.bandQuery(n).payload, MoondropGen1Codec.CMD_BAND_READ, n.toLong())?.takeUnless { d -> capeBandEmpty(d).also { if (it) link.note("BAND$n answered with an empty band") } }
+        }
+        acc.complete = p != null && all
+        if (!acc.answered) { acc.bandCount = null; acc.backup = null }
     }
 
     /**
@@ -416,6 +506,7 @@ object UnknownRead {
                 UnknownProbe.Family.KT_MICRO -> readKt(link, acc)
                 UnknownProbe.Family.FIIO -> readFiio(link, acc, fiioSnowsky)
                 UnknownProbe.Family.MOONDROP_GEN1 -> readGen1(link, acc)
+                UnknownProbe.Family.SYNAPTICS_CAPE -> readCape(link, acc)
             }
         } catch (e: Exception) {
             // a reply that does not parse (too short for its field, say): the read ends here, what was read stays

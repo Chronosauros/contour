@@ -6,11 +6,11 @@ import io.github.chronosauros.contour.core.WalkPlay
  * The WRITE allow-list of the unknown-DAC test (`UnknownTest`): the second table, separate from the read table of [UnknownProbe]. Every frame of the test (the one test band, its RAM apply, the put-back of the
  * backup, the FiiO slot select) is checked against it frame by frame right before it is sent ([UnknownRead.Link.write] and the port's gate), and a frame it does not list is refused. It is the JavaScript's
  * `checkWalkPlayWrite`, `checkKtWrite` and `checkFiioWrite` (`docs/shared/webhid-probe.js`, mode "write-test") and one frame more: the FiiO active-slot select, for a model that [FiioUserSlots] lists.
- * Moondrop gen 1 has no write at all. Nothing here is reachable without the tap of the ADD sheet: [UnknownTest] takes a [UnknownTest.Consent] that only that tap makes. `research/protocol/PROTOCOL.md`,
+ * Moondrop gen 1 and Synaptics CAPE have no write at all. Nothing here is reachable without the tap of the ADD sheet: [UnknownTest] takes a [UnknownTest.Consent] that only that tap makes. `research/protocol/PROTOCOL.md`,
  * "Unknown-device check (report flow)", has the same table in words.
  *
  * Never: a WalkPlay frame other than the band-0 write and the apply (no `01 05`, `01 17`, `01 01`, `01 04`, `01 03`, `01 FF`, no preamp, no flash), a Moondrop (VID 0x35D8) write to a slot below 7 (factory
- * presets), a KT write other than op 0x57 on register 0x26 or 0x27 (no `0x53` save, no `0x43` clear, no 0x24 switch, no 0x66 or 0x3B gain), a FiiO command other than the band-0 write 0x15 and the slot
+ * presets), a KT write other than op 0x57 on the two registers of band 0 ([Context.ktBand0]: 0x26 and 0x27, the S-Link's 0x37 and 0x38) (no `0x53` save, no `0x43` clear, no 0x24 switch, no 0x66 or 0x3B gain), a FiiO command other than the band-0 write 0x15 and the slot
  * select 0x16, FiiO 0x21 (factory reset), a FiiO write to a stock preset or to Close EQ, report 0x54, anything on a row without a write test.
  */
 object UnknownWriteTable {
@@ -18,7 +18,7 @@ object UnknownWriteTable {
      * Where the test stands: [vid] the device's, [slot] the slot the band-0 write goes to (the backup's slot; a Moondrop and a FiiO write is refused unless it is writable), [selectable] the slots a FiiO select
      * frame may name (the model's first USER slot and the slot the DAC was on, nothing else). [slot] may be changed as the FiiO test moves to its USER slot.
      */
-    class Context(val vid: Int, var slot: Int, val selectable: Set<Int> = emptySet())
+    class Context(val vid: Int, var slot: Int, val selectable: Set<Int> = emptySet(), val ktBand0: Pair<Int, Int> = 0x26 to 0x27)
 
     private fun u(b: Byte) = b.toInt() and 255
     private fun g(d: ByteArray, i: Int): Int = if (i < d.size) u(d[i]) else 0
@@ -61,12 +61,12 @@ object UnknownWriteTable {
         }
     }
 
-    private fun checkKt(d: ByteArray, @Suppress("UNUSED_PARAMETER") ctx: Context): String? {
+    private fun checkKt(d: ByteArray, ctx: Context): String? {
         if (d.size < KtMicroCodec.PAYLOAD_BYTES) return "KT Micro frames are ${KtMicroCodec.PAYLOAD_BYTES} bytes"
         if (g(d, 1) != 0 || g(d, 2) != 0 || g(d, 3) != 0 || g(d, 5) != 0) return "KT Micro: bytes 1-3 and 5 are 0"
         val op = g(d, 4); val reg = g(d, 0)
         if (op != KtMicroCodec.WRITE) return "KT Micro: only the 0x57 band write is a write-test frame (op %02X)".format(op)
-        if (reg != 0x26 && reg != 0x27) return "KT Micro: the test writes registers 0x26 and 0x27 (band 0) only (register %02X)".format(reg)
+        if (reg != ctx.ktBand0.first && reg != ctx.ktBand0.second) return "KT Micro: the test writes registers %02X and %02X (band 0) only (register %02X)".format(ctx.ktBand0.first, ctx.ktBand0.second, reg)
         return if (zerosFrom(d, KtMicroCodec.PAYLOAD_BYTES)) null else "KT Micro write padding"
     }
 
@@ -104,6 +104,7 @@ object UnknownWriteTable {
     fun validate(row: UnknownProbe.Row, wire: ByteArray, ctx: Context): ByteArray {
         require(row in UnknownProbe.TABLE) { "Not a row of the allow-list" }
         require(row.family != UnknownProbe.Family.MOONDROP_GEN1) { "Moondrop gen 1: no write is ever sent (its coefficients cannot be read back)" }
+        require(row.family != UnknownProbe.Family.SYNAPTICS_CAPE) { "Synaptics CAPE: no write is ever sent (nobody knows yet whether the DAC has an EQ)" }
         require(wire.isNotEmpty() && u(wire[0]) == row.reportId && row.reportId != UnknownProbe.NEVER_REPORT) { "Report id is not the row's" }
         require(ctx.vid in row.vids && ctx.vid != UnknownProbe.VID_SHARED_BLUETOOTH) { "VID %04X is not a VID of ${row.family}".format(ctx.vid) }
         val data = wire.copyOfRange(1, wire.size)
@@ -111,7 +112,7 @@ object UnknownWriteTable {
             UnknownProbe.Family.WALKPLAY -> checkWalkPlay(data, ctx)
             UnknownProbe.Family.KT_MICRO -> checkKt(data, ctx)
             UnknownProbe.Family.FIIO -> checkFiio(data, ctx)
-            UnknownProbe.Family.MOONDROP_GEN1 -> "no write"
+            UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE -> "no write"
         }
         require(why == null) { why!! }
         return wire

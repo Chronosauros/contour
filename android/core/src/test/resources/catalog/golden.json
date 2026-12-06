@@ -20,6 +20,7 @@
             "2972:0105 -> null",
             "2972:0127 -> null",
             "152A:88DB -> null",
+            "152A:889B -> null",
             "0A12:4005 -> null"
         ],
         "deviceFilterXmlEntriesInFileOrder": [
@@ -43,7 +44,12 @@
             "31B2:0113",
             "35D8:98D4",
             "2972:0103",
-            "3302:44D9"
+            "2972:0150",
+            "2972:0101",
+            "35D8:1497",
+            "3302:44D9",
+            "2972:0127",
+            "2972:0158"
         ],
         "findDevice": [
             "3302:C20F name=null -> MICRO",
@@ -120,7 +126,24 @@
             "2972:0103 name=FIIO KA15  -> null",
             "2972:0103 name=fiio ka15 -> null",
             "2972:0103 name=null -> null",
-            "2972:0105 name=FIIO KA15 -> null"
+            "2972:0105 name=FIIO KA15 -> null",
+            "2972:0150 name=JadeAudio JIEZI -> FIIO_JIEZI (read only)",
+            "2972:0150 name=JADEAUDIO JIEZI -> null",
+            "2972:0150 name=null -> null",
+            "2972:0150 name=JadeAudio JA11 -> null",
+            "2972:0101 name=JadeAudio JA11 -> FIIO_JA11 (read only)",
+            "2972:0101 name=JadeAudio JA11  -> null",
+            "2972:0101 name=null -> null",
+            "2972:0101 name=JadeAudio JIEZI -> null",
+            "35D8:1497 name=MAY -> null",
+            "35D8:1497 name=may -> null",
+            "35D8:1497 name=MAY  -> null",
+            "35D8:1497 name=null -> null",
+            "35D8:1496 name=MAY -> null",
+            "2972:0127 name=SNOWSKY Melody -> MELODY",
+            "2972:0127 name=SNOWSKY MELODY -> null",
+            "2972:0127 name=null -> null",
+            "2972:0127 name=SNOWSKY TINY A -> null"
         ],
         "walkplayConstants": {
             "vendorId": 13058,
@@ -53714,7 +53737,9 @@
                 "shelfForm": "SLOPE",
                 "shelfQScale": 1.0,
                 "types": [
-                    "PEAK"
+                    "PEAK",
+                    "LOW_SHELF",
+                    "HIGH_SHELF"
                 ],
                 "vendorId": 13784
             },
@@ -53889,7 +53914,9 @@
                     5
                 ],
                 "offered": [
-                    "PEAK"
+                    "PEAK",
+                    "LOW_SHELF",
+                    "HIGH_SHELF"
                 ],
                 "bandCount": 8,
                 "limits": {
@@ -53914,16 +53941,26 @@
                     "7": "Custom EQ"
                 },
                 "readOnlyText": "Contour writes nothing to the FreeDSP Mini",
-                "notice": "Contour writes PEAK bands to Custom EQ (slot 7) only",
+                "notice": "Contour writes to Custom EQ (slot 7) only",
                 "readOnly": false,
+                "shelvesFlag": true,
                 "texts": {
                     "otherSlot": "The FreeDSP Mini is on Bass Enhance (slot 1). Switch it to Custom EQ in the Moondrop app first. Nothing was sent.",
-                    "incomplete": "The FreeDSP Mini did not answer every band. Nothing was sent. Unplug and replug it, then try again.",
-                    "notTaken": "The FreeDSP Mini did not take the bands, so nothing was saved. Unplug and replug it to go back to its saved EQ."
+                    "incomplete": "The FreeDSP Mini did not answer every read. Nothing was sent. Unplug and replug it, then try again.",
+                    "notTaken": "The FreeDSP Mini did not take the bands (1, 2), so nothing was saved. Unplug and replug it to go back to its saved EQ.",
+                    "preGainNotTaken": "The FreeDSP Mini did not take PRE GAIN (sent -5.0 dB, reads -2.0 dB), so nothing was saved. Unplug and replug it to go back to its saved EQ.",
+                    "preGainNoReply": "The FreeDSP Mini did not answer the PRE GAIN read, so nothing was saved. Unplug and replug it to go back to its saved EQ."
                 },
                 "write": {
                     "slot": 7,
                     "type": 2,
+                    "shelfTypes": [
+                        "LOW_SHELF 1",
+                        "HIGH_SHELF 3"
+                    ],
+                    "offsetSave": "010400",
+                    "preGainRaw": "-7680..0",
+                    "preGainDelayMs": 65,
                     "commit": "010a040000ffff",
                     "save": "010100",
                     "delaysMs": {
@@ -54087,22 +54124,17 @@
                         ],
                         "preampDb": 1.0
                     },
-                    "issues": [],
-                    "blockLabel": "INVALID EQ - EDIT BAND",
-                    "headline": "INVALID EQ - EDIT BAND",
+                    "issues": [
+                        "Pregain 1.0 outside -30.0..0.0 dB"
+                    ],
+                    "blockLabel": "PREAMP OUT OF RANGE",
+                    "headline": "INVALID EQ - adjust preamp",
                     "preampFits": false,
                     "shownPreamp": 1.0,
                     "plan": {
-                        "status": "ready",
-                        "againstTheConstructedUnit": [
-                            "0109210000000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
-                            "01092100010000000000403a77408054c9bf3fc688bf7fac3640c03c000001000002000700",
-                            "0109210002000000000040c2dad7803eef2a3f3e25287fc210d5c0c8000001000002000700",
-                            "01092100030000000000403aa08f829426893dc65f707d6cd976c258020001000002000700",
-                            "0109210004000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
-                            "01092100050000000000409abca099a8d01d2d66435f66582fe2d218150001000002000700",
-                            "0109210006000000000040ab9935c83a68a51b5566ca37c6975ae4b0360001000002000700",
-                            "01092100070000000000403b0ea9e9f04d5016c5f1561610b2afe9204e0001000002000700"
+                        "status": "refused",
+                        "issues": [
+                            "Pregain 1.0 outside -30.0..0.0 dB"
                         ]
                     }
                 },
@@ -54114,22 +54146,17 @@
                         ],
                         "preampDb": -31.0
                     },
-                    "issues": [],
-                    "blockLabel": "INVALID EQ - EDIT BAND",
-                    "headline": "INVALID EQ - EDIT BAND",
+                    "issues": [
+                        "Pregain -31.0 outside -30.0..0.0 dB"
+                    ],
+                    "blockLabel": "PREAMP OUT OF RANGE",
+                    "headline": "INVALID EQ - adjust preamp",
                     "preampFits": false,
                     "shownPreamp": -31.0,
                     "plan": {
-                        "status": "ready",
-                        "againstTheConstructedUnit": [
-                            "0109210000000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
-                            "01092100010000000000403a77408054c9bf3fc688bf7fac3640c03c000001000002000700",
-                            "0109210002000000000040c2dad7803eef2a3f3e25287fc210d5c0c8000001000002000700",
-                            "01092100030000000000403aa08f829426893dc65f707d6cd976c258020001000002000700",
-                            "0109210004000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
-                            "01092100050000000000409abca099a8d01d2d66435f66582fe2d218150001000002000700",
-                            "0109210006000000000040ab9935c83a68a51b5566ca37c6975ae4b0360001000002000700",
-                            "01092100070000000000403b0ea9e9f04d5016c5f1561610b2afe9204e0001000002000700"
+                        "status": "refused",
+                        "issues": [
+                            "Pregain -31.0 outside -30.0..0.0 dB"
                         ]
                     }
                 },
@@ -54141,22 +54168,17 @@
                         ],
                         "preampDb": 0.1
                     },
-                    "issues": [],
-                    "blockLabel": "INVALID EQ - EDIT BAND",
-                    "headline": "INVALID EQ - EDIT BAND",
+                    "issues": [
+                        "Pregain 0.1 outside -30.0..0.0 dB"
+                    ],
+                    "blockLabel": "PREAMP OUT OF RANGE",
+                    "headline": "INVALID EQ - adjust preamp",
                     "preampFits": false,
                     "shownPreamp": 0.1,
                     "plan": {
-                        "status": "ready",
-                        "againstTheConstructedUnit": [
-                            "0109210000000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
-                            "01092100010000000000403a77408054c9bf3fc688bf7fac3640c03c000001000002000700",
-                            "0109210002000000000040c2dad7803eef2a3f3e25287fc210d5c0c8000001000002000700",
-                            "01092100030000000000403aa08f829426893dc65f707d6cd976c258020001000002000700",
-                            "0109210004000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
-                            "01092100050000000000409abca099a8d01d2d66435f66582fe2d218150001000002000700",
-                            "0109210006000000000040ab9935c83a68a51b5566ca37c6975ae4b0360001000002000700",
-                            "01092100070000000000403b0ea9e9f04d5016c5f1561610b2afe9204e0001000002000700"
+                        "status": "refused",
+                        "issues": [
+                            "Pregain 0.1 outside -30.0..0.0 dB"
                         ]
                     }
                 },
@@ -54516,17 +54538,22 @@
                         ],
                         "preampDb": -3.0
                     },
-                    "issues": [
-                        "Band 1: type unsupported"
-                    ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
                     "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": true,
                     "shownPreamp": -3.0,
                     "plan": {
-                        "status": "refused",
-                        "issues": [
-                            "Band 1: type unsupported"
+                        "status": "ready",
+                        "againstTheConstructedUnit": [
+                            "010921000000007d8b83408f077a85e26d523a36a7917a67b535c5e8030001000301000700",
+                            "01092100010000000000403a77408054c9bf3fc688bf7fac3640c03c000001000002000700",
+                            "0109210002000000000040c2dad7803eef2a3f3e25287fc210d5c0c8000001000002000700",
+                            "01092100030000000000403aa08f829426893dc65f707d6cd976c258020001000002000700",
+                            "0109210004000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
+                            "01092100050000000000409abca099a8d01d2d66435f66582fe2d218150001000002000700",
+                            "0109210006000000000040ab9935c83a68a51b5566ca37c6975ae4b0360001000002000700",
+                            "01092100070000000000403b0ea9e9f04d5016c5f1561610b2afe9204e0001000002000700"
                         ]
                     }
                 },
@@ -54539,16 +54566,16 @@
                         "preampDb": -3.0
                     },
                     "issues": [
-                        "Band 1: type unsupported"
+                        "Moondrop FreeDSP Mini band 1 cannot be represented safely. Reduce the boost, raise the shelf frequency or adjust Q."
                     ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
-                    "headline": "INVALID EQ - EDIT BAND",
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - adjust shelf gain or Q",
                     "preampFits": true,
                     "shownPreamp": -3.0,
                     "plan": {
                         "status": "refused",
                         "issues": [
-                            "Band 1: type unsupported"
+                            "Moondrop FreeDSP Mini band 1 cannot be represented safely. Reduce the boost, raise the shelf frequency or adjust Q."
                         ]
                     }
                 },
@@ -54648,17 +54675,22 @@
                         ],
                         "preampDb": -2.0
                     },
-                    "issues": [
-                        "Band 1: type unsupported"
-                    ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
                     "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": true,
                     "shownPreamp": -2.0,
                     "plan": {
-                        "status": "refused",
-                        "issues": [
-                            "Band 1: type unsupported"
+                        "status": "ready",
+                        "againstTheConstructedUnit": [
+                            "0109210000000096681e4048a6f6815fa1383ef156117e45f3b0c1e803000a000201000700",
+                            "01092100010000000000403a77408054c9bf3fc688bf7fac3640c03c000001000002000700",
+                            "0109210002000000000040c2dad7803eef2a3f3e25287fc210d5c0c8000001000002000700",
+                            "01092100030000000000403aa08f829426893dc65f707d6cd976c258020001000002000700",
+                            "0109210004000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
+                            "01092100050000000000409abca099a8d01d2d66435f66582fe2d218150001000002000700",
+                            "0109210006000000000040ab9935c83a68a51b5566ca37c6975ae4b0360001000002000700",
+                            "01092100070000000000403b0ea9e9f04d5016c5f1561610b2afe9204e0001000002000700"
                         ]
                     }
                 },
@@ -54671,17 +54703,15 @@
                         "preampDb": -2.0
                     },
                     "issues": [
-                        "Band 1: type unsupported",
                         "Band 1: Q 10.01 outside 0.10-10.00"
                     ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "blockLabel": "BAND 1: Q 10.01 - EDIT BAND",
                     "headline": "INVALID EQ - adjust Q",
                     "preampFits": true,
                     "shownPreamp": -2.0,
                     "plan": {
                         "status": "refused",
                         "issues": [
-                            "Band 1: type unsupported",
                             "Band 1: Q 10.01 outside 0.10-10.00"
                         ]
                     }
@@ -54695,16 +54725,16 @@
                         "preampDb": -2.0
                     },
                     "issues": [
-                        "Band 1: type unsupported"
+                        "Moondrop FreeDSP Mini band 1 cannot be represented safely. Reduce the boost, raise the shelf frequency or adjust Q."
                     ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
-                    "headline": "INVALID EQ - EDIT BAND",
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - adjust shelf gain or Q",
                     "preampFits": true,
                     "shownPreamp": -2.0,
                     "plan": {
                         "status": "refused",
                         "issues": [
-                            "Band 1: type unsupported"
+                            "Moondrop FreeDSP Mini band 1 cannot be represented safely. Reduce the boost, raise the shelf frequency or adjust Q."
                         ]
                     }
                 },
@@ -54717,17 +54747,15 @@
                         "preampDb": -2.0
                     },
                     "issues": [
-                        "Band 1: type unsupported",
                         "Band 1: Q 10.01 outside 0.10-10.00"
                     ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "blockLabel": "BAND 1: Q 10.01 - EDIT BAND",
                     "headline": "INVALID EQ - adjust Q",
                     "preampFits": true,
                     "shownPreamp": -2.0,
                     "plan": {
                         "status": "refused",
                         "issues": [
-                            "Band 1: type unsupported",
                             "Band 1: Q 10.01 outside 0.10-10.00"
                         ]
                     }
@@ -54785,17 +54813,22 @@
                         ],
                         "preampDb": null
                     },
-                    "issues": [
-                        "Band 1: type unsupported"
-                    ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
                     "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": null,
                     "shownPreamp": -4.0,
                     "plan": {
-                        "status": "refused",
-                        "issues": [
-                            "Band 1: type unsupported"
+                        "status": "ready",
+                        "againstTheConstructedUnit": [
+                            "010921000000005ec8aa5c41678188490348299598ba488234d1e8401fb300000403000700",
+                            "0109210001000020bc883f0170cb84d780ef3bff8f347b09c387c4e803000100fe02000700",
+                            "0109210002000000000040c2dad7803eef2a3f3e25287fc210d5c0c8000001000002000700",
+                            "01092100030000000000403aa08f829426893dc65f707d6cd976c258020001000002000700",
+                            "0109210004000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
+                            "01092100050000000000409abca099a8d01d2d66435f66582fe2d218150001000002000700",
+                            "0109210006000000000040ab9935c83a68a51b5566ca37c6975ae4b0360001000002000700",
+                            "01092100070000000000403b0ea9e9f04d5016c5f1561610b2afe9204e0001000002000700"
                         ]
                     }
                 },
@@ -54808,17 +54841,22 @@
                         ],
                         "preampDb": -2.5
                     },
-                    "issues": [
-                        "Band 1: type unsupported"
-                    ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
                     "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": true,
                     "shownPreamp": -2.5,
                     "plan": {
-                        "status": "refused",
-                        "issues": [
-                            "Band 1: type unsupported"
+                        "status": "ready",
+                        "againstTheConstructedUnit": [
+                            "010921000000005ec8aa5c41678188490348299598ba488234d1e8401fb300000403000700",
+                            "0109210001000020bc883f0170cb84d780ef3bff8f347b09c387c4e803000100fe02000700",
+                            "0109210002000000000040c2dad7803eef2a3f3e25287fc210d5c0c8000001000002000700",
+                            "01092100030000000000403aa08f829426893dc65f707d6cd976c258020001000002000700",
+                            "0109210004000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
+                            "01092100050000000000409abca099a8d01d2d66435f66582fe2d218150001000002000700",
+                            "0109210006000000000040ab9935c83a68a51b5566ca37c6975ae4b0360001000002000700",
+                            "01092100070000000000403b0ea9e9f04d5016c5f1561610b2afe9204e0001000002000700"
                         ]
                     }
                 },
@@ -54832,17 +54870,22 @@
                         ],
                         "preampDb": null
                     },
-                    "issues": [
-                        "Band 3: type unsupported"
-                    ],
-                    "blockLabel": "BAND 3: TYPE UNSUPPORTED",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
                     "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": null,
                     "shownPreamp": -14.0,
                     "plan": {
-                        "status": "refused",
-                        "issues": [
-                            "Band 3: type unsupported"
+                        "status": "ready",
+                        "againstTheConstructedUnit": [
+                            "01092100000000dd344b40ded397801caa1d3f222c687f072197c064008000000602000700",
+                            "01092100010000132a5a403231b68006a6f03ecece497fe72fb5c078008000000602000700",
+                            "010921000200000acb104097c5818090ff6d3f04557e7f015081c05000b300000401000700",
+                            "01092100030000000000403aa08f829426893dc65f707d6cd976c258020001000002000700",
+                            "0109210004000000000040df9151840a5ef23b216eae7bf6a10dc4e8030001000002000700",
+                            "01092100050000000000409abca099a8d01d2d66435f66582fe2d218150001000002000700",
+                            "0109210006000000000040ab9935c83a68a51b5566ca37c6975ae4b0360001000002000700",
+                            "01092100070000000000403b0ea9e9f04d5016c5f1561610b2afe9204e0001000002000700"
                         ]
                     }
                 },
@@ -55146,10 +55189,11 @@
                     "evidence": "VB",
                     "options": [
                         "FAST-LL",
-                        "FAST-PC",
                         "SLOW-LL",
-                        "SLOW-PC",
-                        "NON-OS"
+                        "APOD-FAST",
+                        "APOD-SLOW",
+                        "BRICK-WALL",
+                        "CORRECTED-MINIMUM"
                     ],
                     "shortOptions": [],
                     "min": 0,
@@ -58134,6 +58178,1413 @@
                                 "11 enabled bands; AFUL EMBER-01 has 10"
                             ]
                         }
+                    }
+                }
+            }
+        },
+        "MOONDROP_MAY": {
+            "family": "MOONDROP_GEN1",
+            "caps": {
+                "bands": 9,
+                "coefficientRateHz": 96000.0,
+                "freqMaxHz": 20000.0,
+                "freqMinHz": 20.0,
+                "gainMaxDb": 12.0,
+                "gainMinDb": -12.0,
+                "name": "Moondrop MAY",
+                "peakQScale": 1.0,
+                "preampWholeDb": false,
+                "productId": 5271,
+                "qMax": 10.0,
+                "qMin": 0.2,
+                "shelfForm": "SLOPE",
+                "shelfQScale": 1.0,
+                "types": [
+                    "PEAK",
+                    "LOW_SHELF",
+                    "HIGH_SHELF"
+                ],
+                "vendorId": 13784
+            },
+            "flags": {
+                "isFamily": true,
+                "readOnly": false,
+                "readOnlyInRelease": true,
+                "readOnlyInReview": false,
+                "hasPreamp": false,
+                "preampLabel": "PREAMP",
+                "stable": false,
+                "native": true,
+                "experimental": true,
+                "supportsAb": false,
+                "preampMin": 0.0,
+                "preampMax": 0.0,
+                "preampStep": 0.1,
+                "destinationSlot": null,
+                "settingsCount": 1,
+                "infoCount": 0
+            },
+            "settings": [
+                {
+                    "id": "preset",
+                    "label": "PRESET",
+                    "kind": "CHOICE",
+                    "evidence": "OS",
+                    "options": [
+                        "CUSTOM EQ",
+                        "STANDARD",
+                        "BASS HEAD",
+                        "REFERENCE",
+                        "NO BASS",
+                        "HARMAN STYLE"
+                    ],
+                    "shortOptions": [],
+                    "min": 0,
+                    "max": 0,
+                    "step": 1,
+                    "unit": "",
+                    "group": 0,
+                    "section": null,
+                    "readCommand": null,
+                    "read": {
+                        "type": "WalkPlayGet",
+                        "command": 90
+                    },
+                    "readProbe": [
+                        "a6=0 -> null",
+                        "a6=1 -> null",
+                        "a6=2 -> null",
+                        "a6=3 -> null",
+                        "a6=4 -> null",
+                        "a6=5 -> null",
+                        "a6=6 -> null",
+                        "a6=7 -> null",
+                        "a6=59 -> null",
+                        "a6=60 -> null",
+                        "a6=61 -> null",
+                        "a6=119 -> null",
+                        "a6=120 -> null",
+                        "a6=121 -> null",
+                        "a6=200 -> null",
+                        "a6=255 -> null",
+                        "a6=0,a7=3 -> null",
+                        "a6=3,a7=0 -> null",
+                        "a6=2,a7=2 -> null",
+                        "a6=0,a7=12 -> null",
+                        "a6=12,a7=0 -> null",
+                        "a6=255,a7=255 -> null"
+                    ],
+                    "writeCommand": 90,
+                    "writeVerified": false,
+                    "maxRule": null,
+                    "longChoice": true
+                }
+            ],
+            "qRange": {
+                "PEAK": "0.2..10.0",
+                "LOW_SHELF": "0.2..10.0",
+                "HIGH_SHELF": "0.2..10.0",
+                "LOW_PASS": "0.2..10.0",
+                "HIGH_PASS": "0.2..10.0",
+                "BAND_PASS": "0.2..10.0",
+                "ALL_PASS": "0.2..10.0"
+            },
+            "profileSpec": {
+                "bands": 9,
+                "gain": "-12.0..12.0",
+                "q": "0.2..10.0",
+                "freq": "20.0..20000.0",
+                "offered": [
+                    "PEAK",
+                    "LOW_SHELF",
+                    "HIGH_SHELF"
+                ],
+                "preamp": "0.0..0.0"
+            },
+            "model": {
+                "config": {
+                    "hardwareVerified": false,
+                    "productIds": [
+                        5271
+                    ],
+                    "productName": "MAY",
+                    "reportBytes": 62
+                },
+                "types": [
+                    "PEAK",
+                    "LOW_SHELF",
+                    "HIGH_SHELF"
+                ],
+                "bandCount": 9,
+                "limits": {
+                    "gain": "-12.0..12.0",
+                    "q": "0.2..10.0",
+                    "freq": "20.0..20000.0"
+                },
+                "presets": {
+                    "0": "Custom EQ",
+                    "1": "Standard",
+                    "2": "Bass Head",
+                    "3": "Reference",
+                    "4": "No Bass",
+                    "5": "Harman Style"
+                },
+                "customIndex": 0,
+                "stockPicker": true,
+                "presetBands": {},
+                "factoryBank": [
+                    "500 Hz Q 1.0",
+                    "1000 Hz Q 1.0",
+                    "1500 Hz Q 1.0",
+                    "2000 Hz Q 1.0",
+                    "2500 Hz Q 1.0",
+                    "3000 Hz Q 1.0",
+                    "3500 Hz Q 1.0",
+                    "4000 Hz Q 1.0",
+                    "4500 Hz Q 1.0"
+                ],
+                "pacingMs": {
+                    "replyWait": 12,
+                    "writeGap": 6,
+                    "afterCommit": 10,
+                    "afterSelect": 12
+                },
+                "codec": {
+                    "reportId": 1,
+                    "payloadBytes": 61,
+                    "reportBytes": 62,
+                    "presetCommand": 90,
+                    "bandReadCommand": 221,
+                    "writeCommand": 220,
+                    "commit": 255,
+                    "rates": [
+                        "4:44100.0",
+                        "5:48000.0",
+                        "6:96000.0",
+                        "7:192000.0",
+                        "8:384000.0"
+                    ],
+                    "types": {
+                        "0": "PEAK",
+                        "1": "LOW_SHELF",
+                        "2": "HIGH_SHELF"
+                    }
+                },
+                "readQueries": [
+                    "01000d005a0100232db35a",
+                    "01000d00dd0100232db301",
+                    "01000d00dd0100232db302",
+                    "01000d00dd0100232db303",
+                    "01000d00dd0100232db304",
+                    "01000d00dd0100232db305",
+                    "01000d00dd0100232db306",
+                    "01000d00dd0100232db307",
+                    "01000d00dd0100232db308",
+                    "01000d00dd0100232db309"
+                ],
+                "selectSteps": {
+                    "0": [
+                        "01000d005a0000232db35a +12"
+                    ],
+                    "1": [
+                        "01000d005a0000232db35a00000001 +12"
+                    ],
+                    "2": [
+                        "01000d005a0000232db35a00000002 +12"
+                    ],
+                    "3": [
+                        "01000d005a0000232db35a00000003 +12"
+                    ],
+                    "4": [
+                        "01000d005a0000232db35a00000004 +12"
+                    ],
+                    "5": [
+                        "01000d005a0000232db35a00000005 +12"
+                    ]
+                }
+            },
+            "benchRead": {
+                "sentFrames": [
+                    "01000d005a0100232db35a",
+                    "01000d00dd0100232db301",
+                    "01000d00dd0100232db302",
+                    "01000d00dd0100232db303",
+                    "01000d00dd0100232db304",
+                    "01000d00dd0100232db305",
+                    "01000d00dd0100232db306",
+                    "01000d00dd0100232db307",
+                    "01000d00dd0100232db308",
+                    "01000d00dd0100232db309"
+                ],
+                "activeIndex": 1,
+                "onCustom": false,
+                "bands": [
+                    "1 LOW_SHELF 500 Hz q256=256 gain=0 code=1",
+                    "2 LOW_SHELF 1000 Hz q256=256 gain=0 code=1",
+                    "3 LOW_SHELF 1500 Hz q256=256 gain=0 code=1",
+                    "4 LOW_SHELF 2000 Hz q256=256 gain=0 code=1",
+                    "5 LOW_SHELF 2500 Hz q256=256 gain=0 code=1",
+                    "6 LOW_SHELF 3000 Hz q256=256 gain=0 code=1",
+                    "7 LOW_SHELF 3500 Hz q256=256 gain=0 code=1",
+                    "8 LOW_SHELF 4000 Hz q256=256 gain=0 code=1",
+                    "9 LOW_SHELF 4500 Hz q256=256 gain=0 code=1"
+                ]
+            },
+            "profiles": {
+                "one-peak-zero-manual": {
+                    "profile": {
+                        "name": "one-peak-zero-manual",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=0)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "one-peak-boost-auto": {
+                    "profile": {
+                        "name": "one-peak-boost-auto",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 3.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": null
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": null,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=3)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "one-peak-cut-preamp-min": {
+                    "profile": {
+                        "name": "one-peak-cut-preamp-min",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz -3.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=-3)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "preamp-above-max": {
+                    "profile": {
+                        "name": "preamp-above-max",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 1.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=0)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "preamp-below-min": {
+                    "profile": {
+                        "name": "preamp-below-min",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": -1.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=0)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "preamp-just-above-max": {
+                    "profile": {
+                        "name": "preamp-just-above-max",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.1
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=0)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "preamp-off-grid-manual": {
+                    "profile": {
+                        "name": "preamp-off-grid-manual",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz -2.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": -3.47
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=-2)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "gain-max-auto": {
+                    "profile": {
+                        "name": "gain-max-auto",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 12.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": null
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": null,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=12)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "gain-min-manual0": {
+                    "profile": {
+                        "name": "gain-min-manual0",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz -12.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=-12)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "gain-over-max": {
+                    "profile": {
+                        "name": "gain-over-max",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 12.1 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [
+                        "Band 1: gain 12.1 dB outside -12..12 dB"
+                    ],
+                    "blockLabel": "BAND 1: GAIN 12.1 DB",
+                    "headline": "INVALID EQ - adjust gain",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: gain 12.1 dB outside -12..12 dB"
+                        ]
+                    }
+                },
+                "gain-under-min": {
+                    "profile": {
+                        "name": "gain-under-min",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz -12.1 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [
+                        "Band 1: gain -12.1 dB outside -12..12 dB"
+                    ],
+                    "blockLabel": "BAND 1: GAIN -12.1 DB",
+                    "headline": "INVALID EQ - adjust gain",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: gain -12.1 dB outside -12..12 dB"
+                        ]
+                    }
+                },
+                "q-min": {
+                    "profile": {
+                        "name": "q-min",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 0.0 dB Q 0.2 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=51, type=0, gainDb=0)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "q-max": {
+                    "profile": {
+                        "name": "q-max",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 0.0 dB Q 10.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=2560, type=0, gainDb=0)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "q-over-max": {
+                    "profile": {
+                        "name": "q-over-max",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 0.0 dB Q 10.1 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [
+                        "Band 1: Q 10.10 outside 0.20-10.00"
+                    ],
+                    "blockLabel": "BAND 1: Q 10.10 - EDIT BAND",
+                    "headline": "INVALID EQ - adjust Q",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: Q 10.10 outside 0.20-10.00"
+                        ]
+                    }
+                },
+                "q-under-min": {
+                    "profile": {
+                        "name": "q-under-min",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 0.0 dB Q 0.15000000000000002 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [
+                        "Band 1: Q 0.15 outside 0.20-10.00"
+                    ],
+                    "blockLabel": "BAND 1: Q 0.15 - EDIT BAND",
+                    "headline": "INVALID EQ - adjust Q",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: Q 0.15 outside 0.20-10.00"
+                        ]
+                    }
+                },
+                "freq-min": {
+                    "profile": {
+                        "name": "freq-min",
+                        "bands": [
+                            "b0 PEAK 20.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=20, qRaw=256, type=0, gainDb=0)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "freq-max": {
+                    "profile": {
+                        "name": "freq-max",
+                        "bands": [
+                            "b0 PEAK 20000.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=20000, qRaw=256, type=0, gainDb=0)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "freq-over-max": {
+                    "profile": {
+                        "name": "freq-over-max",
+                        "bands": [
+                            "b0 PEAK 20001.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [
+                        "Band 1: freq 20001 Hz outside 20-20000 Hz"
+                    ],
+                    "blockLabel": "BAND 1: FREQ 20001 HZ",
+                    "headline": "INVALID EQ - adjust frequency",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: freq 20001 Hz outside 20-20000 Hz"
+                        ]
+                    }
+                },
+                "freq-under-min": {
+                    "profile": {
+                        "name": "freq-under-min",
+                        "bands": [
+                            "b0 PEAK 19.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [
+                        "Band 1: freq 19 Hz outside 20-20000 Hz"
+                    ],
+                    "blockLabel": "BAND 1: FREQ 19 HZ - EDIT BAND",
+                    "headline": "INVALID EQ - adjust frequency",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: freq 19 Hz outside 20-20000 Hz"
+                        ]
+                    }
+                },
+                "type-PEAK": {
+                    "profile": {
+                        "name": "type-PEAK",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 3.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": -3.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=3)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "type-LOW_SHELF": {
+                    "profile": {
+                        "name": "type-LOW_SHELF",
+                        "bands": [
+                            "b0 LOW_SHELF 1000.0 Hz 3.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": -3.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=1, gainDb=3)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "type-HIGH_SHELF": {
+                    "profile": {
+                        "name": "type-HIGH_SHELF",
+                        "bands": [
+                            "b0 HIGH_SHELF 1000.0 Hz 3.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": -3.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=2, gainDb=3)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "type-LOW_PASS": {
+                    "profile": {
+                        "name": "type-LOW_PASS",
+                        "bands": [
+                            "b0 LOW_PASS 1000.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": -3.0
+                    },
+                    "issues": [
+                        "Band 1: type unsupported"
+                    ],
+                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: type unsupported"
+                        ]
+                    }
+                },
+                "type-HIGH_PASS": {
+                    "profile": {
+                        "name": "type-HIGH_PASS",
+                        "bands": [
+                            "b0 HIGH_PASS 1000.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": -3.0
+                    },
+                    "issues": [
+                        "Band 1: type unsupported"
+                    ],
+                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: type unsupported"
+                        ]
+                    }
+                },
+                "type-BAND_PASS": {
+                    "profile": {
+                        "name": "type-BAND_PASS",
+                        "bands": [
+                            "b0 BAND_PASS 1000.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": -3.0
+                    },
+                    "issues": [
+                        "Band 1: type unsupported"
+                    ],
+                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: type unsupported"
+                        ]
+                    }
+                },
+                "type-ALL_PASS": {
+                    "profile": {
+                        "name": "type-ALL_PASS",
+                        "bands": [
+                            "b0 ALL_PASS 1000.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": -3.0
+                    },
+                    "issues": [
+                        "Band 1: type unsupported"
+                    ],
+                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: type unsupported"
+                        ]
+                    }
+                },
+                "shelf-q-ceiling-LOW_SHELF": {
+                    "profile": {
+                        "name": "shelf-q-ceiling-LOW_SHELF",
+                        "bands": [
+                            "b0 LOW_SHELF 1000.0 Hz 2.0 dB Q 10.0 enabled=true"
+                        ],
+                        "preampDb": -2.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=2560, type=1, gainDb=2)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "shelf-q-over-ceiling-LOW_SHELF": {
+                    "profile": {
+                        "name": "shelf-q-over-ceiling-LOW_SHELF",
+                        "bands": [
+                            "b0 LOW_SHELF 1000.0 Hz 2.0 dB Q 10.01 enabled=true"
+                        ],
+                        "preampDb": -2.0
+                    },
+                    "issues": [
+                        "Band 1: Q 10.01 outside 0.20-10.00"
+                    ],
+                    "blockLabel": "BAND 1: Q 10.01 - EDIT BAND",
+                    "headline": "INVALID EQ - adjust Q",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: Q 10.01 outside 0.20-10.00"
+                        ]
+                    }
+                },
+                "shelf-q-ceiling-HIGH_SHELF": {
+                    "profile": {
+                        "name": "shelf-q-ceiling-HIGH_SHELF",
+                        "bands": [
+                            "b0 HIGH_SHELF 1000.0 Hz 2.0 dB Q 10.0 enabled=true"
+                        ],
+                        "preampDb": -2.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=2560, type=2, gainDb=2)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "shelf-q-over-ceiling-HIGH_SHELF": {
+                    "profile": {
+                        "name": "shelf-q-over-ceiling-HIGH_SHELF",
+                        "bands": [
+                            "b0 HIGH_SHELF 1000.0 Hz 2.0 dB Q 10.01 enabled=true"
+                        ],
+                        "preampDb": -2.0
+                    },
+                    "issues": [
+                        "Band 1: Q 10.01 outside 0.20-10.00"
+                    ],
+                    "blockLabel": "BAND 1: Q 10.01 - EDIT BAND",
+                    "headline": "INVALID EQ - adjust Q",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: Q 10.01 outside 0.20-10.00"
+                        ]
+                    }
+                },
+                "pass-stored-gain-LOW_PASS": {
+                    "profile": {
+                        "name": "pass-stored-gain-LOW_PASS",
+                        "bands": [
+                            "b0 LOW_PASS 1000.0 Hz 17.0 dB Q 0.7 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [
+                        "Band 1: type unsupported"
+                    ],
+                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: type unsupported"
+                        ]
+                    }
+                },
+                "pass-stored-gain-ALL_PASS": {
+                    "profile": {
+                        "name": "pass-stored-gain-ALL_PASS",
+                        "bands": [
+                            "b0 ALL_PASS 1000.0 Hz 17.0 dB Q 0.7 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [
+                        "Band 1: type unsupported"
+                    ],
+                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "Band 1: type unsupported"
+                        ]
+                    }
+                },
+                "hs-plus-peak-auto": {
+                    "profile": {
+                        "name": "hs-plus-peak-auto",
+                        "bands": [
+                            "b0 HIGH_SHELF 8000.0 Hz 4.0 dB Q 0.7 enabled=true",
+                            "b1 PEAK 1000.0 Hz -2.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": null
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": null,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=8000, qRaw=179, type=2, gainDb=4)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=0, gainDb=-2)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "hs-plus-peak-manual": {
+                    "profile": {
+                        "name": "hs-plus-peak-manual",
+                        "bands": [
+                            "b0 HIGH_SHELF 8000.0 Hz 4.0 dB Q 0.7 enabled=true",
+                            "b1 PEAK 1000.0 Hz -2.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": -2.5
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=8000, qRaw=179, type=2, gainDb=4)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=0, gainDb=-2)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "overlapping-boosts-auto": {
+                    "profile": {
+                        "name": "overlapping-boosts-auto",
+                        "bands": [
+                            "b0 PEAK 100.0 Hz 6.0 dB Q 0.5 enabled=true",
+                            "b1 PEAK 120.0 Hz 6.0 dB Q 0.5 enabled=true",
+                            "b2 LOW_SHELF 80.0 Hz 4.0 dB Q 0.7 enabled=true"
+                        ],
+                        "preampDb": null
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": null,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=100, qRaw=128, type=0, gainDb=6)",
+                            "2 Meta(freqHz=120, qRaw=128, type=0, gainDb=6)",
+                            "3 Meta(freqHz=80, qRaw=179, type=1, gainDb=4)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "empty-manual0": {
+                    "profile": {
+                        "name": "empty-manual0",
+                        "bands": [],
+                        "preampDb": 0.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=500, qRaw=256, type=1, gainDb=0)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "empty-auto": {
+                    "profile": {
+                        "name": "empty-auto",
+                        "bands": [],
+                        "preampDb": null
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": null,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=500, qRaw=256, type=1, gainDb=0)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "two-bands-one-disabled-auto": {
+                    "profile": {
+                        "name": "two-bands-one-disabled-auto",
+                        "bands": [
+                            "b0 PEAK 1000.0 Hz 3.0 dB Q 1.0 enabled=true",
+                            "b1 PEAK 2000.0 Hz 6.0 dB Q 1.0 enabled=false"
+                        ],
+                        "preampDb": null
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": null,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=1000, qRaw=256, type=0, gainDb=3)",
+                            "2 Meta(freqHz=1000, qRaw=256, type=1, gainDb=0)",
+                            "3 Meta(freqHz=1500, qRaw=256, type=1, gainDb=0)",
+                            "4 Meta(freqHz=2000, qRaw=256, type=1, gainDb=0)",
+                            "5 Meta(freqHz=2500, qRaw=256, type=1, gainDb=0)",
+                            "6 Meta(freqHz=3000, qRaw=256, type=1, gainDb=0)",
+                            "7 Meta(freqHz=3500, qRaw=256, type=1, gainDb=0)",
+                            "8 Meta(freqHz=4000, qRaw=256, type=1, gainDb=0)",
+                            "9 Meta(freqHz=4500, qRaw=256, type=1, gainDb=0)"
+                        ]
+                    }
+                },
+                "full-peaks-auto": {
+                    "profile": {
+                        "name": "full-peaks-auto",
+                        "bands": [
+                            "b0 PEAK 31.0 Hz 2.5 dB Q 0.7 enabled=true",
+                            "b1 PEAK 62.0 Hz -1.5 dB Q 1.0 enabled=true",
+                            "b2 PEAK 125.0 Hz 3.0 dB Q 1.4 enabled=true",
+                            "b3 PEAK 250.0 Hz -2.0 dB Q 2.0 enabled=true",
+                            "b4 PEAK 500.0 Hz 1.0 dB Q 0.9 enabled=true",
+                            "b5 PEAK 1000.0 Hz -3.0 dB Q 3.0 enabled=true",
+                            "b6 PEAK 2000.0 Hz 2.0 dB Q 1.1 enabled=true",
+                            "b7 PEAK 4000.0 Hz -1.0 dB Q 0.8 enabled=true",
+                            "b8 PEAK 8000.0 Hz 1.5 dB Q 1.6 enabled=true"
+                        ],
+                        "preampDb": null
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": null,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=31, qRaw=179, type=0, gainDb=3)",
+                            "2 Meta(freqHz=62, qRaw=256, type=0, gainDb=-2)",
+                            "3 Meta(freqHz=125, qRaw=358, type=0, gainDb=3)",
+                            "4 Meta(freqHz=250, qRaw=512, type=0, gainDb=-2)",
+                            "5 Meta(freqHz=500, qRaw=230, type=0, gainDb=1)",
+                            "6 Meta(freqHz=1000, qRaw=768, type=0, gainDb=-3)",
+                            "7 Meta(freqHz=2000, qRaw=282, type=0, gainDb=2)",
+                            "8 Meta(freqHz=4000, qRaw=205, type=0, gainDb=-1)",
+                            "9 Meta(freqHz=8000, qRaw=410, type=0, gainDb=2)"
+                        ]
+                    }
+                },
+                "full-peaks-manual": {
+                    "profile": {
+                        "name": "full-peaks-manual",
+                        "bands": [
+                            "b0 PEAK 31.0 Hz 2.5 dB Q 0.7 enabled=true",
+                            "b1 PEAK 62.0 Hz -1.5 dB Q 1.0 enabled=true",
+                            "b2 PEAK 125.0 Hz 3.0 dB Q 1.4 enabled=true",
+                            "b3 PEAK 250.0 Hz -2.0 dB Q 2.0 enabled=true",
+                            "b4 PEAK 500.0 Hz 1.0 dB Q 0.9 enabled=true",
+                            "b5 PEAK 1000.0 Hz -3.0 dB Q 3.0 enabled=true",
+                            "b6 PEAK 2000.0 Hz 2.0 dB Q 1.1 enabled=true",
+                            "b7 PEAK 4000.0 Hz -1.0 dB Q 0.8 enabled=true",
+                            "b8 PEAK 8000.0 Hz 1.5 dB Q 1.6 enabled=true"
+                        ],
+                        "preampDb": -6.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=31, qRaw=179, type=0, gainDb=3)",
+                            "2 Meta(freqHz=62, qRaw=256, type=0, gainDb=-2)",
+                            "3 Meta(freqHz=125, qRaw=358, type=0, gainDb=3)",
+                            "4 Meta(freqHz=250, qRaw=512, type=0, gainDb=-2)",
+                            "5 Meta(freqHz=500, qRaw=230, type=0, gainDb=1)",
+                            "6 Meta(freqHz=1000, qRaw=768, type=0, gainDb=-3)",
+                            "7 Meta(freqHz=2000, qRaw=282, type=0, gainDb=2)",
+                            "8 Meta(freqHz=4000, qRaw=205, type=0, gainDb=-1)",
+                            "9 Meta(freqHz=8000, qRaw=410, type=0, gainDb=2)"
+                        ]
+                    }
+                },
+                "full-mixed-types-manual": {
+                    "profile": {
+                        "name": "full-mixed-types-manual",
+                        "bands": [
+                            "b0 PEAK 31.0 Hz 2.5 dB Q 0.7 enabled=true",
+                            "b1 LOW_SHELF 62.0 Hz -1.5 dB Q 1.0 enabled=true",
+                            "b2 HIGH_SHELF 125.0 Hz 3.0 dB Q 1.4 enabled=true",
+                            "b3 PEAK 250.0 Hz -2.0 dB Q 2.0 enabled=true",
+                            "b4 LOW_SHELF 500.0 Hz 1.0 dB Q 0.9 enabled=true",
+                            "b5 HIGH_SHELF 1000.0 Hz -3.0 dB Q 3.0 enabled=true",
+                            "b6 PEAK 2000.0 Hz 2.0 dB Q 1.1 enabled=true",
+                            "b7 LOW_SHELF 4000.0 Hz -1.0 dB Q 0.8 enabled=true",
+                            "b8 HIGH_SHELF 8000.0 Hz 1.5 dB Q 1.6 enabled=true"
+                        ],
+                        "preampDb": -6.0
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=31, qRaw=179, type=0, gainDb=3)",
+                            "2 Meta(freqHz=62, qRaw=256, type=1, gainDb=-2)",
+                            "3 Meta(freqHz=125, qRaw=358, type=2, gainDb=3)",
+                            "4 Meta(freqHz=250, qRaw=512, type=0, gainDb=-2)",
+                            "5 Meta(freqHz=500, qRaw=230, type=1, gainDb=1)",
+                            "6 Meta(freqHz=1000, qRaw=768, type=2, gainDb=-3)",
+                            "7 Meta(freqHz=2000, qRaw=282, type=0, gainDb=2)",
+                            "8 Meta(freqHz=4000, qRaw=205, type=1, gainDb=-1)",
+                            "9 Meta(freqHz=8000, qRaw=410, type=2, gainDb=2)"
+                        ]
+                    }
+                },
+                "full-mixed-types-auto": {
+                    "profile": {
+                        "name": "full-mixed-types-auto",
+                        "bands": [
+                            "b0 LOW_SHELF 31.0 Hz 2.5 dB Q 0.7 enabled=true",
+                            "b1 HIGH_SHELF 62.0 Hz -1.5 dB Q 1.0 enabled=true",
+                            "b2 PEAK 125.0 Hz 3.0 dB Q 1.4 enabled=true",
+                            "b3 LOW_SHELF 250.0 Hz -2.0 dB Q 2.0 enabled=true",
+                            "b4 HIGH_SHELF 500.0 Hz 1.0 dB Q 0.9 enabled=true",
+                            "b5 PEAK 1000.0 Hz -3.0 dB Q 3.0 enabled=true",
+                            "b6 LOW_SHELF 2000.0 Hz 2.0 dB Q 1.1 enabled=true",
+                            "b7 HIGH_SHELF 4000.0 Hz -1.0 dB Q 0.8 enabled=true",
+                            "b8 PEAK 8000.0 Hz 1.5 dB Q 1.6 enabled=true"
+                        ],
+                        "preampDb": null
+                    },
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
+                    "preampFits": null,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "ready",
+                        "meta": [
+                            "1 Meta(freqHz=31, qRaw=179, type=1, gainDb=3)",
+                            "2 Meta(freqHz=62, qRaw=256, type=2, gainDb=-2)",
+                            "3 Meta(freqHz=125, qRaw=358, type=0, gainDb=3)",
+                            "4 Meta(freqHz=250, qRaw=512, type=1, gainDb=-2)",
+                            "5 Meta(freqHz=500, qRaw=230, type=2, gainDb=1)",
+                            "6 Meta(freqHz=1000, qRaw=768, type=0, gainDb=-3)",
+                            "7 Meta(freqHz=2000, qRaw=282, type=1, gainDb=2)",
+                            "8 Meta(freqHz=4000, qRaw=205, type=2, gainDb=-1)",
+                            "9 Meta(freqHz=8000, qRaw=410, type=0, gainDb=2)"
+                        ]
+                    }
+                },
+                "one-band-too-many": {
+                    "profile": {
+                        "name": "one-band-too-many",
+                        "bands": [
+                            "b0 PEAK 31.0 Hz 0.0 dB Q 1.0 enabled=true",
+                            "b1 PEAK 63.0 Hz 0.0 dB Q 1.0 enabled=true",
+                            "b2 PEAK 127.0 Hz 0.0 dB Q 1.0 enabled=true",
+                            "b3 PEAK 253.0 Hz 0.0 dB Q 1.0 enabled=true",
+                            "b4 PEAK 504.0 Hz 0.0 dB Q 1.0 enabled=true",
+                            "b5 PEAK 1005.0 Hz 0.0 dB Q 1.0 enabled=true",
+                            "b6 PEAK 2006.0 Hz 0.0 dB Q 1.0 enabled=true",
+                            "b7 PEAK 4007.0 Hz 0.0 dB Q 1.0 enabled=true",
+                            "b8 PEAK 8008.0 Hz 0.0 dB Q 1.0 enabled=true",
+                            "b9 PEAK 16009.0 Hz 0.0 dB Q 1.0 enabled=true"
+                        ],
+                        "preampDb": 0.0
+                    },
+                    "issues": [
+                        "10 bands; Moondrop MAY accepts 9; no truncation"
+                    ],
+                    "blockLabel": "10 BANDS - MAX 9",
+                    "headline": "INVALID EQ - adjust band count",
+                    "preampFits": true,
+                    "shownPreamp": 0.0,
+                    "plan": {
+                        "status": "rejected",
+                        "issues": [
+                            "10 bands; Moondrop MAY accepts 9; no truncation"
+                        ]
                     }
                 }
             }

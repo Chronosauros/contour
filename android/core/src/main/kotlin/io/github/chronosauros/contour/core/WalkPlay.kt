@@ -381,7 +381,7 @@ object WalkPlay {
     val ADDED_COMMIT: List<ByteArray> get() = COMMIT_SEQUENCE.takeLast(2)
 
     /**
-     * The write of an added WalkPlay DAC (TEST; SchemeNo11, 16 and 18): devicePEQ's push as it is since v0.22 (commit f4630d2, walkplayHidHandler.js L176-210) - every band with 20 ms after it, 100 ms more, the preamp
+     * The write of an added WalkPlay DAC (TEST; SchemeNo11, 15, 16 and 18): devicePEQ's push as it is since v0.22 (commit f4630d2, walkplayHidHandler.js L176-210) - every band with 20 ms after it, 100 ms more, the preamp
      * and 50 ms, TEMP_WRITE and 50 ms, FLASH_EQ; 200 ms at the end. It is [writeSequence] without `01 05` and `01 17`: v0.22 dropped the two because WalkPlay's own Android app names them ERASE_FLASH and RESTORE_FACTORY and they
      * reset the DAC filter, the work mode and the gain mode of a CS43198-SGM8262-TFT-BLE on every push (not on every DAC: a Space II kept its filter); WalkPlay's web page sends them in `resetDevice()` only. The DACs proven with the four-frame commit (Micro, Echo-A, Max, Space II) keep it.
      */

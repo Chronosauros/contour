@@ -80,14 +80,20 @@ object UnknownTest {
     /** The same bank: preamp and every band register equal. */
     private fun sameBank(a: UnknownRead.FiioBackup, b: UnknownRead.FiioBackup): Boolean = a.count == b.count && a.preampTenths == b.preampTenths &&
         a.bands.size == b.bands.size && a.bands.indices.all { i -> a.bands[i].let { x -> b.bands[i].let { y -> x.gainTenths == y.gainTenths && x.freq == y.freq && x.qHundredths == y.qHundredths && x.type == y.type } } }
-    /** A KT chip whose bands are not at 0x26 (devicePEQ's KT_1132L and KT_3016L keep them at 0x35 and up, the EQ switch at 0x34): the test would write registers that are not a band, so it is report only. */
+    /** A KT chip whose bands are not at 0x26 (devicePEQ's KT_1132L and KT_3016L keep them at 0x35 and up, the EQ switch at 0x34): the test would write registers that are not a band, so it is report only; the S-Link (KT_3016L) is the exception while [KtMicroCatalog.KT3016_TESTER], with a map of its own ([KtMicroCatalog.kt3016Map]). */
     const val KT_OTHER_LAYOUT = "kt-other-register-layout"
     /** The five bands the read returned do not look like bands at 0x26 (a type other than 0, 3, 4, a frequency outside 10-24000 Hz, a Q outside (0, 20], a gain beyond +-30 dB): report only. */
     const val KT_BANDS_IMPLAUSIBLE = "kt-bands-not-plausible"
 
+    /** The S-Link's switch register 0x34 does not read like a switch (a first byte outside 0-3, text, say): its map is not what the unit holds, so the test and ADD are refused and the frames go to the report. */
+    const val KT_SWITCH_IMPLAUSIBLE = "kt-switch-not-plausible"
+
     /** The product ids of the KT chips with another register layout (devicePEQ `usbDeviceConfig.js`, deviceGroups "Kiwi Ears KT_1132L" 0x1132 and 0x3006, "Kiwi Ears KT_3016L" 0x3016; and the maker's own table of register maps by product id, `equalizer.kiwiears.com`: switch at 0x34 and bands from 0x35 for 31B2:1132, 3006, 3001, 3030 (KT_1132L) and 3016 (KT_3016L); base 0x26 with the switch at 0x24 for 31B2:0111, 0113, 0117, 011B and 3302:2017, 12C3, 20E3). */
     private val KT_OTHER_LAYOUT_PIDS = setOf(0x1132, 0x3006, 0x3016, 0x3001, 0x3030)
     fun ktOtherLayout(pid: Int): Boolean = pid in KT_OTHER_LAYOUT_PIDS
+
+    /** The chip is refused for the write test and ADD because its bands are not at 0x26: [ktOtherLayout] but the S-Link while its plan has the map ([UnknownProbe.Plan.kt3016]). */
+    fun ktLayoutRefused(plan: UnknownProbe.Plan, pid: Int): Boolean = ktOtherLayout(pid) && !plan.kt3016
 
     /**
      * Whether the five bands a KT read returned are plausible as bands before a write is offered: type PEAK, LOW_SHELF or HIGH_SHELF (codes 0, 3, 4), frequency 10-24000 Hz, Q above 0 and up to 20, gain within
@@ -104,6 +110,9 @@ object UnknownTest {
     const val TEST_Q = 1.0
 
     private const val MOONDROP_BAND_WRITE_LEN = 0x21
+
+    /** The write context of [plan] at [slot]: the KT registers of band 0 are the plan's ([UnknownProbe.Plan.ktBand0]). */
+    private fun ctxOf(plan: UnknownProbe.Plan, slot: Int, selectable: Set<Int> = emptySet()) = UnknownWriteTable.Context(plan.vid, slot, selectable, plan.ktBand0)
 
     private const val FIIO_SELECT_SETTLE_MS = 300L
     private const val MAX_RESTORE_TRIES = 2
@@ -161,7 +170,7 @@ object UnknownTest {
                     j.getValue("registers").jsonArray.map { e -> e.jsonObject.getValue("reg").jsonPrimitive.int to e.jsonObject.getValue("value").jsonArray.map { it.jsonPrimitive.int } })
                 UnknownProbe.Family.FIIO -> UnknownRead.FiioBackup(vid, j.getValue("slot").jsonPrimitive.int, j.getValue("count").jsonPrimitive.int, j.getValue("preampTenths").intOrNullNN(),
                     j.getValue("bands").jsonArray.map { e -> e.jsonObject.let { UnknownRead.FiioRawBand(it.getValue("i").jsonPrimitive.int, it.getValue("gainTenths").jsonPrimitive.int, it.getValue("freq").jsonPrimitive.int, it.getValue("qHundredths").jsonPrimitive.int, it.getValue("type").jsonPrimitive.int) } })
-                UnknownProbe.Family.MOONDROP_GEN1 -> UnknownRead.Gen1Backup(vid, j.getValue("slot").intOrNullNN(), emptyList())
+                UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE -> UnknownRead.Gen1Backup(vid, j.getValue("slot").intOrNullNN(), emptyList())
             }
         }
         Saved(vid, o.getValue("pid").jsonPrimitive.int, o.getValue("name").jsonPrimitive.content, family, backup, o.getValue("originalSlot").intOrNullNN())
@@ -178,7 +187,7 @@ object UnknownTest {
     /** Band 0 as read back: WalkPlay the 37 bytes of its reply, KT the two registers, FiiO the raw registers. */
     private sealed interface Band0
     private class WpBand0(val raw: ByteArray) : Band0
-    private class KtBand0(val r26: List<Int>, val r27: List<Int>) : Band0
+    private class KtBand0(val r26: List<Int>, val r27: List<Int>) : Band0 // the two registers of band 0 (the plan's: 0x26 and 0x27, or the S-Link's 0x37 and 0x38)
     private class FiioBand0(val gainTenths: Int, val freq: Int, val qHundredths: Int, val type: Int) : Band0
 
     private val WP_APPLY: ByteArray get() = WalkPlay.TP65_APPLY.copyOfRange(1, 9)
@@ -197,9 +206,10 @@ object UnknownTest {
         }
         is UnknownRead.KtBackup -> {
             val by = backup.registers.toMap()
+            val (a, b) = link.plan.ktBand0
             listOf(
-                W("RESTORE_26", KtMicroCodec.rawRegisterWrite(0x26, requireNotNull(by[0x26])), ktAck(0x26), 20),
-                W("RESTORE_27", KtMicroCodec.rawRegisterWrite(0x27, requireNotNull(by[0x27])), ktAck(0x27), 20),
+                W("RESTORE_%02X".format(a), KtMicroCodec.rawRegisterWrite(a, requireNotNull(by[a])), ktAck(a), 20),
+                W("RESTORE_%02X".format(b), KtMicroCodec.rawRegisterWrite(b, requireNotNull(by[b])), ktAck(b), 20),
             )
         }
         is UnknownRead.FiioBackup -> {
@@ -216,10 +226,10 @@ object UnknownTest {
                 if (backup.vid == UnknownProbe.VID_MOONDROP) MOONDROP_BAND_WRITE_LEN else WalkPlay.BAND_LEN)
             listOf(W("WRITE_BAND0", frame.copyOfRange(1, 38), null, 20), W("APPLY", WP_APPLY, null, 250))
         }
-        is UnknownRead.KtBackup -> listOf(
-            W("WRITE_26", KtMicroCodec.rawRegisterWrite(0x26, listOf(0xF6, 0xFF, 0xE8, 0x03)), ktAck(0x26), 20),
-            W("WRITE_27", KtMicroCodec.rawRegisterWrite(0x27, listOf(0xE8, 0x03, 0x00, 0x00)), ktAck(0x27), 20),
-        )
+        is UnknownRead.KtBackup -> link.plan.ktBand0.let { (a, b) -> listOf(
+            W("WRITE_%02X".format(a), KtMicroCodec.rawRegisterWrite(a, listOf(0xF6, 0xFF, 0xE8, 0x03)), ktAck(a), 20),
+            W("WRITE_%02X".format(b), KtMicroCodec.rawRegisterWrite(b, listOf(0xE8, 0x03, 0x00, 0x00)), ktAck(b), 20),
+        ) }
         is UnknownRead.FiioBackup -> listOf(W("WRITE_BAND0", link.fiio.rawBandWrite(0, -10, TEST_FREQ, 100, 0).payload(), ::fiioAck, 100))
         is UnknownRead.Gen1Backup -> error("Moondrop gen 1 has no write test")
     }
@@ -231,14 +241,15 @@ object UnknownTest {
                 ?.let { WpBand0(it.copyOfRange(0, minOf(it.size, 37))) }
         }
         UnknownProbe.Family.KT_MICRO -> {
-            val a = link.ask("REG_26", UnknownRead.ktRead(0x26), UnknownRead.ktReply(0x26))
-            val b = link.ask("REG_27", UnknownRead.ktRead(0x27), UnknownRead.ktReply(0x27))
+            val (r0, r1) = link.plan.ktBand0
+            val a = link.ask(UnknownRead.regName(r0), UnknownRead.ktRead(r0), UnknownRead.ktReply(r0))
+            val b = link.ask(UnknownRead.regName(r1), UnknownRead.ktRead(r1), UnknownRead.ktReply(r1))
             if (a != null && b != null) KtBand0((6..9).map { UnknownRead.u(a[it]) }, (6..9).map { UnknownRead.u(b[it]) }) else null
         }
         UnknownProbe.Family.FIIO -> link.ask("BAND0", link.fiio.queryBand(0).payload(), UnknownRead.fiioReply(FiioCodec.BAND, 8) { d -> UnknownRead.u(d[6]) == 0 })?.let { b ->
             FiioBand0(UnknownRead.i16be(b, 7), UnknownRead.u16be(b, 9), UnknownRead.u16be(b, 11), UnknownRead.u(b[13]))
         }
-        UnknownProbe.Family.MOONDROP_GEN1 -> null
+        UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE -> null
     }
 
     /** The JavaScript's `matches`: [slack] allows the FiiO Q drift (the DAC stores 0.10 as 0.09), of the test band and of a restore: the Tiny A reads a Q of 3.67 that is written back as 3.68 (02.12.2026), so an exact compare never ends. */
@@ -261,9 +272,9 @@ object UnknownTest {
         is UnknownRead.Gen1Backup -> error("no write test")
     }
 
-    private fun expectedRestore(backup: UnknownRead.Backup, restoreFrame: ByteArray?): Band0 = when (backup) {
+    private fun expectedRestore(backup: UnknownRead.Backup, restoreFrame: ByteArray?, plan: UnknownProbe.Plan): Band0 = when (backup) {
         is UnknownRead.WalkPlayBackup -> WpBand0(requireNotNull(restoreFrame))
-        is UnknownRead.KtBackup -> backup.registers.toMap().let { KtBand0(requireNotNull(it[0x26]), requireNotNull(it[0x27])) }
+        is UnknownRead.KtBackup -> backup.registers.toMap().let { KtBand0(requireNotNull(it[plan.ktBand0.first]), requireNotNull(it[plan.ktBand0.second])) }
         is UnknownRead.FiioBackup -> backup.bands.first { it.i == 0 }.let { FiioBand0(it.gainTenths, it.freq, it.qHundredths, it.type) }
         is UnknownRead.Gen1Backup -> error("no write test")
     }
@@ -281,18 +292,19 @@ object UnknownTest {
     /** The JavaScript's `verifyDecision` on a complete read: null = the test may go on, else the reason. */
     private fun decide(read: UnknownRead.Result, plan: UnknownProbe.Plan, pid: Int, snowsky: Boolean = false): String? {
         if (!read.answered) return NO_ANSWER
-        if (plan.family == UnknownProbe.Family.KT_MICRO && ktOtherLayout(pid)) return KT_OTHER_LAYOUT
-        if (plan.family == UnknownProbe.Family.MOONDROP_GEN1) return NOT_RESTORABLE
+        if (plan.family == UnknownProbe.Family.KT_MICRO && ktLayoutRefused(plan, pid)) return KT_OTHER_LAYOUT
+        if (plan.family == UnknownProbe.Family.MOONDROP_GEN1 || plan.family == UnknownProbe.Family.SYNAPTICS_CAPE) return NOT_RESTORABLE
         val backup = read.backup
         if (!(if (snowsky) bankComplete(read) else read.complete) || backup == null) return INCOMPLETE_BACKUP
         if (plan.family == UnknownProbe.Family.KT_MICRO && !ktBandsPlausible(read)) return KT_BANDS_IMPLAUSIBLE
+        if (plan.kt3016 && ((backup as? UnknownRead.KtBackup)?.registers?.toMap()?.get(KtMicroCatalog.kt3016Map.enableRegister)?.firstOrNull() ?: -1) !in 0..3) return KT_SWITCH_IMPLAUSIBLE
         if (plan.family == UnknownProbe.Family.WALKPLAY && plan.vid == UnknownProbe.VID_MOONDROP && !((read.slot ?: -1) >= 7)) return FACTORY_SLOT
         // a SnowSky row is decided on the bank it reads on USER1 (its slot is the one the select just named, ctx below); the others on the slot the read says
         if (plan.family == UnknownProbe.Family.FIIO && !snowsky && !UnknownWriteTable.fiioSlotWritable(read.slot ?: -1)) return FACTORY_SLOT
         // the restore frames of this backup must pass the write table, or there is no way back: no write (built on a codec of their own, so the sequence of the real link is not used up)
         return runCatching {
             val probeLink = UnknownRead.Link(plan, NullPort, strict = true)
-            val ctx = UnknownWriteTable.Context(plan.vid, if (snowsky) slotOf(backup) ?: 0 else read.slot ?: 0)
+            val ctx = ctxOf(plan, if (snowsky) slotOf(backup) ?: 0 else read.slot ?: 0)
             for (w in restoreWrites(probeLink, backup)) plan.wireWrite(w.bytes, ctx)
             null
         }.getOrElse { "unrestorable-backup" }
@@ -324,7 +336,7 @@ object UnknownTest {
         val link = UnknownRead.Link(plan, port, strict = true)
         var backup: UnknownRead.Backup? = null
         var originalSlot: Int? = null
-        var ctx = UnknownWriteTable.Context(plan.vid, 0)
+        var ctx = ctxOf(plan, 0)
         var wrote = false
         var restoreDone = false
         /** A SnowSky row: the slot query is trusted only straight after a select ([verifyLiveSlot] is not asked after a band read). */
@@ -371,7 +383,7 @@ object UnknownTest {
             try { verifyLiveSlot() } catch (e: IOException) { restoredMatch = false; throw e }
             val first = restoreWrites(link, b)
             restoreFrame = first.firstOrNull()?.bytes
-            val expected = expectedRestore(b, restoreFrame)
+            val expected = expectedRestore(b, restoreFrame, plan)
             val fiio = plan.family == UnknownProbe.Family.FIIO
             var match = false
             var attempt = 0
@@ -444,7 +456,7 @@ object UnknownTest {
                     if (!read.answered) { reason = NO_ANSWER; break }
                     if (!bankComplete(read)) { reason = INCOMPLETE_BACKUP; break }
                     // a select frame may name a slot of the row's own list only (stock 0-6, USER, Close EQ 240)
-                    s.ctx = UnknownWriteTable.Context(plan.vid, user1, row.allSlots)
+                    s.ctx = ctxOf(plan, user1, row.allSlots)
                     plan.writeContext = s.ctx
                     val orig = findOriginalSlot(s, read, row)
                     if (orig == null) { reason = FIIO_SLOT_UNKNOWN; break }
@@ -464,7 +476,7 @@ object UnknownTest {
                     val orig = requireNotNull(read.slot)
                     s.originalSlot = orig
                     val user1 = fiioRow.userSlots.first()
-                    s.ctx = UnknownWriteTable.Context(plan.vid, user1, setOf(user1, orig))
+                    s.ctx = ctxOf(plan, user1, setOf(user1, orig))
                     plan.writeContext = s.ctx
                     s.persist()
                     s.slotMoved = true
@@ -476,7 +488,7 @@ object UnknownTest {
                 if (why != null) { reason = why; break }
                 val backup = requireNotNull(work.backup)
                 s.backup = backup
-                s.ctx = UnknownWriteTable.Context(plan.vid, slotOf(backup) ?: 0, s.ctx.selectable)
+                s.ctx = ctxOf(plan, slotOf(backup) ?: 0, s.ctx.selectable)
                 plan.writeContext = s.ctx
                 s.persist()
                 onStep(Step.BACKUP_SAVED)
@@ -544,7 +556,7 @@ object UnknownTest {
             val b = saved.backup
             val selectable = if (s.snowsky) requireNotNull(row).allSlots else setOfNotNull(b?.let { slotOf(it) }, saved.originalSlot)
             if (s.snowsky) port.settle(SNOWSKY_QUIET_MS)
-            s.ctx = UnknownWriteTable.Context(plan.vid, b?.let { slotOf(it) } ?: 0, selectable)
+            s.ctx = ctxOf(plan, b?.let { slotOf(it) } ?: 0, selectable)
             plan.writeContext = s.ctx
             var restored = true
             if (b != null) {

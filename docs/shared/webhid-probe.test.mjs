@@ -222,24 +222,28 @@ test("WalkPlay biquad: 0 dB peak has b0 = 2^30 and b1 = -(-a1); an overflowing Q
 
 /* ------------------------------------------------------------------ catalog ------------------------------------------------------------------ */
 
-test("KNOWN_DEVICES lists exactly the 21 records of devices/*.json", () => {
+// Records the app has for its testers only (no device page): the same ids as TESTER_ONLY in android/tools/site/devices/gen_device_pages.py.
+// The release lists none of them in KNOWN_DEVICES, because /add/ links every entry to /devices/<id>/; the Beta lists them all.
+const TESTER_ONLY = ["moondrop-may", "kiwi-ears-ad1-pro", "fiio-air-link"];
+
+test("KNOWN_DEVICES lists exactly the records of devices/*.json except TESTER_ONLY", () => {
   const dir = path.resolve(HERE, "../../devices");
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
-  assert.equal(files.length, 21);
-  assert.equal(P.KNOWN_DEVICES.length, 21);
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort()
+    .filter((f) => !TESTER_ONLY.includes(f.replace(/\.json$/, "")));
+  assert.equal(P.KNOWN_DEVICES.length, files.length);
   for (const f of files) {
     const d = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
     const k = P.KNOWN_DEVICES.find((x) => x.id === d.id);
     assert.ok(k, "missing " + d.id);
     assert.deepEqual(
-      { id: k.id, name: k.name, family: k.family, status: k.status, bands: k.bands, vid: k.vid, pid: k.pid, productName: k.productName, matchByName: k.matchByName, nameAliases: [...k.nameAliases] },
-      { id: d.id, name: d.name, family: d.family, status: d.status, bands: d.peq.bands, vid: parseInt(d.usb.vid, 16), pid: parseInt(d.usb.pid, 16), productName: d.usb.productName, matchByName: !!d.usb.matchByName, nameAliases: d.usb.nameAliases || [] },
+      { id: k.id, name: k.name, family: k.family, status: k.status, bands: k.bands, vid: k.vid, pid: k.pid, productName: k.productName, matchByName: k.matchByName, nameAliases: [...k.nameAliases], altIds: (k.altIds || []).map((a) => ({ ...a })) },
+      { id: d.id, name: d.name, family: d.family, status: d.status, bands: d.peq.bands, vid: parseInt(d.usb.vid, 16), pid: parseInt(d.usb.pid, 16), productName: d.usb.productName, matchByName: !!d.usb.matchByName, nameAliases: d.usb.nameAliases || [], altIds: (d.usb.altIds || []).map((a) => ({ pid: parseInt(a.pid, 16), productName: a.productName })) },
       d.id
     );
     // every record is found by its own identity
     assert.equal(P.findKnownDevice(k.vid, k.pid, k.productName)?.id !== undefined, true, d.id);
   }
-  assert.equal(new Set(P.KNOWN_DEVICES.map((k) => k.id)).size, 21);
+  assert.equal(new Set(P.KNOWN_DEVICES.map((k) => k.id)).size, files.length);
 });
 
 test("findKnownDevice: by name where the record says so, by VID/PID otherwise", () => {
@@ -259,6 +263,12 @@ test("findKnownDevice: by name where the record says so, by VID/PID otherwise", 
   assert.equal(P.findKnownDevice(0x31b2, 0x0111, "Kiwi Ears Allegro Mini").id, "kiwi-ears-allegro-mini");
   assert.equal(P.findKnownDevice(0x31b2, 0x0111, "Something else"), null);
   assert.equal(P.findKnownDevice(0x2972, 0x9999, "FIIO KA15"), null);
+  // usb.altIds: a FiiO set to UAC 1.0 has another PID; found only with its exact USB name
+  for (const [pid, name, id] of [[0x0150, "JadeAudio JIEZI", "fiio-jiezi"], [0x0101, "JadeAudio JA11", "fiio-ja11"], [0x0103, "FIIO KA15", "fiio-ka15"], [0x0127, "SNOWSKY Melody", "snowsky-melody"]]) {
+    assert.equal(P.findKnownDevice(0x2972, pid, name).id, id);
+    for (const other of [undefined, "", name + " ", name.toLowerCase(), "FIIO KA13"]) assert.equal(P.findKnownDevice(0x2972, pid, other), null, id + " " + other);
+    assert.equal(P.findKnownDevice(0x3302, pid, name), null);
+  }
 });
 
 /* ------------------------------------------------------------------ blocks and gate ------------------------------------------------------------------ */
@@ -714,9 +724,7 @@ test("the family stays valid in the report, the link and the schema when the swi
   assert.deepEqual(back.report.probe.notes, ["BAND1 answered with an empty band"]);
 });
 
-test("stable page: the CAPE read stays closed here (Beta only), but an app-built v2 link with family \"Synaptics CAPE\" and two notes decodes", async () => {
-  assert.equal(P.CAPE_READ_TESTER, false, "the public web probe must not read CAPE devices on this branch");
-  assert.equal(P.matchFamilyGate(gen1({ cape: true })), null);
+test("an app-built v2 link with family \"Synaptics CAPE\" and two notes decodes (the report of Contour Beta 1.9.3-test1)", async () => {
   const notes = ["TestWatch 06CB:1595: first send saved=true, unplug seen=true, card=true", "PRESET answered with error -1056"];
   const report = {
     v: 2, src: "app",
@@ -1150,7 +1158,7 @@ test("browser build: loaded as a classic script it sets window.WebHidProbe and u
   sandbox.window = sandbox;
   vm.runInNewContext(code, sandbox);
   assert.equal(typeof sandbox.WebHidProbe.encodeFragmentV2, "function");
-  assert.equal(sandbox.WebHidProbe.KNOWN_DEVICES.length, 21);
+  assert.equal(sandbox.WebHidProbe.KNOWN_DEVICES.length, P.KNOWN_DEVICES.length);
   const frag = await sandbox.WebHidProbe.encodeFragmentV2(JSON.parse(JSON.stringify(bareReport())));
   assert.match(frag, /^#v=2&d=/);
   assert.deepEqual(rawJson(frag), bareReport());

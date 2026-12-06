@@ -61,16 +61,17 @@ object DeviceReport {
     }
 
     /** The address SEND REPORT opens: [base] (the page of this build's language) and the fragment. */
-    fun link(base: String, d: UnknownDac, env: Env, chip: UnknownProbe.Outcome? = null, test: UnknownTest.Outcome? = null, rateNote: String? = null): String =
-        UnknownReport.link(base, coreUsb(d), coreEnv(env), chip, test, rateNote)
+    fun link(base: String, d: UnknownDac, env: Env, chip: UnknownProbe.Outcome? = null, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null): String =
+        UnknownReport.link(base, coreUsb(d), coreEnv(env), chip, test, rateNote, watchNote)
 
     /** The report as JSON text, kept with an added DAC so the KEPT / LOST card can send it again with the result of the replug ([UnknownReport.link] encodes it). */
     fun payloadJson(d: UnknownDac, env: Env, chip: UnknownProbe.Outcome?, test: UnknownTest.Outcome?, rateNote: String? = null): String = UnknownReport.payload(coreUsb(d), coreEnv(env), chip, 0, test, rateNote).toString()
 
-    /** The address a report kept as JSON text opens: [base] and the fragment of [payload] ([withReplugResult] when [persisted] is not null). */
-    fun linkOf(base: String, payload: String, persisted: Boolean?): String {
-        val o = (if (persisted != null) io.github.chronosauros.contour.core.native.withReplugResult(payload, persisted) else null)
+    /** The address a report kept as JSON text opens: [base] and the fragment of [payload] ([withReplugResult] when [persisted] is not null, the TestWatch line [watchNote] in its notes when it is not null). */
+    fun linkOf(base: String, payload: String, persisted: Boolean?, watchNote: String? = null): String {
+        val kept = (if (persisted != null) io.github.chronosauros.contour.core.native.withReplugResult(payload, persisted) else null)
             ?: kotlinx.serialization.json.Json.parseToJsonElement(payload) as kotlinx.serialization.json.JsonObject
+        val o = if (watchNote != null) io.github.chronosauros.contour.core.native.withWatchNote(kept, watchNote) else kept
         return base + UnknownReport.fragment(o)
     }
 

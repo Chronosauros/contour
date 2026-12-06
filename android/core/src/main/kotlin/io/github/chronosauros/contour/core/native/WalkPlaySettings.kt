@@ -98,6 +98,8 @@ object WalkPlaySettings {
         } else null
     }
     private val filterDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 5)) (u(buf[4]) - 1).takeIf { it in 0..4 } else null }
+    /** The EMBER-01's FILTER register takes 1-6 (run 2026-12-06-aful-ember-01-web-peq): the index is the register minus one, 0..5. */
+    private val emberFilterDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 5)) (u(buf[4]) - 1).takeIf { it in 0..5 } else null }
     private val workDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 5)) u(buf[4]).takeIf { it in 0..1 } else null }
     private val gainDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 5)) u(buf[4]).takeIf { it in 0..1 } else null }
     /** DRE: the register is inverted, 0x00 = ON and 0x01 = OFF (Tanchjim app 2.5.8.1); the row's index is ON ? 1 : 0, so index = 1 - register. Anything else is no valid value. */
@@ -266,7 +268,15 @@ object WalkPlaySettings {
     const val EMBER_VOLUME_UNIT = 0x0A
     private val emberVolume = DacSetting(VOLUME, "VOLUME", SettingKind.LEVEL, EvidenceRank.HW, min = -160, max = 0, unit = "dB", scale = 2, group = 1,
         read = SettingRead.UacVolume(EMBER_VOLUME_UNIT), writeCommand = EMBER_VOLUME_UNIT, writeVerified = EMBER_VOLUME_VERIFIED)
-    private val emberRows = listOf(dacFilter.copy(writeVerified = EMBER_FILTER_VERIFIED, quietWrite = true), swappedBalance.copy(writeVerified = EMBER_VERIFIED), emberVolume, maxMic.copy(writeVerified = EMBER_VERIFIED))
+    /**
+     * The EMBER-01's FILTER row with the six names of the AFUL Device Console (aful.yzhongk.com), in the order of its register 0x11 = 1..6 (read from the page on the unit, 06.12.2026: 1 FAST-LL, 2 SLOW-LL,
+     * 3 APOD-FAST, 4 APOD-SLOW, 5 BRICK-WALL, 6 CORRECTED-MINIMUM). The TRN's, the Max's and the Space II's rows keep the WalkPlay tool's five names ([dacFilter]).
+     */
+    private val emberFilter = dacFilter.copy(
+        options = listOf("FAST-LL", "SLOW-LL", "APOD-FAST", "APOD-SLOW", "BRICK-WALL", "CORRECTED-MINIMUM"),
+        read = SettingRead.WalkPlayGet(CMD_DAC_FILTER, emberFilterDecode), writeVerified = EMBER_FILTER_VERIFIED, quietWrite = true,
+    )
+    private val emberRows = listOf(emberFilter,swappedBalance.copy(writeVerified = EMBER_VERIFIED), emberVolume, maxMic.copy(writeVerified = EMBER_VERIFIED))
 
     /** The rows of [profile]'s DAC Settings (see the class comment): empty for a DAC the plan does not cover. */
     fun of(profile: WalkPlayProfile): List<DacSetting> = when (profile.id) {

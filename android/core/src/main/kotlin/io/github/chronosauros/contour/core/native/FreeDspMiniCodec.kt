@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.core.native
 
 import io.github.chronosauros.contour.core.Band as ProfileBand
 import io.github.chronosauros.contour.core.FilterType
+import io.github.chronosauros.contour.core.SendBlocked
 import io.github.chronosauros.contour.core.WalkPlay
 
 /**
@@ -14,7 +15,7 @@ import io.github.chronosauros.contour.core.WalkPlay
  * of the payload Contour's sessions get: the slot is `payload[35]`, the byte [MoondropCodec] calls the bank. The active slot comes from the band replies; nothing else is asked.
  *
  * Every parser here is lenient on purpose: it needs the fields it reads and nothing more (no exact length, no LEN byte, no value range, no type table), because a Mini's replies have not been seen by this app and a
- * band of a firmware voicing (slots 0-4) may hold any gain or type code. What a unit says is shown and logged as read, never rejected. The parsers build no frame; the only frames with OP 0x01 this object makes are the write half at its end (band, commit, save), and [isAllowed] is the list the Mini's port holds them to.
+ * band of a firmware voicing (slots 0-4) may hold any gain or type code. What a unit says is shown and logged as read, never rejected. The parsers build no frame; the only frames with OP 0x01 this object makes are the write half at its end (band, commit, EQ save, pre-gain, offset save), and [isAllowed] is the list the Mini's port holds them to.
  */
 object FreeDspMiniCodec {
     const val REPORT_ID = MoondropCatalog.REPORT_ID
@@ -99,61 +100,111 @@ object FreeDspMiniCodec {
         return MoondropCodec.Gain(s16(p, 3))
     }
 
-    // ---- the write half (the wire of 1.8.3-freedsptest2, supported since 1.9.0): PEAK bands to slot 7 and nothing else ---------------------------------------------------------------------------------------------
+    // ---- the write half (supported since 1.9.0; shelves and pre-gain since 1.9.3, the wire of 1.8.5-freedsptest3): PEAK, LOW SHELF and HIGH SHELF bands and the pre-gain to slot 7, nothing else ----------------------------------------------------------------------
 
     /** The one slot Contour writes on the Mini: the editable bank the firmware calls "Custom EQ". Any other slot is one of the cable's own voicings. */
     const val SLOT_CUSTOM = 7
-    /** The only band type written: PEAK, native code 2 (record `peq.types`). */
+    /** The band types written, as the maker's tool encodes them (record `peq.types`; dsp2.rs `type_name`): LOW SHELF 1, PEAK 2, HIGH SHELF 3. The shelves only while [MoondropCatalog.FREEDSP_MINI_SHELVES]. */
+    const val TYPE_LOW_SHELF = 1
     const val TYPE_PEAK = 2
-    /** The pacing of FreeDSP-Studio's `write_bank` (dsp2.rs 35-69): 25 ms after a band, 50 ms after an op (the commit), 200 ms after a flash command (the save); the Dawn route's own longer delays win where it has them. */
+    const val TYPE_HIGH_SHELF = 3
+    /** The native code of [type] as the Mini is written, or null for a type the Mini is never written (pass filters). */
+    fun nativeCode(type: FilterType): Int? = when (type) {
+        FilterType.LOW_SHELF -> TYPE_LOW_SHELF
+        FilterType.PEAK -> TYPE_PEAK
+        FilterType.HIGH_SHELF -> TYPE_HIGH_SHELF
+        else -> null
+    }
+    /** The pacing of FreeDSP-Studio's `write_bank` (dsp2.rs 35-69): 25 ms after a band, 50 ms after an op (the commit), 200 ms after a flash command (the saves); the Dawn route's own longer delays win where it has them. After the pre-gain: the 65 ms the maker's tool leaves after a gain. */
     val DELAY_BAND_MS: Long = maxOf(25L, MoondropCodec.DELAY_BAND_MS)
     val DELAY_COMMIT_MS: Long = maxOf(50L, MoondropCodec.DELAY_OP_MS)
     val DELAY_SAVE_MS: Long = maxOf(200L, MoondropCodec.DELAY_FLASH_MS)
+    val DELAY_PRE_GAIN_MS: Long = maxOf(65L, MoondropCodec.DELAY_OP_MS)
 
-    /** The texts of the three refusals and the failure, as the owner worded them (28.11.2026): shown as written. */
-    fun otherSlotText(slot: Int): String =
-        "The FreeDSP Mini is on ${slotName(slot) ?: "an unnamed EQ"} (slot $slot). Switch it to Custom EQ in the Moondrop app first. Nothing was sent."
-    /** The pre-gain is never written: a send whose profile asks for another pre-gain than the unit holds (both on the 0.1 dB grid) is refused. [unitDb] is the unit's, written as the DAC page writes it. */
-    fun preGainRefusal(unitDb: Double): String = "%.1f".format(java.util.Locale.ROOT, tenths(unitDb) / 10.0).let { "Contour does not change the FreeDSP Mini's pre-gain ($it dB) yet. Set PRE GAIN to $it dB and send again. Nothing was sent." }
-    /** [db] in tenths of a dB, half away from zero, as the grid the DAC page shows it on. */
-    fun tenths(db: Double): Int = WalkPlay.toInt32(WalkPlay.jsRound(db * 10))
-    const val INCOMPLETE_READ_TEXT = "The FreeDSP Mini did not answer every band. Nothing was sent. Unplug and replug it, then try again."
-    const val NOT_TAKEN_TEXT = "The FreeDSP Mini did not take the bands, so nothing was saved. Unplug and replug it to go back to its saved EQ."
+    /** The pre-gain register range Contour writes: -30..0 dB as signed Q8.8. */
+    const val PRE_GAIN_MIN_RAW = -7680
+    const val PRE_GAIN_MAX_RAW = 0
+    /** The raw register value of [db] (round(db x 256), signed Q8.8); refused when [db] is not finite or the raw value is outside -7680..0. */
+    fun preGainRaw(db: Double): Int {
+        require(db.isFinite()) { "Pre-gain $db dB is not a number" }
+        val raw = WalkPlay.toInt32(WalkPlay.jsRound(db * 256))
+        require(raw in PRE_GAIN_MIN_RAW..PRE_GAIN_MAX_RAW) { "Pre-gain $db dB outside -30.0..0.0 dB" }
+        return raw
+    }
+    /** `01 23 02 lo hi` for the raw value [raw] ([MoondropCodec.preGainPayload] with the Mini's model). */
+    fun preGainPayload(model: MoondropCatalog.Model, raw: Int): ByteArray {
+        require(raw in PRE_GAIN_MIN_RAW..PRE_GAIN_MAX_RAW) { "Pre-gain raw $raw outside $PRE_GAIN_MIN_RAW..$PRE_GAIN_MAX_RAW" }
+        return MoondropCodec.preGainPayload(model, raw / 256.0)
+    }
+    /** `01 04 00`: the offset save, which keeps the pre-gain over a power cycle. Built and allowed here only: [MoondropCodec.requireSendable] refuses it for every other DAC and stays as it is. */
+    fun offsetSavePayload(): ByteArray = byteArrayOf(0x01, CMD_OFFSET_SAVE.toByte(), 0x00)
+    const val CMD_OFFSET_SAVE = 0x04
 
-    /**
-     * One band as the maker's tool writes it for the Mini: `01 09 21 00 i 00 00` + the 20 coefficient bytes + frequency, Q and gain registers + type 02 ([MoondropCodec.bandPayload] with slot 7). The registers are rounded first
-     * (the frequency to whole Hz, Q and gain as signed Q8.8) and the biquad is designed from THOSE values, at 96 kHz, Q30: the 20 bytes MOONDROP's app wrote into a tester's unit are reproduced to the last bit this way,
-     * and not when the biquad is designed from the unrounded gain (a tester's -2.69921875 dB band, raw -691, differs by up to 1776 LSB from -2.7). The Dawn Pro 2's [MoondropCodec.bandWrite] designs from the values as set and is not used here.
-     */
-    fun bandWrite(index: Int, band: ProfileBand): MoondropCodec.BandWrite {
-        require(band.type == FilterType.PEAK) { "${band.type} is not written to the FreeDSP Mini" }
-        require(band.freqHz.isFinite() && band.gainDb.isFinite() && band.q.isFinite()) { "not a number" }
-        return registerBand(index, WalkPlay.toInt32(WalkPlay.jsRound(band.freqHz)), WalkPlay.toInt32(WalkPlay.jsRound(band.q * 256)), WalkPlay.toInt32(WalkPlay.jsRound(band.gainDb * 256)))
+    /** [raw] as a dB text for the failure texts: one decimal, two when [raw] is not what the one-decimal value would write. */
+    fun dbText(raw: Int): String {
+        val db = raw / 256.0
+        val onGrid = WalkPlay.toInt32(WalkPlay.jsRound(tenths(db) / 10.0 * 256)) == raw
+        return (if (onGrid) "%.1f" else "%.2f").format(java.util.Locale.ROOT, if (onGrid) tenths(db) / 10.0 else db)
     }
 
-    /** A PEAK band from its registers: [freqHz] whole Hz, [qQ8] and [gainQ8] signed Q8.8; the biquad is designed from them. Throws when they do not make a band the unit takes (Q30). */
-    fun registerBand(index: Int, freqHz: Int, qQ8: Int, gainQ8: Int): MoondropCodec.BandWrite =
-        MoondropCodec.BandWrite(index, freqHz, qQ8, gainQ8, TYPE_PEAK, WalkPlay.computeIir(freqHz.toDouble(), gainQ8 / 256.0, qQ8 / 256.0, TYPE_PEAK))
+    /** The texts of the refusals (nothing was sent) and the failures (something was sent, nothing was saved): shown as written. */
+    fun otherSlotText(slot: Int): String =
+        "The FreeDSP Mini is on ${slotName(slot) ?: "an unnamed EQ"} (slot $slot). Switch it to Custom EQ in the Moondrop app first. Nothing was sent."
+    /** [db] in tenths of a dB, half away from zero, as the grid the DAC page shows it on. */
+    fun tenths(db: Double): Int = WalkPlay.toInt32(WalkPlay.jsRound(db * 10))
+    const val INCOMPLETE_READ_TEXT = "The FreeDSP Mini did not answer every read. Nothing was sent. Unplug and replug it, then try again."
+    /** The bands ([numbers], 1-based as the EQ page numbers them) the unit did not take. */
+    fun notTakenText(numbers: List<Int>): String =
+        "The FreeDSP Mini did not take the bands (${numbers.joinToString(", ")}), so nothing was saved. Unplug and replug it to go back to its saved EQ."
+    /** The unit's pre-gain did not read back as sent ([sentRaw], [readRaw]: signed Q8.8). */
+    fun preGainNotTakenText(sentRaw: Int, readRaw: Int): String =
+        "The FreeDSP Mini did not take PRE GAIN (sent ${dbText(sentRaw)} dB, reads ${dbText(readRaw)} dB), so nothing was saved. Unplug and replug it to go back to its saved EQ."
+    const val PRE_GAIN_NO_REPLY_TEXT = "The FreeDSP Mini did not answer the PRE GAIN read, so nothing was saved. Unplug and replug it to go back to its saved EQ."
 
-    /** Why the enabled bands of [bands] cannot be written to the Mini (empty = they can): at most its eight, PEAK only, 20-20000 Hz, -12..+12 dB, Q 0.1-10, and the biquad fits signed Q30. A disabled band is not checked here. */
+    /**
+     * One band as the maker's tool writes it for the Mini: `01 09 21 00 i 00 00` + the 20 coefficient bytes + frequency, Q and gain registers + type code ([MoondropCodec.bandPayload] with slot 7). The registers are rounded first
+     * (the frequency to whole Hz, Q and gain as signed Q8.8; a shelf's Q register is the profile's Q, unscaled) and the biquad is designed from THOSE values, at 96 kHz, Q30, shelves in the slope form: the 20 bytes MOONDROP's app wrote into a tester's
+     * unit are reproduced to the last bit this way for PEAK, and not when the biquad is designed from the unrounded gain (a tester's -2.69921875 dB band, raw -691, differs by up to 1776 LSB from -2.7). The Dawn Pro 2's
+     * [MoondropCodec.bandWrite] designs from the values as set and is not used here.
+     */
+    fun bandWrite(index: Int, band: ProfileBand): MoondropCodec.BandWrite {
+        require(band.type in MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES) { "${band.type} is not written to the FreeDSP Mini" }
+        require(band.freqHz.isFinite() && band.gainDb.isFinite() && band.q.isFinite()) { "not a number" }
+        return registerBand(index, WalkPlay.toInt32(WalkPlay.jsRound(band.freqHz)), WalkPlay.toInt32(WalkPlay.jsRound(band.q * 256)), WalkPlay.toInt32(WalkPlay.jsRound(band.gainDb * 256)), requireNotNull(nativeCode(band.type)))
+    }
+
+    /** A band from its registers: [freqHz] whole Hz, [qQ8] and [gainQ8] signed Q8.8, [type] the native code (1, 2 or 3); the biquad is designed from them. Throws [WalkPlay.Q30Overflow] when they do not make a band the unit takes (Q30). */
+    fun registerBand(index: Int, freqHz: Int, qQ8: Int, gainQ8: Int, type: Int = TYPE_PEAK): MoondropCodec.BandWrite {
+        require(type == TYPE_LOW_SHELF || type == TYPE_PEAK || type == TYPE_HIGH_SHELF) { "type code $type is not written to the FreeDSP Mini" }
+        return MoondropCodec.BandWrite(index, freqHz, qQ8, gainQ8, type, WalkPlay.computeIir(freqHz.toDouble(), gainQ8 / 256.0, qQ8 / 256.0, type))
+    }
+
+    /**
+     * Why the enabled bands of [bands] cannot be written to the Mini (empty = they can): at most its eight, the offered types ([MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES]), 20-20000 Hz, -12..+12 dB, Q 0.1-10 (a shelf's Q unscaled),
+     * and the biquad fits signed Q30 (the text other DACs use, [SendBlocked.band]); a shelf with no real response says so. A disabled band is not checked here.
+     */
     fun issues(model: MoondropCatalog.Model, bands: List<ProfileBand>): List<String> {
         val found = ArrayList<String>()
         if (bands.size > model.bandCount) found += "${bands.size} bands; ${model.productName} has ${model.bandCount}, no truncation"
         bands.forEachIndexed { i, b ->
             if (!b.enabled) return@forEachIndexed
             val n = i + 1
-            if (b.type != FilterType.PEAK) { found += "Band $n: ${b.type} is not offered for ${model.productName}"; return@forEachIndexed }
+            if (b.type !in MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES) { found += "Band $n: ${b.type} is not offered for ${model.productName}"; return@forEachIndexed }
             if (!(b.freqHz.isFinite() && b.freqHz in model.minFrequencyHz..model.maxFrequencyHz)) { found += "Band $n: freq ${b.freqHz} Hz outside ${model.minFrequencyHz}-${model.maxFrequencyHz} Hz"; return@forEachIndexed }
             if (!(b.gainDb.isFinite() && b.gainDb in model.minGainDb..model.maxGainDb)) { found += "Band $n: gain ${b.gainDb} dB outside ${model.minGainDb}..${model.maxGainDb} dB"; return@forEachIndexed }
             if (!(b.q.isFinite() && b.q in model.minQ..model.maxQ)) { found += "Band $n: Q ${b.q} outside ${model.minQ}-${model.maxQ}"; return@forEachIndexed }
-            runCatching { bandWrite(i, b) }.onFailure { found += "Band $n: ${it.message ?: "cannot be encoded"}" }
+            try { bandWrite(i, b) }
+            catch (_: WalkPlay.Q30Overflow) { found += SendBlocked.band(MoondropCatalog.FREEDSP_MINI_NAME, n, b.type) }
+            catch (e: IllegalArgumentException) {
+                found += if (b.type == FilterType.LOW_SHELF || b.type == FilterType.HIGH_SHELF) "Band $n: shelf gain/Q has no real response" else "Band $n: ${e.message ?: "cannot be encoded"}"
+            }
         }
         return found
     }
 
     /**
      * The eight band writes of [bands] on top of what the unit holds ([before], the eight bands of the read before): an enabled band as [bandWrite] makes it, a disabled or missing one as a PEAK at 0 dB at the frequency and Q
-     * that band index has on the unit, so the bands the user did not use keep their frequency and Q. Throws IllegalArgumentException (the first problem) when a band is not writable or a fill band cannot be built from what the unit reported.
+     * that band index has on the unit (also when the unit holds a shelf there), so the bands the user did not use keep their frequency and Q. Throws IllegalArgumentException (the first problem) when a band is not writable or a fill band cannot be built from what the unit reported.
      */
     fun plan(model: MoondropCatalog.Model, bands: List<ProfileBand>, before: List<Band?>): List<MoondropCodec.BandWrite> {
         issues(model, bands).firstOrNull()?.let { throw IllegalArgumentException(it) }
@@ -185,18 +236,20 @@ object FreeDspMiniCodec {
     }
 
     /**
-     * The allow-list of the Mini's port: true for exactly the three read frames, a band write (OP 01, CMD 09, LEN 0x21, 37 bytes, band index 0-7, type byte 02, slot byte 07), the commit `01 0A 04 00 00 FF FF` and the EQ save `01 01 00`;
-     * nothing else (not `01 0F`, `01 23`, `01 03`, `01 04`, `01 05`, `01 FF`, not `80 0F` or `80 03`).
+     * The allow-list of the Mini's port: true for exactly the three read frames, a band write (OP 01, CMD 09, LEN 0x21, 37 bytes, band index 0-7, type byte 02, or 01 and 03 while [shelvesOn] ([MoondropCatalog.FREEDSP_MINI_SHELVES]),
+     * slot byte 07), the commit `01 0A 04 00 00 FF FF`, the EQ save `01 01 00`, the pre-gain `01 23 02 lo hi` with the raw value in -7680..0 (-30..0 dB) and exactly the offset save `01 04 00`;
+     * nothing else (not `01 0F`, `01 03`, `01 05`, `01 FF`, not `80 0F` or `80 03`, no positive pre-gain, none below -30 dB).
      */
-    fun isAllowed(p: ByteArray): Boolean {
+    fun isAllowed(p: ByteArray, shelvesOn: Boolean = MoondropCatalog.FREEDSP_MINI_SHELVES): Boolean {
         fun u(i: Int) = p[i].toInt() and 255
         if (p.isEmpty()) return false
         return when (u(0)) {
             READ -> p.contentEquals(versionQuery().payload) || p.contentEquals(preGainQuery().payload) ||
                 (p.size == QUERY_PAYLOAD_BYTES && u(1) == CMD_BAND && u(2) == 3 && u(3) == 0 && u(4) in 0..7 && u(5) == 0)
-            0x01 -> p.contentEquals(MoondropCodec.commitPayload()) || p.contentEquals(MoondropCodec.savePayload()) ||
+            0x01 -> p.contentEquals(MoondropCodec.commitPayload()) || p.contentEquals(MoondropCodec.savePayload()) || p.contentEquals(offsetSavePayload()) ||
+                (p.size == 5 && u(1) == CMD_PRE_GAIN && u(2) == 2 && (u(3) or (u(4) shl 8)).toShort().toInt() in PRE_GAIN_MIN_RAW..PRE_GAIN_MAX_RAW) ||
                 (p.size == MoondropCodec.BAND_PAYLOAD_BYTES && u(1) == MoondropCodec.CMD_EQ_UPDATE && u(2) == 0x21 && u(3) == 0 && u(4) in 0..7 && u(5) == 0 && u(6) == 0 &&
-                    u(33) == TYPE_PEAK && u(34) == 0 && u(35) == SLOT_CUSTOM && u(36) == 0)
+                    (u(33) == TYPE_PEAK || (shelvesOn && (u(33) == TYPE_LOW_SHELF || u(33) == TYPE_HIGH_SHELF))) && u(34) == 0 && u(35) == SLOT_CUSTOM && u(36) == 0)
             else -> false
         }
     }

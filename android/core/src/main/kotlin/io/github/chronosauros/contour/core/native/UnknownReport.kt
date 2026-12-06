@@ -36,6 +36,8 @@ object UnknownReport {
     private const val IFACES_MAX = 16
     private const val EPS_MAX = 8
     private const val NOTE_MAX = 120
+    /** The most notes the page takes. */
+    private const val MAX_NOTES = 8
     /** The most bands the report carries (the page's limit). */
     private const val MAX_BANDS = 32
 
@@ -84,7 +86,7 @@ object UnknownReport {
      * The `probe` key: `family` (the row that matched, or "none"; "none" too when the chip check did not run) and what the read found. The page rejects a report without `probe` and `frames`.
      * [frameBytes] and [frameCount] are the shrink of the frames at this rung.
      */
-    private fun probe(chip: UnknownProbe.Outcome?, frameBytes: Int, frameCount: Int, extraNotes: List<String>): JsonObject = buildJsonObject {
+    private fun probe(chip: UnknownProbe.Outcome?, frameBytes: Int, frameCount: Int, extraNotes: List<String>, watchNote: String? = null): JsonObject = buildJsonObject {
         put("family", chip?.family?.label ?: "none")
         val r = chip?.read
         // The page rejects a whole report for one number outside its range, and an unknown DAC is where odd numbers turn up (a count of 200, a gain of 3000 dB): such a value is clamped, or left out
@@ -116,7 +118,9 @@ object UnknownReport {
         })
         val notes = (if (clamped) listOf("a value was outside the report's range and was left out or clamped") else emptyList()) +
             (if (chip == null) listOf("chip check not run in the app") else r?.notes.orEmpty()) + extraNotes
-        if (notes.isNotEmpty()) put("notes", buildJsonArray { for (n in notes.take(8)) add(JsonPrimitive(clean(n, NOTE_MAX))) })
+        // the page takes 8 notes: the TestWatch line keeps its place, the others make room for it
+        val shown = if (watchNote == null) notes.take(MAX_NOTES) else notes.take(MAX_NOTES - 1) + watchNote
+        if (shown.isNotEmpty()) put("notes", buildJsonArray { for (n in shown) add(JsonPrimitive(clean(n, NOTE_MAX))) })
     }
 
     /**
@@ -149,10 +153,11 @@ object UnknownReport {
         val plan = chip.plan ?: return emptyList()
         val added = (if (test?.passed == true) io.github.chronosauros.contour.core.AddedDacs.templateFor(read, plan, usb.name, usb.pid) else null) ?: return emptyList()
         if (added.offeredTypes != io.github.chronosauros.contour.core.AddedDac.OFFERED_TYPES) return listOf("PEAK only: a measured SchemeNo18 unit plays shelves at twice the gain of the register")
+        if (added.kind == io.github.chronosauros.contour.core.AddedDac.Kind.WALKPLAY_MAX && added.pid == io.github.chronosauros.contour.core.AddedDacs.OCTAVE_PID) return listOf("shelves (LOW, HIGH) with the gain register at half of the intended gain, as the AFUL EMBER-01 needs; not measured on this unit")
         return listOf("shelves (LOW, HIGH) follow the supported relative's code and limits, not measured on this unit")
     }
 
-    private fun json(usb: Usb, env: Env, chip: UnknownProbe.Outcome?, rung: Rung, ifaceLimit: Int, test: UnknownTest.Outcome?, rateNote: String?): JsonObject = buildJsonObject {
+    private fun json(usb: Usb, env: Env, chip: UnknownProbe.Outcome?, rung: Rung, ifaceLimit: Int, test: UnknownTest.Outcome?, rateNote: String?, watchNote: String?): JsonObject = buildJsonObject {
         put("v", 2)
         put("src", "app")
         put("usb", buildJsonObject {
@@ -174,7 +179,7 @@ object UnknownReport {
             })
             chip?.let { hid(it, rung.desc) }?.let { put("hid", it) }
         })
-        put("probe", probe(chip, rung.frameBytes, rung.frames, testNotes(test) + listOfNotNull(rateNote) + shelfNotes(usb, chip, test)))
+        put("probe", probe(chip, rung.frameBytes, rung.frames, testNotes(test) + listOfNotNull(rateNote) + shelfNotes(usb, chip, test), watchNote))
         verify(test)?.let { put("verify", it) }
         put("env", buildJsonObject {
             put("phone", clean(env.phone, PHONE_MAX))
@@ -189,10 +194,10 @@ object UnknownReport {
      * The report as the JSON object of the format, with the [chip] check when it ran; [baseLength] is the address the fragment will follow. When the link would pass [LINK_MAX] characters the report descriptors shrink first (512 bytes each by the
      * format, then 256, 128, none), then the frames (their bytes, then their number), then the interface list goes down from the format's 16. The bands never shrink.
      */
-    fun payload(usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, baseLength: Int = 0, test: UnknownTest.Outcome? = null, rateNote: String? = null): JsonObject {
+    fun payload(usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, baseLength: Int = 0, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null): JsonObject {
         var last: JsonObject? = null
         for (rung in LADDER) {
-            val o = json(usb, env, chip, rung, rung.ifaces, test, rateNote)
+            val o = json(usb, env, chip, rung, rung.ifaces, test, rateNote, watchNote)
             if (baseLength + fragment(o).length <= LINK_MAX) return o
             last = o
         }
@@ -219,10 +224,10 @@ object UnknownReport {
         "#v=2&d=" + Base64.getUrlEncoder().withoutPadding().encodeToString(deflateRaw(o.toString().toByteArray(Charsets.UTF_8)))
 
     /** The address SEND REPORT opens: [base] (the page of this build's language) and the fragment. */
-    fun link(base: String, usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, test: UnknownTest.Outcome? = null, rateNote: String? = null): String = base + fragment(payload(usb, env, chip, base.length, test, rateNote))
+    fun link(base: String, usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null): String = base + fragment(payload(usb, env, chip, base.length, test, rateNote, watchNote))
 
-    /** The note of a KT Micro report: which design rate was used and whether it is measured on this product id or from the chip name ([KtDesignRates.note]). */
-    fun rateNote(vid: Int, pid: Int): String = KtDesignRates.note(vid, pid)
+    /** The note of a KT Micro report: which design rate was used and whether it is measured on this product id, from the chip name, or assumed for the tone probe, or why the unit is report only ([KtDesignRates.note]; [name] is the USB product name, [registersHz] the band registers as read). */
+    fun rateNote(vid: Int, pid: Int, name: String?, registersHz: List<Int> = emptyList()): String = KtDesignRates.note(vid, pid, name, registersHz)
 }
 
 /**
@@ -235,3 +240,14 @@ fun withReplugResult(payload: String, persisted: Boolean): kotlinx.serialization
     val verify = kotlinx.serialization.json.JsonObject(v + mapOf("replugTested" to JsonPrimitive(true), "persistedAfterReplug" to JsonPrimitive(persisted)))
     kotlinx.serialization.json.JsonObject(o + mapOf("verify" to verify))
 }.getOrNull()
+
+/**
+ * [payload] (a report kept as JSON text, see [withReplugResult]) with the TestWatch line [note] ([WatchNote.line]) in `probe.notes`: an older TestWatch line is replaced, and when the page's 8 notes are full the last other note makes room.
+ * The format of the report does not change. [o] is returned as it is when it has no `probe`.
+ */
+fun withWatchNote(o: kotlinx.serialization.json.JsonObject, note: String): kotlinx.serialization.json.JsonObject {
+    val probe = o["probe"] as? kotlinx.serialization.json.JsonObject ?: return o
+    val others = (probe["notes"] as? JsonArray).orEmpty().filter { n -> (n as? JsonPrimitive)?.content?.startsWith(WatchNote.PREFIX) != true }.take(7)
+    val notes = JsonArray(others + JsonPrimitive(note.filterNot { it.code <= 0x1F || it.code == 0x7F }.take(120)))
+    return kotlinx.serialization.json.JsonObject(o + mapOf("probe" to kotlinx.serialization.json.JsonObject(probe + mapOf("notes" to notes))))
+}

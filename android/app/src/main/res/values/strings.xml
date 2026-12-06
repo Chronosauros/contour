@@ -649,6 +649,8 @@
     <string name="core_issue_read_dac_first">Read the DAC first</string>
     <!-- %1$s = the DAC\'s name -->
     <string name="core_issue_read_only">%1$s is read only in Contour</string>
+    <!-- %1$s = the DAC\'s name -->
+    <string name="core_issue_uac2_only">%1$s takes an EQ only in UAC 2.0: set UAC version to UAC 2.0 in FiiO Control</string>
     <!-- %1$s = the band number, %2$s = the value, %3$s - %4$s = the range the DAC takes -->
     <string name="core_issue_band_type_unsupported">Band %1$s: type unsupported</string>
     <string name="core_issue_band_freq_outside">Band %1$s: freq %2$s Hz outside %3$s-%4$s Hz</string>
@@ -686,12 +688,13 @@
     <!-- EPZ TP65: Contour sends no preamp frame to it, so a profile whose preamp is not 0 dB is refused. %1$s = the preamp the profile asks for, in whole dB -->
     <string name="core_issue_tp65_preamp">Contour does not write the EPZ TP65 preamp yet, so it stays at 0 dB; this EQ asks for %1$s dB. Reduce the boosts, or set the preamp to 0 dB (boosts may then clip).</string>
     <!-- Moondrop FreeDSP Mini: the line of the DAC page and the EQ page, what Contour writes to it -->
-    <string name="core_note_freedsp_mini_write">Contour writes PEAK bands to Custom EQ (slot 7) only</string>
+    <string name="core_note_freedsp_mini_write">Contour writes to Custom EQ (slot 7) only</string>
     <!-- Moondrop FreeDSP Mini refuses a send when the unit is on another EQ slot. %1$s = the slot\'s name as the unit calls it (Default, Bass Enhance ... kept in English), %2$s = the slot number -->
     <string name="core_issue_freedsp_mini_other_slot">The FreeDSP Mini is on %1$s (slot %2$s). Switch it to Custom EQ in the Moondrop app first. Nothing was sent.</string>
-    <!-- Moondrop FreeDSP Mini refuses a send whose pre-gain differs from the unit\'s (Contour never writes it). %1$s = the unit\'s pre-gain in dB, one decimal, used twice; PRE GAIN is the DAC page row -->
-    <string name="core_issue_freedsp_mini_pre_gain">Contour does not change the FreeDSP Mini\'s pre-gain (%1$s dB) yet. Set PRE GAIN to %1$s dB and send again. Nothing was sent.</string>
-    <string name="core_issue_freedsp_mini_incomplete_read">The FreeDSP Mini did not answer every band. Nothing was sent. Unplug and replug it, then try again.</string>
+    <!-- Moondrop FreeDSP Mini: the unit did not read back the PRE GAIN a send wrote, so nothing was saved. %1$s = the pre-gain sent in dB, %2$s = the pre-gain the unit reads in dB (one decimal, two when the raw value is off the 0.1 dB grid); PRE GAIN is the DAC page row -->
+    <string name="core_issue_freedsp_mini_pre_gain">The FreeDSP Mini did not take PRE GAIN (sent %1$s dB, reads %2$s dB), so nothing was saved. Unplug and replug it to go back to its saved EQ.</string>
+    <string name="core_issue_freedsp_mini_pre_gain_no_reply">The FreeDSP Mini did not answer the PRE GAIN read, so nothing was saved. Unplug and replug it to go back to its saved EQ.</string>
+    <string name="core_issue_freedsp_mini_incomplete_read">The FreeDSP Mini did not answer every read. Nothing was sent. Unplug and replug it, then try again.</string>
     <!-- Moondrop FreeDSP Mini: what the DAC page shows of the unit, one line each. The lines with two spaces are in quotes so that Android keeps the spaces. %1$s = the firmware as the unit says it, %2$s = the slot name as the unit calls it (kept in English), %3$s = the slot number -->
     <string name="core_freedsp_mini_firmware">Firmware %1$s</string>
     <string name="core_freedsp_mini_firmware_not_read">Firmware not read</string>
@@ -705,7 +708,8 @@
     <string name="core_freedsp_mini_band">"%1$s  %2$s  %3$s Hz  %4$s dB  Q %5$s"</string>
     <!-- A band the unit did not answer. %1$s = the band number -->
     <string name="core_freedsp_mini_band_no_reply">"%1$s  no reply"</string>
-    <string name="core_issue_freedsp_mini_not_taken">The FreeDSP Mini did not take the bands, so nothing was saved. Unplug and replug it to go back to its saved EQ.</string>
+    <!-- %1$s = the band numbers as the EQ page numbers them (1, 2), separated by commas -->
+    <string name="core_issue_freedsp_mini_not_taken">The FreeDSP Mini did not take the bands (%1$s), so nothing was saved. Unplug and replug it to go back to its saved EQ.</string>
     <!-- KT Micro DACs (Allegro Mini, JM12, AD1, CHU II DSP): a send is blocked while the channel layout is unknown -->
     <string name="core_issue_kt_channels_unknown">Can\'t send: Contour can\'t tell how this DAC\'s channels are set up.</string>
     <!-- Note of a Moondrop Dawn Pro 2 that is on one of its own presets. %1$s = the EQ index it is on, %2$s = the index (or "7 or 9") Contour writes -->

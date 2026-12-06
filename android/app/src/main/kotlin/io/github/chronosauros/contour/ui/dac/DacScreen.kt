@@ -49,6 +49,7 @@ import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.asString
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -77,6 +78,7 @@ import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.ui.AppButton
 import io.github.chronosauros.contour.ui.sheets.ChoiceSheet
+import io.github.chronosauros.contour.ui.sheets.OwnRiskNotice
 import io.github.chronosauros.contour.ui.sink
 import io.github.chronosauros.contour.ui.tune.StackedValue
 import io.github.chronosauros.contour.ui.tune.VALUE_W
@@ -195,8 +197,10 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                     Text(header, style = Type.small, color = c.textDim, maxLines = 1, modifier = Modifier.testTag("dac_header"))
                 }
             }
-            // the FreeDSP Mini: the page says what the build writes (PEAK bands to Custom EQ, slot 7, only); its slot and PRE GAIN rows below stay read only
+            // the FreeDSP Mini: the page says what the build writes (Custom EQ, slot 7, only); its slot and PRE GAIN rows below stay read only
             if (target.moondrop?.freedspMini == true) Text(UiText.Core(io.github.chronosauros.contour.core.native.MoondropCatalog.FREEDSP_MINI_NOTICE).asString(), style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
+            // a cable nobody has written yet (the MAY while MoondropGen1Catalog.MAY_TESTER_WRITE), the Kiwi Ears AD1 Pro (KtMicroCatalog.AD1PRO_TESTER) and the FiiO Air Link (FiioAirLink.AIRLINK_TESTER): the risk notice of an added DAC (TestDacPage), gone with the switch or with the first confirmed send
+            if (target.gen1?.testerWrite == true || target.ktMicro?.testerWrite == true || target.fiioTesterWrite) OwnRiskNotice(Modifier.padding(start = 6.dp), align = TextAlign.Start)
             settings.forEachIndexed { i, s ->
                 val shown: Shown
                 val value: Int?

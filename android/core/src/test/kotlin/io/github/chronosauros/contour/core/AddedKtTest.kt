@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.core
 
+import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import io.github.chronosauros.contour.core.native.KtDesignRates
 import io.github.chronosauros.contour.core.native.KtMicroCatalog
 import io.github.chronosauros.contour.core.native.UnknownReport
@@ -23,7 +24,9 @@ import kotlin.test.assertTrue
  * A KT Micro DAC added after TEST EQ ([AddedDac] kind KT_MICRO, the design rate from [KtDesignRates]): the register written for 1000 Hz at 24 000 and at 48 000 Hz, the frames of a PEAK profile equal to the
  * relative's with the same design rate, the VERIFIED read-back, a refused shelf; the KT report-only rules; and a test band left on the DAC (restorePending). The design-rate table has its own test below. */
 class AddedKtTest {
-    @AfterTest fun clear() { AddedDacs.set(emptyList()) }
+    @AfterTest fun clear() { AddedDacs.set(emptyList()); AddedDacs.setReviewRealHardware(false) }
+
+    private val allegroName = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI.productName
 
     private val profile = Profile("id", "t", bands = listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0), Band("b", FilterType.PEAK, 4000.0, -2.5, 2.0)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
 
@@ -58,8 +61,8 @@ class AddedKtTest {
     private fun planOn(model: KtMicroCatalog.Model, p: Profile = profile) = KtMicroCodec.compile(p, KtMicroSession(model, Kt(model)).read(), model.sendEqEnabled)
 
     @Test fun `the register written for 1000 Hz is the intended frequency at 48000 Hz and half of it at 24000 Hz`() {
-        val a24 = AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0777, "Test KT Twenty Four", 5, 24000)
-        val a48 = AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0778, "Test KT Forty Eight", 5, 48000)
+        val a24 = AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Test KT Twenty Four", 5, 24000)
+        val a48 = AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Test KT Forty Eight", 5, 48000)
         val m24 = requireNotNull(DeviceTarget.forAdded(a24)?.ktMicro)
         val m48 = requireNotNull(DeviceTarget.forAdded(a48)?.ktMicro)
         assertEquals(500, bandRegister(planOn(m24), 0), "a design rate of 24000 Hz: the register for 1000 Hz is 500")
@@ -72,8 +75,8 @@ class AddedKtTest {
     }
 
     @Test fun `a KT Micro of 24000 Hz sends the JM12's frames and one of 48000 Hz the CHU II DSP's, the EQ switch turned ON, VERIFIED, PEAK and both shelves`() {
-        val t24 = requireNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0777, "Test KT Twenty Four", 5, 24000)))
-        val t48 = requireNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0778, "Test KT Forty Eight", 5, 48000)))
+        val t24 = requireNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Test KT Twenty Four", 5, 24000)))
+        val t48 = requireNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Test KT Forty Eight", 5, 48000)))
         assertTrue(t24.isTest); assertFalse(t24.readOnly); assertTrue(t24.settings.isEmpty())
         assertEquals("Test KT Twenty Four", t24.caps.name); assertEquals(AddedDac.OFFERED_TYPES, t24.caps.types); assertEquals(5, t24.caps.bands)
         fun frames(p: KtMicroCodec.Plan) = p.frames.map { it.payload.toList() }
@@ -98,8 +101,8 @@ class AddedKtTest {
         val seeds = listOf(seed("BASS BOOST", FilterType.LOW_SHELF, 105.0, 5.0), seed("TREBLE BOOST", FilterType.HIGH_SHELF, 7000.0, 4.0))
         fun frames(p: KtMicroCodec.Plan) = p.frames.map { it.payload.toList() }
         for ((added, relative) in listOf(
-            AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0777, "Test KT Twenty Four", 5, 24000) to DeviceTarget.JCALLY_JM12,
-            AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0778, "Test KT Forty Eight", 5, 48000) to DeviceTarget.MOONDROP_CHU_II_DSP,
+            AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Test KT Twenty Four", 5, 24000) to DeviceTarget.JCALLY_JM12,
+            AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Test KT Forty Eight", 5, 48000) to DeviceTarget.MOONDROP_CHU_II_DSP,
         )) {
             val t = requireNotNull(DeviceTarget.forAdded(added))
             val model = requireNotNull(t.ktMicro); val rel = requireNotNull(relative.ktMicro)
@@ -159,7 +162,7 @@ class AddedKtTest {
 
     @Test fun `a KT chip with another register layout and bands that are not bands are report only, and the factory states of the records pass`() {
         val read = UnknownRead.read(plan(), KtProbe(allegro))
-        assertEquals(null, UnknownTest.offer(read, plan(), "Test KT", 0x0777))
+        assertEquals(null, UnknownTest.offer(read, plan(), "Test KT", 0x0117))
         for (pid in listOf(0x1132, 0x3006, 0x3016, 0x3001, 0x3030)) {
             assertEquals(UnknownTest.KT_OTHER_LAYOUT, UnknownTest.offer(read, plan(), "Kiwi Ears", pid), "pid $pid")
             assertNull(AddedDacs.templateFor(read, plan(), "Kiwi Ears", pid), "never added")
@@ -179,8 +182,8 @@ class AddedKtTest {
         )) {
             val dac = KtProbe(allegro).also { patch(it.unit.regs) }
             val r = UnknownRead.read(plan(), dac)
-            assertEquals(UnknownTest.KT_BANDS_IMPLAUSIBLE, UnknownTest.offer(r, plan(), "Test KT", 0x0777), name)
-            assertNull(UnknownTest.run(tap, plan(), dac, MemoryStore(), "Test KT", 0x0777).takeIf { it.passed }, name); assertEquals(0, dac.writes, name)
+            assertEquals(UnknownTest.KT_BANDS_IMPLAUSIBLE, UnknownTest.offer(r, plan(), "Test KT", 0x0117), name)
+            assertNull(UnknownTest.run(tap, plan(), dac, MemoryStore(), "Test KT", 0x0117).takeIf { it.passed }, name); assertEquals(0, dac.writes, name)
         }
         // the first read of every KT log of the repo (factory states and the state before each proven write) passes as it stands
         val logs = listOf("allegro-mini-read-232520.log", "jm12-read-constructed.log") + listOf(
@@ -216,13 +219,13 @@ class AddedKtTest {
                     return dac.exchange(wire, timeoutMs, match)
                 }
             }
-            val out = UnknownTest.run(tap, plan(), dying, store, "Test KT", 0x0777)
+            val out = UnknownTest.run(tap, plan(), dying, store, "Test KT", 0x0117)
             assertTrue(out.backupKept); assertEquals(1, store.files.size)
         }
         val dac = KtProbe(allegro); val store = MemoryStore()
         leftBehind(dac, store)
         assertEquals(listOf(0xF6, 0xFF, 0xE8, 0x03), dac.unit.regs.getValue(0x26).map { it.toInt() and 255 }, "the test band is on the DAC")
-        assertTrue(UnknownTest.restorePending(plan(), dac, store, "Test KT", 0x0777))
+        assertTrue(UnknownTest.restorePending(plan(), dac, store, "Test KT", 0x0117))
         assertTrue(store.files.isEmpty())
         assertTrue(dac.unit.regs.all { (r, v) -> v.contentEquals(original.getValue(r)) }, "every register is as it was")
         // the same, but another tool set band 0 meanwhile: nothing is written, the backup is dropped
@@ -230,29 +233,47 @@ class AddedKtTest {
         leftBehind(other, store)
         other.unit.regs[0x26] = byteArrayOf(0x10, 0, 0x55, 0x01)
         val writes = other.writes
-        assertTrue(UnknownTest.restorePending(plan(), other, store, "Test KT", 0x0777))
+        assertTrue(UnknownTest.restorePending(plan(), other, store, "Test KT", 0x0117))
         assertEquals(writes, other.writes)
         assertEquals(0x55, other.unit.regs.getValue(0x26)[2].toInt())
         assertTrue(store.files.isEmpty())
     }
 
-    @Test fun `the design rate comes from the table by VID and PID, and any other KT Micro is report only with a note that says so`() {
+    @Test fun `the design rate comes from the table by VID and PID, and any other KT Micro is report only with a note that says so, with the tone probe off and a rate assumed for it with the probe on`() {
         val read = UnknownRead.read(plan(), KtProbe(allegro))
         fun planOf(vid: Int) = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, ktDescriptor)), false))
-        // 24000: the maker's KT-0211L ids; 48000: KT-0113L (AD1 Pro, measured on the CHU II DSP)
-        for ((vid, pid, rate) in listOf(Triple(0x31B2, 0x0111, 24000), Triple(0x31B2, 0x0117, 24000), Triple(0x31B2, 0x011B, 24000), Triple(0x3302, 0x20E3, 24000), Triple(0x3302, 0x2017, 24000), Triple(0x31B2, 0x0113, 48000))) {
-            val a = assertNotNull(AddedDacs.templateFor(read, planOf(vid), "Test KT $pid", pid), "%04X:%04X".format(vid, pid))
-            assertEquals(AddedDac.Kind.KT_MICRO, a.kind); assertEquals(rate, a.designRateHz); assertEquals(vid, a.vid)
+        // 24000: the maker's KT-0211L ids; 48000: KT-0113L (AD1 Pro, measured on the CHU II DSP); the rows hold with either switch. 31B2:0111 is a row under the names of the Allegro Mini and the JM12, which are records: only the review hook lets one through templateFor
+        val rows = listOf(Triple(0x31B2, 0x0111, 24000), Triple(0x31B2, 0x0117, 24000), Triple(0x31B2, 0x011B, 24000), Triple(0x3302, 0x20E3, 24000), Triple(0x3302, 0x2043, 24000), Triple(0x31B2, 0x0113, 48000))
+        for (probe in listOf(false, true)) Proven.asChannel(BuildChannel.PERF) {
+            AddedDacs.setReviewRealHardware(true)
+            for ((vid, pid, rate) in rows) {
+                val a = assertNotNull(AddedDacs.templateFor(read, planOf(vid), if (pid == 0x0111) allegroName else "Test KT $pid", pid, ktRateTester = probe, u3Tester = true), "%04X:%04X".format(vid, pid))
+                assertEquals(AddedDac.Kind.KT_MICRO, a.kind); assertEquals(rate, a.designRateHz); assertEquals(vid, a.vid)
+            }
+            AddedDacs.setReviewRealHardware(false)
         }
-        // 3302:12C3 (KT-12C3L), the other layouts and anything unknown: the test and the report only
-        for ((vid, pid) in listOf(0x3302 to 0x12C3, 0x31B2 to 0x0123, 0x31B2 to 0x3001, 0x3302 to 0x0111)) {
-            assertNull(AddedDacs.templateFor(read, planOf(vid), "Test KT $pid", pid), "%04X:%04X".format(vid, pid))
-            assertTrue(UnknownReport.rateNote(vid, pid).contains("unknown"), "note of %04X:%04X".format(vid, pid))
+        // 3302:12C3 (KT-12C3L), another layout and anything unknown: the test and, with the probe off, the report only; 3302:2017 is known from the chip name and nobody has reported a name for it, so it is one of them under any name
+        val unknown = listOf(0x3302 to 0x12C3, 0x31B2 to 0x0123, 0x31B2 to 0x3001, 0x3302 to 0x0111)
+        for ((vid, pid) in unknown) {
+            assertNull(AddedDacs.templateFor(read, planOf(vid), "Test KT $pid", pid, ktRateTester = false), "%04X:%04X".format(vid, pid))
+            assertEquals("design rate unknown for this product id: report only", KtDesignRates.note(vid, pid, "Test KT $pid", ktRateTester = false), "note of %04X:%04X".format(vid, pid))
+        }
+        for (n in listOf("Test KT 2017", "KT USB Audio", allegroName)) {
+            assertNull(AddedDacs.templateFor(read, planOf(0x3302), n, 0x2017, ktRateTester = false), n)
+            assertEquals("design rate: 3302:2017 is known from the chip name for no reported product name: report only", KtDesignRates.note(0x3302, 0x2017, n, ktRateTester = false))
+            assertEquals(24000, assertNotNull(AddedDacs.templateFor(read, planOf(0x3302), n, 0x2017, ktRateTester = true), n).designRateHz)
+            assertEquals(KtDesignRates.Basis.ASSUMED, KtDesignRates.rateFor(0x3302, 0x2017, n, ktRateTester = true)?.basis)
+        }
+        // with the probe on, an id of the layout from 0x26 gets 24000 Hz assumed; a chip with another layout (31B2:3001) stays report only
+        for ((vid, pid) in unknown) {
+            val a = AddedDacs.templateFor(read, planOf(vid), "Test KT $pid", pid, ktRateTester = true)
+            if (pid == 0x3001) { assertNull(a); assertTrue(KtDesignRates.note(vid, pid, "Test KT $pid", ktRateTester = true).contains("unknown")) }
+            else assertEquals(24000, assertNotNull(a, "%04X:%04X".format(vid, pid)).designRateHz)
         }
         // the note says which rate and whether it is measured on this product id or taken from the chip name
-        assertEquals("design rate 24000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, 0x0111))
-        assertEquals("design rate 24000 Hz: from the chip name KT-0211L, not measured on this product id", UnknownReport.rateNote(0x31B2, 0x0117))
-        assertEquals("design rate 48000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, 0x0113))
-        assertEquals(6, KtDesignRates.TABLE.size)
+        assertEquals("design rate 24000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, 0x0111, allegroName))
+        assertEquals("design rate 24000 Hz: from the chip name KT-0211L, not measured on this product id", UnknownReport.rateNote(0x31B2, 0x0117, "Test KT"))
+        assertEquals("design rate 48000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, 0x0113, "Test KT"))
+        assertEquals(7, KtDesignRates.TABLE.size)
     }
 }
