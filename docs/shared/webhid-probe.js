@@ -2,11 +2,11 @@
   webhid-probe.js - the WebHID side of the "report this DAC" flow (Etap 1, Pakiet 1A).
 
   One isomorphic module: a classic <script> in the browser (window.WebHidProbe) and CommonJS in Node (module.exports). No dependencies.
-  It is the web twin of android/core/.../native/UnknownProbe.kt: the same allow-list of four chip families, the same hard stops, the same
+  It is the web twin of android/core/.../native/UnknownProbe.kt: the same allow-list of five chip families, the same hard stops, the same
   timeouts. Everything here is data-in / data-out; the page decides what to show.
 
   What it does
-    1. KNOWN_DEVICES / findKnownDevice: the 20 devices of devices/*.json (a device Contour already supports needs no probe).
+    1. KNOWN_DEVICES / findKnownDevice: every device of devices/*.json (a device Contour already supports needs no probe).
     2. isDeviceBlocked, matchFamilyGate, isPlainAdapter: which device gets NO frame at all, and which one passes the gate of a family
        (VID AND the shape of the WebHID report descriptor: report id, Output/Input size in one collection, usage page).
     3. validateFrame: the runtime check that runs on EVERY frame right before device.sendReport() - never a report id other than the family's,
@@ -19,7 +19,8 @@
 
   Never, whatever a caller asks: report id 0x54, FiiO command 0x21, a device with an interface of class 0xFE (DFU), VID 0x0A12 (a Bluetooth chip
   vendor shared by many brands; descriptor only), a write without the complete backup of Step 1, a write to a factory preset (slots 0..6 on a
-  FiiO / 0..4 on a Moondrop VID 0x35D8) or to a bypass slot, any write to a Moondrop gen-1 cable (its biquads cannot be read back).
+  FiiO / 0..4 on a Moondrop VID 0x35D8) or to a bypass slot, any write to a Moondrop gen-1 cable (its biquads cannot be read back) or to a
+  Synaptics CAPE device (the seven (VID, PID) pairs of CAPE_PAIRS only, report only).
   Every value from a device or from a link goes to the page with textContent only.
 */
 (function (root, factory) {
@@ -214,7 +215,7 @@
   }
 
   /* ================================================================================================================================ */
-  /* the catalog of supported DACs (devices/*.json, 20 records)                                                                       */
+  /* the catalog of supported DACs (every record of devices/*.json)                                                                   */
   /* ================================================================================================================================ */
 
   var KNOWN_DEVICES = deepFreeze([
@@ -259,16 +260,30 @@
   }
 
   /* ================================================================================================================================ */
-  /* the allow-list: four chip families (the table of UnknownProbe.kt), hard stops, the shape gate                                    */
+  /* the allow-list: five chip families (the table of UnknownProbe.kt), hard stops, the shape gate                                    */
   /* ================================================================================================================================ */
+
+  /**
+   * Whether the Synaptics CAPE family is open: the version, the active preset and the bands 1-9 are READ from the CX31993 dongles of CAPE_PAIRS and the answer goes into the report, nothing else. Decision of the owner (06.12.2026):
+   * Contour Beta 1.9.3-test1 is built with true, the release 1.9.3 sets false (then these devices get no frame, family none, only the report, as in 1.9.2). It gates only the choice of the family in matchFamilyGate: the label, the
+   * report schema, the link decoder and the API accept "Synaptics CAPE" whatever it is, so the reports of the Beta stay readable. Twin: UnknownProbe.CAPE_READ_TESTER in the app.
+   */
+  var CAPE_READ_TESTER = false;
+  /**
+   * The (VID, PID) pairs of the CAPE family, exactly these and no others (a set of VIDs times a set of PIDs would also open 06CB:33xx and 3302:159x): 06CB:1594 (issues 34, 43, 45), 06CB:1595 (the JCally JM6 Pro, 10, 27, 29),
+   * 3302:33B4 (Audiocular BEAM, 31), 3302:3395 (Audiocular D07, 33), 3302:3366 (KM-HIFI, 40), 3302:3365 (CX31993 384Khz, 44) and 3302:33A7 (Audiocular Spark, 47).
+   */
+  var CAPE_PAIRS = [[0x06CB, 0x1594], [0x06CB, 0x1595], [0x3302, 0x33B4], [0x3302, 0x3395], [0x3302, 0x3366], [0x3302, 0x3365], [0x3302, 0x33A7]];
 
   var FAMILIES = deepFreeze({
     walkplay: { key: "walkplay", label: "WalkPlay", vids: [0x3302, 0x35D8], reportId: 0x4B, outputBytes: [63], inputBytes: [63], pageRule: "vendor-ff01", canWriteTest: true },
     ktmicro: { key: "ktmicro", label: "KT Micro", vids: [0x31B2, 0x3302], reportId: 0x4B, outputBytes: [10], inputBytes: [10], pageRule: "vendor-ff01", canWriteTest: true },
     fiio: { key: "fiio", label: "FiiO", vids: [0x2972], reportId: 0x07, outputBytes: [63, 65], inputBytes: [63, 65], pageRule: "fiio", canWriteTest: true },
-    moondropGen1: { key: "moondrop-gen1", label: "Moondrop gen 1", vids: [0x35D8], reportId: 0x01, outputBytes: [61], inputBytes: [61], pageRule: "consumer", canWriteTest: false }
+    moondropGen1: { key: "moondrop-gen1", label: "Moondrop gen 1", vids: [0x35D8], reportId: 0x01, outputBytes: [61], inputBytes: [61], pageRule: "consumer", canWriteTest: false },
+    // the command channel of the Conexant / Synaptics chips (fwupd: CAPE), whose EQ commands the gen-1 cables use: the pairs of CAPE_PAIRS only, never a whole vendor id (laptop touchpads and fingerprint readers have 06CB, WalkPlay and KT Micro 3302)
+    synapticsCape: { key: "synaptics-cape", label: "Synaptics CAPE", vids: [0x06CB, 0x3302], pairs: CAPE_PAIRS, reportId: 0x01, outputBytes: [61], inputBytes: [61], pageRule: "consumer", canWriteTest: false }
   });
-  var FAMILY_ORDER = [FAMILIES.walkplay, FAMILIES.ktmicro, FAMILIES.fiio, FAMILIES.moondropGen1];
+  var FAMILY_ORDER = [FAMILIES.walkplay, FAMILIES.ktmicro, FAMILIES.fiio, FAMILIES.moondropGen1, FAMILIES.synapticsCape];
   var FAMILY_LABELS = FAMILY_ORDER.map(function (f) { return f.label; });
 
   function resolveFamily(x) {
@@ -361,16 +376,19 @@
   }
 
   /**
-   * The gate of the allow-list: VID in the family's set AND a collection that holds the family's report id as Output and as Input, of the family's
+   * The gate of the allow-list: VID in the family's set (and PID, where the family lists them) AND a collection that holds the family's report id as Output and as Input, of the family's
    * exact byte-aligned sizes (without the report id), on the family's usage page (both Input and Output). Null when blocked or no family matches.
+   * A family with [pairs] is open for those (VID, PID) pairs only; the CAPE family only while [capeRead] (default CAPE_READ_TESTER; probeDevice and selectHidDevice pass opts.capeRead, a seam for the tests) is true.
    * Result: { family, key, label, reportId, outputBytes, inputBytes, usagePage }.
    */
-  function matchFamilyGate(device, meta) {
+  function matchFamilyGate(device, meta, capeRead) {
     if (!device || isDeviceBlocked(device, meta)) return null;
+    if (capeRead === undefined) capeRead = CAPE_READ_TESTER;
     var entries = flattenCollections(device.collections, null, []);
     for (var f = 0; f < FAMILY_ORDER.length; f++) {
       var fam = FAMILY_ORDER[f];
-      if (fam.vids.indexOf(device.vendorId) < 0) continue;
+      if (fam.key === "synaptics-cape" && !capeRead) continue;
+      if (fam.vids.indexOf(device.vendorId) < 0 || (fam.pairs && !fam.pairs.some(function (pr) { return pr[0] === device.vendorId && pr[1] === device.productId; }))) continue;
       for (var e = 0; e < entries.length; e++) {
         var entry = entries[e];
         var out = null, inp = null;
@@ -449,7 +467,7 @@
       if (isDeviceBlocked(d, meta)) {
         score = -10;
       } else {
-        var gate = matchFamilyGate(d, meta);
+        var gate = matchFamilyGate(d, meta, opts.capeRead);
         var known = findKnownDevice(d.vendorId, d.productId, d.productName);
         var vendor = hasVendorPage(d);
         var plain = isPlainAdapter(d);
@@ -609,18 +627,22 @@
   }
 
   var GEN1_HEADER = [0x00, 0x0D, 0x00];
-  function checkGen1Read(d) {
-    if (d.length < 13) refuse("bad-size", "Moondrop gen 1 read is at least 13 bytes");
+  var CAPE_VERSION = 0x03;
+  /** The gen-1 reads; a Synaptics CAPE device is also asked for the version (CMD 0x03, no argument). 0xC8, 0xC9, 0xCA (firmware update), 0xAF (reset) and 0xDC (write) are on the same channel and are never a listed read. */
+  function checkGen1Read(d, fam) {
+    var name = fam.label;
+    if (d.length < 13) refuse("bad-size", name + " read is at least 13 bytes");
     var i;
-    for (i = 0; i < 3; i++) if (g(d, i) !== GEN1_HEADER[i]) refuse("bad-header", "Moondrop gen 1: 00 0D 00");
-    if (g(d, 6) !== 0x23 || g(d, 7) !== 0x2D || g(d, 8) !== 0xB3 || g(d, 5) !== 0) refuse("bad-header", "Moondrop gen 1: 00 23 2D B3");
-    if (g(d, 4) !== 1) refuse("write-opcode", "Moondrop gen 1: FLAG 0 is a write, never sent");
+    for (i = 0; i < 3; i++) if (g(d, i) !== GEN1_HEADER[i]) refuse("bad-header", name + ": 00 0D 00");
+    if (g(d, 6) !== 0x23 || g(d, 7) !== 0x2D || g(d, 8) !== 0xB3 || g(d, 5) !== 0) refuse("bad-header", name + ": 00 23 2D B3");
+    if (g(d, 4) !== 1) refuse("write-opcode", name + ": FLAG 0 is a write, never sent");
     var cmd = g(d, 3);
     var arg = u32le(d, 9);
-    if (cmd === 0x5A) { if (arg !== 0x5A) refuse("bad-argument", "Moondrop gen 1 preset read: argument 5A"); }
-    else if (cmd === 0xDD) { if (arg < 1 || arg > 9) refuse("bad-argument", "Moondrop gen 1 band read: band 1-9"); }
-    else refuse(cmd === 0xDC ? "write-opcode" : "unknown-opcode", "Moondrop gen 1: command " + hex2(cmd) + " is not a listed read");
-    if (!zerosFrom(d, 13)) refuse("bad-padding", "Moondrop gen 1 read padding");
+    if (cmd === CAPE_VERSION && fam.key === "synaptics-cape") { if (arg !== 0) refuse("bad-argument", name + " version read: no argument"); }
+    else if (cmd === 0x5A) { if (arg !== 0x5A) refuse("bad-argument", name + " preset read: argument 5A"); }
+    else if (cmd === 0xDD) { if (arg < 1 || arg > 9) refuse("bad-argument", name + " band read: band 1-9"); }
+    else refuse(cmd === 0xDC ? "write-opcode" : "unknown-opcode", name + ": command " + hex2(cmd) + " is not a listed read");
+    if (!zerosFrom(d, 13)) refuse("bad-padding", name + " read padding");
   }
 
   /**
@@ -641,7 +663,7 @@
     if (fam.key === "walkplay") (mode === "read" ? checkWalkPlayRead(d) : checkWalkPlayWrite(d, ctx));
     else if (fam.key === "ktmicro") (mode === "read" ? checkKtRead(d) : checkKtWrite(d));
     else if (fam.key === "fiio") (mode === "read" ? checkFiioRead(d) : checkFiioWrite(d, ctx));
-    else (mode === "read" ? checkGen1Read(d) : refuse("write-forbidden", "Moondrop gen 1: no write"));
+    else (mode === "read" ? checkGen1Read(d, fam) : refuse("write-forbidden", fam.label + ": no write"));
     return d;
   }
 
@@ -700,17 +722,22 @@
       link.frames.push({ op: op, tx: hexFrame(bytes, MAX_REPLY_BYTES), rx: rx ? hexFrame(rx, MAX_REPLY_BYTES) : "" });
     }
 
-    /** A read: validated in "read" mode, answered by the first input report [match] accepts, null on silence (after MAX_ATTEMPTS). */
-    link.ask = async function (op, bytes, match) {
+    /**
+     * A read: validated in "read" mode, answered by the first input report [match] accepts, null on silence (after MAX_ATTEMPTS). [keepOther]: when no report is the answer, the frame keeps the last one that came
+     * instead (the CAPE read: what a DAC says that does not know the command is the finding); the read itself is still null.
+     */
+    link.ask = async function (op, bytes, match, keepOther) {
+      var other = null;
+      var accept = !keepOther ? match : function (d) { if (match(d)) return true; other = d; return false; };
       var data = toBytes(bytes);
       var padded = pad(data);
       for (var attempt = 0; attempt < attempts; attempt++) {
         validateFrame(fam, fam.reportId, padded, "read", link.ctx);
         link.sentCount++;
-        var rx = await sendAndWait(device, fam.reportId, padded, match, timeoutMs);
+        var rx = await sendAndWait(device, fam.reportId, padded, accept, timeoutMs);
         if (rx) { record(op, data, rx); return rx; }
       }
-      record(op, data, null);
+      record(op, data, other);
       return null;
     };
 
@@ -1034,26 +1061,75 @@
         return res;
       }
       res.answered = true;
-      var preset = u32le(p, 13);
-      if (preset <= 255) res.slot = preset;
-      var raws = [], ok = true;
-      for (var n = 1; n <= 9 && ok; n++) {
-        var d = await link.ask("BAND" + n, gen1Frame(0xDD, n), gen1Reply(0xDD, n));
-        if (!d) { ok = false; break; }
-        var gain = d[29] | (d[30] << 8) | (d[31] << 16);
-        if (gain & 0x800000) gain -= 0x1000000;
-        var f = u32le(d, 17), qRaw = u32le(d, 21), type = u32le(d, 25);
-        res.bands.push({ i: n - 1, type: typeName(GEN1_TYPES, type), f: f, g: gain, q: round(qRaw / 256, 3), enabled: f > 0 });
-        raws.push({ i: n - 1, freq: f, qRaw: qRaw, type: type, gainDb: gain });
-      }
-      res.bandCount = res.bands.length;
-      res.complete = ok;
-      res.backup = { family: FAMILIES.moondropGen1.label, vid: link.device.vendorId, slot: res.slot === undefined ? null : res.slot, bands: raws };
+      res.complete = await gen1Eq(link, res, p, function (n) { return link.ask("BAND" + n, gen1Frame(0xDD, n), gen1Reply(0xDD, n)); });
       return res;
     }
   };
 
-  var DRIVERS = { walkplay: walkplay, ktmicro: kt, fiio: fiio, "moondrop-gen1": gen1 };
+  /** The preset of its reply [p] (null = not read) and the bands 1-9 as [band] brings them, up to the first it does not; true when all nine were read. */
+  async function gen1Eq(link, res, p, band) {
+    var preset = p ? u32le(p, 13) : -1;
+    if (preset >= 0 && preset <= 255) res.slot = preset;
+    var raws = [];
+    for (var n = 1; n <= 9; n++) {
+      var d = await band(n);
+      if (!d) break;
+      var gain = d[29] | (d[30] << 8) | (d[31] << 16);
+      if (gain & 0x800000) gain -= 0x1000000;
+      var f = u32le(d, 17), qRaw = u32le(d, 21), type = u32le(d, 25);
+      res.bands.push({ i: n - 1, type: typeName(GEN1_TYPES, type), f: f, g: gain, q: round(qRaw / 256, 3), enabled: f > 0 });
+      raws.push({ i: n - 1, freq: f, qRaw: qRaw, type: type, gainDb: gain });
+    }
+    res.bandCount = res.bands.length;
+    res.backup = { family: link.fam.label, vid: link.device.vendorId, slot: res.slot === undefined ? null : res.slot, bands: raws };
+    return raws.length === 9;
+  }
+
+  /* ---------- Synaptics CAPE: read only ---------- */
+
+  /** The error code of a CAPE reply, or 0: its bytes 1-2 are the length in dwords as a signed number, and below zero they are the error (fwupd FuSynapticsCapeError, -1056 = the command is not supported). */
+  function capeError(d) { return Math.min(0, i16le(d, 1)); }
+  /**
+   * True when the band fields of a band reply are all zero: frequency (u32 at 17), Q (u32 at 21), type (u32 at 25) and gain (the three bytes at 29-31). A firmware that has the command handler but no band table answers every band so
+   * (the Audiocular D07, issue 45: bytes 14-37 with the report ID, offsets 13-36 without it, all zero).
+   */
+  function capeBandEmpty(d) { return u32le(d, 17) === 0 && u32le(d, 21) === 0 && u32le(d, 25) === 0 && d[29] === 0 && d[30] === 0 && d[31] === 0; }
+  /** The answer to [cmd]: a whole report that repeats the command with the reply bit, and either an error or - for a band - the number asked for, or an empty band (the number asked for or 0, every band field zero: no band table). */
+  function capeReply(cmd, arg) {
+    return function (d) { return gen1Reply(cmd)(d) && (capeError(d) < 0 || gen1Reply(cmd, arg)(d) || (cmd === 0xDD && u32le(d, 13) === 0 && capeBandEmpty(d))); };
+  }
+
+  var cape = {
+    /**
+     * The version (it proves the channel), the active preset and the bands; the preset and band 1 are asked whatever came before them, and an error is an answer: its frame carries the reply, a note its code. So is an empty band (every
+     * band field zero): the frame keeps the bytes, a note says "BANDn answered with an empty band", the band is not added and the bands end there. The band reply of the Audiocular D07 is built from the description of the reporter of
+     * issue 45 (all fields zero), not from copied bytes: that issue quotes only the PRESET frame word for word.
+     */
+    async readEq(link) {
+      var res = { answered: false, bands: [], complete: false, notes: [] };
+      async function ask(op, cmd, frameArg, arg) {
+        var d = await link.ask(op, gen1Frame(cmd, frameArg), capeReply(cmd, arg), true);
+        if (!d) return null;
+        res.answered = true;
+        if (capeError(d) === 0) return d;
+        res.notes.push(op + " answered with error " + capeError(d));
+        return null;
+      }
+      var v = await ask("VERSION", CAPE_VERSION, 0);
+      if (v) res.firmware = [v[9], v[13], v[17], v[21]].join("."); // the lowest byte of each of the four dwords (fwupd fu_synaptics_cape_device_setup_version)
+      var p = await ask("PRESET", 0x5A, 0x5A);
+      var all = await gen1Eq(link, res, p, async function (n) {
+        var d = await ask("BAND" + n, 0xDD, n, n);
+        if (d && capeBandEmpty(d)) { res.notes.push("BAND" + n + " answered with an empty band"); return null; }
+        return d;
+      });
+      res.complete = p !== null && all;
+      if (!res.answered) { delete res.bandCount; delete res.backup; }
+      return res;
+    }
+  };
+
+  var DRIVERS = { walkplay: walkplay, ktmicro: kt, fiio: fiio, "moondrop-gen1": gen1, "synaptics-cape": cape };
 
   /** Step 2 may start only when Step 1 recognised the family, read the whole EQ, the active slot is editable, AND the band-0 restore frames pass validateFrame. */
   /**
@@ -1200,7 +1276,7 @@
     if (blocked) { out.outcome = "blocked"; out.reason = blocked; out.verifyBlockedReason = "blocked-device"; return out; }
     var known = findKnownDevice(device.vendorId, device.productId, device.productName);
     if (known) { out.outcome = "alreadySupported"; out.known = known; out.verifyBlockedReason = "already-supported"; return out; }
-    var gate = matchFamilyGate(device, meta);
+    var gate = matchFamilyGate(device, meta, opts.capeRead);
     if (!gate) {
       out.outcome = isPlainAdapter(device) ? "plainAdapter" : "unknownChip";
       out.verifyBlockedReason = "no-family";
@@ -1834,6 +1910,8 @@
     findKnownDevice: findKnownDevice,
     isDeviceBlocked: isDeviceBlocked,
     matchFamilyGate: matchFamilyGate,
+    CAPE_READ_TESTER: CAPE_READ_TESTER,
+    CAPE_PAIRS: CAPE_PAIRS,
     isPlainAdapter: isPlainAdapter,
     validateFrame: validateFrame,
     selectHidDevice: selectHidDevice,

@@ -170,16 +170,25 @@ function fiio({ slot = 7, count = 10, preamp = -30, answerPreamp = true, pid = 0
   return dev;
 }
 
-function gen1({ answer = true } = {}) {
+/**
+ * [cape]: the JCally JM6 Pro's ids (06CB:1595, or the [vid] and [pid] given) and the version command; [eq]: "bands", "error" (-1056 in the length of every EQ reply), "echo" (the request comes back without the reply bit),
+ * "empty" or "emptyN" (the Audiocular D07 of issue 45: every band acknowledged, all band fields zero, the band number at offset 13 0 or n).
+ */
+function gen1({ answer = true, cape = false, vid = cape ? 0x06cb : 0x35d8, pid = cape ? 0x1595 : 0x2222, eq = "bands" } = {}) {
   const st = { violations: [] };
   const dev = new MockHid({
-    vendorId: 0x35d8, productId: 0x2222, collections: [sameCol(0x0c, 1, 1, 61)],
+    vendorId: vid, productId: pid, collections: [sameCol(0x0c, 1, 1, 61)],
     handler(id, d) {
       if (id !== 1) { st.violations.push("id " + id); return null; }
       if (d[4] !== 1 || d[0] !== 0 || d[1] !== 0x0d) { st.violations.push("write " + hex(d.subarray(0, 6))); return null; }
       if (!answer) return null;
       const r = new Uint8Array(61);
+      if (eq === "echo") return d;
       r.set(d.subarray(0, 9)); r[4] = 0x81;
+      if (cape && d[3] === 0x03) { r[1] = 4; r[9] = 1; r[13] = 2; r[17] = 3; r[21] = 4; return r; }
+      if (eq === "error") { r[1] = 0xe0; r[2] = 0xfb; return r; }
+      if (eq.startsWith("empty") && d[3] === 0x5a) { r[9] = 0x5a; r[37] = 1; r[41] = 1; return r; }
+      if (eq.startsWith("empty") && d[3] === 0xdd) { r[9] = d[9]; if (eq === "emptyN") r[13] = d[9]; return r; }
       if (d[3] === 0x5a) { r[13] = 1; return r; }
       if (d[3] === 0xdd) { const n = d[9]; r[13] = n; r[17] = (n * 100) & 255; r[18] = (n * 100) >> 8; r[21] = 0; r[22] = 1; r[25] = 0; r[29] = n === 2 ? 0xfd : 0; r[30] = n === 2 ? 0xff : 0; r[31] = n === 2 ? 0xff : 0; return r; }
       st.violations.push("cmd " + d[3]);
@@ -190,7 +199,10 @@ function gen1({ answer = true } = {}) {
   return dev;
 }
 
+const CAPE_PAIRS = [[0x06cb, 0x1594], [0x06cb, 0x1595], [0x3302, 0x33b4], [0x3302, 0x3395], [0x3302, 0x3366], [0x3302, 0x3365], [0x3302, 0x33a7]];
 const FAST = { timeoutMs: 5, settleMs: 0 };
+/** The Synaptics CAPE tests state the switch themselves (the seam), so they mean the same whatever CAPE_READ_TESTER is. */
+const CAPE_ON = { ...FAST, capeRead: true };
 const frameWritesOnly = (dev) => dev.sent.filter((s) => (s.id === 0x4b && s.bytes[0] === 0x01 && !(s.bytes.length === 10 && s.bytes[4] === 0x52)) || (s.id === 7 && s.bytes[0] === 0xaa)).map((s) => s.bytes);
 
 /* ------------------------------------------------------------------ maths ------------------------------------------------------------------ */
@@ -268,6 +280,15 @@ test("matchFamilyGate: the four families by VID and descriptor shape", () => {
   assert.equal(P.matchFamilyGate(ktMicro({ vid: 0x3302 })).label, "KT Micro");
   assert.equal(P.matchFamilyGate(fiio()).label, "FiiO");
   assert.equal(P.matchFamilyGate(gen1()).label, "Moondrop gen 1");
+  assert.equal(P.matchFamilyGate(gen1({ cape: true }), undefined, true).label, "Synaptics CAPE");
+  for (const [vid, pid] of CAPE_PAIRS) assert.equal(P.matchFamilyGate(gen1({ cape: true, vid, pid }), undefined, true).label, "Synaptics CAPE", hex([vid >> 8, vid & 255, pid >> 8, pid & 255]));
+  for (const [vid, pid] of [[0x06cb, 0x0000], [0x06cb, 0x1596], [0x06cb, 0x00bd], [0x06cb, 0x1499], [0x06cb, 0x3395], [0x3302, 0x1594], [0x3302, 0x1595], [0x3302, 0x33a8], [0x3302, 0x3394]]) assert.equal(P.matchFamilyGate(gen1({ cape: true, vid, pid }), undefined, true), null, "another product of the vendors gets no frame");
+  assert.deepEqual(P.CAPE_PAIRS, CAPE_PAIRS);
+  // the switch: off through the seam, none of the seven pairs gets a family; the other 3302 families do not care
+  for (const [vid, pid] of CAPE_PAIRS) assert.equal(P.matchFamilyGate(gen1({ cape: true, vid, pid }), undefined, false), null);
+  assert.equal(P.matchFamilyGate(walkPlay({ vid: 0x3302, pid: 0x3395 }), undefined, false).label, "WalkPlay");
+  assert.equal(P.matchFamilyGate(ktMicro({ vid: 0x3302, pid: 0x3395 }), undefined, false).label, "KT Micro");
+  assert.equal(P.matchFamilyGate(gen1({ cape: true, vid: 0x3302, pid: 0x3395 })) !== null, P.CAPE_READ_TESTER, "the default follows the constant");
   const g = P.matchFamilyGate(fiio());
   assert.equal(g.reportId, 7); assert.equal(g.outputBytes, 63);
 });
@@ -442,6 +463,17 @@ test("validateFrame: Moondrop gen 1 - reads only, no write test at all", () => {
   refused(() => P.validateFrame(F.moondropGen1, 1, g1(0x5a, 0x5a, 0), "read"), "write-opcode");
   refused(() => P.validateFrame(F.moondropGen1, 1, g1(0x77, 1), "read"), "unknown-opcode");
   refused(() => P.validateFrame(F.moondropGen1, 1, g1(0x5a, 0x5a), "write-test", { vid: 0x35d8 }), "write-forbidden");
+});
+
+test("validateFrame: Synaptics CAPE - the version, the preset and the bands, never an update, reset or write command", () => {
+  const f = (cmd, arg, flag = 1) => pad([0, 0x0d, 0, cmd, flag, 0, 0x23, 0x2d, 0xb3, arg, 0, 0, 0], 61);
+  const passed = [];
+  for (let cmd = 0; cmd < 256; cmd++) for (const flag of [0, 1, 2, 0x80]) for (const arg of [0, 1, 9, 10, 0x5a, 0xff]) {
+    try { P.validateFrame(F.synapticsCape, 1, f(cmd, arg, flag), "read"); passed.push([cmd, flag, arg].map((x) => x.toString(16)).join(" ")); } catch (e) { assert.ok(e instanceof P.ProbeSafetyError); }
+    assert.throws(() => P.validateFrame(F.synapticsCape, 1, f(cmd, arg, flag), "write-test", { vid: 0x06cb, slot: 0 }), (e) => e.code === "write-forbidden");
+  }
+  assert.deepEqual(passed, ["3 1 0", "5a 1 5a", "dd 1 1", "dd 1 9"]);
+  refused(() => P.validateFrame(F.moondropGen1, 1, f(0x03, 0), "read"), "unknown-opcode");
 });
 
 /* ------------------------------------------------------------------ Step 1 ------------------------------------------------------------------ */
@@ -620,6 +652,82 @@ test("Step 1 Moondrop gen 1: read only, canVerifyWrite is false", async () => {
   assert.deepEqual(dev.st.violations, []);
   assert.ok(dev.sent.every((s) => s.id === 1 && s.bytes[4] === 1 && s.bytes.length === 61));
   assert.throws(() => P.createVerifySession(dev, r, { consent: true }), (e) => e.code === "verify-blocked");
+});
+
+test("Step 1 Synaptics CAPE: bands, an error and an echo all end in a report that says what came, and the link is accepted", async () => {
+  const env = { browser: "Chrome 142 · macOS 15.3" };
+  const ok = await P.probeDevice(gen1({ cape: true }), CAPE_ON);
+  assert.equal(ok.outcome, "ok");
+  assert.equal(ok.probe.family, "Synaptics CAPE");
+  assert.equal(ok.probe.firmware, "1.2.3.4");
+  assert.equal(ok.probe.bandCount, 9);
+  assert.equal(ok.canVerifyWrite, false);
+  const dev = gen1({ cape: true, eq: "error" });
+  const err = await P.probeDevice(dev, CAPE_ON);
+  assert.deepEqual(dev.st.violations, []);
+  assert.equal(err.probe.firmware, "1.2.3.4");
+  assert.equal(err.probe.bandCount, 0);
+  assert.deepEqual(err.probe.frames.map((f) => [f.op, f.rx]).slice(1), [["PRESET", "00 E0 FB 5A 81 00 23 2D B3"], ["BAND1", "00 E0 FB DD 81 00 23 2D B3"]]);
+  assert.deepEqual(err.probe.notes, ["PRESET answered with error -1056", "BAND1 answered with error -1056"]);
+  assert.equal(err.canVerifyWrite, false);
+  const echo = await P.probeDevice(gen1({ cape: true, eq: "echo" }), CAPE_ON);
+  assert.equal(echo.outcome, "noAnswer");
+  assert.deepEqual(echo.probe.frames.map((f) => f.rx), echo.probe.frames.map((f) => f.tx));
+  for (const r of [ok, err, echo]) {
+    const back = await P.decodeFragment(await P.encodeFragmentV2(P.buildReport(r, { env })));
+    assert.equal(back.ok, true);
+    assert.deepEqual(back.report.probe.frames, r.probe.frames);
+    assert.equal(back.report.probe.family, "Synaptics CAPE");
+  }
+});
+
+test("Step 1 Synaptics CAPE on the Audiocular D07 (issue 45): empty bands are an answer - no band, a note, no 'no answer'", async () => {
+  for (const eq of ["empty", "emptyN"]) {
+    const dev = gen1({ cape: true, vid: 0x3302, pid: 0x3395, eq });
+    const r = await P.probeDevice(dev, CAPE_ON);
+    assert.deepEqual(dev.st.violations, [], eq);
+    assert.equal(r.outcome, "ok", eq);
+    assert.equal(r.probe.family, "Synaptics CAPE", eq);
+    assert.equal(r.probe.bandCount, 0, eq);
+    assert.equal(r.probe.slot.index, 0, eq);
+    assert.deepEqual(r.probe.notes, ["BAND1 answered with an empty band"], eq);
+    assert.deepEqual(r.probe.frames.map((f) => f.op), ["VERSION", "PRESET", "BAND1"], eq);
+    assert.equal(r.probe.frames[1].rx, "00 0D 00 5A 81 00 23 2D B3 5A" + " 00".repeat(27) + " 01 00 00 00 01", eq);
+    assert.equal(r.probe.frames[2].rx, "00 0D 00 DD 81 00 23 2D B3 01" + (eq === "emptyN" ? " 00 00 00 01" : ""), eq);
+    assert.equal(r.canVerifyWrite, false, eq);
+    assert.ok(dev.sent.every((s) => s.id === 1 && s.bytes[4] === 1), "reads only");
+  }
+});
+
+test("the family stays valid in the report, the link and the schema when the switch is off (the reports of the Beta stay readable)", async () => {
+  const code = fs.readFileSync(path.join(HERE, "webhid-probe.js"), "utf8");
+  assert.equal(code.match(/var CAPE_READ_TESTER = (true|false);/g).length, 1, "the switch is one line the release finds with grep");
+  const off = { module: { exports: {} } };
+  new Function("module", "require", code.replace(/var CAPE_READ_TESTER = (true|false);/, "var CAPE_READ_TESTER = false;"))(off.module, require);
+  const Q = off.module.exports;
+  assert.equal(Q.CAPE_READ_TESTER, false);
+  assert.equal(Q.matchFamilyGate(gen1({ cape: true })), null, "no frame for a pair of the list");
+  const r = await P.probeDevice(gen1({ cape: true, vid: 0x3302, pid: 0x3395, eq: "empty" }), CAPE_ON);
+  const back = await Q.decodeFragment(await Q.encodeFragmentV2(Q.buildReport(r, { env: { browser: "Chrome 142 · macOS 15.3" } })));
+  assert.equal(back.ok, true);
+  assert.equal(back.report.probe.family, "Synaptics CAPE");
+  assert.deepEqual(back.report.probe.notes, ["BAND1 answered with an empty band"]);
+});
+
+test("stable page: the CAPE read stays closed here (Beta only), but an app-built v2 link with family \"Synaptics CAPE\" and two notes decodes", async () => {
+  assert.equal(P.CAPE_READ_TESTER, false, "the public web probe must not read CAPE devices on this branch");
+  assert.equal(P.matchFamilyGate(gen1({ cape: true })), null);
+  const notes = ["TestWatch 06CB:1595: first send saved=true, unplug seen=true, card=true", "PRESET answered with error -1056"];
+  const report = {
+    v: 2, src: "app",
+    usb: { vid: "06CB", pid: "1595", name: "CX31993+MAX97220 HiFiAudio", eqControl: "HID · 61-byte reports", ifaces: [] },
+    probe: { family: "Synaptics CAPE", firmware: "1.2.3.4", slot: 0, bandCount: 0, frames: [{ op: "VERSION", tx: "00 0D 00 03 01 00 23 2D B3 00", rx: "00 04 00 03 81 00 23 2D B3 01" }], notes },
+    env: { phone: "Pixel 9 Pro", android: "16", sdk: 36, app: "1.9.3-test1", channel: "beta" },
+  };
+  const back = await P.decodeFragment(await P.encodeFragmentV2(report));
+  assert.equal(back.ok, true, back.reason);
+  assert.equal(back.report.probe.family, "Synaptics CAPE");
+  assert.deepEqual(back.report.probe.notes, notes);
 });
 
 test("Step 1: already supported devices get no frame (FiiO KA15, Chu2 DSP by exact name)", async () => {

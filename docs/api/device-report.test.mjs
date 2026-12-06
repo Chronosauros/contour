@@ -252,6 +252,52 @@ test('v2 app and web payloads in test mode (probe + verify + collapsible JSON)',
   assert.equal(parsedWeb.verify.status, 'ok');
 });
 
+test('Synaptics CAPE report of an Audiocular D07 (3302:3395, empty bands) is accepted whatever the page switch says', async () => {
+  resetEnv();
+  const d07 = {
+    v: 2,
+    src: 'web',
+    usb: { vid: '3302', pid: '3395', name: 'Audiocular D07', maker: 'TTGK Technology Co.,Ltd', bcd: '0100', eqControl: 'HID · 61-byte reports', ifaces: [], hid: [] },
+    probe: {
+      family: 'Synaptics CAPE',
+      slot: { index: 0 },
+      bandCount: 0,
+      frames: [
+        { op: 'PRESET', tx: '00 0D 00 5A 01 00 23 2D B3 5A', rx: '00 0D 00 5A 81 00 23 2D B3 5A' + ' 00'.repeat(27) + ' 01 00 00 00 01' },
+        { op: 'BAND1', tx: '00 0D 00 DD 01 00 23 2D B3 01', rx: '00 0D 00 DD 81 00 23 2D B3 01' },
+      ],
+    },
+    env: { browser: 'Chrome 142 · macOS 15.3' },
+  };
+  const r = await call({ body: { report: d07, website: '' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.title, 'Device report: Audiocular D07');
+  assert.match(r.json.body, /- \*\*USB ID:\*\* `3302:3395`/);
+  assert.match(r.json.body, /- \*\*Chip family:\*\* `Synaptics CAPE`/);
+  const parsed = extractV2Json(r.json.body);
+  assert.equal(parsed.probe.family, 'Synaptics CAPE');
+  assert.equal(parsed.probe.bandCount, 0);
+  assert.equal(parsed.probe.frames.length, 2);
+});
+
+test('v2 app report: probe.notes (the TestWatch line) stay in the JSON block; a URL, 9 notes or a non-string are rejected', async () => {
+  resetEnv();
+  const line = 'TestWatch 06CB:1595: first send saved=true, unplug seen=true, card=true';
+  const withNotes = (notes) => ({ ...v2App, probe: { ...v2App.probe, notes } });
+  const ok = await call({ body: { report: withNotes([line, 'BAND1 answered with an empty band']), website: '' } });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(extractV2Json(ok.json.body).probe.notes, [line, 'BAND1 answered with an empty band']);
+  // a report without notes carries no notes key
+  assert.equal('notes' in extractV2Json((await call({ body: { report: v2App, website: '' } })).json.body).probe, false);
+
+  for (const notes of [[line + ' https://example.com'], ['see www.example.com'], Array(9).fill('x'), [''], ['x'.repeat(121)], [42], 'x']) {
+    const r = await call({ body: { report: withNotes(notes), website: '' } });
+    assert.equal(r.status, 400, JSON.stringify(notes).slice(0, 40));
+    assert.equal(r.json.error, 'bad_probe');
+  }
+  assert.equal((await call({ body: { report: withNotes(Array(8).fill('x')), website: '' } })).status, 200);
+});
+
 test('test mode with private contact returns contactPreview without network calls', async () => {
   resetEnv();
   const realFetch = globalThis.fetch;
