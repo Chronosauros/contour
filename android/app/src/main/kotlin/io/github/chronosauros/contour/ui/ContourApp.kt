@@ -114,6 +114,7 @@ import io.github.chronosauros.contour.usb.Link
 import io.github.chronosauros.contour.usb.ResetUi
 import io.github.chronosauros.contour.usb.UnknownDac
 import io.github.chronosauros.contour.usb.UnknownDacs
+import io.github.chronosauros.contour.ui.dac.TestDacPage
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.chronosauros.contour.R
@@ -163,18 +164,19 @@ fun ContourApp(
         if (attached) lastDac.seen(device.protocol)
         model.importTarget = if (attached) device.protocol else lastDac.target ?: device.protocol
     }
+    val haptics = rememberHaptics()
     if (model.loading || model.loadError) {
         Box(Modifier.fillMaxSize().background(pal.bg).padding(24.dp), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (model.loadError) {
                     Text(stringResource(R.string.app_library_load_error), color = pal.text)
-                    AppButton(stringResource(R.string.app_retry_loading), { model.load() })
+                    // AppButton reads LocalHaptics, and this screen is drawn outside the provider below: without it the app closed here instead of offering the retry
+                    CompositionLocalProvider(LocalHaptics provides haptics) { AppButton(stringResource(R.string.app_retry_loading), { model.load() }) }
                 } else Text(stringResource(R.string.app_loading_library), color = pal.text)
             }
         }
         return
     }
-    val haptics = rememberHaptics()
     val pagerLock = remember { PagerLock() }
     // LocalContentColor: every Text without an explicit color follows the theme (dark mode drew them black)
     val gatedFeedback = rememberGatedHapticFeedback(haptics)
@@ -368,7 +370,17 @@ fun ContourApp(
                 val logical = pagesNow.value.getOrNull(page)
                 if (logical == Page.DAC) {
                     Box(Modifier.fillMaxSize().testTag("page_dac")) {
-                        DacScreen(device, top, bottom, onNotSent = ::toast, onBack = { model.pageRequest = Page.DAC })
+                        val testDac = device.protocol.added?.takeIf { device.dacIsTest }
+                        if (testDac != null) {
+                            // an added (TEST) DAC has no settings: SEND REPORT and REMOVE FROM CONTOUR (held), which forgets it and touches nothing on it
+                            TestDacPage(testDac, top, bottom, onToast = ::toast) {
+                                io.github.chronosauros.contour.usb.AddedStore.remove(context.applicationContext, testDac)
+                                io.github.chronosauros.contour.usb.TestWatch.forget(context.applicationContext, testDac)
+                                if (device.isSimulated) { device.simulate(null) } else { unknownDacs?.refresh(); device.refresh(read = true) }
+                            }
+                        } else {
+                            DacScreen(device, top, bottom, onNotSent = ::toast, onBack = { model.pageRequest = Page.DAC })
+                        }
                     }
                 } else if (logical == Page.TUNE) {
                     Box(Modifier.fillMaxSize().testTag("page_tune")) {
@@ -491,7 +503,13 @@ fun ContourApp(
             is Sheet.Value -> ValueSheet(model, s.param, close)
             is Sheet.BandActions -> BandSheet(model, s.index, close)
             is Sheet.SendFailure -> SendFailureSheet(s.reason, close)
-            is Sheet.Report -> ReportSheet(s.dac, close) { toast(it) }
+            is Sheet.Report -> ReportSheet(s.dac, close, { toast(it) }) { added ->
+                // ADD TO CONTOUR: the DAC is stored; it is connected like any supported one (a simulated unknown device becomes the simulated unit of its template)
+                io.github.chronosauros.contour.core.DeviceTarget.forAdded(added)?.let { t ->
+                    if (s.dac.key.startsWith("simulated:")) { unknownDacs?.simulate(null); device.simulateAdded(t) } else { unknownDacs?.refresh(); device.refresh(read = true) }
+                }
+            }
+
             null -> Unit
         }
         // The factory reset sheet is outside the DAC SETTINGS page: the DAC leaves the bus after the reset and the page goes with it.

@@ -4,9 +4,10 @@ Thanks for helping. Contour is a small project with a clear idea, so please read
 
 ## Reports from other DACs
 
-The most useful contribution is a report from a DAC that Contour does not support yet: its USB vendor and
-product ID, the chip if you know it, and what devicePEQ says about it. Please do not send experimental write
-commands to your device; Contour enables a device only after its protocol is confirmed on real hardware.
+The most useful contribution is a report from a DAC that Contour does not support yet. Plug it into your phone, open
+Contour and tap ADD, or open https://contoureq.app/add/ on a computer: the report is filled in for you. Please do not
+send experimental write commands to your device. A DAC that you add in the app says TEST: it can be used, but
+Contour supports it fully only after its protocol is confirmed on real hardware.
 
 ## Code
 

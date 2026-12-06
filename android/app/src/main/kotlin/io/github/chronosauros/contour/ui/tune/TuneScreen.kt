@@ -311,7 +311,7 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
             // KA15, K13 R2R, Melody and Tiny A: read, write and persistence confirmed on hardware (FiioConfig.hardwareVerified)
             if (Proven.channel == BuildChannel.PERF && device.protocol.fiio != null && !device.hardwareVerified) Text("Native beta recipe: not hardware tested. Readback verifies registers, not audio/persistence.", color = pal.textDim, style = Type.small)
             FamilyNotes(device)
-            if (!device.protocol.readOnly) device.sendIssues(p).firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
+            if (!device.protocol.readOnly || device.protocol.usbWritesOff) device.sendIssues(p).firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
             if (device.protocol.native) device.error?.let { Text(it.asString(), color = pal.textDim, style = Type.small) }
         }
     }

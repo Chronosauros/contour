@@ -1,0 +1,3 @@
+If your DAC isn't supported by Contour yet, you can now add it yourself. Plug it in and tap ADD. Contour tests its EQ and puts your own EQ back. Many DACs can be used right away.
+New DAC: Moondrop FreeDSP Mini, up to 8 PEAK bands. Thanks ajmalabdulla93-sudo and riedel for testing!
+Fixed: a crash with more than about 1,500 profiles, and very big backups that could not be restored. Thanks heykay-47!

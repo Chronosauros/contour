@@ -21,7 +21,7 @@ private fun report(hex: String): ByteArray = hex.trim().split(Regex("\\s+")).map
  */
 class WalkPlaySessionTest {
     /** A WalkPlay DAC as a register store: answers reads the way the unit does (the write frame with the read bit), keeps writes. */
-    private class FakeDac(val profile: WalkPlayProfile, var slot: Int = 0) : NativePort {
+    internal class FakeDac(val profile: WalkPlayProfile, var slot: Int = 0) : NativePort {
         override val deviceKey = "fake"
         /** "tx:<hex>" for every report the host sends (requests included), "pause:<ms>" for every pause, in order. */
         val events = ArrayList<String>()

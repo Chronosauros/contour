@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.core
 
+import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import io.github.chronosauros.contour.core.native.FamilySettings
 import io.github.chronosauros.contour.core.native.FamilyState
 import io.github.chronosauros.contour.core.native.MoondropGen1Catalog
@@ -17,7 +18,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The Moondrop DUSK-SP (gen 1, report 1 over the control pipe): the frames, the meta rounding, the coefficient sets against an independent port of FreeDSP-Studio's `compute_biquad`, the neutral
+ * The Moondrop gen-1 cables, DUSK-SP and MAY (report 1 over the control pipe): the frames, the meta rounding, the coefficient sets against an independent port of FreeDSP-Studio's `compute_biquad`, the neutral
  * (factory) bands, the replies as the owner's unit sent them (read 11.11.2026), a whole write and its read-back on a fake cable that keeps meta records only (as the unit does), the firmware-preset
  * rules, the HID descriptor qualification and the gate.
  *
@@ -361,6 +362,107 @@ class MoondropGen1Test {
         // the factory Custom bank (nine PEAK bands at 0 dB) opens as one band at the first position's frequency and Q, as a send writes it back
         assertEquals(1, FamilyState.Dusk(model, snapshot(0, c.plan(model, emptyList()))).importExact().bands.size)
         assertEquals(0.0, FamilyState.Dusk(model, snapshot(0, c.plan(model, emptyList()))).importExact().bands.single().gainDb)
+    }
+
+    // ---- the Moondrop MAY (35D8:1497, issue 26): the DUSK-SP's driver with its own record ----
+
+    private val may = MoondropGen1Catalog.may
+    /** An owner's report as the MAY answered it ([preset] 1 in the issue, 0 in the comment; the nine band replies of the two reports are the same), replayed in the order of the log. */
+    private class Report(private val preset: Int) : NativePort {
+        private fun lines(tag: String) = requireNotNull(Report::class.java.getResourceAsStream("/bench/may-read-issue26.log")).use { it.readBytes() }.decodeToString().lines()
+            .filter { it.startsWith(tag) }.map { l -> l.substring(3).split(" ").map { it.toInt(16).toByte() }.toByteArray() }
+        private val tx = lines("TX "); private val rx = lines("RX ").toMutableList().also { it[0][14] = preset.toByte() }
+        private var next = 0
+        override val deviceKey = "may"
+        override fun guard() {}
+        override fun pause(ms: Long) {}
+        override fun payloadSize(id: Int, kind: NativeHidReports.Kind) = 61
+        override fun send(id: Int, kind: NativeHidReports.Kind, payload: ByteArray) = error("every frame of this cable is a request")
+        override fun request(id: Int, payload: ByteArray, matches: (ByteArray) -> Boolean): ByteArray {
+            assertEquals(tx[next].toList(), (byteArrayOf(id.toByte()) + payload).toList(), "frame $next is the report's")
+            return rx[next++].copyOfRange(1, 62).also { assertTrue(matches(it)) }
+        }
+    }
+    private fun eq(vararg b: Band) = Profile("p", "p", bands = b.toList(), createdAt = 0, updatedAt = 0)
+
+    @Test fun `the MAY is found by VID, PID and its exact name, and one switch decides whether a release writes it`() {
+        val t = DeviceTarget.MOONDROP_MAY
+        if (MoondropGen1Catalog.MAY_TESTER_WRITE) {
+            assertEquals(t, DeviceTarget.findDevice(0x35D8, 0x1497, "MAY")); assertEquals(may, MoondropGen1Catalog.find(0x35D8, 0x1497, "MAY")); assertEquals("moondrop-may", DeviceTarget.recordIdOf(t))
+        } else {
+            // the switch off: the MAY is NO DAC, not a read-only DAC (a DAC nobody confirmed never ships)
+            assertNull(DeviceTarget.findDevice(0x35D8, 0x1497, "MAY")); assertNull(MoondropGen1Catalog.find(0x35D8, 0x1497, "MAY")); assertNull(DeviceTarget.recordIdOf(t)); assertNull(DeviceTarget.ofRecord("moondrop-may"))
+        }
+        for (name in listOf("may", "MAY ", "MAY-SP", "DUSK-SP", "", null)) assertNull(DeviceTarget.findDevice(0x35D8, 0x1497, name), "name $name")
+        assertNull(DeviceTarget.findDevice(0x35D8, 0x1499, "MAY")); assertNull(DeviceTarget.find(0x35D8, 0x1497))
+        assertEquals("Moondrop MAY", t.caps.name); assertEquals(0x1497, t.caps.productId); assertFalse(t.hasPreamp)
+        assertEquals(DeviceTarget.MOONDROP_DUSK.caps.copy(name = "Moondrop MAY", productId = 0x1497), t.caps, "the ranges are the DUSK-SP's")
+        // nobody has written a MAY with Contour: its record says so, and only MAY_TESTER_WRITE opens a release (the EQ and the preset row together); the DUSK-SP needs no switch
+        assertFalse(may.hardwareVerified); assertEquals(MoondropGen1Catalog.MAY_TESTER_WRITE, may.testerWrite); assertFalse(model.testerWrite); assertTrue(model.writesInRelease)
+        Proven.asChannel(BuildChannel.RELEASE) { assertEquals(!MoondropGen1Catalog.MAY_TESTER_WRITE, t.readOnly); assertEquals(MoondropGen1Catalog.MAY_TESTER_WRITE, t.settings.single().writeEnabled) }
+        Proven.asChannel(BuildChannel.PERF) { assertFalse(t.readOnly) }
+        assertEquals(listOf("CUSTOM EQ", "STANDARD", "BASS HEAD", "REFERENCE", "NO BASS", "HARMAN STYLE"), t.settings.single().options)
+        assertTrue(DeviceTarget.MOONDROP_DUSK.settings.single().options.contains("DUSK-V"), "each cable keeps its own names")
+    }
+
+    @Test fun `MAY_TESTER_WRITE decides whether the MAY is in the build at all, and nothing else`() {
+        // both states, whatever the constant is: the identity and the gen-1 lookup go together, the DUSK-SP and the AD1 Pro do not move
+        val mayId = GeneratedDevices.MOONDROP_MAY_USB.recordId
+        assertTrue(DeviceTarget.usbRows(may = true).any { it.recordId == mayId })
+        assertTrue(DeviceTarget.usbRows(may = false).none { it.recordId == mayId })
+        assertEquals(DeviceTarget.usbRows(may = true).filter { it.recordId != mayId }, DeviceTarget.usbRows(may = false))
+        assertEquals(may, MoondropGen1Catalog.find(0x35D8, 0x1497, "MAY", mayOn = true))
+        assertNull(MoondropGen1Catalog.find(0x35D8, 0x1497, "MAY", mayOn = false))
+        assertEquals(model, MoondropGen1Catalog.find(0x35D8, 0x1499, "DUSK-SP", mayOn = false))
+        assertEquals(DeviceTarget.MOONDROP_DUSK, DeviceTarget.findDevice(0x35D8, 0x1499, "DUSK-SP"))
+    }
+
+    @Test fun `both owners' reports of the MAY read as they were sent`() {
+        for (preset in listOf(1, 0)) {
+            val snap = MoondropGen1Session(may, Report(preset)).read()
+            assertEquals(preset, snap.activeIndex); assertEquals(preset == 0, snap.onCustom)
+            assertEquals((1..9).map { MoondropGen1Codec.RawBand(it, it * 500, 256, 1, 0) }, snap.bands)
+            val state = FamilyState.Dusk(may, snap)
+            assertEquals(if (preset == 0) "CUSTOM EQ" else "STANDARD", state.footLabel)
+            if (preset == 0) { // the factory bank is what an empty profile writes; it opens as one flat band
+                assertTrue(state.matches(eq())); assertEquals(1, state.importExact().bands.size)
+            } else { // nobody published the MAY's presets: nothing is opened or drawn for one, and the Custom bank it also reads is never what plays
+                assertNull(may.presetBands(1)); assertNull(state.presetBands); assertNull(state.importName); assertFalse(state.importable)
+                assertFailsWith<IllegalArgumentException> { state.importExact() }
+                assertFalse(state.matches(eq())); assertFalse(state.holds(eq())); assertTrue("not what plays" in state.describe())
+            }
+        }
+    }
+
+    @Test fun `a MAY send is the DUSK-SP's byte for byte, an unused band is the MAY's own factory band`() {
+        fun frames(m: MoondropGen1Catalog.Model, b: List<Band>) = c.writeSteps(m, c.plan(m, b)).map { Triple(it.what, hex(it.report), it.delayAfterMs) }
+        val types = listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF)
+        val nine = List(9) { band(it, types[it % 3], 60.0 * (it + 1) * (it + 1), it * 1.3 - 5.2, 0.6 + it * 0.1) }
+        assertEquals(frames(model, nine), frames(may, nine))
+        // a shorter profile: the select, the commit and every frame of the bands it uses are the same; the rest put the factory bank of both reports back
+        val mine = frames(may, profile); val dusks = frames(model, profile)
+        assertEquals(dusks.map { it.first to it.third }, mine.map { it.first to it.third })
+        mine.zip(dusks).forEach { (a, b) -> if (Regex("""band [4-9] """).containsMatchIn(a.first)) assertTrue(a.second != b.second, a.first) else assertEquals(b, a) }
+        assertEquals((4..9).map { MoondropGen1Codec.Meta(it * 500, 256, 1, 0) }, c.plan(may, profile).drop(3).map { it.meta })
+        c.plan(may, emptyList()).forEach { b -> b.coefficients.forEach { k -> assertEquals(listOf(4_194_304, -k[3], -k[4]), k.take(3), "a 0 dB shelf passes the signal unchanged") } }
+        // refused for the same reasons
+        val refused = listOf(listOf(band(0, FilterType.PEAK, 1000.0, 12.5, 1.0)), listOf(band(0, FilterType.PEAK, 19.0, 0.0, 1.0)), listOf(band(0, FilterType.PEAK, 1000.0, 0.0, 0.1)), listOf(band(0, FilterType.LOW_PASS, 1000.0, 0.0, 0.7)),
+            listOf(band(0, FilterType.HIGH_SHELF, 8000.0, 12.0, 10.0)))
+        for (b in refused) { assertEquals(c.issues(model, b), c.issues(may, b)); assertTrue(c.issues(may, b).isNotEmpty()) }
+        assertEquals(listOf("10 bands; Moondrop MAY accepts 9; no truncation"), c.issues(may, List(10) { band(it, FilterType.PEAK, 1000.0, 0.0, 1.0) }))
+    }
+
+    @Test fun `a MAY send is proven after the commit whatever preset the cable comes back on`() {
+        assertNull(may.powerUpPreset) // one report found the cable on 1, the other on 0
+        for (back in listOf(1, 0, 4)) {
+            val cable = Cable(preset = 1)
+            val session = MoondropGen1Session(may, cable)
+            assertTrue(session.write(profile, explicitHold = true).pending)
+            cable.preset = back
+            val v = session.verifyAfterReturn(requireNotNull(session.lastPlanned))
+            assertTrue(v.verified, v.reason); assertEquals(0, v.readback?.activeIndex)
+            assertTrue(FamilyState.Dusk(may, requireNotNull(v.readback)).matches(eq(*profile.toTypedArray())))
+        }
     }
 
     // ---- the HID report descriptor ----

@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.core.native
 
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.BuildChannel
+import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.Proven
@@ -20,6 +21,7 @@ object KtMicroCodec {
     const val READ = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_READ_OP
     const val WRITE = 0x57
     const val SAVE = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_SAVE_COMMAND
+    /** The EQ switch of the layout from 0x26 (every record and every ordinary added unit); a model with another map (the S-Link, [KtMicroCatalog.kt3016Map]) has its own: always [KtMicroCatalog.RegisterMap.enableRegister] in a frame. */
     const val EQ_ENABLE_REGISTER = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_EQ_ENABLE_REGISTER
     const val EQ_OFF = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_EQ_OFF
     const val EQ_ON = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_EQ_ON
@@ -60,12 +62,14 @@ object KtMicroCodec {
     class Snapshot internal constructor(val model: KtMicroCatalog.Model, val deviceKey: String,
         val bands: List<RawBand>, val registers: List<RegisterValue>, val eqControl: Int,
         val digitalGain: DigitalGain?) {
-        val eqEnabled: Boolean get() = eqControl == EQ_ON
+        val eqEnabled: Boolean get() = eqIsOn(model, eqControl)
         // With no flags, both candidate channel bytes must be zero before a send can be safe.
         val hasZeroDigitalGain: Boolean get() = digitalGain?.isZero ?: registers.singleOrNull {
             it.register == DIGITAL_GAIN_REGISTER
         }?.value?.take(2)?.all { it == 0 } ?: false
-        val writeBlocker: String? get() = if (digitalGain == null && !hasZeroDigitalGain) UNKNOWN_GAIN_WRITE_BLOCKER else null
+        val writeBlocker: String? get() = if (digitalGain == null && !hasZeroDigitalGain) UNKNOWN_GAIN_WRITE_BLOCKER
+            // an added unit whose own bands contradict the design rate of its table row ([KtDesignRates.contradiction]): an EQ would play at other frequencies, so it is read and never written; a record's DAC was measured
+            else if (KtMicroCatalog.isAdded(model) && KtDesignRates.contradiction(model.designRateHz.toInt(), bands.map { it.storedFrequencyHz }) != null) DeviceTarget.READ_ONLY_ISSUE.format(model.productName) else null
     }
     class Plan internal constructor(val model: KtMicroCatalog.Model, val deviceKey: String,
         val frames: List<Frame>, val expectedRegisters: List<RegisterValue>,
@@ -81,6 +85,11 @@ object KtMicroCodec {
         return byteArrayOf(reg.toByte(), 0, 0, 0, cmd.toByte(), 0,
             value[0].toByte(), value[1].toByte(), value[2].toByte(), value[3].toByte())
     }
+    /**
+     * One register write frame (op 0x57) for the unknown-DAC write test (`UnknownTest`): that code has its own allow-list table (two band registers of the test band, nothing else) and checks every frame
+     * against it right before it is sent. No flash save, no enable switch.
+     */
+    internal fun rawRegisterWrite(register: Int, value: List<Int>): ByteArray = packet(register, WRITE, value)
     fun readRegister(register: Int): Frame = Frame(packet(register, READ,
         if (register == EQ_ENABLE_REGISTER) listOf(3, 0, 0, 0) else listOf(0, 0, 0, 0)),
         mutating = false, expectsReply = true)
@@ -99,8 +108,16 @@ object KtMicroCodec {
         require(listOf(1, 2, 3, 5).all { p[it] == 0.toByte() }) { "Malformed KT header" }
         return RegisterValue(register, (6..9).map { u(p[it]) })
     }
-    fun parseEqControl(value: RegisterValue, map: KtMicroCatalog.RegisterMap = KtMicroCatalog.kt0211): Int {
-        require(value.register == map.enableRegister && value.value[0] in setOf(EQ_OFF, EQ_ON)) { "Unqualified KT EQ enable value" }
+    /** The switch of register 0x24 for [model]: the records answer 2 (off) and 3 (on); an added DAC is read by bit 0 (0-3, the AD1 Pro answers 1). */
+    fun eqIsOn(model: KtMicroCatalog.Model, v: Int): Boolean = if (model.eqSwitchBit) v and 1 != 0 else v == EQ_ON
+    /** The value that turns the switch ON given what was read: the record's 3, or (added DAC) the value read with bit 0 set (0 -> 1, 2 -> 3). */
+    fun eqOn(model: KtMicroCatalog.Model, read: Int): Int = if (model.eqSwitchBit) read or 1 else EQ_ON
+    /** The value that turns it OFF: the record's 2, or (added DAC) the value read with bit 0 cleared (1 -> 0, 3 -> 2). */
+    fun eqOff(model: KtMicroCatalog.Model, read: Int): Int = if (model.eqSwitchBit) read and 1.inv() else EQ_OFF
+    private fun eqValueOk(model: KtMicroCatalog.Model, v: Int): Boolean = if (model.eqSwitchBit) v in 0..3 else v in setOf(EQ_OFF, EQ_ON)
+
+    fun parseEqControl(value: RegisterValue, map: KtMicroCatalog.RegisterMap = KtMicroCatalog.kt0211, anyBits: Boolean = false): Int {
+        require(value.register == map.enableRegister && (if (anyBits) value.value[0] in 0..3 else value.value[0] in setOf(EQ_OFF, EQ_ON))) { "Unqualified KT EQ enable value" }
         return value.value[0]
     }
     fun parseDigitalGain(value: RegisterValue, singleDac: Boolean = false): DigitalGain {
@@ -145,7 +162,7 @@ object KtMicroCodec {
             decodeBand(i, model.registers, byReg.getValue(pair.gainFrequency), byReg.getValue(pair.qType))
         }
         return Snapshot(model, deviceKey, bands, (values + listOfNotNull(flags)).sortedBy { it.register },
-            parseEqControl(byReg.getValue(model.registers.enableRegister), model.registers),
+            parseEqControl(byReg.getValue(model.registers.enableRegister), model.registers, model.eqSwitchBit),
             flags?.let { parseDigitalGain(byReg.getValue(DIGITAL_GAIN_REGISTER), it.value[1] and 2 != 0) })
     }
 
@@ -155,14 +172,14 @@ object KtMicroCodec {
     fun compile(profile: Profile, before: Snapshot, eqEnabled: Boolean? = true): Plan {
         val model = before.model
         require(before.writeBlocker == null) { requireNotNull(before.writeBlocker) }
-        require(model in KtMicroCatalog.allModels) { "Unqualified KT model" }
-        val eqControl = when (eqEnabled) { true -> EQ_ON; false -> EQ_OFF; null -> before.eqControl }
-        require(before.eqControl in setOf(EQ_OFF, EQ_ON)) { "Only validated KT EQ enable values (2 off, 3 custom)" }
+        require(KtMicroCatalog.qualified(model)) { "Unqualified KT model" }
+        val eqControl = when (eqEnabled) { true -> eqOn(model, before.eqControl); false -> eqOff(model, before.eqControl); null -> before.eqControl }
+        require(eqValueOk(model, before.eqControl)) { "Only validated KT EQ enable values (2 off, 3 custom)" }
         require(profile.bands.size <= model.bandCount) { "KT supports ${model.bandCount} bands; no truncation" }
         profile.bands.forEachIndexed { i, b -> validateBand(model, b, i + 1) }
         val requestedPregain = profile.effectivePreampDb(model.shelfForm)
         require(requestedPregain.isFinite() && requestedPregain == 0.0) { "${model.productName} has no preamp: only 0 dB is accepted (its Global Gain is the analog DAC gain, not written)" }
-        require(before.hasZeroDigitalGain) { "Nonzero device digital DAC gain is read-only; cannot realize requested 0 dB" }
+        require(before.hasZeroDigitalGain || model.digitalGainAsFound) { "Nonzero device digital DAC gain is read-only; cannot realize requested 0 dB" }
         val bands = List(model.bandCount) { i ->
             val b = profile.bands.getOrNull(i)
             if (b == null || !b.enabled) RawBand(i, 0, 100, 1000, 0)
@@ -171,13 +188,13 @@ object KtMicroCodec {
         val encoded = bands.flatMap { encodeRawBand(model.registers, it) }
         val enableValue = enableTail(model, before)
         val writes = mutableListOf<Frame>()
-        if (before.eqControl != eqControl) writes += Frame(packet(EQ_ENABLE_REGISTER, WRITE, listOf(eqControl) + enableValue),
+        if (before.eqControl != eqControl) writes += Frame(packet(model.registers.enableRegister, WRITE, listOf(eqControl) + enableValue),
             mutating = true, expectsReply = true)
         writes += encoded.map { Frame(packet(it.register, WRITE, it.value), mutating = true, expectsReply = true) }
         writes += Frame(packet(0, SAVE), mutating = true, delayAfterMs = 1000)
         val expected = before.registers.map { reg ->
             encoded.singleOrNull { it.register == reg.register }
-                ?: if (reg.register == EQ_ENABLE_REGISTER) RegisterValue(EQ_ENABLE_REGISTER, listOf(eqControl) + reg.value.drop(1)) else reg
+                ?: if (reg.register == model.registers.enableRegister) RegisterValue(reg.register, listOf(eqControl) + reg.value.drop(1)) else reg
         }.sortedBy { it.register }
         return Plan(model, before.deviceKey, writes.toList(), expected, bands, eqControl)
     }
@@ -187,28 +204,29 @@ object KtMicroCodec {
     fun compileSwitch(before: Snapshot, eqEnabled: Boolean): Plan {
         val model = before.model
         require(before.writeBlocker == null) { requireNotNull(before.writeBlocker) }
-        require(model in KtMicroCatalog.allModels) { "Unqualified KT model" }
-        require(before.eqControl in setOf(EQ_OFF, EQ_ON)) { "Only validated KT EQ enable values (2 off, 3 custom)" }
-        val eqControl = if (eqEnabled) EQ_ON else EQ_OFF
+        require(KtMicroCatalog.qualified(model)) { "Unqualified KT model" }
+        require(eqValueOk(model, before.eqControl)) { "Only validated KT EQ enable values (2 off, 3 custom)" }
+        val eqControl = if (eqEnabled) eqOn(model, before.eqControl) else eqOff(model, before.eqControl)
         require(before.eqControl != eqControl) { "The EQ on ${model.productName} is already ${if (eqEnabled) "ON" else "OFF"}" }
         val enableValue = enableTail(model, before)
         val writes = listOf(
-            Frame(packet(EQ_ENABLE_REGISTER, WRITE, listOf(eqControl) + enableValue), mutating = true, expectsReply = true),
+            Frame(packet(model.registers.enableRegister, WRITE, listOf(eqControl) + enableValue), mutating = true, expectsReply = true),
             Frame(packet(0, SAVE), mutating = true, delayAfterMs = 1000),
         )
         val expected = before.registers.map { reg ->
-            if (reg.register == EQ_ENABLE_REGISTER) RegisterValue(EQ_ENABLE_REGISTER, listOf(eqControl) + reg.value.drop(1)) else reg
+            if (reg.register == model.registers.enableRegister) RegisterValue(reg.register, listOf(eqControl) + reg.value.drop(1)) else reg
         }.sortedBy { it.register }
         return Plan(model, before.deviceKey, writes, expected, before.bands, eqControl)
     }
 
     /** Bytes 1-3 a switch write sends: what the read held (echoed, Allegro Mini), or zeros where they are device status ([KtMicroCatalog.Model.eqEnableStatusBytes], JM12). */
     private fun enableTail(model: KtMicroCatalog.Model, before: Snapshot): List<Int> =
-        if (model.eqEnableStatusBytes) listOf(0, 0, 0) else before.registers.single { it.register == EQ_ENABLE_REGISTER }.value.drop(1)
+        if (model.eqEnableStatusBytes) listOf(0, 0, 0) else before.registers.single { it.register == model.registers.enableRegister }.value.drop(1)
 
     /** Does [read] hold what [e] expects? Register 0x24 of a model whose bytes 1-3 are status is compared on byte 0 (the switch) only. */
     fun sameRegister(model: KtMicroCatalog.Model, e: RegisterValue, read: RegisterValue): Boolean =
-        if (e.register == EQ_ENABLE_REGISTER && model.eqEnableStatusBytes) e.value[0] == read.value[0] else e.value == read.value
+        if (e.register == model.registers.enableRegister && model.eqSwitchBit) (e.value[0] xor read.value[0]) and 1 == 0
+        else if (e.register == model.registers.enableRegister && model.eqEnableStatusBytes) e.value[0] == read.value[0] else e.value == read.value
 
     /** The vendor tool's Global Gain steps (register 0x3B, `DacAnaGain_ALL`): 1-15 = -18..+3 dB in 1.5 dB, 13 = 0 dB (the default). Step 0 has no dB in the tool: never written. */
     const val GLOBAL_GAIN_STEP_MIN = 1
@@ -242,7 +260,7 @@ object KtMicroCodec {
         require(model.globalGainUserSteps != null) { "${model.productName} offers no Global Gain: register 0x3B is never written for it" }
         requireGlobalGainStep(step)
         require(before.writeBlocker == null) { requireNotNull(before.writeBlocker) }
-        require(model in KtMicroCatalog.allModels) { "Unqualified KT model" }
+        require(KtMicroCatalog.qualified(model)) { "Unqualified KT model" }
         val now = requireNotNull(globalGainStep(current)) {
             "Global Gain (0x3B) reads ${hexBytes(current.value)}, not a step 1-15: the layout is not the one Contour knows, nothing written"
         }
@@ -280,7 +298,7 @@ object KtMicroCodec {
      */
     fun compileRestore(backup: Snapshot, after: Snapshot): Plan? {
         val model = backup.model
-        require(model in KtMicroCatalog.allModels && after.model == model) { "Unqualified KT model" }
+        require(KtMicroCatalog.qualified(model) && after.model == model) { "Unqualified KT model" }
         val restorable = KtMicroReset.restorable(model)
         val have = after.registers.associateBy { it.register }
         val want = backup.registers.filter { it.register in restorable }.sortedBy { it.register }
@@ -311,7 +329,7 @@ object KtMicroCodec {
             if (r == null) out += "register 0x%02x: not read back".format(e.register)
             else if (!sameRegister(plan.model, e, r)) out += "register 0x%02x: wrote %s, read %s".format(e.register, hexBytes(e.value), hexBytes(r.value))
         }
-        if (back.eqControl != plan.expectedEqControl) out += "EQ switch: wrote ${plan.expectedEqControl}, read ${back.eqControl}"
+        if (if (plan.model.eqSwitchBit) (back.eqControl xor plan.expectedEqControl) and 1 != 0 else back.eqControl != plan.expectedEqControl) out += "EQ switch: wrote ${plan.expectedEqControl}, read ${back.eqControl}"
         return out
     }
     private fun hexBytes(v: List<Int>) = v.joinToString(" ") { "%02x".format(it) }

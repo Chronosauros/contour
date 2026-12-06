@@ -14,7 +14,7 @@
     "recognisedBy": "findDevice",
     "listOrder": 20,
     "notes": [
-      "Supported since Contour 1.8.6, tested by Mini owners on their own units (https://github.com/Chronosauros/contour/issues/2), not by Contour's maintainer, who has no Mini; nothing was measured. Test 1 (1.8.2-freedsptest1) only READ a unit (identity, HID report descriptor, firmware, active EQ slot, the eight bands of that slot, pre-gain) and was confirmed by two unit owners: one with a ContourUsb log and nine screenshots whose values matched the MOONDROP app (https://github.com/Chronosauros/contour/issues/2#issuecomment-7237190133), the other by an e-mail reply (firmware 0.7, slot 7, pre-gain -2.0 dB, eight bands). Test 2 (1.8.3-freedsptest2) writes PEAK bands to Custom EQ (slot 7) and nothing else: one unit owner reported on issue #2 (28.11.2026, 18:02Z, a checklist without a log) unchanged EQ send VERIFIED, a 1 dB single-band modification VERIFIED, sound normal, persistence after unplugging and reconnecting confirmed, original EQ restored VERIFIED. Contour's offline check: the PEAK coefficients it designs from the register values equal the unit's 20 coefficient bytes, 8 of 8 bands, 0 LSB. Test 3 (1.8.5-freedsptest3) adds LOW SHELF and HIGH SHELF bands and the pre-gain to the send; it has not run on a unit yet, so peq.types stays PEAK and the shelves stay in heldTypes, offered by the code flag MoondropCatalog.FREEDSP_MINI_SHELVES. The slot is never switched. MoondropCatalog.FREEDSP_MINI_TESTER_WRITE is the switch of every write: false = every frame with OP 0x01 is refused (the test 1 behaviour), true = the allow-list of MoondropSession.",
+      "Supported since Contour 1.9.0 (PEAK bands; shelves and the pre-gain since 1.9.3), tested by Mini owners on their own units (https://github.com/Chronosauros/contour/issues/2), not by Contour's maintainer, who has no Mini; nothing was measured. Test 1 (1.8.2-freedsptest1) only READ a unit (identity, HID report descriptor, firmware, active EQ slot, the eight bands of that slot, pre-gain) and was confirmed by two unit owners: one with a ContourUsb log (https://github.com/Chronosauros/contour/issues/2#issuecomment-7237190133) and screenshots of the MOONDROP app whose values matched (https://github.com/Chronosauros/contour/issues/2#issuecomment-7239092648), the other by an e-mail reply (firmware 0.7, slot 7, pre-gain -2.0 dB, eight bands). Test 2 (1.8.3-freedsptest2) writes PEAK bands to Custom EQ (slot 7) and nothing else: one unit owner reported on issue #2 (28.11.2026, 18:02Z, a checklist without a log) unchanged EQ send VERIFIED, a 1 dB single-band modification VERIFIED, sound normal, persistence after unplugging and reconnecting confirmed, original EQ restored VERIFIED. Contour's offline check: the PEAK coefficients it designs from the register values equal the unit's 20 coefficient bytes, 8 of 8 bands, 0 LSB. Test 3 (1.8.5-freedsptest3) adds LOW SHELF and HIGH SHELF bands and the pre-gain to the send: the same owner reported (03.12.2026, https://github.com/Chronosauros/contour/issues/2#issuecomment-7373067592, a checklist without a log) LOW SHELF 105 Hz +4 dB Q 0.7, HIGH SHELF 8000 Hz -3 dB Q 0.7 and pre-gain -5 dB VERIFIED, sound normal, everything kept after unplugging and reconnecting. One unit, one shelf of each type, no HIGH SHELF boost. MoondropCatalog.FREEDSP_MINI_SHELVES is the code's switch of the shelves. The slot is never switched. MoondropCatalog.FREEDSP_MINI_TESTER_WRITE is the switch of every write: false = every frame with OP 0x01 is refused (the test 1 behaviour), true = the allow-list of MoondropSession.",
       "observed on a tester's unit (test 1 log, https://github.com/Chronosauros/contour/issues/2#issuecomment-7237190133): USB manufacturer string \"MOONDROP\", product string \"FreeDSP Mini\" (not the issue form's \"MOONDROP FreeDSP Mini\"), bcdDevice 0.01; matchByName stays false because there is one log",
       "observed (same source): HID interface 3 (class 3) with the vendor-page report 0x4B, Input 64 bytes and Output 64 bytes with the report ID, and report 0x54 as well; the interrupt OUT endpoint is 0x05 (IN 0x86); firmware 0.7 on both testers' units (second unit: comment of the same thread)",
       "observed (same source): active slot 7 \"Custom EQ\" with eight PEAK bands (31, 62, 125, 200, 500, 1000, 3000, 10000 Hz) as the maker's app had written them; one band holds gain raw -691 (-2.69921875 dB), so the registers are Q8.8 integers and not 0.1 dB steps; the pre-gain read 0.0 dB on one unit and -2.0 dB on the other; a lost band reply happened once, so band writes need a read-back (they are un-acknowledged)",
@@ -26,7 +26,7 @@
       "never queried: 80 0F 00 (EQ index) and 80 03 .. (global gain): the Mini's answers to them are not documented; never sent: the slot switch 01 0F, the global gain 01 03, the flash clear 01 05 and the firmware entry 01 FF; the only OP 0x01 frames are the band, commit, pre-gain and save frames of the write note above",
       "FreeDSP-Studio's profile for it (dsp2.rs:231-256, tested: true by its author, who owns a Mini): 8 bands, +-12 dB, Q 0.1-10, types PK, LSQ (code 1) and HSQ (code 3), a real 0.1 dB preamp register (PRE_GAIN 0x23), five firmware voicings in slots 0-4 (Default, Bass Enhance, Bass Enhance+, Space, Treble Enhance) and the editable bank in slot 7 (Custom EQ); devicePEQ lists it with peq8Band12dBFullShelves (usbDeviceConfig.js:863-869)",
       "the Mini rejects a band write with a short LEN 0x18 (the Protocol Micro takes it): the band frame needs LEN 33 (FreeDSP-Studio dsp2.rs:727-729); the band frame has LEN 33 (0x21), as the maker's tool sends it",
-      "the maker's web tool (https://hub.moondroplab.com, its public script read 02.12.2026) lists PID 0x98D4 as \"FreeDSP Mini\" with no limits of its own, so its general ones apply: gain -18..+12 dB, Q 0.1-10, 20-20000 Hz, pre-gain -128..0 dB in 0.1 dB steps, the types LOW SHELF, PEAK, HIGH SHELF, LOW PASS and HIGH PASS; it designs a shelf at 96 kHz with the slope S = the band's Q and writes that Q unscaled, as FreeDSP-Studio and Contour do. Contour keeps +-12 dB and writes a pre-gain of -30..0 dB. Which shelf a Mini plays (the coefficients, or its registers as the Dawn Pro 2 does) is not measured: shelfQScale and shelfForm stay \"unknown\", and the code's placeholders (core/devices/PendingRecords.kt: scale 1.0, the slope form) are the maker's encoding. Pass filters are not offered"
+      "the maker's web tool (https://hub.moondroplab.com, its public script read 02.12.2026) lists PID 0x98D4 as \"FreeDSP Mini\" with no limits of its own, so its general ones apply: gain -18..+12 dB, Q 0.1-10, 20-20000 Hz, pre-gain -128..0 dB in 0.1 dB steps, the types LOW SHELF, PEAK, HIGH SHELF, LOW PASS and HIGH PASS; it designs a shelf at 96 kHz with the slope S = the band's Q and writes that Q unscaled, as FreeDSP-Studio and Contour do. Contour keeps +-12 dB and writes a pre-gain of -30..0 dB. Which shelf a Mini plays (the coefficients, or its registers as the Dawn Pro 2 does) is not measured: shelfQScale 1.0 and shelfForm \"slope\" are the maker's encoding, which Contour sends, not a measurement; preamp.db is what Contour writes. A HIGH SHELF boost whose coefficients do not fit signed Q30 is refused (Q 0.7: above +6.0 dB at 10 kHz, +4.6 dB at 8 kHz, +2.7 dB at 5 kHz). Pass filters are not offered"
     ]
   },
   "family": "moondrop",
@@ -41,7 +41,7 @@
     "writeLenByte": 33,
     "eqIndexRegister": "0x0F",
     "saveEqCommand": "0x01",
-    "saveOffsetsCommand": "unknown",
+    "saveOffsetsCommand": "0x04",
     "forbiddenCommands": ["01 0F (EQ slot switch)", "01 03 (global gain)", "01 05 (flash clear)", "01 FF (firmware upgrade)", "a pre-gain write (01 23) outside -30..0 dB", "a band frame with slot other than 7, a type other than 1, 2 or 3, or LEN other than 0x21", "80 0F and 80 03 (the Dawn Pro 2's reads)", "every frame with OP 0x01 while MoondropCatalog.FREEDSP_MINI_TESTER_WRITE is false"],
     "designRateHz": 96000
   },
@@ -51,15 +51,15 @@
     "freqHz": [20, 20000],
     "gainDb": [-12, 12],
     "q": [0.1, 10],
-    "types": { "PEAK": 2 },
-    "heldTypes": { "LOW_SHELF": 1, "HIGH_SHELF": 3 },
-    "shelfQScale": "unknown",
-    "shelfForm": "unknown",
+    "types": { "PEAK": 2, "LOW_SHELF": 1, "HIGH_SHELF": 3 },
+    "heldTypes": {},
+    "shelfQScale": 1.0,
+    "shelfForm": "slope",
     "emulation": null
   },
   "preamp": {
     "present": true,
-    "db": "unknown",
+    "db": [-30, 0],
     "step": 0.1,
     "wholeDb": false,
     "registerOffsetDb": "unknown",
@@ -98,32 +98,38 @@
     "status": "beta-unverified",
     "experimental": false,
     "evidenceCaveats": [
-      "Two catalog entries (FreeDSP-Studio, whose author owns a Mini and marked the profile tested, and devicePEQ) and Contour's tester versions on Mini owners' units: a read (1.8.2-freedsptest1, two owners, USB strings, HID interface, report sizes and the answers to the three read frames confirmed) and PEAK sends to Custom EQ (1.8.3-freedsptest2, one owner's checklist without a log). The frequency range, the shelf Q convention and the pre-gain range are not measured; the frames, the reply layout and the slot names are FreeDSP-Studio's and devicePEQ's, matched by the test 1 reads.",
-      "What Mini owners have tried so far are the frames of 1.8.3-freedsptest2: PEAK band frames to slot 7, the commit 01 0A and, after an exact read-back of the eight bands, the EQ save 01 01 00. 1.8.5-freedsptest3 adds the shelf types, the pre-gain 01 23 and the offset save 01 04 00 (FreeDSP-Studio's write_bank; the maker's tool saves a Mini with 01 01 00 alone); they have not run on a unit. Never sent: slot switch, global gain, 01 05, firmware. What the owners tried beyond an unchanged send and a 1 dB single-band change, the range edges and the DSP output after a Contour write were never measured."
+      "Two catalog entries (FreeDSP-Studio, whose author owns a Mini and marked the profile tested, and devicePEQ) and Contour's tester versions on Mini owners' units: a read (1.8.2-freedsptest1: two owners got the answers to the three read frames; the USB strings, the HID interface and the report sizes are from one owner's log), PEAK sends to Custom EQ (1.8.3-freedsptest2) and a send with both shelves and a pre-gain (1.8.5-freedsptest3), each one owner's checklist without a log. The frequency range, the shelf Q convention and the pre-gain range are not measured; the frames, the reply layout and the slot names are FreeDSP-Studio's and devicePEQ's; the test 1 reads matched the read frames, the layout and slot 7, the only slot read.",
+      "What one Mini owner has run: the frames of 1.8.3-freedsptest2 (PEAK band frames to slot 7, the commit 01 0A and, after an exact read-back of the eight bands, the EQ save 01 01 00) and of 1.8.5-freedsptest3, which adds the shelf types, the pre-gain 01 23 and the offset save 01 04 00 (FreeDSP-Studio's write_bank; the maker's tool saves a Mini with 01 01 00 alone). Never sent: slot switch, global gain, 01 05, firmware. Never tried or measured: the range edges, a HIGH SHELF boost and the DSP output after a Contour write."
     ]
   },
   "tested": {
-    "date": "2026-11-28",
+    "date": "2026-12-03",
     "firmware": "0.7",
-    "contour": "1.8.3-freedsptest2 (47), run by a Mini owner on their Android phone; the four checks below are theirs, not Contour's",
+    "contour": "1.8.3-freedsptest2 (47) and 1.8.5-freedsptest3 (51), run by a Mini owner on their Android phone; the four checks below are theirs, not Contour's",
     "by": "community",
     "rangesAccepted": {
       "result": "not-run",
-      "note": "Not run by Contour (no unit). One owner's test 2 checklist (issue #2, 28.11.2026, 18:02Z, no log): unchanged EQ send VERIFIED, a 1 dB single-band modification VERIFIED, restored original EQ VERIFIED. The edges of the record's ranges (-12..+12 dB, Q 0.1-10, 20-20000 Hz) are the catalog's and were never written; shelves and the pre-gain are not written by Contour (read only)."
+      "note": "Not run by Contour (no unit). One owner's test 2 checklist (issue #2, 28.11.2026, 18:02Z, no log): unchanged EQ send VERIFIED, a 1 dB single-band modification VERIFIED, restored original EQ VERIFIED. The same owner's test 3 checklist (03.12.2026, 09:01Z, no log, https://github.com/Chronosauros/contour/issues/2#issuecomment-7373067592): LOW SHELF 105 Hz +4 dB Q 0.7, HIGH SHELF 8000 Hz -3 dB Q 0.7 and pre-gain -5 dB VERIFIED. The edges of the record's ranges (-12..+12 dB, Q 0.1-10, 20-20000 Hz, pre-gain -30..0 dB) are the catalog's or Contour's own and were never written, and no HIGH SHELF boost was."
     },
     "acoustic": {
       "result": "not-run",
-      "note": "Nothing measured. The same owner reported the sound as normal after the writes. The shelf Q convention and the pre-gain range are unknown."
+      "note": "Nothing measured. The same owner reported the sound as normal after the PEAK writes and after the shelves with the pre-gain. The shelf Q convention is the maker's encoding, not a measurement."
     },
     "persistence": {
       "result": "not-run",
-      "note": "Not run by Contour. The same owner: persistence after unplugging and reconnecting confirmed (the save 01 01 00 follows an exact read-back of the eight bands)."
+      "note": "Not run by Contour. The same owner: persistence after unplugging and reconnecting confirmed for the PEAK bands (test 2) and for both shelves and the pre-gain (test 3); the saves 01 01 00 and 01 04 00 follow an exact read-back of the bands and the pre-gain."
     },
     "settings": {
       "result": "not-run",
-      "note": "Nothing run. The record has no settings rows; the slot and the pre-gain are shown read only and Contour sends no slot-switch, pre-gain or global-gain frame."
+      "note": "Nothing run. The record has no settings rows; the DAC page shows the slot and the pre-gain read only (the pre-gain is written with the EQ) and Contour sends no slot-switch or global-gain frame."
     },
-    "beyondVendor": "Nothing beyond the catalog: Contour offers FreeDSP-Studio's and devicePEQ's PEAK range (8 bands, -12..+12 dB, Q 0.1-10) on Custom EQ (slot 7) only. The shelves are held and the pre-gain is read only.",
+    "beyondVendor": "Nothing beyond the catalog: Contour offers FreeDSP-Studio's and devicePEQ's range (8 bands, PEAK and both shelves, -12..+12 dB, Q 0.1-10) and a pre-gain of -30..0 dB on Custom EQ (slot 7) only.",
     "runs": []
+  },
+  "badges": {
+    "community": [
+      { "name": "ajmalabdulla93-sudo", "url": "https://github.com/ajmalabdulla93-sudo" },
+      { "name": "riedel", "url": "https://github.com/riedel" }
+    ]
   }
 }

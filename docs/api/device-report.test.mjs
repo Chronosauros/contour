@@ -252,6 +252,34 @@ test('v2 app and web payloads in test mode (probe + verify + collapsible JSON)',
   assert.equal(parsedWeb.verify.status, 'ok');
 });
 
+test('Synaptics CAPE report of an Audiocular D07 (3302:3395, empty bands) is accepted whatever the page switch says', async () => {
+  resetEnv();
+  const d07 = {
+    v: 2,
+    src: 'web',
+    usb: { vid: '3302', pid: '3395', name: 'Audiocular D07', maker: 'TTGK Technology Co.,Ltd', bcd: '0100', eqControl: 'HID · 61-byte reports', ifaces: [], hid: [] },
+    probe: {
+      family: 'Synaptics CAPE',
+      slot: { index: 0 },
+      bandCount: 0,
+      frames: [
+        { op: 'PRESET', tx: '00 0D 00 5A 01 00 23 2D B3 5A', rx: '00 0D 00 5A 81 00 23 2D B3 5A' + ' 00'.repeat(27) + ' 01 00 00 00 01' },
+        { op: 'BAND1', tx: '00 0D 00 DD 01 00 23 2D B3 01', rx: '00 0D 00 DD 81 00 23 2D B3 01' },
+      ],
+    },
+    env: { browser: 'Chrome 142 · macOS 15.3' },
+  };
+  const r = await call({ body: { report: d07, website: '' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.title, 'Device report: Audiocular D07');
+  assert.match(r.json.body, /- \*\*USB ID:\*\* `3302:3395`/);
+  assert.match(r.json.body, /- \*\*Chip family:\*\* `Synaptics CAPE`/);
+  const parsed = extractV2Json(r.json.body);
+  assert.equal(parsed.probe.family, 'Synaptics CAPE');
+  assert.equal(parsed.probe.bandCount, 0);
+  assert.equal(parsed.probe.frames.length, 2);
+});
+
 test('test mode with private contact returns contactPreview without network calls', async () => {
   resetEnv();
   const realFetch = globalThis.fetch;

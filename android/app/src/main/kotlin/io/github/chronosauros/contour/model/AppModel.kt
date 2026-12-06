@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.LibraryEntry
-import io.github.chronosauros.contour.core.LibraryFile
 import io.github.chronosauros.contour.core.LibraryRead
 import io.github.chronosauros.contour.core.LibrarySaved
 import io.github.chronosauros.contour.core.isPass
@@ -677,20 +676,13 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
 
     // ---- the whole library as one file (BACKUP / RESTORE FROM BACKUP) ----------------------------------
 
-    /** What [exportLibrary] made: the text of the library file and how many profiles are in it. */
-    class LibraryExport(val text: String, val count: Int)
-
-    /**
-     * BACKUP: every profile, archived ones included, in library order, each with its SAVED version, as the text of a library file ([LibraryFile]). Made from the profiles in memory, not from
-     * the files, which lag behind them by the save delay; a profile whose delete is under way is left out, as it is from state.json. Null while the library is not loaded.
-     */
-    fun exportLibrary(app: String, exportedAt: Long = System.currentTimeMillis()): LibraryExport? {
+    /** Call on the main thread. Returns null when the library is unavailable. */
+    fun libraryBackupSnapshot(): List<LibraryEntry>? {
         if (loading || loadError) return null
-        val entries = profiles.filterNot { it.id in pendingDeletes }.map { p ->
+        return profiles.filterNot { it.id in pendingDeletes }.map { p ->
             val saved = history[p.id]?.sent ?: EqState(p)
             LibraryEntry(p, LibrarySaved(saved.bands, saved.preampDb))
         }
-        return LibraryExport(LibraryFile.encode(entries, app, exportedAt), entries.size)
     }
 
     /** A profile as RESTORE FROM BACKUP compares it: everything the person sees of it, the band ids left out. */

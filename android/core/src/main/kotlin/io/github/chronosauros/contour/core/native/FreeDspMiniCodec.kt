@@ -100,11 +100,11 @@ object FreeDspMiniCodec {
         return MoondropCodec.Gain(s16(p, 3))
     }
 
-    // ---- the write half (1.8.5-freedsptest3, supported since 1.8.6): PEAK, LOW SHELF and HIGH SHELF bands and the pre-gain to slot 7, nothing else ----------------------------------------------------------------------
+    // ---- the write half (supported since 1.9.0; shelves and pre-gain since 1.9.3, the wire of 1.8.5-freedsptest3): PEAK, LOW SHELF and HIGH SHELF bands and the pre-gain to slot 7, nothing else ----------------------------------------------------------------------
 
     /** The one slot Contour writes on the Mini: the editable bank the firmware calls "Custom EQ". Any other slot is one of the cable's own voicings. */
     const val SLOT_CUSTOM = 7
-    /** The band types written, as the maker's tool encodes them (record `peq.types` and `peq.heldTypes`; dsp2.rs `type_name`): LOW SHELF 1, PEAK 2, HIGH SHELF 3. The shelves only while [MoondropCatalog.FREEDSP_MINI_SHELVES]. */
+    /** The band types written, as the maker's tool encodes them (record `peq.types`; dsp2.rs `type_name`): LOW SHELF 1, PEAK 2, HIGH SHELF 3. The shelves only while [MoondropCatalog.FREEDSP_MINI_SHELVES]. */
     const val TYPE_LOW_SHELF = 1
     const val TYPE_PEAK = 2
     const val TYPE_HIGH_SHELF = 3

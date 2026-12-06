@@ -156,7 +156,7 @@
           preampNone: "None",
           step2Title: "Optional Step 2 · Safe write test (30 sec)",
           step2Desc: "Helps unlock write support faster. Saves a copy of your EQ first, writes a gentle -1 dB cut at 1000 Hz (PEAK, Q 1.0) on band 0 — never louder, keep headphones on — checks read-back, then restores your exact original EQ.",
-          step2ConsentLabel: "I understand and agree: temporarily write PEAK -1 dB @ 1000 Hz (Q 1.0) to band 0, check read-back, and restore my original EQ backup.",
+          step2ConsentLabel: "I understand and agree: temporarily write PEAK -1 dB @ 1000 Hz (Q 1.0) to band 0, check read-back, and restore my original EQ backup. I do this at my own risk and, as far as the law allows, the developer is not liable for any damage.",
           step2ConsentRequired: "Please tick the confirmation box first to run the safe write test.",
           fiioSwitchUser1Title: "Switch to USER1 to run the write test",
           fiioSwitchUser1Desc: "Your FiiO DAC is currently on a factory or bypass preset. Switch it to USER1 and press Check DAC again to test writing, or send this read-only report right away.",
@@ -170,6 +170,8 @@
             "incomplete-backup": "current EQ backup is incomplete",
             "unrestorable-backup": "band 0 cannot be restored byte-for-byte",
             "not-restorable": "write test not supported over WebHID for this chip",
+            "kt-other-register-layout": "this KT chip keeps its bands in other registers",
+            "kt-bands-not-plausible": "the five bands read do not look like bands at the registers the test writes",
             "no-family": "unrecognised chip protocol",
             "no-answer": "device did not answer read commands",
             "blocked-device": "protected by hardware safety gate",
@@ -377,7 +379,8 @@
       ktmicro: "KT Micro",
       fiio: "FiiO",
       moondrop: "Moondrop",
-      "moondrop-gen1": "Moondrop gen 1"
+      "moondrop-gen1": "Moondrop gen 1",
+      "synaptics-cape": "Synaptics CAPE"
     };
     var k = String(family || "");
     return map[k.toLowerCase()] || k;
@@ -420,6 +423,11 @@
       var reason = probeResult.verifyBlockedReason || "unavailable";
       if (fam === "FiiO" && (reason === "factory-slot" || reason === "bypass-slot")) {
         return { phase: "read", step2Mode: "fiio-switch-user1", blockedReason: reason };
+      }
+      if (fam === "Synaptics CAPE") {
+        // the chip answered but not with an EQ (an error to every EQ read): the page must not say that it read one
+        var hasBands = Boolean(probeResult.probe && Array.isArray(probeResult.probe.bands) && probeResult.probe.bands.length);
+        return { phase: hasBands ? "read" : "unknownChip", step2Mode: hasBands ? "unavailable" : "none", blockedReason: reason };
       }
       if (fam === "Moondrop gen 1" || reason === "not-restorable") {
         return { phase: "read", step2Mode: "moondrop-gen1-readonly", blockedReason: reason };

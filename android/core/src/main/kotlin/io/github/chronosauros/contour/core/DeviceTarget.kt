@@ -20,16 +20,33 @@ data class DeviceTarget private constructor(
     val moondrop: MoondropCatalog.Model? = null,
     val ktMicro: KtMicroCatalog.Model? = null,
     val echo: WalkPlayProfile? = null,
-    /** The Moondrop DUSK-SP (gen-1 protocol, report 1 over the control pipe): its own session, no preamp, nine bands. */
+    /** A Moondrop gen-1 cable (DUSK-SP, MAY: report 1 over the control pipe): its own session, no preamp, nine bands. */
     val gen1: MoondropGen1Catalog.Model? = null,
+    /** A DAC the person added after a passed TEST EQ (marked TEST): the template of a supported relative with this identity ([forAdded]); null for every supported DAC. */
+    val added: AddedDac? = null,
+    /**
+     * An added KT DAC whose design rate nothing settles ([KtDesignRates.rateFor] null for its VID, PID and USB name: 31B2:0111 under a name that is not the Allegro Mini's or the JM12's, a product id outside the table, 3302:2017) while [KtDesignRates.KT_RATE_TESTER]
+     * is off: it is read and never written, as a unit whose own bands contradict its rate is ([KtMicroCodec]'s write blocker). Set by [forAdded]; false for every record.
+     */
+    val addedRateUnresolved: Boolean = false,
+    /**
+     * The unit was found under a USB identity its record marks `writes: false` (`usb.altIds[].writes`: the JIEZI in UAC 1.0, 2972:0150): it is read exactly as under its main identity and never
+     * written, so it is [readOnly] in every build and every DAC-page row is a value with no control. Set by [findRecordUnfiltered] only; false for every record's own target ([ofRecord], [recordIdOf]).
+     */
+    val usbWritesOff: Boolean = false,
 ) {
+    /** The DAC is an added one, marked TEST until a Contour version supports it itself. */
+    val isTest: Boolean get() = added != null
+
+
     /**
      * The FiiO config the app drives this DAC with now: the record's, except that the SnowSky Melody's follows its pass-filter gate
      * ([SnowSkyMelody.PASS_FILTERS_VERIFIED] or a review build, see [Proven]): LP, HP, BP and AP in the offered types and in what a read decodes.
      * The FiiO KA15's follows [FiioKa15.PASS_FILTERS_VERIFIED] or a review build ([FiioKa15.passFiltersOn], see [Proven]), like the Melody's: a release offered PEAK and the two shelves until a unit had taken the four (it has: the flag is true since 25.10.2026).
      * The FiiO JA11's follows [FiioJa11.PASS_FILTERS_VERIFIED] the same way (true: LOW PASS and HIGH PASS in every build; false, a release offers PEAK and the two shelves).
+     * The FiiO Air Link's is [FiioAirLink.CONFIG]: the record with its replies taken from the Input reports of Output 7's collection.
      */
-    val fiio: FiioConfig? get() = fiioRecord?.let { if (SnowSkyMelody.isRecord(it)) SnowSkyMelody.CONFIG else if (FiioKa15.isRecord(it)) FiioKa15.CONFIG else if (FiioJa11.isRecord(it)) FiioJa11.CONFIG else it }
+    val fiio: FiioConfig? get() = fiioRecord?.let { if (SnowSkyMelody.isRecord(it)) SnowSkyMelody.CONFIG else if (FiioKa15.isRecord(it)) FiioKa15.CONFIG else if (FiioJa11.isRecord(it)) FiioJa11.CONFIG else if (FiioAirLink.isRecord(it)) FiioAirLink.CONFIG else it }
 
     /** Which family of code drives this DAC. */
     enum class Family { WALKPLAY, FIIO, MOONDROP, KT_MICRO, WALKPLAY_READ_ONLY, MOONDROP_GEN1 }
@@ -49,17 +66,29 @@ data class DeviceTarget private constructor(
      * A FiiO-family DAC is read only the same way while its record says `hardwareVerified` false (the JA11, until a unit has taken a write); the four proven FiiO records (KA15, K13 R2R, Melody, Tiny A) say true, so they are never read only.
      */
     val readOnly: Boolean get() = when {
+        // found under an identity the record never writes (the JIEZI in UAC 1.0): read only whatever the record's flags and the build say
+        usbWritesOff -> true
+        // an added DAC passed the write test: it is driven like its relative, and a send is written and read back like any other; but a KT unit whose design rate nothing settles is only read (every band would play at an unknown frequency)
+        added != null -> addedRateUnresolved
         echo != null -> !echo.writeOn
         // the FreeDSP Mini writes only through its own allow-list (MoondropCatalog.FREEDSP_MINI_TESTER_WRITE), in every channel: it is not "proven" by a bench run and a release does not wait for Proven, a review build does not widen it
         moondrop != null -> moondrop.writesBlocked || (!moondrop.freedspMini && !Proven.on(moondrop.hardwareVerified))
-        ktMicro != null -> !Proven.on(ktMicro.hardwareVerified)
-        gen1 != null -> !Proven.on(gen1.hardwareVerified)
+        // a KT model writes in every build when a unit has taken a send (hardwareVerified) or its testers may try one (KtMicroCatalog.AD1PRO_TESTER: the Kiwi Ears AD1 Pro's record); the others only in a review build
+        ktMicro != null -> !Proven.on(ktMicro.writesInRelease)
+        gen1 != null -> !Proven.on(gen1.writesInRelease)
         walkplay != null -> !WalkPlayProfiles.of(walkplay).writeOn
-        fiioRecord != null -> !Proven.on(fiioRecord.hardwareVerified)
+        // the FiiO Air Link is written in every build while FiioAirLink.AIRLINK_TESTER is on (nobody has confirmed a send: its testers may try one); every other FiiO record follows its own hardwareVerified
+        fiioRecord != null -> !Proven.on(fiioRecord.hardwareVerified || FiioAirLink.testerWrite(fiioRecord))
         else -> false
     }
+    /** The FiiO Air Link while nobody has confirmed a send to one ([FiioAirLink.AIRLINK_TESTER]): its write is open for its testers, and its DAC page shows the risk notice of an added DAC. False for every other DAC. */
+    val fiioTesterWrite: Boolean get() = fiioRecord?.let { FiioAirLink.testerWrite(it) } == true
     /** Why this read-only DAC is not written: the FreeDSP Mini says so in its own words while its write switch is off (not in a shipped build); every other DAC uses [READ_ONLY_ISSUE]. */
-    val readOnlyIssue: String get() = if (moondrop?.writesBlocked == true) MoondropCatalog.FREEDSP_MINI_READ_ONLY_TEXT else READ_ONLY_ISSUE.format(caps.name)
+    val readOnlyIssue: String get() = if (usbWritesOff) UAC2_ONLY_ISSUE.format(caps.name) else if (moondrop?.writesBlocked == true) MoondropCatalog.FREEDSP_MINI_READ_ONLY_TEXT else READ_ONLY_ISSUE.format(caps.name)
+    /** The target of the record itself: this one without the [usbWritesOff] a lookup under an alternate identity set. */
+    internal val ofRecordIdentity: DeviceTarget get() = if (usbWritesOff) copy(usbWritesOff = false) else this
+    /** This target as found under an identity the record never writes ([readOnly] whatever the build says); see [usbWritesOff]. */
+    private fun withoutWrites(): DeviceTarget = copy(usbWritesOff = true)
     /** The DAC has a preamp the app writes; the Allegro Mini has none (its Global Gain is the analog DAC gain, never written). */
     val hasPreamp: Boolean get() = ktMicro == null && gen1 == null
     /** What the preamp is called on this DAC: the Moondrop manufacturer's name for register 0x23. */
@@ -78,7 +107,9 @@ data class DeviceTarget private constructor(
      * What the DAC Settings page shows for this device; empty = no such page. A WalkPlay target shows [WalkPlaySettings.offered] (in a release the TRN's four
      * proven rows), a FiiO its list, a 1.6 family its [FamilySettings] rows.
      */
-    val settings: List<DacSetting> get() = walkplayProfile?.let { WalkPlaySettings.offered(it) } ?: fiio?.settings ?: FamilySettings.of(this)
+    val settings: List<DacSetting> get() = (if (added != null) emptyList() else walkplayProfile?.let { WalkPlaySettings.offered(it) } ?: fiio?.settings ?: FamilySettings.of(this))
+        // found under an identity the record never writes: every row stays (the page reads and shows the values) but none has a write command, so [DacSetting.writeEnabled] is false in every build
+        .let { rows -> if (usbWritesOff) rows.map { it.copy(writeCommand = null) } else rows }
     /** Header reads of the DAC Settings page (sample rate, firmware), read with the settings; and the values the review preview shows (the hardware's). */
     val info: List<DacInfo> get() = fiio?.info.orEmpty()
     val settingsPreview: Map<String, Int> get() = fiio?.settingsPreview.orEmpty()
@@ -95,7 +126,14 @@ data class DeviceTarget private constructor(
     val preampStep: Double get() = if (caps.preampWholeDb) 1.0 else 0.1
     /** A stored manual preamp as the DAC holds it: [preampDb] rounded down to [preampStep] (a value saved before the editor kept the grid, or one of a file). */
     fun heldPreamp(preampDb: Double): Double = if (preampStep == 0.1) preampDb else Preamp.floorTo(preampDb, preampStep)
-    val caps: DeviceCapabilities get() = walkplay?.caps ?: fiio?.let { f ->
+    /** What an added DAC offers on this target: all three types on the Octave's shelf template ([DeviceProtocol.SCHEME_18_SHELVES]), [AddedDac.offeredTypes] with the Octave switch off everywhere else. */
+    private val addedOffered: Set<FilterType> get() = added?.offeredTypes(octaveShelves = walkplay == DeviceProtocol.SCHEME_18_SHELVES).orEmpty()
+    val caps: DeviceCapabilities get() = baseCaps.let { c ->
+        // an added DAC: its own name and identity, the band count it answered and PEAK, LOW SHELF and HIGH SHELF (never a pass filter); everything else (ranges, shelf limits and conventions, preamp, rate) is its template's
+        added?.let { a -> c.copy(name = a.name, vendorId = a.vid, productId = a.pid, bands = a.bands, types = c.types.filterTo(linkedSetOf()) { it in addedOffered }) } ?: c
+    }
+    private val baseCaps: DeviceCapabilities get() = walkplay?.caps ?: fiio?.let { f ->
+
         DeviceCapabilities(f.productName, f.capture?.vendorId ?: 0, f.capture?.productId ?: 0, f.maxFilters,
             f.minGainDb, f.maxGainDb, f.minQ, f.maxQ, f.minFrequencyHz.toDouble(), f.maxFrequencyHz.toDouble(),
             f.typeCodes.keys, f.preampWholeDb, shelfForm = f.shelfForm, shelfQScale = f.shelfQScale, peakQScale = f.peakQScale)
@@ -197,7 +235,12 @@ data class DeviceTarget private constructor(
     }
 
     fun issues(profile: Profile): List<String> {
-        if (walkplay != null) return (walkplay.plan(profile) as? DevicePlan.Rejected)?.issues.orEmpty()
+        // found under an identity the record never writes (the JIEZI in UAC 1.0): nothing is planned, whatever the profile holds
+        if (usbWritesOff) return listOf(readOnlyIssue)
+        // an added DAC offers PEAK and the two shelves only, whatever its template's planner would take (the pass filters of the Echo-A, the Max and the Tiny A are refused here)
+        // (a SchemeNo18, PEAK only: the planner below refuses the type with the DAC's name)
+        if (added != null && addedOffered == AddedDac.OFFERED_TYPES) profile.bands.forEachIndexed { i, b -> if (b.enabled && b.type !in caps.types) return listOf("Band ${i + 1}: type unsupported") }
+        if (walkplay != null) return ((if (added != null) walkplay.plan(profile.bands, profile.preampDb, caps) else walkplay.plan(profile)) as? DevicePlan.Rejected)?.issues.orEmpty() // an added DAC: the template's limits, its own name
         val f = fiio ?: return familyIssues(profile)
         return runCatching {
             require(f.codecBlockers.isEmpty()) { f.codecBlockers.joinToString("; ") }
@@ -272,6 +315,8 @@ data class DeviceTarget private constructor(
         val MOONDROP_TYPES: Set<FilterType> get() = MoondropCatalog.OFFERED_TYPES
         /** Why a read-only DAC is not written: a review build names the gate, a release only says it is read only. */
         val READ_ONLY_ISSUE: String get() = if (Proven.channel == BuildChannel.PERF) "%s is read only: not verified on hardware, Contour sends nothing to it" else "%s is read only in Contour"
+        /** Why a DAC found under an identity its record never writes (the JIEZI in UAC 1.0) is not written; `%s` = the DAC's name. Same text in every build. */
+        const val UAC2_ONLY_ISSUE = "%s takes an EQ only in UAC 2.0: set UAC version to UAC 2.0 in FiiO Control"
         /** A number in an issue text: whole values without decimals ("0", "25000"), others to one place. */
         private fun num(x: Double): String =
             if (x.isFinite() && x == Math.rint(x) && Math.abs(x) < 1e9) x.toLong().toString() else "%.1f".format(java.util.Locale.ROOT, x)
@@ -286,6 +331,10 @@ data class DeviceTarget private constructor(
         fun blockLabel(issues: List<String>): String {
             val issue = issues.firstOrNull()?.trim() ?: return BLOCK_LABEL_GENERIC
             if (issue == "Read the DAC first") return "READ THE DAC FIRST"
+            // an added KT Micro whose bands contradict the design rate of the table ([KtMicroCodec.Snapshot.writeBlocker]): read, never written
+            if (issue.contains(Regex(""" is read only(:| in Contour$)"""))) return FamilyDevices.READ_ONLY_LABEL
+            // a DAC found under an identity its record never writes (the JIEZI in UAC 1.0): read only by design, not "not verified"
+            if (issue.contains(" takes an EQ only in UAC 2.0:")) return "READ ONLY"
             if (issue.startsWith("Pregain") || issue.contains("preamp", ignoreCase = true)) return "PREAMP OUT OF RANGE"
             bandCountIssue.find(issue)?.let { return "${it.groupValues[1]} BANDS - MAX ${it.groupValues[2]}" }
             val m = bandIssue.find(issue) ?: return BLOCK_LABEL_GENERIC
@@ -308,6 +357,8 @@ data class DeviceTarget private constructor(
         /** The SnowSky RETRO NANO (0A12:4007, found by its USB name) and the FiiO JadeAudio JIEZI (2972:0151, found by its USB name): both written and read back from a phone on 13.11.2026, so their records say `hardwareVerified` true. */
         val RETRO_NANO = DeviceTarget(fiioRecord = FiioCatalog.RETRO_NANO)
         val FIIO_JIEZI = DeviceTarget(fiioRecord = FiioCatalog.JIEZI)
+        /** The FiiO Air Link (2972:0158, found by its USB name "FIIO Air Link"; Output 7 and no Input 7, replies on Input 8 or 9): null while [FiioAirLink.AIRLINK_TESTER] is false, the record is then not in this build. Nobody has sent an EQ to one with Contour: [fiioTesterWrite] says a release writes it. */
+        val FIIO_AIR_LINK: DeviceTarget? = if (FiioAirLink.AIRLINK_TESTER) DeviceTarget(fiioRecord = FiioAirLink.record) else null
         private val MELODY_WITH_PASS = DeviceTarget(fiioRecord = SnowSkyMelody.config(true))
         private val KA15_WITH_PASS = DeviceTarget(fiioRecord = FiioKa15.config(true))
         /** The KA15 as the app plans with it now is [KA15]; this is it with LP, HP, BP and AP offered whatever the flag says (the bench's `--pass-filters` and the tests). */
@@ -315,7 +366,7 @@ data class DeviceTarget private constructor(
         /** The Melody as the app plans with it now is [MELODY]; this is it with LP, HP, BP and AP offered whatever the flag says (the bench's `--pass-filters` and the tests). */
         fun melody(passFilters: Boolean): DeviceTarget = if (passFilters) MELODY_WITH_PASS else MELODY
         val DAWN_PRO_2 = DeviceTarget(moondrop = MoondropCatalog.dawnPro2)
-        /** The Moondrop FreeDSP Mini (35D8:98D4, found by VID and PID; supported since 1.8.6, tested by two Mini owners on their units with the tester versions 1.8.2-freedsptest1 and 1.8.3-freedsptest2, issue 2): PEAK and shelf bands and the pre-gain to Custom EQ (slot 7) in every build through its own allow-list ([MoondropCatalog.FREEDSP_MINI_TESTER_WRITE], [MoondropCatalog.FREEDSP_MINI_SHELVES]); nothing was measured by Contour. */
+        /** The Moondrop FreeDSP Mini (35D8:98D4, found by VID and PID; supported since 1.9.0, tested by two Mini owners on their units with the tester versions 1.8.2-freedsptest1, 1.8.3-freedsptest2 and 1.8.5-freedsptest3, issue 2): PEAK and shelf bands and the pre-gain to Custom EQ (slot 7) in every build through its own allow-list ([MoondropCatalog.FREEDSP_MINI_TESTER_WRITE], [MoondropCatalog.FREEDSP_MINI_SHELVES]); nothing was measured by Contour. */
         val FREEDSP_MINI = DeviceTarget(moondrop = MoondropCatalog.freedspMini)
         val ALLEGRO_MINI = DeviceTarget(ktMicro = KtMicroCatalog.models.first())
         /** The JCally JM12 (KT02H20, same VID:PID as the Allegro Mini, found by its USB name): written and read back from a phone on 10.11.2026 (run 2026-11-10-jcally-jm12-11-phone), so it writes in every build. */
@@ -324,15 +375,57 @@ data class DeviceTarget private constructor(
         val KIWI_EARS_AD1 = DeviceTarget(ktMicro = KtMicroCatalog.ad1Models.first())
         /** The Moondrop CHU II DSP (31B2:0113, KT_0211L like the Allegro Mini, found by its USB name "Chu2 DSP"; its DSP designs at the 48 kHz stream rate, unlike the Allegro Mini): written and read back from a phone and kept over a replug on 28.11.2026, so it writes in every build. */
         val MOONDROP_CHU_II_DSP = DeviceTarget(ktMicro = KtMicroCatalog.chu2Models.first())
+        /** The Kiwi Ears AD1 Pro (31B2:0113, found by its USB name "Kiwi Ears AD1 Pro"; the CHU II DSP's PID): null while [KtMicroCatalog.AD1PRO_TESTER] is false, the record is then not in this build. Nobody has sent an EQ to one with Contour: [KtMicroCatalog.Model.testerWrite] says a release writes it. */
+        val KIWI_EARS_AD1_PRO: DeviceTarget? = KtMicroCatalog.ad1ProModels.firstOrNull()?.let { DeviceTarget(ktMicro = it) }
         /** The Tanchjim Space II (3302:4381, WalkPlay SchemeNo16 on the Protocol Max's code, found by its USB name): written and read back from a phone on 13.11.2026, so it writes in every build. */
         val SPACE_2 = DeviceTarget(walkplay = DeviceProtocol.SPACE_2)
         /** The EPZ TP65 (3302:4325, found by its USB name; supported since 1.8.2): read by Contour on a TP65 owner's unit (1.8.0-tp65test2) and written there with its own sequence ([WalkPlayProfiles.TP65_TESTER_WRITE]; PEAK with 1.8.1-tp65test3, the shelves with tp65test4, each VERIFIED); no DAC settings, the preamp read only. */
         val EPZ_TP65 = DeviceTarget(walkplay = DeviceProtocol.EPZ_TP65)
+        /** The AFUL EMBER-01 (3302:44D9, WalkPlay SchemeNo18, found by its USB name): [WalkPlayProfiles.EMBER_01_VERIFIED] says whether a release writes it. */
+        val AFUL_EMBER_01 = DeviceTarget(walkplay = DeviceProtocol.EMBER_01)
         val ECHO_A = DeviceTarget(echo = WalkPlayProfiles.echoA)
+        /** The templates of added DACs without an identity: what [of] answers for a read of an added one; no lookup returns them. */
+        private val SCHEME_15 = DeviceTarget(walkplay = DeviceProtocol.SCHEME_15)
+        private val SCHEME_16 = DeviceTarget(walkplay = DeviceProtocol.SCHEME_16)
+        private val SCHEME_18_SHELVES = DeviceTarget(walkplay = DeviceProtocol.SCHEME_18_SHELVES)
         /** The Moondrop DUSK-SP (35D8:1499, found by its USB name; [readOnly] in a release until its record says `hardwareVerified`). */
         val MOONDROP_DUSK = DeviceTarget(gen1 = MoondropGen1Catalog.duskSp)
+        /** The Moondrop MAY (35D8:1497, found by its USB name, the DUSK-SP's protocol): read by two owners with 1.9.1, not yet written by anyone with Contour; while [MoondropGen1Catalog.MAY_TESTER_WRITE] is true every build writes it, while false no lookup finds it ([usbRows]). */
+        val MOONDROP_MAY = DeviceTarget(gen1 = MoondropGen1Catalog.may)
         /** An Echo-A target for [profile] (tests: the writable variant, `echoA.copy(hardwareVerified = true)`). */
         internal fun forEcho(profile: WalkPlayProfile) = DeviceTarget(echo = profile)
+
+        /**
+         * The target of an added DAC ([AddedDac]): the template of its relative with its identity. WALKPLAY_ECHO is the Echo-A's profile (the Protocol Micro's code and coefficient rate), WALKPLAY_MAX the Protocol Max's
+         * code with the libraries' limits, WALKPLAY_SCHEME15 the same with 8 bands ([AddedTemplates]); all three have the write of an added DAC ([WalkPlay.addedWriteSequence]) and a preamp up to 0 dB in every channel. FIIO_TINY the Tiny A's config. Null for a kind this version cannot drive. A KT Micro entry whose rate nothing settles ([KtDesignRates.rateFor] with [ktRateTester], [u3Tester] and [kt3016Tester], the switches by default) is a target that is [readOnly]; one of a chip with another register layout is null (the S-Link's has its map while [kt3016Tester]).
+         */
+        fun forAdded(a: AddedDac, ktRateTester: Boolean = KtDesignRates.KT_RATE_TESTER, u3Tester: Boolean = KtDesignRates.U3_TESTER, kt3016Tester: Boolean = KtMicroCatalog.KT3016_TESTER, octaveShelf: Boolean = AddedDacs.OCTAVE_SHELF_TESTER): DeviceTarget? = when (a.kind) {
+            AddedDac.Kind.WALKPLAY_ECHO -> WalkPlayProfiles.echoA.let { e ->
+                val caps = e.caps.copy(name = a.name, vendorId = a.vid, productId = a.pid, bands = a.bands, types = e.caps.types.filterTo(linkedSetOf()) { it in AddedDac.OFFERED_TYPES })
+                DeviceTarget(echo = e.copy(id = WalkPlayProfiles.ADDED_ID + a.pid, name = a.name, vendorId = a.vid, productId = a.pid, schemeNo = 11, hardwareVerified = true, usbName = a.name, capsOverride = caps, preampMaxOverride = 0), added = a)
+            }
+            AddedDac.Kind.WALKPLAY_MAX -> DeviceTarget(walkplay = if (octaveShelf && a.vid == 0x3302 && a.pid == AddedDacs.OCTAVE_PID) DeviceProtocol.SCHEME_18_SHELVES else DeviceProtocol.SCHEME_16, added = a)
+            AddedDac.Kind.WALKPLAY_SCHEME15 -> DeviceTarget(walkplay = DeviceProtocol.SCHEME_15, added = a)
+            AddedDac.Kind.FIIO_TINY -> DeviceTarget(fiioRecord = AddedDacs.tinyConfig(a), added = a)
+            // the rate of the entry is the one it was added with; whether anything settles it for its product is [KtDesignRates.rateFor] (no bands to look at here: the contradiction check stays at the send): none = the target is there, reads, and is read only.
+            // A chip whose bands are not at 0x26 is no target at all, never read or written from 0x26 (its text would be bands): the S-Link has the map of its own while [KtMicroCatalog.KT3016_TESTER] (an entry stored earlier is then null)
+            AddedDac.Kind.KT_MICRO -> when {
+                !(a.designRateHz == 24000 || a.designRateHz == 48000) -> null
+                UnknownTest.ktOtherLayout(a.pid) && !(kt3016Tester && KtMicroCatalog.is3016(a.vid, a.pid)) -> null
+                else -> DeviceTarget(ktMicro = KtMicroCatalog.addedModel(a), added = a,
+                    addedRateUnresolved = KtDesignRates.rateFor(a.vid, a.pid, a.name, emptyList(), ktRateTester, u3Tester, kt3016Tester) == null)
+            }
+        }
+
+        /** The target of the device RECORDS only (no added DAC): what [findDevice] asks first. */
+        fun findRecord(vendorId: Int, productId: Int, productName: String?): DeviceTarget? =
+            if (AddedDacs.recordsIgnored) null else findRecordUnfiltered(vendorId, productId, productName)
+
+        /** The records whatever the review hook says: what must never be reached by the unknown-device path (the FreeDSP Mini) is asked here. */
+        fun findRecordUnfiltered(vendorId: Int, productId: Int, productName: String?): DeviceTarget? =
+            find(vendorId, productId)
+                ?: USB_ROWS.firstOrNull { it.recognition == Recognition.FIND_DEVICE && it.matches(vendorId, productId, productName) }
+                    ?.let { row -> byRecord.getValue(row.recordId).let { if (row.writes) it else it.withoutWrites() } }
         /** The 1.6 families whose write is proven in every build, which [find] does not know (the DUSK-SP since its phone run of 11.11.2026, run 2026-11-11-moondrop-dusk-09-phone). */
         val FAMILIES = listOf(DAWN_PRO_2, ALLEGRO_MINI, JCALLY_JM12, ECHO_A, MOONDROP_DUSK)
         fun of(protocol: DeviceProtocol) = when (protocol) {
@@ -341,9 +434,22 @@ data class DeviceTarget private constructor(
             DeviceProtocol.TRN -> TRN
             DeviceProtocol.SPACE_2 -> SPACE_2
             DeviceProtocol.EPZ_TP65 -> EPZ_TP65
+            DeviceProtocol.EMBER_01 -> AFUL_EMBER_01
+            DeviceProtocol.SCHEME_15 -> SCHEME_15
+            DeviceProtocol.SCHEME_16 -> SCHEME_16
+            DeviceProtocol.SCHEME_18_SHELVES -> SCHEME_18_SHELVES
         }
 
-        /** The target of each device record, by record id; the identities themselves are [GeneratedDevices.USB_IDS], the records' `usb` sections. */
+        /**
+         * The USB identities of the records this build has: [GeneratedDevices.USB_IDS], but the Kiwi Ears AD1 Pro's while [KtMicroCatalog.AD1PRO_TESTER] is false, the Moondrop MAY's while
+         * [MoondropGen1Catalog.MAY_TESTER_WRITE] is false and the FiiO Air Link's while [FiioAirLink.AIRLINK_TESTER] is false (the record is then nowhere: not recognised, no model, no settings row).
+         * [ad1Pro], [may] and [airLink] are those switches (the tests give them).
+         */
+        internal fun usbRows(ad1Pro: Boolean = KtMicroCatalog.AD1PRO_TESTER, may: Boolean = MoondropGen1Catalog.MAY_TESTER_WRITE, airLink: Boolean = FiioAirLink.AIRLINK_TESTER): List<io.github.chronosauros.contour.core.devices.UsbIdentity> =
+            GeneratedDevices.USB_IDS.filter { (it.recordId != GeneratedDevices.KIWI_EARS_AD1_PRO_USB.recordId || ad1Pro) && (it.recordId != GeneratedDevices.MOONDROP_MAY_USB.recordId || may) && (it.recordId != GeneratedDevices.FIIO_AIR_LINK_USB.recordId || airLink) }
+        private val USB_ROWS: List<io.github.chronosauros.contour.core.devices.UsbIdentity> = usbRows()
+
+        /** The target of each device record, by record id; the identities themselves are [USB_ROWS], the records' `usb` sections. */
         private val byRecord: Map<String, DeviceTarget> = mapOf(
             GeneratedDevices.CRINEAR_PROTOCOL_MICRO_USB.recordId to MICRO,
             GeneratedDevices.CRINEAR_PROTOCOL_MAX_USB.recordId to MAX,
@@ -362,17 +468,21 @@ data class DeviceTarget private constructor(
             GeneratedDevices.MOONDROP_CHU_II_DSP_USB.recordId to MOONDROP_CHU_II_DSP,
             GeneratedDevices.TANCHJIM_SPACE_II_USB.recordId to SPACE_2,
             GeneratedDevices.EPZ_TP65_USB.recordId to EPZ_TP65,
+            GeneratedDevices.AFUL_EMBER_01_USB.recordId to AFUL_EMBER_01,
             GeneratedDevices.MOONDROP_ECHO_A_USB.recordId to ECHO_A,
             GeneratedDevices.MOONDROP_DUSK_USB.recordId to MOONDROP_DUSK,
             GeneratedDevices.MOONDROP_FREEDSP_MINI_USB.recordId to FREEDSP_MINI,
-        ).also { m -> require(m.keys == GeneratedDevices.USB_IDS.map { it.recordId }.toSet()) { "a device record has no DeviceTarget (or the other way round)" } }
+        ).plus(KIWI_EARS_AD1_PRO?.let { mapOf(GeneratedDevices.KIWI_EARS_AD1_PRO_USB.recordId to it) }.orEmpty())
+            .plus(FIIO_AIR_LINK?.let { mapOf(GeneratedDevices.FIIO_AIR_LINK_USB.recordId to it) }.orEmpty())
+            .plus(if (MoondropGen1Catalog.MAY_TESTER_WRITE) mapOf(GeneratedDevices.MOONDROP_MAY_USB.recordId to MOONDROP_MAY) else emptyMap())
+            .also { m -> require(m.keys == USB_ROWS.map { it.recordId }.toSet()) { "a device record has no DeviceTarget (or the other way round)" } }
 
         /**
          * Strict VID:PID allow-list, the only discovery API of the 1.5 devices: the device records whose `usb.recognisedBy` is "find" (Protocol Micro,
          * Protocol Max, TRN Black Pearl, FiiO KA15, FiiO K13 R2R, SnowSky Melody and Tiny A). Every other identity is unrecognised (NO DAC).
          */
         fun find(vendorId: Int, productId: Int): DeviceTarget? =
-            GeneratedDevices.USB_IDS.firstOrNull { it.recognition == Recognition.FIND && it.vendorId == vendorId && it.productId == productId }
+            USB_ROWS.firstOrNull { it.recognition == Recognition.FIND && it.vendorId == vendorId && it.productId == productId }
                 ?.let { byRecord.getValue(it.recordId) }
 
         /**
@@ -381,15 +491,15 @@ data class DeviceTarget private constructor(
          * never. The app uses this; [find] keeps the 1.5 list.
          */
         fun findDevice(vendorId: Int, productId: Int, productName: String?): DeviceTarget? =
-            find(vendorId, productId)
-                ?: GeneratedDevices.USB_IDS.firstOrNull { it.recognition == Recognition.FIND_DEVICE && it.matches(vendorId, productId, productName) }
-                    ?.let { byRecord.getValue(it.recordId) }
+            findRecord(vendorId, productId, productName)
+                // a record beats an added DAC of the same identity: the added ones are asked last
+                ?: AddedDacs.find(vendorId, productId, productName)?.let { forAdded(it) }
 
         /**
          * The id of the device record [target] stands for: a key the app can keep across versions (the last DAC found, for an import with none attached). Null for a
          * target no record names (the pass-filter variants of the tests and the bench).
          */
-        fun recordIdOf(target: DeviceTarget): String? = byRecord.entries.firstOrNull { it.value == target }?.key
+        fun recordIdOf(target: DeviceTarget): String? = target.ofRecordIdentity.let { t -> byRecord.entries.firstOrNull { it.value == t }?.key }
 
         /** The target of a device record id ([recordIdOf]); null for an id no record has (any longer). */
         fun ofRecord(recordId: String): DeviceTarget? = byRecord[recordId]

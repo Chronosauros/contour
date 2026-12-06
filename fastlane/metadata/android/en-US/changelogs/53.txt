@@ -1,0 +1,3 @@
+Before you test or add a DAC that isn't supported yet, Contour now says that the developer has not tested it and that you use it at your own risk.
+New in 1.9: plug in a DAC that isn't supported yet and tap ADD. Contour tests its EQ and puts your own EQ back. Many DACs can be used right away.
+Also new in 1.9: Moondrop FreeDSP Mini, up to 8 PEAK bands, and no more crash with over 1,500 profiles.

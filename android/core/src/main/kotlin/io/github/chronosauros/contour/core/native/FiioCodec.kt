@@ -394,6 +394,17 @@ class FiioCodec(val config: FiioConfig) {
         }
         return FiioRegisters(index, band.freqHz.toInt(), gain, quantize(q, 100), code).also { validateRegisters(it) }
     }
+    /**
+     * The band write frame (`aa 0a 00 SEQ 15 08 idx gain freq q type`) of the registers exactly as given, with no range check: the unknown-DAC write test (`UnknownTest`) puts a DAC's own values back, and an unknown
+     * DAC's values are not in a shipped record's ranges. That code checks every frame against its own allow-list table right before it is sent.
+     */
+    internal fun rawBandWrite(index: Int, gainTenths: Int, frequencyHz: Int, qHundredths: Int, typeCode: Int): FiioFrame =
+        writeBand(FiioRegisters(index, frequencyHz, gainTenths, qHundredths, typeCode))
+    /**
+     * The active-slot select frame (`aa 0a 00 SEQ 16 01 slot`, the one [selectUserSlot] builds) for any slot number: the unknown-DAC write test selects the first USER slot of a model it has a table row for and then the slot
+     * the DAC was on (which may be a stock preset or Close EQ). That code checks every frame against its own allow-list table right before it is sent.
+     */
+    internal fun rawSelectSlot(slot: Int): FiioFrame = frame(SLOT, listOf(slot), FiioEffect.SELECT_ACTIVE_USER_BANK)
     private fun pair(v: Int) = listOf((v ushr 8) and 255, v and 255)
     private fun writeBand(r: FiioRegisters) = frame(BAND,
         listOf(r.index) + pair(r.gainTenths) + pair(r.frequencyHz) + pair(r.qHundredths) + listOf(r.typeCode), FiioEffect.WRITE_ACTIVE_BANK)

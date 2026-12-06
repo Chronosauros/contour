@@ -57,6 +57,7 @@ internal class RowFx {
     internal var slot = -1
 
     internal fun disp(now: Long): Float {
+        if (dispFrom == dispTo) return dispFrom
         val p = ((now - dispStart).toFloat() / dispMs).coerceIn(0f, 1f)
         return dispFrom + (dispTo - dispFrom) * dispEase.transform(p)
     }
@@ -107,6 +108,9 @@ internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
     private val fx = HashMap<String, RowFx>()
     fun fx(id: String): RowFx = fx.getOrPut(id) { RowFx() }
 
+    /** The id of the card a finger holds (lifted, dragged, or flying into its slot), null when none. State: a read in a composition is recomposed when it changes. */
+    val dragging: String? get() = dragId
+
     private var now = 0L
     private var lastTick = 0L
     private var enterAt = -1L
@@ -114,8 +118,8 @@ internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
     private var enterPending = false
     private var leavePending = false
 
-    // the dragged card
-    private var dragId: String? = null
+    // the dragged card (state: the Library keeps it composed wherever the list scrolls, see [dragging])
+    private var dragId: String? by mutableStateOf(null)
     private var from = 0
     private var target = 0
     private var x0 = 0f
@@ -133,6 +137,11 @@ internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
     private var grabFrac = 0.5f
     private var liftAt = 0L
     private var neighbourSlot = IntArray(0)
+    // the per-step part of a frame's motion (see [tick])
+    private val stepApart = FloatArray(STAGGER_CAP + 1)
+    private val stepY = FloatArray(STAGGER_CAP + 1)
+    private val stepRot = FloatArray(STAGGER_CAP + 1)
+    private val stepShadow = FloatArray(STAGGER_CAP + 1)
     // the drop
     private var flying = false
     private var flyFrom = 0f
@@ -360,19 +369,39 @@ internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
 
         val n = ids.size
         var settled = leaveAt >= 0
-        ids.forEachIndexed { i, id ->
-            val f = fx(id)
-            val a = parted(frameMs, i)
-            if (a > 0f) settled = false
-            f.apart = a
+        // what a row's motion owes to its place in the stagger alone (how far apart, the entry settle, the breathing shadow) is the same for every row from
+        // STAGGER_CAP on: worked out once per step of the stagger, not once per row (a library of 1 600 profiles would evaluate three curves 1 600 times a frame)
+        for (k in 0 until min(n, STAGGER_CAP + 1)) {
+            val a = parted(frameMs, k)
             // the lift and the entry settle (y in dp, degrees)
             var y = -3f * a
             var rot = 0f
-            val sp = (frameMs - enterAt - SETTLE_STAGGER * i).toFloat() / SETTLE_MS
+            val sp = (frameMs - enterAt - SETTLE_STAGGER * k).toFloat() / SETTLE_MS
             if (!calm && enterAt >= 0 && leaveAt < 0 && sp < 1f) {
                 y = SETTLE_Y.at(sp)
                 rot = SETTLE_R.at(sp)
             }
+            // the shadow breathes once the card has settled
+            var shadow = 0f
+            if (!calm && enterAt >= 0 && leaveAt < 0) {
+                val bp = (frameMs - enterAt - SETTLE_MS - SETTLE_STAGGER * k).toFloat() / BREATHE_MS
+                if (bp > 0f) {
+                    val c = floor(bp).toInt()
+                    val fr = bp - c
+                    shadow = BREATHE.transform(if (c % 2 == 0) fr else 1f - fr)
+                }
+            }
+            stepApart[k] = a; stepY[k] = y; stepRot[k] = rot; stepShadow[k] = shadow
+        }
+        ids.forEachIndexed { i, id ->
+            val f = fx(id)
+            val k = stagger(i)
+            val a = stepApart[k]
+            if (a > 0f) settled = false
+            f.apart = a
+            var y = stepY[k]
+            val rot = stepRot[k]
+            val shadow = stepShadow[k]
             // the reactions
             var sx = 1f
             var sy = 1f
@@ -384,16 +413,6 @@ internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
                     RowFx.LAND -> if (bt in 0 until LAND_MS) { val p = bt.toFloat() / LAND_MS; sx = LAND_X.at(p); sy = LAND_Y.at(p) }
                 }
                 if (bt >= BUMP_MAX_MS) f.bump = RowFx.NONE
-            }
-            // the shadow breathes once the card has settled
-            var shadow = 0f
-            if (!calm && enterAt >= 0 && leaveAt < 0) {
-                val bp = (frameMs - enterAt - SETTLE_MS - SETTLE_STAGGER * i).toFloat() / BREATHE_MS
-                if (bp > 0f) {
-                    val c = floor(bp).toInt()
-                    val fr = bp - c
-                    shadow = BREATHE.transform(if (c % 2 == 0) fr else 1f - fr)
-                }
             }
             if (id == dragged) {
                 val lp = ((frameMs - liftAt).toFloat() / PICK_MS).coerceIn(0f, 1f)
@@ -430,7 +449,7 @@ internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
             }
         }
 
-        if (settled && dragId == null && frameMs - leaveAt > SEPARATE_MS + SEPARATE_STAGGER * n + 40) {
+        if (settled && dragId == null && frameMs - leaveAt > SEPARATE_MS + SEPARATE_STAGGER * min(n, STAGGER_CAP) + 40) {
             fx.values.forEach { it.rest() }
             enterAt = -1L
             leaveAt = -1L
@@ -439,10 +458,16 @@ internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
         }
     }
 
+    /**
+     * The index a row's delays are counted from: the stagger down the list stops after [STAGGER_CAP] rows, so the last card of a library of 1 600 profiles does not part
+     * after 35 s and the frame loop does not run that long after DONE. A library of up to [STAGGER_CAP] profiles is as it was; every row from that index on moves as one.
+     */
+    private fun stagger(i: Int): Int = min(i, STAGGER_CAP)
+
     /** 0..1: how far row [i] has come apart, with the stagger down the list. */
     private fun parted(frameMs: Long, i: Int): Float = when {
-        leaveAt >= 0 -> 1f - SEPARATE.transform(((frameMs - leaveAt - SEPARATE_STAGGER * i).toFloat() / SEPARATE_MS).coerceIn(0f, 1f))
-        enterAt >= 0 -> SEPARATE.transform(((frameMs - enterAt - SEPARATE_STAGGER * i).toFloat() / SEPARATE_MS).coerceIn(0f, 1f))
+        leaveAt >= 0 -> 1f - SEPARATE.transform(((frameMs - leaveAt - SEPARATE_STAGGER * stagger(i)).toFloat() / SEPARATE_MS).coerceIn(0f, 1f))
+        enterAt >= 0 -> SEPARATE.transform(((frameMs - enterAt - SEPARATE_STAGGER * stagger(i)).toFloat() / SEPARATE_MS).coerceIn(0f, 1f))
         else -> 0f
     }
 
@@ -465,6 +490,8 @@ internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
         private const val SCROLL_DP = 16f
         const val SEPARATE_MS = 300
         const val SEPARATE_STAGGER = 22L
+        /** The rows from this index on part (and settle) together: the delays of REORDER count at most this many rows ([stagger]). */
+        const val STAGGER_CAP = 40
         private const val SETTLE_MS = 700L
         private const val SETTLE_STAGGER = 35L
         private const val BREATHE_MS = 2800f

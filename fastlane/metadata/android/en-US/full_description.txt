@@ -17,6 +17,7 @@
 <li>Kiwi Ears AD1</li>
 <li>Tanchjim Space 2 (Space II)</li>
 <li>EPZ TP65</li>
+<li>AFUL EMBER-01</li>
 <li>JCally JM12</li>
 </ul>
 <p><b>Made for your DAC</b></p>
@@ -46,7 +47,7 @@
 <p><b>Good to know</b></p>
 <ul>
 <li>Needs Android 9 or newer and a phone with USB host (OTG) support.</li>
-<li>Contour writes to the DAC only when you hold HOLD TO SEND or change a setting on the DAC page.</li>
+<li>Contour writes to the DAC only on HOLD TO SEND, TEST EQ or a change on the DAC page.</li>
 <li>Contour does not update firmware.</li>
 <li>Moondrop Dawn Pro 2: switch its custom EQ on by holding both volume buttons for 2 seconds; Moondrop says it is off after every plug-in.</li>
 <li>Moondrop DUSK-SP: after every plug-in it plays its DUSK-DEFAULT preset. Tap CUSTOM EQ on the DAC page to hear what you sent.</li>
@@ -54,4 +55,4 @@
 </ul>
 <p>Each DAC has a page with its limits and notes: contoureq.app/install</p>
 <p>Contour is free and open source (Apache-2.0) and part of Soundblooms, a small audio label by Chronosaur.</p>
-<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally or EPZ. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>
+<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ or AFUL. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>

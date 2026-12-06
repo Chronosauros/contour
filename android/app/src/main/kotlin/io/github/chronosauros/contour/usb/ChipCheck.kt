@@ -16,50 +16,133 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.Proven
+import io.github.chronosauros.contour.core.native.FiioUserSlots
+import io.github.chronosauros.contour.core.native.ProbePort
 import io.github.chronosauros.contour.core.native.UnknownProbe
+import io.github.chronosauros.contour.core.native.UnknownRead
+import io.github.chronosauros.contour.core.native.UnknownTest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
-/** What the CHECK of REPORT THIS DAC found. */
+/** What the CHECK of the ADD sheet found. */
 sealed interface ChipResult {
-    /** The person refused the USB permission: nothing was read, the row stays "Not checked". */
+    /** The person refused the USB permission: nothing was read. */
     data object Refused : ChipResult
-    /** Nothing could be read at all (the device is gone, it could not be opened): the row stays "Not checked". */
+    /** Nothing could be read at all (the device is gone, it could not be opened). */
     data object Failed : ChipResult
-    data class Done(val outcome: UnknownProbe.Outcome) : ChipResult
+    /** [restoreOwed]: an earlier test left a backup that could not be put back now; nothing else is done to the DAC until it is. */
+    data class Done(val outcome: UnknownProbe.Outcome, val restoreOwed: Boolean = false) : ChipResult
+}
+
+/** What the write test of the ADD sheet ended in. */
+sealed interface TestRun {
+    data object Refused : TestRun
+    data object Failed : TestRun
+    data class Done(val outcome: UnknownTest.Outcome) : TestRun
 }
 
 /**
- * The read-only chip check of a USB audio device Contour does not support (stage 2 of the report flow): asks for the USB permission of that device, reads the HID report descriptor of each of
- * its HID interfaces (standard GET_DESCRIPTOR) and, only when the descriptor and the VID match a row of [UnknownProbe.TABLE], sends the ONE read frame of that row (at most
- * [UnknownProbe.MAX_ATTEMPTS] attempts of [UnknownProbe.REPLY_TIMEOUT_MS]). It never writes, claims only HID interfaces (never an audio interface) and releases them afterwards. It shares nothing
- * with [DeviceController]: its own permission action, its own connection. Every frame it sends comes from a [UnknownProbe.Plan] and passes [UnknownProbe.validate] once more just before it goes out.
+ * The check of a USB audio device Contour does not support (the ADD sheet)
+: asks for the USB permission of that device, reads the HID report descriptor of each of its HID interfaces (standard GET_DESCRIPTOR)
+ * and, only when the descriptor and the VID match a row of [UnknownProbe.TABLE], reads the whole EQ of the device ([UnknownRead]: firmware, active slot, preamp and every band, with the read frames of that
+ * family only, each at most [UnknownProbe.MAX_ATTEMPTS] attempts of [UnknownProbe.REPLY_TIMEOUT_MS]) - [run] - or runs the write test of [UnknownTest] on it ([test], only on the tap of the sheet, one band, RAM only).
+ * It claims only HID interfaces (never an audio interface) and releases them afterwards. It shares nothing with [DeviceController]: its own permission action, its own connection. Every frame it sends comes
+ * from a [UnknownProbe.Plan] (the read allow-list, or the write table while the test runs) and passes [UnknownProbe.Plan.gate] once more just before it goes out.
  * It takes the app-wide HID lock ([DacClient.withHidLock]) for the whole exchange, so it never claims an interface while a DAC session of the app has it (a unit that Contour also drives, review hook
- * `simulate unknown-real`); when the lock stays busy for [HID_LOCK_WAIT_MS] it gives up ([ChipResult.Failed], the row stays "Not checked"). In the review build every step is logged under ContourUsb.
+ * `simulate unknown-real`); when the lock stays busy for [HID_LOCK_WAIT_MS] it gives up ([ChipResult.Failed]). In the review build every step is logged under ContourUsb.
  */
 class ChipCheck(private val context: Context) {
     private val manager = context.getSystemService(UsbManager::class.java)
 
-    suspend fun run(dac: UnknownDac): ChipResult {
-        // review builds: a simulated device answers the way the table says, with no USB involved
-        if (dac.key.startsWith("simulated:")) return UnknownDacSimulation.probe(dac)?.let { ChipResult.Done(it) } ?: ChipResult.Failed
-        val device = runCatching { manager.deviceList.values.firstOrNull { it.deviceName == dac.key } }.getOrNull()
-        if (device == null) { log("device ${dac.key} is not on the bus"); return ChipResult.Failed }
+    /** A device opened and its HID interfaces claimed: [plan] null = no row matched (no vendor frame is sent), [claimed] the interfaces the check holds. */
+    private class Opened(val device: UsbDevice, val connection: UsbDeviceConnection, val hids: List<UnknownProbe.Hid>, val plan: UnknownProbe.Plan?, val claimed: List<UsbInterface>)
+
+    private sealed interface Access<out T> {
+        data object Refused : Access<Nothing>
+        data object Failed : Access<Nothing>
+        data class Ok<T>(val value: T) : Access<T>
+    }
+
+    /** The permission, the HID lock, the connection and the claim; [work] runs on the IO dispatcher with them (null = the device has no HID interface to use, or a DFU one). */
+    private suspend fun <T> access(dac: UnknownDac, work: (Opened?) -> T): Access<T> {
+        val device = runCatching { findDevice(dac) }.getOrNull()
+        if (device == null) { log("device ${dac.key} is not on the bus"); return Access.Failed }
         log("start %04X:%04X".format(device.vendorId, device.productId))
         if (manager.hasPermission(device)) log("permission: already granted")
         else {
             val granted = askPermission(device)
             log("permission: " + if (granted) "granted" else "refused")
-            if (!granted) return ChipResult.Refused
+            if (!granted) return Access.Refused
         }
         val result = DacClient.withHidLock(HID_LOCK_WAIT_MS) {
             log("hid lock taken")
-            withContext(Dispatchers.IO) { runCatching { probe(device) }.getOrElse { log("failed: ${it.message}"); ChipResult.Failed } }
+            withContext(Dispatchers.IO) { runCatching { open(device, work) }.getOrElse { log("failed: ${it.message}"); Access.Failed } }
         }
         if (result == null) log("hid lock busy for $HID_LOCK_WAIT_MS ms: not checked")
-        return result ?: ChipResult.Failed
+        return result ?: Access.Failed
+    }
+
+    /**
+     * The read. [store]: when an earlier test left a backup of this DAC (VID, PID, USB name), it is put back FIRST, before anything else ([UnknownTest.restorePending]); when that cannot be confirmed
+     * the result says [ChipResult.Done.restoreOwed].
+     */
+    suspend fun run(dac: UnknownDac, store: UnknownTest.BackupStore? = null): ChipResult {
+        // review builds: a simulated device answers the way the table says, with no USB involved
+        if (dac.key.startsWith("simulated:")) return UnknownDacSimulation.probe(dac)?.let { ChipResult.Done(it, restoreOwed = dac.key.endsWith("-owed")) } ?: ChipResult.Failed
+        return when (val a = access(dac) { o -> readOn(o, dac, store) }) {
+            Access.Refused -> ChipResult.Refused
+            Access.Failed -> ChipResult.Failed
+            is Access.Ok -> a.value ?: ChipResult.Failed
+        }
+    }
+
+    private fun readOn(o: Opened?, dac: UnknownDac, store: UnknownTest.BackupStore?): ChipResult? {
+        if (o == null) return ChipResult.Done(UnknownProbe.Outcome(emptyList(), null, null))
+        val plan = o.plan ?: return ChipResult.Done(UnknownProbe.Outcome(o.hids, null, null))
+        val intf = o.claimed.firstOrNull { it.id == plan.interfaceId } ?: return ChipResult.Done(UnknownProbe.Outcome(o.hids, plan, null))
+        return withStream(plan, o.device) {
+            var owed = false
+            if (store != null && UnknownTest.pending(store, UnknownTest.keyOf(o.device.vendorId, o.device.productId, dac.name)) != null) {
+                val ok = UnknownTest.restorePending(plan, HidProbePort(o.connection, intf, plan), store, dac.name, o.device.productId)
+                log("pending restore: " + if (ok) "done" else "NOT confirmed")
+                owed = !ok
+            }
+            // a SnowSky row (Tiny B): the slot query is stale on a USER slot, so the read leaves the slot out and says so; the test finds it. Input an earlier session left is dropped first (FiioMelodyExchange).
+            val snowsky = plan.family == UnknownProbe.Family.FIIO && FiioUserSlots.find(dac.name)?.snowsky == true
+            val read = if (owed) null else HidProbePort(o.connection, intf, plan).let { port -> if (snowsky) port.settle(400L); UnknownRead.read(plan, port, snowsky) }.also { r ->
+                log("read: ${plan.family.label}, answered=${r.answered}, ${r.bands.size} bands, complete=${r.complete}, ${r.frames.size} frames" + r.notes.joinToString("") { "; $it" })
+            }
+            ChipResult.Done(UnknownProbe.Outcome(o.hids, plan, read), owed)
+        }
+    }
+
+    /**
+     * The write test of [UnknownTest] on [dac]: only the tap of the ADD sheet calls this (it makes the [UnknownTest.Consent]). [store] keeps the backup between the first write and the confirmed restore;
+     * [onStep] reports the steps as they happen. Runs to its end (restore included) whatever the sheet does meanwhile: the caller keeps it off the composition.
+     */
+    suspend fun test(consent: UnknownTest.Consent, dac: UnknownDac, store: UnknownTest.BackupStore, onStep: (UnknownTest.Step) -> Unit): TestRun {
+        return when (val a = access(dac) { o ->
+            val plan = o?.plan
+            val intf = plan?.let { p -> o.claimed.firstOrNull { it.id == p.interfaceId } }
+            if (o == null || plan == null || intf == null) null
+            else withStream(plan, o.device) { UnknownTest.run(consent, plan, HidProbePort(o.connection, intf, plan), store, dac.name, o.device.productId, onStep) }
+        }) {
+            Access.Refused -> TestRun.Refused
+            Access.Failed -> TestRun.Failed
+            is Access.Ok -> a.value?.let { TestRun.Done(it) } ?: TestRun.Failed
+        }
+    }
+
+    /**
+     * The device on the bus: by its path,
+ or - when the DAC left the bus and came back under another path, so the [dac] the sheet holds is stale - the one device with the same VID, PID and USB name.
+     */
+    private fun findDevice(dac: UnknownDac): UsbDevice? {
+        val all = manager.deviceList.values
+        return all.firstOrNull { it.deviceName == dac.key }
+            ?: all.filter { it.vendorId == dac.vid && it.productId == dac.pid && it.productName == dac.name }.singleOrNull()
     }
 
     /** The review build logs every step under ContourUsb; a release logs nothing of the check but what [UsbLog] always keeps. */
@@ -83,14 +166,14 @@ class ChipCheck(private val context: Context) {
         device.takeIf { it.configurationCount > 0 }?.getConfiguration(0)?.let { c -> (0 until c.interfaceCount).map { c.getInterface(it) } }
             ?: (0 until device.interfaceCount).map { device.getInterface(it) }
 
-    private fun probe(device: UsbDevice): ChipResult {
+    private fun <T> open(device: UsbDevice, work: (Opened?) -> T): Access<T> {
         val all = interfacesOf(device)
         val dfu = all.any { it.interfaceClass == UnknownProbe.CLASS_DFU }
         // only HID interfaces are ever claimed, one entry per interface (the alternate setting 0)
         val hidInterfaces = all.filter { it.interfaceClass == UsbConstants.USB_CLASS_HID && it.alternateSetting == 0 }.distinctBy { it.id }
-        if (dfu || hidInterfaces.isEmpty()) return ChipResult.Done(UnknownProbe.Outcome(emptyList(), null, null))
+        if (dfu || hidInterfaces.isEmpty()) return Access.Ok(work(null))
         val connection = manager.openDevice(device)
-        if (connection == null) { log("openDevice failed"); return ChipResult.Failed }
+        if (connection == null) { log("openDevice failed"); return Access.Failed }
         val claimed = ArrayList<UsbInterface>()
         try {
             val hids = ArrayList<UnknownProbe.Hid>()
@@ -106,11 +189,10 @@ class ChipCheck(private val context: Context) {
                 log("HID interface ${h.id}: report descriptor $n of $length bytes")
                 if (n == length) hids += UnknownProbe.Hid(h.id, d)
             }
-            if (hids.isEmpty()) return ChipResult.Failed
-            val plan = UnknownProbe.plan(device.vendorId, hids, dfu)
+            if (hids.isEmpty()) return Access.Failed
+            val plan = UnknownProbe.plan(device.vendorId, hids, dfu, device.productId)
             log("${hids.size} descriptor(s), " + (plan?.let { "row ${it.family.label}, interface ${it.interfaceId}" } ?: "no row: no frame is sent"))
-            val rx = plan?.let { p -> claimed.firstOrNull { it.id == p.interfaceId }?.let { exchange(connection, it, p) } }
-            return ChipResult.Done(UnknownProbe.Outcome(hids, plan, rx))
+            return Access.Ok(work(Opened(device, connection, hids, plan, claimed)))
         } finally {
             claimed.forEach { runCatching { connection.releaseInterface(it) }; log("released HID interface ${it.id}") }
             connection.close()
@@ -118,52 +200,82 @@ class ChipCheck(private val context: Context) {
         }
     }
 
-    /** The one frame of [plan], at most [UnknownProbe.MAX_ATTEMPTS] times; the reply, or null for no answer (silence and errors are results). */
-    private fun exchange(connection: UsbDeviceConnection, intf: UsbInterface, plan: UnknownProbe.Plan): ByteArray? {
-        val eps = (0 until intf.endpointCount).map { intf.getEndpoint(it) }.filter { it.type == UsbConstants.USB_ENDPOINT_XFER_INT }
-        val epIn = eps.firstOrNull { it.direction == UsbConstants.USB_DIR_IN }
-        val epOut = eps.firstOrNull { it.direction == UsbConstants.USB_DIR_OUT && it.maxPacketSize >= plan.wire.size }
-        val buffer = ByteArray(maxOf(plan.inputRawBytes, epIn?.maxPacketSize ?: 0))
-        repeat(UnknownProbe.MAX_ATTEMPTS) { attempt ->
-            // the allow-list once more, on the very bytes that leave: the row's frame and nothing else
-            UnknownProbe.validate(plan.row, plan.wire)
-            log("${plan.family.label} TX " + UsbLog.hex(plan.wire) + " (attempt ${attempt + 1} of ${UnknownProbe.MAX_ATTEMPTS}" + if (plan.row.controlPipe) ", control pipe)" else if (epOut != null) ", interrupt OUT 0x%02x)".format(epOut.address) else ", SET_REPORT)")
-            val deadline = SystemClock.elapsedRealtime() + UnknownProbe.REPLY_TIMEOUT_MS
+    /**
+     * Runs [block] with the FiiO audio keep-alive where the family needs it: the KA15 answers HID only while a USB audio stream runs, which is why [DacClient] keeps a silent track on it for a HID session
+     * ([UsbAudioKeepAlive]); the gate of the FiiO family cannot tell that unit from another, so the same silent track runs here, for the read or the test only. No audio interface is claimed over HID.
+     */
+    private fun <R> withStream(plan: UnknownProbe.Plan, device: UsbDevice, block: () -> R): R {
+        val stream = if (plan.family == UnknownProbe.Family.FIIO) UsbAudioKeepAlive.start(context, device) else null
+        try { return block() } finally { stream?.close() }
+    }
+
+    /**
+     * One report out and one in on the claimed HID interface: the transport of [UnknownRead] (which does the attempts). The bytes are validated against the allow-list once more just before they leave;
+     * a reply is an input report of the row's report ID that [match] accepts, anything else that arrives meanwhile is dropped.
+     */
+    private inner class HidProbePort(private val connection: UsbDeviceConnection, private val intf: UsbInterface, private val plan: UnknownProbe.Plan) : ProbePort {
+        private val eps = (0 until intf.endpointCount).map { intf.getEndpoint(it) }.filter { it.type == UsbConstants.USB_ENDPOINT_XFER_INT }
+        private val epIn = eps.firstOrNull { it.direction == UsbConstants.USB_DIR_IN }
+        private val epOut = eps.firstOrNull { it.direction == UsbConstants.USB_DIR_OUT && it.maxPacketSize >= plan.outputRawBytes }
+        private val buffer = ByteArray(maxOf(plan.inputRawBytes, epIn?.maxPacketSize ?: 0))
+
+        /** The bytes after the report ID of an input report [raw] when it is of the row's report and [match] takes them. */
+        private fun reply(raw: ByteArray, match: (ByteArray) -> Boolean): ByteArray? =
+            if (raw.size >= 2 && (raw[0].toInt() and 255) == plan.row.reportId) raw.copyOfRange(1, raw.size).takeIf(match) else null
+
+        /** Drops what arrives until the input has been quiet for [quietMs] (at most one second): the SnowSky exchange rules' recovery of a new connection. */
+        override fun settle(quietMs: Long) {
+            val ep = epIn ?: return
+            val deadline = SystemClock.elapsedRealtime() + 1000L
+            var quietSince = SystemClock.elapsedRealtime()
+            while (true) {
+                val now = SystemClock.elapsedRealtime()
+                if (now - quietSince >= quietMs || now >= deadline) return
+                val n = connection.bulkTransfer(ep, buffer, buffer.size, minOf(50L, quietMs - (now - quietSince)).toInt().coerceAtLeast(1))
+                if (n > 0) { log("input dropped while settling"); quietSince = SystemClock.elapsedRealtime() }
+            }
+        }
+
+        override fun exchange(wire: ByteArray, timeoutMs: Int, match: (ByteArray) -> Boolean): ByteArray? {
+            // the allow-list once more, on the very bytes that leave: a read frame of the row, or - only while the write test runs - a frame of the write table
+            plan.gate(wire)
+            log("${plan.family.label} TX " + UsbLog.hex(wire) + if (plan.row.controlPipe) " (control pipe)" else if (epOut != null) " (interrupt OUT 0x%02x)".format(epOut.address) else " (SET_REPORT)")
+            val deadline = SystemClock.elapsedRealtime() + timeoutMs
             if (plan.row.controlPipe) {
-                // gen 1: SET_REPORT(Output), then GET_REPORT(Input) on the control pipe; no interrupt endpoint is used
-                val sent = connection.controlTransfer(0x21, 0x09, (OUTPUT shl 8) or plan.row.reportId, intf.id, plan.wire, plan.wire.size, CONTROL_TIMEOUT_MS)
-                log("SET_REPORT sent $sent of ${plan.wire.size} bytes")
-                if (sent == plan.wire.size) {
+                // gen 1 and CAPE: SET_REPORT(Output), then GET_REPORT(Input) on the control pipe; no interrupt endpoint is used
+                val sent = connection.controlTransfer(0x21, 0x09, (OUTPUT shl 8) or plan.row.reportId, intf.id, wire, wire.size, CONTROL_TIMEOUT_MS)
+                log("SET_REPORT sent $sent of ${wire.size} bytes")
+                if (sent == wire.size) {
                     var wait = GEN1_FIRST_WAIT_MS
                     while (true) {
                         Thread.sleep(wait)
                         val raw = ByteArray(plan.inputRawBytes)
-                        val n = connection.controlTransfer(0xA1, 0x01, (INPUT shl 8) or plan.row.reportId, intf.id, raw, raw.size, UnknownProbe.REPLY_TIMEOUT_MS)
-                        if (n == raw.size && plan.isReply(raw)) return raw.also { log("RX " + UsbLog.hex(it)) }
+                        val n = connection.controlTransfer(0xA1, 0x01, (INPUT shl 8) or plan.row.reportId, intf.id, raw, raw.size, timeoutMs)
+                        if (n == raw.size) reply(raw, match)?.let { log("RX " + UsbLog.hex(raw)); return it }
                         if (SystemClock.elapsedRealtime() >= deadline) break
                         wait = 5
                     }
                 }
             } else if (epIn != null) {
                 drain(connection, epIn, buffer)
-                val sent = if (epOut != null) connection.bulkTransfer(epOut, plan.wire, plan.wire.size, CONTROL_TIMEOUT_MS)
-                    else connection.controlTransfer(0x21, 0x09, (OUTPUT shl 8) or plan.row.reportId, intf.id, plan.wire, plan.wire.size, CONTROL_TIMEOUT_MS)
-                log("sent $sent of ${plan.wire.size} bytes")
-                if (sent == plan.wire.size) {
+                val sent = if (epOut != null) connection.bulkTransfer(epOut, wire, wire.size, CONTROL_TIMEOUT_MS)
+                    else connection.controlTransfer(0x21, 0x09, (OUTPUT shl 8) or plan.row.reportId, intf.id, wire, wire.size, CONTROL_TIMEOUT_MS)
+                log("sent $sent of ${wire.size} bytes")
+                if (sent == wire.size) {
                     while (true) {
                         val left = deadline - SystemClock.elapsedRealtime()
                         if (left <= 0) break
                         val n = connection.bulkTransfer(epIn, buffer, buffer.size, left.toInt())
                         if (n <= 0) break
                         val raw = buffer.copyOf(n)
-                        if (plan.isReply(raw)) return raw.also { log("RX " + UsbLog.hex(it)) }
+                        reply(raw, match)?.let { log("RX " + UsbLog.hex(raw)); return it }
                         log("input report that is not the reply, ignored: " + UsbLog.hex(raw))
                     }
                 }
             }
+            log("no answer (timeout)")
+            return null
         }
-        log("no answer (timeout)")
-        return null
     }
 
     /** Drops input that queued up before the request (volume-key reports). */

@@ -108,6 +108,9 @@ data class FiioConfig(
     // Reads shown in the DAC Settings page header (sample rate, firmware), the review preview's values per setting id (the hardware values).
     val info: List<DacInfo> = emptyList(),
     val settingsPreview: Map<String, Int> = emptyMap(),
+    // The FiiO Air Link only (set in [FiioAirLink.CONFIG], never by the generator): the unit declares Output [reportId] and NO Input [reportId]; what it answers comes on the Input reports of the collection
+    // that owns Output [reportId] (Input 8 and 9 in issue 17). false = every other DAC: Input and Output [reportId] in one collection, replies on Input [reportId] only ([NativeHidReports.Shape.qualify]).
+    val replyOnCollectionInputs: Boolean = false,
 ) {
     /** Intended (acoustic) preamp range: the register range minus [preampOffsetDb]. */
     val preampMinDb: Double get() = minGainDb - preampOffsetDb
@@ -147,8 +150,8 @@ object FiioCatalog {
     const val RETRO_NANO_PRODUCT_ID = GeneratedDevices.SNOWSKY_RETRO_NANO_PRODUCT_ID
     const val JIEZI_PRODUCT_ID = GeneratedDevices.FIIO_JIEZI_PRODUCT_ID
 
-    /** Contour stable: the FiiO KA15, the K13 R2R, the SnowSky Melody and Tiny A, then the FiiO JA11, the SnowSky RETRO NANO and the FiiO JIEZI, in this order (the oracle test takes the first two). A new
-     * FiiO-family record is generated as soon as it exists in devices/, but is part of the catalog only when it is listed here.
+    /** Contour stable: the FiiO KA15, the K13 R2R, the SnowSky Melody and Tiny A, then the FiiO JA11, the SnowSky RETRO NANO and the FiiO JIEZI, in this order (the oracle test takes the first two), and the FiiO Air Link last, while
+     * [FiioAirLink.AIRLINK_TESTER] is true. A new FiiO-family record is generated as soon as it exists in devices/, but is part of the catalog only when it is listed here.
      */
     val rules: List<FiioConfig> = listOf(
         GeneratedDevices.FIIO_KA15,
@@ -158,7 +161,7 @@ object FiioCatalog {
         GeneratedDevices.FIIO_JA11,
         GeneratedDevices.SNOWSKY_RETRO_NANO,
         GeneratedDevices.FIIO_JIEZI,
-    )
+    ) + if (FiioAirLink.AIRLINK_TESTER) listOf(FiioAirLink.record) else emptyList()
 
     /** The SnowSky Melody and Tiny A by their exact USB identities (see DeviceTarget.find). */
     val MELODY: FiioConfig = GeneratedDevices.SNOWSKY_MELODY

@@ -9,7 +9,7 @@ import kotlin.math.sign
 import kotlin.math.truncate
 
 /**
- * The frames of a Moondrop gen-1 cable (DUSK-SP) and how its replies read. Pure JVM; the transport is the port's (control pipe: every request is SET_REPORT(Output, id 1) and then
+ * The frames of a Moondrop gen-1 cable (DUSK-SP, MAY) and how its replies read. Pure JVM; the transport is the port's (control pipe: every request is SET_REPORT(Output, id 1) and then
  * GET_REPORT(Input, id 1), 62 bytes each way; see `research/protocol/PROTOCOL.md`, "Moondrop gen 1").
  *
  * A frame is 62 bytes with the report ID: `01 00 0d 00 CMD FLAG 00 23 2d b3`, then int32 little-endian dwords from byte 10, zero padding. [Frame.payload] is the 61 bytes after the ID
@@ -122,9 +122,9 @@ object MoondropGen1Codec {
         return Meta(roundAway(band.freqHz).toInt(), roundAway(band.q * 256.0).toInt(), type, roundAway(band.gainDb).toInt())
     }
 
-    /** The band a position holds when Contour does not use it: the factory Custom bank (PEAK, 0 dB, Q 1.0 at the position's frequency). */
+    /** The band a position holds when Contour does not use it: the model's factory Custom bank (0 dB, Q 1.0 at the position's frequency; PEAK on the DUSK-SP, LOW_SHELF on the MAY: at 0 dB both pass the signal unchanged). */
     fun neutralBand(model: MoondropGen1Catalog.Model, position: Int): Band =
-        Band("neutral$position", FilterType.PEAK, model.factoryFrequenciesHz[position].toDouble(), 0.0, model.factoryQ)
+        Band("neutral$position", model.factoryType, model.factoryFrequenciesHz[position].toDouble(), 0.0, model.factoryQ)
 
     /** The bands as [write] sends them: nine, in order; a band that is missing or disabled is the neutral band of its position. [bands] must have passed [issues]. */
     fun plan(model: MoondropGen1Catalog.Model, bands: List<Band>): List<BandWrite> {
@@ -165,7 +165,7 @@ object MoondropGen1Codec {
 
     /**
      * The whole write: the select of the Custom bank, nine meta records, 45 coefficient sets, the commit. 56 requests, never faster than the record's pacing. The commit stores the bank to flash and RESTARTS the
-     * cable (it leaves the bus ~650 ms after the commit's reply and is back 0.5-0.7 s later, on preset 1): the write ends there and is proven by what [MoondropGen1Session.verifyAfterReturn] reads once it is back.
+     * cable (measured on a DUSK-SP: it leaves the bus ~650 ms after the commit's reply and is back 0.5-0.7 s later, on preset 1): the write ends there and is proven by what [MoondropGen1Session.verifyAfterReturn] reads once it is back.
      */
     fun writeSteps(model: MoondropGen1Catalog.Model, planned: List<BandWrite>): List<Frame> {
         require(planned.size == model.bandCount) { "${planned.size} planned bands; ${model.name} has ${model.bandCount}" }

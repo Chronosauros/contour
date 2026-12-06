@@ -29,6 +29,25 @@ object NativeHidReports {
             requireSameOwner(id, Kind.INPUT, Kind.OUTPUT)
         }
         /**
+         * The Input report ids that answer Output [id]: the Input reports in the collection that owns Output [id], each at least as big as [target]'s protocol needs ([minimumRawBytes]), sorted. Empty = none.
+         * Only a config with [FiioConfig.replyOnCollectionInputs] uses it (the FiiO Air Link: Output 7, Input 8 and 9); the strict rule is [qualify].
+         */
+        fun collectionInputs(target: DeviceTarget, id: Int): List<Int> {
+            val owner = owners[Key(id, Kind.OUTPUT)] ?: return emptyList()
+            val need = minimumRawBytes(target, Kind.INPUT)
+            return rawSizes.filter { (k, size) -> k.kind == Kind.INPUT && owners[k] == owner && size >= need }.keys.map { it.id }.sorted()
+        }
+        /**
+         * The session check of a unit that has Output [id] and no Input [id] (the FiiO Air Link, [FiioConfig.replyOnCollectionInputs]): Output [id] has at least the size [target]'s protocol needs, and at least one
+         * Input report of its own collection ([collectionInputs]) does too. Nothing else is read from the descriptor: no id or size of those reports is fixed here. Returns the Input ids.
+         */
+        fun qualifyCollectionReplies(target: DeviceTarget, id: Int): List<Int> {
+            val have = rawSize(id, Kind.OUTPUT)
+            val need = minimumRawBytes(target, Kind.OUTPUT)
+            require(have >= need) { "${target.caps.name} output report 0x%02x is $have bytes with the ID; its protocol needs at least $need".format(id) }
+            return collectionInputs(target, id).also { require(it.isNotEmpty()) { "${target.caps.name} output report 0x%02x has no input report of at least ${minimumRawBytes(target, Kind.INPUT)} bytes in its collection".format(id) } }
+        }
+        /**
          * The session check of a Moondrop gen-1 cable (DUSK-SP): Input and Output report 1 are exactly [MoondropGen1Catalog.REPORT_BYTES] raw bytes (61 data bytes and the ID) and sit in one collection.
          * The shape comes from [parseGen1]: the cable declares report 1 on the Consumer page, not a vendor page.
          */

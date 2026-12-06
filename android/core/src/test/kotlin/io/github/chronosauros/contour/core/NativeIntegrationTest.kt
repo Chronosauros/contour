@@ -10,7 +10,7 @@ class NativeIntegrationTest {
         Profile("id", "test", bands = List(count) { Band("b$it", FilterType.PEAK, 1000.0, gain, 1.0) },
             preampDb = preamp, createdAt = 0, updatedAt = 0)
     private fun fiio(): DeviceTarget = requireNotNull(DeviceTarget.find(0x2972, 0x0104))
-    private abstract class FakePort : NativePort {
+    internal abstract class FakePort : NativePort {
         override var deviceKey = "generation-1"
         val events = ArrayList<String>(); var live = true; var requests = 0
         var detachAfterRequest: Int? = null
@@ -24,7 +24,7 @@ class NativeIntegrationTest {
             return p
         }
     }
-    private class FiioPort(val target: DeviceTarget) : FakePort() {
+    internal class FiioPort(val target: DeviceTarget) : FakePort() {
         private val c = FiioCodec(requireNotNull(target.fiio))
         var state = c.planOnExplicitSend(profileStatic(), target.destinationSlot!!, true).expected
         var selectionWorks = true; var brokenBackup = false; var savedMismatch = false; var selected = false; var saved = false; var detachOnSave = false; var throwAfterSave = false
@@ -67,7 +67,7 @@ class NativeIntegrationTest {
                 FiioCodec.COUNT -> listOf(state.count)
                 FiioCodec.PREAMP -> word(state.preampTenths)
                 FiioCodec.BAND -> state.bands[payload[6].toInt() and 255].let { listOf(it.index) + word(it.gainTenths) + word(it.frequencyHz) + word(it.qHundredths) + it.typeCode }
-                FiioCodec.NAME -> (payload[6].toInt() and 255).let { i -> listOf(i) + names.getValue(i).map { it.code }.plus(List(9) { 0 }).take(9) }
+                FiioCodec.NAME -> (payload[6].toInt() and 255).let { i -> listOf(i) + names.getOrDefault(i, "").map { it.code }.plus(List(9) { 0 }).take(9) }
                 else -> error("Unexpected read")
             }
             return finishedRequest(reply(cmd, data), matches)
@@ -102,6 +102,19 @@ class NativeIntegrationTest {
         // a DAC that came back on the wrong slot or with other bands is a mismatch, never a pass
         port.state = port.state.copy(activeSlot = 4)
         assertFalse((NativeSession(t, port).read() as NativeState.Fiio).let { back.codec.matches(expected, it.raw) })
+    }
+    /** In UAC 1.0 the JA11 is 2972:0101 (the record's altId): found by VID, PID and its name and read like under 0102, never written - a send is refused before any frame with the UAC 2.0 reason. */
+    @Test fun `a JA11 in UAC1 mode (2972 0101) is found by its name and read, and a send is refused before a frame`() {
+        // since 06.12.2026 the record's altId says "writes": false (owner: his JA11 could not be tested, and the JIEZI hung in UAC 1.0 on the band-count frame)
+        val t = assertNotNull(DeviceTarget.findDevice(0x2972, 0x0101, "JadeAudio JA11"))
+        assertTrue(t.readOnly)
+        val port = FiioPort(t)
+        port.state = port.state.copy(activeSlot = 4, count = 5, bands = List(5) { FiioRegisters(it, 1000, 0, 70, 0) })
+        val refused = assertFailsWith<IllegalArgumentException> { NativeSession(t, port).write(profile(count = 5, preamp = 0.0), true) }
+        assertEquals("JadeAudio JA11 takes an EQ only in UAC 2.0: set UAC version to UAC 2.0 in FiiO Control", refused.message)
+        assertTrue(port.events.none { it.startsWith("write:") }, port.events.toString())
+        assertTrue(NativeSession(t, port).read() is NativeState.Fiio) // the read runs as on 0102
+        assertNull(DeviceTarget.findDevice(0x2972, 0x0101, null)) // without its name it is no DAC of ours
     }
     @Test fun `a SAVE whose session check fails after the transfer (the DAC detached with the frame) is still pending, never a failed send`() {
         val t = DeviceTarget.FIIO_JA11; val port = FiioPort(t); port.throwAfterSave = true

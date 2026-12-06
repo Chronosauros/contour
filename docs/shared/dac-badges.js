@@ -1,0 +1,161 @@
+/* DAC badges (contoureq.app): the mark button opens its card. Plain JS, no dependencies. Markup: android/tools/site/devices/badges.py,
+   look: dac-badges.css, the chrome marks: dac-marks.js (loaded before this file). Without JavaScript the marks are still there as pictures
+   and each button's aria-label says all of it. */
+(function () {
+  "use strict";
+  if (!window.HTMLElement || !HTMLElement.prototype.showPopover) return;
+  var doc = document, root = doc.documentElement;
+  var cur = null, curBtn = null, mode = "", tOpen = 0, tClose = 0, y0 = 0, raf = 0, lastScroll = 0, back = null;
+
+  function cardOf(b) { return doc.getElementById(b.getAttribute("aria-controls")); }
+
+  /* a long name shrinks to fit its line instead of breaking; one block = one size, so two names under each other stay equal */
+  function fitNames(c) {
+    if (c._fit) return;
+    c._fit = 1;
+    [].forEach.call(c.querySelectorAll(".mc-t"), function (t) {
+      var ns = t.querySelectorAll(".mc-n"), k = 1;
+      [].forEach.call(ns, function (n) { if (n.scrollWidth > n.clientWidth + 0.5) k = Math.min(k, n.clientWidth / n.scrollWidth); });
+      for (var i = 0; i < 6 && k < 1; i++) {
+        [].forEach.call(ns, function (n) { n.style.fontSize = Math.max(14, Math.floor(parseFloat(getComputedStyle(n).fontSize) * k * 10) / 10) + "px"; });
+        k = 1;
+        [].forEach.call(ns, function (n) { if (n.scrollWidth > n.clientWidth + 0.5) k = Math.min(k, 0.97 * n.clientWidth / n.scrollWidth); });
+      }
+    });
+  }
+
+  /* below the button, flipped above when there is no room, never closer than 12 px to a window edge */
+  function place(c, b) {
+    var vw = root.clientWidth, vh = window.innerHeight, m = 12;
+    /* the card does not clip the marks; only a card taller than the window scrolls */
+    c.style.overflow = c.scrollHeight > vh - 2 * m + 1 ? "auto" : "";
+    var r = b.getBoundingClientRect(), w = c.offsetWidth, h = c.offsetHeight;
+    var l = Math.max(m, Math.min(r.left + r.width / 2 - w / 2, vw - m - w));
+    var below = r.bottom + 14, above = r.top - 14 - h, t;
+    if (below + h <= vh - m) t = below;
+    else if (above >= m) t = above;
+    else t = (vh - r.bottom > r.top) ? Math.max(m, Math.min(below, vh - m - h)) : Math.max(m, above);
+    c.style.left = l + "px";
+    c.style.top = t + "px";
+    c.style.transformOrigin = (r.left + r.width / 2 - l) + "px " + (r.top + r.height / 2 - t) + "px";
+  }
+
+  function open(b, how) {
+    if (curBtn === b) { if (how === "pin") mode = "pin"; return; }
+    close(false);
+    var c = cardOf(b);
+    if (!c) return;
+    c.showPopover();
+    b.setAttribute("aria-expanded", "true");
+    fitNames(c);
+    place(c, b);
+    /* the chrome marks in the card land like a coin */
+    if (window.__dacMarks) [].forEach.call(c.querySelectorAll(".dmk"), function (el) { window.__dacMarks.land(el); });
+    cur = c; curBtn = b; mode = how; y0 = window.scrollY;
+    /* Android: Back closes the open card instead of leaving the page */
+    if (how === "pin" && window.CloseWatcher) {
+      try { back = new CloseWatcher(); back.onclose = function () { back = null; close(false); }; } catch (e) { back = null; }
+    }
+  }
+
+  function close(focus) {
+    clearTimeout(tOpen); clearTimeout(tClose);
+    if (back) { var w = back; back = null; w.destroy(); }
+    if (!cur) return;
+    var b = curBtn;
+    try { cur.hidePopover(); } catch (e) {}
+    b.setAttribute("aria-expanded", "false");
+    cur = curBtn = null; mode = "";
+    if (focus) b.focus();
+  }
+
+  /* mouse: opens after a short delay, stays while the pointer is on the button or the card */
+  doc.addEventListener("pointerover", function (e) {
+    if (e.pointerType !== "mouse" || !e.target.closest) return;
+    var b = e.target.closest(".mkb");
+    if (b) {
+      clearTimeout(tClose);
+      if (curBtn === b) return;
+      clearTimeout(tOpen);
+      /* a row sliding under a still pointer while the page scrolls does not open a card */
+      if (Date.now() - lastScroll < 150) return;
+      tOpen = setTimeout(function () { if (Date.now() - lastScroll >= 150) open(b, "hover"); }, 80);
+      return;
+    }
+    var c = e.target.closest(".mcard");
+    if (c && c === cur) clearTimeout(tClose);
+  });
+  doc.addEventListener("pointerout", function (e) {
+    if (e.pointerType !== "mouse" || !e.target.closest) return;
+    var from = e.target.closest(".mkb") || e.target.closest(".mcard");
+    if (!from) return;
+    var to = e.relatedTarget;
+    if (to && from.contains(to)) return;
+    clearTimeout(tOpen);
+    if (cur && mode === "hover") { clearTimeout(tClose); tClose = setTimeout(function () { close(false); }, 160); }
+  });
+
+  /* click, tap, Enter, Space (capture phase: the tile and row links around the button never see these clicks) */
+  doc.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t.closest) return;
+    var b = t.closest(".mkb");
+    if (b) {
+      e.preventDefault(); e.stopPropagation();
+      clearTimeout(tOpen);
+      if (curBtn === b) { if (mode === "hover") mode = "pin"; else close(false); }
+      else open(b, "pin");
+      return;
+    }
+    /* a click inside the card (the names are links to their own pages) is not a click on the row or tile that holds the card */
+    if (t.closest(".mcard")) e.stopPropagation();
+  }, true);
+
+  doc.addEventListener("pointerdown", function (e) {
+    if (!cur || !e.target.closest) return;
+    if (e.target.closest(".mcard") || e.target.closest(".mkb") === curBtn) return;
+    close(false);
+  }, true);
+
+  doc.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && cur) { e.preventDefault(); close(true); }
+  });
+
+  doc.addEventListener("focusout", function (e) {
+    if (!cur) return;
+    var to = e.relatedTarget;
+    if (to && to.closest && !to.closest(".mcard") && to !== curBtn) close(false);
+  });
+
+  window.addEventListener("scroll", function () {
+    lastScroll = Date.now();
+    if (!cur) return;
+    if (mode === "hover") { if (Math.abs(window.scrollY - y0) > 6) close(false); return; }
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(function () {
+      if (!cur) return;
+      var r = curBtn.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) close(false); else place(cur, curBtn);
+    });
+  }, { passive: true, capture: true });
+  window.addEventListener("resize", function () { if (cur) place(cur, curBtn); });
+
+  /* the tiles of the home page: a tile whose model and marks do not fit on one line puts the marks on the brand line */
+  function fitTiles() {
+    [].forEach.call(doc.querySelectorAll(".devs-list li"), function (li) {
+      li.classList.remove("tight");
+      var md = li.querySelector(".md"), b = li.querySelector(".mkb");
+      if (!md || !b) return;
+      var cs = getComputedStyle(li);
+      var inner = li.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (Math.max(md.offsetWidth, md.scrollWidth) + b.offsetWidth + parseFloat(cs.columnGap || 6) > inner + 0.5) li.classList.add("tight");
+    });
+  }
+
+  function layout() { fitTiles(); if (cur) place(cur, curBtn); }
+  window.addEventListener("resize", layout);
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", layout); else layout();
+  window.addEventListener("load", layout);
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(layout);
+
+})();

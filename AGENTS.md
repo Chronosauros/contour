@@ -15,6 +15,8 @@ maintainer's machine-specific rules and is not part of the repo.
   a device.
 - Protected paths - change only with a clear reason: `android/core` (protocol, DSP, file format), the DAC
   write path (`model/Sender.kt`, `usb/DeviceController.kt`), `model/ProfileStore.kt`, `ProtocolParityTest`.
+- No captions on buttons: the label alone says what a button does. No helper or explaining text above or below it;
+  a button that needs one is designed wrong.
 - Keep the concept: two pages, Tune | Library, swiped; sending happens only in Tune (HOLD TO SEND); the
   Library only chooses and manages profiles. Touch targets of at least 48 dp.
 - Line endings LF (`.gitattributes`).

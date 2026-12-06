@@ -6,4 +6,6 @@ package io.github.chronosauros.contour.usb
  */
 object DacSimulation {
     fun open(name: String): DacHandle? = null
+
+    fun openAdded(target: io.github.chronosauros.contour.core.DeviceTarget): DacHandle? = null
 }

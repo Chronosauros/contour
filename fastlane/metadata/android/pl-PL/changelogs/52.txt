@@ -1,0 +1,3 @@
+Contour nie obsługuje jeszcze Twojego DAC-a? Teraz możesz go dodać w aplikacji. Podłącz go i stuknij ADD. Contour sprawdzi, czy EQ działa, i przywróci Twoje ustawienia. Wielu DAC-ów można używać od razu.
+Nowy DAC: Moondrop FreeDSP Mini, do 8 pasm PEAK. Dzięki, ajmalabdulla93-sudo i riedel, za testy!
+Naprawione: aplikacja zamykała się przy ponad 1500 profilach, a bardzo dużej kopii nie dało się przywrócić. Dzięki, heykay-47!

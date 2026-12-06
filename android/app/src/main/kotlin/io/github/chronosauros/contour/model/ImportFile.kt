@@ -33,9 +33,6 @@ object ImportFile {
     /** An EQ text is a few KB; anything bigger is not one. */
     const val MAX_BYTES = 256 * 1024
 
-    /** A library backup holds every profile twice (working copy and SAVED version): its own, bigger cap. */
-    const val MAX_LIBRARY_BYTES = 8 * 1024 * 1024
-
     val UNREADABLE: UiText get() = UiText.res(R.string.import_error_unreadable)
     val NOT_CONTENT: UiText get() = UiText.res(R.string.import_error_not_content)
     val TOO_BIG: UiText get() = UiText.res(R.string.import_error_too_big)
@@ -101,12 +98,12 @@ object ImportFile {
     }
 
     /**
-     * RESTORE FROM BACKUP: the library file at [uri] (content:// only, up to [MAX_LIBRARY_BYTES]), read and decoded; the reason as the second value when it is not one.
+     * RESTORE FROM BACKUP: the library file at [uri] (content:// only, up to [LibraryFile.MAX_BACKUP_BYTES]), read and decoded; the reason as the second value when it is not one.
      * Blocking (file IO): call off the main thread.
      */
     fun libraryFromUri(resolver: ContentResolver, uri: Uri): Pair<LibraryRead.Library?, UiText?> {
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null to NOT_CONTENT
-        val (text, error) = read(resolver, uri, MAX_LIBRARY_BYTES, BACKUP_TOO_BIG)
+        val (text, error) = read(resolver, uri, LibraryFile.MAX_BACKUP_BYTES, BACKUP_TOO_BIG)
         if (text == null) return null to (error ?: UNREADABLE)
         return when (val library = LibraryFile.decode(text)) {
             is LibraryRead.Library -> library to null

@@ -10,14 +10,14 @@ import java.io.IOException
  * SIMULATED Moondrop DUSK-SP for the review builds (`--es simulate dusk`): the cable as the owner's unit read on 11.11.2026 - on firmware preset 1 (DUSK-Default), the Custom bank holding the nine
  * factory PEAK bands at 0 dB - speaking the real gen-1 frames (`MoondropGen1Codec`): it answers the preset and band reads from the meta records it holds, takes a preset select (RAM only), and keeps the meta
  * record of every band meta write (the coefficient sets are acknowledged and dropped: they cannot be read back on the unit either). Like the unit, the commit restarts it onto preset 1 (the Custom bank is kept);
- * the simulation does not leave the USB bus, so the app's wait for the write's proof ends after its no-detach time. Nothing here touches USB.
+ * the simulation does not leave the USB bus, so the app's wait for the write's proof ends after its no-detach time. `--es simulate may` is the same cable as the Moondrop MAY of issue 26: its names and its factory
+ * bank, on preset 1 (what the commit does to a MAY is not known; here it is the DUSK-SP's). Nothing here touches USB.
  */
-internal class SimDusk : NativePort {
-    override val deviceKey = "simulated:DUSK-SP"
+internal class SimDusk(private val model: MoondropGen1Catalog.Model = MoondropGen1Catalog.duskSp) : NativePort {
+    override val deviceKey = "simulated:${model.productName}"
     private var preset = 1
-    private val model = MoondropGen1Catalog.duskSp
     private val meta = Array(model.bandCount) { i ->
-        intArrayOf(model.factoryFrequenciesHz[i], Math.round(model.factoryQ * 256).toInt(), MoondropGen1Codec.TYPE_PEAK, 0)
+        intArrayOf(model.factoryFrequenciesHz[i], Math.round(model.factoryQ * 256).toInt(), MoondropGen1Codec.TYPES.entries.first { it.value == model.factoryType }.key, 0)
     }
 
     override fun guard() {}
@@ -41,7 +41,7 @@ internal class SimDusk : NativePort {
                 put(out, 10, 5); put(out, 14, n); put(out, 18, m[0]); put(out, 22, m[1]); put(out, 26, m[2]); put(out, 30, m[3] and 0xFFFFFF)
             }
             cmd == c.CMD_PRESET && flag == c.FLAG_WRITE -> preset = c.dword(payload, 14)
-            cmd == c.CMD_WRITE && flag == c.FLAG_WRITE && c.dword(payload, 10) == c.COMMIT -> preset = model.powerUpPreset
+            cmd == c.CMD_WRITE && flag == c.FLAG_WRITE && c.dword(payload, 10) == c.COMMIT -> preset = model.powerUpPreset ?: 1
             cmd == c.CMD_WRITE && flag == c.FLAG_WRITE && c.dword(payload, 10) == 0 -> {
                 val g = c.dword(payload, 30).let { if (it and 0x800000 != 0) it - 0x1000000 else it }
                 meta[c.dword(payload, 14) - 1] = intArrayOf(c.dword(payload, 18), c.dword(payload, 22), c.dword(payload, 26), g)

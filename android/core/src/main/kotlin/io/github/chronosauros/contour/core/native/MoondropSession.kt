@@ -14,7 +14,7 @@ import io.github.chronosauros.contour.core.WalkPlay
  * in [Snapshot.activeIndex] of the read-back.
  * [selectIndex], [readWritableBank] and [enableAllPeq] stay as bench tools.
  *
- * The FreeDSP Mini ([MoondropCatalog.freedspMini], supported since 1.8.6, 1.8.5-freedsptest3) has two operations: [readMini] and [writeMini] (PEAK and shelf bands and the pre-gain to slot 7, saved only after they read back exactly as sent). Every Dawn method that
+ * The FreeDSP Mini ([MoondropCatalog.freedspMini], supported since 1.9.0; shelves and pre-gain since 1.9.3, the wire of 1.8.5-freedsptest3) has two operations: [readMini] and [writeMini] (PEAK and shelf bands and the pre-gain to slot 7, saved only after they read back exactly as sent). Every Dawn method that
  * can send a frame with OP 0x01 ([write], [writeGain], [selectIndex], [enableAllPeq], [readWritableBank]) throws before any I/O for it, and so do [read] and [readFirmware], which ask the Dawn's questions (EQ index, global gain).
  * The port the session talks through is a [MiniAllowListPort]: it passes the three read frames, the Mini's band frame (slot 7, type 1, 2 or 3), the commit, the pre-gain, the EQ save and the offset save and throws on everything else, whoever built the frame, and
  * on every frame with OP 0x01 while [MoondropCatalog.FREEDSP_MINI_TESTER_WRITE] is false; no caller, build type or [io.github.chronosauros.contour.core.Proven] channel changes that.
@@ -165,7 +165,7 @@ class MoondropSession(val model: MoondropCatalog.Model, port: NativePort) {
         private set
 
     /**
-     * The FreeDSP Mini's only write (supported since 1.8.6, 1.8.5-freedsptest3): PEAK, LOW SHELF and HIGH SHELF bands and the pre-gain to Custom EQ (slot 7), in FreeDSP-Studio's order (`write_bank`, dsp2.rs 644-695, without its slot-switch part), saved to flash only after
+     * The FreeDSP Mini's only write (supported since 1.9.0; shelves and pre-gain since 1.9.3, the wire of 1.8.5-freedsptest3): PEAK, LOW SHELF and HIGH SHELF bands and the pre-gain to Custom EQ (slot 7), in FreeDSP-Studio's order (`write_bank`, dsp2.rs 644-695, without its slot-switch part), saved to flash only after
      * the unit has shown the eight bands and the pre-gain exactly as they were sent. [preGainDb] is the profile's effective pre-gain (the app always passes it; `null` = the pre-gain is left alone and no pre-gain frame, read or offset save is sent).
      * Nothing may ever play louder than the profile: a lower pre-gain goes out and reads back before the first band frame, a higher one only after the bands read back equal.
      *  1. Preflight, before any I/O: [explicitHold]; at most eight bands, every enabled one an offered type, 20-20000 Hz, -12..+12 dB, Q 0.1-10 and Q30-representable ([FreeDspMiniCodec.issues]); the pre-gain raw value (round(dB x 256), signed Q8.8) in -7680..0.

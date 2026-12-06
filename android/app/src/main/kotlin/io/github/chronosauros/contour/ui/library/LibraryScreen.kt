@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +52,7 @@ import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Sync
@@ -58,6 +61,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -78,6 +84,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -88,10 +98,12 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -136,8 +148,8 @@ import io.github.chronosauros.contour.ui.kit.ProfileIcons
 import io.github.chronosauros.contour.ui.kit.SwipeFeel
 import io.github.chronosauros.contour.ui.kit.layoutSign
 import io.github.chronosauros.contour.ui.lift
-import io.github.chronosauros.contour.ui.liftAnyHeight
 import io.github.chronosauros.contour.ui.pal
+import io.github.chronosauros.contour.ui.rememberLiftAnyHeight
 import io.github.chronosauros.contour.ui.rememberShadowSteps
 import io.github.chronosauros.contour.ui.sink
 import io.github.chronosauros.contour.ui.steppedShadow
@@ -147,6 +159,8 @@ import io.github.chronosauros.contour.usb.DeviceReport
 import io.github.chronosauros.contour.usb.Link
 import io.github.chronosauros.contour.usb.UnknownDac
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -355,18 +369,41 @@ fun LibraryScreen(
             item(key = "header") {
                 LibraryHeader(model, device, onDac, actions, reorder, unknown.firstOrNull { it.likelyEq } ?: unknown.firstOrNull(), unknownAlways)
             }
+            // an added (TEST) DAC that was plugged in again after its first verified send: EQ STAYED or EQ LOST AFTER UNPLUGGING; REPORT opens the report with that result, a tap or a swipe closes the card for good
+            if (!reorder) io.github.chronosauros.contour.usb.TestWatch.cards.forEach { card ->
+                item(key = "test-${card.vid}-${card.pid}-${card.name}") { TestCard(card) }
+            }
             // a USB audio device with an EQ channel that Contour does not know: one card above the profiles (not part of the block, not a profile)
             if (!reorder) unknown.filter { it.likelyEq }.forEach { d ->
-                item(key = "report-${d.key}") { ReportCard(d) { actions.report(d) } }
+                item(key = "report-${d.key}") {
+                    // a test that was interrupted left its band on the DAC: the card says so (the state of the check changes when the restore ends)
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    val checkState = io.github.chronosauros.contour.usb.DacChecks.of(d).state
+                    val owed = remember(d.key, checkState) { io.github.chronosauros.contour.usb.DacChecks.restoreOwed(ctx, d) }
+                    ReportCard(d, owed) { actions.report(d) }
+                }
             }
+            // the list's item indexes of the two blocks, from the same conditions that emit the items above them
+            val blockIndex = 1 + (if (reorder) 0 else io.github.chronosauros.contour.usb.TestWatch.cards.size + unknown.count { it.likelyEq })
+            val archiveIndex = blockIndex + 2
             item(key = "block") {
                 // One block: every active profile and the empty slot as its last row. The block draws the shadow; each row draws its own surface
                 // and clips its own content, so a sliding row stays inside its slot.
                 // In REORDER the block's own surface and shadow fade out and the rows part into cards ([RowFx]).
+                // Only the rows near the screen are composed ([rememberRowWindow]); the layout knows every row's place and reports the full height.
+                val blockShadow = rememberLiftAnyHeight(BLOCK, Lift.CARD)
+                val window = rememberRowWindow(listState, "block", blockIndex, active.size)
+                val dragged = reorderCtl.dragging
                 Box(Modifier.fillMaxWidth().padding(horizontal = SIDE).testTag("library_block")) {
-                Box(Modifier.matchParentSize().graphicsLayer { alpha = blockGlue }.liftAnyHeight(BLOCK, Lift.CARD).background(c.surface, BLOCK))
-                Column(Modifier.fillMaxWidth()) {
-                    active.forEachIndexed { i, p ->
+                RowWindow(
+                    Modifier.fillMaxWidth().drawBehind { drawBlockSurface(blockShadow, c.surface, blockGlue) },
+                    count = active.size,
+                    apartOf = { i -> reorderCtl.fx(active[minOf(i, Reorder.STAGGER_CAP)].id).apart },
+                ) {
+                    // the card a finger holds stays composed wherever the list scrolls
+                    val draggedAt = if (dragged == null) -1 else active.indexOfFirst { it.id == dragged }
+                    for (i in composedRows(window.value, draggedAt, active.size)) {
+                        val p = active[i]
                         key(p.id) {
                             // The action lists are kept while the row's profile is the same: with new lists on every pass no row could be skipped, and every edit on EQ
                             // (each step of a drag changes the list of profiles) recomposed every row of the Library behind it.
@@ -384,6 +421,7 @@ fun LibraryScreen(
                                 )
                             }
                             SwipeRow(
+                                modifier = Modifier.layoutId(i),
                                 p = p,
                                 current = p.id == model.currentId,
                                 onDac = p.id in onDac,
@@ -413,7 +451,7 @@ fun LibraryScreen(
                         }
                     }
                     // the empty slot folds away while the cards are apart
-                    key(NEW_SLOT_ID) { Box(Modifier.fillMaxWidth().clipToBounds().layout { m, cs ->
+                    key(NEW_SLOT_ID) { Box(Modifier.layoutId(SLOT_ID).fillMaxWidth().clipToBounds().layout { m, cs ->
                         val pl = m.measure(cs)
                         layout(pl.width, (pl.height * slotOpen).roundToInt()) { pl.place(0, 0) }
                     }) {
@@ -464,14 +502,18 @@ fun LibraryScreen(
                 if (archiveOpen) {
                     item(key = "archive-block") {
                         // the archive lies flat: no shadow, the block's surface at 70 % over the page
-                        Column(
+                        val window = rememberRowWindow(listState, "archive-block", archiveIndex, archived.size)
+                        RowWindow(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = SIDE)
                                 .background(archBg, BLOCK)
                                 .testTag("archive_block"),
+                            count = archived.size,
+                            apartOf = null,
                         ) {
-                            archived.forEachIndexed { i, p ->
+                            for (i in composedRows(window.value, -1, archived.size)) {
+                                val p = archived[i]
                                 key(p.id) {
                                     val rowActions = remember(p, actions) {
                                         listOf(
@@ -480,6 +522,7 @@ fun LibraryScreen(
                                         )
                                     }
                                     SwipeRow(
+                                        modifier = Modifier.layoutId(i),
                                         p = p,
                                         current = false,
                                         onDac = p.id in onDac,
@@ -595,6 +638,126 @@ private fun LibraryBottom(optionW: Dp, onReorder: () -> Unit, onBackup: () -> Un
     }
 }
 
+/**
+ * The block's own drawing: its shadow and its surface, under one alpha ([glue]: 1 = glued into the block, 0 = the cards are apart). Drawn in the block's draw scope, so no child
+ * of the block's full height is measured for it (a child has fixed constraints, and Compose cannot hold a height over 262 143 px in them: about 1 560 rows).
+ */
+private fun DrawScope.drawBlockSurface(shadow: DrawScope.() -> Unit, surface: Color, glue: Float) {
+    if (glue <= 0f) return
+    val outline = BLOCK.createOutline(size, layoutDirection, this)
+    if (glue >= 1f) {
+        shadow()
+        drawOutline(outline, surface)
+        return
+    }
+    // between the two, as the graphicsLayer alpha of the box that used to hold it: the shadow and the surface are one picture with one alpha, and - as that layer was -
+    // cut at the block's own bounds (the shadow outside them is away while the block is part way; the owner's REORDER was tuned with that, so it stays)
+    drawIntoCanvas { canvas ->
+        val paint = Paint().apply { alpha = glue }
+        canvas.saveLayer(Rect(0f, 0f, size.width, size.height), paint)
+        shadow()
+        drawOutline(outline, surface)
+        canvas.restore()
+    }
+}
+
+/** The layout id of the empty slot in a block's [RowWindow]; the id of a row is its index. */
+private const val SLOT_ID = -1
+/** A block with up to this many rows composes all of them (a normal library is exactly what it was); a bigger one only a window ([rememberRowWindow]). */
+private const val ALL_ROWS = 48
+/** The window moves in steps of this many rows, so a scroll recomposes the block only now and then. */
+private const val WINDOW_STEP = 8
+/** Rows composed beyond the screen's rows on each side (after the step rounding). */
+private const val WINDOW_MARGIN = 10
+
+/** The rows [lo] until [hi] of a block are composed. */
+@Immutable
+private data class RowRange(val lo: Int, val hi: Int)
+
+/**
+ * Which rows of the block that is the list item [itemKey], at [itemIndex] (with [count] rows), to compose: the rows on the screen, [WINDOW_MARGIN] more on each side, in steps of [WINDOW_STEP].
+ * The band on screen is taken from the list's layout (the block's offset, the viewport; before the first layout the list's scroll offset and the screen's height), widened by the list's content padding -
+ * rows under the top padding are still visible - and, as the rows' pitch differs while REORDER parts the cards (64 dp up to 72 dp), by the pitch of the closest packing at the top
+ * and of the widest at the bottom, so no visible row can be missing. A block above the first visible item shows its last rows, one below the screen its first.
+ */
+@Composable
+private fun rememberRowWindow(listState: LazyListState, itemKey: Any, itemIndex: Int, count: Int): State<RowRange> {
+    val density = LocalDensity.current
+    val screenPx = LocalConfiguration.current.screenHeightDp * density.density
+    val rowPx = with(density) { ROW_H.toPx() }
+    val pitchPx = rowPx + with(density) { Reorder.GAP_DP.dp.toPx() }
+    return remember(listState, itemKey, itemIndex, count, rowPx, pitchPx, screenPx) {
+        derivedStateOf {
+            if (count <= ALL_ROWS) return@derivedStateOf RowRange(0, count)
+            val info = listState.layoutInfo
+            val viewport = info.viewportSize.height.takeIf { it > 0 } ?: screenPx.toInt()
+            // by key: when an item above the block comes or goes (the report cards when REORDER toggles) the block's index changes before the list has laid out again
+            val me = info.visibleItemsInfo.firstOrNull { it.key == itemKey }
+            val screenRows = ceil(viewport / rowPx).toInt() + 2
+            val first: Int
+            val last: Int
+            when {
+                me != null -> {
+                    val a = (-me.offset - info.beforeContentPadding).toFloat()
+                    val b = (-me.offset + viewport + info.afterContentPadding).toFloat()
+                    first = floor(a / pitchPx).toInt() - 1
+                    last = ceil(b / rowPx).toInt() + 1
+                }
+                // before the first layout (a list that is restored after the activity was recreated knows where it stands, but has laid nothing out yet): the block is the first
+                // visible item, scrolled by the offset
+                listState.firstVisibleItemIndex == itemIndex -> {
+                    val a = listState.firstVisibleItemScrollOffset.toFloat()
+                    first = floor(a / pitchPx).toInt() - 1
+                    last = ceil((a + viewport) / rowPx).toInt() + 1
+                }
+                listState.firstVisibleItemIndex > itemIndex -> { first = count - screenRows; last = count }
+                else -> { first = 0; last = screenRows }
+            }
+            val lo = (first.coerceAtLeast(0) / WINDOW_STEP) * WINDOW_STEP - WINDOW_MARGIN
+            val hi = ((last.coerceAtMost(count) + WINDOW_STEP - 1) / WINDOW_STEP) * WINDOW_STEP + WINDOW_MARGIN
+            RowRange(lo.coerceAtLeast(0), hi.coerceAtMost(count))
+        }
+    }
+}
+
+/** The indexes of the rows to compose, ascending: the window and, outside it, the row of [extra] (the dragged card; -1 for none). */
+private fun composedRows(window: RowRange, extra: Int, count: Int): List<Int> {
+    val hi = window.hi.coerceAtMost(count)
+    val lo = window.lo.coerceAtMost(hi)
+    val rows = ArrayList<Int>(hi - lo + 1)
+    if (extra in 0 until lo) rows.add(extra)
+    for (i in lo until hi) rows.add(i)
+    if (extra in hi until count) rows.add(extra)
+    return rows
+}
+
+/**
+ * The rows of a block, each at its place, whatever rows are composed: row i stands at y(i) = the heights of the rows above, a row being [ROW_H] plus the gap REORDER opens under it
+ * (round(gap * apart), as the row's own layout reports it), the empty slot ([SLOT_ID]) after the last row. The height is reported by [layout] alone - no child, [Modifier.height] or
+ * spacer holds it, as every one of them would pass it through Constraints, which cannot hold a height over 262 143 px. [apartOf] is how far row i has come apart (null: no gaps,
+ * the archive); every row from [Reorder.STAGGER_CAP] on moves as the row at that index does, so y(i) is a sum of that many terms, not of all the rows.
+ */
+@Composable
+private fun RowWindow(modifier: Modifier, count: Int, apartOf: ((Int) -> Float)?, content: @Composable () -> Unit) {
+    val gapPx = with(LocalDensity.current) { Reorder.GAP_DP.dp.toPx() }
+    Layout(content, modifier) { measurables, cs ->
+        val w = cs.maxWidth
+        val rc = Constraints(maxWidth = w)
+        val rowH = ROW_H.roundToPx()
+        fun gap(i: Int) = if (apartOf == null) 0 else (gapPx * apartOf(i)).roundToInt()
+        val head = minOf(count, Reorder.STAGGER_CAP)
+        val above = IntArray(head + 1)
+        for (k in 0 until head) above[k + 1] = above[k] + gap(k)
+        val tail = if (count > Reorder.STAGGER_CAP) gap(Reorder.STAGGER_CAP) else 0
+        fun y(i: Int) = i * rowH + if (i <= head) above[i] else above[head] + (i - head) * tail
+        val placed = measurables.map { (it.layoutId as Int) to it.measure(rc) }
+        val slotH = placed.firstOrNull { it.first == SLOT_ID }?.second?.height ?: 0
+        layout(w, y(count) + slotH) {
+            for ((id, pl) in placed) pl.place(0, if (id == SLOT_ID) y(count) else y(id))
+        }
+    }
+}
+
 /** The corners of a row inside its block: the block's own on its first and last row, square between them. */
 private fun rowShape(first: Boolean, last: Boolean): Shape = RoundedCornerShape(
     topStart = if (first) Radii.L else 0.dp, topEnd = if (first) Radii.L else 0.dp,
@@ -660,10 +823,10 @@ private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<
 
 /**
  * The card of a USB audio device that looks like a DAC with an EQ channel and that Contour does not support (owner 29.11.2026): above the profiles, raised, the accent edge of a selected
- * profile on its left, a dongle icon, the USB name of the device in capitals, NOT IN CONTOUR YET, and REPORT in the accent colour on the right. A tap opens REPORT THIS DAC.
+ * profile on its left, a dongle icon, the USB name of the device in capitals, NOT SUPPORTED BY CONTOUR YET, and ADD in the accent colour on the right; TEST DID NOT FINISH and RESTORE EQ when a test left its band on the DAC. A tap opens the ADD sheet.
  */
 @Composable
-private fun ReportCard(d: UnknownDac, onClick: () -> Unit) {
+private fun ReportCard(d: UnknownDac, owed: Boolean, onClick: () -> Unit) {
     val c = pal
     val haptics = LocalHaptics.current
     val title = (d.name?.takeIf { it.isNotBlank() } ?: DeviceReport.fallbackName(d)).uppercase()
@@ -689,10 +852,64 @@ private fun ReportCard(d: UnknownDac, onClick: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             Text(title, style = ROW_NAME, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
-            Text(stringResource(R.string.report_card_status), style = Type.sub, color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(if (owed) R.string.report_card_owed else R.string.report_card_status), style = Type.sub, color = c.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.report_card_action), style = Type.sub, color = c.accent, maxLines = 1)
+        Text(stringResource(if (owed) R.string.report_card_restore else R.string.report_card_action), style = Type.sub, color = c.accent, maxLines = 1)
+    }
+}
+
+/**
+ * The card of an added (TEST) DAC after the unplug test: the DAC's name, EQ STAYED AFTER UNPLUGGING or EQ LOST AFTER UNPLUGGING, and REPORT in the accent colour. It looks like [ReportCard]. A tap opens the report page with the result in the link
+ * (`verify.replugTested`, `persistedAfterReplug`) and the card goes. Only REPORT and the X (an icon, no caption) act: a tap beside them and a swipe leave the card where it is, so it is not closed by a slip (owner 06.12.2026).
+ */
+@Composable
+private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card) {
+    val c = pal
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val haptics = LocalHaptics.current
+    val base = stringResource(R.string.report_url)
+    val edge = with(LocalDensity.current) { 4.dp.toPx() }
+    val rtl = layoutSign() < 0f
+    fun dismiss() = io.github.chronosauros.contour.usb.TestWatch.dismiss(context.applicationContext, card)
+    fun send() {
+        io.github.chronosauros.contour.usb.TestWatch.linkFor(base, card)?.let { url ->
+            // the review build logs the link as the ADD link is logged (the KEPT / LOST result is in it)
+            if (io.github.chronosauros.contour.core.Proven.channel == io.github.chronosauros.contour.core.BuildChannel.PERF) io.github.chronosauros.contour.usb.UsbLog.line("report link: $url")
+            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+        }
+        dismiss()
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = SIDE, end = SIDE, bottom = Grid.GAP)
+            .height(ROW_H)
+            .lift(BLOCK, Lift.CARD)
+            .clip(BLOCK)
+            .background(c.surface)
+            .drawBehind { drawRect(c.accent, Offset(if (rtl) size.width - edge else 0f, 0f), Size(edge, size.height)) }
+            .padding(start = ROW_PAD)
+            .testTag("test_card"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(ICON_COL), contentAlignment = Alignment.CenterStart) {
+            Icon(DongleIcon, contentDescription = null, tint = c.accent, modifier = Modifier.size(24.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(card.name.uppercase(), style = ROW_NAME, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(2.dp))
+            Text(stringResource(if (card.kept) R.string.test_card_kept else R.string.test_card_lost), style = Type.sub, color = c.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("test_card_status"))
+        }
+        // REPORT and the X are the only places that act; each has the full 56 dp of the row grid as its touch target
+        Box(
+            Modifier.height(Grid.ROW).clickable(role = Role.Button) { haptics.tap(); send() }.padding(horizontal = 10.dp).testTag("test_card_report"),
+            contentAlignment = Alignment.Center,
+        ) { Text(stringResource(R.string.test_card_action), style = Type.sub, color = c.accent, maxLines = 1) }
+        Box(
+            Modifier.size(Grid.ROW).clickable(role = Role.Button) { haptics.tap(); dismiss() }.testTag("test_card_close"),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = c.textDim, modifier = Modifier.size(20.dp)) }
     }
 }
 
@@ -710,6 +927,7 @@ private enum class Side { NONE, LEFT, RIGHT }
  */
 @Composable
 private fun SwipeRow(
+    modifier: Modifier = Modifier,
     p: Profile?,
     current: Boolean,
     onDac: Boolean,
@@ -857,7 +1075,7 @@ private fun SwipeRow(
     val gridColor = c.grid
 
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             // REORDER: an 8 dp gap opens under every card; the dragged card is placed above the others
             .let {

@@ -17,6 +17,7 @@
 <li>Kiwi Ears AD1</li>
 <li>Tanchjim Space 2 (Space II)</li>
 <li>EPZ TP65</li>
+<li>AFUL EMBER-01</li>
 <li>JCally JM12</li>
 </ul>
 <p><b>Dopasowany do przetwornika</b></p>
@@ -44,11 +45,11 @@
 <p><b>Dobrze wiedzieć</b></p>
 <ul>
 <li>Wymaga Androida 9 lub nowszego i telefonu z obsługą USB host (OTG).</li>
-<li>Contour zapisuje do przetwornika tylko wtedy, gdy przytrzymasz HOLD TO SEND albo zmienisz ustawienie na stronie DAC.</li>
+<li>Contour zapisuje do przetwornika tylko po HOLD TO SEND, TEST EQ albo zmianie na stronie DAC.</li>
 <li>Moondrop Dawn Pro 2: własny EQ musi być włączony. Według Moondrop po każdym podłączeniu jest wyłączony; przełącza go przytrzymanie obu przycisków głośności przez 2 sekundy.</li>
 <li>Moondrop DUSK-SP: po każdym podłączeniu gra swój preset DUSK-DEFAULT. Żeby usłyszeć wysłany profil, stuknij CUSTOM EQ na stronie DAC.</li>
 <li>TRN Black Pearl: najpierw podłącz słuchawki. Bez nich przetwornik nie pojawia się na USB.</li>
 </ul>
 <p>Każdy obsługiwany przetwornik ma swoją stronę z limitami i uwagami (po angielsku): contoureq.app/install</p>
 <p>Contour jest darmowy i open source (Apache-2.0) i należy do Soundblooms, małej marki audio, którą prowadzi Chronosaur.</p>
-<p>Aplikacja nieoficjalna, niezwiązana z CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally ani EPZ. AutoEQ, squig.link i Equalizer APO są wymienione tylko jako formaty profili, które Contour potrafi odczytać.</p>
+<p>Aplikacja nieoficjalna, niezwiązana z CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ ani AFUL. AutoEQ, squig.link i Equalizer APO są wymienione tylko jako formaty profili, które Contour potrafi odczytać.</p>

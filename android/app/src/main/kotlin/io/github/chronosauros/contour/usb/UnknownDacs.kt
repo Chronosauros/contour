@@ -64,7 +64,12 @@ data class UnknownDac(
 
         /** The device as a report subject, or null when it is not a USB audio device Contour is unaware of (a supported DAC, no Audio interface, a DFU device). */
         fun of(device: UsbDevice, includeSupported: Boolean = false): UnknownDac? {
-            if (!includeSupported && DeviceIdentity.target(device) != null) return null
+            // a TEST DAC (added after a passed TEST EQ) is a DAC of the app: no card, in the review hook too
+            val known = DeviceIdentity.target(device)
+            if (known != null && (!includeSupported || known.isTest)) return null
+            // review hook `simulate unknown-real`: a supported DAC may be shown as unknown, but never the FreeDSP Mini - its EQ index and global gain reads are documented as never sent, and the unknown-device read sends
+            // the Moondrop frames of the page's contract (`80 0F`, `80 03`); a supported DAC must never reach that path
+            if (includeSupported && io.github.chronosauros.contour.core.DeviceTarget.findRecordUnfiltered(device.vendorId, device.productId, device.productName)?.moondrop?.freedspMini == true) return null
             // the first configuration, as HidTransport reads it: a device with two identical configurations would list every interface twice
             val listed = device.takeIf { it.configurationCount > 0 }?.getConfiguration(0)?.let { c -> (0 until c.interfaceCount).map { c.getInterface(it) } }
                 ?: (0 until device.interfaceCount).map { device.getInterface(it) }
@@ -118,10 +123,13 @@ class UnknownDacs(private val context: Context) {
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        // a FiiO Air Link left to the report path ([AirLinkFallback]) appears here (and goes again at its detach) without waiting for a broadcast
+        AirLinkFallback.onChange = { refresh() }
         refresh()
     }
 
     fun stop() {
+        AirLinkFallback.onChange = null
         runCatching { context.unregisterReceiver(receiver) }
     }
 

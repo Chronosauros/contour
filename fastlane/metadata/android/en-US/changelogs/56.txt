@@ -1,0 +1,7 @@
+AFUL EMBER-01: 10 EQ bands (-12 to +12 dB); AUTO lowers EQ to stop distortion.
+Its DAC page has FILTER (5), BALANCE, VOLUME and MIC GAIN.
+FILTER stops music for about 3 seconds to avoid a full-volume blast.
+When you lower DAC volume with VOLUME and unplug, it resets to full.
+WalkPlay DACs from ADD (TEST) no longer get extra commands that can reset gain.
+Added EMBER-01 chip DACs take only PEAK bands for now.
+Some KT Micro DACs can only be reported now, not added.
