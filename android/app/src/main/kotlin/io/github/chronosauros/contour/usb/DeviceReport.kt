@@ -67,13 +67,9 @@ object DeviceReport {
     /** The report as JSON text, kept with an added DAC so the KEPT / LOST card can send it again with the result of the replug ([UnknownReport.link] encodes it). */
     fun payloadJson(d: UnknownDac, env: Env, chip: UnknownProbe.Outcome?, test: UnknownTest.Outcome?, rateNote: String? = null): String = UnknownReport.payload(coreUsb(d), coreEnv(env), chip, 0, test, rateNote).toString()
 
-    /** The address a report kept as JSON text opens: [base] and the fragment of [payload] ([withReplugResult] when [persisted] is not null, the TestWatch line [watchNote] in its notes when it is not null). */
-    fun linkOf(base: String, payload: String, persisted: Boolean?, watchNote: String? = null): String {
-        val kept = (if (persisted != null) io.github.chronosauros.contour.core.native.withReplugResult(payload, persisted) else null)
-            ?: kotlinx.serialization.json.Json.parseToJsonElement(payload) as kotlinx.serialization.json.JsonObject
-        val o = if (watchNote != null) io.github.chronosauros.contour.core.native.withWatchNote(kept, watchNote) else kept
-        return base + UnknownReport.fragment(o)
-    }
+    /** The address a report kept as JSON text opens: [base] and the fragment of [payload] ([withReplugResult] when [persisted] is not null, the TestWatch line [watchNote] in its notes when it is not null); see [keptReportLink]. */
+    fun linkOf(base: String, payload: String, persisted: Boolean?, watchNote: String? = null): String =
+        io.github.chronosauros.contour.core.native.keptReportLink(base, payload, persisted, watchNote)
 
     /** The chip check in one line of the plain text, English: "WalkPlay, version 0.2", "KT Micro, answered", "FiiO shape, no answer", "none". */
     private fun chipLine(o: UnknownProbe.Outcome): String {

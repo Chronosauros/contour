@@ -872,14 +872,8 @@ private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card) {
     val edge = with(LocalDensity.current) { 4.dp.toPx() }
     val rtl = layoutSign() < 0f
     fun dismiss() = io.github.chronosauros.contour.usb.TestWatch.dismiss(context.applicationContext, card)
-    fun send() {
-        io.github.chronosauros.contour.usb.TestWatch.linkFor(base, card)?.let { url ->
-            // the review build logs the link as the ADD link is logged (the KEPT / LOST result is in it)
-            if (io.github.chronosauros.contour.core.Proven.channel == io.github.chronosauros.contour.core.BuildChannel.PERF) io.github.chronosauros.contour.usb.UsbLog.line("report link: $url")
-            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
-        }
-        dismiss()
-    }
+    // the same REPORT as the sheet's: the page opens with the result in the link (the review build logs it), the card and the sheet go
+    fun send() = io.github.chronosauros.contour.usb.TestWatch.report(context.applicationContext, base, card)
     Row(
         Modifier
             .fillMaxWidth()

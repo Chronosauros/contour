@@ -1,0 +1,23 @@
+{
+    "base": "https://contoureq.app/add/",
+    "cases": [
+        {
+            "name": "added-kept",
+            "persisted": true,
+            "note": "TestWatch 3302:4343: first send saved=yes, unplug seen=yes, card=shown",
+            "link": "https://contoureq.app/add/#v=2&d=TZJRa9wwDID_itFzeuSa46CGPnRdaUcZHKPQjdEHx1Yu5nK2KztZQ7nftff9sklpoX2LvsjSJ9mvMIE-ryCTBQ0mJahgzC3oV5i8Y9Q09TmztASbZtNwEMwROXqgsfRoSN3f_PrJ-GgOSJ_5dVwxbq0cXa_qmgN8vo6hUBwY3X37qv79VdvNWTsXVIQpUsmc5DtjMYP-_XTizhRbFJ_OHP0w87kQA3JWR6yxZLFRLMsn2N4nZXu0B8VM0RiUD4p11NtsD5jLoym2VzKYloG06jzlojIGp7KZ0F3OmCs1hjSMe8YY3oA15C5zH_8EELEJyXezmOViysjtIZmc0XEbtilfTHDy14OumcxJdra7uboXd9Druma8B33Gq6ngmcmq5rKExrXGHr6LJehCIwoUF5Hn8u8sIWUv4KorSD-WjI_8XCKh-1SES2OYRCj1skANtzHuB1Q7_4KDulA7imzG0hSXy15vOczuALrZVsvTkFu8WMkLsL0JAeUSWywGTqf_"
+        },
+        {
+            "name": "added-lost",
+            "persisted": false,
+            "note": "TestWatch 3302:4343: first send saved=yes, unplug seen=yes, card=shown",
+            "link": "https://contoureq.app/add/#v=2&d=TZJRa9wwDID_itBzeuSa46CGPnRd2UYZHKOwjbEHx1Eu5nK2KzvZQrnftff9sknpHvoWfZGlT7JfcEZzXWFmhwZtSljhlFs0Lzj7TlDT1NfC0hrsml0jQbBnkuiJpzKQZXh8-P5N8NmeiN_y-7gR3Do9ut3UtQT0fB9D4TgK-vjpPfz9A_vdVbsUAqYUuWRJ8r11lNH8-HmRzhxbUp_env24yLkQA0lWz6KxZolRLOsnusEncAO5EwgDngL4AKIDr7M9US5fbXED6GBGBzLQe84FMoUOsp2pu10oVzCFNE5HwRRegbPc3eYh_gqoYjOx7xc1y8WWSdpjsjlTJ23EpryzodO_Hk0tZEm6s8PD3aO6o9nWteAjmitZTYXPQja1lGWyXWvd6bNaoik8kUJ1UXkp_58l4uwV3PWF-Muagaa3Y14P5BKZujdVpDaFWY3SoBs0-CHG40hw8L9phBs4cBQ1sea43vZ2L2HuTmiafbW-Db3Gm40-ATfYEEhvsaVi8XL5Bw"
+        },
+        {
+            "name": "known-under-test-kept",
+            "persisted": true,
+            "note": "TestWatch 3302:39C3: first send saved=yes, unplug seen=yes, card=shown",
+            "link": "https://contoureq.app/add/#v=2&d=TZBBSwMxEIX_SpjzWrZdKDTQQ62iImIRwYN4yCaz3bDbJE2yq6X0vzuzRfCW983w8uadYQS5KCBFDRJUCFDAkGqQZxitIVRV5YJYuIrVtiLh1AFJveqsRiRdax7OZ2VJAo9b73L0PaHHpzsitlEaE8jPrwsZRV8j2zfqYPsTLTnv2KSJ5Dpt0Qc-T0_QrQ1Ct6g7QUzEwQnrRG5RXKO-Y8ofKutWcE7J-aRobExZJHRGJApo1idMhRhc6Ic9YXRXoFU069T6bwccDN3IsULLcSQ8eL_vUezsD_ZiJXbR03fKmeinJuZLksl0IKtlMfXGBaxmXI9ulXPI99eYFZD3iNE2J7ZPWeWBToPU2RDQ0Dqdmm_JmccWZEnkFDjC7n7zzMWAnJcl4T3IGyq5gCORWUm-EZWple5euAKQbuh7hnwoN0P2MscBqXWMyTLYNBnj27TxN4u06SOafyaXyy8"
+        }
+    ]
+}

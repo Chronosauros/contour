@@ -231,15 +231,37 @@ object UnknownReport {
 }
 
 /**
- * The report of an added DAC after its first unplug and plug-in (the KEPT / LOST AFTER UNPLUGGING card): [payload] is the report as it was sent at ADD TO CONTOUR (JSON text), and its `verify` now says
- * `replugTested` true and [persisted] (`persistedAfterReplug`); null when the stored text is not a report.
+ * The report of a DAC under test after its unplug and plug-in (the KEPT / LOST AFTER UNPLUGGING card and sheet): [payload] is the report as it was kept (JSON text), and its `verify` now says `replugTested` true and [persisted]
+ * (`persistedAfterReplug`); null when the stored text is not a report. A report with no write test (a known DAC under test, whose first send is the app's own) has no `verify`: it gets one that says the page's write test was `skipped`
+ * (the page's own test band, nothing read back by it), so the result has a place to stand in the format the page and the API accept.
  */
 fun withReplugResult(payload: String, persisted: Boolean): kotlinx.serialization.json.JsonObject? = runCatching {
     val o = kotlinx.serialization.json.Json.parseToJsonElement(payload) as kotlinx.serialization.json.JsonObject
-    val v = (o["verify"] as? kotlinx.serialization.json.JsonObject) ?: return null
+    val v = (o["verify"] as? kotlinx.serialization.json.JsonObject) ?: skippedVerify()
     val verify = kotlinx.serialization.json.JsonObject(v + mapOf("replugTested" to JsonPrimitive(true), "persistedAfterReplug" to JsonPrimitive(persisted)))
     kotlinx.serialization.json.JsonObject(o + mapOf("verify" to verify))
 }.getOrNull()
+
+/** The `verify` of a report whose write test was not run: the shape of the page's own skipped result. */
+private fun skippedVerify(): JsonObject = buildJsonObject {
+    put("status", "skipped")
+    put("testBand", buildJsonObject { put("i", 0); put("type", "PEAK"); put("f", UnknownTest.TEST_FREQ); put("g", UnknownTest.TEST_GAIN_DB); put("q", UnknownTest.TEST_Q) })
+    put("readbackMatch", JsonNull)
+    put("replugTested", false)
+    put("persistedAfterReplug", JsonNull)
+    put("restoredMatch", JsonNull)
+}
+
+/**
+ * The address a report kept as JSON text opens: [base] and the fragment of [payload], with the result of the replug in its `verify` ([withReplugResult], when [persisted] is not null) and the TestWatch line [watchNote] in its notes (when it is
+ * not null). The one function behind the card's REPORT, the sheet's REPORT and SEND REPORT of the TEST DAC page, so a test builds the very link the app builds.
+ */
+fun keptReportLink(base: String, payload: String, persisted: Boolean?, watchNote: String? = null): String {
+    val kept = (if (persisted != null) withReplugResult(payload, persisted) else null)
+        ?: kotlinx.serialization.json.Json.parseToJsonElement(payload) as kotlinx.serialization.json.JsonObject
+    val o = if (watchNote != null) withWatchNote(kept, watchNote) else kept
+    return base + UnknownReport.fragment(o)
+}
 
 /**
  * [payload] (a report kept as JSON text, see [withReplugResult]) with the TestWatch line [note] ([WatchNote.line]) in `probe.notes`: an older TestWatch line is replaced, and when the page's 8 notes are full the last other note makes room.

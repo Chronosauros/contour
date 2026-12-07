@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { Readable } from 'node:stream';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const handler = require('./device-report.js');
@@ -664,6 +667,25 @@ test('XSS and Markdown / JSON fence injection neutralisation', async () => {
   // Embedded JSON parses cleanly
   const parsed = extractV2Json(body);
   assert.equal(parsed.v, 2);
+});
+
+test('the app\'s REPORT link after a replug passes the page decoder and the API with replugTested, persistedAfterReplug (kept and lost) and the TestWatch line', async () => {
+  resetEnv();
+  const probeMod = require('../shared/webhid-probe.js');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const links = JSON.parse(fs.readFileSync(path.join(root, 'android', 'core', 'src', 'test', 'resources', 'replug', 'replug-links.json'), 'utf8'));
+  assert.equal(links.cases.length, 3);
+  for (const c of links.cases) {
+    const decoded = await probeMod.decodeFragment(c.link.slice(links.base.length));
+    assert.equal(decoded.ok, true, c.name);
+    const res = await call({ body: { report: decoded.report, website: '' } });
+    assert.equal(res.status, 200, c.name);
+    const sent = extractV2Json(res.json.body);
+    assert.equal(sent.verify.replugTested, true, c.name);
+    assert.equal(sent.verify.persistedAfterReplug, c.persisted, c.name);
+    assert.ok(sent.probe.notes.includes(c.note), c.name + ': the TestWatch line stays in probe.notes');
+    assert.match(res.json.body, c.persisted ? /persisted after replug/ : /volatile across replug/, c.name);
+  }
 });
 
 test('v2 schema boundary rejections and webhid-probe.js interoperability', async () => {

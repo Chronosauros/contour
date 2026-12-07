@@ -290,6 +290,8 @@ class MainActivity : ComponentActivity() {
      * `--es simulate keyx|keyx-fail|keyx-silent|keyx-owed|newchip|plain` (a USB audio device Contour does not support is attached, no DAC: the NEW DAC / USB AUDIO pill, the card and the ADD sheet; see [UnknownDacSimulation]),
      * `--es simulate unknown-real` (the REAL supported DAC that is attached is shown as an unknown device and CHECK runs the real chip check on it; the DAC session stays as it is),
      * `--es testcard kept|lost|both` (the Library card of an added DAC after the unplug test: EQ STAYED AFTER UNPLUGGING / EQ LOST AFTER UNPLUGGING),
+     * `--es undertest <vid:pid hex>` (a real supported DAC counts as under test: see [io.github.chronosauros.contour.usb.TestWatch.armReview]),
+     * `--es testsheet unplug|kept|lost` (the sheet of the same test: UNPLUG THE DAC AND PLUG IT BACK IN, or the result with REPORT; `kept` and `lost` bring the card too),
      * `--es channel release|review` (what a release build gates and says, or what a review build runs: [Proven.channel]; applied first, best as a cold start, `am start -S`),
      * `--es writetest <id> [--ei to <v>]` (the DAC write self-test, see [runWriteTest]: onNewIntent only).
      * No other mutating or exporting intent extras: this activity is exported for USB attachment (through the alias UsbAttachLauncher).
@@ -339,6 +341,20 @@ class MainActivity : ComponentActivity() {
                     io.github.chronosauros.contour.core.AddedDac(io.github.chronosauros.contour.core.AddedDac.Kind.WALKPLAY_ECHO, 0x3302, pid, name, 8), payload, kept)
                 if (v == "kept" || v == "both") demo("KEYX KEPT DEMO", 0x4341, true)
                 if (v == "lost" || v == "both") demo("KEYX LOST DEMO", 0x4342, false)
+            }
+        }
+        // `--es undertest 3302:43E8` (perf channel only): the supported DAC with these USB ids (hex vid:pid) counts as under test until the process ends: record at its read, the sheet after a verified send, the verdict after a real replug
+        i.getStringExtra("undertest")?.let { v ->
+            val ids = v.split(':').mapNotNull { it.trim().toIntOrNull(16) }
+            if (ids.size == 2) io.github.chronosauros.contour.usb.TestWatch.armReview(ids[0], ids[1])
+        }
+        // `--es testsheet unplug|kept|lost`: the sheet after a verified send on a DAC under test (UNPLUG THE DAC AND PLUG IT BACK IN) or after the verdict (EQ STAYED / LOST AFTER UNPLUGGING, REPORT), no DAC needed
+        i.getStringExtra("testsheet")?.let { v ->
+            val base = UnknownDacSimulation.open("keyx")?.firstOrNull()
+            if (base != null && v in listOf("unplug", "kept", "lost")) {
+                val payload = io.github.chronosauros.contour.usb.DeviceReport.payloadJson(base, io.github.chronosauros.contour.usb.DeviceReport.Env.current(), null, io.github.chronosauros.contour.core.native.UnknownTest.Outcome(io.github.chronosauros.contour.core.native.UnknownTest.Status.PASSED, true, true, null, false))
+                io.github.chronosauros.contour.usb.TestWatch.simulateGuide(applicationContext,
+                    io.github.chronosauros.contour.core.AddedDac(io.github.chronosauros.contour.core.AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x4343, "KEYX SHEET DEMO", 8), payload, when (v) { "kept" -> true; "lost" -> false; else -> null })
             }
         }
         // before "screen": the DAC page exists only while the preview (or a DAC with settings) is there
@@ -463,6 +479,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        io.github.chronosauros.contour.usb.TestWatch.appOnTop = true
+    }
+
     override fun onResume() {
         super.onResume()
         sender.onResume()
@@ -483,6 +504,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        io.github.chronosauros.contour.usb.TestWatch.appOnTop = false
         sender.onStop()
         model.flush()
         super.onStop()

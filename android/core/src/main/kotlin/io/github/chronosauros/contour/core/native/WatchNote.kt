@@ -43,3 +43,46 @@ object WatchNote {
         return "${PREFIX}${hex4(vid)}:${hex4(pid)}: first send saved=$saved, unplug seen=${if (unplugSeen) "yes" else "no"}, card=${card.word}"
     }
 }
+
+/**
+ * What the replug test of one DAC under test keeps: the EQ the DAC read back at the LAST verified send before the unplug ([reference], as the app's profile text), the USB key of the connection that send was made on ([key], null once the unplug
+ * was seen) and the answer ([verdict], null until the first read after the replug). Pure JVM, so a test pins the order of events; TestWatch keeps one per DAC in its file.
+ */
+class ReplugWatch(var reference: String? = null, var key: String? = null, var verdict: Boolean? = null) {
+    /** The app saw the DAC leave after the reference was taken: the next connect read is compared with it. */
+    val unplugSeen: Boolean get() = reference != null && key == null
+
+    /**
+     * A verified send read back [eq] on the connection [connection]. It becomes the reference while no unplug was seen and no verdict was given (a second send before the unplug replaces the first, so the comparison is made with what the
+     * DAC holds); after either it changes nothing. True = taken, so a sheet may ask for the unplug.
+     */
+    fun onVerifiedSend(eq: String, connection: String): Boolean {
+        if (verdict != null || unplugSeen) return false
+        reference = eq
+        key = connection
+        return true
+    }
+
+    /** A verified send whose read-back cannot be taken as an EQ to compare with: what was kept no longer says what the DAC holds, so it is dropped (no verdict can follow). */
+    fun onUnusableSend() {
+        if (verdict != null || unplugSeen) return
+        reference = null
+        key = null
+    }
+
+    /**
+     * The DAC left the bus. [sending]: a send is running, so this is the DAC's own SAVE and restart (KT Micro, Moondrop cables), not the owner's unplug. True = the unplug was taken as seen.
+     */
+    fun onDetached(sending: Boolean): Boolean {
+        if (sending || reference == null || verdict != null || key == null) return false
+        key = null
+        return true
+    }
+
+    /** The first read of a connection: after an unplug that was seen, [matches] says whether what the DAC holds is the reference. Null = no verdict is due. */
+    fun onConnectRead(matches: (reference: String) -> Boolean): Boolean? {
+        val ref = reference ?: return null
+        if (verdict != null || key != null) return null
+        return matches(ref).also { verdict = it }
+    }
+}

@@ -1,0 +1,4 @@
+NiceHCK Octave (PEAK filters) and Hi-MAX are now supported: plug in and send, no ADD TO CONTOUR. Thanks to jtremblant for testing both.
+Added DACs: after a send, Contour asks you to unplug the DAC and plug it back in, then shows whether the EQ stayed, with REPORT on the same screen.
+ADD TO CONTOUR no longer opens the report page; the report goes after the unplug, with the result.
+The unplug check compares with the last profile you sent.

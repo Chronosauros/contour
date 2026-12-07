@@ -391,6 +391,64 @@
     }
   },
   {
+    "id": "nicehck-octave",
+    "name": "NiceHCK Octave",
+    "url": "https://contoureq.app/devices/nicehck-octave/",
+    "soundbloomsSlug": "nicehck-octave",
+    "since": "1.9.4",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "community": [
+        {
+          "name": "jtremblant"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": []
+    }
+  },
+  {
+    "id": "hi-max",
+    "name": "TTGK Technology Hi-MAX",
+    "url": "https://contoureq.app/devices/hi-max/",
+    "soundbloomsSlug": null,
+    "since": "1.9.4",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "community": [
+        {
+          "name": "jtremblant"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": []
+    }
+  },
+  {
     "id": "moondrop-dawn-pro-2",
     "name": "Moondrop Dawn Pro 2",
     "url": "https://contoureq.app/devices/moondrop-dawn-pro-2/",

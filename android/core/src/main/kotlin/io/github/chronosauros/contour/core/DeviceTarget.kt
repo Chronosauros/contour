@@ -30,13 +30,29 @@ data class DeviceTarget private constructor(
      */
     val addedRateUnresolved: Boolean = false,
     /**
+     * The target of a device RECORD whose write is an ADD template (the NiceHCK Octave and the Hi-MAX since 1.9.4, [forRecordTemplate]): [added] still holds the template identity, so the caps, the write, the early
+     * checks and the read-back are exactly the added DAC's (one code path, no frames of its own), but the DAC is a supported one: no TEST mark, no TestWatch, no AddedStore entry. False for every other target.
+     */
+    val recordTemplate: Boolean = false,
+    /**
      * The unit was found under a USB identity its record marks `writes: false` (`usb.altIds[].writes`: the JIEZI in UAC 1.0, 2972:0150): it is read exactly as under its main identity and never
      * written, so it is [readOnly] in every build and every DAC-page row is a value with no control. Set by [findRecordUnfiltered] only; false for every record's own target ([ofRecord], [recordIdOf]).
      */
     val usbWritesOff: Boolean = false,
 ) {
-    /** The DAC is an added one, marked TEST until a Contour version supports it itself. */
-    val isTest: Boolean get() = added != null
+    /** The DAC is an added one, marked TEST until a Contour version supports it itself (a record that runs on a template, [recordTemplate], is supported: not TEST). */
+    val isTest: Boolean get() = added != null && !recordTemplate
+
+    /**
+     * The DAC is under test: Contour asks its owner to unplug it after a send and report the result (TestWatch). An added DAC ([isTest]), or a known one whose write is open only because a tester switch is on and nobody has confirmed a send
+     * to it: the Moondrop MAY ([MoondropGen1Catalog.MAY_TESTER_WRITE]), the Kiwi Ears AD1 Pro ([KtMicroCatalog.AD1PRO_TESTER]), the FiiO Air Link ([FiioAirLink.AIRLINK_TESTER]) and the NiceHCK Octave while its shelf gain is the tester's
+     * ([AddedDacs.OCTAVE_SHELF_TESTER], [octaveShelf]). The other tester switches (SchemeNo15, the inferred WalkPlay ids, the KT rate, the U3, the S-Link, the KT text read) only widen what ADD TO CONTOUR offers, so what they let in is [isTest]
+     * already; the FreeDSP Mini and the EPZ TP65 are confirmed and never under test. A release (every switch false) has only the added DACs.
+     */
+    fun isUnderTest(octaveShelf: Boolean = AddedDacs.OCTAVE_SHELF_TESTER): Boolean =
+        isTest || gen1?.testerWrite == true || ktMicro?.testerWrite == true || fiioTesterWrite ||
+            (recordTemplate && octaveShelf && added?.let { it.vid == 0x3302 && it.pid == AddedDacs.OCTAVE_PID } == true)
+    val underTest: Boolean get() = isUnderTest()
 
 
     /**
@@ -384,6 +400,16 @@ data class DeviceTarget private constructor(
         /** The AFUL EMBER-01 (3302:44D9, WalkPlay SchemeNo18, found by its USB name): [WalkPlayProfiles.EMBER_01_VERIFIED] says whether a release writes it. */
         val AFUL_EMBER_01 = DeviceTarget(walkplay = DeviceProtocol.EMBER_01)
         val ECHO_A = DeviceTarget(echo = WalkPlayProfiles.echoA)
+        /**
+         * The target of a device record whose write is an ADD template: the record gives the USB identity and the band count, [forAdded] gives everything else (the sessions, the planner, the frames, the types it offers), so the frames
+         * of the record and of the added DAC are one code ([RecordTemplateTest] compares them byte for byte). The USB name of the record is the name the added entry had, so the per-DAC keys of the app ([caps] name) stay.
+         */
+        internal fun forRecordTemplate(kind: AddedDac.Kind, usb: io.github.chronosauros.contour.core.devices.UsbIdentity, bands: Int, octaveShelf: Boolean = AddedDacs.OCTAVE_SHELF_TESTER): DeviceTarget =
+            requireNotNull(forAdded(AddedDac(kind, usb.vendorId, usb.productId, requireNotNull(usb.productName), bands), octaveShelf = octaveShelf)) { "${usb.recordId}: no template for $kind" }.copy(recordTemplate = true)
+        /** The NiceHCK Octave (3302:39C3, WalkPlay SchemeNo18, found by its USB name; supported since 1.9.4): the SchemeNo16 template, PEAK only; while [AddedDacs.OCTAVE_SHELF_TESTER] is true (the Beta) the SchemeNo18 shelf template, PEAK and both shelves with the shelf gain register at half, exactly what an added Octave offers then. */
+        val NICEHCK_OCTAVE = forRecordTemplate(AddedDac.Kind.WALKPLAY_MAX, GeneratedDevices.NICEHCK_OCTAVE_USB, GeneratedDevices.NICEHCK_OCTAVE_BANDS)
+        /** The Hi-MAX (3302:12CA, WalkPlay SchemeNo11, found by its USB name; supported since 1.9.4): the Echo-A's path of the added DACs, PEAK and both shelves. */
+        val HI_MAX = forRecordTemplate(AddedDac.Kind.WALKPLAY_ECHO, GeneratedDevices.HI_MAX_USB, GeneratedDevices.HI_MAX_BANDS)
         /** The templates of added DACs without an identity: what [of] answers for a read of an added one; no lookup returns them. */
         private val SCHEME_15 = DeviceTarget(walkplay = DeviceProtocol.SCHEME_15)
         private val SCHEME_16 = DeviceTarget(walkplay = DeviceProtocol.SCHEME_16)
@@ -472,6 +498,8 @@ data class DeviceTarget private constructor(
             GeneratedDevices.MOONDROP_ECHO_A_USB.recordId to ECHO_A,
             GeneratedDevices.MOONDROP_DUSK_USB.recordId to MOONDROP_DUSK,
             GeneratedDevices.MOONDROP_FREEDSP_MINI_USB.recordId to FREEDSP_MINI,
+            GeneratedDevices.NICEHCK_OCTAVE_USB.recordId to NICEHCK_OCTAVE,
+            GeneratedDevices.HI_MAX_USB.recordId to HI_MAX,
         ).plus(KIWI_EARS_AD1_PRO?.let { mapOf(GeneratedDevices.KIWI_EARS_AD1_PRO_USB.recordId to it) }.orEmpty())
             .plus(FIIO_AIR_LINK?.let { mapOf(GeneratedDevices.FIIO_AIR_LINK_USB.recordId to it) }.orEmpty())
             .plus(if (MoondropGen1Catalog.MAY_TESTER_WRITE) mapOf(GeneratedDevices.MOONDROP_MAY_USB.recordId to MOONDROP_MAY) else emptyMap())
