@@ -13,8 +13,11 @@
 <meta property="og:url" content="https://contoureq.app/autoeq-to-dongle/">
 <meta property="og:title" content="AutoEQ and squig.link profiles in your dongle - Contour EQ">
 <meta property="og:description" content="Make a parametric EQ on AutoEQ or squig.link, open it in Contour EQ on Android with PASTE or OPEN FILE, and send it into your USB DAC dongle.">
-<meta property="og:image" content="https://contoureq.app/images/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -33,7 +36,7 @@
       "name": "AutoEQ and squig.link profiles in your dongle - Contour EQ",
       "description": "Make a parametric EQ on AutoEQ or squig.link, open it in Contour EQ on Android with PASTE or OPEN FILE, and send it into your USB DAC dongle.",
       "inLanguage": "en",
-      "dateModified": "2026-11-14",
+      "dateModified": "2026-12-07",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       }
@@ -94,7 +97,9 @@
         }
       },
       "sameAs": [
-        "https://github.com/Chronosauros/contour"
+        "https://github.com/Chronosauros/contour",
+        "https://play.google.com/store/apps/details?id=io.github.chronosauros.contour",
+        "https://f-droid.org/packages/io.github.chronosauros.contour/"
       ]
     }
   ]
@@ -157,14 +162,12 @@ code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);p
 .mk{color:var(--text-dim);font-size:13px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 
-.top{display:flex;gap:20px;padding:20px 6px 0;font-size:15px}
-.top{align-items:baseline}
+.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
 .top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
 .top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-/* top bar on narrow phones: wrap to a second row instead of squeezing, never break a word; below 390 px closer links at 16 px */
-.top{flex-wrap:wrap;row-gap:4px}
+.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
 .top a{white-space:nowrap}
-@media (max-width:389px){.top{column-gap:12px}.top > a{font-size:16px}}
+@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
 
 /* hero */
 .hero{padding:24px 0 8px}
@@ -257,7 +260,7 @@ footer.fv p{margin:0}
 <body>
 <div class="wrap">
 
-<p class="top"><span class="lockup"><a href="/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span> <a href="/guide/">Guide</a> <a href="/devices/">Devices</a> <a href="/install/">Install</a> <a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a></p>
+<p class="top"><span class="lockup"><a href="/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="/guide/">Guide</a><a href="/install/#dacs">Devices</a><a href="/install/">Install</a><a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a></span></p>
 
 <header class="hero">
   <img class="icon" src="/images/icon-512.png" width="88" height="88" alt="Contour app icon">
@@ -272,7 +275,7 @@ footer.fv p{margin:0}
 
 <section class="plain" id="before-you-start-fit-the-profile-to-your-dongle">
   <h2>Before you start: fit the profile to your dongle</h2>
-  <p>Each dongle takes its own number of bands and its own gain range: 10 bands on the FiiO KA15, K13 R2R and JIEZI, the SnowSky DACs, the Protocol Max, the Black Pearl and the Tanchjim SPACE II; 9 and no preamp on the DUSK-SP; 8 on the Protocol Micro, the Dawn Pro 2 and the Echo-A; 5 on the JA11; 5 and no preamp on the JM12 and the Kiwi Ears AD1, with shelves from -6 to +6 dB; 5 PEAK bands and no preamp on the Allegro Mini. Every limit is under <a href="/guide/#limits">Limits and troubleshooting</a>.</p>
+  <p>Each dongle takes its own number of bands and its own gain range: 10 bands on the FiiO KA15, K13 R2R and JIEZI, the SnowSky DACs, the Protocol Max, the Black Pearl, the Tanchjim SPACE II, the AFUL EMBER-01, the EPZ TP65 (TP65 preamp is read-only at 0 dB) and the NiceHCK Octave (PEAK only); 9 and no preamp on the DUSK-SP; 8 on the Protocol Micro, the Dawn Pro 2, the Echo-A, the Hi-MAX and the FreeDSP Mini; 5 on the JA11; 5 and no preamp on the CHU II DSP, the JM12 and the Kiwi Ears AD1, with shelves from -6 to +6 dB; 5 PEAK bands and no preamp on the Allegro Mini. Every limit is under <a href="/guide/#limits">Limits and troubleshooting</a>.</p>
   <p>A profile made within those limits goes in as it is.</p>
 </section>
 

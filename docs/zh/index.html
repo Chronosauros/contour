@@ -13,15 +13,16 @@
 <meta property="og:url" content="https://contoureq.app/zh/">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="Contour EQ：CrinEar Protocol、飞傲（FiiO）、雪漫天（SnowSky）、TRN、水月雨（Moondrop）、Kiwi Ears">
-<meta property="og:description" content="把 EQ（均衡器）配置保存在手机上，再把其中一份写入 CrinEar、飞傲（FiiO）、雪漫天（SnowSky）、TRN、水月雨（Moondrop）、Kiwi Ears、JCally、天使吉米（Tanchjim）或 EPZ 的 USB 解码耳放（小尾巴）。免费开源。">
-<meta property="og:image" content="https://contoureq.app/images/icon-512.png">
+<meta property="og:description" content="把 EQ（均衡器）配置保存在手机上，再把其中一份写入 CrinEar、飞傲（FiiO）、雪漫天（SnowSky）、TRN、水月雨（Moondrop）、Kiwi Ears、JCally、天使吉米（Tanchjim）、EPZ、AFUL 或 NiceHCK 的 USB 解码耳放（小尾巴）。免费开源。">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
 <meta property="og:site_name" content="Contour">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="Contour 应用图标：深色背景上一条白色 EQ 曲线，峰顶有一个橙色圆点">
-<meta name="twitter:card" content="summary">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Android 上的 Contour EQ：左侧为 EQ 曲线界面，右侧为飞傲 KA15 的 DAC 设置界面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
 <meta name="twitter:title" content="Contour EQ：CrinEar Protocol、飞傲（FiiO）、雪漫天（SnowSky）、TRN、水月雨（Moondrop）、Kiwi Ears">
-<meta name="twitter:description" content="把 EQ（均衡器）配置保存在手机上，再把其中一份写入 CrinEar、飞傲（FiiO）、雪漫天（SnowSky）、TRN、水月雨（Moondrop）、Kiwi Ears、JCally、天使吉米（Tanchjim）或 EPZ 的 USB 解码耳放（小尾巴）。免费开源。">
+<meta name="twitter:description" content="把 EQ（均衡器）配置保存在手机上，再把其中一份写入 CrinEar、飞傲（FiiO）、雪漫天（SnowSky）、TRN、水月雨（Moondrop）、Kiwi Ears、JCally、天使吉米（Tanchjim）、EPZ、AFUL 或 NiceHCK 的 USB 解码耳放（小尾巴）。免费开源。">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -191,16 +192,17 @@ h2.mega{margin-bottom:.36em}
 .show .intro{max-width:25em}
 .show .intro + .intro{margin-top:10px}
 
-/* two phones side by side: each frame is sized to its screen, the caption sits under it */
-.pair{padding:clamp(72px,9vw,140px) var(--gut);--sw:min(24vw,34svh,320px)}
-.pair-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(40px,6vw,110px);align-items:center;max-width:1320px;margin:0 auto}
-.pair .mega{--mega:min(17vw,30svh,280px)}
+/* three phones side by side: each frame is sized to its screen, the caption sits under it */
+.pair{padding:clamp(72px,9vw,140px) var(--gut);--sw:min(16.5vw,31svh,238px)}
+.pair-grid{display:grid;grid-template-columns:minmax(280px,1fr) auto;gap:clamp(32px,4.5vw,72px);align-items:center;max-width:1320px;margin:0 auto}
+.pair .mega{--mega:min(14vw,26svh,220px)}
 .pair .intro{max-width:25em}
-.pair-phones{display:flex;gap:clamp(24px,3.4vw,56px);align-items:flex-start}
-.pair-phones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:20px}
-.pair-phones figcaption{font-size:clamp(17px,1.4vw,21px);font-weight:700;letter-spacing:-.01em;line-height:1.2;text-align:center}
+.pair-phones{display:flex;gap:clamp(16px,2.2vw,32px);align-items:flex-start}
+.pair-phones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:16px}
+.pair-phones figcaption{font-size:clamp(16px,1.25vw,19px);font-weight:700;letter-spacing:-.01em;line-height:1.2;text-align:center}
 .dev.mini{aspect-ratio:auto;width:var(--sw);--dw:calc(var(--sw) / .5196);margin:calc(var(--sw) * .04) calc(var(--sw) * .04) 0}
 .dev.mini .scr{position:relative;left:auto;top:auto;width:100%;height:auto;aspect-ratio:720/1465;border-radius:6.5% / 3.25%}
+@media (max-width:1179px){.pair{--sw:min(25vw,230px)}.pair-grid{grid-template-columns:minmax(0,1fr);gap:40px}.pair-phones{justify-content:center}}
 
 /* install */
 .install{padding:clamp(80px,10vw,150px) var(--gut) clamp(64px,8vw,110px);border-bottom:1px solid rgba(240,122,58,.25)}
@@ -261,9 +263,9 @@ footer.fv p{margin:0}
   .show-text,.show.left .show-text,.show.right .show-text{margin:0;min-height:0;padding:72px var(--gut) 0}
   .show .mega,.pair .mega{--mega:min(27vw,160px)}
   .show .mega.wide{--mega:min(22vw,130px)}
-  .pair{--sw:min(37vw,230px);padding-top:72px;padding-bottom:56px}
+  .pair{--sw:min(38vw,210px);padding-top:72px;padding-bottom:56px}
   .pair-grid{grid-template-columns:minmax(0,1fr);gap:36px}
-  .pair-phones{justify-content:center;gap:clamp(16px,6vw,40px)}
+  .pair-phones{flex-wrap:wrap;justify-content:center;gap:28px clamp(16px,5vw,32px)}
   .show .dev-box{position:relative;height:calc(var(--dw) / .844 * .845);margin-top:36px}
   .show .dev-pos{bottom:var(--sink)}
   .show.left .dev-pos{left:calc(var(--gut) - var(--dw) * .07)}
@@ -309,8 +311,8 @@ body,.intro,footer{line-height:1.7}
   .hero-text{max-width:calc(100vw - var(--dw) * .713 - 22px + var(--gut))}
   /* the phone stays in view and runs off the bottom edge of the window, and off the hero at its end, however long the list is */
   .hero{overflow:clip}
-  .hero .dev-box{display:block;position:absolute;z-index:2;top:0;right:0;width:var(--dw);bottom:var(--sink);--sink:calc(var(--dw) / .844 * -.075);pointer-events:none}
-  .hero .dev-pos{position:sticky;right:auto;bottom:auto;transform:translateX(12%);top:max(calc(88px - var(--dw) * .1438),calc(100svh - var(--dw) / .844 * .925))}
+  .hero .dev-box{display:block;position:absolute;z-index:2;top:0;right:0;width:var(--dw);bottom:var(--sink);--sink:calc(var(--dw) / .844 * -.066);pointer-events:none}
+  .hero .dev-pos{position:sticky;right:auto;bottom:auto;transform:translateX(12%);top:max(calc(88px - var(--dw) * .1438),calc(100svh - var(--dw) / .844 * .934))}
 }
 .devs{container-type:inline-size}
 .devs-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -400,23 +402,23 @@ body,.intro,footer{line-height:1.7}
     </div>
   </div>
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift="hero"><div class="dev">
-    <div class="scr app-dark"><img src="/images/screen-eq.webp" width="720" height="1465" fetchpriority="high" alt="Contour 的 EQ 页面（英文界面）：一条曲线，上面有可拖动的频段圆点，下方是滑块和一排存储位按钮"></div>
+    <div class="scr app-dark"><img src="/images/screen-eq.webp" width="720" height="1465" fetchpriority="high" alt="Contour 连接飞傲 KA15 时的 EQ 页面（英文界面）：WARM 配置的 3 个频段、7 种滤波类型、滑块、存储位按钮和 ON DAC 标记"></div>
   </div></div></div></div>
 </section>
 
 <section class="show right on-k" id="quick" aria-labelledby="quick-h">
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
-    <div class="scr app-dark"><img src="/images/screen-library.webp" width="720" height="1465" loading="lazy" alt="Contour 的配置库（LIBRARY，英文界面）：每副耳机或入耳式耳机一张卡片，显示名称、型号、图标和一条小小的 EQ 曲线"></div>
+    <div class="scr app-dark"><img src="/images/screen-library.webp" width="720" height="1465" loading="lazy" alt="Contour 的配置库（LIBRARY，英文界面）：9 份通用 EQ 配置，附图标与曲线，当前写入飞傲 KA15 的是 WARM"></div>
   </div></div></div></div>
   <div class="show-text">
     <h2 class="mega" id="quick-h" data-snap><span class="ln"><span>一步</span></span><span class="ln"><span>到位。</span></span></h2>
-    <p class="intro" data-rev>选一份配置，按住一个按钮，解码器的声音就对了。不用电脑，也不用厂商的应用。</p>
+    <p class="intro" data-rev>在配置库中选一份配置，按住按钮，Contour 就会把它直接写入解码器。支持导入 AutoEQ 或 squig.link 配置，也能把整个配置库备份到一个文件，在你的每款解码器上共用同一套配置。</p>
   </div>
 </section>
 
 <section class="show left on-o" id="thumb" aria-labelledby="thumb-h">
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
-    <div class="scr app-dark"><video id="drag-clip" muted playsinline loop preload="metadata" poster="/media/drag-poster.jpg" aria-label="录屏（英文界面）：用一根拇指拖动 EQ 曲线上的两个频段圆点"><source src="/media/drag.mp4" type="video/mp4"></video></div>
+    <div class="scr app-dark"><video id="drag-clip" muted playsinline loop preload="metadata" poster="/media/drag-poster.jpg" aria-label="录屏（英文界面）：用一根拇指拖动 WARM 配置的 EQ 曲线上的两个频段圆点，滑块与自动前置增益随之联动"><source src="/media/drag.mp4" type="video/mp4"></video></div>
   </div></div></div></div>
   <div class="show-text">
     <h2 class="mega wide" id="thumb-h" data-snap aria-label="拇指友好。"><span class="ln" aria-hidden="true"><span>拇指</span></span><span class="ln" aria-hidden="true"><span>友好。</span></span></h2>
@@ -427,7 +429,7 @@ body,.intro,footer{line-height:1.7}
 
 <section class="show right on-k" id="switch" aria-labelledby="switch-h">
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
-    <div class="scr app-dark"><video id="slots-clip" muted playsinline loop preload="metadata" poster="/images/screen-ka15.webp" aria-label="接入飞傲 KA15 时的录屏（英文界面）：轻点 DUSK、MEGA5ES 和 D1 存储位，每点一个，解码器就随之切换，并显示该存储位的 EQ"><source src="/media/slots.mp4" type="video/mp4"></video></div>
+    <div class="scr app-dark"><video id="slots-clip" muted playsinline loop preload="metadata" poster="/images/screen-ka15.webp" aria-label="接入飞傲 KA15 时的录屏（英文界面）：轻点 WARM、BASS 和 VOCALS 存储位，每点一个，解码器就随之切换，并显示该存储位的 EQ"><source src="/media/slots.mp4" type="video/mp4"></video></div>
   </div></div></div></div>
   <div class="show-text">
     <h2 class="mega" id="switch-h" data-snap><span class="ln"><span>即点</span></span><span class="ln"><span>即换。</span></span></h2>
@@ -440,16 +442,20 @@ body,.intro,footer{line-height:1.7}
   <div class="pair-grid">
     <div class="pair-text">
       <h2 class="mega" id="fits-h" data-snap><span class="ln"><span>量身</span></span><span class="ln"><span>适配。</span></span></h2>
-      <p class="intro" data-rev>Contour 能识别你插上的是哪款解码器，只显示这款解码器能做的事。有存储位的，就显示存储位按钮；有自带设置的，就有 DAC 页（DAC page）；两者都没有的，就都不显示。没有多余的摆设。</p>
+      <p class="intro" data-rev>Contour 能识别你插上的是哪款解码器，只显示这款解码器支持的功能。有存储位的，就显示存储位按钮；有自带设置的，就有 DAC 页（DAC page）；两者都没有的，就都不显示。</p>
     </div>
     <div class="pair-phones">
       <figure>
-        <div class="dev mini"><div class="scr app-dark"><img src="/images/screen-micro.webp" width="720" height="1465" loading="lazy" alt="插上 Protocol Micro 时的 DUSK 配置（英文界面）：没有存储位按钮"></div></div>
-        <figcaption>Protocol Micro</figcaption>
+        <div class="dev mini"><div class="scr app-dark"><img src="/images/screen-echo.webp" width="720" height="1465" loading="lazy" alt="插上水月雨 Echo-A 时的 WARM 配置（英文界面）：5 种滤波类型，没有存储位按钮，也没有 DAC 页"></div></div>
+        <figcaption>水月雨 Echo-A</figcaption>
       </figure>
       <figure>
-        <div class="dev mini"><div class="scr app-dark"><img src="/images/screen-ka15.webp" width="720" height="1465" loading="lazy" alt="同一份 DUSK 配置，插上飞傲 KA15 时（英文界面）：出现一排存储位按钮，分别是 DUSK、D1 和 MEGA5ES"></div></div>
-        <figcaption>飞傲 KA15</figcaption>
+        <div class="dev mini"><div class="scr app-dark"><img src="/images/screen-ka15.webp" width="720" height="1465" loading="lazy" alt="同一份 WARM 配置，插上飞傲 KA15 时（英文界面）：7 种滤波类型，出现 WARM、BASS 和 VOCALS 存储位按钮与 DAC 页标签"></div></div>
+        <figcaption>飞傲 KA15 · EQ</figcaption>
+      </figure>
+      <figure>
+        <div class="dev mini"><div class="scr app-dark"><img src="/images/screen-dac.webp" width="720" height="1465" loading="lazy" alt="Contour 中飞傲 KA15 的 DAC 设置页面（英文界面）：音量、音量级数、声道平衡、滤波器、功放模式、DRE、USB 音频模式与屏幕设置"></div></div>
+        <figcaption>飞傲 KA15 · DAC</figcaption>
       </figure>
     </div>
   </div>
@@ -586,7 +592,7 @@ body,.intro,footer{line-height:1.7}
       var vh = window.innerHeight, y = window.scrollY;
       drifts.forEach(function(d){
         var off;
-        if (d.getAttribute("data-drift") === "hero") off = Math.min(y, vh) * 0.1; /* down only: the image never lifts off the bottom edge */
+        if (d.getAttribute("data-drift") === "hero") off = Math.min(y, 240) * 0.04; /* subtle down drift: keeps bottom action button visible */
         else {
           var r = d.closest("section").getBoundingClientRect();
           if (r.bottom < -50 || r.top > vh + 50) return;

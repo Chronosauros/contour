@@ -13,8 +13,11 @@
 <meta property="og:url" content="https://contoureq.app/fiio-snowsky/">
 <meta property="og:title" content="FiiO and SnowSky PEQ on Android: Contour EQ or FiiO Control">
 <meta property="og:description" content="Contour EQ or FiiO Control for the FiiO KA15, K13 R2R, SnowSky Melody and Tiny A: what each app does, and where FiiO's own tools do more.">
-<meta property="og:image" content="https://contoureq.app/images/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -33,7 +36,7 @@
       "name": "FiiO and SnowSky PEQ on Android: Contour EQ or FiiO Control",
       "description": "Contour EQ or FiiO Control for the FiiO KA15, K13 R2R, SnowSky Melody and Tiny A: what each app does, and where FiiO's own tools do more.",
       "inLanguage": "en",
-      "dateModified": "2026-11-29",
+      "dateModified": "2026-12-07",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       }
@@ -94,7 +97,9 @@
         }
       },
       "sameAs": [
-        "https://github.com/Chronosauros/contour"
+        "https://github.com/Chronosauros/contour",
+        "https://play.google.com/store/apps/details?id=io.github.chronosauros.contour",
+        "https://f-droid.org/packages/io.github.chronosauros.contour/"
       ]
     }
   ]
@@ -157,14 +162,12 @@ code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);p
 .mk{color:var(--text-dim);font-size:13px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 
-.top{display:flex;gap:20px;padding:20px 6px 0;font-size:15px}
-.top{align-items:baseline}
+.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
 .top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
 .top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-/* top bar on narrow phones: wrap to a second row instead of squeezing, never break a word; below 390 px closer links at 16 px */
-.top{flex-wrap:wrap;row-gap:4px}
+.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
 .top a{white-space:nowrap}
-@media (max-width:389px){.top{column-gap:12px}.top > a{font-size:16px}}
+@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
 
 /* hero */
 .hero{padding:24px 0 8px}
@@ -257,12 +260,12 @@ footer.fv p{margin:0}
 <body>
 <div class="wrap">
 
-<p class="top"><span class="lockup"><a href="/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span> <a href="/guide/">Guide</a> <a href="/devices/">Devices</a> <a href="/install/">Install</a> <a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a></p>
+<p class="top"><span class="lockup"><a href="/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="/guide/">Guide</a><a href="/install/#dacs">Devices</a><a href="/install/">Install</a><a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a></span></p>
 
 <header class="hero">
   <img class="icon" src="/images/icon-512.png" width="88" height="88" alt="Contour app icon">
   <h1>FiiO and SnowSky: PEQ on Android with Contour EQ or FiiO Control</h1>
-  <p class="lede">Contour EQ is a free, open-source Android app that reads and writes the parametric EQ stored inside DACs that use the FiiO protocol. This page covers four of them: the FiiO KA15, the FiiO K13 R2R, the SnowSky Melody and the SnowSky Tiny A. The FiiO JadeAudio JA11 (supported since Contour 1.7.0) and the FiiO JadeAudio JIEZI and SnowSky RETRO NANO (since Contour 1.8.0) use the same protocol; their limits and notes are on their device pages: <a href="/devices/fiio-ja11/">JA11</a>, <a href="/devices/fiio-jiezi/">JIEZI</a> and <a href="/devices/snowsky-retro-nano/">RETRO NANO</a>.</p>
+  <p class="lede">Contour EQ is a free, open-source Android app that puts your parametric EQ directly into DACs that use the FiiO protocol. This page covers four of them: the FiiO KA15, the FiiO K13 R2R, the SnowSky Melody and the SnowSky Tiny A. The FiiO JadeAudio JA11 (supported since Contour 1.7.0) and the FiiO JadeAudio JIEZI and SnowSky RETRO NANO (since Contour 1.8.0) use the same protocol; their limits and notes are on their device pages: <a href="/devices/fiio-ja11/">JA11</a>, <a href="/devices/fiio-jiezi/">JIEZI</a> and <a href="/devices/snowsky-retro-nano/">RETRO NANO</a>.</p>
   <p class="lede">FiiO's own tools for all four are the FiiO Control app and FiiO's web app. This page sets out what Contour does on each DAC, where FiiO's tools do more, and how the two get along on one phone.</p>
   <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.9.4</span></p>
   <div class="cta">
@@ -288,7 +291,7 @@ footer.fv p{margin:0}
   </div>
   <ul class="plain-list">
     <li>Filters on all four: PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, BAND PASS and ALL PASS.</li>
-    <li>Q 0.1 to 10 (KA15 shelves up to 7.07), frequency 20 Hz to 20 kHz.</li>
+    <li>Q 0.1 to 10 (shelves up to 7.07 on the KA15, Melody and Tiny A; PEAK up to 7.07 on the K13 R2R), frequency 20 Hz to 20 kHz.</li>
     <li>The DAC page holds the DAC's own settings, such as VOLUME and BALANCE. USB AUDIO is shown there; Contour switches it only on the KA15.</li>
   </ul>
 </section>
@@ -337,7 +340,7 @@ footer.fv p{margin:0}
   <h2>Questions</h2>
   <div class="qa">
     <h3>Does Contour replace FiiO Control?</h3>
-    <p>For the EQ on these four DACs, it can: Contour reads and writes the 10-band EQ and the preamp in the USER slots. For firmware updates, stock presets, the K13 R2R's Bluetooth settings and switching USB AUDIO on the three that are not the KA15, use FiiO's tools.</p>
+    <p>For the EQ on these four DACs, it can: Contour manages the 10-band EQ and the preamp in the USER slots. For firmware updates, stock presets, the K13 R2R's Bluetooth settings and switching USB AUDIO on the three that are not the KA15, use FiiO's tools.</p>
   </div>
   <div class="qa">
     <h3>Can I use both apps?</h3>

@@ -13,20 +13,23 @@
 <meta property="og:url" content="https://contoureq.app/zh/install/">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="安装 Contour">
-<meta property="og:description" content="随身 EQ 管理工具，支持 CrinEar Protocol Micro 和 Max、飞傲（FiiO）KA15、K13 R2R、JadeAudio JA11 和 JIEZI、雪漫天（SnowSky）Melody、Tiny A 和 RETRO NANO、TRN Black Pearl、水月雨（Moondrop）Dawn Pro 2、Echo-A、DUSK-SP 和 CHU II DSP、Kiwi Ears Allegro Mini 和 AD1、JCally JM12、天使吉米（Tanchjim）SPACE II，以及 EPZ TP65。免费开源。">
-<meta property="og:image" content="https://contoureq.app/images/icon-512.png">
+<meta property="og:description" content="随身 EQ 管理工具，支持 CrinEar Protocol Micro 和 Max、飞傲（FiiO）KA15、K13 R2R、JadeAudio JA11 和 JIEZI、雪漫天（SnowSky）Melody、Tiny A 和 RETRO NANO、TRN Black Pearl、天使吉米（Tanchjim）SPACE II、EPZ TP65、AFUL EMBER-01、NiceHCK Octave、Hi-MAX、水月雨（Moondrop）Dawn Pro 2、Echo-A、DUSK-SP、FreeDSP Mini 和 CHU II DSP、Kiwi Ears Allegro Mini 和 AD1，以及 JCally JM12。免费开源。">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
 <meta property="og:site_name" content="Contour">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="Contour 应用图标：深色背景上一条白色 EQ 曲线，峰值处有一个橙色圆点">
-<meta name="twitter:card" content="summary">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Android 上的 Contour EQ：左侧为 EQ 曲线界面，右侧为飞傲 KA15 的 DAC 设置界面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
 <meta name="twitter:title" content="安装 Contour">
-<meta name="twitter:description" content="随身 EQ 管理工具，支持 CrinEar Protocol Micro 和 Max、飞傲（FiiO）KA15、K13 R2R、JadeAudio JA11 和 JIEZI、雪漫天（SnowSky）Melody、Tiny A 和 RETRO NANO、TRN Black Pearl、水月雨（Moondrop）Dawn Pro 2、Echo-A、DUSK-SP 和 CHU II DSP、Kiwi Ears Allegro Mini 和 AD1、JCally JM12、天使吉米（Tanchjim）SPACE II，以及 EPZ TP65。免费开源。">
+<meta name="twitter:description" content="随身 EQ 管理工具，支持 CrinEar Protocol Micro 和 Max、飞傲（FiiO）KA15、K13 R2R、JadeAudio JA11 和 JIEZI、雪漫天（SnowSky）Melody、Tiny A 和 RETRO NANO、TRN Black Pearl、天使吉米（Tanchjim）SPACE II、EPZ TP65、AFUL EMBER-01、NiceHCK Octave、Hi-MAX、水月雨（Moondrop）Dawn Pro 2、Echo-A、DUSK-SP、FreeDSP Mini 和 CHU II DSP、Kiwi Ears Allegro Mini 和 AD1，以及 JCally JM12。免费开源。">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="/images/icon-512.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
+<link rel="stylesheet" href="/shared/soundblooms.css">
+<script defer src="/shared/soundblooms.js"></script>
 <style>
 /*
   Look = the Contour app (android/.../ui/Theme.kt and screens), 1 dp = 1 CSS px, 1 sp = 1 CSS px.
@@ -98,8 +101,16 @@ code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);p
 /* type roles (Theme.kt Type) */
 .t-label,.copy .lbl,.grp-body h3,.sec-label,.shots figcaption{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.3}
 
+/* top line */
+.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
+.top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
+.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
+.top a{white-space:nowrap}
+@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
+
 /* hero */
-.hero{padding:32px 0 8px}
+.hero{padding:24px 0 8px}
 .hero img.icon{width:88px;height:88px;border-radius:var(--r-card);display:block;margin-bottom:20px;box-shadow:var(--lift-card)}
 /* Type.screenTitle 38 Bold -0.01em, uppercase like LIBRARY */
 .hero h1{font-size:38px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
@@ -259,8 +270,9 @@ body{line-height:1.7}
 <!-- dac-sprite:end -->
 <div class="wrap">
 
+<p class="top"><span class="lockup"><a href="/zh/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="Soundblooms 出品"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="/zh/guide/">使用指南</a><a href="/zh/devices/">设备</a><a href="/zh/install/">安装</a><a class="lang-switch" href="/install/" hreflang="en" lang="en">English</a></span></p>
+
 <header class="hero">
-  <a class="lang-switch" href="/install/" hreflang="en" lang="en" style="display:block;width:fit-content;margin:-12px 0 4px auto;font-size:15px">English</a>
   <img class="icon" src="/images/icon-512.png" width="88" height="88" alt="Contour 应用图标">
   <h1>安装 Contour</h1>
   <p class="lede">随身 EQ（均衡器）管理工具，支持 CrinEar、飞傲（FiiO）、雪漫天（SnowSky）、TRN、水月雨（Moondrop）、Kiwi Ears、JCally、天使吉米（Tanchjim）、EPZ 和 AFUL 的 23 款 USB 解码器（小尾巴和台式解码耳放）。免费开源。</p>
@@ -313,8 +325,9 @@ body{line-height:1.7}
   </ul>
   <p class="note">Contour 是非官方应用，与 CrinEar、飞傲、雪漫天、TRN、水月雨、Kiwi Ears、JCally、天使吉米、EPZ、AFUL 和 NiceHCK 均无隶属关系。</p>
   <div class="shots">
-    <figure><img src="/images/eq-1.3.2.png" width="480" height="966" loading="lazy" decoding="async" alt="Contour 的 EQ 页面（英文界面），连接飞傲 KA15：3 kHz 处的峰值（PEAK）滤波器、自动（AUTO）前置增益、USER1 至 USER3 存储位名称、已写入 DAC（ON DAC）标记"><figcaption>EQ</figcaption></figure>
-    <figure><img src="/images/library-1.3.2.png" width="480" height="966" loading="lazy" decoding="async" alt="Contour 的配置库（LIBRARY，英文界面）：8 个 EQ 配置及其曲线，当前写入解码器的是 TEA PRO OG"><figcaption>配置库（LIBRARY）</figcaption></figure>
+    <figure><img src="/images/eq-1.9.4.png" width="480" height="977" loading="lazy" decoding="async" alt="Contour 的 EQ 页面（英文界面），连接飞傲 KA15：WARM 配置、7 种滤波类型、自动（AUTO）前置增益、WARM、BASS 与 VOCALS 存储位和已写入 DAC（ON DAC）标记"><figcaption>EQ</figcaption></figure>
+    <figure><img src="/images/library-1.9.4.png" width="480" height="977" loading="lazy" decoding="async" alt="Contour 的配置库（LIBRARY，英文界面）：9 份通用 EQ 配置及曲线，当前写入飞傲 KA15 的是 WARM"><figcaption>配置库（LIBRARY）</figcaption></figure>
+    <figure><img src="/images/dac-1.9.4.png" width="480" height="977" loading="lazy" decoding="async" alt="Contour 的 DAC 设置页面（英文界面），连接飞傲 KA15：音量、音量级数、声道平衡、滤波器、功放模式、DRE、UAC 2.0 与屏幕设置"><figcaption>DAC</figcaption></figure>
   </div>
 </section>
 

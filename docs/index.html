@@ -13,12 +13,13 @@
 <meta property="og:url" content="https://contoureq.app/">
 <meta property="og:title" content="Contour EQ: CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears">
 <meta property="og:description" content="Keep EQ profiles on your phone and send one to your USB DAC from CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL or NiceHCK. Free and open source.">
-<meta property="og:image" content="https://contoureq.app/images/icon-512.png">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
 <meta property="og:site_name" content="Contour">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="Contour app icon: a white EQ curve with an orange dot at its peak on a dark background">
-<meta name="twitter:card" content="summary">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Contour EQ on Android: the EQ curve screen with WARM profile and the FiiO KA15 DAC settings page side by side">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
 <meta name="twitter:title" content="Contour EQ: CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears">
 <meta name="twitter:description" content="Keep EQ profiles on your phone and send one to your USB DAC from CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL or NiceHCK. Free and open source.">
 <script type="application/ld+json">
@@ -71,7 +72,9 @@
         }
       },
       "sameAs": [
-        "https://github.com/Chronosauros/contour"
+        "https://github.com/Chronosauros/contour",
+        "https://play.google.com/store/apps/details?id=io.github.chronosauros.contour",
+        "https://f-droid.org/packages/io.github.chronosauros.contour/"
       ]
     }
   ]
@@ -194,16 +197,17 @@ h2.mega{margin-bottom:.36em}
 .show .intro{max-width:25em}
 .show .intro + .intro{margin-top:10px}
 
-/* two phones side by side: each frame is sized to its screen, the caption sits under it */
-.pair{padding:clamp(72px,9vw,140px) var(--gut);--sw:min(24vw,34svh,320px)}
-.pair-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(40px,6vw,110px);align-items:center;max-width:1320px;margin:0 auto}
-.pair .mega{--mega:min(17vw,30svh,280px)}
+/* three phones side by side: each frame is sized to its screen, the caption sits under it */
+.pair{padding:clamp(72px,9vw,140px) var(--gut);--sw:min(16.5vw,31svh,238px)}
+.pair-grid{display:grid;grid-template-columns:minmax(280px,1fr) auto;gap:clamp(32px,4.5vw,72px);align-items:center;max-width:1320px;margin:0 auto}
+.pair .mega{--mega:min(14vw,26svh,220px)}
 .pair .intro{max-width:25em}
-.pair-phones{display:flex;gap:clamp(24px,3.4vw,56px);align-items:flex-start}
-.pair-phones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:20px}
-.pair-phones figcaption{font-size:clamp(17px,1.4vw,21px);font-weight:700;letter-spacing:-.01em;line-height:1.2;text-align:center}
+.pair-phones{display:flex;gap:clamp(16px,2.2vw,32px);align-items:flex-start}
+.pair-phones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:16px}
+.pair-phones figcaption{font-size:clamp(16px,1.25vw,19px);font-weight:700;letter-spacing:-.01em;line-height:1.2;text-align:center}
 .dev.mini{aspect-ratio:auto;width:var(--sw);--dw:calc(var(--sw) / .5196);margin:calc(var(--sw) * .04) calc(var(--sw) * .04) 0}
 .dev.mini .scr{position:relative;left:auto;top:auto;width:100%;height:auto;aspect-ratio:720/1465;border-radius:6.5% / 3.25%}
+@media (max-width:1179px){.pair{--sw:min(25vw,230px)}.pair-grid{grid-template-columns:minmax(0,1fr);gap:40px}.pair-phones{justify-content:center}}
 
 /* install */
 .install{padding:clamp(80px,10vw,150px) var(--gut) clamp(64px,8vw,110px);border-bottom:1px solid rgba(240,122,58,.25)}
@@ -264,9 +268,9 @@ footer.fv p{margin:0}
   .show-text,.show.left .show-text,.show.right .show-text{margin:0;min-height:0;padding:72px var(--gut) 0}
   .show .mega,.pair .mega{--mega:min(27vw,160px)}
   .show .mega.wide{--mega:min(22vw,130px)}
-  .pair{--sw:min(37vw,230px);padding-top:72px;padding-bottom:56px}
+  .pair{--sw:min(38vw,210px);padding-top:72px;padding-bottom:56px}
   .pair-grid{grid-template-columns:minmax(0,1fr);gap:36px}
-  .pair-phones{justify-content:center;gap:clamp(16px,6vw,40px)}
+  .pair-phones{flex-wrap:wrap;justify-content:center;gap:28px clamp(16px,5vw,32px)}
   .show .dev-box{position:relative;height:calc(var(--dw) / .844 * .845);margin-top:36px}
   .show .dev-pos{bottom:var(--sink)}
   .show.left .dev-pos{left:calc(var(--gut) - var(--dw) * .07)}
@@ -299,8 +303,8 @@ footer.fv p{margin:0}
   .hero-text{max-width:calc(100vw - var(--dw) * .713 - 22px + var(--gut))}
   /* the phone stays in view and runs off the bottom edge of the window, and off the hero at its end, however long the list is */
   .hero{overflow:clip}
-  .hero .dev-box{display:block;position:absolute;z-index:2;top:0;right:0;width:var(--dw);bottom:var(--sink);--sink:calc(var(--dw) / .844 * -.075);pointer-events:none}
-  .hero .dev-pos{position:sticky;right:auto;bottom:auto;transform:translateX(12%);top:max(calc(88px - var(--dw) * .1438),calc(100svh - var(--dw) / .844 * .925))}
+  .hero .dev-box{display:block;position:absolute;z-index:2;top:0;right:0;width:var(--dw);bottom:var(--sink);--sink:calc(var(--dw) / .844 * -.066);pointer-events:none}
+  .hero .dev-pos{position:sticky;right:auto;bottom:auto;transform:translateX(12%);top:max(calc(88px - var(--dw) * .1438),calc(100svh - var(--dw) / .844 * .934))}
 }
 .devs{container-type:inline-size}
 .devs-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -387,27 +391,27 @@ footer.fv p{margin:0}
         <li><a class="tx" href="devices/jcally-jm12/"><span class="mk">JCally</span> <span class="md">JM12</span></a><button class="mkb" type="button" id="b-jcally-jm12" data-id="jcally-jm12" aria-expanded="false" aria-controls="c-jcally-jm12" popovertarget="c-jcally-jm12" aria-label="JCally JM12: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-jcally-jm12" popover="manual" role="group" aria-label="JCally JM12"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
         <!-- devices-grid:end -->
       </ul>
-      <p class="devs-soon">More devices coming soon - <a href="install/#help-add">help add the next one</a>.</p>
+      <p class="devs-soon">Don't see yours? <a href="add/">Test and add it with DAC Adder</a>, or <a href="install/#help-add">help add the next one</a>.</p>
     </div>
   </div>
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift="hero"><div class="dev">
-    <div class="scr app-dark"><img src="images/screen-eq.webp" width="720" height="1465" fetchpriority="high" alt="The Contour EQ page: a curve with draggable band dots, sliders below and a row of slot buttons"></div>
+    <div class="scr app-dark"><img src="images/screen-eq.webp" width="720" height="1465" fetchpriority="high" alt="The Contour EQ page on a FiiO KA15: WARM profile with three bands, seven filter types, sliders, slot buttons and ON DAC status"></div>
   </div></div></div></div>
 </section>
 
 <section class="show right on-k" id="quick" aria-labelledby="quick-h">
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
-    <div class="scr app-dark"><img src="images/screen-library.webp" width="720" height="1465" loading="lazy" alt="The Contour Library: one card for each pair of headphones or IEMs, with its name, model, icon and a small EQ curve"></div>
+    <div class="scr app-dark"><img src="images/screen-library.webp" width="720" height="1465" loading="lazy" alt="The Contour Library: nine general EQ profiles with icons and curves, WARM active on FiiO KA15"></div>
   </div></div></div></div>
   <div class="show-text">
     <h2 class="mega" id="quick-h" data-snap><span class="ln"><span>Quick.</span></span></h2>
-    <p class="intro" data-rev>Pick a profile, hold one button, and your DAC sounds right. No computer, no vendor app.</p>
+    <p class="intro" data-rev>Pick a profile from your library, hold one button, and Contour saves it straight to your DAC. Import profiles from <a href="autoeq-to-dongle/">AutoEQ or squig.link</a>, back up your whole library to one file, and use the same profiles across every DAC you own.</p>
   </div>
 </section>
 
 <section class="show left on-o" id="thumb" aria-labelledby="thumb-h">
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
-    <div class="scr app-dark"><video id="drag-clip" muted playsinline loop preload="metadata" poster="media/drag-poster.jpg" aria-label="Screen recording: dragging two band dots on the EQ curve with one thumb"><source src="media/drag.mp4" type="video/mp4"></video></div>
+    <div class="scr app-dark"><video id="drag-clip" muted playsinline loop preload="metadata" poster="media/drag-poster.jpg" aria-label="Screen recording: dragging two band dots on the WARM EQ curve with one thumb while sliders and auto preamp follow live"><source src="media/drag.mp4" type="video/mp4"></video></div>
   </div></div></div></div>
   <div class="show-text">
     <h2 class="mega wide" id="thumb-h" data-snap aria-label="Thumb-sized."><span class="ln" aria-hidden="true"><span>Thumb-</span></span><span class="ln" aria-hidden="true"><span>sized.</span></span></h2>
@@ -418,7 +422,7 @@ footer.fv p{margin:0}
 
 <section class="show right on-k" id="switch" aria-labelledby="switch-h">
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
-    <div class="scr app-dark"><video id="slots-clip" muted playsinline loop preload="metadata" poster="images/screen-ka15.webp" aria-label="Screen recording on a FiiO KA15: tapping the DUSK, MEGA5ES and D1 slots, each one switching the dongle and showing that slot's EQ"><source src="media/slots.mp4" type="video/mp4"></video></div>
+    <div class="scr app-dark"><video id="slots-clip" muted playsinline loop preload="metadata" poster="images/screen-ka15.webp" aria-label="Screen recording on a FiiO KA15: tapping the WARM, BASS and VOCALS slots, each one switching the dongle and showing that slot's EQ"><source src="media/slots.mp4" type="video/mp4"></video></div>
   </div></div></div></div>
   <div class="show-text">
     <h2 class="mega" id="switch-h" data-snap><span class="ln"><span>Switch.</span></span></h2>
@@ -431,16 +435,20 @@ footer.fv p{margin:0}
   <div class="pair-grid">
     <div class="pair-text">
       <h2 class="mega" id="fits-h" data-snap><span class="ln"><span>Fits.</span></span></h2>
-      <p class="intro" data-rev>Contour knows which DAC you plugged in and shows only what that DAC can do. A DAC with slots gets slot buttons; one with its own settings gets a DAC page; one without them gets neither. Nothing that does nothing.</p>
+      <p class="intro" data-rev>Contour knows which DAC you plugged in and shows only what that DAC supports. A DAC with slots gets slot buttons; one with its own settings gets a DAC page; one without them gets neither.</p>
     </div>
     <div class="pair-phones">
       <figure>
-        <div class="dev mini"><div class="scr app-dark"><img src="images/screen-micro.webp" width="720" height="1465" loading="lazy" alt="The profile DUSK with a Protocol Micro plugged in: no slot buttons"></div></div>
-        <figcaption>Protocol Micro</figcaption>
+        <div class="dev mini"><div class="scr app-dark"><img src="images/screen-echo.webp" width="720" height="1465" loading="lazy" alt="The WARM profile with a Moondrop Echo-A plugged in: five filter types, no slot buttons and no DAC tab"></div></div>
+        <figcaption>Moondrop Echo-A</figcaption>
       </figure>
       <figure>
-        <div class="dev mini"><div class="scr app-dark"><img src="images/screen-ka15.webp" width="720" height="1465" loading="lazy" alt="The same profile DUSK with a FiiO KA15 plugged in: a row of slot buttons, DUSK, D1 and MEGA5ES"></div></div>
-        <figcaption>FiiO KA15</figcaption>
+        <div class="dev mini"><div class="scr app-dark"><img src="images/screen-ka15.webp" width="720" height="1465" loading="lazy" alt="The same WARM profile with a FiiO KA15 plugged in: seven filter types, WARM, BASS and VOCALS slot buttons and a DAC tab"></div></div>
+        <figcaption>FiiO KA15 · EQ</figcaption>
+      </figure>
+      <figure>
+        <div class="dev mini"><div class="scr app-dark"><img src="images/screen-dac.webp" width="720" height="1465" loading="lazy" alt="The FiiO KA15 DAC settings page in Contour: volume, volume steps, balance, filter, output class, DRE, USB audio mode and screen settings"></div></div>
+        <figcaption>FiiO KA15 · DAC</figcaption>
       </figure>
     </div>
   </div>
@@ -452,10 +460,11 @@ footer.fv p{margin:0}
     <p class="intro" data-rev>It needs Android 9 or newer with USB OTG. The app has no internet permission, no accounts and no analytics, so nothing leaves the phone. This website counts anonymous visits, without cookies.</p>
     <div class="cta" data-rev>
       <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">Get it on Google Play</a>
+      <a class="btn line" href="https://f-droid.org/packages/io.github.chronosauros.contour/" rel="noopener" target="_blank">F-Droid</a>
       <a class="btn line" href="https://github.com/Chronosauros/contour/releases/latest">Download APK</a>
       <a class="btn line" href="https://github.com/Chronosauros/contour">GitHub</a>
     </div>
-    <p class="more" data-rev><a href="guide/">Guide and films</a><a href="install/#dacs">Supported devices</a></p>
+    <p class="more" data-rev><a href="guide/">Guide and films</a><a href="install/#dacs">Supported devices</a><a href="add/">Add a DAC</a></p>
     <div class="sibling" data-rev>
       <div class="sibling-text">
         <p class="sibling-brand"><svg class="sibling-mark" viewBox="17 36 68 36" aria-hidden="true" focusable="false"><defs><linearGradient id="es-mk" gradientUnits="userSpaceOnUse" x1="27" y1="0" x2="81" y2="0"><stop offset=".62" stop-color="#ECE3D6" stop-opacity=".5"/><stop offset="1" stop-color="#ECE3D6" stop-opacity="0"/></linearGradient></defs><path d="M36.2,58 H38 C43,58 45,42 49,42 C53,42 56,68 62,68 C66,68 68,58 72,58 H81" fill="none" stroke="url(#es-mk)" stroke-width="6" stroke-linejoin="round"/><circle cx="27" cy="58" r="7" fill="#E3A857"/></svg>EQ Sweep</p>
@@ -576,7 +585,7 @@ footer.fv p{margin:0}
       var vh = window.innerHeight, y = window.scrollY;
       drifts.forEach(function(d){
         var off;
-        if (d.getAttribute("data-drift") === "hero") off = Math.min(y, vh) * 0.1; /* down only: the image never lifts off the bottom edge */
+        if (d.getAttribute("data-drift") === "hero") off = Math.min(y, 240) * 0.04; /* subtle down drift: keeps bottom action button visible */
         else {
           var r = d.closest("section").getBoundingClientRect();
           if (r.bottom < -50 || r.top > vh + 50) return;

@@ -18,15 +18,17 @@ The EQ is written into the DAC itself: it stays there after unplugging and works
 <!-- facts:end -->
 
 <p align="center">
-  <img src="docs/images/eq-1.3.2.png" width="300" alt="EQ page on a FiiO KA15: a PEAK at 3 kHz, AUTO preamp, USER1-3 slot names, ON DAC">
+  <img src="docs/images/eq-1.9.4.png" width="260" alt="EQ page on a FiiO KA15: WARM profile with three bands, seven filter types, AUTO preamp, WARM/BASS/VOCALS slots and ON DAC status">
   &nbsp;&nbsp;
-  <img src="docs/images/library-1.3.2.png" width="300" alt="Library: eight profiles with their curves, TEA PRO OG on the DAC">
+  <img src="docs/images/library-1.9.4.png" width="260" alt="Library: nine general profiles with icons and curves, WARM active on FiiO KA15">
+  &nbsp;&nbsp;
+  <img src="docs/images/dac-1.9.4.png" width="260" alt="DAC page on a FiiO KA15: volume, volume steps, balance, NOS filter, output class, DRE, UAC 2.0 and screen settings">
 </p>
 
 ## Why it exists
 
-Contour aims to be the only app you need for your DAC/amp: your EQ profiles on the phone, sent to whichever DAC
-you plug in, and the DAC's own settings where it has them - no vendor app for each brand, no computer.
+Contour keeps your EQ profiles in one place on your phone, ready to send to whichever supported DAC
+you plug in, along with that DAC's own settings where supported - all from your phone, without needing a computer.
 
 It started smaller: in September 2026 it was a phone stand-in for
 [CrinEar's desktop browser tool](https://eq.hangout.audio/), for the Protocol Micro alone. A month later it works
@@ -481,7 +483,8 @@ The app says this under TEST EQ and ADD TO CONTOUR.
 **Step-by-step instructions: [contoureq.app/install](https://contoureq.app/install/)**
 
 - **[Google Play](https://play.google.com/store/apps/details?id=io.github.chronosauros.contour)**: install it like any other app; Google Play keeps it up to date.
-- **[Obtainium](https://obtainium.imranr.dev/)** (recommended, updates itself): in Obtainium tap Add app and
+- **[F-Droid](https://f-droid.org/packages/io.github.chronosauros.contour/)**: free open-source catalogue with reproducible builds signed by the same Chronosaur key.
+- **[Obtainium](https://obtainium.imranr.dev/)** (updates itself from GitHub): in Obtainium tap Add app and
   paste `https://github.com/Chronosauros/contour`, or on your phone tap
   [Add Contour to Obtainium](https://contoureq.app/install/#obtainium).
 - **APK**: download `contour-<version>.apk` from the [latest release](../../releases/latest) and open it on
