@@ -145,6 +145,77 @@ class FiioAirLinkTest {
         assertFailsWith<IllegalStateException> { shape.payloadSize(7, input) }
     }
 
+    /**
+     * The two HID interfaces of the unit on firmware 2.3.0 (USB 2972:4033), as Contour 1.9.2 on a Samsung SM-S731W read them (https://github.com/Chronosauros/contour/issues/56, the comment from the app): interface 0 is
+     * vendor page 0xFF00 (collection usage 1: Output 1 of 62 bytes, Output 5 of 254, Input 2 of 16, Input 6 of 12, Feature 3 and 4 of 62; collection usage 3: Output 7 and Input 7 of 64 bytes; collection usage 3: Feature 0x20 of 255),
+     * interface 1 the consumer-control HID (reports 0x11-0x16).
+     */
+    private val descriptor4033 = bytes(
+        "06 00 FF 09 01 A1 01 15 00 26 FF 00 75 08 09 02 96 3E 00 85 01 91 02 09 02 96 FE 00 85 05 91 02 09 02 95 10 85 02 81 02 09 02 96 0C 00 85 06 81 02 09 02 95 3E 85 03 B1 02 09 02 95 3E 85 04 B1 02 C0 " +
+            "09 03 A1 01 09 02 96 40 00 85 07 91 02 09 02 96 40 00 85 07 81 02 C0 09 03 A1 01 09 02 95 FF 85 20 B1 02 C0",
+    )
+    private val consumerDescriptor4033 = bytes(
+        "05 0C 09 01 A1 01 85 11 15 00 25 01 09 CD 09 B5 09 B6 09 B7 75 01 95 04 81 02 15 00 25 01 09 B0 09 B1 09 B3 09 B4 75 01 95 04 81 22 15 00 25 01 09 E9 09 EA 75 01 95 02 81 02 09 E2 75 01 95 01 81 06 75 01 95 05 81 01 C0 " +
+            "05 0B 09 05 A1 01 85 12 05 0B 15 00 25 01 09 2F 75 01 95 01 81 06 09 20 09 21 75 01 95 02 81 22 09 07 05 09 09 01 75 01 95 01 81 02 75 01 95 0C 81 01 05 08 75 01 85 13 09 09 95 01 91 22 95 07 91 01 85 16 09 20 95 01 91 22 95 07 91 01 " +
+            "85 14 09 17 95 01 91 22 95 07 91 01 85 15 09 18 95 01 91 22 95 07 91 01 C0",
+    )
+
+    @Test fun `the unit on firmware 2_3_0 (4033) has Output 7 and Input 7 in one collection, and the reply rule finds exactly Input 7 there while 0158 keeps Input 8 and 9`() {
+        val s = NativeHidReports.parse(descriptor4033, undefinedDesktop = true)
+        // 64 data bytes each way, 65 with the ID, in the same collection; no Input 8 or 9
+        assertEquals(65, s.rawSize(7, out)); assertEquals(65, s.rawSize(7, input)); assertEquals(s.owners.getValue(NativeHidReports.Key(7, out)), s.owners.getValue(NativeHidReports.Key(7, input)))
+        assertTrue(s.rawSizes.keys.none { it.id == 8 || it.id == 9 }, "no Input 8 or 9")
+        assertEquals(63, s.rawSize(1, out)); assertEquals(255, s.rawSize(5, out)); assertEquals(17, s.rawSize(2, input)); assertEquals(13, s.rawSize(6, input)); assertEquals(63, s.rawSize(3, NativeHidReports.Kind.FEATURE)); assertEquals(256, s.rawSize(0x20, NativeHidReports.Kind.FEATURE))
+        val target = DeviceTarget.FIIO_AIR_LINK ?: DeviceTarget.KA15 // the descriptor rule needs a target; with the switch off the KA15's minimum (17) is the same one
+        // the reply set of Output 7 is the Input reports of its own collection: Input 7 only (Input 2 is 17 raw bytes, big enough, but sits in the other collection; Input 6 is too small anyway)
+        assertEquals(listOf(7), s.collectionInputs(target, 7)); assertEquals(listOf(7), s.qualifyCollectionReplies(target, 7))
+        assertEquals(listOf(2), s.collectionInputs(target, 1))
+        // the strict rule of the other FiiO DACs holds on this layout too (Input and Output 7 in one collection), so a refusal is never the descriptor's
+        s.qualify(DeviceTarget.KA15, 7)
+        // the frame goes out padded to Output 7's 65 bytes, and a reply on Input 7 is parsed with that report's size; one of any other size is refused
+        val payload = ByteArray(17).also { it[0] = 0xAA.toByte(); it[1] = 0x0A }
+        val wire = s.wire(7, out, payload)
+        assertEquals(65, wire.size); assertEquals(7, wire[0].toInt()); assertEquals(payload.toList(), wire.drop(1).take(17)); assertTrue(wire.drop(18).all { it == 0.toByte() })
+        val raw = ByteArray(65).also { it[0] = 7; it[1] = 0xBB.toByte(); it[2] = 0x0B }
+        assertEquals(64, s.payload(7, input, raw).size); assertEquals(0xBB.toByte(), s.payload(7, input, raw)[0])
+        assertFailsWith<IllegalArgumentException> { s.payload(7, input, raw.copyOf(63)) }
+        // the transport takes a reply when its report id is in the set (HidTransport.requestNative): 7 for this unit, never 8 or 9; the 0158 layout stays 8 and 9, never 7
+        val replies4033 = s.qualifyCollectionReplies(target, 7).toSet(); val replies0158 = shape.qualifyCollectionReplies(target, 7).toSet()
+        assertEquals(setOf(7), replies4033); assertEquals(setOf(8, 9), replies0158)
+        assertTrue(7 in replies4033 && 8 !in replies4033 && 9 !in replies4033); assertTrue(7 !in replies0158 && 8 in replies0158 && 9 in replies0158)
+        // a reply as the KA15's: the frame BB 0B .. is the same, so the one codec reads what comes on Input 7
+        val codec = FiioCodec(record)
+        val snap = codec.snapshot(reply(0x16, 8), reply(0x18, 0), reply(0x17, 0, 0), emptyList(), reply(0x16, 8))
+        assertEquals(8, snap.activeSlot)
+        // interface 1 (consumer controls) has no vendor-page report: nothing there qualifies, so only interface 0 is the unit's
+        val consumer = NativeHidReports.parse(consumerDescriptor4033, undefinedDesktop = true)
+        assertTrue(consumer.rawSizes.isEmpty())
+        assertFailsWith<IllegalStateException> { consumer.qualifyCollectionReplies(target, 7) }
+        assertFailsWith<IllegalStateException> { consumer.qualify(DeviceTarget.KA15, 7) }
+    }
+
+    @Test fun `the record is also found as 2972_4033 under the same exact USB name, in the identity list while the switch is on only, and 0158 is as it was`() {
+        val alt = GeneratedDevices.FIIO_AIR_LINK_ALT_USB.single()
+        assertEquals(recordId, alt.recordId); assertEquals(0x2972 to 0x4033, alt.vendorId to alt.productId); assertEquals("FIIO Air Link", alt.productName); assertTrue(alt.matchByName); assertTrue(alt.writes)
+        // the identity list: both PIDs of the record while the switch is on, none while it is off, and every other row is the same
+        val on = DeviceTarget.usbRows(airLink = true); val off = DeviceTarget.usbRows(airLink = false)
+        assertEquals(listOf(0x0158, 0x4033), on.filter { it.recordId == recordId }.map { it.productId }); assertTrue(off.none { it.recordId == recordId })
+        assertEquals(on.filter { it.recordId != recordId }, off)
+        // the generated attach filter has its line whatever the switch says (as 0158's has)
+        assertTrue(GeneratedDevices.USB_IDS.any { it.recordId == recordId && it.productId == 0x4033 })
+        // the lookup: only while the switch is on, only by VID, PID and the exact name; the target is the record's own and writes like it (no read-only identity)
+        for (other in listOf(null, "FIIO AIR LINK", "FiiO Air Link", "FIIO Air Link ", "", "FIIO KA15")) assertNull(DeviceTarget.findDevice(0x2972, 0x4033, other), "$other")
+        assertNull(DeviceTarget.find(0x2972, 0x4033)); assertNull(DeviceTarget.findDevice(0x2972, 0x4034, name)); assertNull(DeviceTarget.findDevice(0x31B2, 0x4033, name)); assertNull(DeviceTarget.findDevice(0x2972, 0x4032, name))
+        val target = DeviceTarget.findDevice(0x2972, 0x4033, name)
+        if (FiioAirLink.AIRLINK_TESTER) {
+            assertEquals(DeviceTarget.FIIO_AIR_LINK, assertNotNull(target)); assertEquals(target, DeviceTarget.findDevice(0x2972, 0x0158, name)); assertFalse(target.usbWritesOff)
+            assertEquals(recordId, DeviceTarget.recordIdOf(target)); assertTrue(FiioAirLink.isAirLink(target)); assertTrue(FiioAirLink.fallsBackToReport(target, firstRead = true)); assertFalse(FiioAirLink.fallsBackToReport(target, firstRead = false))
+            assertEquals(DeviceTarget.FIIO_AIR_LINK, DeviceTarget.findDevice(0x2972, 0x0158, name))
+        } else {
+            assertNull(target); assertNull(DeviceTarget.findRecord(0x2972, 0x4033, name)); assertNull(DeviceTarget.findRecordUnfiltered(0x2972, 0x4033, name)); assertNull(DeviceTarget.findDevice(0x2972, 0x0158, name))
+        }
+    }
+
     @Test fun `only the Air Link falls back to the report path, and only on the first read of a connection`() {
         val airLink = DeviceTarget.FIIO_AIR_LINK
         if (airLink != null) {

@@ -160,11 +160,9 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
             is DacCheck.State.Finished -> when {
                 state.test.backupKept -> LightButton(stringResource(R.string.add_restore), "add_read") { DacChecks.read(context.applicationContext, dac) }
                 template != null -> LightButton(stringResource(R.string.add_to_contour), "add_to_contour") {
-                    // stored first: if no browser opens, the DAC is added all the same
                     AddedStore.add(context.applicationContext, template)
-                    // the report as sent, kept for the EQ STAYED / LOST AFTER UNPLUGGING card
+                    // the report as it would be sent, kept for the sheet and the card after the unplug (owner 07.12.2026: nothing opens now; the report goes once, with the result of the replug)
                     TestWatch.onAdded(context.applicationContext, template, DeviceReport.payloadJson(dac, env, outcome, test, rateNote))
-                    sendReport()
                     onAdded(template)
                     onDone()
                 }

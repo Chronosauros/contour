@@ -481,6 +481,9 @@ internal object CatalogDump {
         Triple(0x35D8, 0x1497, "MAY"), Triple(0x35D8, 0x1497, "may"), Triple(0x35D8, 0x1497, "MAY "), Triple(0x35D8, 0x1497, null), Triple(0x35D8, 0x1496, "MAY"),
         // appended with the SnowSky Melody in UAC 1.0 mode (2972:0127, the record's usb.altIds: VID, PID and the exact USB name; 2972:0126 still by VID:PID)
         Triple(0x2972, 0x0127, "SNOWSKY Melody"), Triple(0x2972, 0x0127, "SNOWSKY MELODY"), Triple(0x2972, 0x0127, null), Triple(0x2972, 0x0127, "SNOWSKY TINY A"),
+        // appended with the NiceHCK Octave (3302:39C3) and the Hi-MAX (3302:12CA), records that run on an ADD template (found by VID, PID and the exact USB name)
+        Triple(0x3302, 0x39C3, "Octave"), Triple(0x3302, 0x39C3, "octave"), Triple(0x3302, 0x39C3, "Octave "), Triple(0x3302, 0x39C3, null), Triple(0x3302, 0x39C4, "Octave"),
+        Triple(0x3302, 0x12CA, "Hi-MAX"), Triple(0x3302, 0x12CA, "hi-max"), Triple(0x3302, 0x12CA, "Hi-MAX "), Triple(0x3302, 0x12CA, null), Triple(0x3302, 0x12CB, "Hi-MAX"),
     )
 
     private fun identity(): JsonElement {
@@ -515,7 +518,7 @@ internal object CatalogDump {
     private fun recordName(t: DeviceTarget): String = when (t) {
         DeviceTarget.MICRO -> "MICRO"; DeviceTarget.MAX -> "MAX"; DeviceTarget.TRN -> "TRN"; DeviceTarget.KA15 -> "KA15"
         DeviceTarget.K13 -> "K13"; DeviceTarget.MELODY -> "MELODY"; DeviceTarget.TINY_A -> "TINY_A"
-        DeviceTarget.DAWN_PRO_2 -> "DAWN_PRO_2"; DeviceTarget.ALLEGRO_MINI -> "ALLEGRO_MINI"; DeviceTarget.JCALLY_JM12 -> "JCALLY_JM12"; DeviceTarget.ECHO_A -> "ECHO_A"; DeviceTarget.FIIO_JA11 -> "FIIO_JA11"; DeviceTarget.MOONDROP_DUSK -> "MOONDROP_DUSK"; DeviceTarget.RETRO_NANO -> "SNOWSKY_RETRO_NANO"; DeviceTarget.FIIO_JIEZI -> "FIIO_JIEZI"; DeviceTarget.KIWI_EARS_AD1 -> "KIWI_EARS_AD1"; DeviceTarget.SPACE_2 -> "TANCHJIM_SPACE_II"; DeviceTarget.EPZ_TP65 -> "EPZ_TP65"; DeviceTarget.MOONDROP_CHU_II_DSP -> "MOONDROP_CHU_II_DSP"; DeviceTarget.FREEDSP_MINI -> "MOONDROP_FREEDSP_MINI"; DeviceTarget.MOONDROP_MAY -> "MOONDROP_MAY"; DeviceTarget.AFUL_EMBER_01 -> "AFUL_EMBER_01"
+        DeviceTarget.DAWN_PRO_2 -> "DAWN_PRO_2"; DeviceTarget.ALLEGRO_MINI -> "ALLEGRO_MINI"; DeviceTarget.JCALLY_JM12 -> "JCALLY_JM12"; DeviceTarget.ECHO_A -> "ECHO_A"; DeviceTarget.FIIO_JA11 -> "FIIO_JA11"; DeviceTarget.MOONDROP_DUSK -> "MOONDROP_DUSK"; DeviceTarget.RETRO_NANO -> "SNOWSKY_RETRO_NANO"; DeviceTarget.FIIO_JIEZI -> "FIIO_JIEZI"; DeviceTarget.KIWI_EARS_AD1 -> "KIWI_EARS_AD1"; DeviceTarget.SPACE_2 -> "TANCHJIM_SPACE_II"; DeviceTarget.EPZ_TP65 -> "EPZ_TP65"; DeviceTarget.MOONDROP_CHU_II_DSP -> "MOONDROP_CHU_II_DSP"; DeviceTarget.FREEDSP_MINI -> "MOONDROP_FREEDSP_MINI"; DeviceTarget.MOONDROP_MAY -> "MOONDROP_MAY"; DeviceTarget.AFUL_EMBER_01 -> "AFUL_EMBER_01"; DeviceTarget.NICEHCK_OCTAVE -> "NICEHCK_OCTAVE"; DeviceTarget.HI_MAX -> "HI_MAX"
         else -> "UNKNOWN"
     }
 
@@ -538,6 +541,8 @@ internal object CatalogDump {
         "AFUL_EMBER_01" to Spec(10, -12.0, 12.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), -30.0, 0.0),
         "EPZ_TP65" to Spec(10, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), -30.0, 0.0),
         "MOONDROP_FREEDSP_MINI" to Spec(8, -12.0, 12.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK), -30.0, 0.0),
+        "NICEHCK_OCTAVE" to Spec(10, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK), -30.0, 0.0),
+        "HI_MAX" to Spec(8, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, THREE, -30.0, 0.0),
     )
 
     private fun hexTrim(b: ByteArray): String = hex(b.copyOf(b.indexOfLast { it.toInt() != 0 } + 1))
@@ -715,6 +720,28 @@ internal object CatalogDump {
         return JsonObject(entries)
     }
 
+    /**
+     * A device record that runs on an ADD template (the NiceHCK Octave on the SchemeNo16 template, the Hi-MAX on the Echo-A's path; [DeviceTarget.recordTemplate]): the family flags and every profile's issues and the frames a send would write
+     * (the protocol's plan and the write sequence of an added DAC), asked of the record's own target, so a refused shelf and a pass filter are in the golden as they are for the person.
+     */
+    private fun templateRecordJson(name: String, t: DeviceTarget): JsonElement {
+        val entries = familyBase(name, t)
+        entries["recordTemplate"] = toJson(t.recordTemplate)
+        entries["isTest"] = toJson(t.isTest)
+        val profile = requireNotNull(t.walkplayProfile)
+        entries["profileOfSession"] = obj("id" to s(profile.id), "protocol" to s(profile.protocol.name), "bands" to toJson(profile.bands), "usbName" to toJson(profile.usbName), "added" to toJson(profile.added))
+        entries["profiles"] = JsonObject(profiles(familySpecs.getValue(name)).associate { pr ->
+            pr.name to familyProfile(t, pr) { p ->
+                val plan = if (t.echo != null) ProtocolMicro.plan(p, profile.caps) else profile.protocol.plan(p)
+                when (plan) {
+                    is DevicePlan.Ready -> obj("status" to s("ready"), "preampDb" to toJson(plan.preampDb), "bandWrites" to strs(plan.bands.map { write(it) }), "sequenceSlot0" to steps(profile.writeSequence(plan, 0)))
+                    is DevicePlan.Rejected -> obj("status" to s("rejected"), "issues" to strs(plan.issues))
+                }
+            }
+        })
+        return JsonObject(entries)
+    }
+
     /** The EPZ TP65 (experimental tester entry, the Space II's code with the catalog's range): the same dump as the Space II's. */
     private fun tp65Json(t: DeviceTarget): JsonElement {
         val entries = familyBase("EPZ_TP65", t)
@@ -844,6 +871,9 @@ internal object CatalogDump {
         "AFUL_EMBER_01" to Proven.asChannel(BuildChannel.PERF) { ember01Json(DeviceTarget.AFUL_EMBER_01) },
         // The Moondrop MAY (read by two owners, written by nobody yet): dumped as a review build sees it, from an owner's report (issue 26), after the EMBER-01.
         "MOONDROP_MAY" to Proven.asChannel(BuildChannel.PERF) { duskJson(DeviceTarget.MOONDROP_MAY, "MOONDROP_MAY", "may-read-issue26.log", withSteps = false) },
+        // The NiceHCK Octave and the Hi-MAX (records that run on an ADD template, written in every build): dumped as a release sees them, after the MAY.
+        "NICEHCK_OCTAVE" to Proven.asChannel(BuildChannel.RELEASE) { templateRecordJson("NICEHCK_OCTAVE", DeviceTarget.NICEHCK_OCTAVE) },
+        "HI_MAX" to Proven.asChannel(BuildChannel.RELEASE) { templateRecordJson("HI_MAX", DeviceTarget.HI_MAX) },
     )
 
     /** The whole dump as pretty JSON text, LF line endings, one trailing newline. */

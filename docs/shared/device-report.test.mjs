@@ -459,6 +459,26 @@ test("decodes #v=2 with integer slot and broken hash triggers incomplete state",
   assert.match(envBad.card.textContent, /incomplete/i);
 });
 
+// The links the app's REPORT opens after a replug (the Library card's and the sheet's: TestWatch.linkFor -> DeviceReport.linkOf), written by android/core ReplugLinkFixtureTest. This is the only path that confirms a DAC.
+const REPLUG_LINKS = JSON.parse(fs.readFileSync(path.join(ROOT, "android", "core", "src", "test", "resources", "replug", "replug-links.json"), "utf8"));
+
+test("the app's REPORT link after a replug is decoded by the page with replugTested, persistedAfterReplug and the TestWatch line", async () => {
+  assert.equal(REPLUG_LINKS.cases.length, 3);
+  for (const c of REPLUG_LINKS.cases) {
+    assert.ok(c.link.startsWith(REPLUG_LINKS.base + "#v=2&d="), c.name);
+    const env = createMockEnv({ hash: c.link.slice(REPLUG_LINKS.base.length) });
+    const ctrl = DeviceReport.createController({ window: env.win, document: env.doc, navigator: env.nav, probeApi: WebHidProbe });
+    await ctrl.start();
+    assert.equal(ctrl.state.phase, "finish", c.name);
+    assert.equal(ctrl.state.fromApp, true, c.name);
+    const v = ctrl.state.report.verify;
+    assert.equal(v.replugTested, true, c.name);
+    assert.equal(v.persistedAfterReplug, c.persisted, c.name);
+    assert.ok(ctrl.state.report.probe.notes.includes(c.note), c.name + ": the TestWatch line is kept in probe.notes");
+    assert.match(c.note, /^TestWatch 3302:[0-9A-F]{4}: first send saved=yes, unplug seen=yes, card=shown$/);
+  }
+});
+
 /* ============================================================================================================== */
 /* 3. UI States: noWebHid, alreadySupported, plainAdapter, unknownChip, noAnswer (Moondrop gen1), blocked         */
 /* ============================================================================================================== */

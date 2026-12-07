@@ -9,10 +9,14 @@ import io.github.chronosauros.contour.core.devices.GeneratedDevices
  *
  * The unit declares Output 7 and NO Input 7 (its replies come on Input 8 or 9 of the same collection), which no other FiiO DAC does: [CONFIG] is the record with [FiioConfig.replyOnCollectionInputs], and only that flag
  * makes the transport open it and take its replies that way ([NativeHidReports.Shape.qualifyCollectionReplies]); every other record keeps the strict rule.
+ *
+ * The same record is also found as USB 2972:4033 (`usb.altIds`, the unit on firmware 2.3.0, https://github.com/Chronosauros/contour/issues/56): the same exact USB name, but a descriptor with Output 7 AND Input 7 (64 bytes each)
+ * in one collection and no Input 8 or 9. The reply rule is the one descriptor-driven function for both identities, so nothing here names a report id: under 0x0158 it finds Input 8 and 9, under 0x4033 Input 7. No frame
+ * beyond the ones this record already sends (the FiiO ones of devicePEQ's entry for the name) goes to either.
  */
 object FiioAirLink {
     /**
-     * THE write switch of the FiiO Air Link, and with it the record itself. true = the Beta builds with the record: the Air Link is recognised by VID 0x2972, PID 0x0158 and the exact USB name "FIIO Air Link", read, and its EQ is written to
+     * THE write switch of the FiiO Air Link, and with it the record itself. true = the Beta builds with the record: the Air Link is recognised by VID 0x2972, PID 0x0158 or 0x4033 (firmware 2.3.0) and the exact USB name "FIIO Air Link", read, and its EQ is written to
      * USER2 and USER3 (slots 8 and 9) in every build, release and beta included ([testerWrite]); its DAC page shows the risk notice of an added DAC. The reporter of issue 17 confirms it from the Beta: the unit is ADDED and read, a PEAK send comes
      * back VERIFIED, and the EQ STAYED after a replug. false = the record is not in this build at all (no recognition, no target, no rule): an Air Link is what 1.9.2 made of it, an unknown device that can be reported. The release sets it
      * false unless the reporter confirmed it; once a unit has taken a send, the record's `hardwareVerified` becomes true and this switch decides nothing more (set it true then).

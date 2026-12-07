@@ -14,9 +14,18 @@
     "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 33,
+    "altIds": [
+      {
+        "pid": "0x4033",
+        "productName": "FIIO Air Link",
+        "listOrder": 36,
+        "note": "the Air Link on firmware 2.3.0 (issue 56): another PID, the same exact USB name, a different HID layout - Output 7 AND Input 7 of 64 bytes in one collection, no Input 8 or 9; the reply rule of FiioConfig.replyOnCollectionInputs reads the descriptor and takes the replies on Input 7 there"
+      }
+    ],
     "notes": [
       "identity from two web reports (contoureq.app/add) of https://github.com/Chronosauros/contour/issues/17, identical: VID 0x2972, PID 0x0158, USB product name exactly \"FIIO Air Link\", firmware 1.4.0; the reporter says the PEQ works in FiiO's own app. Found by VID, PID and that exact name (findDevice); no other FiiO record has this PID",
-      "HID layout of both reports (vendor page 0xFF00; the web probe's byte counts are data bytes, reportSize x reportCount / 8, so the report ID is not in them): collection A, usage 0x0001: Input 2 and Input 6 of 62 bytes, Output 1 and Output 5 of 254 bytes, Feature 3 and Feature 4 of 62 bytes; collection B, usage 0x0003: Input 8 and Input 9 of 446 bytes and Output 7 of 446 bytes. There is NO Input 7",
+      "HID layout of both reports of 0x0158 (vendor page 0xFF00; the web probe's byte counts are data bytes, reportSize x reportCount / 8, so the report ID is not in them): collection A, usage 0x0001: Input 2 and Input 6 of 62 bytes, Output 1 and Output 5 of 254 bytes, Feature 3 and Feature 4 of 62 bytes; collection B, usage 0x0003: Input 8 and Input 9 of 446 bytes and Output 7 of 446 bytes. There is NO Input 7 (under 0x0158)",
+      "firmware 2.3.0, USB 2972:4033 (usb.altIds; two reports of https://github.com/Chronosauros/contour/issues/56 from one tester, one from the web page, one from Contour 1.9.2 on a Samsung SM-S731W, Android 17; the USB name is the same exact \"FIIO Air Link\", the maker string \"Qualcomm\", bcdDevice 31.55). HID interface 0 (interrupt IN 0x81 and OUT 0x01, 64 bytes each) declares, on vendor page 0xFF00: collection usage 0x0001: Output 1 (62 data bytes), Output 5 (254), Input 2 (16), Input 6 (12), Feature 3 and 4 (62); collection usage 0x0003: Output 7 AND Input 7, 64 data bytes each (65 with the ID); a third collection: Feature 0x20 (255). Interface 1 is a consumer-control HID (reports 0x11-0x16, no vendor page). So under 0x4033 the FiiO frame channel is the standard one: report 7 both ways in one collection, and the replies of replyOnCollectionInputs come on Input 7 (the descriptor decides; Input 8 and 9 do not exist there). FiiO says the Air Link has PEQ from firmware 2.2.0 (https://fiio.com/newsinfo/1144499.html). devicePEQ (checked at f4630d2e, 2026-11-27, v0.22) has the same entry \"FIIO Air Link\" as at the pin (no reportId, so its default report 7; no PID and no firmware anywhere, it picks the entry by the USB name) and its input handler takes any input report. No frame of this unit was ever exchanged: probe.frames is empty in both reports of issue 56",
       "transport: the FiiO frame protocol is sent on Output 7 (devicePEQ's default report 7, research/protocol/devicepeq-ref/usbDeviceConfig.js entry \"FIIO Air Link\", fiioUsbHidHandler.js). Every other FiiO record needs Input and Output 7 in one collection; this one has Output 7 only, so Contour opens it by Output 7 with the Input reports of Output 7's own collection (Input 8 and 9) and takes a reply on either (FiioConfig.replyOnCollectionInputs, set in FiioAirLink.CONFIG). devicePEQ's input handler also takes any input report. Which of Input 8 and 9 answers is NOT known: the reports carry no frames",
       "hidInterface: the interface number is not in the reports. HidTransport scans every HID interface by its report descriptor and uses the one that qualifies, so the number is read nowhere; it stays \"unknown\"",
       "OUT path not known: the frame goes out padded to the descriptor's Output 7 size (447 bytes with the ID) through an interrupt OUT endpoint when one is big enough, else HID SET_REPORT (the code's usual choice); not seen on a unit",
@@ -42,45 +51,119 @@
   "peq": {
     "bands": 10,
     "fixedBandCount": true,
-    "freqHz": [20, 20000],
-    "gainDb": [-12, 12],
-    "q": [0.1, 10],
-    "types": { "PEAK": 0, "LOW_SHELF": 1, "HIGH_SHELF": 2 },
-    "heldTypes": { "BAND_PASS": 3, "LOW_PASS": 4, "HIGH_PASS": 5, "ALL_PASS": 6 },
+    "freqHz": [
+      20,
+      20000
+    ],
+    "gainDb": [
+      -12,
+      12
+    ],
+    "q": [
+      0.1,
+      10
+    ],
+    "types": {
+      "PEAK": 0,
+      "LOW_SHELF": 1,
+      "HIGH_SHELF": 2
+    },
+    "heldTypes": {
+      "BAND_PASS": 3,
+      "LOW_PASS": 4,
+      "HIGH_PASS": 5,
+      "ALL_PASS": 6
+    },
     "shelfQScale": 1.0,
     "shelfForm": "q",
     "peakQScale": 1.0,
     "emulation": null
   },
-  "preamp": { "present": true, "db": [-12, 12], "step": 0.1, "wholeDb": true, "registerOffsetDb": 0 },
+  "preamp": {
+    "present": true,
+    "db": [
+      -12,
+      12
+    ],
+    "step": 0.1,
+    "wholeDb": true,
+    "registerOffsetDb": 0
+  },
   "slots": {
-    "user": [8, 9],
-    "declaredWritable": [8, 9],
-    "stock": [0, 1, 2, 3, 4, 5, 6, 7],
+    "user": [
+      8,
+      9
+    ],
+    "declaredWritable": [
+      8,
+      9
+    ],
+    "stock": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
     "bypass": 11,
-    "labels": { "0": "Jazz", "1": "Pop", "2": "Rock", "3": "Dance", "4": "USER1", "5": "R&B", "6": "Classic", "7": "Hip-hop", "8": "USER2", "9": "USER3", "11": "Close EQ" },
+    "labels": {
+      "0": "Jazz",
+      "1": "Pop",
+      "2": "Rock",
+      "3": "Dance",
+      "4": "USER1",
+      "5": "R&B",
+      "6": "Classic",
+      "7": "Hip-hop",
+      "8": "USER2",
+      "9": "USER3",
+      "11": "Close EQ"
+    },
     "picker": false,
     "names": "none",
     "nameLength": 7
   },
-  "pacing": { "writeGapMs": 300, "afterSaveMs": 2000, "consumeEchoes": false, "checksum": false, "needsAudioStream": true, "probeGapMs": 200 },
-  "readback": { "qSlack": "fiio-1+q/250" },
+  "pacing": {
+    "writeGapMs": 300,
+    "afterSaveMs": 2000,
+    "consumeEchoes": false,
+    "checksum": false,
+    "needsAudioStream": true,
+    "probeGapMs": 200
+  },
+  "readback": {
+    "qSlack": "fiio-1+q/250"
+  },
   "settings": [],
   "info": [],
   "preview": {},
-  "reset": { "offered": false, "src": "never sent: no frame of this unit is known, and FiiO's factory reset (command 0x21) is not part of this record" },
-  "hwVolume": { "inScope": false, "src": "no HID volume read or write is known for this unit" },
+  "reset": {
+    "offered": false,
+    "src": "never sent: no frame of this unit is known, and FiiO's factory reset (command 0x21) is not part of this record"
+  },
+  "hwVolume": {
+    "inScope": false,
+    "src": "no HID volume read or write is known for this unit"
+  },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L236",
     "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json#L994",
     "constraintsRef": "peq10Band12dBWideAllFilters",
-    "vendorIds": [10610, 2578],
+    "vendorIds": [
+      10610,
+      2578
+    ],
     "oracle": false,
     "status": "beta-unverified",
     "experimental": false,
     "bestGuessProductName": false,
     "codecBlockers": [],
-    "evidenceCaveats": ["No protocol frames: the USB identity and the HID layout come from two web reports of issue 17; every other value is devicePEQ's entry for this name or a quieter choice"]
+    "evidenceCaveats": [
+      "No protocol frames: the USB identity and the HID layout come from two web reports of issue 17; every other value is devicePEQ's entry for this name or a quieter choice"
+    ]
   },
   "tested": {
     "date": null,

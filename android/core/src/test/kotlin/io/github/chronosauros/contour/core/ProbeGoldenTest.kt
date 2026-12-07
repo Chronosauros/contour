@@ -88,7 +88,7 @@ class ProbeGoldenTest {
         for (sc in scenarios.map { it.jsonObject }) {
             val name = sc.getValue("name").jsonPrimitive.content
             val vid = sc.getValue("vid").jsonPrimitive.int
-            val plan = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, unhex(sc.getValue("descriptor").jsonPrimitive.content))), false, sc.getValue("pid").jsonPrimitive.int), "$name: the gate")
+            val plan = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, unhex(sc.getValue("descriptor").jsonPrimitive.content))), false, sc.getValue("pid").jsonPrimitive.int, capeRead = true), "$name: the gate")
             assertEquals(sc.getValue("family").jsonPrimitive.content, plan.family.label, name)
             families += plan.family.label
             val exchanges = sc.getValue("exchanges").jsonArray.map { e ->

@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { Readable } from 'node:stream';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const handler = require('./device-report.js');
@@ -278,6 +281,24 @@ test('Synaptics CAPE report of an Audiocular D07 (3302:3395, empty bands) is acc
   assert.equal(parsed.probe.family, 'Synaptics CAPE');
   assert.equal(parsed.probe.bandCount, 0);
   assert.equal(parsed.probe.frames.length, 2);
+});
+
+test('v2 app report: probe.notes (the TestWatch line) stay in the JSON block; a URL, 9 notes or a non-string are rejected', async () => {
+  resetEnv();
+  const line = 'TestWatch 06CB:1595: first send saved=true, unplug seen=true, card=true';
+  const withNotes = (notes) => ({ ...v2App, probe: { ...v2App.probe, notes } });
+  const ok = await call({ body: { report: withNotes([line, 'BAND1 answered with an empty band']), website: '' } });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(extractV2Json(ok.json.body).probe.notes, [line, 'BAND1 answered with an empty band']);
+  // a report without notes carries no notes key
+  assert.equal('notes' in extractV2Json((await call({ body: { report: v2App, website: '' } })).json.body).probe, false);
+
+  for (const notes of [[line + ' https://example.com'], ['see www.example.com'], Array(9).fill('x'), [''], ['x'.repeat(121)], [42], 'x']) {
+    const r = await call({ body: { report: withNotes(notes), website: '' } });
+    assert.equal(r.status, 400, JSON.stringify(notes).slice(0, 40));
+    assert.equal(r.json.error, 'bad_probe');
+  }
+  assert.equal((await call({ body: { report: withNotes(Array(8).fill('x')), website: '' } })).status, 200);
 });
 
 test('test mode with private contact returns contactPreview without network calls', async () => {
@@ -646,6 +667,25 @@ test('XSS and Markdown / JSON fence injection neutralisation', async () => {
   // Embedded JSON parses cleanly
   const parsed = extractV2Json(body);
   assert.equal(parsed.v, 2);
+});
+
+test('the app\'s REPORT link after a replug passes the page decoder and the API with replugTested, persistedAfterReplug (kept and lost) and the TestWatch line', async () => {
+  resetEnv();
+  const probeMod = require('../shared/webhid-probe.js');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const links = JSON.parse(fs.readFileSync(path.join(root, 'android', 'core', 'src', 'test', 'resources', 'replug', 'replug-links.json'), 'utf8'));
+  assert.equal(links.cases.length, 3);
+  for (const c of links.cases) {
+    const decoded = await probeMod.decodeFragment(c.link.slice(links.base.length));
+    assert.equal(decoded.ok, true, c.name);
+    const res = await call({ body: { report: decoded.report, website: '' } });
+    assert.equal(res.status, 200, c.name);
+    const sent = extractV2Json(res.json.body);
+    assert.equal(sent.verify.replugTested, true, c.name);
+    assert.equal(sent.verify.persistedAfterReplug, c.persisted, c.name);
+    assert.ok(sent.probe.notes.includes(c.note), c.name + ': the TestWatch line stays in probe.notes');
+    assert.match(res.json.body, c.persisted ? /persisted after replug/ : /volatile across replug/, c.name);
+  }
 });
 
 test('v2 schema boundary rejections and webhid-probe.js interoperability', async () => {

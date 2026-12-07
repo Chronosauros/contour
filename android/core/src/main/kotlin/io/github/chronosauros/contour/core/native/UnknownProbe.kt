@@ -35,9 +35,9 @@ object UnknownProbe {
      * Whether the Synaptics CAPE row is open: the version, the active preset and the bands 1-9 are READ from the [CAPE_PRODUCTS] (CX31993 dongles with the descriptor of the Moondrop MAY) and the answer goes into the report,
      * nothing else. Decision of the owner (06.12.2026): Contour Beta 1.9.3-test1 is built with `true`, the release 1.9.3 sets `false` (then these devices get no frame at all, family none, only the report, as in 1.9.2).
      * Whoever reports it: the owners of the devices of issues 10, 27, 29 (06CB:1595), 34, 43, 45 (06CB:1594), 31 (3302:33B4), 33 (3302:3395), 40 (3302:3366), 44 (3302:3365) and 47 (3302:33A7). It never writes and
-     * never offers TEST EQ or ADD TO CONTOUR. The twin on the page is `CAPE_READ_TESTER` in `docs/shared/webhid-probe.js`; both are found by `grep -rn "_TESTER = true"` / `grep -rn "CAPE_READ_TESTER"`.
+     * never offers TEST EQ or ADD TO CONTOUR. The twin on the page is `CAPE_READ_TESTER` in `docs/shared/webhid-probe.js`; both are found by `grep -rn "_TESTER = "` / `grep -rn "CAPE_READ_TESTER"`.
      */
-    const val CAPE_READ_TESTER = true
+    const val CAPE_READ_TESTER = false
 
     /**
      * The (VID, PID) pairs of the CAPE row, exactly these and no others (a flat set of VIDs times a flat set of PIDs would also open 06CB:33xx and 3302:159x): 06CB:1594 (issues 34, 43, 45), 06CB:1595 (the JCally JM6 Pro,

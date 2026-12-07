@@ -102,7 +102,7 @@ class AddedKeyxTest {
         assertTrue(test.passed, test.reason); assertTrue(store.files.isEmpty())
         assertEquals(original, unit.bands.map { hex(it) }, "the test leaves the unit as it was")
 
-        val a = assertNotNull(AddedDacs.templateFor(read, plan(), name, pid))
+        val a = assertNotNull(AddedDacs.templateFor(read, plan(), name, pid, scheme15 = true))
         assertEquals(AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, vid, pid, name, 8), a)
         AddedDacs.set(listOf(a))
         val t = assertNotNull(DeviceTarget.findDevice(vid, pid, name))
@@ -156,10 +156,10 @@ class AddedKeyxTest {
 
     @Test fun `the template is strict about the product id and the band count, and the stored kinds keep their names`() {
         val read = UnknownRead.read(plan(), Keyx())
-        for (id in AddableDacs.SCHEME_15) assertEquals(AddedDac.Kind.WALKPLAY_SCHEME15, AddedDacs.templateFor(read, plan(), "Test", id)?.kind)
-        assertNull(AddedDacs.templateFor(read, plan(), name, 0x4363), "a product id no library lists")
+        for (id in AddableDacs.SCHEME_15) assertEquals(AddedDac.Kind.WALKPLAY_SCHEME15, AddedDacs.templateFor(read, plan(), "Test", id, scheme15 = true)?.kind)
+        assertNull(AddedDacs.templateFor(read, plan(), name, 0x4363, scheme15 = true), "a product id no library lists")
         val ten = UnknownRead.Result(UnknownProbe.Family.WALKPLAY, vid, true, null, 0, "Custom", 0.0, 10, List(10) { UnknownRead.Band(it, "PEAK", 100L * (it + 1), 0.0, 1.0, true) }, true, null, emptyList(), emptyList())
-        assertNull(AddedDacs.templateFor(ten, plan(), name, pid), "ten bands on a SchemeNo15 product id")
+        assertNull(AddedDacs.templateFor(ten, plan(), name, pid, scheme15 = true), "ten bands on a SchemeNo15 product id")
         assertTrue((AddableDacs.SCHEME_15 intersect (AddableDacs.SCHEME_11 + AddableDacs.SCHEME_16 + AddableDacs.SCHEME_18)).isEmpty())
         // files/added-dacs.json holds the names: the four of 1.9.x stay, and AddedStore skips an entry whose name it does not know
         assertEquals(listOf("WALKPLAY_ECHO", "WALKPLAY_MAX", "FIIO_TINY", "KT_MICRO", "WALKPLAY_SCHEME15"), AddedDac.Kind.entries.map { it.name })

@@ -102,6 +102,7 @@ import io.github.chronosauros.contour.ui.tune.Param
 import io.github.chronosauros.contour.usb.DeviceController
 import io.github.chronosauros.contour.usb.Link
 import io.github.chronosauros.contour.usb.ResetUi
+import io.github.chronosauros.contour.usb.TestWatch
 import io.github.chronosauros.contour.usb.UsbLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -652,6 +653,28 @@ fun SendFailureSheet(reason: UiText?, onDone: () -> Unit) {
                 lineHeight = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/**
+ * The sheet of the replug test of a DAC under test ([TestWatch.guide], owner 07.12.2026), the frame and the look of the reset sheet's REPLUG step: after a verified send it asks to unplug the DAC and plug it back in (STOP WAITING closes it, the
+ * watch goes on); when the app has seen the unplug and compared the read, the same sheet says whether the EQ stayed and REPORT does what the Library card's REPORT does. Closing it without REPORT leaves the card in the Library.
+ */
+@Composable
+fun ReplugSheet(guide: TestWatch.Guide) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val base = stringResource(R.string.report_url)
+    val kept = guide.kept
+    SheetFrame({ TestWatch.closeGuide() }) {
+        if (kept == null) {
+            SheetTitle(stringResource(R.string.reset_step_replug))
+            Text(stringResource(R.string.test_guide_unplug), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("test_guide_text"))
+            AppButton(stringResource(R.string.reset_stop_waiting), { TestWatch.closeGuide() }, Modifier.fillMaxWidth().testTag("test_guide_stop"))
+        } else {
+            SheetTitle(stringResource(if (kept) R.string.test_card_kept else R.string.test_card_lost))
+            Text(stringResource(if (kept) R.string.test_guide_report_kept else R.string.test_guide_report_lost), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("test_guide_text"))
+            AppButton(stringResource(R.string.test_card_action), { TestWatch.report(context.applicationContext, base, TestWatch.Card(guide.vid, guide.pid, guide.name, kept)) }, Modifier.fillMaxWidth().testTag("test_guide_report"), primary = true)
         }
     }
 }

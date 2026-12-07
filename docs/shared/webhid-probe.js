@@ -6,7 +6,7 @@
   timeouts. Everything here is data-in / data-out; the page decides what to show.
 
   What it does
-    1. KNOWN_DEVICES / findKnownDevice: every device of devices/*.json (a device Contour already supports needs no probe).
+    1. KNOWN_DEVICES / findKnownDevice: every device of devices/*.json that has a device page (a device Contour already supports needs no probe); the records of TESTER_ONLY in android/tools/site/devices/gen_device_pages.py are left out in the release.
     2. isDeviceBlocked, matchFamilyGate, isPlainAdapter: which device gets NO frame at all, and which one passes the gate of a family
        (VID AND the shape of the WebHID report descriptor: report id, Output/Input size in one collection, usage page).
     3. validateFrame: the runtime check that runs on EVERY frame right before device.sendReport() - never a report id other than the family's,
@@ -223,21 +223,20 @@
     { id: "crinear-protocol-max", name: "CrinEar Protocol Max", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43CC, productName: "Protocol Max", matchByName: false, nameAliases: [] },
     { id: "crinear-protocol-micro", name: "CrinEar Protocol Micro", family: "walkplay", status: "stable", bands: 8, vid: 0x3302, pid: 0xC20F, productName: "unknown", matchByName: false, nameAliases: [] },
     { id: "epz-tp65", name: "EPZ TP65", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x4325, productName: "TP65", matchByName: true, nameAliases: [] },
-    { id: "fiio-air-link", name: "FiiO Air Link", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0158, productName: "FIIO Air Link", matchByName: true, nameAliases: [] },
     { id: "fiio-ja11", name: "FiiO JadeAudio JA11", family: "fiio", status: "stable", bands: 5, vid: 0x2972, pid: 0x0102, productName: "JadeAudio JA11", matchByName: true, nameAliases: [], altIds: [{ pid: 0x0101, productName: "JadeAudio JA11" }] },
     { id: "fiio-jiezi", name: "FiiO JadeAudio JIEZI", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0151, productName: "JadeAudio JIEZI", matchByName: true, nameAliases: [], altIds: [{ pid: 0x0150, productName: "JadeAudio JIEZI" }] },
     { id: "fiio-k13-r2r", name: "FiiO K13 R2R", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0120, productName: "FIIO K13 R2R", matchByName: false, nameAliases: [] },
     { id: "fiio-ka15", name: "FiiO KA15", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0104, productName: "FIIO KA15", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0103, productName: "FIIO KA15" }] },
+    { id: "hi-max", name: "TTGK Technology Hi-MAX", family: "walkplay", status: "stable", bands: 8, vid: 0x3302, pid: 0x12CA, productName: "Hi-MAX", matchByName: true, nameAliases: [] },
     { id: "jcally-jm12", name: "JCally JM12", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0111, productName: "KT02H20 HIFI Audio", matchByName: true, nameAliases: [] },
     { id: "kiwi-ears-ad1", name: "Kiwi Ears AD1", family: "ktmicro", status: "stable", bands: 5, vid: 0x3302, pid: 0x20E3, productName: "AD1", matchByName: true, nameAliases: [] },
-    { id: "kiwi-ears-ad1-pro", name: "Kiwi Ears AD1 Pro", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0113, productName: "Kiwi Ears AD1 Pro", matchByName: true, nameAliases: [] },
     { id: "kiwi-ears-allegro-mini", name: "Kiwi Ears Allegro Mini", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0111, productName: "Kiwi Ears-Allegro Mini", matchByName: true, nameAliases: ["Kiwi Ears Allegro Mini"] },
     { id: "moondrop-chu-ii-dsp", name: "Moondrop CHU II DSP", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0113, productName: "Chu2 DSP", matchByName: true, nameAliases: [] },
     { id: "moondrop-dawn-pro-2", name: "Moondrop Dawn Pro 2", family: "moondrop", status: "stable", bands: 8, vid: 0x35D8, pid: 0x011D, productName: "DAWN PRO2", matchByName: true, nameAliases: [] },
     { id: "moondrop-dusk", name: "Moondrop DUSK-SP", family: "moondrop-gen1", status: "stable", bands: 9, vid: 0x35D8, pid: 0x1499, productName: "DUSK-SP", matchByName: true, nameAliases: [] },
     { id: "moondrop-echo-a", name: "Moondrop Echo-A", family: "walkplay", status: "records-only", bands: 8, vid: 0x3302, pid: 0x12C5, productName: "ECHO-A", matchByName: false, nameAliases: [] },
     { id: "moondrop-freedsp-mini", name: "Moondrop FreeDSP Mini", family: "moondrop", status: "stable", bands: 8, vid: 0x35D8, pid: 0x98D4, productName: "FreeDSP Mini", matchByName: false, nameAliases: [] },
-    { id: "moondrop-may", name: "Moondrop MAY", family: "moondrop-gen1", status: "stable", bands: 9, vid: 0x35D8, pid: 0x1497, productName: "MAY", matchByName: true, nameAliases: [] },
+    { id: "nicehck-octave", name: "NiceHCK Octave", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x39C3, productName: "Octave", matchByName: true, nameAliases: [] },
     { id: "snowsky-melody", name: "SnowSky Melody", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0126, productName: "SNOWSKY Melody", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0127, productName: "SNOWSKY Melody" }] },
     { id: "snowsky-retro-nano", name: "SnowSky RETRO NANO", family: "fiio", status: "stable", bands: 10, vid: 0x0A12, pid: 0x4007, productName: "RETRO NANO", matchByName: true, nameAliases: [] },
     { id: "snowsky-tiny-a", name: "SnowSky Tiny A", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0147, productName: "SNOWSKY TINY A", matchByName: false, nameAliases: [] },
@@ -274,7 +273,7 @@
    * Contour Beta 1.9.3-test1 is built with true, the release 1.9.3 sets false (then these devices get no frame, family none, only the report, as in 1.9.2). It gates only the choice of the family in matchFamilyGate: the label, the
    * report schema, the link decoder and the API accept "Synaptics CAPE" whatever it is, so the reports of the Beta stay readable. Twin: UnknownProbe.CAPE_READ_TESTER in the app.
    */
-  var CAPE_READ_TESTER = true;
+  var CAPE_READ_TESTER = false;
   /**
    * The (VID, PID) pairs of the CAPE family, exactly these and no others (a set of VIDs times a set of PIDs would also open 06CB:33xx and 3302:159x): 06CB:1594 (issues 34, 43, 45), 06CB:1595 (the JCally JM6 Pro, 10, 27, 29),
    * 3302:33B4 (Audiocular BEAM, 31), 3302:3395 (Audiocular D07, 33), 3302:3366 (KM-HIFI, 40), 3302:3365 (CX31993 384Khz, 44) and 3302:33A7 (Audiocular Spark, 47).

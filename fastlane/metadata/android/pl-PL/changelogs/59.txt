@@ -1,0 +1,4 @@
+NiceHCK Octave (filtry PEAK) i Hi-MAX są teraz obsługiwane: podłączasz i wysyłasz, bez ADD TO CONTOUR. Dzięki jtremblant za sprawdzenie obu.
+Dodane DAC-i: po wysyłce Contour prosi o odłączenie i ponowne podłączenie DAC-a, potem pokazuje, czy EQ zostało, z REPORT na tym samym ekranie.
+ADD TO CONTOUR nie otwiera już strony raportu; raport idzie po odłączeniu, z wynikiem.
+Sprawdzenie po odłączeniu porównuje z ostatnio wysłanym profilem.

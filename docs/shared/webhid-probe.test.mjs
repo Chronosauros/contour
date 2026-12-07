@@ -222,9 +222,14 @@ test("WalkPlay biquad: 0 dB peak has b0 = 2^30 and b1 = -(-a1); an overflowing Q
 
 /* ------------------------------------------------------------------ catalog ------------------------------------------------------------------ */
 
-test("KNOWN_DEVICES lists exactly the records of devices/*.json", () => {
+// Records the app has for its testers only (no device page): the same ids as TESTER_ONLY in android/tools/site/devices/gen_device_pages.py.
+// The release lists none of them in KNOWN_DEVICES, because /add/ links every entry to /devices/<id>/; the Beta lists them all.
+const TESTER_ONLY = ["moondrop-may", "kiwi-ears-ad1-pro", "fiio-air-link"];
+
+test("KNOWN_DEVICES lists exactly the records of devices/*.json except TESTER_ONLY", () => {
   const dir = path.resolve(HERE, "../../devices");
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort()
+    .filter((f) => !TESTER_ONLY.includes(f.replace(/\.json$/, "")));
   assert.equal(P.KNOWN_DEVICES.length, files.length);
   for (const f of files) {
     const d = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
@@ -717,6 +722,20 @@ test("the family stays valid in the report, the link and the schema when the swi
   assert.equal(back.ok, true);
   assert.equal(back.report.probe.family, "Synaptics CAPE");
   assert.deepEqual(back.report.probe.notes, ["BAND1 answered with an empty band"]);
+});
+
+test("an app-built v2 link with family \"Synaptics CAPE\" and two notes decodes (the report of Contour Beta 1.9.3-test1)", async () => {
+  const notes = ["TestWatch 06CB:1595: first send saved=true, unplug seen=true, card=true", "PRESET answered with error -1056"];
+  const report = {
+    v: 2, src: "app",
+    usb: { vid: "06CB", pid: "1595", name: "CX31993+MAX97220 HiFiAudio", eqControl: "HID · 61-byte reports", ifaces: [] },
+    probe: { family: "Synaptics CAPE", firmware: "1.2.3.4", slot: 0, bandCount: 0, frames: [{ op: "VERSION", tx: "00 0D 00 03 01 00 23 2D B3 00", rx: "00 04 00 03 81 00 23 2D B3 01" }], notes },
+    env: { phone: "Pixel 9 Pro", android: "16", sdk: 36, app: "1.9.3-test1", channel: "beta" },
+  };
+  const back = await P.decodeFragment(await P.encodeFragmentV2(report));
+  assert.equal(back.ok, true, back.reason);
+  assert.equal(back.report.probe.family, "Synaptics CAPE");
+  assert.deepEqual(back.report.probe.notes, notes);
 });
 
 test("Step 1: already supported devices get no frame (FiiO KA15, Chu2 DSP by exact name)", async () => {

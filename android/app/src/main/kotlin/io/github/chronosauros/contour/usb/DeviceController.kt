@@ -937,6 +937,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                     dacDetaches++
                     UsbLog.line("detached")
                     usbDevice(intent)?.let { TestWatch.onDetached(context, it.vendorId, it.productId, it.productName) }
+                    watchPermissionAsked = false
                     pending?.detached = true
                     connectionEpoch++
                     abBypassed = false
@@ -995,6 +996,18 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         client.shutdown()
     }
 
+    /** The identity TestWatch keeps [target] under, or null when it is not under test; a known DAC under test gets its record here too (first read, or its first send when the review hook armed it late). */
+    private fun watchedId(target: DeviceTarget, usb: UsbDevice?): TestWatch.Id? = TestWatch.idOf(target, usb)?.also { who ->
+        if (!target.isTest) TestWatch.onSeen(context, who) { usb?.let { reportPayloadOf(it) } }
+    }
+
+    /** The report of a known DAC under test, as REPORT THIS DAC would make it from its USB identity (no chip check, no write test); null when it cannot be made. */
+    private fun reportPayloadOf(usb: UsbDevice): String? =
+        runCatching { UnknownDac.of(usb, includeSupported = true)?.let { DeviceReport.payloadJson(it, DeviceReport.Env.current(), null, null) } }.getOrNull()
+
+    /** The USB permission was asked for the replug test since the last detach ([refresh]). */
+    private var watchPermissionAsked = false
+
     private fun findDac(): DacHandle? = simulated ?: manager.deviceList.values.firstNotNullOfOrNull { DacHandle.of(it) }
 
     /** Recomputes the link; when connected and [read], reads the DAC (read-only). */
@@ -1023,6 +1036,13 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             d == null -> Link.NO_DAC
             !permitted(d) -> Link.NEEDS_PERMISSION
             else -> Link.CONNECTED
+        }
+        // The replug test of a DAC under test (TestWatch): a DAC that is not in the USB attach filter (an added one) comes back without the permission, and TAP TO CONNECT sits under the sheet. While the test waits for this
+        // DAC the system dialog is asked for here, once per attach ([watchPermissionAsked] is cleared at the detach), so the read and the verdict follow the "allow".
+        if (link == Link.NEEDS_PERMISSION && !watchPermissionAsked && d != null && TestWatch.idOf(d.target, d.usb)?.let { TestWatch.awaitsReplug(it) } == true) {
+            watchPermissionAsked = true
+            UsbLog.line("replug watch: the DAC is back without USB permission, asking for it")
+            requestPermission()
         }
         if (link != Link.CONNECTED) {
             connectionEpoch++
@@ -1083,7 +1103,11 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                     // The slot playing becomes the chosen one; unknown or not a USER slot = none chosen until a tap.
                     if (identifyPlayingSlot() != null) recordSlot()
                     selectedSlot = playingSlot
-                    snapshot?.let { s -> onConnectRead?.invoke(s); TestWatch.onConnectRead(context, d.target, s) }
+                    snapshot?.let { s ->
+                        onConnectRead?.invoke(s)
+                        // a DAC under test: a known one gets its record at its first read (the report of its USB identity), then the read is compared after an unplug the app saw
+                        watchedId(d.target, d.usb)?.let { who -> TestWatch.onConnectRead(context, who, s) }
+                    }
                     startScan(d)
                     connectReads++
                 }
@@ -1415,6 +1439,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         if (busy) return refused(R.string.reason_dac_busy, "DAC BUSY")
         busy = true
         var held = true
+        TestWatch.sending = true
         val epoch = connectionEpoch
         val started = protocol
         return try {
@@ -1444,7 +1469,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             error = if (r.verified) FailureText.note(r.mismatches.firstOrNull()) else null
             if (r.verified) dismissInterruptedSend()
             // an added DAC (TEST): its first verified send is what the next plug-in is compared with
-            if (d.target.isTest) { if (r.verified) TestWatch.onVerifiedSend(context, d.target, d.key, back) else TestWatch.onSendUnverified(context, d.target) }
+            watchedId(d.target, d.usb)?.let { who -> if (r.verified) TestWatch.onVerifiedSend(context, who, d.key, back) else TestWatch.onSendUnverified(context, who) }
             if (r.verified) SendOutcome(true, null) else SendOutcome(false, FailureText.readBack(r.mismatches.firstOrNull()), "READ-BACK MISMATCH: ${r.mismatches.firstOrNull().orEmpty()}")
         } catch (e: WriteRefused) {
             // the FreeDSP Mini's session refused before it sent a frame with OP 0x01: the DAC holds what it held, so what is known of it stays and the send is not "interrupted"
@@ -1459,6 +1484,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             markInterrupted(shown, raw)
             SendOutcome(false, shown, raw)
         } finally {
+            TestWatch.sending = false
             if (held) busy = false
         }
     }
@@ -1569,7 +1595,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         // Fail closed like every non-WalkPlay target: a write that is not proven leaves no read to call ON DAC.
         snapshot = if (v.verified) back else null
         // an added KT DAC (TEST): the proof came from the read after it was back, and that connection is the one the next plug-in is compared against
-        if (protocol.isTest) { if (v.verified && back != null) findDac()?.key?.let { TestWatch.onVerifiedSend(context, protocol, it, back) } else TestWatch.onSendUnverified(context, protocol) }
+        findDac().let { d -> watchedId(protocol, d?.usb)?.let { who -> if (v.verified && back != null) d?.key?.let { TestWatch.onVerifiedSend(context, who, it, back) } else TestWatch.onSendUnverified(context, who) } }
         publishFamilySettings()
         error = v.reason
         return if (v.verified) SendOutcome(true, null) else SendOutcome(false, v.reason, v.log, v.notConfirmed)

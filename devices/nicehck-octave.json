@@ -1,0 +1,156 @@
+{
+  "id": "nicehck-octave",
+  "name": "NiceHCK Octave",
+  "shortName": "Octave",
+  "productName": "Octave",
+  "vendor": "NiceHCK",
+  "status": "stable",
+  "usb": {
+    "vid": "0x3302",
+    "pid": "0x39C3",
+    "productName": "Octave",
+    "hidInterface": 0,
+    "matchByName": true,
+    "nameAliases": [],
+    "recognisedBy": "findDevice",
+    "listOrder": 34,
+    "notes": [
+      "Supported since Contour 1.9.4, PEAK bands only. Before that it ran through ADD TO CONTOUR (1.9.0 to 1.9.3): the record gives the identity, the catalog entry and the device page, and the write is produced by the same code as that template (DeviceTarget.forAdded with AddedDac.Kind.WALKPLAY_MAX; a test compares the frames of both paths byte for byte). Tested by an Octave owner on their own unit (https://github.com/Chronosauros/contour/issues/16), not by Contour's maintainer, who has no Octave; nothing was measured on a test rig.",
+      "WalkPlay SchemeNo18: devicePEQ's and FreeDSP-Studio's scheme tables both list PID 0x39C3 under SchemeNo18 (10 bands, +-10 dB, PEAK and both shelves); the unit reports firmware 1.6 and answers the WalkPlay version read (80 0C 00, reply 31 2E 36).",
+      "identity read from the tester's unit (issue #16, Contour 1.8.5 and 1.9.2 reports): USB manufacturer string \"NICEHCK\", product string \"Octave\", bcdDevice 0.01; HID interface 0 with the vendor report 0x4B (Input and Output, 64 bytes with the report id) and a consumer collection with report 0x03; interrupt IN 0x86, OUT 0x05.",
+      "found by VID, PID and the exact USB product name \"Octave\" (findDevice); the same PID with any other name matches nothing (another product may use PID 0x39C3).",
+      "reads and the safe write test (issue #16, Contour 1.9.2): ten bands read, preamp -7 dB, slot byte 32; the test wrote the read EQ back, the read-back matched and the original was restored. The tester then reported (Discord, 06.12.2026) that after unplugging the DAC and plugging it back in, the EQ stayed.",
+      "the write is the added template's: the Protocol Max's strict code within +-10 dB with the write of an added DAC (bands, preamp 01 03, 01 0A, 01 01 01; no 01 05 and no 01 17, WalkPlay.addedWriteSequence), and WalkPlayGuard refuses every other write frame. A boost whose coefficients overflow signed Q30 is refused, never sent wrapped; the shelf Q convention shown here (sqrt2, shelfForm q) is the Max's and is not used while no shelf is offered.",
+      "LOW SHELF and HIGH SHELF are not offered: the only SchemeNo18 unit that was measured (AFUL EMBER-01) plays a shelf at twice the gain of its register, and nobody has confirmed what an Octave does (AddedDacs.OCTAVE_SHELF_TESTER stays false). The read shows every type the unit holds (DeviceProtocol.importExact).",
+      "no DAC settings rows: no tester confirmed any setting on an Octave, and Contour sends no settings frame to it. Never sent: report 0x01, 01 05, 01 17, the factory reset and firmware commands."
+    ]
+  },
+  "family": "walkplay",
+  "driver": {
+    "reportId": 75,
+    "schemeNo": 18,
+    "bandLen": 24,
+    "writeSequence": "devicepeq-v022",
+    "strictParse": true,
+    "importMode": "strict",
+    "ab": false,
+    "designRateHz": 96000
+  },
+  "peq": {
+    "bands": 10,
+    "fixedBandCount": true,
+    "freqHz": [20, 20000],
+    "gainDb": [-10, 10],
+    "q": [0.1, 10],
+    "types": { "PEAK": 2 },
+    "heldTypes": {},
+    "shelfQScale": "sqrt2",
+    "shelfForm": "q",
+    "coefficientRateHz": 96000,
+    "emulation": null
+  },
+  "preamp": {
+    "present": true,
+    "db": [-30, 0],
+    "step": 0.1,
+    "wholeDb": true,
+    "registerOffsetDb": 0
+  },
+  "slots": {
+    "user": [0],
+    "declaredWritable": [0],
+    "stock": [],
+    "bypass": null,
+    "labels": { "0": "Custom" },
+    "picker": false,
+    "names": "none",
+    "slotByte": "echo-read-value",
+    "factoryFlat": [
+      [31, 0.7109375, "PEAK"],
+      [62, 0.7109375, "PEAK"],
+      [125, 0.7109375, "PEAK"],
+      [250, 0.7109375, "PEAK"],
+      [500, 0.7109375, "PEAK"],
+      [1000, 0.7109375, "PEAK"],
+      [2000, 0.7109375, "PEAK"],
+      [4000, 0.7109375, "PEAK"],
+      [8000, 0.7109375, "PEAK"],
+      [16000, 0.7109375, "PEAK"]
+    ]
+  },
+  "pacing": {
+    "writeGapMs": 20,
+    "consumeEchoes": false,
+    "checksum": false,
+    "needsAudioStream": false,
+    "probeGapMs": null,
+    "afterSaveMs": 200,
+    "sequence": [
+      "every band write, 20 ms after it (120 ms after the last band)",
+      "preamp write 01 03 02 00 g, 50 ms",
+      "commit TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, then 200 ms; no 01 05 and no 01 17",
+      "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
+    ]
+  },
+  "readback": {
+    "qSlack": "q256",
+    "readBoundsHz": [1, 48000],
+    "readBoundsDb": [-60, 60]
+  },
+  "settings": [],
+  "info": [],
+  "preview": {},
+  "reset": {
+    "offered": false,
+    "src": "no reset frame is ever sent to it"
+  },
+  "hwVolume": {
+    "inScope": "unknown",
+    "src": "nothing recorded about a vendor volume control or a UAC Feature Unit of the Octave"
+  },
+  "upstream": {
+    "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L732",
+    "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json",
+    "constraintsRef": "walkplayPeq10Band10dBFullShelves",
+    "vendorIds": [13058],
+    "oracle": false,
+    "status": "beta-unverified",
+    "experimental": false,
+    "bestGuessProductName": false,
+    "codecBlockers": [],
+    "evidenceCaveats": [
+      "Two catalog entries (devicePEQ and FreeDSP-Studio, SchemeNo18 by PID) and one owner's reports: the read of ten bands, the safe write test of Contour 1.9.2 (issue #16) and the owner's word that the EQ stayed after a replug. The ranges, the types beyond PEAK and the shelf gain convention are the catalog's and the template's; nothing was measured."
+    ],
+    "schemeCatalogUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L732",
+    "schemeConstraintsRef": "walkplayPeq10Band10dBFullShelves"
+  },
+  "tested": {
+    "date": "2026-12-06",
+    "firmware": "1.6",
+    "contour": "ADD TO CONTOUR (the added template) on an Octave owner's Android phone: Contour 1.9.2 for the reads and the safe write test, a send with the added DAC and the replug check reported on 06.12.2026; the four checks below are theirs, not Contour's",
+    "by": "community",
+    "rangesAccepted": {
+      "result": "not-run",
+      "note": "Not run by Contour (no unit). Its owner: ten bands read, the safe write test (the read EQ written back, read-back match, original restored; issue #16, Contour 1.9.2) and a send through the added DAC. The edges of the record's ranges (-10..+10 dB, Q 0.1-10, 20-20000 Hz, preamp -30..0 dB) are the catalog's and the template's and were never written on an Octave."
+    },
+    "acoustic": {
+      "result": "not-run",
+      "note": "Not done: nothing was measured and nobody compared the sound with the drawn curve. The shelf gain convention of this scheme (twice the register on the AFUL EMBER-01) is not known for an Octave, so no shelf is offered."
+    },
+    "persistence": {
+      "result": "not-run",
+      "note": "Not run by Contour. Its owner reported on 06.12.2026 (Discord) that after unplugging the DAC and plugging it back in the EQ stayed."
+    },
+    "settings": {
+      "result": "not-run",
+      "note": "No DAC settings: the record has no rows, and Contour sends no settings frame to this unit."
+    },
+    "beyondVendor": "Nothing beyond the catalog: Contour offers devicePEQ's SchemeNo18 ranges (10 bands, -10..+10 dB, Q 0.1-10) with PEAK only; the shelves wait for a confirmation of their gain convention.",
+    "runs": []
+  },
+  "badges": {
+    "community": [
+      { "name": "jtremblant" }
+    ]
+  }
+}

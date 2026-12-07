@@ -196,6 +196,10 @@
     <string name="test_card_kept">EQ STAYED AFTER UNPLUGGING</string>
     <string name="test_card_lost">EQ LOST AFTER UNPLUGGING</string>
     <string name="test_card_action">REPORT</string>
+    <!-- The sheet of the same test (owner 07.12.2026): after a verified send on a DAC under test it asks for the unplug (title reset_step_replug, button reset_stop_waiting), then shows the result (title test_card_kept / test_card_lost, button test_card_action); whole sentences, not captions -->
+    <string name="test_guide_unplug">The EQ is on the DAC. Unplug it now and plug it back in, and allow USB access if Android asks. Contour reads it again and shows whether the EQ stayed.</string>
+    <string name="test_guide_report_kept">Tap REPORT and send the report on the page that opens, so this DAC can join the supported list.</string>
+    <string name="test_guide_report_lost">Tap REPORT and send the report on the page that opens, so the developer can see what the DAC did.</string>
     <!-- The DAC page of an added (TEST) DAC: SEND REPORT and this one, held; it forgets the added DAC and touches nothing on it -->
     <string name="test_dac_remove">REMOVE FROM CONTOUR</string>
     <string name="add_unknown_chip">CONTOUR DOES NOT KNOW THIS CHIP YET</string>

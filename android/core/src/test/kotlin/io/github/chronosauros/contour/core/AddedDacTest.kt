@@ -158,9 +158,9 @@ class AddedDacTest {
         var sent = 0
         for ((ids, bands) in listOf(AddableDacs.SCHEME_11 to 8, AddableDacs.SCHEME_15 to 8, AddableDacs.SCHEME_16 to 10, AddableDacs.SCHEME_18 to 10)) for (pid in ids) {
             // a product id a record supports is not added (Micro, Echo-A, Max, TRN): its record drives it
-            val a = AddedDacs.templateFor(read(UnknownProbe.Family.WALKPLAY, 0x3302, bands), plan(0x3302), "Test DAC", pid) ?: run { assertNotNull(DeviceTarget.findRecord(0x3302, pid, "Test DAC")); null } ?: continue
-            val t = assertNotNull(DeviceTarget.forAdded(a)); val p = requireNotNull(t.walkplayProfile)
-            // (a SchemeNo18 takes PEAK only, the Octave aside: its shelves are on while AddedDacs.OCTAVE_SHELF_TESTER)
+            val a = AddedDacs.templateFor(read(UnknownProbe.Family.WALKPLAY, 0x3302, bands), plan(0x3302), "Test DAC", pid, scheme15 = true) ?: run { assertNotNull(DeviceTarget.findRecord(0x3302, pid, "Test DAC")); null } ?: continue
+            val t = assertNotNull(DeviceTarget.forAdded(a, octaveShelf = true)); val p = requireNotNull(t.walkplayProfile)
+            // (a SchemeNo18 takes PEAK only, the Octave aside: its shelves are on while AddedDacs.OCTAVE_SHELF_TESTER; the test asks for the Beta's state, the switches are given, not read)
             assertEquals(pid !in AddableDacs.SCHEME_18 || pid == AddedDacs.OCTAVE_PID, t.issues(bassBoost()).isEmpty(), "%04X".format(pid))
             for (eq in listOf(peaks(), bassBoost()).filter { t.issues(it).isEmpty() }) {
                 val dac = WalkPlaySessionTest.FakeDac(p, 23)

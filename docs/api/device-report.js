@@ -253,6 +253,17 @@ function validateProbeV2(p) {
     return frame;
   });
 
+  // Free-text findings of the app (e.g. the TestWatch line): at most 8 strings of 1-120 characters, as the page schema checks them.
+  if (!absent(p.notes)) {
+    if (!Array.isArray(p.notes) || p.notes.length > 8) bad('bad_probe');
+    out.notes = p.notes.map((n) => {
+      if (typeof n !== 'string' || n.length < 1 || n.length > 120) bad('bad_probe');
+      const note = clean(n).trim();
+      if (!note || hasUrl(n) || hasUrl(note)) bad('bad_probe');
+      return note;
+    });
+  }
+
   return out;
 }
 
