@@ -154,3 +154,14 @@ fun ResponseThumb(bands: List<Band>, form: ShelfForm, color: Color, modifier: Mo
 }
 
 private val THUMB_GRID = Dsp.FreqGrid(Dsp.logFreqs(64))
+
+/** The words after ON DAC when the DAC holds a simplified version of the profile ([io.github.chronosauros.contour.model.Sender.simplifiedOnDac]): "SIMPLIFIED 10 TO 8 BANDS", or "SIMPLIFIED" with the same count. */
+@Composable
+fun simplifiedNote(s: io.github.chronosauros.contour.model.Sender.OnDacSimplified?): String? {
+    val info = s?.info ?: return null
+    return if (info.fewer) androidx.compose.ui.res.pluralStringResource(R.plurals.on_dac_simplified_bands, info.to, info.from, info.to)
+    else stringResource(R.string.on_dac_simplified)
+}
+
+/** dB with one decimal for the preview of EQ simplified ("0.6"), the same digits in every language. */
+fun oneDecimalDb(db: Double): String = String.format(java.util.Locale.ROOT, "%.1f", db)

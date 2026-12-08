@@ -205,4 +205,21 @@ class DeviceFitTest {
         assertNotEquals(DeviceFit.contentKey(a), DeviceFit.contentKey(a.copy(preampDb = -3.0)))
         assertEquals(DeviceFit.contentKey(a), DeviceFit.contentKey(a.copy(bands = a.bands + Band("off", FilterType.PEAK, 500.0, 5.0, 1.0, enabled = false))))
     }
+    @Test fun `the simplification of a send says from how many bands to how many and the error the fit logged`() {
+        val target = DeviceTarget.HI_MAX
+        val caps = target.caps
+        val p = profile(autoEq(caps, caps.bands + 2))
+        val out = DeviceFit.forSend(target, p) as DeviceFit.Out.Simplified
+        val s = DeviceFit.simplification(p, out.profile, caps.shelfForm)!!
+        assertEquals(out.from, s.from)
+        assertEquals(out.to, s.to)
+        assertTrue(s.fewer)
+        // the same grid and form as the fit: the preview shows the number the send logged
+        assertEquals(out.maxErrorDb, s.maxErrorDb, 1e-9)
+        assertEquals(out.rmsErrorDb, s.rmsErrorDb, 1e-9)
+        // a send of the enabled bands only leaves a record too, but the DAC plays the same curve: no simplification
+        val withOff = profile(autoEq(caps, caps.bands) + Band("off", FilterType.PEAK, 1000.0, 3.0, 1.0, false))
+        val trimmed = withOff.copy(bands = withOff.bands.filter { it.enabled }) // what an EnabledOnly send writes and records
+        assertEquals(null, DeviceFit.simplification(withOff, trimmed, caps.shelfForm))
+    }
 }

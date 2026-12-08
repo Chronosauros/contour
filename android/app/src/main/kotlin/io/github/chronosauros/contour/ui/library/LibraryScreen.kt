@@ -126,6 +126,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.BuildConfig
 import io.github.chronosauros.contour.R
@@ -138,6 +140,7 @@ import io.github.chronosauros.contour.ui.DeviceStatus
 import io.github.chronosauros.contour.ui.Grid
 import io.github.chronosauros.contour.ui.HapticsRow
 import io.github.chronosauros.contour.ui.rememberOptionWidth
+import io.github.chronosauros.contour.ui.simplifiedNote
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.ResponseThumb
@@ -425,6 +428,7 @@ fun LibraryScreen(
                                 p = p,
                                 current = p.id == model.currentId,
                                 onDac = p.id in onDac,
+                                onDacNote = if (p.id in onDac) simplifiedNote(sender.simplifiedOnDac(model.savedProfile(p))) else null,
                                 saved = model.savedBands(p),
                                 edited = model.canRevertToSent(p),
                                 shelfForm = model.protocol.shelfForm,
@@ -526,6 +530,7 @@ fun LibraryScreen(
                                         p = p,
                                         current = false,
                                         onDac = p.id in onDac,
+                                        onDacNote = if (p.id in onDac) simplifiedNote(sender.simplifiedOnDac(model.savedProfile(p))) else null,
                                         saved = model.savedBands(p),
                                         edited = model.canRevertToSent(p),
                                         shelfForm = model.protocol.shelfForm,
@@ -925,6 +930,8 @@ private fun SwipeRow(
     p: Profile?,
     current: Boolean,
     onDac: Boolean,
+    /** After ON DAC when the DAC holds a simplified version: "SIMPLIFIED 10 TO 8 BANDS" ([simplifiedNote]). */
+    onDacNote: String? = null,
     open: Side,
     onOpen: (Side) -> Unit,
     onTap: () -> Unit,
@@ -1324,10 +1331,15 @@ private fun SwipeRow(
                     Spacer(Modifier.height(2.dp))
                     val onDacWord = stringResource(R.string.library_on_dac)
                     val line = if (!onDac) null else buildAnnotatedString {
-                        withStyle(SpanStyle(color = c.accent)) { append(onDacWord) }
+                        // EQ simplified goes right after ON DAC, in its colour, so a long subtitle is what the line cuts
+                        withStyle(SpanStyle(color = c.accent)) { append(onDacWord); if (onDacNote != null) append(" · $onDacNote") }
                         if (sub.isNotEmpty()) append(" · $sub")
                     }
-                    if (line != null) {
+                    if (line != null && onDacNote != null) {
+                        // "ON DAC · SIMPLIFIED 10 TO 8 BANDS" is longer than the line on most phones: it steps down to the small text size before it is cut
+                        BasicText(line, style = Type.sub.copy(color = c.textDim), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("row_${name}_ondac"),
+                            autoSize = TextAutoSize.StepBased(minFontSize = Type.small.fontSize, maxFontSize = Type.sub.fontSize, stepSize = 1.sp))
+                    } else if (line != null) {
                         Text(line, style = Type.sub, color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("row_${name}_ondac"))
                     } else {
                         Text(sub, style = Type.sub, color = if (dim) c.textMute else c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)

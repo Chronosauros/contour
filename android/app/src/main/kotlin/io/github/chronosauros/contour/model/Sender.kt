@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
+import io.github.chronosauros.contour.core.Band
+import io.github.chronosauros.contour.core.DeviceFit
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.native.FamilyState
@@ -125,6 +127,33 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
         }
         val c = cache[p.id]
         return if (c != null && c.first === p) c.second else device.holdsProfile(s, p).also { cache[p.id] = p to it }
+    }
+
+    /** What the DAC plays for a profile ON DAC after a simplified send: the [bands] it holds and how they differ from the profile ([DeviceFit.Simplification]). */
+    class OnDacSimplified(val bands: List<Band>, val info: DeviceFit.Simplification)
+    private val simplifiedCache = HashMap<String, Pair<Profile, OnDacSimplified?>>()
+    private var simplifiedSnapshot: Any? = null
+    private var simplifiedRecordsSeen = -1
+
+    /**
+     * EQ simplified for [p] ON DAC: what the DAC plays instead of [p] and how far it is from it, or null (the DAC holds [p] as it is, or does not hold it). [p] is the profile as its ON DAC
+     * was matched: [AppModel.savedProfile] for a library row, the working copy on Tune. One answer is kept per DAC read, record change and profile object (the screens ask on every composition).
+     */
+    fun simplifiedOnDac(p: Profile): OnDacSimplified? {
+        val s = device.snapshot ?: return null
+        if (device.link != Link.CONNECTED) return null
+        val records = device.simplifiedRecords
+        if (simplifiedSnapshot !== s || simplifiedRecordsSeen != records) {
+            simplifiedCache.clear()
+            simplifiedSnapshot = s
+            simplifiedRecordsSeen = records
+        }
+        // the same bands list = the same EQ: [AppModel.savedProfile] is a new copy on each call, over the bands of the SAVED version
+        simplifiedCache[p.id]?.let { (q, v) -> if (q.bands === p.bands && q.preampDb == p.preampDb) return v }
+        val held = device.simplifiedHeld(s, p) ?: device.chosenSlot?.let { device.simplifiedInSlot(it, p) }
+        val value = held?.let { v -> DeviceFit.simplification(p, v, device.protocol.shelfForm)?.let { OnDacSimplified(v.bands.filter { it.enabled }, it) } }
+        simplifiedCache[p.id] = p to value
+        return value
     }
 
     /** Library "ON DAC" badges: the profiles whose SAVED curve the DAC holds (only for the active destination). */

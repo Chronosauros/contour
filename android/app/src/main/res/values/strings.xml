@@ -363,6 +363,15 @@
     <string name="library_on_dac">ON DAC</string>
     <!-- Under the LIBRARY title while a DAC is connected: "TANCHJIM SPACE II · NIGHTFALL ON DAC"; this is the orange part. %1$s = the profile's name, %2$s = library_on_dac -->
     <string name="library_header_on_dac">%1$s %2$s</string>
+    <!-- After ON DAC (library row, EQ page) when the DAC holds a simplified version of the profile (EQ simplified): "ON DAC · SIMPLIFIED 10 TO 8 BANDS". %1$d = the profile's enabled bands, %2$d = the bands on the DAC (the count chooses the form) -->
+    <plurals name="on_dac_simplified_bands">
+        <item quantity="one">SIMPLIFIED %1$d TO %2$d BAND</item>
+        <item quantity="other">SIMPLIFIED %1$d TO %2$d BANDS</item>
+    </plurals>
+    <!-- After ON DAC when the simplified version has as many bands as the profile (a shelf the DAC lacks became a PEAK, a frequency moved into the DAC's range) -->
+    <string name="on_dac_simplified">SIMPLIFIED</string>
+    <!-- On the EQ graph while ON DAC is held (preview of EQ simplified): the largest difference between the profile's curve and the curve the DAC plays. %1$s = dB with one decimal ("0.6") -->
+    <string name="simplified_preview_max">MAX DIFFERENCE %1$s dB</string>
     <!-- Two settings rows at the foot of the Library (the label, OFF | ON beside it; HAPTIC FEEDBACK has four levels under it) -->
     <string name="usb_attach_label">OPEN CONTOUR WHEN A DAC IS PLUGGED IN</string>
     <string name="haptics_label">HAPTIC FEEDBACK</string>

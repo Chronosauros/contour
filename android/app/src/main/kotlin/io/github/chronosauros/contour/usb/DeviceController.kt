@@ -848,6 +848,21 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     fun holdsProfile(s: DacSnapshot, p: Profile): Boolean =
         s.matches(p) || simplifiedOf(simplifiedSlot(s), p)?.let { s.matches(it) } == true
 
+    /**
+     * What the DAC read as [s] plays instead of [p] (EQ simplified): the stored simplified version, when [s] holds that version and not [p] as it is; null otherwise. [p] is the profile as the ON DAC check
+     * matched it (the saved version in the library, the working copy on Tune). [DeviceFit.simplification] says whether it differs from [p] at all (a send of the enabled bands only leaves a record too).
+     */
+    fun simplifiedHeld(s: DacSnapshot, p: Profile): Profile? {
+        val v = simplifiedOf(simplifiedSlot(s), p) ?: return null
+        return v.takeIf { !s.matches(p) && s.matches(it) }
+    }
+
+    /** [simplifiedHeld] for USER [slot] of a DAC with a slot picker, from the slot's record ([holds]). */
+    fun simplifiedInSlot(slot: Int, p: Profile): Profile? {
+        val v = simplifiedOf(slot, p) ?: return null
+        return v.takeIf { !holdsPlain(slot, p) && holdsPlain(slot, it) }
+    }
+
     /** What a send of [p] writes, and why not when [refused]. */
     private class Fitted(val profile: Profile, val out: DeviceFit.Out?, val reused: Boolean, val refused: String? = null) {
         val simplified: Boolean get() = out is DeviceFit.Out.Simplified || reused

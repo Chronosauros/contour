@@ -424,9 +424,11 @@ private fun ChoiceButton(s: DacSetting, value: Int?, onOpen: () -> Unit) {
             .testTag("dac_choice_${s.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        // a long option name (EMBER-01 FILTER: SHORT DELAY SHARP ROLL-OFF) steps down to the app's smaller text sizes before it is cut, like the profile name on Tune
+        BasicText(
             value?.let { CoreText.translate(context, s.options.getOrElse(it) { "--" }) } ?: "--",
-            style = Type.segment, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            style = Type.segment.copy(color = c.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            autoSize = TextAutoSize.StepBased(minFontSize = Type.small.fontSize, maxFontSize = Type.segment.fontSize, stepSize = 1.sp),
         )
         Icon(Icons.Outlined.ExpandMore, contentDescription = null, tint = c.textDim)
     }

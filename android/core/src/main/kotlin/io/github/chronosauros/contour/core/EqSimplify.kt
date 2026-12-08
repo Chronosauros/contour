@@ -29,6 +29,32 @@ object EqSimplify {
     data class BandLimit(val fLo: Double = 0.0, val fHi: Double = Double.POSITIVE_INFINITY, val qHi: Double = Double.POSITIVE_INFINITY)
 
     private const val GRID_POINTS = 128
+
+    /**
+     * How far the enabled [bands] of [simplified] are from the enabled [original] bands, as [simplify] measures it: the largest and the root-mean-square difference in dB on the same 128-point grid
+     * (20 Hz - 20 kHz, [form]). Null when a band has no response. The preview of a simplified send (Tune) shows this number, so it equals the one the send logged.
+     */
+    fun curveError(original: List<Band>, simplified: List<Band>, form: ShelfForm): Pair<Double, Double>? {
+        val grid = Dsp.FreqGrid(Dsp.logFreqs(GRID_POINTS, Dsp.FMIN, Dsp.FMAX))
+        val a = DoubleArray(grid.size)
+        val b = DoubleArray(grid.size)
+        try {
+            for (x in original) if (x.enabled) Dsp.addBandDb(x, form, grid, a)
+            for (x in simplified) if (x.enabled) Dsp.addBandDb(x, form, grid, b)
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        var maxErr = 0.0
+        var sum = 0.0
+        for (i in 0 until grid.size) {
+            val e = abs(b[i] - a[i])
+            if (!e.isFinite()) return null
+            if (e > maxErr) maxErr = e
+            sum += e * e
+        }
+        return maxErr to sqrt(sum / grid.size)
+    }
+
     private const val SHORT_ITERS = 12
     private const val LONG_ITERS = 60
     private const val FINAL_ITERS = 80

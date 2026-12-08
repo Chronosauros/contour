@@ -48,6 +48,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import io.github.chronosauros.contour.ui.simplifiedNote
+import io.github.chronosauros.contour.ui.oneDecimalDb
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -153,6 +159,10 @@ private data class BandFlags(val enabled: List<Boolean>) {
 fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, top: Dp, bottom: Dp) {
     val p = model.current
     val onDac = playsOnDac(device, sender, p)
+    // EQ simplified: what the DAC plays instead of the profile on screen; holding the name and ON DAC shows it on the graph
+    val simplified = if (onDac && p != null) sender.simplifiedOnDac(p) else null
+    var holding by remember { mutableStateOf(false) }
+    val previewing = simplified != null && holding
     val bottomPad = bottom + (Grid.GROUP - GAP)
     val gestures = Modifier
         .fillMaxSize()
@@ -203,15 +213,18 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
                     val viewport = constraints.maxHeight
                     Layout(
                         contents = listOf(
-                            { Header(model, p, sender, actions, onDac) },
+                            // the setter is always there: a release that comes while the DAC no longer holds the simplified version (an edit with a second finger) must still end the hold
+                            { Header(model, p, sender, actions, onDac, simplifiedNote(simplified)) { holding = it } },
                             {
                                 // The graph is not mirrored on a right-to-left phone (Material: charts and graphs keep their direction): low
                                 // frequencies on the left, the dB scale on the left edge, and A/B in the top right corner, clear of that scale.
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                     Box {
-                                        ResponseGraph(model, p, Modifier.fillMaxSize(), bypassed = sender.bypassed, enabled = bandsEnabled)
+                                        ResponseGraph(model, p, Modifier.fillMaxSize(), bypassed = sender.bypassed, enabled = bandsEnabled,
+                                            dac = if (previewing) simplified.bands else null)
                                         if (sender.canAb(p)) AbButton(sender, p, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp))
-                                        GraphNotice(model, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp, start = 12.dp, end = 12.dp))
+                                        if (previewing) SimplifiedPill(simplified, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp, start = 12.dp, end = 12.dp))
+                                        else GraphNotice(model, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp, start = 12.dp, end = 12.dp))
                                     }
                                 }
                             },
@@ -392,8 +405,15 @@ private fun FamilyNotes(device: DeviceController) {
 }
 
 @Composable
-private fun Header(model: AppModel, p: Profile?, sender: Sender, actions: TuneActions, onDac: Boolean) {
+private fun Header(model: AppModel, p: Profile?, sender: Sender, actions: TuneActions, onDac: Boolean, note: String? = null, onHold: ((Boolean) -> Unit)? = null) {
     val c = pal
+    val haptics = LocalHaptics.current
+    val press = remember { MutableInteractionSource() }
+    val hold = rememberUpdatedState(onHold)
+    // the preview ends when the finger lifts or the press is cancelled (a swipe to another page); one collector for the life of the header, so no release is missed
+    LaunchedEffect(press) {
+        press.interactions.collect { if (it is PressInteraction.Release || it is PressInteraction.Cancel) hold.value?.invoke(false) }
+    }
     Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
         if (p != null) {
             Row(
@@ -401,7 +421,13 @@ private fun Header(model: AppModel, p: Profile?, sender: Sender, actions: TuneAc
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(Radii.M))
-                    .clickable { actions.edit(p.id) }
+                    // tap = the name sheet, as before; after a simplified send a long press shows what the DAC plays (EQ simplified preview) until the finger lifts
+                    .combinedClickable(
+                        interactionSource = press,
+                        indication = LocalIndication.current,
+                        onClick = { actions.edit(p.id) },
+                        onLongClick = if (onHold == null || note == null) null else ({ haptics.longPress(); onHold(true) }),
+                    )
                     .padding(start = 6.dp, end = 8.dp)
                     .testTag("tune_name"),
                 verticalAlignment = Alignment.CenterVertically,
@@ -417,7 +443,8 @@ private fun Header(model: AppModel, p: Profile?, sender: Sender, actions: TuneAc
                         autoSize = TextAutoSize.StepBased(minFontSize = 17.sp, maxFontSize = Type.profileTitle.fontSize, stepSize = 1.sp),
                     )
                     // The profile on screen is what the DAC plays. The line is always there (invisible when not), so the header keeps its height.
-                    Text(stringResource(R.string.tune_on_dac_marker), style = Type.small, color = c.accent, maxLines = 1,
+                    Text(stringResource(R.string.tune_on_dac_marker) + (if (onDac && note != null) " · " + stringResource(R.string.on_dac_simplified) else ""),
+                        style = Type.small, color = c.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.alpha(if (onDac) 1f else 0f).testTag("on_dac_marker"))
                 }
             }
@@ -606,6 +633,27 @@ private fun RenameSlotDialog(label: String, current: String, length: Int, onDism
         dismissButton = {
             androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), style = Type.segment, color = pal.textDim) }
         },
+    )
+}
+
+/** While the preview of EQ simplified is held: "SIMPLIFIED 10 TO 8 BANDS" over "MAX DIFFERENCE 0.6 dB", in the graph notice's place and look (owner's pick 08.12.2026, "Dwie krzywe"). */
+@Composable
+private fun SimplifiedPill(s: Sender.OnDacSimplified, modifier: Modifier) {
+    val note = simplifiedNote(s) ?: return
+    // two lines: the band counts, then the difference (a wrap of its own put "dB" alone on the second line)
+    val text = note + "\n" + stringResource(R.string.simplified_preview_max, oneDecimalDb(s.info.maxErrorDb))
+    Text(
+        text,
+        style = Type.label,
+        color = pal.text,
+        textAlign = TextAlign.Center,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .clip(RoundedCornerShape(Radii.L))
+            .background(pal.surface2.copy(alpha = 0.85f))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .testTag("simplified_preview"),
     )
 }
 
