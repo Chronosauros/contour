@@ -269,11 +269,17 @@ object WalkPlaySettings {
     private val emberVolume = DacSetting(VOLUME, "VOLUME", SettingKind.LEVEL, EvidenceRank.HW, min = -160, max = 0, unit = "dB", scale = 2, group = 1,
         read = SettingRead.UacVolume(EMBER_VOLUME_UNIT), writeCommand = EMBER_VOLUME_UNIT, writeVerified = EMBER_VOLUME_VERIFIED)
     /**
-     * The EMBER-01's FILTER row with the six names of the AFUL Device Console (aful.yzhongk.com), in the order of its register 0x11 = 1..6 (read from the page on the unit, 06.12.2026: 1 FAST-LL, 2 SLOW-LL,
-     * 3 APOD-FAST, 4 APOD-SLOW, 5 BRICK-WALL, 6 CORRECTED-MINIMUM). The TRN's, the Max's and the Space II's rows keep the WalkPlay tool's five names ([dacFilter]).
+     * The EMBER-01's FILTER row with the official AKM AK4493SEQ datasheet names (Table 25, Digital Filter Setting) for register 0x11 = 1..6:
+     * 1 SHORT DELAY SHARP ROLL-OFF, 2 SHORT DELAY SLOW ROLL-OFF, 3 SHARP ROLL-OFF, 4 SLOW ROLL-OFF, 5 SUPER SLOW ROLL-OFF, 6 LOW DISPERSION SHORT DELAY.
+     * AFUL's web console (aful.yzhongk.com, read 06.12.2026) labelled 1..6 with non-AKM names (FAST-LL, SLOW-LL, APOD-FAST, APOD-SLOW, BRICK-WALL, CORRECTED-MINIMUM),
+     * calling AKM's Low Dispersion Short Delay filter "CORRECTED-MINIMUM". Short Delay is placed on 1-2 to match AFUL's FAST-LL / SLOW-LL order and the factory default
+     * register 1 (the AK4493SEQ power-on default is Short Delay Sharp: SD=1, SLOW=0, SSLOW=0). Inferred, not acoustically confirmed on firmware 0.5 (all six register
+     * values measured identical impulse responses at 48 and 96 kHz, dac-lab run 2026-12-05-aful-ember-01-30-mac-controls).
+     * The TRN's, the Max's and the Space II's rows keep the WalkPlay tool's five names ([dacFilter]).
      */
     private val emberFilter = dacFilter.copy(
-        options = listOf("FAST-LL", "SLOW-LL", "APOD-FAST", "APOD-SLOW", "BRICK-WALL", "CORRECTED-MINIMUM"),
+        options = listOf("SHORT DELAY SHARP ROLL-OFF", "SHORT DELAY SLOW ROLL-OFF", "SHARP ROLL-OFF", "SLOW ROLL-OFF", "SUPER SLOW ROLL-OFF", "LOW DISPERSION SHORT DELAY"),
+        shortOptions = listOf("SD SHARP", "SD SLOW", "SHARP", "SLOW", "SUPER SLOW", "LOW DISP"),
         read = SettingRead.WalkPlayGet(CMD_DAC_FILTER, emberFilterDecode), writeVerified = EMBER_FILTER_VERIFIED, quietWrite = true,
     )
     private val emberRows = listOf(emberFilter,swappedBalance.copy(writeVerified = EMBER_VERIFIED), emberVolume, maxMic.copy(writeVerified = EMBER_VERIFIED))

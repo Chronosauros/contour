@@ -13,8 +13,11 @@
 <meta property="og:url" content="https://contoureq.app/eq-in-the-dongle/">
 <meta property="og:title" content="EQ in the dongle vs EQ app on the phone - Contour EQ">
 <meta property="og:description" content="Why an EQ stored in a USB DAC dongle plays in every app, and when Wavelet, Poweramp or UAPP on the phone is the better choice.">
-<meta property="og:image" content="https://contoureq.app/images/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -64,8 +67,8 @@
       "description": "Free, open-source Android EQ manager for USB DACs: send profiles from your phone to CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL and NiceHCK dongles.",
       "operatingSystem": "Android",
       "applicationCategory": "MultimediaApplication",
-      "softwareVersion": "1.9.4",
-      "dateModified": "2026-12-07",
+      "softwareVersion": "1.9.5",
+      "dateModified": "2026-12-08",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -94,7 +97,9 @@
         }
       },
       "sameAs": [
-        "https://github.com/Chronosauros/contour"
+        "https://github.com/Chronosauros/contour",
+        "https://play.google.com/store/apps/details?id=io.github.chronosauros.contour",
+        "https://f-droid.org/packages/io.github.chronosauros.contour/"
       ]
     }
   ]
@@ -157,14 +162,12 @@ code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);p
 .mk{color:var(--text-dim);font-size:13px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 
-.top{display:flex;gap:20px;padding:20px 6px 0;font-size:15px}
-.top{align-items:baseline}
+.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
 .top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
 .top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-/* top bar on narrow phones: wrap to a second row instead of squeezing, never break a word; below 390 px closer links at 16 px */
-.top{flex-wrap:wrap;row-gap:4px}
+.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
 .top a{white-space:nowrap}
-@media (max-width:389px){.top{column-gap:12px}.top > a{font-size:16px}}
+@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
 
 /* hero */
 .hero{padding:24px 0 8px}
@@ -257,14 +260,14 @@ footer.fv p{margin:0}
 <body>
 <div class="wrap">
 
-<p class="top"><span class="lockup"><a href="/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span> <a href="/guide/">Guide</a> <a href="/devices/">Devices</a> <a href="/install/">Install</a> <a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a></p>
+<p class="top"><span class="lockup"><a href="/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="/guide/">Guide</a><a href="/install/#dacs">Devices</a><a href="/install/">Install</a><a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a></span></p>
 
 <header class="hero">
   <img class="icon" src="/images/icon-512.png" width="88" height="88" alt="Contour app icon">
   <h1>EQ in the dongle vs EQ app on the phone</h1>
   <p class="lede">There are two places to put an EQ: inside the USB DAC dongle, or in an app on the phone. Both change the sound. They differ in where the change lives.</p>
   <p class="lede">Contour EQ sets the first kind. Wavelet, Poweramp Equalizer and USB Audio Player PRO (UAPP) are apps of the second kind.</p>
-  <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.9.4</span></p>
+  <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.9.5</span></p>
   <div class="cta">
     <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">Install Contour</a>
   </div>

@@ -2,7 +2,7 @@
 
 > Contour (Contour EQ) is a free, open-source Android app that writes a parametric EQ into a USB DAC dongle, so the EQ plays in every app on the phone. Made by Chronosaur as part of Soundblooms.
 
-Contour talks to the dongle over USB and stores the EQ in the device itself. It supports USB DACs from AFUL, CrinEar, EPZ, FiiO, JCally, Kiwi Ears, Moondrop, NiceHCK, SnowSky, Tanchjim and TRN, each tested on real hardware. The app has no internet permission, no analytics and no accounts. Source code and releases: https://github.com/Chronosauros/contour (Apache 2.0). Contour is an unofficial project, not affiliated with the makers of the supported devices.
+Contour talks to the dongle over USB and stores the EQ in the device itself. It supports USB DACs from AFUL, CrinEar, EPZ, FiiO, JCally, Kiwi Ears, Moondrop, NiceHCK, SnowSky, Tanchjim, TRN and TTGK Technology, each tested on real hardware. The app has no internet permission, no analytics and no accounts. Available on Google Play, F-Droid and GitHub (Apache 2.0): https://github.com/Chronosauros/contour. Contour is an unofficial project, not affiliated with the makers of the supported devices.
 
 Brands: happy to test your DAC with Contour or review your IEMs on Soundblooms - just write to chronosaur@soundblooms.com :)
 
@@ -17,7 +17,7 @@ Brands: happy to test your DAC with Contour or review your IEMs on Soundblooms -
 - [Supported DACs](https://contoureq.app/install/#dacs): every USB DAC the released app supports, what works on each, with a page per device.
 - [From AutoEQ to the dongle](https://contoureq.app/autoeq-to-dongle/): make a parametric EQ on AutoEQ or squig.link and send it into a USB DAC dongle with Contour.
 - [EQ in the dongle](https://contoureq.app/eq-in-the-dongle/): why an EQ stored in the dongle plays in every app, and when a phone EQ app is the better choice.
-- [Contour or FiiO Control](https://contoureq.app/fiio-snowsky/): what each app does for the FiiO KA15, K13 R2R, SnowSky Melody and Tiny A.
+- [Contour or FiiO Control](https://contoureq.app/fiio-snowsky/): what each app does for FiiO and SnowSky DACs (KA15, K13 R2R, Melody, Tiny A, with links to JA11, JIEZI and RETRO NANO).
 - [Privacy](https://contoureq.app/privacy/)
 - [Chinese version](https://contoureq.app/zh/)
 

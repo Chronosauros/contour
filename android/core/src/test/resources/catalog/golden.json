@@ -55202,14 +55202,21 @@
                     "kind": "CHOICE",
                     "evidence": "VB",
                     "options": [
-                        "FAST-LL",
-                        "SLOW-LL",
-                        "APOD-FAST",
-                        "APOD-SLOW",
-                        "BRICK-WALL",
-                        "CORRECTED-MINIMUM"
+                        "SHORT DELAY SHARP ROLL-OFF",
+                        "SHORT DELAY SLOW ROLL-OFF",
+                        "SHARP ROLL-OFF",
+                        "SLOW ROLL-OFF",
+                        "SUPER SLOW ROLL-OFF",
+                        "LOW DISPERSION SHORT DELAY"
                     ],
-                    "shortOptions": [],
+                    "shortOptions": [
+                        "SD SHARP",
+                        "SD SLOW",
+                        "SHARP",
+                        "SLOW",
+                        "SUPER SLOW",
+                        "LOW DISP"
+                    ],
                     "min": 0,
                     "max": 0,
                     "step": 1,

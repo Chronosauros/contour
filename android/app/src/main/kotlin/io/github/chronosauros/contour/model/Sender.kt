@@ -36,15 +36,16 @@ internal class SavedMatch(private val eq: Any, private val p: Profile, val on: B
  * [snapshot]) keeps each profile's answer: without it every profile of the library was planned for the DAC again on each step of a drag on EQ.
  */
 internal fun savedOnDacIds(model: AppModel, snapshot: DacSnapshot?, connected: Boolean,
-    destinationActive: Boolean, pendingId: String?, cache: MutableMap<String, SavedMatch>? = null): Set<String> {
+    destinationActive: Boolean, pendingId: String?, cache: MutableMap<String, SavedMatch>? = null,
+    holds: (DacSnapshot, Profile) -> Boolean = { s, p -> s.matches(p) }): Set<String> {
     if (!connected || !destinationActive || snapshot == null) return emptySet()
     return model.profiles.filter { p ->
         if (p.id == pendingId) return@filter false
-        if (cache == null) return@filter snapshot.matches(model.savedProfile(p))
+        if (cache == null) return@filter holds(snapshot, model.savedProfile(p))
         val eq = model.savedEqKey(p)
         val kept = cache[p.id]
         if (kept != null && kept.stands(eq, p)) kept.on
-        else snapshot.matches(model.savedProfile(p)).also { cache[p.id] = SavedMatch(eq, p, it) }
+        else holds(snapshot, model.savedProfile(p)).also { cache[p.id] = SavedMatch(eq, p, it) }
     }.map { it.id }.toSet()
 }
 
@@ -73,6 +74,8 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
 
     private val cache = HashMap<String, Pair<Profile, Boolean>>()
     private var cacheSnapshot: Any? = null
+    /** [DeviceController.simplifiedRecords] when the caches were filled: a record of a simplified send written after the read-back changes the answers. */
+    private var cacheRecords = -1
 
     /** [AppModel.touches] at the last read or send of the cable: the DUSK-SP foot names its preset until the person touches the EQ after it ([presetFoot]). */
     private var footTouches = 0
@@ -97,13 +100,15 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
     /** Id of the library profile the DAC holds right now, or null. */
     val onDacId: String? by derivedStateOf {
         val s = device.snapshot ?: return@derivedStateOf null
-        if (cacheSnapshot !== s) {
+        val records = device.simplifiedRecords
+        if (cacheSnapshot !== s || cacheRecords != records) {
             cache.clear()
             cacheSnapshot = s
+            cacheRecords = records
         }
         model.profiles.firstOrNull { p ->
             val c = cache[p.id]
-            if (c != null && c.first === p) c.second else s.matches(p).also { cache[p.id] = p to it }
+            if (c != null && c.first === p) c.second else device.holdsProfile(s, p).also { cache[p.id] = p to it }
         }?.id
     }
 
@@ -112,24 +117,29 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
     fun isOnDac(p: Profile): Boolean {
         val s = device.snapshot ?: return false
         if (!device.destinationActive) return false
-        if (cacheSnapshot !== s) {
+        val records = device.simplifiedRecords
+        if (cacheSnapshot !== s || cacheRecords != records) {
             cache.clear()
             cacheSnapshot = s
+            cacheRecords = records
         }
         val c = cache[p.id]
-        return if (c != null && c.first === p) c.second else s.matches(p).also { cache[p.id] = p to it }
+        return if (c != null && c.first === p) c.second else device.holdsProfile(s, p).also { cache[p.id] = p to it }
     }
 
     /** Library "ON DAC" badges: the profiles whose SAVED curve the DAC holds (only for the active destination). */
     private val savedCache = HashMap<String, SavedMatch>()
     private var savedSnapshot: Any? = null
+    private var savedRecords = -1
     val savedOnDacIds: Set<String> by derivedStateOf {
         val s = device.snapshot
-        if (savedSnapshot !== s) {
+        val records = device.simplifiedRecords
+        if (savedSnapshot !== s || savedRecords != records) {
             savedCache.clear()
             savedSnapshot = s
+            savedRecords = records
         }
-        savedOnDacIds(model, s, device.link == Link.CONNECTED, device.destinationActive, null, savedCache)
+        savedOnDacIds(model, s, device.link == Link.CONNECTED, device.destinationActive, null, savedCache, device::holdsProfile)
     }
 
     private var abJob by mutableStateOf<Job?>(null)
@@ -201,6 +211,7 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
                     sendProgress = 1f
                     footTouches = model.touches // the DUSK-SP foot names the cable's preset again (CUSTOM EQ) until the EQ is touched
                     model.markSent(p)
+                    if (r.simplified) model.notice = Notice(UiText.res(R.string.send_eq_simplified)) // EQ simplified: the DAC holds the closest bands it takes, the library profile is as it was
                     delay(PROGRESS_SETTLE_MS) // the fill reaches the end before the button turns ON DAC
                     sendingId = null
                 } else {

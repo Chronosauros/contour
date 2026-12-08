@@ -13,8 +13,11 @@
 <meta property="og:url" content="https://contoureq.app/install/">
 <meta property="og:title" content="Install Contour EQ on Android - supported USB DACs">
 <meta property="og:description" content="Install Contour, a free and open-source Android app that writes your EQ into the DAC, and see every supported USB DAC with its bands, filters and settings.">
-<meta property="og:image" content="https://contoureq.app/images/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -58,7 +61,7 @@
     },
     {
       "@type": "ItemList",
-      "name": "USB DACs supported by Contour 1.9.3",
+      "name": "USB DACs supported by Contour 1.9.4",
       "numberOfItems": 23,
       "itemListElement": [
         {
@@ -260,14 +263,12 @@ code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);p
 .mk{color:var(--text-dim);font-size:13px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 
-.top{display:flex;gap:20px;padding:20px 6px 0;font-size:15px}
-.top{align-items:baseline}
+.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
 .top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
 .top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-/* top bar on narrow phones: wrap to a second row instead of squeezing, never break a word; below 390 px closer links at 16 px */
-.top{flex-wrap:wrap;row-gap:4px}
+.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
 .top a{white-space:nowrap}
-@media (max-width:389px){.top{column-gap:12px}.top > a{font-size:16px}}
+@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
 
 /* hero */
 .hero{padding:24px 0 8px}
@@ -605,7 +606,7 @@ dl.faq dd{margin:4px 0 0;color:var(--text-dim)}
 <body>
 <div class="wrap">
 
-<p class="top"><span class="lockup"><a href="../">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span> <a href="../install/">Install</a> <a href="../guide/">Guide</a> <a class="lang-switch" href="/zh/install/" hreflang="zh-CN" lang="zh-CN">中文</a></p>
+<p class="top"><span class="lockup"><a href="../">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="../guide/">Guide</a><a href="../install/#dacs">Devices</a><a href="../install/">Install</a><a class="lang-switch" href="/zh/install/" hreflang="zh-CN" lang="zh-CN">中文</a></span></p>
 
 <main>
 <div class="dv">
@@ -618,7 +619,7 @@ dl.faq dd{margin:4px 0 0;color:var(--text-dim)}
     <p class="dv-lede">Contour writes your EQ into the DAC itself, so it plays in every app. Free and open source, no ads, no account.</p>
   </div>
   <div class="dv-side">
-    <p class="ver"><span class="dot" aria-hidden="true"></span><span id="ver-line">Stable 1.9.3</span></p>
+    <p class="ver"><span class="dot" aria-hidden="true"></span><span id="ver-line">Stable 1.9.4</span></p>
     <div class="dv-get">
       <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17a.6.6 0 0 0 .9.5l14.2-8.5a.6.6 0 0 0 0-1L6.9 3a.6.6 0 0 0-.9.5z"/></svg>
@@ -636,7 +637,7 @@ dl.faq dd{margin:4px 0 0;color:var(--text-dim)}
 </div>
 
 <section class="dv-list" id="dacs" aria-labelledby="dv-list-h">
-  <h2 class="dv-label" id="dv-list-h">In Contour 1.9.3</h2>
+  <h2 class="dv-label" id="dv-list-h">In Contour 1.9.4</h2>
   <p class="dv-tested">Every DAC on this list was tested on a real unit.</p>
   <div class="dv-well">
     <table class="dv-table" role="table" aria-labelledby="dv-list-h">
@@ -859,7 +860,7 @@ dl.faq dd{margin:4px 0 0;color:var(--text-dim)}
       <li><strong>Switch freely</strong> between Google Play and the APK from GitHub. They are the same app with the same signature, so your profiles stay.</li>
       <li><strong>A copy you built yourself is different.</strong> It has a different signature, so an official release can't install over it. Android says "App not installed".</li>
       <li><strong>Going back to an older version isn't possible</strong> without uninstalling.</li>
-      <li><strong>Uninstalling removes your profiles.</strong> Back them up first: in the Library, long-press a profile and tap SHARE. See <a href="../guide/#library-more">More in the Library</a> in the guide.</li>
+      <li><strong>Uninstalling removes your profiles.</strong> Back them up first: tap <strong>BACKUP</strong> at the bottom of the Library to save every profile to one file (or long-press one profile and tap SHARE or SAVE .TXT). See <a href="../guide/#library-more">More in the Library</a> in the guide.</li>
     </ul>
   </div>
 </details>
@@ -873,11 +874,11 @@ dl.faq dd{margin:4px 0 0;color:var(--text-dim)}
     <ol class="steps">
       <li>
         <p><strong>Download the app file.</strong></p>
-        <a class="btn btn-primary" id="dl-btn" href="https://github.com/Chronosauros/contour/releases/download/v1.9.3/contour-1.9.3.apk">
+        <a class="btn btn-primary" id="dl-btn" href="https://github.com/Chronosauros/contour/releases/download/v1.9.4/contour-1.9.4.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-          <span id="dl-label">Download Contour 1.9.3</span>
+          <span id="dl-label">Download Contour 1.9.4</span>
         </a>
-        <p class="sub">The file is <code id="apk-name">contour-1.9.3.apk</code>, about <span id="apk-size">3.9 MB</span>. If the button fails, get it from the <a href="https://github.com/Chronosauros/contour/releases/latest">latest release page</a>.</p>
+        <p class="sub">The file is <code id="apk-name">contour-1.9.4.apk</code>, about <span id="apk-size">3.9 MB</span>. If the button fails, get it from the <a href="https://github.com/Chronosauros/contour/releases/latest">latest release page</a>.</p>
       </li>
       <li>
         <p><strong>Open the downloaded file</strong> - from the download notification or your Files app.</p>
@@ -933,16 +934,16 @@ C8:C8:CA:EA:76:16:28:ED:9D:50:5F:F0:73:42:EE:5E:A0:D4:66:A4:AD:71:8D:0D:B0:77:42
     <h3>File checksum</h3>
     <p>Each release lists the APK's SHA-256 in its <a href="https://github.com/Chronosauros/contour/releases/latest">release notes</a>. For the latest version:</p>
     <div class="copy">
-      <span class="lbl" id="sha-label">contour-1.9.3.apk</span>
-      <p class="val" id="sha-val">df0be0507bd1a8e8071b4a95a69b42e85e1a56e4cf2c4c6c60aca2a2ce9c073c</p>
-      <button type="button" class="copy-btn" id="sha-btn" data-copy="df0be0507bd1a8e8071b4a95a69b42e85e1a56e4cf2c4c6c60aca2a2ce9c073c">Copy</button>
+      <span class="lbl" id="sha-label">contour-1.9.4.apk</span>
+      <p class="val" id="sha-val">e900e4d341382d9a0acea509df2ae926ee83e175433d9444091d519a0d0755e8</p>
+      <button type="button" class="copy-btn" id="sha-btn" data-copy="e900e4d341382d9a0acea509df2ae926ee83e175433d9444091d519a0d0755e8">Copy</button>
     </div>
 
     <h3>For developers</h3>
     <div class="copy">
       <span class="lbl">Command</span>
-      <p class="val" id="cmd-val">apksigner verify --print-certs contour-1.9.3.apk</p>
-      <button type="button" class="copy-btn" id="cmd-btn" data-copy="apksigner verify --print-certs contour-1.9.3.apk">Copy</button>
+      <p class="val" id="cmd-val">apksigner verify --print-certs contour-1.9.4.apk</p>
+      <button type="button" class="copy-btn" id="cmd-btn" data-copy="apksigner verify --print-certs contour-1.9.4.apk">Copy</button>
     </div>
     <p>It should print <code>CN=Chronosaur</code> and this digest (lowercase, no colons):</p>
     <div class="copy">
@@ -973,7 +974,7 @@ C8:C8:CA:EA:76:16:28:ED:9D:50:5F:F0:73:42:EE:5E:A0:D4:66:A4:AD:71:8D:0D:B0:77:42
       <dt>A SnowSky Melody stays on NO DAC while FiiO Control is open</dt>
       <dd>While FiiO Control runs in the background it holds the Melody, and Contour cannot connect. Close FiiO Control, then plug the Melody in again.</dd>
       <dt>The dongle disappears after a send</dt>
-      <dd>The Kiwi Ears Allegro Mini, the Kiwi Ears AD1 and the JCally JM12 drop off USB for about a second after each save and the FiiO JadeAudio JA11 for about two, and the Moondrop DUSK-SP restarts; they come back on their own, and Contour waits for them. Android may ask for USB access again: allow it. If a FiiO KA15 stops answering after a save, unplug it and plug it back in.</dd>
+      <dd>The Kiwi Ears Allegro Mini, the Kiwi Ears AD1 and the JCally JM12 drop off USB for about a second after each save, the Moondrop CHU II DSP for about 1.5 seconds and the FiiO JadeAudio JA11 for about two, and the Moondrop DUSK-SP restarts; they come back on their own, and Contour waits for them. Android may ask for USB access again: allow it. If a FiiO KA15 stops answering after a save, unplug it and plug it back in.</dd>
     </dl>
     <p style="margin-top:18px">Still stuck? Ask on <a href="https://github.com/Chronosauros/contour/issues">GitHub Issues</a>.</p>
   </div>
@@ -981,11 +982,11 @@ C8:C8:CA:EA:76:16:28:ED:9D:50:5F:F0:73:42:EE:5E:A0:D4:66:A4:AD:71:8D:0D:B0:77:42
 
 <details class="grp" id="stores">
   <summary>
-    <div class="sum-text"><h2>Coming later: app stores</h2><p>F-Droid is on the way.</p></div>
+    <div class="sum-text"><h2>F-Droid</h2><p>Free and open-source app store, built from source.</p></div>
     <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
   </summary>
   <div class="grp-body">
-    <p>Contour has been prepared for F-Droid; this page will link it once it's live. F-Droid will ship the same APK signed by the same key, so switching between a direct download and F-Droid won't need a reinstall.</p>
+    <p>Contour is live on <a href="https://f-droid.org/packages/io.github.chronosauros.contour/" rel="noopener" target="_blank">F-Droid</a>. F-Droid builds reproducibly from the public GitHub release tags and ships the same APK signed with Chronosaur's key, so switching between Google Play, F-Droid and the GitHub APK keeps all your profiles. F-Droid updates follow each GitHub release after F-Droid's build cycle.</p>
   </div>
 </details>
 </div>

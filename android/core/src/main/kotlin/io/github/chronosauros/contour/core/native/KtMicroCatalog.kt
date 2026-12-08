@@ -53,6 +53,14 @@ object KtMicroCatalog {
      */
     const val KT_TEXT_READ_TESTER = true
 
+    /**
+     * THE switch of the type byte "8 + type" (the Audiocular EDX Pro, 3302:2055, https://github.com/Chronosauros/contour/issues/65): the WalkPlay page writes a KT02H20 band's type as `8 + (7 and type)` (devicePEQ walkplayJS/walkplay-online.js f4630d2 L65378-65394, class KT02H20 `setEqInfo`;
+     * research/protocol/PROTOCOL.md), and the EDX Pro holds 8 in every band. true = a type byte of 8..15 is read as `type = byte and 7` (0 PEAK, 3 LOW_SHELF, 4 HIGH_SHELF; any other result stays the unknown code it is) by the unknown-DAC read ([UnknownRead], with a note that the byte had the bit)
+     * and by the read of an ADDED unit ([KtMicroCodec.snapshot]); the registers themselves are kept as the DAC gave them (the TEST EQ put-back writes those very bytes) and a write is still the pure type 0, 3 or 4, as on the AD1 and the JM12. false = as 1.9.4: a type byte above 4 is an unknown type
+     * (`TYPE_8`, bands not plausible, an added unit unreadable). The Beta is built with true; the reporter of issue 65 confirms it with TEST EQ, ADD and a tone probe.
+     */
+    const val KT_TYPE8_READ_TESTER = true
+
     /** The S-Link: VID 0x31B2, PID 0x3016. */
     fun is3016(vid: Int, pid: Int): Boolean = vid == 0x31B2 && pid == 0x3016
 

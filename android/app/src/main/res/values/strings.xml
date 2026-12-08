@@ -815,4 +815,5 @@
     <string name="core_reset_session_ended">%1$s: not restored (the DAC session ended)</string>
     <string name="core_reset_no_reply">%1$s: NOT restored: no reply</string>
     <string name="core_reset_reads">%1$s: NOT restored: the DAC reads %2$s, saved %3$s</string>
+    <string name="send_eq_simplified">EQ simplified</string>
 </resources>

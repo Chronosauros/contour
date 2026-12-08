@@ -128,6 +128,7 @@ object AddedDacs {
         scheme15: Boolean = SCHEME15_TESTER, inferred: Boolean = InferredAddableDacs.WALKPLAY_INFERRED_TESTER,
     ): AddedDac? {
         val name = productName?.takeIf { it.isNotBlank() } ?: return null
+        if (plan.positionRead) return null // the MOONDROP Position (issue 66) is read only, whatever any switch says
         if (supportedByRecord(plan.vid, pid, name)) return null
         val scheme11 = pid in AddableDacs.SCHEME_11 || (inferred && pid in InferredAddableDacs.SCHEME_11)
         val maxPath = pid in AddableDacs.SCHEME_16 || pid in AddableDacs.SCHEME_18 || (inferred && (pid in InferredAddableDacs.SCHEME_16 || pid in InferredAddableDacs.SCHEME_18))
@@ -143,7 +144,7 @@ object AddedDacs {
             // a KT chip whose bands are not at 0x26 (KT_1132L, KT_3016L) is report only: the test and the template write register 0x26 and up (the S-Link, KT_3016L, while its plan has the map of its own: [UnknownProbe.Plan.kt3016]); the rate is [KtDesignRates.rateFor]'s (null = report only)
             UnknownProbe.Family.KT_MICRO -> if (UnknownTest.ktLayoutRefused(plan, pid) || ktGainUnknown(read) || !read.complete) null // a read without its five bands (a unit whose registers hold text) is never a template
                 else KtDesignRates.rateFor(plan.vid, pid, name, read.bands.map { b -> b.f.toInt() }, ktRateTester, u3Tester, plan.kt3016)?.let { AddedDac(AddedDac.Kind.KT_MICRO, plan.vid, pid, name, read.bands.size, it.hz) }
-            UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE -> null
+            UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE, UnknownProbe.Family.MOONDROP_GEN2_READ -> null
         }
     }
 

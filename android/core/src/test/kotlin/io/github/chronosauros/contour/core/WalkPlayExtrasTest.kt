@@ -509,10 +509,12 @@ class WalkPlayExtrasTest {
             assertNotNull(WalkPlayGuard.refusal(report(bad).copyOfRange(1, WalkPlay.REPORT_SIZE), ember, WalkPlayGuard.Context.NORMAL), bad)
     }
 
-    /** The EMBER-01's FILTER carries the six names of the AFUL Device Console (register 0x11 = 1..6, read from the page on the unit 06.12.2026); the TRN, the Max and the Space II keep the WalkPlay tool's five. */
-    @Test fun `the EMBER-01 filter has the AFUL names and reads 0 to 5, the TRN keeps its five names and 0 to 4`() = Proven.asChannel(BuildChannel.PERF) {
+    /** The EMBER-01's FILTER carries the six official AKM AK4493SEQ names (register 0x11 = 1..6, Short Delay on 1-2, Low Dispersion Short Delay on 6) with short labels; the TRN, the Max and the Space II keep the WalkPlay tool's five. */
+    @Test fun `the EMBER-01 filter has the AKM names and reads 0 to 5, the TRN keeps its five names and 0 to 4`() = Proven.asChannel(BuildChannel.PERF) {
         val ember = WalkPlaySettings.row(WalkPlayProfiles.ember01, "dac-filter")
-        assertEquals(listOf("FAST-LL", "SLOW-LL", "APOD-FAST", "APOD-SLOW", "BRICK-WALL", "CORRECTED-MINIMUM"), ember.options)
+        assertEquals(listOf("SHORT DELAY SHARP ROLL-OFF", "SHORT DELAY SLOW ROLL-OFF", "SHARP ROLL-OFF", "SLOW ROLL-OFF", "SUPER SLOW ROLL-OFF", "LOW DISPERSION SHORT DELAY"), ember.options)
+        assertEquals(listOf("SD SHARP", "SD SLOW", "SHARP", "SLOW", "SUPER SLOW", "LOW DISP"), ember.shortOptions)
+        assertEquals("SD SHARP", ember.shortOption(0)); assertEquals("LOW DISP", ember.shortOption(5))
         assertTrue(ember.quietWrite); assertEquals(WalkPlaySettings.EMBER_FILTER_VERIFIED, ember.writeVerified)
         for (reg in 1..6) assertEquals(reg - 1, WalkPlaySettings.decode(ember, report("4b 80 11 01 0$reg")), "register $reg")
         assertNull(WalkPlaySettings.decode(ember, report("4b 80 11 01 00"))); assertNull(WalkPlaySettings.decode(ember, report("4b 80 11 01 07")))
@@ -523,6 +525,7 @@ class WalkPlayExtrasTest {
         for (p in listOf(WalkPlayProfiles.trn, WalkPlayProfiles.max, WalkPlayProfiles.space2)) {
             val row = WalkPlaySettings.row(p, "dac-filter")
             assertEquals(listOf("FAST-LL", "FAST-PC", "SLOW-LL", "SLOW-PC", "NON-OS"), row.options, p.name)
+            assertTrue(row.shortOptions.isEmpty(), p.name)
             assertEquals(4, WalkPlaySettings.decode(row, report("4b 80 11 01 05")), p.name); assertNull(WalkPlaySettings.decode(row, report("4b 80 11 01 06")), p.name)
         }
     }

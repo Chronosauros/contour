@@ -14,12 +14,13 @@
 <meta property="og:url" content="https://contoureq.app/zh/privacy/">
 <meta property="og:title" content="Contour 隐私政策">
 <meta property="og:description" content="Contour 是一款离线 Android 应用，不收集任何个人数据，也不向任何地方发送任何内容。本网站统计匿名访问，不使用 Cookie。">
-<meta property="og:image" content="https://contoureq.app/images/icon-512.png">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
 <meta property="og:site_name" content="Contour">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="Contour 应用图标：深色背景上的一条白色 EQ 曲线，峰值处有一个橙色圆点">
-<meta name="twitter:card" content="summary">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Android 上的 Contour EQ：左侧为 EQ 曲线界面，右侧为飞傲 KA15 的 DAC 设置界面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
 <meta name="twitter:title" content="Contour 隐私政策">
 <meta name="twitter:description" content="Contour 是一款离线 Android 应用，不收集任何个人数据，也不向任何地方发送任何内容。本网站统计匿名访问，不使用 Cookie。">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
@@ -74,14 +75,12 @@ code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);p
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 
 /* top line */
-.top{display:flex;gap:20px;padding:20px 6px 0;font-size:15px}
-.top{align-items:baseline}
+.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
 .top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
 .top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-/* top bar on narrow phones: wrap to a second row instead of squeezing, never break a word; below 390 px closer links at 16 px */
-.top{flex-wrap:wrap;row-gap:4px}
+.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
 .top a{white-space:nowrap}
-@media (max-width:389px){.top{column-gap:12px}.top > a{font-size:16px}}
+@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
 
 /* hero */
 .hero{padding:24px 0 8px}
@@ -126,7 +125,7 @@ body{line-height:1.7}
 <body>
 <div class="wrap">
 
-<p class="top"><span class="lockup"><a href="/zh/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="Soundblooms 出品"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span> <a href="/zh/install/">安装</a> <a class="lang-switch" href="/privacy/" hreflang="en" lang="en">English</a></p>
+<p class="top"><span class="lockup"><a href="/zh/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="Soundblooms 出品"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="/zh/guide/">使用指南</a><a href="/zh/devices/">设备</a><a href="/zh/install/">安装</a><a class="lang-switch" href="/privacy/" hreflang="en" lang="en">English</a></span></p>
 
 <header class="hero">
   <img class="icon" src="/images/icon-512.png" width="88" height="88" alt="Contour 应用图标">

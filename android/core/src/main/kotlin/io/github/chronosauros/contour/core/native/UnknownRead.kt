@@ -251,6 +251,8 @@ object UnknownRead {
             val preGain = link.ask("PRE_GAIN", wp(WalkPlay.READ, MoondropCodec.CMD_PRE_GAIN, 0), wpSimpleReply(MoondropCodec.CMD_PRE_GAIN, 5))
                 ?: link.ask("PREAMP", wp(WalkPlay.READ, WalkPlay.CMD_GLOBAL_GAIN, 0), wpSimpleReply(WalkPlay.CMD_GLOBAL_GAIN, 5))
             if (preGain != null) { preRaw = WalkPlay.jsRound(i16le(preGain, 3) / 256.0 * 100) / 100; acc.preampDb = preRaw }
+            // the MOONDROP Position (issue 66): the global gain `80 03 00` is asked too when the pre-gain answered, so the report holds both (the reply goes into the frames only; the preamp stays the pre-gain)
+            if (link.plan.positionRead && preGain != null && link.frames.none { it.op == "PREAMP" }) link.ask("GLOBAL_GAIN", wp(WalkPlay.READ, WalkPlay.CMD_GLOBAL_GAIN, 0), wpSimpleReply(WalkPlay.CMD_GLOBAL_GAIN, 5))
             if (idx != null) {
                 val closing = link.ask("SLOT", slotFrame, slotReply)
                 slotConsistent = closing != null && u(closing[3]) == acc.slot
@@ -352,16 +354,52 @@ object UnknownRead {
         val map = if (mapped) KtMicroCatalog.kt3016Map else KtMicroCatalog.kt0211
         if (text && !mapped) link.note("registers 0x24-0x2F hold text, not bands: no band is read")
         if (mapped) link.note("bands read at the KT_3016L registers: switch 0x34, bands 0x35-0x3D and 0x3F")
+        // [KtMicroCatalog.KT_TYPE8_READ_TESTER]: a type byte of 8..15 whose low three bits are a type of the KT map is "8 + type" (the WalkPlay page's `8 + (7 and type)`); the registers of the backup stay as the DAC gave them
+        val type8Bands = ArrayList<Int>()
         if (!text || mapped) for (i in 0 until 5) {
             val gf = regs[map.bands[i].gainFrequency]; val qt = regs[map.bands[i].qType]
             if (gf == null || qt == null) break
             val gfb = gf.map { it.toByte() }.toByteArray(); val qtb = qt.map { it.toByte() }.toByteArray()
             val freq = u16le(gfb, 2); val q = u16le(qtb, 0) / 1000.0
-            acc.bands += Band(i, typeName(KT_TYPES, qt[2].toLong()), freq.toLong(), i16le(gfb, 0) / 10.0, q, freq > 0 && q > 0)
+            val code = if (plan.ktType8) KtMicroCodec.type8Code(qt[2]) else qt[2]
+            if (code != qt[2]) type8Bands += i
+            acc.bands += Band(i, typeName(KT_TYPES, code.toLong()), freq.toLong(), i16le(gfb, 0) / 10.0, q, freq > 0 && q > 0)
         }
+        if (type8Bands.isNotEmpty()) link.note("type byte had bit 8 (8 + type, as the WalkPlay page writes it) on band ${type8Bands.joinToString(",")}: read as the type")
         acc.bandCount = if (text && !mapped) null else acc.bands.size
         acc.complete = if (text && !mapped) false else if (mapped) map.enableRegister in regs && acc.bands.size == 5 else all && acc.bands.size == 5
         acc.backup = KtBackup(acc.vid, acc.firmware, regs.entries.sortedBy { it.key }.map { it.key to it.value })
+    }
+
+    // ---- Moondrop Echo-BP (read only) ---------------------------------------------------------------------------------------------------------------------------
+
+    /**
+     * The Echo-BP read, the MOONDROP Hub's own ([EchoBpCodec]): the firmware (`80 0C 00`), the 32 bands (`80 09 02 00 i`) and the pre-gain (`80 23 00`), each at most [UnknownProbe.MAX_ATTEMPTS] times, at least [EchoBpCodec.GAP_MS] apart; every reply goes into the frames as it
+     * came (a reply that is not the answer to the band asked is kept there too, [Link.ask] with keepOther). The bands are decoded as the Hub does (frequency u16 at 27, Q and gain Q8.8 at 29 and 31, the type at 33) and not judged: a band of any value is a band of the report, a type that
+     * the Hub does not list is `TYPE_n`. The reply carries the index of its band, which the Hub does not check: when it is another one, a note says so and the band keeps the index asked. Nothing is written: [Result.backup] stays null and [Result.complete] false, so the write test is never offered ([UnknownTest.NOT_RESTORABLE]).
+     */
+    private fun readEchoBp(link: Link, acc: Acc) {
+        link.note("Moondrop Echo-BP, read only: OP 0x80 frames of the MOONDROP Hub, no write")
+        fun gap() = link.port.pause(EchoBpCodec.GAP_MS)
+        val v = link.ask("VERSION", EchoBpCodec.versionQuery(), true, EchoBpCodec::isVersionReply)
+        if (v != null) {
+            acc.answered = true
+            // the Hub's `nr(n, He, Ze(n, He - 1))`: the text is the bytes from 3 on, as many as the LEN byte says (the rest of the report when it says none)
+            ascii(v, 3, 3 + (u(v[2]).takeIf { it in 1..60 } ?: 32)).takeIf { it.isNotEmpty() }?.let { acc.firmware = it }
+        }
+        var mismatched = false
+        for (i in 0 until EchoBpCodec.BAND_COUNT) {
+            gap()
+            val d = link.ask("BAND$i", EchoBpCodec.bandQuery(i), true, EchoBpCodec::isBandReply) ?: break
+            acc.answered = true
+            val b = EchoBpCodec.parseBand(d)
+            if (b.echoedIndex != i && !mismatched) { mismatched = true; link.note("BAND$i answered with the index ${b.echoedIndex}") }
+            acc.bands += Band(i, typeName(EchoBpCodec.TYPES, b.type.toLong()), b.frequencyHz.toLong(), WalkPlay.jsRound(b.gainDb * 100) / 100, WalkPlay.jsRound(b.q * 1000) / 1000, b.type in 1..5 && b.frequencyHz > 0 && b.qQ8 > 0)
+        }
+        gap()
+        val pre = link.ask("PRE_GAIN", EchoBpCodec.preGainQuery(), true, EchoBpCodec::isPreGainReply)
+        if (pre != null) { acc.answered = true; acc.preampDb = WalkPlay.jsRound(EchoBpCodec.parsePreGainQ8(pre) / 256.0 * 100) / 100 }
+        acc.bandCount = if (acc.bands.isEmpty()) null else acc.bands.size
     }
 
     // ---- FiiO ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -500,6 +538,8 @@ object UnknownRead {
     internal fun readLink(link: Link, fiioSnowsky: Boolean = false): Result {
         val plan = link.plan
         val acc = Acc(plan.family, plan.vid)
+        // the MOONDROP Position (issue 66) is told apart in the report by this first note: its family label is the WalkPlay row's
+        if (plan.positionRead) link.note("MOONDROP Position 35D8:0123, read only test: Dawn Pro 2 read frames, no write")
         try {
             when (plan.family) {
                 UnknownProbe.Family.WALKPLAY -> readWalkPlay(link, acc)
@@ -507,6 +547,7 @@ object UnknownRead {
                 UnknownProbe.Family.FIIO -> readFiio(link, acc, fiioSnowsky)
                 UnknownProbe.Family.MOONDROP_GEN1 -> readGen1(link, acc)
                 UnknownProbe.Family.SYNAPTICS_CAPE -> readCape(link, acc)
+                UnknownProbe.Family.MOONDROP_GEN2_READ -> readEchoBp(link, acc)
             }
         } catch (e: Exception) {
             // a reply that does not parse (too short for its field, say): the read ends here, what was read stays

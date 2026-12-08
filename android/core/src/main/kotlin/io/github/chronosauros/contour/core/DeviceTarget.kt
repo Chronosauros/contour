@@ -334,12 +334,27 @@ data class DeviceTarget private constructor(
         /** Why a DAC found under an identity its record never writes (the JIEZI in UAC 1.0) is not written; `%s` = the DAC's name. Same text in every build. */
         const val UAC2_ONLY_ISSUE = "%s takes an EQ only in UAC 2.0: set UAC version to UAC 2.0 in FiiO Control"
         /** A number in an issue text: whole values without decimals ("0", "25000"), others to one place. */
-        private fun num(x: Double): String =
+        internal fun num(x: Double): String =
             if (x.isFinite() && x == Math.rint(x) && Math.abs(x) < 1e9) x.toLong().toString() else "%.1f".format(java.util.Locale.ROOT, x)
         private const val BLOCK_LABEL_MAX = 30 // as wide as the longest label HOLD TO SEND already shows
         private const val BLOCK_LABEL_GENERIC = "INVALID EQ - EDIT BAND"
         private val bandIssue = Regex("""^Band (\d+): (.*?)(?: outside .*)?$""")
         private val bandCountIssue = Regex("""^(\d+) bands; .* accepts (\d+);""")
+        private val bandCountReason = Regex("""^\d+ (enabled )?bands; .+ (has|accepts) \d+""")
+        private val bandRowReason = Regex("""^(?:Band )?(\d+): """)
+
+        /**
+         * True for a refusal that says only that the profile has more bands than the DAC: WalkPlay "N enabled bands; X has M" ([DeviceProtocol.plan], [ProtocolMicro.plan]) and the FiiO and 1.6 families'
+         * "N bands; X accepts M; no truncation" (here). [DeviceFit] treats it as fixable: the band count is what the simplified profile changes.
+         */
+        fun isBandCountReason(issue: String): Boolean = bandCountReason.containsMatchIn(issue.trim())
+
+        /**
+         * The editor row (1-based) a refusal is about ("Band N: type unsupported", "Band N: freq ... outside", WalkPlay's "Band N: outside X supported types/ranges" and "N: SHELF is not supported by X"), or null for a refusal
+         * that names no band (the band count, the preamp). [DeviceFit] judges the band itself, not the words of the text.
+         */
+        fun reasonRow(issue: String): Int? = bandRowReason.find(issue.trim())?.groupValues?.get(1)?.toIntOrNull()
+
         /**
          * The text HOLD TO SEND shows for the first of [issues] (short, uppercase), e.g. "BAND 10: FREQ 0 HZ - EDIT BAND"
          * or "PREAMP OUT OF RANGE". Anything it does not recognise, or that would not fit, stays the generic label.

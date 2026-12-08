@@ -13,12 +13,13 @@
 <meta property="og:url" content="https://contoureq.app/">
 <meta property="og:title" content="Contour EQ: CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears">
 <meta property="og:description" content="Keep EQ profiles on your phone and send one to your USB DAC from CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL or NiceHCK. Free and open source.">
-<meta property="og:image" content="https://contoureq.app/images/icon-512.png">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
 <meta property="og:site_name" content="Contour">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="Contour app icon: a white EQ curve with an orange dot at its peak on a dark background">
-<meta name="twitter:card" content="summary">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Contour EQ on Android: the EQ curve screen with WARM profile and the FiiO KA15 DAC settings page side by side">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
 <meta name="twitter:title" content="Contour EQ: CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears">
 <meta name="twitter:description" content="Keep EQ profiles on your phone and send one to your USB DAC from CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL or NiceHCK. Free and open source.">
 <script type="application/ld+json">
@@ -41,8 +42,8 @@
       "description": "Free, open-source Android EQ manager for USB DACs: send profiles from your phone to CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL and NiceHCK dongles.",
       "operatingSystem": "Android",
       "applicationCategory": "MultimediaApplication",
-      "softwareVersion": "1.9.4",
-      "dateModified": "2026-12-07",
+      "softwareVersion": "1.9.5",
+      "dateModified": "2026-12-08",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -71,7 +72,9 @@
         }
       },
       "sameAs": [
-        "https://github.com/Chronosauros/contour"
+        "https://github.com/Chronosauros/contour",
+        "https://play.google.com/store/apps/details?id=io.github.chronosauros.contour",
+        "https://f-droid.org/packages/io.github.chronosauros.contour/"
       ]
     }
   ]
@@ -150,22 +153,20 @@ h2.mega{margin-bottom:.36em}
 @media (max-width:389px){.top,.top nav{flex-wrap:wrap;row-gap:4px}.top{height:auto;min-height:64px}.top nav{column-gap:2px}.top nav a{font-size:16px;padding:0 2px}}
 @media (max-width:359px){.top{padding-top:8px}}
 
-/* the phone: a flat bezel around the clip, black on orange and orange on black (the box keeps the old hand-art proportions so the layout stays put) */
-.dev{position:relative;aspect-ratio:2048/2426;width:100%}
+/* the phone: a flat bezel around the full 720x1465 screen, black on orange and orange on black */
+.dev{position:relative;width:var(--pw);margin:var(--bz)}
 .on-o .dev{--bez:var(--k)}
 .on-k .dev{--bez:var(--o)}
-.dev .scr{position:absolute;z-index:1;left:18.7%;top:12.14%;width:51.96%;height:87.86%;border-radius:6.5% / 3.25%;overflow:hidden;background:#171615;box-shadow:0 0 0 calc(var(--dw) * .02) var(--bez)}
+.dev .scr{position:relative;width:100%;aspect-ratio:720/1465;border-radius:6.5% / 3.25%;overflow:hidden;background:#171615;box-shadow:0 0 0 var(--bz) var(--bez)}
 .dev video,.dev img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .drift{will-change:transform}
-/* the image runs 7.5% of its height past the section bottom, so the app's bottom nav bar stays below the edge; drift only moves it further down */
-.dev-pos{--sink:calc(var(--dw) / .844 * -.075)}
 
-/* hero */
-.hero{--hh:clamp(680px,100svh,1100px);--dw:min(calc((var(--hh) - 88px) * 1.029),62vw,1100px);position:relative;min-height:var(--hh);overflow:hidden}
-.hero-text{position:relative;z-index:3;min-height:var(--hh);display:flex;flex-direction:column;justify-content:center;padding:clamp(72px,8vw,96px) var(--gut) 40px;max-width:calc(100vw - var(--dw) * .8)}
+/* hero: full unclipped phone sticky beside the text and DAC list */
+.hero{--hh:clamp(680px,100svh,1100px);--pw:clamp(220px,min(calc((100svh - 144px) * .47),30vw),385px);--bz:max(10px,calc(var(--pw) * .038));position:relative;min-height:var(--hh);overflow:clip;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(28px,4vw,64px);padding-right:var(--gut)}
+.hero-text{position:relative;z-index:3;min-height:var(--hh);display:flex;flex-direction:column;justify-content:center;padding:clamp(72px,8vw,96px) 0 40px var(--gut);max-width:none}
 .hero .mega{--mega:min(12vw,17svh,210px)}
-/* the image bottom is flush with the section bottom: phone and wrist always run off the edge; the phone top lands 88px down */
-.hero .dev-pos{position:absolute;z-index:2;width:var(--dw);right:calc(var(--dw) * -.12);bottom:var(--sink)}
+.hero .dev-box{display:block;position:relative;z-index:2;padding:calc(clamp(64px,8vw,96px) + 12px) 0 clamp(48px,6vw,80px);pointer-events:none}
+.hero .dev-pos{position:sticky;top:calc(clamp(64px,8vw,96px) + 12px)}
 /* supported devices: one tile per DAC, brand small above the model name */
 .devs{margin-top:clamp(22px,2.4vw,34px);max-width:min(100%,46em)}
 .devs-h{font-size:16px;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
@@ -179,31 +180,34 @@ h2.mega{margin-bottom:.36em}
 .devs-soon{font-size:15px;font-weight:600;margin-top:12px}
 @media (min-width:821px) and (max-height:940px){.devs{margin-top:16px}.devs .md{font-size:min(16px,2.4svh)}.devs-list li{padding-top:6px;padding-bottom:6px}}
 @media (min-width:821px) and (max-height:940px){.hero .mega{--mega:min(11vw,calc(28svh - 128px))}.hero .intro{font-size:16px;line-height:1.4;margin-top:4px}.hero .sub{margin-top:6px}.hero .cta{margin-top:14px}.hero .cta-note{margin-top:6px}.hero-text{padding-bottom:12px}.hero .devs{margin-top:6px}.hero .devs-list{margin-top:6px}.hero .devs-soon{margin-top:8px}}
-@media (min-width:821px) and (max-width:999px) and (max-height:940px){.hero{--dw:min(calc((var(--hh) - 88px) * 1.029),42vw,1100px)}.hero .mega{--mega:min(11vw,calc(28svh - 152px))}.hero .intro{max-width:36em}.hero .cta{margin-top:10px}.hero .cta .btn:not(.line){flex:1 0 100%;min-height:52px}}
+@media (min-width:821px) and (max-width:999px) and (max-height:940px){.hero{--pw:clamp(210px,min(calc((100svh - 144px) * .47),28vw),320px)}.hero .mega{--mega:min(11vw,calc(28svh - 152px))}.hero .intro{max-width:36em}.hero .cta{margin-top:10px}.hero .cta .btn:not(.line){flex:1 0 100%;min-height:52px}}
 
-/* phone sections: phone bleeds off the bottom and one side */
-.show{--dw:min(calc((100svh - 40px) * .944),50vw,860px);position:relative;overflow:hidden;min-height:calc(var(--dw) * .972 + 72px)}
-.show .dev-pos{position:absolute;z-index:1;width:var(--dw);bottom:var(--sink)}
-.show.left .dev-pos{left:calc(var(--dw) * -.02)}
-.show.right .dev-pos{right:calc(var(--dw) * -.12)}
-.show-text{position:relative;z-index:2;min-height:inherit;display:flex;flex-direction:column;justify-content:center;padding:80px var(--gut)}
-.show.left .show-text{margin-left:calc(var(--dw) * .9);padding-left:clamp(24px,4vw,72px)}
-.show.right .show-text{margin-right:calc(var(--dw) * .8)}
-.show .mega{--mega:min(17vw,30svh,280px)}
-.show .mega.wide{--mega:min(11.5vw,22svh,190px)}
+/* phone sections: full unclipped phone beside the text */
+.show{--pw:clamp(240px,min(calc((100svh - 144px) * .47),31vw),385px);--bz:max(10px,calc(var(--pw) * .038));position:relative;overflow:hidden;padding:clamp(64px,7vw,112px) max(var(--gut),calc((100vw - 1320px) / 2));display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(40px,6vw,100px);align-items:center}
+.show.left{grid-template-columns:auto minmax(0,1fr)}
+.show > .dev-box,.show > .show-text{min-width:0}
+.show .dev-box{display:block;position:relative;z-index:1}
+.show .dev-pos{position:relative}
+.show-text{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;padding:0;margin:0}
+.show.right .show-text{order:1}
+.show.right .dev-box{order:2}
+.show.left .dev-box{order:1}
+.show.left .show-text{order:2}
+.show .mega{--mega:min(16vw,28svh,250px)}
+.show .mega.wide{--mega:min(11vw,21svh,180px)}
 .show .intro{max-width:25em}
 .show .intro + .intro{margin-top:10px}
 
-/* two phones side by side: each frame is sized to its screen, the caption sits under it */
-.pair{padding:clamp(72px,9vw,140px) var(--gut);--sw:min(24vw,34svh,320px)}
-.pair-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(40px,6vw,110px);align-items:center;max-width:1320px;margin:0 auto}
-.pair .mega{--mega:min(17vw,30svh,280px)}
+/* three phones side by side: each frame is sized to its screen, the caption sits under it */
+.pair{padding:clamp(72px,9vw,140px) var(--gut);--sw:min(16.5vw,31svh,238px)}
+.pair-grid{display:grid;grid-template-columns:minmax(280px,1fr) auto;gap:clamp(32px,4.5vw,72px);align-items:center;max-width:1320px;margin:0 auto}
+.pair .mega{--mega:min(14vw,26svh,220px)}
 .pair .intro{max-width:25em}
-.pair-phones{display:flex;gap:clamp(24px,3.4vw,56px);align-items:flex-start}
-.pair-phones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:20px}
-.pair-phones figcaption{font-size:clamp(17px,1.4vw,21px);font-weight:700;letter-spacing:-.01em;line-height:1.2;text-align:center}
-.dev.mini{aspect-ratio:auto;width:var(--sw);--dw:calc(var(--sw) / .5196);margin:calc(var(--sw) * .04) calc(var(--sw) * .04) 0}
-.dev.mini .scr{position:relative;left:auto;top:auto;width:100%;height:auto;aspect-ratio:720/1465;border-radius:6.5% / 3.25%}
+.pair-phones{display:flex;gap:clamp(16px,2.2vw,32px);align-items:flex-start}
+.pair-phones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:16px}
+.pair-phones figcaption{font-size:clamp(16px,1.25vw,19px);font-weight:700;letter-spacing:-.01em;line-height:1.2;text-align:center}
+.dev.mini{--pw:var(--sw);--bz:calc(var(--sw) * .0385);margin:var(--bz) var(--bz) 0}
+@media (max-width:1179px){.pair{--sw:min(25vw,230px)}.pair-grid{grid-template-columns:minmax(0,1fr);gap:40px}.pair-phones{justify-content:center}}
 
 /* install */
 .install{padding:clamp(80px,10vw,150px) var(--gut) clamp(64px,8vw,110px);border-bottom:1px solid rgba(240,122,58,.25)}
@@ -245,11 +249,11 @@ footer.fv p{margin:0}
 /* phone */
 @media (max-width:820px){
   body{font-size:17px}
-  .hero{--hh:auto;--dw:142vw;height:auto;display:flex;flex-direction:column}
-  .hero-text{height:auto;max-width:none;padding:92px var(--gut) 0;justify-content:flex-start}
+  .hero{--hh:auto;--pw:min(76vw,310px);--bz:max(9px,calc(var(--pw) * .038));height:auto;display:flex;flex-direction:column;padding-right:0}
+  .hero-text{height:auto;min-height:0;max-width:none;padding:92px var(--gut) 0;justify-content:flex-start}
   .hero .mega{--mega:min(25vw,150px)}
-  .hero .dev-box{position:relative;height:calc(var(--dw) / .844 * .845);margin-top:28px}
-  .hero .dev-pos{bottom:var(--sink);right:calc(var(--gut) - var(--dw) * .295)}
+  .hero .dev-box{display:flex;justify-content:center;padding:32px var(--gut) 56px}
+  .hero .dev-pos{position:static;top:auto}
   .cta{margin-top:24px}
   .cta .btn{flex:1 1 auto}
   /* the buttons come before the device list, so they stay on the first screen */
@@ -258,27 +262,20 @@ footer.fv p{margin:0}
   .devs-list{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hero .cta .btn:not(.line){flex:1 0 100%}
   .hero .cta .btn.line{flex:1 1 100%;min-height:48px}
-  .show{--dw:142vw;min-height:0;display:flex;flex-direction:column}
-  .show-text{order:1}
-  .show .dev-box{order:2}
-  .show-text,.show.left .show-text,.show.right .show-text{margin:0;min-height:0;padding:72px var(--gut) 0}
+  .show{--pw:min(76vw,310px);--bz:max(9px,calc(var(--pw) * .038));min-height:0;display:flex;flex-direction:column;padding:72px var(--gut) 56px}
+  .show-text{order:1;margin:0;padding:0}
+  .show .dev-box{order:2;display:flex;justify-content:center;padding:32px 0 0}
+  .show .dev-pos{position:static}
   .show .mega,.pair .mega{--mega:min(27vw,160px)}
   .show .mega.wide{--mega:min(22vw,130px)}
-  .pair{--sw:min(37vw,230px);padding-top:72px;padding-bottom:56px}
+  .pair{--sw:min(38vw,210px);padding-top:72px;padding-bottom:56px}
   .pair-grid{grid-template-columns:minmax(0,1fr);gap:36px}
-  .pair-phones{justify-content:center;gap:clamp(16px,6vw,40px)}
-  .show .dev-box{position:relative;height:calc(var(--dw) / .844 * .845);margin-top:36px}
-  .show .dev-pos{bottom:var(--sink)}
-  .show.left .dev-pos{left:calc(var(--gut) - var(--dw) * .07)}
-  .show.right .dev-pos{right:calc(var(--gut) - var(--dw) * .295)}
+  .pair-phones{flex-wrap:wrap;justify-content:center;gap:28px clamp(16px,5vw,32px)}
   .install .mega{--mega:min(15vw,110px)}
   .community{flex-direction:column;align-items:stretch}
   .sibling{grid-template-columns:minmax(0,1fr)}
   .sibling-film{width:min(100%,340px);justify-self:center}
-  /* the phone sits centred on narrow screens */
-  .hero .dev-pos,.show.left .dev-pos,.show.right .dev-pos{left:calc(50% - var(--dw) * .4468);right:auto}
 }
-@media (min-width:821px){.dev-box{display:contents}}
 
 /* motion: first-screen targets wait for the entrance (see head script) */
 .motion-wait .hero [data-snap] .ln > span{transform:translateY(108%)}
@@ -294,14 +291,6 @@ footer.fv p{margin:0}
 @media (min-width:1200px){.devs-list{grid-template-columns:repeat(5,minmax(max-content,1fr))}}
 @media (min-width:821px) and (max-height:940px){.hero-text{padding-top:calc(clamp(64px,8vw,96px) + 24px)}.hero .sub{margin-top:12px}.hero .intro{margin-top:6px}.hero .devs{margin-top:16px}.hero .devs-list{margin-top:8px}.hero .devs-soon{margin-top:8px}.hero .cta{margin-top:18px}.hero .cta-note{margin-top:6px}}
 /* DAC badges (02.12.2026): every tile carries its marks (the button sits above the tile link). The buttons and notes come before the list, so Google Play is on the first screen however long the list gets. Marks and card: shared/dac-badges.css, markup: badges.py */
-@media (min-width:821px){
-  /* the list may reach up to the phone (its left edge is about .713 of the phone box from the right) */
-  .hero-text{max-width:calc(100vw - var(--dw) * .713 - 22px + var(--gut))}
-  /* the phone stays in view and runs off the bottom edge of the window, and off the hero at its end, however long the list is */
-  .hero{overflow:clip}
-  .hero .dev-box{display:block;position:absolute;z-index:2;top:0;right:0;width:var(--dw);bottom:var(--sink);--sink:calc(var(--dw) / .844 * -.075);pointer-events:none}
-  .hero .dev-pos{position:sticky;right:auto;bottom:auto;transform:translateX(12%);top:max(calc(88px - var(--dw) * .1438),calc(100svh - var(--dw) / .844 * .925))}
-}
 .devs{container-type:inline-size}
 .devs-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 @media (min-width:821px){
@@ -354,7 +343,7 @@ footer.fv p{margin:0}
     </div>
     <p class="cta-note" data-fade>Tips buy the next DAC for Contour to support.</p>
     <!-- release:start -->
-    <p class="cta-note" data-fade>Latest version 1.9.4 - 7 Dec 2026</p>
+    <p class="cta-note" data-fade>Latest version 1.9.5 - 8 Dec 2026</p>
     <!-- release:end -->
     <div class="devs dacb-home" data-fade>
       <!-- devices-heading:start -->
@@ -387,27 +376,27 @@ footer.fv p{margin:0}
         <li><a class="tx" href="devices/jcally-jm12/"><span class="mk">JCally</span> <span class="md">JM12</span></a><button class="mkb" type="button" id="b-jcally-jm12" data-id="jcally-jm12" aria-expanded="false" aria-controls="c-jcally-jm12" popovertarget="c-jcally-jm12" aria-label="JCally JM12: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-jcally-jm12" popover="manual" role="group" aria-label="JCally JM12"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
         <!-- devices-grid:end -->
       </ul>
-      <p class="devs-soon">More devices coming soon - <a href="install/#help-add">help add the next one</a>.</p>
+      <p class="devs-soon">Don't see yours? <a href="add/">Test and add it with DAC Adder</a>, or <a href="install/#help-add">help add the next one</a>.</p>
     </div>
   </div>
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift="hero"><div class="dev">
-    <div class="scr app-dark"><img src="images/screen-eq.webp" width="720" height="1465" fetchpriority="high" alt="The Contour EQ page: a curve with draggable band dots, sliders below and a row of slot buttons"></div>
+    <div class="scr app-dark"><img src="images/screen-eq.webp" width="720" height="1465" fetchpriority="high" alt="The Contour EQ page on a FiiO KA15: WARM profile with three bands, seven filter types, sliders, slot buttons and ON DAC status"></div>
   </div></div></div></div>
 </section>
 
 <section class="show right on-k" id="quick" aria-labelledby="quick-h">
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
-    <div class="scr app-dark"><img src="images/screen-library.webp" width="720" height="1465" loading="lazy" alt="The Contour Library: one card for each pair of headphones or IEMs, with its name, model, icon and a small EQ curve"></div>
+    <div class="scr app-dark"><img src="images/screen-library.webp" width="720" height="1465" loading="lazy" alt="The Contour Library: nine general EQ profiles with icons and curves, WARM active on FiiO KA15"></div>
   </div></div></div></div>
   <div class="show-text">
     <h2 class="mega" id="quick-h" data-snap><span class="ln"><span>Quick.</span></span></h2>
-    <p class="intro" data-rev>Pick a profile, hold one button, and your DAC sounds right. No computer, no vendor app.</p>
+    <p class="intro" data-rev>Pick a profile from your library, hold one button, and Contour saves it straight to your DAC. Import profiles from <a href="autoeq-to-dongle/">AutoEQ or squig.link</a>, back up your whole library to one file, and use the same profiles across every DAC you own.</p>
   </div>
 </section>
 
 <section class="show left on-o" id="thumb" aria-labelledby="thumb-h">
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
-    <div class="scr app-dark"><video id="drag-clip" muted playsinline loop preload="metadata" poster="media/drag-poster.jpg" aria-label="Screen recording: dragging two band dots on the EQ curve with one thumb"><source src="media/drag.mp4" type="video/mp4"></video></div>
+    <div class="scr app-dark"><video id="drag-clip" muted playsinline loop preload="metadata" poster="media/drag-poster.jpg" aria-label="Screen recording: dragging two band dots on the WARM EQ curve with one thumb while sliders and auto preamp follow live"><source src="media/drag.mp4" type="video/mp4"></video></div>
   </div></div></div></div>
   <div class="show-text">
     <h2 class="mega wide" id="thumb-h" data-snap aria-label="Thumb-sized."><span class="ln" aria-hidden="true"><span>Thumb-</span></span><span class="ln" aria-hidden="true"><span>sized.</span></span></h2>
@@ -418,7 +407,7 @@ footer.fv p{margin:0}
 
 <section class="show right on-k" id="switch" aria-labelledby="switch-h">
   <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
-    <div class="scr app-dark"><video id="slots-clip" muted playsinline loop preload="metadata" poster="images/screen-ka15.webp" aria-label="Screen recording on a FiiO KA15: tapping the DUSK, MEGA5ES and D1 slots, each one switching the dongle and showing that slot's EQ"><source src="media/slots.mp4" type="video/mp4"></video></div>
+    <div class="scr app-dark"><video id="slots-clip" muted playsinline loop preload="metadata" poster="images/screen-ka15.webp" aria-label="Screen recording on a FiiO KA15: tapping the WARM, BASS and VOCALS slots, each one switching the dongle and showing that slot's EQ"><source src="media/slots.mp4" type="video/mp4"></video></div>
   </div></div></div></div>
   <div class="show-text">
     <h2 class="mega" id="switch-h" data-snap><span class="ln"><span>Switch.</span></span></h2>
@@ -431,16 +420,20 @@ footer.fv p{margin:0}
   <div class="pair-grid">
     <div class="pair-text">
       <h2 class="mega" id="fits-h" data-snap><span class="ln"><span>Fits.</span></span></h2>
-      <p class="intro" data-rev>Contour knows which DAC you plugged in and shows only what that DAC can do. A DAC with slots gets slot buttons; one with its own settings gets a DAC page; one without them gets neither. Nothing that does nothing.</p>
+      <p class="intro" data-rev>Contour knows which DAC you plugged in and shows only what that DAC supports. A DAC with slots gets slot buttons; one with its own settings gets a DAC page; one without them gets neither.</p>
     </div>
     <div class="pair-phones">
       <figure>
-        <div class="dev mini"><div class="scr app-dark"><img src="images/screen-micro.webp" width="720" height="1465" loading="lazy" alt="The profile DUSK with a Protocol Micro plugged in: no slot buttons"></div></div>
-        <figcaption>Protocol Micro</figcaption>
+        <div class="dev mini"><div class="scr app-dark"><img src="images/screen-echo.webp" width="720" height="1465" loading="lazy" alt="The WARM profile with a Moondrop Echo-A plugged in: five filter types, no slot buttons and no DAC tab"></div></div>
+        <figcaption>Moondrop Echo-A</figcaption>
       </figure>
       <figure>
-        <div class="dev mini"><div class="scr app-dark"><img src="images/screen-ka15.webp" width="720" height="1465" loading="lazy" alt="The same profile DUSK with a FiiO KA15 plugged in: a row of slot buttons, DUSK, D1 and MEGA5ES"></div></div>
-        <figcaption>FiiO KA15</figcaption>
+        <div class="dev mini"><div class="scr app-dark"><img src="images/screen-ka15.webp" width="720" height="1465" loading="lazy" alt="The same WARM profile with a FiiO KA15 plugged in: seven filter types, WARM, BASS and VOCALS slot buttons and a DAC tab"></div></div>
+        <figcaption>FiiO KA15 · EQ</figcaption>
+      </figure>
+      <figure>
+        <div class="dev mini"><div class="scr app-dark"><img src="images/screen-dac.webp" width="720" height="1465" loading="lazy" alt="The FiiO KA15 DAC settings page in Contour: volume, volume steps, balance, filter, output class, DRE, USB audio mode and screen settings"></div></div>
+        <figcaption>FiiO KA15 · DAC</figcaption>
       </figure>
     </div>
   </div>
@@ -452,10 +445,11 @@ footer.fv p{margin:0}
     <p class="intro" data-rev>It needs Android 9 or newer with USB OTG. The app has no internet permission, no accounts and no analytics, so nothing leaves the phone. This website counts anonymous visits, without cookies.</p>
     <div class="cta" data-rev>
       <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">Get it on Google Play</a>
+      <a class="btn line" href="https://f-droid.org/packages/io.github.chronosauros.contour/" rel="noopener" target="_blank">F-Droid</a>
       <a class="btn line" href="https://github.com/Chronosauros/contour/releases/latest">Download APK</a>
       <a class="btn line" href="https://github.com/Chronosauros/contour">GitHub</a>
     </div>
-    <p class="more" data-rev><a href="guide/">Guide and films</a><a href="install/#dacs">Supported devices</a></p>
+    <p class="more" data-rev><a href="guide/">Guide and films</a><a href="install/#dacs">Supported devices</a><a href="add/">Add a DAC</a></p>
     <div class="sibling" data-rev>
       <div class="sibling-text">
         <p class="sibling-brand"><svg class="sibling-mark" viewBox="17 36 68 36" aria-hidden="true" focusable="false"><defs><linearGradient id="es-mk" gradientUnits="userSpaceOnUse" x1="27" y1="0" x2="81" y2="0"><stop offset=".62" stop-color="#ECE3D6" stop-opacity=".5"/><stop offset="1" stop-color="#ECE3D6" stop-opacity="0"/></linearGradient></defs><path d="M36.2,58 H38 C43,58 45,42 49,42 C53,42 56,68 62,68 C66,68 68,58 72,58 H81" fill="none" stroke="url(#es-mk)" stroke-width="6" stroke-linejoin="round"/><circle cx="27" cy="58" r="7" fill="#E3A857"/></svg>EQ Sweep</p>
@@ -576,11 +570,11 @@ footer.fv p{margin:0}
       var vh = window.innerHeight, y = window.scrollY;
       drifts.forEach(function(d){
         var off;
-        if (d.getAttribute("data-drift") === "hero") off = Math.min(y, vh) * 0.1; /* down only: the image never lifts off the bottom edge */
+        if (d.getAttribute("data-drift") === "hero") off = 0; /* sticky full phone stays framed without clipping */
         else {
           var r = d.closest("section").getBoundingClientRect();
           if (r.bottom < -50 || r.top > vh + 50) return;
-          off = Math.max(0, Math.min(110, (r.top + r.height / 2 - vh / 2) * 0.12));
+          off = Math.max(-22, Math.min(22, (r.top + r.height / 2 - vh / 2) * 0.08));
         }
         d.style.transform = "translate3d(0," + off.toFixed(1) + "px,0)";
       });

@@ -12,21 +12,23 @@ DAC in, pick one and send it. Plug in, send, unplug - that is the whole routine.
 品牌方：我很乐意测试你的解码器能否适配 Contour，或在 Soundblooms 上评测你的耳机。欢迎来信：chronosaur@soundblooms.com
 
 <!-- facts:start -->
-**Contour 1.9.4, released 7 Dec 2026.** Supported DACs, each with its own page: [CrinEar Protocol Micro](https://contoureq.app/devices/crinear-protocol-micro/), [CrinEar Protocol Max](https://contoureq.app/devices/crinear-protocol-max/), [FiiO KA15](https://contoureq.app/devices/fiio-ka15/), [FiiO K13 R2R](https://contoureq.app/devices/fiio-k13-r2r/), [FiiO JadeAudio JA11](https://contoureq.app/devices/fiio-ja11/), [FiiO JadeAudio JIEZI](https://contoureq.app/devices/fiio-jiezi/), [SnowSky Melody](https://contoureq.app/devices/snowsky-melody/), [SnowSky Tiny A](https://contoureq.app/devices/snowsky-tiny-a/), [SnowSky RETRO NANO](https://contoureq.app/devices/snowsky-retro-nano/), [TRN Black Pearl](https://contoureq.app/devices/trn-black-pearl/), [TANCHJIM SPACE II](https://contoureq.app/devices/tanchjim-space-ii/), [EPZ TP65](https://contoureq.app/devices/epz-tp65/), [AFUL EMBER-01](https://contoureq.app/devices/aful-ember-01/), [NiceHCK Octave](https://contoureq.app/devices/nicehck-octave/), [TTGK Technology Hi-MAX](https://contoureq.app/devices/hi-max/), [Moondrop Dawn Pro 2](https://contoureq.app/devices/moondrop-dawn-pro-2/), [Moondrop Echo-A](https://contoureq.app/devices/moondrop-echo-a/), [Moondrop DUSK-SP](https://contoureq.app/devices/moondrop-dusk/), [Moondrop FreeDSP Mini](https://contoureq.app/devices/moondrop-freedsp-mini/), [Moondrop CHU II DSP](https://contoureq.app/devices/moondrop-chu-ii-dsp/), [Kiwi Ears Allegro Mini](https://contoureq.app/devices/kiwi-ears-allegro-mini/), [Kiwi Ears AD1](https://contoureq.app/devices/kiwi-ears-ad1/) and [JCally JM12](https://contoureq.app/devices/jcally-jm12/).
+**Contour 1.9.5, released 8 Dec 2026.** Supported DACs, each with its own page: [CrinEar Protocol Micro](https://contoureq.app/devices/crinear-protocol-micro/), [CrinEar Protocol Max](https://contoureq.app/devices/crinear-protocol-max/), [FiiO KA15](https://contoureq.app/devices/fiio-ka15/), [FiiO K13 R2R](https://contoureq.app/devices/fiio-k13-r2r/), [FiiO JadeAudio JA11](https://contoureq.app/devices/fiio-ja11/), [FiiO JadeAudio JIEZI](https://contoureq.app/devices/fiio-jiezi/), [SnowSky Melody](https://contoureq.app/devices/snowsky-melody/), [SnowSky Tiny A](https://contoureq.app/devices/snowsky-tiny-a/), [SnowSky RETRO NANO](https://contoureq.app/devices/snowsky-retro-nano/), [TRN Black Pearl](https://contoureq.app/devices/trn-black-pearl/), [TANCHJIM SPACE II](https://contoureq.app/devices/tanchjim-space-ii/), [EPZ TP65](https://contoureq.app/devices/epz-tp65/), [AFUL EMBER-01](https://contoureq.app/devices/aful-ember-01/), [NiceHCK Octave](https://contoureq.app/devices/nicehck-octave/), [TTGK Technology Hi-MAX](https://contoureq.app/devices/hi-max/), [Moondrop Dawn Pro 2](https://contoureq.app/devices/moondrop-dawn-pro-2/), [Moondrop Echo-A](https://contoureq.app/devices/moondrop-echo-a/), [Moondrop DUSK-SP](https://contoureq.app/devices/moondrop-dusk/), [Moondrop FreeDSP Mini](https://contoureq.app/devices/moondrop-freedsp-mini/), [Moondrop CHU II DSP](https://contoureq.app/devices/moondrop-chu-ii-dsp/), [Kiwi Ears Allegro Mini](https://contoureq.app/devices/kiwi-ears-allegro-mini/), [Kiwi Ears AD1](https://contoureq.app/devices/kiwi-ears-ad1/) and [JCally JM12](https://contoureq.app/devices/jcally-jm12/).
 
 The EQ is written into the DAC itself: it stays there after unplugging and works in every app and on every device you plug the DAC into. Contour does not update firmware. An EQ app on the phone, such as Wavelet or Poweramp, is a different thing: it changes the sound on that phone only.
 <!-- facts:end -->
 
 <p align="center">
-  <img src="docs/images/eq-1.3.2.png" width="300" alt="EQ page on a FiiO KA15: a PEAK at 3 kHz, AUTO preamp, USER1-3 slot names, ON DAC">
+  <img src="docs/images/eq-1.9.4.png" width="260" alt="EQ page on a FiiO KA15: WARM profile with three bands, seven filter types, AUTO preamp, WARM/BASS/VOCALS slots and ON DAC status">
   &nbsp;&nbsp;
-  <img src="docs/images/library-1.3.2.png" width="300" alt="Library: eight profiles with their curves, TEA PRO OG on the DAC">
+  <img src="docs/images/library-1.9.4.png" width="260" alt="Library: nine general profiles with icons and curves, WARM active on FiiO KA15">
+  &nbsp;&nbsp;
+  <img src="docs/images/dac-1.9.4.png" width="260" alt="DAC page on a FiiO KA15: volume, volume steps, balance, NOS filter, output class, DRE, UAC 2.0 and screen settings">
 </p>
 
 ## Why it exists
 
-Contour aims to be the only app you need for your DAC/amp: your EQ profiles on the phone, sent to whichever DAC
-you plug in, and the DAC's own settings where it has them - no vendor app for each brand, no computer.
+Contour keeps your EQ profiles in one place on your phone, ready to send to whichever supported DAC
+you plug in, along with that DAC's own settings where supported - all from your phone, without needing a computer.
 
 It started smaller: in September 2026 it was a phone stand-in for
 [CrinEar's desktop browser tool](https://eq.hangout.audio/), for the Protocol Micro alone. A month later it works
@@ -134,7 +136,7 @@ What the DAC pages hold:
 - **Tiny A:** Since 1.6.0: VOLUME, VOLUME STEPS, BALANCE, IN-LINE MIC and LIGHT; USB AUDIO is shown, read-only.
 - **Black Pearl:** Since 1.6.4: FILTER (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC, NON-OS), OUTPUT (CLASS H, CLASS AB), GAIN (LOW, HIGH) and BALANCE, up to 15 steps to either side. Each change is read back and stays after unplugging.
 - **SPACE II:** Since 1.8.0: FILTER (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC, NON-OS), OUTPUT (CLASS AB, CLASS H), GAIN (LOW, HIGH), BALANCE, up to 15 steps to either side, and MIC GAIN, -15 to +15 dB. Since 1.8.1: DRE (OFF, ON) and VOLUME, the DAC's own volume from 0 to 60. Each change is read back and stays after unplugging.
-- **EMBER-01:** Since 1.9.2: FILTER (since 1.9.3 with AFUL's six names: FAST-LL, SLOW-LL, APOD-FAST, APOD-SLOW, BRICK-WALL, CORRECTED-MINIMUM), BALANCE, up to 15 steps to either side, VOLUME, from -80 to 0 dB in 0.5 dB steps, and MIC GAIN, -15 to +15 dB. Each change is checked on the DAC. FILTER, BALANCE and MIC GAIN stay after unplugging. If you turn the volume down with VOLUME in Contour, it goes back to full every time you unplug the DAC. If you turn it down with the buttons on the DAC, it stays where you set it.
+- **EMBER-01:** Since 1.9.2: FILTER (since 1.9.5 with AKM's six AK4493SEQ names: SHORT DELAY SHARP ROLL-OFF, SHORT DELAY SLOW ROLL-OFF, SHARP ROLL-OFF, SLOW ROLL-OFF, SUPER SLOW ROLL-OFF, LOW DISPERSION SHORT DELAY), BALANCE, up to 15 steps to either side, VOLUME, from -80 to 0 dB in 0.5 dB steps, and MIC GAIN, -15 to +15 dB. Each change is checked on the DAC. FILTER, BALANCE and MIC GAIN stay after unplugging. If you turn the volume down with VOLUME in Contour, it goes back to full every time you unplug the DAC. If you turn it down with the buttons on the DAC, it stays where you set it.
 - **Dawn Pro 2:** EQ INDEX, GLOBAL GAIN and PRE GAIN, read-only. The DAC ignores a GLOBAL GAIN write.
 - **DUSK-SP:** Since 1.7.0: PRESET, six buttons for CUSTOM EQ and the cable's five presets (DUSK-DEFAULT, DUSK-V, DUSK-HARMAN, DUSK-BASS+, DUSK-DIFFUSE-TILTED). A tap switches the cable at once and is read back, and the EQ page shows the curve of the preset you picked, from the values Crinacle, who co-tuned the DUSK, published. The choice lasts until the cable is unplugged.
 - **FreeDSP Mini:** Since 1.9.0: EQ INDEX (the active slot and its name) and PRE GAIN, read-only, with the firmware and the eight bands the DAC holds.
@@ -481,7 +483,8 @@ The app says this under TEST EQ and ADD TO CONTOUR.
 **Step-by-step instructions: [contoureq.app/install](https://contoureq.app/install/)**
 
 - **[Google Play](https://play.google.com/store/apps/details?id=io.github.chronosauros.contour)**: install it like any other app; Google Play keeps it up to date.
-- **[Obtainium](https://obtainium.imranr.dev/)** (recommended, updates itself): in Obtainium tap Add app and
+- **[F-Droid](https://f-droid.org/packages/io.github.chronosauros.contour/)**: free open-source catalogue with reproducible builds signed by the same Chronosaur key.
+- **[Obtainium](https://obtainium.imranr.dev/)** (updates itself from GitHub): in Obtainium tap Add app and
   paste `https://github.com/Chronosauros/contour`, or on your phone tap
   [Add Contour to Obtainium](https://contoureq.app/install/#obtainium).
 - **APK**: download `contour-<version>.apk` from the [latest release](../../releases/latest) and open it on

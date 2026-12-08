@@ -49,15 +49,21 @@ class UnknownProbeTest {
         return crc
     }
 
-    @Test fun `the table is the five rows and nothing else`() {
-        assertEquals(listOf(Family.WALKPLAY, Family.KT_MICRO, Family.FIIO, Family.MOONDROP_GEN1, Family.SYNAPTICS_CAPE), UnknownProbe.TABLE.map { it.family })
-        assertEquals(setOf(0x3302, 0x35D8), UnknownProbe.TABLE[0].vids)
-        assertEquals(setOf(0x31B2, 0x3302), UnknownProbe.TABLE[1].vids)
-        assertEquals(setOf(0x2972), UnknownProbe.TABLE[2].vids)
-        assertEquals(setOf(0x35D8), UnknownProbe.TABLE[3].vids)
-        assertEquals(setOf(0x06CB, 0x3302), UnknownProbe.TABLE[4].vids)
-        assertEquals(listOf(null, null, null, null, UnknownProbe.CAPE_PRODUCTS), UnknownProbe.TABLE.map { it.products })
-        assertEquals(listOf(0x4B, 0x4B, 0x07, 0x01, 0x01), UnknownProbe.TABLE.map { it.reportId })
+    @Test fun `the table is the five rows and the Echo-BP's, and nothing else`() {
+        // the Echo-BP's row (35D8:0F05, read only, EchoBpReadTest) is the one more; the five before it are what they were
+        assertEquals(listOf(Family.WALKPLAY, Family.KT_MICRO, Family.FIIO, Family.MOONDROP_GEN1, Family.MOONDROP_GEN2_READ, Family.SYNAPTICS_CAPE), UnknownProbe.TABLE.map { it.family })
+        assertEquals(setOf(UnknownProbe.VID_MOONDROP), UnknownProbe.TABLE.single { it.family == Family.MOONDROP_GEN2_READ }.vids)
+        assertEquals(UnknownProbe.ECHO_BP_PRODUCTS, UnknownProbe.TABLE.single { it.family == Family.MOONDROP_GEN2_READ }.products)
+        val table = UnknownProbe.TABLE.filter { it.family != Family.MOONDROP_GEN2_READ }
+        assertEquals(listOf(Family.WALKPLAY, Family.KT_MICRO, Family.FIIO, Family.MOONDROP_GEN1, Family.SYNAPTICS_CAPE), table.map { it.family })
+        assertEquals(setOf(0x3302, 0x35D8), table[0].vids)
+        assertEquals(setOf(0x31B2, 0x3302), table[1].vids)
+        assertEquals(setOf(0x2972), table[2].vids)
+        assertEquals(setOf(0x35D8), table[3].vids)
+        assertEquals(setOf(0x06CB, 0x3302), table[4].vids)
+        assertEquals(listOf(null, null, null, null, UnknownProbe.CAPE_PRODUCTS), table.map { it.products })
+        assertEquals(listOf(0x4B, 0x4B, 0x07, 0x01, 0x01), table.map { it.reportId })
+        assertEquals(0x4B, UnknownProbe.TABLE.single { it.family == Family.MOONDROP_GEN2_READ }.reportId)
         assertTrue(UnknownProbe.TABLE.none { it.reportId == UnknownProbe.NEVER_REPORT })
         assertTrue(UnknownProbe.TABLE.none { 0x0A12 in it.vids })
         assertEquals(2, UnknownProbe.MAX_ATTEMPTS)
@@ -170,6 +176,7 @@ class UnknownProbeTest {
         Family.KT_MICRO -> KtMicroCodec.readRegister(0x24).payload
         Family.FIIO -> ProbePlan.fiioFrame(FiioCodec(GeneratedDevices.FIIO_KA15), ProbePlan.FIIO_SLOT).payload()
         Family.MOONDROP_GEN1, Family.SYNAPTICS_CAPE -> MoondropGen1Codec.presetQuery().payload
+        Family.MOONDROP_GEN2_READ -> io.github.chronosauros.contour.core.native.EchoBpCodec.versionQuery()
     })
 
     @Test fun `the outcome shows the version of WalkPlay only, and the report caps a frame at 64 bytes`() {
