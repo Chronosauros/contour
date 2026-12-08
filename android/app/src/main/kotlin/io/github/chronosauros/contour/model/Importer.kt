@@ -6,10 +6,13 @@ import io.github.chronosauros.contour.core.DacImport
 import io.github.chronosauros.contour.core.EqByEarJson
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.ImportedEq
+import io.github.chronosauros.contour.core.DeviceFit
 import io.github.chronosauros.contour.core.DeviceProtocol
 import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.Preamp
 import io.github.chronosauros.contour.core.Profile
+import io.github.chronosauros.contour.core.isPass
+import io.github.chronosauros.contour.core.isShelf
 import io.github.chronosauros.contour.core.WalkPlay
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.ui.UiText
@@ -38,7 +41,7 @@ object Importer {
         // quantizes or drops library data. What does not fit is reported and blocks HOLD TO SEND.
         // The one exception is a filter that does nothing (0 dB): the file import keeps those, so they must not be what blocks the send.
         val (settled, emptyNote) = settleEmpty(eq.bands, protocol)
-        val issues = protocol.issues(Profile("import", "import", bands = settled, preampDb = eq.preampDb, createdAt = 0, updatedAt = 0)).takeIf { it.isNotEmpty() }
+        val issues = DeviceFit.blockIssues(protocol, Profile("import", "import", bands = settled, preampDb = eq.preampDb, createdAt = 0, updatedAt = 0)).takeIf { it.isNotEmpty() }
         val note = issues?.let { UiText.res(R.string.import_preserved_send_blocked, coreTexts(it)) }
         val notes = listOfNotNull(emptyNote, note)
         return (if (settled == eq.bands) eq else eq.copy(bands = settled)) to (if (notes.isEmpty()) null else UiText.Joined(notes))
@@ -71,9 +74,11 @@ object Importer {
         val caps = protocol.caps
         val notes = ArrayList<UiText>()
         var bands = eq.bands
-        val unsupported = bands.count { it.type !in caps.types }
+        // a shelf the DAC lacks stays when it plays PEAK: the send plays it as a PEAK (EQ simplified); every other type the DAC does not take is dropped
+        val playsAsPeak = { b: Band -> b.type.isShelf && b.type !in caps.types && FilterType.PEAK in caps.types }
+        val unsupported = bands.count { it.type !in caps.types && !playsAsPeak(it) }
         if (unsupported > 0) {
-            bands = bands.filter { it.type in caps.types }
+            bands = bands.filter { it.type in caps.types || playsAsPeak(it) }
             notes += UiText.plural(R.plurals.import_unsupported_filters_dropped, unsupported, unsupported)
         }
         // The file import keeps the filters at 0 dB: they go first when the file has more filters than the DAC has bands.
@@ -92,15 +97,19 @@ object Importer {
                 notes += UiText.plural(R.plurals.import_disabled_filters_skipped, out.size, out.size)
             }
         }
-        if (bands.size > caps.bands) {
-            notes += UiText.plural(R.plurals.import_bands_over_dropped, bands.size - caps.bands, bands.size - caps.bands, caps.bands)
-            bands = bands.take(caps.bands)
-        }
+        // More filters with gain than the DAC has bands stay in the profile: the send simplifies them ([DeviceFit], EQ simplified) and the profile in the library is the file's.
         var clamped = 0
         bands = bands.map { b ->
-            val f = Math.round(b.freqHz.coerceIn(caps.freqMinHz, caps.freqMaxHz)).toDouble()
-            // down: boosts never grow. An emulated HIGH SHELF goes down to the preamp's grid, because its gain is folded into the preamp register (DeviceTarget.highShelfStepDb).
-            val g = Preamp.floorTo(b.gainDb.coerceIn(caps.gainRange(b.type).start, caps.gainRange(b.type).endInclusive), if (b.type == FilterType.HIGH_SHELF) protocol.highShelfStepDb ?: 0.1 else 0.1)
+            // the frequency is rounded to 1 Hz and not moved into the DAC's range: a band outside it is fitted into it when the EQ is sent (EQ simplified). Moved into range are a value that is no frequency at all
+            // and a pass filter (the fit never touches those)
+            val inRange = { x: Double -> Math.round(x.coerceIn(caps.freqMinHz, caps.freqMaxHz)).toDouble() }
+            val f = when {
+                b.type.isPass || !b.freqHz.isFinite() || !(b.freqHz > 0.0) -> inRange(if (b.freqHz.isFinite()) b.freqHz else caps.freqMinHz)
+                else -> Math.round(b.freqHz).toDouble().coerceAtLeast(1.0)
+            }
+            // down: boosts never grow. An emulated HIGH SHELF goes down to the preamp's grid, because its gain is folded into the preamp register (DeviceTarget.highShelfStepDb). A shelf played as a PEAK is held to the PEAK's gain range.
+            val gainRange = caps.gainRange(if (playsAsPeak(b)) FilterType.PEAK else b.type)
+            val g = Preamp.floorTo(b.gainDb.coerceIn(gainRange.start, gainRange.endInclusive), if (b.type == FilterType.HIGH_SHELF) protocol.highShelfStepDb ?: 0.1 else 0.1)
             val qRange = caps.qRange(b.type)
             // Q keeps the precision the file brought (0.707 stays 0.707); the family codec rounds it when it builds the register value.
             val q = b.q.coerceIn(qRange.start, qRange.endInclusive)

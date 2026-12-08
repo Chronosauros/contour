@@ -816,4 +816,5 @@
     <string name="core_reset_session_ended">%1$s：未恢复（与 DAC 的连接已断开）</string>
     <string name="core_reset_no_reply">%1$s：未恢复（无响应）</string>
     <string name="core_reset_reads">%1$s：未恢复（DAC 回读为 %2$s，备份为 %3$s）</string>
+    <string name="send_eq_simplified">EQ 已简化</string>
 </resources>

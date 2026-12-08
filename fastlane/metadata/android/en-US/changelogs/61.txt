@@ -1,0 +1,4 @@
+A profile with more bands than your DAC now sends: Contour sends the closest curve on the DAC's bands and shows EQ simplified, and Library keeps the full profile. Thanks to jtremblant and freestyler.
+On PEAK-only DACs, shelves send as PEAK bands with the same curve.
+Imported EQ files (like AutoEQ) keep all their filters.
+AFUL EMBER-01: FILTER uses AKM's official names (SHORT DELAY SHARP ROLL-OFF and the rest), the same six filters in the same order. Thanks to bigbuckoramma.

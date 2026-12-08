@@ -1,0 +1,4 @@
+Profil z większą liczbą pasm niż DAC teraz się wysyła: Contour wysyła najbliższą krzywą na pasmach DAC-a i pokazuje EQ simplified, a Library trzyma pełny profil. Dzięki jtremblant i freestyler.
+Na DAC-ach tylko z PEAK półki idą jako pasma PEAK z tą samą krzywą.
+Importowane pliki EQ (np. AutoEQ) zachowują wszystkie filtry.
+AFUL EMBER-01: FILTER ma oficjalne nazwy AKM (SHORT DELAY SHARP ROLL-OFF i pozostałe), te same sześć filtrów w tej samej kolejności. Dzięki bigbuckoramma.

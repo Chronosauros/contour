@@ -20,6 +20,7 @@ import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.coreTexts
 import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.DacImport
+import io.github.chronosauros.contour.core.DeviceFit
 import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.native.VolumeTrim
 import io.github.chronosauros.contour.core.native.WriteRefused
@@ -55,10 +56,12 @@ import io.github.chronosauros.contour.core.native.WalkPlayResetFlow
 import io.github.chronosauros.contour.core.native.WalkPlayResetSent
 import io.github.chronosauros.contour.core.native.WalkPlaySettings
 import java.io.File
+import kotlinx.serialization.json.Json
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -70,9 +73,9 @@ enum class Link { NO_DAC, NEEDS_PERMISSION, CONNECTED }
 
 /**
  * Outcome of one send from the app (HOLD TO SEND). [reason] is what the person reads, [log] the technical text for the USB log; [notConfirmed]: the write ended at SAVE and could not be proven
- * in time (the DAC may hold the EQ, it was not read back), which the button treats differently from a failure.
+ * in time (the DAC may hold the EQ, it was not read back), which the button treats differently from a failure. [simplified]: a verified send of the profile's EQ SIMPLIFIED version ([DeviceFit], more bands than the DAC has).
  */
-data class SendOutcome(val verified: Boolean, val reason: UiText?, val log: String? = null, val notConfirmed: Boolean = false)
+data class SendOutcome(val verified: Boolean, val reason: UiText?, val log: String? = null, val notConfirmed: Boolean = false, val simplified: Boolean = false)
 
 /** A refusal with a resource sentence for the screen and [log] for the USB log. */
 internal fun refused(@StringRes id: Int, log: String, vararg args: Any) = SendOutcome(false, UiText.Res(id, args.toList()), log)
@@ -462,7 +465,13 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         val before = volumeTrims.of(target)
         UsbLog.line("max volume: $before -> $value dB, sending ${if (held) "\"${profile.name}\"" else "what the DAC holds"} again under it")
         val slot = if (slotPicker) destinationSlot() else null
-        val out = sendWith("max volume") { d -> client.writeProfile(d, profile, slot, null, trimDb = value) }
+        // the DAC may hold the SIMPLIFIED version of that profile: the same one (the record, else a new fit) goes out again under the new level
+        val fitted = fitFor(profile, slot)
+        if (fitted.refused != null) {
+            UsbLog.line("max volume: not sent, ${fitted.refused}")
+            return null
+        }
+        val out = sendWith("max volume") { d -> client.writeProfile(d, fitted.profile, slot, null, trimDb = value) }
         if (out.verified) {
             volumeTrims.set(target, value)
             return SettingWriteOutcome.Verified
@@ -475,7 +484,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     /** What MAX VOLUME sends again, and whether it is a library profile: the one ON DAC ([onDacProfile]), else what the DAC read as with the level taken out; null = nothing it can send. */
     private fun trimResend(): Pair<Profile, Boolean>? {
         val s = snapshot ?: return null
-        onDacProfile()?.takeIf { s.matches(it) }?.let { return it to true }
+        onDacProfile()?.takeIf { holdsProfile(s, it) }?.let { return it to true }
         val eq = (s.importExact() as? DacImport.Ready)?.eq ?: return null
         val read = Profile(id = "max-volume", name = "MAX VOLUME", bands = eq.bands, preampDb = eq.preampDb, createdAt = 0, updatedAt = 0)
         // A read that loads with a band Contour would refuse to send (another tool's write) has nothing MAX VOLUME may send: refused here, before any frame, as HOLD TO SEND refuses it
@@ -771,7 +780,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     /** The slot playing now, when the DAC says so (a SnowSky right after plug-in does not). */
     val playingSlot: Int? get() = snapshot?.slot?.takeIf { s -> protocol.fiio?.userSlots?.contains(s) == true }
     /** Does USER [slot] hold [profile]? Its last read or written registers decide; without a record, its name. */
-    fun holds(slot: Int, profile: Profile): Boolean {
+    fun holds(slot: Int, profile: Profile): Boolean = holdsPlain(slot, simplifiedOf(slot, profile) ?: profile)
+    private fun holdsPlain(slot: Int, profile: Profile): Boolean {
         val f = protocol.fiio ?: return false
         if (!slotPicker || slot !in f.userSlots) return false
         slotRecords[slot]?.let { r ->
@@ -804,6 +814,93 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     fun setLink(slot: Int, profileId: String, fingerprint: String) { recordPrefs.edit().putString(linkKey(slot), "$profileId\n$fingerprint").apply() }
     fun dropLink(slot: Int) { recordPrefs.edit().remove(linkKey(slot)).apply() }
 
+    // ---- EQ simplified: which original the DAC holds in its simplified version ------------------------------------------------------------------------------------------
+    /**
+     * Per DAC model and slot: the content key ([DeviceFit.contentKey]) of the profile whose SIMPLIFIED version was last verified-sent there, and that version (JSON). The DAC then holds a
+     * profile with fewer bands than the library one: ON DAC, MAX VOLUME and the next send use this record instead of fitting again. One record per DAC model and slot, replaced by the next
+     * verified send and removed by one that is not simplified. [simplifiedRecords] counts the changes (the ON DAC caches follow it).
+     */
+    var simplifiedRecords by mutableIntStateOf(0)
+        private set
+    private fun simplifiedKey(slot: Int) = "simplified:$recordScope${protocol.caps.name}:$slot"
+    /**
+     * The slot a record is kept under. A DAC with a slot picker (the FiiOs with USER slots) has one record per USER slot: the slot of the read [s], else the one a send goes to. Every other DAC has ONE record: what
+     * its read calls a slot is a preset or bank number that moves under a send (the DUSK-SP is on preset 1 before a send and on its Custom EQ, preset 0, after it), so it cannot name the record - and the record has to be
+     * written before the send's read-back is published, when only the destination is known ([send]).
+     */
+    private fun simplifiedSlot(s: DacSnapshot?): Int =
+        if (!slotPicker) 0 else (s?.nativeState as? NativeState.Fiio)?.slot ?: s?.slot ?: destinationSlot() ?: 0
+
+    /** The simplified version of [p] stored under [slot], or null when the record is not of this content ([DeviceFit.contentKey]). */
+    private fun simplifiedOf(slot: Int, p: Profile): Profile? {
+        val key = simplifiedKey(if (slotPicker) slot else 0)
+        val v = recordPrefs.getString(key, null) ?: return null
+        if (v.substringBefore('\n') != DeviceFit.contentKey(p)) return null
+        // the same object while the record is the same: the FiiO slot check ([holds]) compiles a profile once per object
+        simplifiedDecoded[key]?.takeIf { it.first == v }?.let { return it.second }
+        val decoded = runCatching { Json.decodeFromString(Profile.serializer(), v.substringAfter('\n')) }.getOrNull() ?: return null
+        simplifiedDecoded[key] = v to decoded
+        return decoded
+    }
+    private val simplifiedDecoded = HashMap<String, Pair<String, Profile>>()
+
+    /** The DAC read as [s] holds [p]: its registers are [p]'s, or those of the simplified version of [p] sent earlier. */
+    fun holdsProfile(s: DacSnapshot, p: Profile): Boolean =
+        s.matches(p) || simplifiedOf(simplifiedSlot(s), p)?.let { s.matches(it) } == true
+
+    /** What a send of [p] writes, and why not when [refused]. */
+    private class Fitted(val profile: Profile, val out: DeviceFit.Out?, val reused: Boolean, val refused: String? = null) {
+        val simplified: Boolean get() = out is DeviceFit.Out.Simplified || reused
+        val changed: Boolean get() = out !is DeviceFit.Out.AsIs
+    }
+
+    /**
+     * The profile to write for [p] to [slot] (null: the DAC's own): the stored simplified version when the DAC's planner refuses [p] and the record is of this content (the same
+     * version again, no new fit), else [DeviceFit.forSend]. Runs the fit on a worker thread.
+     */
+    private suspend fun fitFor(p: Profile, slot: Int?): Fitted = withContext(Dispatchers.Default) {
+        val target = protocol
+        val stored = simplifiedOf(slot ?: simplifiedSlot(null), p)
+        if (stored != null && target.issues(p).isNotEmpty() && target.issues(stored).isEmpty()) return@withContext Fitted(stored, null, true)
+        val t0 = SystemClock.elapsedRealtime()
+        when (val out = DeviceFit.forSend(target, p)) {
+            is DeviceFit.Out.Refused -> Fitted(p, out, false, out.issues.joinToString("; "))
+            is DeviceFit.Out.Simplified -> {
+                UsbLog.line("EQ simplified ${out.from} -> ${out.to} bands for ${target.caps.name}: max ${"%.2f".format(java.util.Locale.ROOT, out.maxErrorDb)} dB, rms ${"%.2f".format(java.util.Locale.ROOT, out.rmsErrorDb)} dB, ${SystemClock.elapsedRealtime() - t0} ms")
+                Fitted(out.profile, out, false)
+            }
+            else -> Fitted(out.profile, out, false)
+        }
+    }
+
+    /**
+     * The record of a send of [original] as [fitted] is written BEFORE the write: the read-back of a verified send is published to the screens as soon as it is read (the DUSK-SP's preset change opens
+     * what the cable plays in the editor), and they look the record up then. A send that does not verify puts [prior] back ([endSimplified]). Returns the key and the value it replaced.
+     */
+    private fun beginSimplified(original: Profile, fitted: Fitted): Pair<String, String?> {
+        val key = simplifiedKey(simplifiedSlot(null))
+        val prior = recordPrefs.getString(key, null)
+        if (fitted.changed) {
+            recordPrefs.edit().putString(key, DeviceFit.contentKey(original) + "\n" + Json.encodeToString(Profile.serializer(), fitted.profile)).apply()
+            simplifiedRecords++
+        }
+        return key to prior
+    }
+
+    /** After the write ([DeviceFit.recordAfterSend]): the record stays after a verified send and after one that is not confirmed yet (SAVE sent, the DAC read back later); it is put back only when nothing landed. */
+    private fun endSimplified(original: Profile, fitted: Fitted, begun: Pair<String, String?>, outcome: SendOutcome?) {
+        val (key, prior) = begun
+        val verified = outcome?.verified == true
+        val action = DeviceFit.recordAfterSend(fitted.changed, verified, outcome?.notConfirmed == true)
+        if (verified && fitted.reused) UsbLog.line("EQ simplified (reused) ${original.bands.count { it.enabled }} -> ${fitted.profile.bands.size} bands for ${protocol.caps.name}")
+        when (action) {
+            DeviceFit.RecordAfter.KEEP, DeviceFit.RecordAfter.NONE -> return
+            DeviceFit.RecordAfter.FORGET -> recordPrefs.edit().remove(key).apply()
+            DeviceFit.RecordAfter.RESTORE -> recordPrefs.edit().also { if (prior != null) it.putString(key, prior) else it.remove(key) }.apply()
+        }
+        simplifiedRecords++
+    }
+
     /**
      * What a DAC slot holds, as the editor opens it ([DacEditor]): [slot] (null for a stock preset or a SnowSky slot not known yet),
      * its registers as a [fingerprint], the slot's [name] and [label], [holds] = the profile compiles to exactly these registers,
@@ -815,7 +912,9 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     private fun fingerprint(s: DacSnapshot): String = s.familyState?.describe() ?: (s.nativeState as? NativeState.Fiio)?.let { encode(it.raw) }
         ?: (s.bands.joinToString(";") { it.registers.toString() } + "|" + s.preampDb)
     /** The registers [raw] equal what [profile] compiles to; the slot number is left out (a stock preset or an unknown SnowSky slot has none to compile for). */
-    private fun rawHolds(c: FiioCodec, raw: FiioSnapshot, profile: Profile): Boolean = runCatching {
+    private fun rawHolds(c: FiioCodec, raw: FiioSnapshot, profile: Profile, slot: Int?): Boolean =
+        rawHoldsPlain(c, raw, (if (slot != null) simplifiedOf(slot, profile) else null) ?: profile)
+    private fun rawHoldsPlain(c: FiioCodec, raw: FiioSnapshot, profile: Profile): Boolean = runCatching {
         val ref = c.config.userSlots.min()
         c.matches(c.planOnExplicitSend(profile.copy(bands = c.padToDeviceCount(profile.bands), preampDb = profile.effectivePreampDb(c.config.shelfForm)), ref, true).expected, raw.copy(activeSlot = ref))
     }.getOrDefault(false)
@@ -828,13 +927,13 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     /** The content of the slot [s] was read from (the DAC's own slot where there are no slots). */
     fun contentOf(s: DacSnapshot): SlotContent? {
         // A 1.6 family has no slots to link: what the DAC holds opens in the editor only when it is Contour's own bank (the Dawn on another EQ index and the Echo-A are only shown).
-        s.familyState?.let { fs -> return if (!fs.importable) null else SlotContent(null, fs.describe(), null, null, { p -> fs.holds(p) }, { false }) }
+        s.familyState?.let { fs -> return if (!fs.importable) null else SlotContent(null, fs.describe(), null, null, { p -> fs.holds(p) || simplifiedOf(simplifiedSlot(s), p)?.let { fs.holds(it) } == true }, { false }) }
         val state = s.nativeState as? NativeState.Fiio
-            ?: return SlotContent(s.slot, fingerprint(s), null, null, { p -> s.matches(p) }, { false })
+            ?: return SlotContent(s.slot, fingerprint(s), null, null, { p -> holdsProfile(s, p) }, { false })
         val f = protocol.fiio ?: return null
         val slot = state.slot.takeIf { it in f.userSlots }
         val name = slot?.let { nameOf(it, state.names) }
-        return SlotContent(slot, fingerprint(s), name, slot?.let { f.slotLabels[it] }, { p -> rawHolds(state.codec, state.raw, p) }, sameName(f, name),
+        return SlotContent(slot, fingerprint(s), name, slot?.let { f.slotLabels[it] }, { p -> rawHolds(state.codec, state.raw, p, slot) }, sameName(f, name),
             unknownUser = slot == null && FiioMelodyExchange.appliesTo(f) && state.slot in 7..9)
     }
     /** The content of USER [slot] as Contour last read or wrote it (null without a record). */
@@ -843,7 +942,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         val r = slotRecords[slot] ?: return null
         val c = FiioCodec(f)
         val name = slotName(slot)
-        return SlotContent(slot, encode(r.raw), name, f.slotLabels[slot], { p -> rawHolds(c, r.raw, p) }, sameName(f, name))
+        return SlotContent(slot, encode(r.raw), name, f.slotLabels[slot], { p -> rawHolds(c, r.raw, p, slot) }, sameName(f, name))
     }
     /**
      * A SnowSky read right after plug-in does not say which USER slot plays (it reports 7..9). When exactly one slot's record holds
@@ -894,11 +993,14 @@ class DeviceController(private val context: Context, private val scope: Coroutin
 
     /** Why [profile] cannot be sent to the DAC now; empty = HOLD TO SEND may write. */
     fun sendIssues(profile: Profile): List<String> {
-        val issues = protocol.issues(profile)
+        // [DeviceFit.block]: the band count is no reason while the profile can be simplified; what the planners say about the simplified profile is checked when it is sent
+        val block = DeviceFit.block(protocol, profile)
+        val issues = block.issues
         if (issues.isNotEmpty() || !protocol.native) return issues
         // The 1.6 families: the profile fits their catalog; HOLD TO SEND also needs a successful read (and a read-only Echo-A never sends).
         if (protocol.isFamily) return FamilyDevices.stateIssues(protocol, snapshot?.familyState)
         val state = snapshot?.nativeState as? NativeState.Fiio ?: return listOf("Read the DAC first")
+        if (block.simplifies) return emptyList() // the codec plans the simplified profile at the send
         return runCatching {
             state.codec.planOnExplicitSend(profile.copy(bands = state.codec.padToDeviceCount(profile.bands), preampDb = profile.effectivePreampDb(state.codec.config.shelfForm)), destinationSlot()!!, true)
         }.exceptionOrNull()?.let { listOf(it.message ?: "Unrepresentable EQ") }.orEmpty()
@@ -1367,7 +1469,19 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         // A refusal (KA15 limits, Micro/Max Q30 or AUTO) happens here, before anything is written or any state is dropped.
         sendIssues(profile).takeIf { it.isNotEmpty() }?.let { return SendOutcome(false, coreTexts(it), it.joinToString("; ")) }
         val slot = if (slotPicker) destinationSlot() else null
-        return sendWith("send") { d -> client.writeProfile(d, profile, slot, onProgress) }
+        // EQ simplified: a profile with more bands than the DAC has (or a shelf it lacks) is sent as its closest version; the library profile stays as it is
+        val fitted = fitFor(profile, slot)
+        fitted.refused?.let { why ->
+            // the simplified profile's own refusal has no row the editor shows: the general text, the reasons in the log
+            return SendOutcome(false, UiText.Res(R.string.core_label_invalid_eq_edit_band), "EQ simplified refused: $why")
+        }
+        val toSend = fitted.profile
+        if (toSend !== profile) sendIssues(toSend).takeIf { it.isNotEmpty() }?.let { return SendOutcome(false, coreTexts(it), it.joinToString("; ")) }
+        val begun = beginSimplified(profile, fitted)
+        var sent: SendOutcome? = null
+        try { sent = sendWith("send") { d -> client.writeProfile(d, toSend, slot, onProgress) } } finally { endSimplified(profile, fitted, begun, sent) }
+        return sent!!
+            .let { if (it.verified && fitted.simplified) it.copy(simplified = true) else it }
             .also {
                 // The send selected its slot: verified = the DAC is on it; otherwise where it stopped is unknown (the next tap switches).
                 if (slot != null) dacSlot = if (it.verified) slot else null

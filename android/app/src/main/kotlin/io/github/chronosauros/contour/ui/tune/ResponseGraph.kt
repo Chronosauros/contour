@@ -32,6 +32,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.core.Band
+import io.github.chronosauros.contour.core.DeviceFit
 import io.github.chronosauros.contour.core.DeviceCapabilities
 import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.Profile
@@ -323,7 +324,7 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
             }
             drawPath(path, c.text.copy(alpha = ghostAlpha), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         } else {
-            val reasons = model.protocol.issues(profile).ifEmpty { listOfNotNull(response.exceptionOrNull()?.message) }
+            val reasons = DeviceFit.blockIssues(model.protocol, profile).ifEmpty { listOfNotNull(response.exceptionOrNull()?.message) }
             drawText(measurer, UiText.Core(model.protocol.invalidEqHeadline(profile, reasons)).resolve(context), Offset(pad, pad), Type.graph.copy(color = c.text))
         }
 
