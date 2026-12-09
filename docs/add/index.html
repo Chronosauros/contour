@@ -499,6 +499,11 @@ code {
   .fact-strip { grid-template-columns: 1fr; gap: 6px; }
   .fact-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 }
+/* the tester's answers from the app: one full row each, the text wraps instead of being cut */
+#report-answers .fact-strip { grid-template-columns: 1fr; gap: 6px; }
+#report-answers .fact-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#report-answers .fact-k { flex: none; }
+#report-answers .fact-v { white-space: normal; overflow-wrap: anywhere; text-align: right; margin-top: 0; }
 .fact-cell {
   background: var(--surface2);
   border-radius: 13px;

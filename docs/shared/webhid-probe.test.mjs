@@ -1431,3 +1431,45 @@ test("replug: only an app report carries it; a web report drops it, and an old r
   assert.deepEqual(Object.keys(checked.report), ["v", "src", "usb", "probe", "verify", "env"]);
   assert.deepEqual(checked.report.env, { phone: "Pixel 9", android: "16", sdk: 36, app: "1.9.5", channel: "beta", ver: "1.9.6-test5" });
 });
+
+/* ---------- the tester's answers (model, maker app, tone check) ---------- */
+
+const withAnswers = (answers) => ({ ...appReport(undefined), answers });
+const answersOf = (report) => P.validateReport(report).report.answers;
+
+test("answers: good values are kept and cleaned, in the position before env, and survive the codec", async () => {
+  const good = withAnswers({ model: "  JCally   JM6\tPro ", makerApp: "FiiO Control", tone: "1000" });
+  const checked = P.validateReport(good);
+  assert.equal(checked.ok, true);
+  assert.deepEqual(checked.report.answers, { model: "JCally JM6 Pro", makerApp: "FiiO Control", tone: "1000" });
+  assert.deepEqual(Object.keys(checked.report), ["v", "src", "usb", "probe", "verify", "answers", "env"]);
+  const back = await P.decodeFragment(await P.encodeFragmentV2(good));
+  assert.equal(back.ok, true);
+  assert.deepEqual(back.report, checked.report);
+  // a link of the app made with answers decodes the same
+  assert.deepEqual((await P.decodeFragment(packLink(good))).report.answers, checked.report.answers);
+});
+
+test("answers: too long is cut to 80, a link inside is removed, control and markup characters are lost, a bad answer never rejects the report", () => {
+  assert.equal(answersOf(withAnswers({ model: "x".repeat(200) })).model, "x".repeat(80));
+  assert.deepEqual(answersOf(withAnswers({ model: "Moondrop https://evil.example/x Dawn", makerApp: "www.example.com" })), { model: "Moondrop Dawn" });
+  assert.deepEqual(answersOf(withAnswers({ model: "a ww​w.example.com b" })), { model: "a b" });
+  assert.deepEqual(answersOf(withAnswers({ model: "A`B<script>C\u0007D‮E@F" })), { model: "ABscriptCDEF" });
+  // bad tone dropped, other answers stay; unknown keys, credit and contact inside never survive; wrong types are dropped
+  assert.deepEqual(answersOf(withAnswers({ model: "Box", tone: "750", note: "x", contact: "me@example.com", credit: "Nick" })), { model: "Box" });
+  assert.deepEqual(answersOf(withAnswers({ model: 5, makerApp: ["x"], tone: 1000 })), undefined);
+  assert.deepEqual(answersOf(withAnswers({ tone: "none" })), { tone: "none" });
+  for (const t of ["500", "1000", "2000"]) assert.deepEqual(answersOf(withAnswers({ tone: t })), { tone: t });
+  // empty = absent, not an object = absent, the report still validates
+  for (const empty of [{}, { model: "  ", makerApp: "`" }, "text", [], null, 7]) {
+    const c = P.validateReport(withAnswers(empty));
+    assert.equal(c.ok, true, JSON.stringify(empty));
+    assert.equal("answers" in c.report, false, JSON.stringify(empty));
+  }
+  // answers of a computer report too, and the old report without answers is byte for byte what it was
+  const web = P.validateReport({ ...bareReport(), answers: { model: "Box" } });
+  assert.deepEqual(web.report.answers, { model: "Box" });
+  assert.equal("answers" in P.validateReport(appReport(undefined)).report, false);
+  assert.deepEqual(P.cleanAnswers({ model: "a", unknown: 1 }), { model: "a" });
+  assert.equal(P.cleanAnswers("x"), undefined);
+});

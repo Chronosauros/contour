@@ -19,7 +19,7 @@ function nextIp() {
   return `198.18.${b3}.${b4}`;
 }
 
-function makeReq({ method = 'POST', origin = ORIGIN, type = 'application/json', body, raw, chunks, contentLength, ip } = {}) {
+function makeReq({ method = 'POST', origin = ORIGIN, type = 'application/json', body, raw, chunks, contentLength, ip, url, headers } = {}) {
   let streamChunks;
   let totalLen = 0;
   if (chunks) {
@@ -33,7 +33,8 @@ function makeReq({ method = 'POST', origin = ORIGIN, type = 'application/json', 
   }
   const req = Readable.from(streamChunks);
   req.method = method;
-  req.headers = { 'x-forwarded-for': ip || nextIp() };
+  if (url !== undefined) req.url = url;
+  req.headers = { 'x-forwarded-for': ip || nextIp(), ...(headers || {}) };
   if (type !== null) req.headers['content-type'] = type;
   if (origin !== null) req.headers.origin = origin;
   if (contentLength !== null) {
@@ -759,7 +760,7 @@ test('honeypot, origin allow-list, HTTP method, content-type, 32 KB body limit a
   }
 
   // Method & Content-Type & Bad JSON
-  assert.equal((await call({ method: 'GET' })).status, 405);
+  assert.equal((await call({ method: 'PUT' })).status, 405);
   assert.equal((await call({ type: 'text/plain', body: { report: v2Web } })).status, 415);
   assert.equal((await call({ raw: '{broken' })).status, 400);
 
@@ -1082,7 +1083,7 @@ test('refused requests log one console.warn line with the error code, the status
 
     // refusals before the body is read, unparsable body, other 4xx
     lines.length = 0;
-    await call({ method: 'GET' });
+    await call({ method: 'PUT' });
     await call({ origin: 'https://evil.example' });
     await call({ type: 'text/plain' });
     await call({ raw: '{nope' });
@@ -1117,4 +1118,363 @@ test('refused requests log one console.warn line with the error code, the status
   } finally {
     console.warn = realWarn;
   }
+});
+
+/* ============================================================================================================== */
+/* Reporting stage 2: tester answers, duplicates (open and closed), reports without a read, the GET lookup          */
+/* ============================================================================================================== */
+
+const summaryLabels = (body) => body.split('\n').filter((l) => l.startsWith('- **')).map((l) => l.slice(0, l.indexOf(':**') + 3));
+
+test('answers: good values are kept, cleaned and shown in the JSON block; a bad answer is dropped and never rejects the report', async () => {
+  resetEnv();
+  const send = async (answers) => call({ body: { report: { ...v2App, answers } } });
+
+  const good = await send({ model: '  JCally   JM6\tPro  ', makerApp: 'FiiO Control', tone: '1000' });
+  assert.equal(good.status, 200);
+  assert.deepEqual(extractV2Json(good.json.body).answers, { model: 'JCally JM6 Pro', makerApp: 'FiiO Control', tone: '1000' });
+
+  // too long: cut to 80 characters
+  const long = await send({ model: 'x'.repeat(200) });
+  assert.equal(extractV2Json(long.json.body).answers.model, 'x'.repeat(80));
+
+  // a link inside is removed, the rest stays; a string that was only a link is dropped
+  const link = await send({ model: 'Moondrop https://evil.example/x Dawn', makerApp: 'www.example.com' });
+  assert.equal(link.status, 200);
+  assert.deepEqual(extractV2Json(link.json.body).answers, { model: 'Moondrop Dawn' });
+  const hidden = await send({ model: 'a ww​w.example.com b' });
+  assert.deepEqual(extractV2Json(hidden.json.body).answers, { model: 'a b' });
+
+  // backticks, < >, @, control, zero-width and bidi characters are lost
+  const dirty = await send({ model: 'A`B<script>C\u0007D‮E@F' });
+  assert.deepEqual(extractV2Json(dirty.json.body).answers, { model: 'ABscriptCDEF' });
+
+  // a bad tone is dropped, the other answers stay; unknown keys inside are dropped; contact and credit inside never survive
+  const mixed = await send({ model: 'Box', tone: '750', note: 'x', contact: 'me@example.com', credit: 'Nick' });
+  assert.equal(mixed.status, 200);
+  assert.deepEqual(extractV2Json(mixed.json.body).answers, { model: 'Box' });
+  assert.doesNotMatch(mixed.json.body, /me@example|Nick/);
+  assert.equal((await send({ tone: 1000 })).json.body.includes('"answers"'), false, 'a number is not a tone');
+
+  // empty answers = absent; not an object = absent; "none" is a tone
+  for (const empty of [{}, { model: '   ', makerApp: '`' }, 'text', [], null, 5]) {
+    const r = await send(empty);
+    assert.equal(r.status, 200);
+    assert.equal('answers' in extractV2Json(r.json.body), false, JSON.stringify(empty));
+  }
+  assert.deepEqual(extractV2Json((await send({ tone: 'none' })).json.body).answers, { tone: 'none' });
+});
+
+test('answers: lines in the issue and in the comment, after the Unplug check and before Source, in order', async () => {
+  resetEnv();
+  const report = { ...v2Replug(replugFull(), { ver: '1.9.6-test6', channel: 'beta' }), answers: { model: 'JCally JM6 Pro', makerApp: 'FiiO Control', tone: '1000' } };
+  const issue = (await call({ body: { report } })).json.body;
+  assert.ok(issue.includes('- **Model (tester):** `JCally JM6 Pro`\n- **Maker app with EQ (tester):** `FiiO Control`\n- **Tone check:** `1000 Hz` clearly quieter\n- **Source:**'));
+  assert.deepEqual(summaryLabels(issue).slice(-5), ['- **Unplug check:**', '- **Model (tester):**', '- **Maker app with EQ (tester):**', '- **Tone check:**', '- **Source:**']);
+  const comment = await commentOf(report);
+  assert.ok(comment.includes('- **Model (tester):** `JCally JM6 Pro`\n- **Maker app with EQ (tester):** `FiiO Control`\n- **Tone check:** `1000 Hz` clearly quieter\n- **Source:**'));
+
+  for (const tone of ['500', '2000']) {
+    const b = (await call({ body: { report: { ...v2App, answers: { tone } } } })).json.body;
+    assert.ok(b.includes('- **Tone check:** `' + tone + ' Hz` clearly quieter\n'), tone);
+    assert.equal(b.includes('Model (tester)'), false);
+  }
+  const none = (await call({ body: { report: { ...v2App, answers: { tone: 'none' } } } })).json.body;
+  assert.ok(none.includes('- **Tone check:** no difference\n'));
+});
+
+// a v2 report of a DAC Contour could not read: no bands
+const noRead = (over = {}) => ({
+  ...v2App,
+  usb: { ...v2App.usb, ...(over.usb || {}) },
+  probe: { family: 'none', frames: [], ...(over.probe || {}) },
+  verify: undefined,
+  ...(over.top || {}),
+});
+const whyLine = (body) => (body.split('\n').find((l) => l.startsWith('- **Why not read:**')) || null);
+
+test('why not read: unknown chip, buttons only, no answer, web - each reason on the issue, in the right place', async () => {
+  resetEnv();
+  const issue = async (report) => (await call({ body: { report } })).json.body;
+
+  const unknownApp = await issue(noRead({ usb: { eqControl: 'HID · 64-byte reports' } }));
+  assert.equal(whyLine(unknownApp), '- **Why not read:** chip family unknown. Next: maker app or tool (ask the tester).');
+  assert.ok(unknownApp.includes('- **Read EQ:** not read\n'));
+  const unknownAnswered = await issue(noRead({ top: { answers: { makerApp: 'FiiO Control' } } }));
+  assert.equal(whyLine(unknownAnswered), "- **Why not read:** chip family unknown. Next: maker app or tool (tester's answer above).");
+  // the line comes after the answer lines and before Source
+  assert.deepEqual(summaryLabels(unknownAnswered).slice(-3), ['- **Maker app with EQ (tester):**', '- **Why not read:**', '- **Source:**']);
+  assert.equal(whyLine(await issue(noRead({ usb: { eqControl: 'HID' } }))), whyLine(unknownApp));
+
+  assert.equal(whyLine(await issue(noRead({ usb: { eqControl: 'Buttons only' } }))),
+    '- **Why not read:** playback buttons only, no EQ interface. Next: close as not planned unless a maker app shows EQ.');
+  // no HID interface at all: no reason, no line
+  assert.equal(whyLine(await issue(noRead({ usb: { eqControl: 'No HID interface' } }))), null);
+
+  assert.equal(whyLine(await issue(noRead({ probe: { family: 'WalkPlay' } }))),
+    '- **Why not read:** WalkPlay shape, no answer. Next: a second report with headphones plugged in.');
+  // a known family with bands is a read: no line at all
+  assert.equal(whyLine(await issue(v2App)), null);
+  assert.equal(whyLine(await issue(noRead({ probe: { family: 'WalkPlay', bandCount: 10 } }))), null);
+
+  // computer reports
+  const web = (probe, usb) => ({ ...v2Web, usb: { ...v2Web.usb, ...(usb || {}) }, probe: { frames: [], ...probe }, verify: undefined });
+  assert.equal(whyLine(await issue(web({ family: 'none' }))), '- **Why not read:** chip family unknown. Next: maker app or tool (ask the tester).');
+  assert.equal(whyLine(await issue(web({ family: 'none' }, { hid: [{ page: '000C', usage: '0001', reports: [{ kind: 'in', id: 0, bytes: 3, pages: ['000C'] }] }] }))),
+    '- **Why not read:** playback buttons only, no EQ interface. Next: close as not planned unless a maker app shows EQ.');
+  // a vendor page next to the media keys is not "buttons only"
+  assert.equal(whyLine(await issue(web({ family: 'none' }, { hid: [{ page: '000C', usage: '0001', reports: [{ kind: 'in', id: 0, bytes: 3 }] }, { page: 'FF00', usage: '0001', reports: [{ kind: 'in', id: 1, bytes: 64 }] }] }))),
+    '- **Why not read:** chip family unknown. Next: maker app or tool (ask the tester).');
+  assert.equal(whyLine(await issue(web({ family: 'KT Micro' }))), '- **Why not read:** web only (no answer over WebHID). Next: a report from the Android app.');
+  assert.equal(whyLine(await issue(web({ family: 'Moondrop gen 1', notes: ['moondrop-gen1-control-pipe'] }))),
+    '- **Why not read:** web only (Moondrop first-generation chip, control pipe only). Next: a report from the Android app.');
+  assert.equal(whyLine(await issue(web({ family: 'FiiO', bandCount: 5 }))), null);
+
+  // the comment of a duplicate carries it too
+  const comment = await commentOf(noRead({ usb: { eqControl: 'Buttons only' } }));
+  assert.ok(comment.includes('- **Why not read:** playback buttons only'));
+});
+
+// ---- duplicates: open and closed ----
+
+const dupItem = (number, name, extra = {}) => ({
+  number,
+  title: 'Device report: ' + name,
+  state: 'open',
+  body: '### Summary\n\n- **USB ID:** `3302:4362`\n- **USB product name:** `"' + name + '"`\n\n### USB product name, exactly as shown\n\n`"' + name + '"`\n',
+  ...extra,
+});
+
+async function fileWithSearch(items, report = v2App) {
+  process.env.CONTOUR_REPORT_TOKEN = 'pub-token';
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), method: (init && init.method) || 'GET', body: init && init.body ? JSON.parse(init.body) : null });
+    if (String(url).includes('/search/issues')) return { ok: true, status: 200, json: async () => ({ items }) };
+    if (String(url).includes('/comments')) return { ok: true, status: 201, json: async () => ({ html_url: String(url).replace('api.github.com/repos/', 'github.com/').replace('/comments', '#issuecomment-1') }) };
+    return { ok: true, status: 201, json: async () => ({ number: 99, html_url: 'https://github.com/Chronosauros/contour/issues/99' }) };
+  };
+  try {
+    const res = await call({ body: { report } });
+    return { res, calls };
+  } finally {
+    globalThis.fetch = realFetch;
+    resetEnv();
+  }
+}
+
+test('dedupe: the search covers open and closed issues, an open match wins, a closed one is commented on and never reopened', async () => {
+  resetEnv();
+  const closed = dupItem(30, 'Truthear KEYX', { state: 'closed', state_reason: 'not_planned', updated_at: '2026-11-01T10:00:00Z' });
+  const closedNew = dupItem(31, 'Truthear KEYX', { state: 'closed', state_reason: 'completed', updated_at: '2026-12-01T10:00:00Z' });
+  const open = dupItem(12, 'Truthear KEYX', { updated_at: '2026-10-01T10:00:00Z' });
+
+  // the query: issues of any state, 30 per page, no is:open
+  const first = await fileWithSearch([closed], v2App);
+  const search = first.calls.find((c) => c.url.includes('/search/issues'));
+  const q = decodeURIComponent(search.url.split('q=')[1]);
+  assert.equal(q, '"3302:4362" repo:Chronosauros/contour is:issue');
+  assert.ok(search.url.includes('per_page=30'));
+
+  // only a closed match: comment on it, say so
+  assert.equal(first.res.json.duplicate, true);
+  assert.equal(first.res.json.issueNumber, 30);
+  assert.equal(first.res.json.issueState, 'closed');
+  assert.equal(first.res.json.stateReason, 'not_planned');
+  assert.deepEqual(first.calls.filter((c) => c.method !== 'GET').map((c) => c.method + ' ' + c.url.replace('https://api.github.com', '')), ['POST /repos/Chronosauros/contour/issues/30/comments']);
+
+  // the most recently updated closed one
+  const second = await fileWithSearch([closed, closedNew], v2App);
+  assert.equal(second.res.json.issueNumber, 31);
+  assert.equal(second.res.json.stateReason, 'completed');
+
+  // an open match wins over a newer closed one
+  const third = await fileWithSearch([closedNew, open], v2App);
+  assert.equal(third.res.json.issueNumber, 12);
+  assert.equal(third.res.json.issueState, 'open');
+  assert.equal('stateReason' in third.res.json, false);
+
+  // an issue closed as a duplicate is skipped: a new issue is filed
+  const dupClosed = dupItem(40, 'Truthear KEYX', { state: 'closed', state_reason: 'duplicate' });
+  const fourth = await fileWithSearch([dupClosed], v2App);
+  assert.equal(fourth.res.json.duplicate, false);
+  assert.equal(fourth.res.json.issueNumber, 99);
+  assert.equal('issueState' in fourth.res.json, false);
+  assert.ok(fourth.calls.some((c) => c.method === 'POST' && c.url.endsWith('/repos/Chronosauros/contour/issues')));
+  // ... and a live match behind it is still found
+  const fifth = await fileWithSearch([dupClosed, open], v2App);
+  assert.equal(fifth.res.json.issueNumber, 12);
+
+  // the same USB ID with another name is not the same DAC
+  const other = await fileWithSearch([dupItem(50, 'Truthear KEYX Pro', { state: 'closed', state_reason: 'completed' })], v2App);
+  assert.equal(other.res.json.duplicate, false);
+});
+
+test('Same USB ID as: a new issue names up to 3 other issues of this USB ID (any state but duplicate), most recent first; a comment never does', async () => {
+  resetEnv();
+  const items = [
+    dupItem(21, 'Truthear KEYX Lite', { state: 'closed', state_reason: 'not_planned', updated_at: '2026-09-01T00:00:00Z' }),
+    dupItem(22, 'Truthear KEYX Pro', { updated_at: '2026-12-01T00:00:00Z' }),
+    dupItem(23, 'Truthear KEYX Max', { state: 'closed', state_reason: 'completed', updated_at: '2026-11-01T00:00:00Z' }),
+    dupItem(24, 'Truthear KEYX Mini', { state: 'closed', state_reason: 'duplicate', updated_at: '2026-12-05T00:00:00Z' }),
+    dupItem(25, 'Truthear KEYX Old', { updated_at: '2026-01-01T00:00:00Z' }),
+    // only mentions the ID in a sentence: not an issue of this USB ID
+    { number: 26, title: 'Question', state: 'open', body: 'is 3302:4362 supported?', updated_at: '2026-12-09T00:00:00Z' },
+  ];
+  const r = await fileWithSearch(items, v2App);
+  assert.equal(r.res.json.duplicate, false);
+  const created = r.calls.find((c) => c.method === 'POST' && c.url.endsWith('/repos/Chronosauros/contour/issues'));
+  const b = created.body.body;
+  assert.ok(b.includes('- **Same USB ID as:** #22 (open), #23 (closed, completed), #21 (closed, not planned)\n- **Source:**'), b);
+  assert.equal(b.includes('#24'), false);
+  assert.equal(b.includes('#25'), false);
+  assert.equal(b.includes('#26'), false);
+
+  // nothing else with this USB ID: no line
+  const none = await fileWithSearch([], v2App);
+  assert.equal(none.calls.find((c) => c.method === 'POST').body.body.includes('Same USB ID'), false);
+
+  // a comment (same device found) has no such line
+  const dup = await fileWithSearch([dupItem(12, 'Truthear KEYX'), items[1]], v2App);
+  assert.equal(dup.calls.find((c) => c.method === 'POST').body.body.includes('Same USB ID'), false);
+
+  // a failing search files a new issue without the line
+  process.env.CONTOUR_REPORT_TOKEN = 'pub-token';
+  const realFetch = globalThis.fetch;
+  const posts = [];
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes('/search/issues')) return { ok: false, status: 500, json: async () => ({}) };
+    posts.push(JSON.parse(init.body));
+    return { ok: true, status: 201, json: async () => ({ number: 99, html_url: 'https://github.com/Chronosauros/contour/issues/99' }) };
+  };
+  try {
+    const res = await call({ body: { report: v2App } });
+    assert.equal(res.json.duplicate, false);
+    assert.equal(posts[0].body.includes('Same USB ID'), false);
+  } finally {
+    globalThis.fetch = realFetch;
+    resetEnv();
+  }
+});
+
+// ---- the read-only lookup ----
+
+const lookupUrl = (usb, name) => '/api/device-report/?usb=' + encodeURIComponent(usb) + '&name=' + encodeURIComponent(name);
+
+async function lookupWith(items, { usb = '3302:4362', name = 'Truthear KEYX', ip, status = 200 } = {}) {
+  process.env.CONTOUR_REPORT_TOKEN = 'pub-token';
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), method: (init && init.method) || 'GET' });
+    return { ok: status === 200, status, json: async () => ({ items }) };
+  };
+  try {
+    const res = await call({ method: 'GET', url: lookupUrl(usb, name), type: null, ip });
+    return { res, calls };
+  } finally {
+    globalThis.fetch = realFetch;
+    resetEnv();
+  }
+}
+
+test('lookup: GET ?usb=&name= answers the matching issue (open, closed as completed, closed as not planned) or null, and files nothing', async () => {
+  resetEnv();
+  const open = await lookupWith([dupItem(12, 'Lookup Open DAC')], { name: 'Lookup Open DAC' });
+  assert.equal(open.res.status, 200);
+  assert.deepEqual(open.res.json, { match: { number: 12, state: 'open', reason: null } });
+  assert.equal(open.res.headers['cache-control'], 'no-store');
+  assert.deepEqual(open.calls.map((c) => c.method), ['GET']);
+  assert.ok(open.calls[0].url.includes('/search/issues'));
+
+  const np = await lookupWith([dupItem(13, 'Lookup NP DAC', { state: 'closed', state_reason: 'not_planned' })], { name: 'Lookup NP DAC' });
+  assert.deepEqual(np.res.json, { match: { number: 13, state: 'closed', reason: 'not_planned' } });
+  const done = await lookupWith([dupItem(14, 'Lookup Done DAC', { state: 'closed', state_reason: 'completed' })], { name: 'Lookup Done DAC' });
+  assert.deepEqual(done.res.json, { match: { number: 14, state: 'closed', reason: 'completed' } });
+
+  // an open one wins over a closed one, a duplicate closure is skipped, another name is no match
+  const pref = await lookupWith([dupItem(15, 'Lookup Pref DAC', { state: 'closed', state_reason: 'completed' }), dupItem(16, 'Lookup Pref DAC'), dupItem(17, 'Lookup Pref DAC', { state: 'closed', state_reason: 'duplicate' })], { name: 'Lookup Pref DAC' });
+  assert.equal(pref.res.json.match.number, 16);
+  const none = await lookupWith([dupItem(18, 'Another Name')], { name: 'Lookup None DAC' });
+  assert.deepEqual(none.res.json, { match: null });
+  const empty = await lookupWith([], { usb: '3302:4363', name: 'Nothing' });
+  assert.deepEqual(empty.res.json, { match: null });
+});
+
+test('lookup: no token answers { match: null, test: true } with no network call; a bad usb or name is a 400; other origins are refused', async () => {
+  resetEnv();
+  const realFetch = globalThis.fetch;
+  let called = 0;
+  globalThis.fetch = async () => { called += 1; throw new Error('no network expected'); };
+  try {
+    const t = await call({ method: 'GET', url: lookupUrl('3302:4362', 'X'), type: null });
+    assert.equal(t.status, 200);
+    assert.deepEqual(t.json, { match: null, test: true });
+    assert.equal(called, 0);
+
+    for (const url of ['/api/device-report/', lookupUrl('3302:436', 'X'), lookupUrl('zzzz:4362', 'X'), '/api/device-report/?usb=3302:4362', lookupUrl('3302:4362', 'x'.repeat(65))]) {
+      const r = await call({ method: 'GET', url, type: null });
+      assert.equal(r.status, 400, url);
+    }
+    // the name may be empty (a DAC with no USB name)
+    assert.equal((await call({ method: 'GET', url: lookupUrl('3302:4362', ''), type: null })).status, 200);
+
+    // origin: a foreign origin is refused, our own is fine, no Origin needs the browser to say same-origin
+    assert.equal((await call({ method: 'GET', url: lookupUrl('3302:4362', 'X'), type: null, origin: 'https://evil.example' })).status, 403);
+    assert.equal((await call({ method: 'GET', url: lookupUrl('3302:4362', 'X'), type: null, origin: null })).status, 403);
+    assert.equal((await call({ method: 'GET', url: lookupUrl('3302:4362', 'X'), type: null, origin: null, headers: { 'sec-fetch-site': 'cross-site' } })).status, 403);
+    assert.equal((await call({ method: 'GET', url: lookupUrl('3302:4362', 'X'), type: null, origin: null, headers: { 'sec-fetch-site': 'same-origin' } })).status, 200);
+    assert.equal((await call({ method: 'GET', url: lookupUrl('3302:4362', 'X'), type: null, origin: null, headers: { referer: 'https://contoureq.app/add/' } })).status, 200);
+    assert.equal((await call({ method: 'GET', url: lookupUrl('3302:4362', 'X'), type: null, origin: null, headers: { referer: 'https://evil.example/add/' } })).status, 403);
+    assert.equal((await call({ method: 'GET', url: lookupUrl('3302:4362', 'X'), type: null, origin: 'https://contour-lac.vercel.app' })).status, 200);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('lookup: a GitHub failure is { match: null } (never a 5xx) and is not cached; a result is cached for 10 minutes per usb+name', async () => {
+  resetEnv();
+  const failed = await lookupWith([], { name: 'Lookup Fail DAC', status: 502 });
+  assert.equal(failed.res.status, 200);
+  assert.deepEqual(failed.res.json, { match: null });
+  // not cached: the next ask goes to GitHub again and finds the issue
+  const again = await lookupWith([dupItem(60, 'Lookup Fail DAC')], { name: 'Lookup Fail DAC' });
+  assert.equal(again.calls.length, 1);
+  assert.equal(again.res.json.match.number, 60);
+  // cached: no GitHub call, same answer, even when GitHub would now say something else
+  const cached = await lookupWith([], { name: 'Lookup Fail DAC' });
+  assert.equal(cached.calls.length, 0);
+  assert.equal(cached.res.json.match.number, 60);
+  // another name or another usb id is another entry
+  const otherName = await lookupWith([], { name: 'Lookup Fail DAC 2' });
+  assert.equal(otherName.calls.length, 1);
+
+  // after ten minutes it is asked again
+  const realNow = Date.now;
+  Date.now = () => realNow() + 11 * 60 * 1000;
+  try {
+    const stale = await lookupWith([], { name: 'Lookup Fail DAC' });
+    assert.equal(stale.calls.length, 1);
+    assert.deepEqual(stale.res.json, { match: null });
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test('lookup: its own limit of 30 per IP per hour, apart from the 5 sends per hour', async () => {
+  resetEnv();
+  const ip = '203.0.113.77';
+  const ask = () => call({ method: 'GET', url: lookupUrl('3302:4362', 'Limit DAC'), type: null, ip });
+  for (let i = 0; i < 30; i += 1) assert.equal((await ask()).status, 200, 'lookup ' + i);
+  const over = await ask();
+  assert.equal(over.status, 429);
+  assert.equal(over.headers['retry-after'], '3600');
+  // the sends of the same IP are not touched by the lookups ...
+  for (let i = 0; i < 5; i += 1) assert.equal((await call({ body: { report: v2App }, ip })).status, 200, 'send ' + i);
+  assert.equal((await call({ body: { report: v2App }, ip })).status, 429);
+  // ... and the sends did not use up the lookups of another IP
+  const ip2 = '203.0.113.78';
+  for (let i = 0; i < 5; i += 1) await call({ body: { report: v2App }, ip: ip2 });
+  assert.equal((await call({ method: 'GET', url: lookupUrl('3302:4362', 'Limit DAC'), type: null, ip: ip2 })).status, 200);
 });

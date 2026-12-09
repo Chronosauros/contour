@@ -948,3 +948,283 @@ test("gen_add_pages.py --check passes, /report/ redirects to /add/, and there is
   await ctrl.start().catch(() => {});
   assert.equal(env.langSwitch.href, "/zh/");
 });
+
+/* ============================================================================================================== */
+/* Reporting stage 2: tester answers, not-read reasons, lookup notices, contact texts                              */
+/* ============================================================================================================== */
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+/* A fetch that answers the read-only lookup (GET) with [match] and files the POST in test mode; every call is recorded. */
+function mkFetch({ match = null, fail = false } = {}) {
+  const calls = [];
+  const fn = async (url, init) => {
+    const method = (init && init.method) || "GET";
+    calls.push({ url: String(url), method, body: init && init.body ? JSON.parse(init.body) : null });
+    if (method === "GET") {
+      if (fail) throw new Error("offline");
+      return { ok: true, status: 200, json: async () => ({ match }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ test: true, title: "t", body: "b" }) };
+  };
+  fn.calls = calls;
+  return fn;
+}
+
+/* The finish screen of an app link (fromApp) or of a computer report put into the controller. */
+async function finishOf(report, { fromApp = true, fetch = mkFetch() } = {}) {
+  const env = createMockEnv(fromApp ? { hash: await WebHidProbe.encodeFragmentV2(report) } : {});
+  const ctrl = DeviceReport.createController({ window: env.win, document: env.doc, navigator: env.nav, probeApi: WebHidProbe, fetch });
+  if (fromApp) {
+    await ctrl.start();
+  } else {
+    ctrl.state.report = report;
+    ctrl.state.phase = "finish";
+    ctrl.render();
+  }
+  assert.equal(ctrl.state.phase, "finish");
+  await flush();
+  return { ctrl, env, fetch, text: () => env.card.textContent, notice: () => env.doc.getElementById("report-notice").textContent };
+}
+
+const unreadApp = (over = {}) => ({
+  v: 2, src: "app",
+  usb: { vid: "1234", pid: "5678", name: "Mystery DAC", eqControl: "HID · 64-byte reports", ...(over.usb || {}) },
+  probe: { family: "none", frames: [], ...(over.probe || {}) },
+  ...(over.top || {}),
+  env: { phone: "Pixel 9", android: "16", sdk: 36, app: "1.9.5", channel: "beta", ver: "1.9.6-test6" },
+});
+const unreadWeb = (over = {}) => ({
+  v: 2, src: "web",
+  usb: { vid: "1234", pid: "5678", name: "Mystery DAC", eqControl: "HID · 64-byte reports", ...(over.usb || {}) },
+  probe: { family: "none", frames: [], ...(over.probe || {}) },
+  env: { browser: "Chrome 142 · macOS 15" },
+});
+
+test("app report with answers: the finish screen shows Model, Maker app with EQ and Tone check read-only, with no inputs, and sends them unchanged", async () => {
+  const report = unreadApp({ top: { answers: { model: "JCally JM6 Pro", makerApp: "FiiO Control", tone: "1000" } } });
+  const { ctrl, env, fetch } = await finishOf(report);
+  assert.deepEqual(ctrl.state.report.answers, { model: "JCally JM6 Pro", makerApp: "FiiO Control", tone: "1000" });
+  const rows = env.doc.getElementById("report-answers").textContent;
+  assert.equal(rows, "ModelJCally JM6 ProMaker app with EQFiiO ControlTone check1000 Hz quieter");
+  assert.equal(env.doc.getElementById("in-answer-model"), null);
+  assert.equal(env.doc.getElementById("in-answer-maker"), null);
+  await ctrl.submitReport();
+  const post = fetch.calls.find((c) => c.method === "POST");
+  assert.deepEqual(post.body.report.answers, { model: "JCally JM6 Pro", makerApp: "FiiO Control", tone: "1000" });
+
+  const none = await finishOf(unreadApp({ top: { answers: { tone: "none" } } }));
+  assert.equal(none.env.doc.getElementById("report-answers").textContent, "Tone checkNo difference");
+  const onlyModel = await finishOf(unreadApp({ top: { answers: { model: "Box" } } }));
+  assert.equal(onlyModel.env.doc.getElementById("report-answers").textContent, "ModelBox");
+  // a link without answers shows no rows
+  assert.equal((await finishOf(unreadApp())).env.doc.getElementById("report-answers"), null);
+});
+
+test("computer report: two optional public inputs above the credit field, typed values go to report.answers before POST", async () => {
+  const { ctrl, env, fetch } = await finishOf(unreadWeb(), { fromApp: false });
+  const model = env.doc.getElementById("in-answer-model");
+  const maker = env.doc.getElementById("in-answer-maker");
+  assert.ok(model && maker);
+  assert.equal(model.maxLength, 80);
+  assert.equal(maker.maxLength, 80);
+  assert.equal(model.placeholder, "e.g. JCally JM6 Pro, as on the box");
+  assert.equal(maker.placeholder, "e.g. FiiO Control, a web EQ page, or none");
+  const text = env.card.textContent;
+  assert.ok(text.includes("Model nameOptional · Public"));
+  assert.ok(text.includes("Maker app or website with EQOptional · Public"));
+  assert.ok(text.indexOf("Model name") < text.indexOf("Maker app or website with EQ"));
+  assert.ok(text.indexOf("Maker app or website with EQ") < text.indexOf("Name on the supported devices list"));
+
+  model.value = "  JCally   JM6 Pro ";
+  await model.trigger("input");
+  maker.value = "FiiO Control https://evil.example";
+  await maker.trigger("input");
+  ctrl.state.credit = "Nick";
+  await ctrl.submitReport();
+  const post = fetch.calls.find((c) => c.method === "POST");
+  assert.deepEqual(post.body.report.answers, { model: "JCally JM6 Pro", makerApp: "FiiO Control" });
+  assert.equal("credit" in post.body.report, false);
+  assert.equal("tone" in post.body.report.answers, false, "no tone check on the web");
+
+  // nothing typed: no answers key at all
+  const blank = await finishOf(unreadWeb(), { fromApp: false });
+  await blank.ctrl.submitReport();
+  assert.equal("answers" in blank.fetch.calls.find((c) => c.method === "POST").body.report, false);
+});
+
+test("not read: each reason has its approved sentence on the finish screen, and only a not-read report shows one", async () => {
+  const U = "Contour does not know this DAC's chip yet.";
+  const cases = [
+    ["unknown, computer", unreadWeb(), false, U + " If the maker has an app or website with EQ for it, name it above - that is how a new chip gets added."],
+    ["unknown, app", unreadApp(), true, U],
+    ["unknown, app, plain HID", unreadApp({ usb: { eqControl: "HID" } }), true, U],
+    ["buttons, app", unreadApp({ usb: { eqControl: "Buttons only" } }), true, "This DAC has only playback buttons and no EQ that Contour can reach, so it cannot be added."],
+    ["buttons, computer (media keys only)", unreadWeb({ usb: { hid: [{ page: "000C", usage: "0001", reports: [{ kind: "in", id: 0, bytes: 3, pages: ["000C"] }] }] } }), false, "This DAC has only playback buttons and no EQ that Contour can reach, so it cannot be added."],
+    ["noAnswer, app", unreadApp({ probe: { family: "WalkPlay" } }), true, "The DAC did not answer. Plug headphones into it, close other audio apps, unplug and plug it back in, then send the report again."],
+    ["web, known family", unreadWeb({ probe: { family: "KT Micro" } }), false, "A computer browser reaches less of this DAC than Contour on Android. If you have an Android phone, send the report from Contour."],
+    ["web, Moondrop gen 1", unreadWeb({ probe: { family: "Moondrop gen 1", notes: ["moondrop-gen1-control-pipe"] } }), false, "A computer browser reaches less of this DAC than Contour on Android. If you have an Android phone, send the report from Contour."],
+  ];
+  for (const [name, report, fromApp, sentence] of cases) {
+    const f = await finishOf(report, { fromApp });
+    const node = f.env.doc.getElementById("report-not-read");
+    assert.ok(node, name);
+    assert.equal(node.textContent, sentence, name);
+  }
+  // no HID interface at all: no reason; a read (bands) shows nothing
+  assert.equal((await finishOf(unreadApp({ usb: { eqControl: "No HID interface" } }))).env.doc.getElementById("report-not-read"), null);
+  const read = unreadApp({ probe: { family: "WalkPlay", bandCount: 1, bands: [{ i: 0, type: "PEAK", f: 1000, g: 0, q: 1, enabled: true }] } });
+  assert.equal((await finishOf(read)).env.doc.getElementById("report-not-read"), null);
+  assert.equal((await finishOf(unreadApp({ probe: { family: "WalkPlay", bandCount: 10 } }))).env.doc.getElementById("report-not-read"), null);
+});
+
+test("notReadReason on the page gives the same reason as the API puts into the issue (Why not read line)", async () => {
+  const handler = require("../api/device-report.js");
+  const { Readable } = require("node:stream");
+  async function issueBody(report) {
+    delete process.env.CONTOUR_REPORT_TOKEN;
+    const req = Readable.from([Buffer.from(JSON.stringify({ report }))]);
+    req.method = "POST";
+    req.headers = { "x-forwarded-for": "198.19." + Math.floor(Math.random() * 250) + "." + (1 + Math.floor(Math.random() * 250)), "content-type": "application/json", origin: "https://contoureq.app" };
+    let out = "";
+    const res = { setHeader() {}, end(s) { out = s; res.done(); } };
+    const finished = new Promise((resolve) => { res.done = resolve; });
+    await handler(req, res);
+    await finished;
+    return JSON.parse(out).body;
+  }
+  const why = (body) => (body.split("\n").find((l) => l.startsWith("- **Why not read:**")) || "");
+  const prefix = { unknown: "chip family unknown", buttons: "playback buttons only", noAnswer: "shape, no answer", web: "web only (" };
+  const media = [{ page: "000C", usage: "0001", reports: [{ kind: "in", id: 0, bytes: 3 }] }];
+  const vendorToo = media.concat([{ page: "FF00", usage: "0001", reports: [{ kind: "in", id: 1, bytes: 64 }] }]);
+  const reports = [
+    unreadApp(), unreadApp({ usb: { eqControl: "HID" } }), unreadApp({ usb: { eqControl: "Buttons only" } }), unreadApp({ usb: { eqControl: "No HID interface" } }),
+    unreadApp({ probe: { family: "FiiO" } }), unreadApp({ probe: { family: "WalkPlay", bandCount: 3 } }),
+    unreadWeb(), unreadWeb({ usb: { hid: media } }), unreadWeb({ usb: { hid: vendorToo } }), unreadWeb({ probe: { family: "KT Micro" } }),
+    unreadWeb({ probe: { family: "Moondrop gen 1", notes: ["moondrop-gen1-control-pipe"] } }), unreadWeb({ probe: { family: "FiiO", bandCount: 5 } }),
+  ];
+  for (const r of reports) {
+    const page = DeviceReport.notReadReason(r);
+    const line = why(await issueBody(r));
+    if (!page) {
+      assert.equal(line, "", JSON.stringify(r.usb) + JSON.stringify(r.probe));
+    } else {
+      assert.ok(line.includes(prefix[page.code]), page.code + ": " + line);
+      if (page.code === "web") assert.ok(line.includes("(" + page.reason + ")"), line);
+    }
+  }
+});
+
+test("lookup notices: once per report, the stable notice wins and never shows for a replug report, a match shows one of two notices, a failure shows nothing", async () => {
+  // ---- a) a DAC Contour already supports (stable record), app report without replug
+  const supported = { v: 2, src: "app", usb: { vid: "3302", pid: "44D9", name: "AFUL EMBER-01", eqControl: "HID · 64-byte reports" }, probe: { family: "none", frames: [] }, env: { phone: "Pixel 9", android: "16", sdk: 36, app: "1.9.5", channel: "release" } };
+  assert.equal(WebHidProbe.findKnownDevice("3302", "44D9", "AFUL EMBER-01").status, "stable");
+  const a = await finishOf(supported, { fetch: mkFetch({ match: { number: 5, state: "open", reason: null } }) });
+  assert.equal(a.notice(), "Contour already supports this DAC. Update Contour from contoureq.app/install and plug the DAC in again - no report needed.");
+  const install = a.env.doc.getElementById("link-install-contour");
+  assert.equal(install.textContent, "Install Contour");
+  assert.equal(install.href, "/install/");
+  assert.equal(install.className.includes("c-btn-primary"), true);
+  const link = findElementsByTag(a.env.doc.getElementById("report-notice"), "a")[0];
+  assert.equal(link.href, "/install/");
+  const sendAnyway = a.env.doc.getElementById("btn-submit-report");
+  assert.equal(sendAnyway.textContent, "Send anyway");
+  assert.equal(sendAnyway.className.includes("c-btn-secondary"), true);
+  assert.ok(a.text().indexOf("Install Contour") < a.text().indexOf("Send anyway"), "Install Contour first, Send anyway under it");
+  assert.equal(a.text().includes("This DAC already has a report"), false, "the supported notice wins over a lookup match");
+  await a.ctrl.submitReport();
+  assert.equal(a.fetch.calls.filter((c) => c.method === "POST").length, 1, "Send anyway sends as SEND does");
+
+  // never for a report with replug (a DAC under test the owner waits for)
+  const withReplug = await finishOf({ ...supported, replug: { kept: true, sent: null, after: null } });
+  assert.equal(withReplug.notice(), "");
+  assert.equal(withReplug.env.doc.getElementById("link-install-contour"), null);
+  assert.equal(withReplug.env.doc.getElementById("btn-submit-report").textContent.includes("Send"), true);
+  assert.notEqual(withReplug.env.doc.getElementById("btn-submit-report").textContent, "Send anyway");
+  // not for a computer report of a supported DAC either (web probes keep their alreadySupported state)
+  const web = await finishOf({ ...supported, src: "web", env: { browser: "Chrome 142" } }, { fromApp: false });
+  assert.equal(web.env.doc.getElementById("link-install-contour"), null);
+  // not for a DAC that is only records-only, not stable
+  assert.equal(WebHidProbe.findKnownDevice("3302", "12C5", "ECHO-A").status, "records-only");
+  const records = await finishOf({ ...supported, usb: { ...supported.usb, pid: "12C5", name: "ECHO-A" } });
+  assert.equal(records.env.doc.getElementById("link-install-contour"), null);
+
+  // ---- b) a report exists (open, or closed as completed)
+  const open = await finishOf(unreadApp(), { fetch: mkFetch({ match: { number: 12, state: "open", reason: null } }) });
+  assert.equal(open.notice(), "This DAC already has a report: #12. Yours is added to it.");
+  const issueLink = findElementsByTag(open.env.doc.getElementById("report-notice"), "a")[0];
+  assert.equal(issueLink.href, "https://github.com/Chronosauros/contour/issues/12");
+  assert.equal(issueLink.textContent, "#12");
+  assert.equal(open.env.doc.getElementById("btn-submit-report").textContent.includes("Send report"), true, "SEND stays");
+  const done = await finishOf(unreadApp(), { fetch: mkFetch({ match: { number: 14, state: "closed", reason: "completed" } }) });
+  assert.equal(done.notice(), "This DAC already has a report: #14. Yours is added to it.");
+
+  // ---- c) closed as not planned
+  const np = await finishOf(unreadApp(), { fetch: mkFetch({ match: { number: 13, state: "closed", reason: "not_planned" } }) });
+  assert.equal(np.notice(), "This DAC was checked before and is not planned: #13. You can still send your report - it is added there.");
+  assert.equal(findElementsByTag(np.env.doc.getElementById("report-notice"), "a")[0].href, "https://github.com/Chronosauros/contour/issues/13");
+  // computer reports get the notices too
+  const webOpen = await finishOf(unreadWeb(), { fromApp: false, fetch: mkFetch({ match: { number: 12, state: "open", reason: null } }) });
+  assert.equal(webOpen.notice(), "This DAC already has a report: #12. Yours is added to it.");
+
+  // ---- no match, a failed lookup, a malformed answer: nothing extra, SEND works
+  for (const f of [mkFetch({ match: null }), mkFetch({ fail: true }), mkFetch({ match: { number: "12; drop", state: "open" } })]) {
+    const none = await finishOf(unreadApp(), { fetch: f });
+    assert.equal(none.notice(), "");
+    await none.ctrl.submitReport();
+    assert.equal(f.calls.filter((c) => c.method === "POST").length, 1);
+  }
+
+  // ---- the lookup: one GET per report, with the USB ID and the exact USB name
+  const f = mkFetch();
+  const one = await finishOf(unreadApp({ usb: { name: "Name & Co 100%" } }), { fetch: f });
+  one.ctrl.render();
+  one.ctrl.render();
+  await flush();
+  const gets = f.calls.filter((c) => c.method === "GET");
+  assert.equal(gets.length, 1);
+  assert.equal(gets[0].url, "/api/device-report/?usb=1234%3A5678&name=Name%20%26%20Co%20100%25");
+  // a new report of another DAC asks again
+  one.ctrl.state.report = unreadApp({ usb: { pid: "9999" } });
+  one.ctrl.render();
+  await flush();
+  assert.equal(f.calls.filter((c) => c.method === "GET").length, 2);
+});
+
+test("the notice arrives without wiping what was typed (updated in place, not re-rendered)", async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const slow = async (url, init) => {
+    if (!init || init.method === "GET") { await gate; return { ok: true, status: 200, json: async () => ({ match: { number: 12, state: "open", reason: null } }) }; }
+    return { ok: true, status: 200, json: async () => ({ test: true, title: "t", body: "b" }) };
+  };
+  const env = createMockEnv({});
+  const ctrl = DeviceReport.createController({ window: env.win, document: env.doc, navigator: env.nav, probeApi: WebHidProbe, fetch: slow });
+  ctrl.state.report = unreadWeb();
+  ctrl.state.phase = "finish";
+  ctrl.render();
+  const input = env.doc.getElementById("in-answer-model");
+  input.value = "typed";
+  await input.trigger("input");
+  assert.equal(env.doc.getElementById("report-notice").textContent, "");
+  release();
+  await flush();
+  assert.equal(env.doc.getElementById("report-notice").textContent, "This DAC already has a report: #12. Yours is added to it.");
+  assert.equal(env.doc.getElementById("in-answer-model"), input, "same input node");
+  assert.equal(ctrl.state.answerModel, "typed");
+});
+
+test("the private contact field has the approved texts", async () => {
+  const { env } = await finishOf(unreadWeb(), { fromApp: false });
+  const F = DeviceReport.I18N.en.states.finish;
+  assert.equal(F.contactLabel, "Where can the developer ask you about this DAC? (optional)");
+  assert.equal(F.contactBadge, "Private");
+  assert.equal(F.contactPlaceholder, "Email or Discord handle");
+  assert.equal(F.contactHint, "Never posted in the public issue. Replies about your DAC and test builds are e-mailed here. Stored in the private repository Chronosauros/contour-dev and deleted once the DAC is added or when you ask (privacy@contoureq.app).");
+  const contact = env.doc.getElementById("in-contact");
+  assert.equal(contact.placeholder, "Email or Discord handle");
+  assert.ok(env.card.textContent.includes("Where can the developer ask you about this DAC? (optional)Private"));
+  assert.ok(env.card.textContent.includes(F.contactHint));
+  const badge = findElementsByTag(env.card, "span").find((s) => s.textContent === "Private");
+  assert.equal(badge.className, "field-badge priv", "the private styling stays");
+});

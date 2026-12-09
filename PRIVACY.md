@@ -47,9 +47,10 @@ Contour is an offline Android app. It collects no personal data and sends nothin
   maker, USB ID, USB and HID descriptors, chip family, currently read EQ bands and preamp, optional write-test result,
   your phone model and Android version (or browser details), the Contour version and the optional public name you
   typed; there is no serial number and no profile library in it. If you also optionally enter contact details (email
-  address or Discord handle) to hear about support progress or test builds, that contact is never included in the
-  public issue: it is stored separately in the private repository `Chronosauros/contour-dev` and deleted once the DAC
-  is added or whenever you ask (email privacy@contoureq.app or open an issue in `Chronosauros/contour`).
+  address or Discord handle), that contact is never included in the public issue: it is stored separately in the
+  private repository `Chronosauros/contour-dev`. Each comment the developer posts on your report is e-mailed to that
+  address through the Brevo e-mail service, together with test builds for your DAC. The contact is deleted once the DAC
+  is added or whenever you ask (reply STOP, email privacy@contoureq.app or open an issue in `Chronosauros/contour`).
 - **This website.** contoureq.app counts anonymous visits with Vercel Web Analytics, without cookies. According to
   Vercel, a visitor is identified only by a hash created from the request, which is discarded after 24 hours, and the
   counts are not tied to any individual or IP address.
