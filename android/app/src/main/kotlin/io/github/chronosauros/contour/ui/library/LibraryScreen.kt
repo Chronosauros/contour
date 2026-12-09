@@ -131,6 +131,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.BuildConfig
 import io.github.chronosauros.contour.R
+import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.ShelfForm
@@ -188,6 +189,8 @@ interface LibraryActions {
     fun backup()
     /** REPORT THIS DAC: the sheet for a USB audio device Contour does not support (the NEW DAC pill and card). */
     fun report(dac: UnknownDac)
+    /** A short message at the bottom of the screen (the snackbar), e.g. a REPORT whose page did not open. */
+    fun notice(text: UiText)
 }
 
 /** A row of the index: one quiet block of 64 dp rows, the lines between them across its full width (owner 25.11.2026). */
@@ -374,7 +377,7 @@ fun LibraryScreen(
             }
             // an added (TEST) DAC that was plugged in again after its first verified send: EQ STAYED or EQ LOST AFTER UNPLUGGING; REPORT opens the report with that result, a tap or a swipe closes the card for good
             if (!reorder) io.github.chronosauros.contour.usb.TestWatch.cards.forEach { card ->
-                item(key = "test-${card.vid}-${card.pid}-${card.name}") { TestCard(card) }
+                item(key = "test-${card.vid}-${card.pid}-${card.name}") { TestCard(card, actions::notice) }
             }
             // a USB audio device with an EQ channel that Contour does not know: one card above the profiles (not part of the block, not a profile)
             if (!reorder) unknown.filter { it.likelyEq }.forEach { d ->
@@ -869,7 +872,7 @@ private fun ReportCard(d: UnknownDac, owed: Boolean, onClick: () -> Unit) {
  * (`verify.replugTested`, `persistedAfterReplug`) and the card goes. Only REPORT and the X (an icon, no caption) act: a tap beside them and a swipe leave the card where it is, so it is not closed by a slip (owner 06.12.2026).
  */
 @Composable
-private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card) {
+private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card, onNotice: (UiText) -> Unit) {
     val c = pal
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptics = LocalHaptics.current
@@ -877,8 +880,8 @@ private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card) {
     val edge = with(LocalDensity.current) { 4.dp.toPx() }
     val rtl = layoutSign() < 0f
     fun dismiss() = io.github.chronosauros.contour.usb.TestWatch.dismiss(context.applicationContext, card)
-    // the same REPORT as the sheet's: the page opens with the result in the link (the review build logs it), the card and the sheet go
-    fun send() = io.github.chronosauros.contour.usb.TestWatch.report(context.applicationContext, base, card)
+    // the same REPORT as the sheet's: the page opens with the result in the link (the review build logs it), the card and the sheet go; a page that did not open leaves the card and says so
+    fun send() { if (!io.github.chronosauros.contour.usb.TestWatch.report(context, base, card)) onNotice(UiText.res(R.string.test_card_not_opened)) }
     Row(
         Modifier
             .fillMaxWidth()

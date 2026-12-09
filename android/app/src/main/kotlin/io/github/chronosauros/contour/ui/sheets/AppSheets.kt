@@ -662,7 +662,7 @@ fun SendFailureSheet(reason: UiText?, onDone: () -> Unit) {
  * watch goes on); when the app has seen the unplug and compared the read, the same sheet says whether the EQ stayed and REPORT does what the Library card's REPORT does. Closing it without REPORT leaves the card in the Library.
  */
 @Composable
-fun ReplugSheet(guide: TestWatch.Guide) {
+fun ReplugSheet(guide: TestWatch.Guide, onToast: (UiText) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val base = stringResource(R.string.report_url)
     val kept = guide.kept
@@ -674,7 +674,7 @@ fun ReplugSheet(guide: TestWatch.Guide) {
         } else {
             SheetTitle(stringResource(if (kept) R.string.test_card_kept else R.string.test_card_lost))
             Text(stringResource(if (kept) R.string.test_guide_report_kept else R.string.test_guide_report_lost), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("test_guide_text"))
-            AppButton(stringResource(R.string.test_card_action), { TestWatch.report(context.applicationContext, base, TestWatch.Card(guide.vid, guide.pid, guide.name, kept)) }, Modifier.fillMaxWidth().testTag("test_guide_report"), primary = true)
+            AppButton(stringResource(R.string.test_card_action), { if (!TestWatch.report(context, base, TestWatch.Card(guide.vid, guide.pid, guide.name, kept))) onToast(UiText.res(R.string.test_card_not_opened)) }, Modifier.fillMaxWidth().testTag("test_guide_report"), primary = true)
         }
     }
 }

@@ -1,6 +1,8 @@
 package io.github.chronosauros.contour.usb
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.hardware.usb.UsbDevice
 import android.net.Uri
@@ -25,7 +27,7 @@ import java.io.File
  * stores the EQ the DAC read back ([ReplugWatch]: the last one before the unplug counts) and opens the sheet that asks for the unplug ([guide]); the next time the DAC is plugged in (after an unplug the app saw, [onDetached],
  * [onConnectRead]) what the connect read holds is compared with it, the sheet shows the result (when it is still open, or the app is on top) and the Library gets a card, EQ STAYED AFTER UNPLUGGING or EQ LOST AFTER UNPLUGGING, whose REPORT
  * ([report]) opens the report page (contoureq.app/add/) with that result in the link (`verify.replugTested`, `persistedAfterReplug`). The sheet's REPORT is the card's.
- * The card goes away only with its X or with REPORT (a tap beside them or a swipe leaves it), and never comes back. What TestWatch knows of a DAC (did the first send save, why not, was an unplug seen, is the card shown or closed) is one line, [noteOf],
+ * The card goes away only with its X or with a REPORT that opened the page (a tap beside them or a swipe leaves it), and never comes back (once, in 1.9.6-test3, the cards closed by the broken REPORT of earlier versions open again). What TestWatch knows of a DAC (did the first send save, why not, was an unplug seen, is the card shown or closed) is one line, [noteOf],
  * in the report that opens from the device page, the card, the sheet and ADD TO CONTOUR, and [log] writes the steps in every channel (the Logcat tag of [UsbLog] and its buffer): vid:pid, the USB name and yes/no only, never an EQ, a path, a serial number or another device.
  * An added DAC gets its record at ADD TO CONTOUR ([onAdded], the report as it was sent there); a known one at its first connect read ([onSeen], the report of its USB identity). The sheet lives in the process only: after a process death the
  * records stay in the app's private files (`files/test-watch.json`) and the card follows the replug as it did before the sheet existed.
@@ -37,6 +39,9 @@ object TestWatch {
     private const val SAVED = "saved"
     private const val UNVERIFIED = "unverified"
     private const val REJECTED = "rejected:"
+
+    /** Written with every record from 1.9.6-test3 on: a card closed with this mark was closed by its X or by a REPORT that opened the page. */
+    private const val REPORT_FIXED = "reportFixed"
 
     /** One DAC under test: its identity, the report kept for it, the replug test ([w]), whether the card is still open, and [known] = a known DAC under test (its record is dropped when a tester switch goes off), not an added one. */
     class Record(val vid: Int, val pid: Int, val name: String, val payload: String, val w: ReplugWatch = ReplugWatch(), var cardOpen: Boolean = false, var sendState: String? = null, val known: Boolean = false)
@@ -74,18 +79,23 @@ object TestWatch {
     fun init(context: Context) {
         ready = true
         records.clear()
+        var reopened = 0
         runCatching {
             val f = file(context).takeIf { it.isFile } ?: return@runCatching
             val arr = JSONArray(f.readText())
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
+                // a verdict card closed before REPORT worked ([REPORT_FIXED] missing: written up to 1.9.6-test2, where REPORT closed it with nothing sent) opens once more, so its result can still be reported
+                val reopen = o.has("kept") && !o.optBoolean("cardOpen") && !o.optBoolean(REPORT_FIXED)
+                if (reopen) reopened++
                 records += Record(o.getInt("vid"), o.getInt("pid"), o.getString("name"), o.getString("payload"),
                     ReplugWatch(o.optString("sent").takeIf { it.isNotEmpty() }, o.optString("sentKey").takeIf { it.isNotEmpty() }, if (o.has("kept")) o.getBoolean("kept") else null),
-                    o.optBoolean("cardOpen"), o.optString("sendState").takeIf { it.isNotEmpty() }, o.optBoolean("known"))
+                    o.optBoolean("cardOpen") || reopen, o.optString("sendState").takeIf { it.isNotEmpty() }, o.optBoolean("known"))
             }
         }
         // every channel: the number only (the names of the added DACs are the list of the person's devices); the review build lists them
-        log("watch: ${records.size} record(s) loaded")
+        log("watch: ${records.size} record(s) loaded" + if (reopened > 0) ", $reopened closed card(s) open again for REPORT" else "")
+        if (reopened > 0) save(context)
         if (Proven.channel == BuildChannel.PERF) log("watch: " + records.joinToString { "${it.name} sent=${it.w.reference != null} sentKey=${it.w.key != null} kept=${it.w.verdict}" })
         publish()
     }
@@ -122,7 +132,7 @@ object TestWatch {
         val arr = JSONArray()
         records.forEach { r ->
             arr.put(JSONObject().put("vid", r.vid).put("pid", r.pid).put("name", r.name).put("payload", r.payload).put("sentKey", r.w.key ?: "").put("sent", r.w.reference ?: "")
-                .also { o -> r.w.verdict?.let { o.put("kept", it) } }.put("cardOpen", r.cardOpen).put("sendState", r.sendState ?: "").put("known", r.known))
+                .also { o -> r.w.verdict?.let { o.put("kept", it) } }.put("cardOpen", r.cardOpen).put("sendState", r.sendState ?: "").put("known", r.known).put(REPORT_FIXED, true))
         }
         val f = file(context)
         runCatching {
@@ -297,15 +307,29 @@ object TestWatch {
     fun linkFor(base: String, c: Card): String? = find(c.vid, c.pid, c.name)?.payload?.takeIf { it.isNotBlank() }?.let { DeviceReport.linkOf(base, it, c.kept, noteOf(c.vid, c.pid, c.name)) }
 
     /**
-     * REPORT, of the card and of the sheet alike: opens the report page for [c] with the result in the link (the browser takes it; no browser, nothing opens), then the card is closed and the sheet with it. The review build logs the link.
+     * REPORT, of the card and of the sheet alike: opens the report page for [c] with the result in the link (the browser takes it); only then are the card and the sheet closed. True = the page opened; false = no
+     * report is kept for [c] or no browser took the page, the card and the sheet stay and the step is logged. The review build logs the link. A [context] that is not an Activity starts the page in a new task: up to
+     * 1.9.6-test2 both REPORT buttons passed the application context without it, Android refused the start, and the card closed with nothing sent (GitHub #12, #23, #49).
      */
-    fun report(context: Context, base: String, c: Card) {
-        linkFor(base, c)?.let { url ->
-            if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    fun report(context: Context, base: String, c: Card): Boolean {
+        val url = linkFor(base, c)
+        if (url == null) {
+            log("watch ${id(c.vid, c.pid)} ${c.name}: REPORT, no report kept, nothing opened")
+            return false
         }
+        if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
+        val page = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { if (context.activity() == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        val opened = runCatching { context.startActivity(page) }.onFailure { log("watch ${id(c.vid, c.pid)} ${c.name}: REPORT, the page did not open (${it.javaClass.simpleName})") }.isSuccess
+        if (!opened) return false
         dismiss(context, c)
         closeGuide()
+        return true
+    }
+
+    private tailrec fun Context.activity(): Activity? = when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.activity()
+        else -> null
     }
 
     /** Review hook only (`--es testcard kept|lost`): a card for the DAC [name], with [payload] as its report. */

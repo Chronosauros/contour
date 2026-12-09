@@ -338,6 +338,7 @@ fun ContourApp(
                 override fun backup() { onBackup() }
                 // REPORT THIS DAC reads the bus and writes nothing to a DAC (no leaveAb)
                 override fun report(dac: UnknownDac) { sheet = Sheet.Report(dac) }
+                override fun notice(text: UiText) { toast(text) }
             }
         }
         val tuneActions = remember(model) {
@@ -515,7 +516,7 @@ fun ContourApp(
         // The factory reset sheet is outside the DAC SETTINGS page: the DAC leaves the bus after the reset and the page goes with it.
         if (device.resetUi != ResetUi.Idle) FactoryResetSheet(device)
         // The replug test of a DAC under test: asks for the unplug after a verified send, then shows the result with REPORT (TestWatch.guide; closing it leaves the card in the Library)
-        io.github.chronosauros.contour.usb.TestWatch.guide?.let { io.github.chronosauros.contour.ui.sheets.ReplugSheet(it) }
+        io.github.chronosauros.contour.usb.TestWatch.guide?.let { io.github.chronosauros.contour.ui.sheets.ReplugSheet(it) { t -> toast(t) } }
 
         // Back while the cards are apart glues them back (as DONE); leaving the library page ends REORDER too.
         BackHandler(enabled = reorder && sheet == null && !service && !licences) { haptics.segTap(); reorder = false }
