@@ -228,10 +228,39 @@
           creditBadge: "Optional · Public",
           creditPlaceholder: "e.g. Alex or handle (optional)",
           creditHint: "Sending posts a public issue on GitHub (Chronosauros/contour). Your name appears only if you type one.",
-          contactLabel: "Notify me when supported (optional)",
-          contactBadge: "Optional · Private",
-          contactPlaceholder: "Email or Discord handle (optional)",
-          contactHint: "Never posted in the public issue. Stored separately in the private repository Chronosauros/contour-dev only to send test builds or support updates, and deleted once added or on request (privacy@contoureq.app)."
+          contactLabel: "Where can the developer ask you about this DAC? (optional)",
+          contactBadge: "Private",
+          contactPlaceholder: "Email or Discord handle",
+          contactHint: "Never posted in the public issue. Replies about your DAC and test builds are e-mailed here. Stored in the private repository Chronosauros/contour-dev and deleted once the DAC is added or when you ask (privacy@contoureq.app).",
+          answerModelLabel: "Model name",
+          answerModelBadge: "Optional · Public",
+          answerModelPlaceholder: "e.g. JCally JM6 Pro, as on the box",
+          answerMakerLabel: "Maker app or website with EQ",
+          answerMakerBadge: "Optional · Public",
+          answerMakerPlaceholder: "e.g. FiiO Control, a web EQ page, or none",
+          answerRowModel: "Model",
+          answerRowMaker: "Maker app with EQ",
+          answerRowTone: "Tone check",
+          answerToneQuieter: "{hz} Hz quieter",
+          answerToneNone: "No difference",
+          notRead: {
+            unknownWeb: "Contour does not know this DAC's chip yet. If the maker has an app or website with EQ for it, name it above - that is how a new chip gets added.",
+            unknownApp: "Contour does not know this DAC's chip yet.",
+            buttons: "This DAC has only playback buttons and no EQ that Contour can reach, so it cannot be added.",
+            nohid: "This DAC shows no HID interface, so Contour has no way to reach an EQ in it yet.",
+            noAnswer: "The DAC did not answer. Plug headphones into it, close other audio apps, unplug and plug it back in, then send the report again.",
+            web: "A computer browser reaches less of this DAC than Contour on Android. If you have an Android phone, send the report from Contour."
+          },
+          noticeSupportedLead: "Contour already supports this DAC.",
+          noticeSupportedBefore: " Update Contour from ",
+          noticeSupportedLinkText: "contoureq.app/install",
+          noticeSupportedAfter: " and plug the DAC in again - no report needed.",
+          noticeInstall: "Install Contour",
+          noticeSendAnyway: "Send anyway",
+          noticeReportedBefore: "This DAC already has a report: ",
+          noticeReportedAfter: ". Yours is added to it.",
+          noticeNotPlannedBefore: "This DAC was checked before and is not planned: ",
+          noticeNotPlannedAfter: ". You can still send your report - it is added there."
         },
         sent: {
           head: "Sent. Thank you!",
@@ -345,6 +374,67 @@
     ];
     if (replug.note) out.push(replug.note);
     return { kept: replug.kept === true, title: fmt(F.unplugTitle, { result: replug.kept ? F.unplugKept : F.unplugLost }), text: out.join(" · ") };
+  }
+
+  /**
+   * Why a report has no EQ read (no bands), or null when it has bands or no reason applies. Twin of notReadReason in docs/api/device-report.js (same rules):
+   * { code: "unknown" } chip family none and an HID control; { code: "buttons" } playback buttons only ("Buttons only" from the app, or all Consumer-page short
+   * reports of a computer); { code: "noAnswer" } an app report of a known family; { code: "web", reason } a computer report of a known family;
+   * { code: "nohid" } an app report of chip family none whose USB EQ control is "No HID interface" (owner's decision 09.12.2026: every Contour DAC changes its EQ
+   * over an HID interface, so such a DAC cannot be added unless its maker adds EQ in a firmware update).
+   */
+  function notReadReason(r) {
+    var p = r && r.probe;
+    if (!p) return null;
+    var bands = Array.isArray(p.bands) && p.bands.length > 0;
+    if (bands || (typeof p.bandCount === "number" && p.bandCount > 0)) return null;
+    // a DAC under test sends its unplug check, not a chip read; and a chip check the app never ran is not an unknown chip
+    if (r.replug) return null;
+    if (Array.isArray(p.notes) && p.notes.indexOf("chip check not run in the app") >= 0) return null;
+    var eq = r.usb && r.usb.eqControl;
+    if (eq === "Buttons only") return { code: "buttons" };
+    if (r.src === "web") {
+      if (p.family === "none") return isButtonsOnlyHid(r.usb && r.usb.hid) ? { code: "buttons" } : { code: "unknown" };
+      var pipe = p.family === "Moondrop gen 1" || (Array.isArray(p.notes) && p.notes.indexOf("moondrop-gen1-control-pipe") >= 0);
+      return { code: "web", reason: pipe ? "Moondrop first-generation chip, control pipe only" : "no answer over WebHID" };
+    }
+    if (p.family === "none") {
+      if (eq === "No HID interface") return { code: "nohid" };
+      return typeof eq === "string" && eq.indexOf("HID") === 0 ? { code: "unknown" } : null;
+    }
+    return { code: "noAnswer" };
+  }
+
+  function isButtonsOnlyHid(hid) {
+    if (!Array.isArray(hid) || !hid.length) return false;
+    return hid.every(function (c) {
+      return c && typeof c === "object" && c.page === "000C" && Array.isArray(c.reports) && c.reports.every(function (rep) {
+        return rep.bytes < 16 && (!Array.isArray(rep.pages) || rep.pages.every(function (pg) { return pg === "000C"; }));
+      });
+    });
+  }
+
+  /** The tester-facing sentence for a not-read report, or "" (the answer inputs exist only on a computer report). */
+  function notReadText(r) {
+    var why = notReadReason(r);
+    if (!why) return "";
+    var N = I18N.en.states.finish.notRead;
+    if (why.code === "unknown") return r.src === "web" ? N.unknownWeb : N.unknownApp;
+    return N[why.code] || "";
+  }
+
+  /** The one lookup notice of the finish screen: { kind: "supported" } | { kind: "reported"|"notPlanned", number } | null. See the spec of 2026-12-09, part 2. */
+  function chooseNotice(r, fromApp, lookupMatch, probeApi) {
+    if (!r || !r.usb) return null;
+    if (fromApp && r.src === "app" && !("replug" in r) && probeApi && typeof probeApi.findKnownDevice === "function") {
+      var known = probeApi.findKnownDevice(r.usb.vid, r.usb.pid, r.usb.name);
+      if (known && known.status === "stable") return { kind: "supported" };
+    }
+    if (lookupMatch && Number.isInteger(lookupMatch.number) && lookupMatch.number > 0) {
+      if (lookupMatch.state === "closed" && lookupMatch.reason === "not_planned") return { kind: "notPlanned", number: lookupMatch.number };
+      return { kind: "reported", number: lookupMatch.number };
+    }
+    return null;
   }
 
   function safeDeviceHref(slug) {
@@ -964,8 +1054,9 @@
       return svg({ width: "24", height: "24", "stroke-width": "2.4" }, ["M5 13l4 4L19 7"]);
     }
 
+    // No arrow beside a button's text (owner's rule of 04.11.2026, applied here on 09.12.2026): the buttons that called this get nothing; a null child is skipped.
     function iconArrow() {
-      return svg({ width: "16", height: "16", "stroke-width": "2.3" }, ["M5 12h14M13 6l6 6-6 6"]);
+      return null;
     }
 
     return { el: el, iconDongle: iconDongle, iconCheck: iconCheck, iconArrow: iconArrow };
@@ -1022,6 +1113,9 @@
       sending: false,
       credit: "",
       contact: "",
+      answerModel: "",
+      answerMaker: "",
+      lookup: null,
       trap: "",
       submittedCredit: "",
       submittedContact: "",
@@ -1742,6 +1836,81 @@
       ];
     }
 
+    function renderAnswerRows(reportObj) {
+      var a = reportObj && reportObj.answers;
+      if (!a) return null;
+      var F = T.states.finish;
+      var cells = [];
+      if (a.model) cells.push({ k: F.answerRowModel, v: a.model });
+      if (a.makerApp) cells.push({ k: F.answerRowMaker, v: a.makerApp });
+      if (a.tone) cells.push({ k: F.answerRowTone, v: a.tone === "none" ? F.answerToneNone : fmt(F.answerToneQuieter, { hz: a.tone }) });
+      return cells.length ? h("div", { id: "report-answers" }, [renderFactStrip(cells)]) : null;
+    }
+
+    function renderNotReadVerdict(reportObj) {
+      var text = notReadText(reportObj);
+      return text ? h("div", { id: "report-not-read" }, [renderVerdict("mute", "", text)]) : null;
+    }
+
+    function issueLink(number) {
+      return h("a", { href: "https://github.com/Chronosauros/contour/issues/" + number, rel: "noopener", target: "_blank", text: "#" + number });
+    }
+
+    function currentNotice() {
+      var m = state.lookup && state.lookup.status === "done" ? state.lookup.match : null;
+      return chooseNotice(state.report, state.fromApp, m, probeApi);
+    }
+
+    // The one notice above the SEND button: the DAC is already supported, or its issue exists (open / completed), or it was closed as not planned.
+    function renderNoticeNodes() {
+      var n = currentNotice();
+      var F = T.states.finish;
+      if (!n) return [];
+      if (n.kind === "supported") {
+        return [renderVerdict("ok", "", "", h("div", { className: "verdict-desc" }, [
+          h("strong", { text: F.noticeSupportedLead }),
+          F.noticeSupportedBefore,
+          h("a", { href: "/install/", text: F.noticeSupportedLinkText }),
+          F.noticeSupportedAfter
+        ]))];
+      }
+      var before = n.kind === "notPlanned" ? F.noticeNotPlannedBefore : F.noticeReportedBefore;
+      var after = n.kind === "notPlanned" ? F.noticeNotPlannedAfter : F.noticeReportedAfter;
+      return [renderVerdict("warn", "", "", h("div", { className: "verdict-desc" }, [before, issueLink(n.number), after]))];
+    }
+
+    function refreshNotice() {
+      var box = doc.getElementById("report-notice");
+      if (!box || state.phase !== "finish") return;
+      clearNode(box);
+      renderNoticeNodes().forEach(function (node) { box.appendChild(node); });
+    }
+
+    // Once per report: is there already an issue for this DAC? Any failure shows nothing extra and SEND works as before.
+    function ensureLookup() {
+      var r = state.report;
+      if (!r || !r.usb || !fetchFn) return;
+      var key = r.usb.vid + ":" + r.usb.pid + "|" + r.usb.name;
+      if (state.lookup && state.lookup.key === key) return;
+      var entry = { key: key, status: "pending", match: null };
+      state.lookup = entry;
+      var url = API_ENDPOINT + "?usb=" + encodeURIComponent(r.usb.vid + ":" + r.usb.pid) + "&name=" + encodeURIComponent(r.usb.name || "");
+      var request;
+      try { request = Promise.resolve(fetchFn(url, { method: "GET", headers: { Accept: "application/json" } })); } catch (e) { entry.status = "failed"; return; }
+      request.then(function (res) {
+        if (!res || !res.ok) throw new Error("lookup");
+        return res.json();
+      }).then(function (data) {
+        if (state.lookup !== entry) return;
+        var m = data && data.match;
+        entry.match = m && typeof m === "object" ? { number: m.number, state: m.state, reason: m.reason === undefined ? null : m.reason } : null;
+        entry.status = "done";
+        refreshNotice();
+      }).catch(function () {
+        if (state.lookup === entry) entry.status = "failed";
+      });
+    }
+
     function renderFinish() {
       var r = state.report || { usb: { vid: "0000", pid: "0000", name: "", eqControl: "HID" }, probe: { family: "none", frames: [] }, env: {} };
       var u = r.usb;
@@ -1760,6 +1929,7 @@
       var submitLabel = state.sending
         ? T.buttons.sending
         : (verified ? T.buttons.sendVerifiedReport : T.buttons.sendReport);
+      var supportedNotice = (currentNotice() || {}).kind === "supported";
 
       return [
         state.fromApp ? h("div", { className: "handoff-banner", id: "app-handoff-banner" }, [
@@ -1780,6 +1950,7 @@
           { k: state.fromApp ? T.rows.contour : T.rows.browser, v: state.fromApp ? ((r.env && (r.env.ver || r.env.app)) || "App") : ((r.env && r.env.browser) || "Web") }
         ]),
         renderReplugVerdict(r),
+        state.fromApp ? renderAnswerRows(r) : null,
         h("form", {
           id: "add-finish-form",
           className: "field-stack",
@@ -1789,6 +1960,37 @@
             handleSubmitReport();
           }
         }, [
+          !state.fromApp ? h("div", { className: "field" }, [
+            h("label", { htmlFor: "in-answer-model" }, [
+              h("span", { text: T.states.finish.answerModelLabel }),
+              h("span", { className: "field-badge", text: T.states.finish.answerModelBadge })
+            ]),
+            h("input", {
+              type: "text",
+              id: "in-answer-model",
+              maxLength: 80,
+              autocomplete: "off",
+              placeholder: T.states.finish.answerModelPlaceholder,
+              value: state.answerModel,
+              oninput: function (ev) { state.answerModel = ev && ev.target ? ev.target.value : ""; }
+            })
+          ]) : null,
+          !state.fromApp ? h("div", { className: "field" }, [
+            h("label", { htmlFor: "in-answer-maker" }, [
+              h("span", { text: T.states.finish.answerMakerLabel }),
+              h("span", { className: "field-badge", text: T.states.finish.answerMakerBadge })
+            ]),
+            h("input", {
+              type: "text",
+              id: "in-answer-maker",
+              maxLength: 80,
+              autocomplete: "off",
+              placeholder: T.states.finish.answerMakerPlaceholder,
+              value: state.answerMaker,
+              oninput: function (ev) { state.answerMaker = ev && ev.target ? ev.target.value : ""; }
+            })
+          ]) : null,
+          renderNotReadVerdict(r),
           h("div", { className: "field" }, [
             h("label", { htmlFor: "in-credit" }, [
               h("span", { text: T.states.finish.creditLabel }),
@@ -1837,16 +2039,22 @@
           ]),
           state.networkError ? renderVerdict("warn", state.networkError, "") : null,
           renderTechDetails(r),
+          h("div", { id: "report-notice" }, renderNoticeNodes()),
           h("div", { className: "action-stack" }, [
+            supportedNotice ? h("a", {
+              id: "link-install-contour",
+              className: "c-btn c-btn-primary",
+              href: "/install/",
+              text: T.states.finish.noticeInstall
+            }) : null,
             h("button", {
               type: "submit",
               id: "btn-submit-report",
-              className: "c-btn c-btn-primary",
+              className: supportedNotice ? "c-btn c-btn-secondary" : "c-btn c-btn-primary",
               disabled: state.sending
-            }, [
-              h("span", { text: submitLabel }),
-              dom.iconArrow()
-            ]),
+            }, supportedNotice
+              ? [h("span", { text: state.sending ? T.buttons.sending : T.states.finish.noticeSendAnyway })]
+              : [h("span", { text: submitLabel }), dom.iconArrow()]),
             !state.fromApp ? h("button", {
               type: "button",
               id: "btn-back-scan",
@@ -1997,6 +2205,7 @@
       for (var i = 0; i < nodes.length; i++) {
         if (nodes[i]) card.appendChild(nodes[i]);
       }
+      if (state.phase === "finish") ensureLookup();
       scheduleRedraw();
     }
 
@@ -2034,6 +2243,9 @@
       state.networkError = "";
       state.sending = false;
       state.sentResponse = null;
+      state.lookup = null;
+      state.answerModel = "";
+      state.answerMaker = "";
       state.copiedJson = false;
       state.techOpen = false;
       state.phase = hasWebHid() ? "idle" : "noWebHid";
@@ -2282,6 +2494,12 @@
         : JSON.parse(JSON.stringify(state.report));
       delete cleanReport.credit;
       delete cleanReport.contact;
+      if (!state.fromApp) {
+        var typed = { model: state.answerModel, makerApp: state.answerMaker };
+        var answers = probeApi && typeof probeApi.cleanAnswers === "function" ? probeApi.cleanAnswers(typed) : undefined;
+        if (answers) cleanReport.answers = answers;
+        else delete cleanReport.answers;
+      }
 
       var creditTrim = String(state.credit || "").trim().slice(0, 40);
       var contactTrim = String(state.contact || "").trim().slice(0, 120);
@@ -2415,6 +2633,9 @@
     safeDeviceHref: safeDeviceHref,
     formatSlotText: formatSlotText,
     formatReplugSummary: formatReplugSummary,
+    notReadReason: notReadReason,
+    notReadText: notReadText,
+    chooseNotice: chooseNotice,
     formatHidSummary: formatHidSummary,
     collectSiblingDevices: collectSiblingDevices,
     classifyProbeState: classifyProbeState,

@@ -1747,6 +1747,28 @@
     return out;
   }
 
+  /* The tester's answers (public): { model?, makerApp?, tone? }. A string loses control, zero-width and bidi characters, @, backticks and < >, its whitespace is
+   * collapsed, link-like tokens (:// and www.) are removed, at most 80 characters. A bad answer is dropped, it never rejects the report; unknown keys are dropped;
+   * tone is one of "500", "1000", "2000", "none". Twin of validateAnswers in docs/api/device-report.js. Returns undefined when nothing is left. */
+  var ANSWER_STRIP = /[@`<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
+  function cleanAnswer(x) {
+    if (typeof x !== "string") return undefined;
+    var text = String(x.length > 1000 ? x.slice(0, 1000) : x).replace(/[\t\n\r]/g, " ").replace(ANSWER_STRIP, "").replace(/\s+/g, " ").trim();
+    var kept = text.split(" ").filter(function (tok) { return tok && !/:\/\/|www\./i.test(tok); }).join(" ");
+    var out = kept.slice(0, 80).trim();
+    return out || undefined;
+  }
+  function cleanAnswers(raw) {
+    if (!isObj(raw)) return undefined;
+    var out = {};
+    var model = cleanAnswer(raw.model);
+    if (model) out.model = model;
+    var makerApp = cleanAnswer(raw.makerApp);
+    if (makerApp) out.makerApp = makerApp;
+    if (typeof raw.tone === "string" && ["500", "1000", "2000", "none"].indexOf(raw.tone) >= 0) out.tone = raw.tone;
+    return Object.keys(out).length ? out : undefined;
+  }
+
   function checkEnv(env, src, path) {
     if (!isObj(env)) bad(path);
     if (src === "web") return { browser: str(env.browser, 1, 64, path + ".browser") };
@@ -1776,6 +1798,8 @@
       var out = { v: 2, src: r.src, usb: usb, probe: checkProbe(r.probe, "probe") };
       if (!absent(r.verify)) out.verify = checkVerify(r.verify, "verify");
       if (r.src === "app" && !absent(r.replug)) out.replug = checkReplug(r.replug, "replug");
+      var answers = cleanAnswers(r.answers);
+      if (answers) out.answers = answers;
       out.env = checkEnv(r.env, r.src, "env");
       return { ok: true, report: out };
     } catch (e) {
@@ -1955,6 +1979,7 @@
     buildReport: buildReport,
     validateReport: validateReport,
     stripPii: stripPii,
+    cleanAnswers: cleanAnswers,
     encodeFragmentV2: encodeFragmentV2,
     decodeFragment: decodeFragment
   };

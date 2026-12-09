@@ -13,10 +13,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -35,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.AddedDac
+import io.github.chronosauros.contour.core.native.TestSteps
 import io.github.chronosauros.contour.ui.Grid
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Radii
@@ -43,15 +50,18 @@ import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.pal
+import io.github.chronosauros.contour.ui.sheets.AnswerFields
 import io.github.chronosauros.contour.ui.sheets.OwnRiskNotice
+import io.github.chronosauros.contour.ui.sheets.StepRow
 import io.github.chronosauros.contour.usb.TestWatch
 import kotlinx.coroutines.launch
 
 private const val REMOVE_HOLD_MS = 700
 
 /**
- * The DAC page of a DAC the person added after a passed TEST EQ (marked TEST): the DAC has no settings of its own here, so the page is its name with TEST, SEND REPORT (the report of the card, built now: [TestWatch.open]) and
- * REMOVE FROM CONTOUR, which is held like HOLD TO SEND. Removing forgets the added DAC ([onRemove]) and sends nothing to it.
+ * The DAC page of a DAC the person added after a passed TEST EQ (marked TEST): the DAC has no settings of its own here, so the page is its name with TEST and the risk notice, the five steps that are left (owner 09.12.2026: READ THE EQ,
+ * TEST EQ, SEND A PROFILE WITH HOLD TO SEND, UNPLUG AND PLUG BACK IN, SEND THE REPORT; the current one in the accent ring, [TestWatch.pages] says which are done), the two answers of the report (MODEL, MAKER APP WITH EQ, kept in the record as
+ * they are typed), SEND REPORT (the report of the card, built now: [TestWatch.open]) and REMOVE FROM CONTOUR, which is held like HOLD TO SEND. Removing forgets the added DAC ([onRemove]) and sends nothing to it.
  */
 @Composable
 fun TestDacPage(added: AddedDac, top: Dp, bottom: Dp, onToast: (UiText) -> Unit, onRemove: () -> Unit) {
@@ -59,17 +69,30 @@ fun TestDacPage(added: AddedDac, top: Dp, bottom: Dp, onToast: (UiText) -> Unit,
     val context = LocalContext.current
     val haptics = LocalHaptics.current
     val base = stringResource(R.string.report_url)
-    val payload = remember(added) { TestWatch.payloadOf(added) }
-    val shape = RoundedCornerShape(Radii.L)
+    // the page follows the record: a verified send, the verdict and the REPORT that opened the page change the steps
+    val page = TestWatch.pages[TestWatch.Id(added.vid, added.pid, added.name)]
+    val hasReport = page?.hasReport == true
+    val steps = page?.steps ?: TestSteps.of(sent = false, verdict = false, reported = false)
+    // the answers come from the record again when the sheet after unplugging was open (it keeps them there too)
+    val sheetOpen = TestWatch.guide != null
+    val opened = remember(added, sheetOpen) { TestWatch.answersOf(added.vid, added.pid, added.name) }
+    var model by remember(added, sheetOpen) { mutableStateOf(opened.model.orEmpty()) }
+    var makerApp by remember(added, sheetOpen) { mutableStateOf(opened.makerApp.orEmpty()) }
+    fun keep() = TestWatch.setAnswers(context.applicationContext, added.vid, added.pid, added.name, TestWatch.answersOf(added.vid, added.pid, added.name).copy(model = model, makerApp = makerApp))
     Column(
-        Modifier.fillMaxSize().padding(top = top + 16.dp, bottom = bottom + 16.dp, start = Grid.SIDE, end = Grid.SIDE).testTag("test_dac_page"),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(top = top + 16.dp, bottom = bottom + 16.dp, start = Grid.SIDE, end = Grid.SIDE).testTag("test_dac_page"),
         verticalArrangement = Arrangement.spacedBy(Grid.GAP),
     ) {
         Text(added.name.uppercase(), style = Type.rowName, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("test_dac_name"))
         Text(stringResource(R.string.status_test), style = Type.sub, color = c.accent, maxLines = 1, modifier = Modifier.testTag("test_dac_mark"))
         OwnRiskNotice(align = TextAlign.Start)
-        Spacer(Modifier.height(Grid.GAP))
-        if (payload != null) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("test_steps")) {
+            listOf(R.string.test_step_read, R.string.test_step_test, R.string.test_step_send, R.string.test_step_replug, R.string.test_step_report).forEachIndexed { i, label ->
+                StepRow(stringResource(label), if (steps.done[i]) 2 else if (steps.current == i) 1 else 0, "test_step_$i")
+            }
+        }
+        if (hasReport) AnswerFields(model, makerApp, { model = it; keep() }, { makerApp = it; keep() })
+        if (hasReport) {
             // the same report as the card's REPORT, built now: with the result of the replug when there is one (up to 1.9.6-test4 this button never carried it, GitHub #74)
             PageButton(stringResource(R.string.report_send), "test_dac_send") {
                 if (!TestWatch.open(context, base, added.vid, added.pid, added.name)) onToast(UiText.res(R.string.report_no_browser))

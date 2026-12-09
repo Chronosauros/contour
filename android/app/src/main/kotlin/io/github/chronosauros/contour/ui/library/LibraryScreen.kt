@@ -868,20 +868,19 @@ private fun ReportCard(d: UnknownDac, owed: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * The card of an added (TEST) DAC after the unplug test: the DAC's name, EQ STAYED AFTER UNPLUGGING or EQ LOST AFTER UNPLUGGING, and REPORT in the accent colour. It looks like [ReportCard]. A tap opens the report page with the result in the link
- * (`verify.replugTested`, `persistedAfterReplug`) and the card goes. Only REPORT and the X (an icon, no caption) act: a tap beside them and a swipe leave the card where it is, so it is not closed by a slip (owner 06.12.2026).
+ * The card of an added (TEST) DAC after the unplug test: the DAC's name, EQ STAYED AFTER UNPLUGGING or EQ LOST AFTER UNPLUGGING, and REPORT in the accent colour. It looks like [ReportCard]. A tap on REPORT opens the sheet of the verdict (the tester's answers, then REPORT, which opens the report page with the result in the link:
+ * `verify.replugTested`, `persistedAfterReplug`) and the card goes with that REPORT. Only REPORT and the X (an icon, no caption) act: a tap beside them and a swipe leave the card where it is, so it is not closed by a slip (owner 06.12.2026).
  */
 @Composable
 private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card, onNotice: (UiText) -> Unit) {
     val c = pal
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptics = LocalHaptics.current
-    val base = stringResource(R.string.report_url)
     val edge = with(LocalDensity.current) { 4.dp.toPx() }
     val rtl = layoutSign() < 0f
     fun dismiss() = io.github.chronosauros.contour.usb.TestWatch.dismiss(context.applicationContext, card)
-    // the same REPORT as the sheet's: the page opens with the result in the link (the review build logs it), the card and the sheet go; a page that did not open leaves the card and says so
-    fun send() { if (!io.github.chronosauros.contour.usb.TestWatch.report(context, base, card)) onNotice(UiText.res(R.string.test_card_not_opened)) }
+    // REPORT opens the sheet of the verdict (owner 09.12.2026: the questions of the report are asked on this path too); the sheet's REPORT opens the page, and the card and the sheet go with it
+    fun send() { if (!io.github.chronosauros.contour.usb.TestWatch.showGuide(card)) onNotice(UiText.res(R.string.test_card_not_opened)) }
     Row(
         Modifier
             .fillMaxWidth()

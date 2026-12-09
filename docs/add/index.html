@@ -499,6 +499,11 @@ code {
   .fact-strip { grid-template-columns: 1fr; gap: 6px; }
   .fact-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 }
+/* the tester's answers from the app: one full row each, the text wraps instead of being cut */
+#report-answers .fact-strip { grid-template-columns: 1fr; gap: 6px; }
+#report-answers .fact-cell { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#report-answers .fact-k { flex: none; }
+#report-answers .fact-v { white-space: normal; overflow-wrap: anywhere; text-align: right; margin-top: 0; }
 .fact-cell {
   background: var(--surface2);
   border-radius: 13px;
@@ -589,14 +594,15 @@ code {
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--surface);
-  font-size: 12.5px;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--text);
   line-height: 1.42;
   cursor: pointer;
 }
 .consent-row input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   margin: 2px 0 0;
   flex: none;
   accent-color: var(--accent);
@@ -700,12 +706,14 @@ code {
   flex-direction: column;
   gap: 6px;
 }
+/* Everything the tester fills in or taps stands out (owner 09.12.2026: white fields, bigger bold headings): white fields with a visible edge in both
+   themes, the heading at full text colour */
 .field label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-dim);
+  color: var(--text);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -713,27 +721,28 @@ code {
   gap: 4px 8px;
 }
 .field-badge {
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: none;
-  color: var(--text-mute);
+  color: var(--text-dim);
 }
 .field-badge.priv { color: var(--led); }
 .field input {
   width: 100%;
-  min-height: 46px;
-  padding: 0 14px;
+  min-height: 52px;
+  padding: 0 16px;
   border-radius: 13px;
-  border: 1.5px solid transparent;
-  background: var(--sunken);
-  box-shadow: var(--sink);
-  color: var(--text);
-  font-size: 15px;
-  transition: border-color 0.18s var(--ease);
+  border: 1.5px solid rgba(29, 27, 25, 0.28);
+  background: #FFFFFF;
+  box-shadow: none;
+  color: #1D1B19;
+  caret-color: var(--accent);
+  font-size: 16px;
+  transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
 }
-.field input:focus { border-color: var(--accent); outline: none; }
-.field input::placeholder { color: var(--text-mute); opacity: 1; }
+.field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240, 122, 58, 0.35); outline: none; }
+.field input::placeholder { color: #77706A; opacity: 1; }
 .field-hint {
   font-size: 12px;
   color: var(--text-mute);
@@ -756,18 +765,18 @@ code {
 /* Collapsible Technical details */
 details.tech {
   border-radius: 14px;
-  background: var(--sunken);
-  box-shadow: var(--sink);
+  background: var(--surface2);
+  box-shadow: var(--lift-raised);
   overflow: hidden;
 }
 details.tech summary {
   list-style: none;
-  padding: 12px 15px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  padding: 15px 16px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--text-dim);
+  color: var(--text);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -777,9 +786,9 @@ details.tech summary {
 details.tech summary::-webkit-details-marker { display: none; }
 details.tech summary::after {
   content: "+";
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-mute);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
 }
 details.tech[open] summary::after { content: "-"; }
 .tech-body {

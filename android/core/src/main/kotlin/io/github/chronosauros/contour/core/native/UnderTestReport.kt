@@ -56,7 +56,7 @@ class ReplugResult(val kept: Boolean, val sent: EqRead?, val after: EqRead?, val
  *  - `env` is this app and phone now ([UnknownReport.Env.ver] too), the full version name (`1.9.6-test5`: the betas of one version differ only there);
  *  - with a [replug] result: `verify.replugTested` true, `persistedAfterReplug` = [ReplugResult.kept], and the new key `replug` = `kept`, `sent` and `after` (preamp, bands, slot) and `note`;
  *  - the TestWatch line [watchNote] in `probe.notes`.
- * The link stays at [UnknownReport.LINK_MAX] characters or less: the kept report shrinks (report descriptors, then frames, then interfaces); `replug` and the bands never do. Null when [stored] is not a report.
+ * The link stays at [UnknownReport.LINK_MAX] characters or less: the kept report shrinks (report descriptors, then frames, then interfaces); `replug`, the answers and the bands never do. Null when [stored] is not a report.
  */
 object UnderTestReport {
     private const val MAX_BANDS = 32
@@ -100,19 +100,26 @@ object UnderTestReport {
         env.ver?.let { clean(it, 32) }?.takeIf { it.isNotBlank() }?.let { put("ver", it) }
     }
 
-    /** The report JSON (see the object). */
-    fun build(stored: String, env: UnknownReport.Env, replug: ReplugResult?, watchNote: String?): JsonObject? = runCatching {
+    /**
+     * The report JSON (see the object). The keys stand in the page's order: what the kept report had, `replug`, the tester's [answers] (cleaned, [TesterAnswers.cleaned]; left out when empty), then `env`. An `answers` the stored report
+     * had is never kept: these are the ones of now.
+     */
+    fun build(stored: String, env: UnknownReport.Env, replug: ReplugResult?, watchNote: String?, answers: TesterAnswers? = null): JsonObject? = runCatching {
         val kept = kotlinx.serialization.json.Json.parseToJsonElement(stored).jsonObject
         val withResult = if (replug != null) requireNotNull(withReplugResult(stored, replug.kept)) else kept
-        var o = JsonObject(withResult + mapOf("env" to envJson(env)))
-        if (replug != null) o = JsonObject(o + mapOf("replug" to replugJson(replug)))
+        var o = JsonObject(withResult.filterKeys { it != "env" && it != "replug" && it != "answers" } + buildMap {
+            (withResult["replug"].takeIf { replug == null })?.let { put("replug", it) }
+            if (replug != null) put("replug", replugJson(replug))
+            answers?.toJson()?.let { put("answers", it) }
+            put("env", envJson(env))
+        })
         if (watchNote != null) o = withWatchNote(o, watchNote)
         o
     }.getOrNull()
 
     /** The address REPORT opens for a DAC under test: [base] and the fragment of [build], shrunk to [UnknownReport.LINK_MAX]; null when [stored] is not a report. */
-    fun link(base: String, stored: String, env: UnknownReport.Env, replug: ReplugResult?, watchNote: String?): String? {
-        val full = build(stored, env, replug, watchNote) ?: return null
+    fun link(base: String, stored: String, env: UnknownReport.Env, replug: ReplugResult?, watchNote: String?, answers: TesterAnswers? = null): String? {
+        val full = build(stored, env, replug, watchNote, answers) ?: return null
         var last = full
         for (o in shrinks(full)) {
             val url = base + UnknownReport.fragment(o)

@@ -5,6 +5,9 @@
   contoureq.app/add (v2, or legacy v1 from contoureq.app/report) as a public GitHub issue, and optionally stores
   tester contact details in an isolated private repository.
 
+  GET /api/device-report/?usb=VVVV:PPPP&name=<USB product name> - read-only lookup for the report page: is there already an
+  issue (open or closed) for this DAC? Answers { match: { number, state, reason } } or { match: null }. Never files anything.
+
   Plain Node (req, res), no framework helpers, no dependencies, CommonJS: the site has no package.json, so Vercel
   treats a .js file as CommonJS and needs no build step. Everything in the request is hostile input.
 
@@ -15,8 +18,8 @@
     CONTOUR_CONTACT_TOKEN  GitHub token that may create issues in CONTOUR_CONTACT_REPO (used ONLY when contact is set).
     CONTOUR_CONTACT_REPO   owner/name, default Chronosauros/contour-dev.
 
-  Rate limit: in memory, per function instance (5 per IP per hour). Best effort only - a Vercel firewall rule on
-  /api/device-report is the durable one.
+  Rate limit: in memory, per function instance (5 sends per IP per hour; the lookup has its own 30 per IP per hour and
+  does not count toward the 5). Best effort only - a Vercel firewall rule on /api/device-report is the durable one.
 */
 
 const DEFAULT_REPO = 'Chronosauros/contour';
@@ -26,6 +29,12 @@ const CONTACT_LABEL = 'tester-contact';
 const MAX_BODY = 32 * 1024;
 const RATE_MAX = 5;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
+const LOOKUP_RATE_MAX = 30;
+const LOOKUP_CACHE_MS = 10 * 60 * 1000;
+const LOOKUP_CACHE_MAX = 500;
+const SAME_ID_MAX = 3;
+const ANSWER_MAX = 80;
+const TONES = ['500', '1000', '2000', 'none'];
 const GITHUB_TIMEOUT_MS = 8000;
 
 const HEX4 = /^[0-9A-F]{4}$/;
@@ -111,6 +120,28 @@ function validateContact(rawContact) {
   if (raw.length > 120) bad('bad_contact');
   const cleaned = cleanContact(raw);
   return cleaned || undefined;
+}
+
+// One tester answer (public): control, zero-width and bidi characters, @, backticks and < > lost, whitespace collapsed, link-like
+// tokens removed, at most 80 characters. A bad answer is dropped (undefined), it never rejects the report.
+function cleanAnswer(x) {
+  if (typeof x !== 'string') return undefined;
+  const text = clean(x.length > 1000 ? x.slice(0, 1000) : x).replace(/\s+/g, ' ').trim();
+  const kept = text.split(' ').filter((tok) => tok && !hasUrl(tok)).join(' ');
+  const out = kept.slice(0, ANSWER_MAX).trim();
+  return out || undefined;
+}
+
+// The tester's answers { model?, makerApp?, tone? }: whitelist, anything else inside is dropped; empty = undefined.
+function validateAnswers(raw) {
+  if (!isPlainObj(raw)) return undefined;
+  const out = {};
+  const model = cleanAnswer(raw.model);
+  if (model) out.model = model;
+  const makerApp = cleanAnswer(raw.makerApp);
+  if (makerApp) out.makerApp = makerApp;
+  if (typeof raw.tone === 'string' && TONES.includes(raw.tone)) out.tone = raw.tone;
+  return Object.keys(out).length ? out : undefined;
 }
 
 function validateIfaces(list) {
@@ -427,12 +458,14 @@ function validateV2(r, credit) {
   const probe = validateProbeV2(r.probe);
   const verify = validateVerifyV2(r.verify);
   const replug = r.src === 'app' ? validateReplugV2(r.replug) : undefined; // the unplug check exists only in app reports
+  const answers = validateAnswers(r.answers);
   const env = validateEnvV2(r.env, r.src);
 
   // Public machine-readable object: NEVER carries credit, contact, email, serial, serialNumber or profiles.
   const report = { v: 2, src: r.src, usb, probe };
   if (verify !== undefined) report.verify = verify;
   if (replug !== undefined) report.replug = replug;
+  if (answers !== undefined) report.answers = answers;
   report.env = env;
 
   return { version: 2, v2: report, vid: usb.vid, pid: usb.pid, usbName: usb.name, credit };
@@ -604,7 +637,76 @@ function replugTableV2(replug) {
   return '### Unplug check\n\n' + ['| Band | Sent | After unplugging |', '| --- | --- | --- |'].concat(rows).join('\n');
 }
 
-function summaryLinesV2(r, credit) {
+/* ---------- why a report has no EQ read ---------- */
+
+// A report is "not read" when it has no bands. Why (the same words and rules as docs/shared/device-report.js notReadReason):
+//   unknown   chip family none and the USB EQ control is an HID control ("HID" / "HID · N-byte reports")
+//   buttons   the app said "Buttons only", or a computer report whose HID collections are all Consumer-page (000C) short reports
+//   noAnswer  a known family but no bands, app report
+//   web       a computer report of a known family that did not answer over WebHID
+//   nohid     an app report of chip family none whose USB EQ control is "No HID interface" (owner's decision 09.12.2026: every Contour DAC changes its
+//             EQ over an HID interface, so it cannot be added unless its maker adds EQ in a firmware update; the API closes the issue, see file())
+// Anything else has no reason: null.
+function hasBands(probe) {
+  return Boolean(probe) && ((Array.isArray(probe.bands) && probe.bands.length > 0) || (typeof probe.bandCount === 'number' && probe.bandCount > 0));
+}
+
+function isButtonsOnlyHid(hid) {
+  if (!Array.isArray(hid) || !hid.length) return false;
+  return hid.every((c) => isPlainObj(c) && c.page === '000C' && Array.isArray(c.reports) &&
+    c.reports.every((rep) => rep.bytes < 16 && (!Array.isArray(rep.pages) || rep.pages.every((pg) => pg === '000C'))));
+}
+
+function notReadReason(r) {
+  if (!r || !r.probe || hasBands(r.probe)) return null;
+  // a DAC under test (a known record, or one added with ADD TO CONTOUR) sends its unplug check, not a chip read: no reason applies
+  if (r.replug) return null;
+  // the app never ran the chip check (a known DAC under test keeps only its USB identity): the chip is not unknown, it was not asked
+  if (Array.isArray(r.probe.notes) && r.probe.notes.includes('chip check not run in the app')) return null;
+  const family = r.probe.family;
+  const eq = r.usb && r.usb.eqControl;
+  if (eq === 'Buttons only') return { code: 'buttons' };
+  if (r.src === 'web') {
+    if (family === 'none') return isButtonsOnlyHid(r.usb && r.usb.hid) ? { code: 'buttons' } : { code: 'unknown' };
+    const pipe = family === 'Moondrop gen 1' || (Array.isArray(r.probe.notes) && r.probe.notes.includes('moondrop-gen1-control-pipe'));
+    return { code: 'web', reason: pipe ? 'Moondrop first-generation chip, control pipe only' : 'no answer over WebHID' };
+  }
+  if (family === 'none') {
+    if (eq === 'No HID interface') return { code: 'nohid' };
+    return typeof eq === 'string' && eq.startsWith('HID') ? { code: 'unknown' } : null;
+  }
+  return { code: 'noAnswer' };
+}
+
+function whyNotReadLine(r) {
+  const why = notReadReason(r);
+  if (!why) return null;
+  const head = '- **Why not read:** ';
+  if (why.code === 'unknown') return head + 'chip family unknown. Next: maker app or tool (' + (r.answers && r.answers.makerApp ? "tester's answer above" : 'ask the tester') + ').';
+  if (why.code === 'buttons') return head + 'playback buttons only, no EQ interface. Next: close as not planned unless a maker app shows EQ.';
+  if (why.code === 'nohid') return head + 'no HID interface. Next: close as not planned unless a maker app shows EQ (' + (r.answers && r.answers.makerApp ? "tester's answer above" : 'ask the tester') + ').';
+  if (why.code === 'noAnswer') return head + r.probe.family + ' shape, no answer. Next: a second report with headphones plugged in.';
+  return head + 'web only (' + why.reason + '). Next: a report from the Android app.';
+}
+
+function answerLines(a) {
+  const lines = [];
+  if (!a) return lines;
+  if (a.model) lines.push('- **Model (tester):** ' + code(a.model));
+  if (a.makerApp) lines.push('- **Maker app with EQ (tester):** ' + code(a.makerApp));
+  if (a.tone === 'none') lines.push('- **Tone check:** no difference');
+  else if (a.tone) lines.push('- **Tone check:** ' + code(a.tone + ' Hz') + ' clearly quieter');
+  return lines;
+}
+
+// "#7 (open), #4 (closed, not planned)": the other issues with this USB ID (another product name), most recent first, up to 3.
+function sameIdText(items) {
+  return items.slice(0, SAME_ID_MAX).map((i) => '#' + i.number + ' (' + (i.state === 'closed'
+    ? 'closed' + (i.state_reason === 'not_planned' ? ', not planned' : i.state_reason === 'completed' ? ', completed' : '')
+    : 'open') + ')').join(', ');
+}
+
+function summaryLinesV2(r, credit, sameId) {
   const u = r.usb;
   const devLabel = code(u.name.trim() || 'unknown') + (u.maker ? ' (' + code(u.maker) + ')' : '');
   const usbIdLabel = code(u.vid + ':' + u.pid) + (u.bcd ? ' · bcdDevice ' + code(u.bcd) : '');
@@ -618,6 +720,10 @@ function summaryLinesV2(r, credit) {
     '- **Safe write test:** ' + formatVerifySummary(r.verify, Boolean(r.replug)),
   ];
   if (r.replug) lines.push('- **Unplug check:** ' + formatReplugSummary(r.replug));
+  answerLines(r.answers).forEach((l) => lines.push(l));
+  const why = whyNotReadLine(r);
+  if (why) lines.push(why);
+  if (sameId && sameId.length) lines.push('- **Same USB ID as:** ' + sameIdText(sameId));
   lines.push('- **Source:** ' + formatSourceSummary(r));
   if (credit) lines.push('- **Credit:** ' + code(credit));
   return lines.join('\n');
@@ -628,11 +734,11 @@ const replugSectionV2 = (r) => {
   return table ? [table] : [];
 };
 
-function buildIssueV2(r, credit) {
+function buildIssueV2(r, credit, sameId) {
   const tName = titleNameFrom(r.usb.name, r.usb.vid, r.usb.pid);
   const body = [
     '### Summary',
-    summaryLinesV2(r, credit),
+    summaryLinesV2(r, credit, sameId),
     ...replugSectionV2(r),
     '### USB product name, exactly as shown\n\n' + code('"' + r.usb.name + '"'),
     safeJsonBlock(r),
@@ -650,8 +756,8 @@ function buildCommentV2(r, credit) {
   ].join('\n\n') + '\n';
 }
 
-function buildPublicIssue(parsed) {
-  return parsed.version === 1 ? buildIssueV1(parsed.v1) : buildIssueV2(parsed.v2, parsed.credit);
+function buildPublicIssue(parsed, sameId) {
+  return parsed.version === 1 ? buildIssueV1(parsed.v1) : buildIssueV2(parsed.v2, parsed.credit, sameId);
 }
 
 function buildPublicComment(parsed) {
@@ -712,7 +818,7 @@ async function gh(token, path, init, logTag) {
   return res.json();
 }
 
-// An open issue is a duplicate only when it has the same VID:PID AND the same USB product name: several real DACs share
+// A filed issue is the same DAC only when it has the same VID:PID AND the same USB product name: several real DACs share
 // a VID:PID and differ only by name. The name is compared exactly (after cleaning) against either the v1/v2 USB name
 // section or the v2 Summary line; an older issue without either section is matched on its title.
 function sameDevice(item, usbName, title) {
@@ -730,16 +836,41 @@ function sameDevice(item, usbName, title) {
   return item.title === title;
 }
 
-async function findOpenIssue(token, repo, parsed, title) {
+// True when the issue says it is about this USB ID (the Summary line or the VID:PID section the report writes), not merely mentions it.
+function hasUsbId(item, vid, pid) {
+  const body = typeof item.body === 'string' ? item.body.replace(/\r\n/g, '\n') : '';
+  const id = code(vid + ':' + pid);
+  return body.includes('- **USB ID:** ' + id) || body.includes('### VID:PID\n\n' + id);
+}
+
+const stamp = (item) => (typeof item.updated_at === 'string' ? Date.parse(item.updated_at) || 0 : 0);
+// Most recently updated first (items without a date keep the search order).
+const byRecent = (list) => list.map((item, n) => ({ item, n })).sort((a, b) => (stamp(b.item) - stamp(a.item)) || (a.n - b.n)).map((x) => x.item);
+
+// Open AND closed issues of this USB ID (a "duplicate" closure is skipped): { items } or null when the search failed.
+async function searchIssues(token, repo, vid, pid) {
   try {
-    const q = `"${parsed.vid}:${parsed.pid}" repo:${repo} is:issue is:open`;
+    const q = `"${vid}:${pid}" repo:${repo} is:issue`;
     const data = await gh(token, '/search/issues?per_page=30&q=' + encodeURIComponent(q));
-    const hit = data && Array.isArray(data.items) && data.items.find((i) => sameDevice(i, parsed.usbName, title));
-    return hit ? hit.number : null;
+    const items = data && Array.isArray(data.items) ? data.items : [];
+    return { items: items.filter((i) => i && Number.isInteger(i.number) && !(i.state === 'closed' && i.state_reason === 'duplicate')) };
   } catch (e) {
     return null; // dedupe is best effort: when the search fails, file a new issue
   }
 }
+
+// The issue to comment on: an open match, else the most recently updated closed one. Never reopens, never relabels.
+function pickMatch(items, usbName, title) {
+  const same = byRecent(items.filter((i) => sameDevice(i, usbName, title)));
+  return same.find((i) => i.state !== 'closed') || same[0] || null;
+}
+
+// The other issues with the same USB ID but another product name, most recent first.
+function otherSameId(items, vid, pid, usbName, title) {
+  return byRecent(items.filter((i) => !sameDevice(i, usbName, title) && hasUsbId(i, vid, pid)));
+}
+
+const matchReason = (i) => (i.state === 'closed' ? (i.state_reason === 'not_planned' || i.state_reason === 'completed' ? i.state_reason : null) : null);
 
 function extractIssueNumber(created) {
   if (created && Number.isInteger(created.number) && created.number > 0) return created.number;
@@ -767,25 +898,62 @@ async function savePrivateContact(pubRepo, issueNumber, parsed) {
   }
 }
 
+// "No HID interface" report (reason nohid) of a DAC with no answers.makerApp: nothing to wait for, Contour cannot reach an EQ in it (owner's decision
+// 09.12.2026). The tester gets a thank-you comment (the e-mail relay docs/api/issue-comment.js mails it to the saved contact, so it must run AFTER
+// savePrivateContact) and the issue is closed as not planned. A failure here never fails the report: the issue exists, the owner can close it by hand.
+const NOHID_CLOSE_COMMENT = 'Thanks for the report! Unfortunately this DAC gives Contour no way to change its EQ: it has no control interface for it on USB, so we couldn\'t add it even with one here on the desk. If the maker updates its firmware and adds EQ on their side, we will come back to this report. Closing it as not planned until then.';
+
+function shouldCloseNohid(parsed) {
+  if (parsed.version !== 2) return false;
+  const why = notReadReason(parsed.v2);
+  return Boolean(why) && why.code === 'nohid' && !(parsed.v2.answers && parsed.v2.answers.makerApp);
+}
+
+async function closeNohid(token, repo, issueNumber) {
+  if (issueNumber === null || issueNumber === undefined) {
+    console.error('device-report: nohid-close no-issue-number');
+    return;
+  }
+  try {
+    await gh(token, `/repos/${repo}/issues/${issueNumber}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ body: NOHID_CLOSE_COMMENT }),
+    }, 'nohid-comment');
+    await gh(token, `/repos/${repo}/issues/${issueNumber}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ state: 'closed', state_reason: 'not_planned' }),
+    }, 'nohid-close');
+  } catch (e) {
+    if (!(e instanceof Reject)) console.error('device-report: nohid-close', e && e.name ? e.name : 'error');
+  }
+}
+
 async function file(token, parsed) {
   const repo = repoName();
-  const issue = buildPublicIssue(parsed);
-  const existing = await findOpenIssue(token, repo, parsed, issue.title);
+  const title = buildPublicIssue(parsed).title;
+  const found = await searchIssues(token, repo, parsed.vid, parsed.pid);
+  const existing = found ? pickMatch(found.items, parsed.usbName, title) : null;
   let url;
   let duplicate;
   let issueNumber;
+  let issueState;
+  let stateReason;
 
   if (existing) {
-    const c = await gh(token, `/repos/${repo}/issues/${existing}/comments`, {
+    const c = await gh(token, `/repos/${repo}/issues/${existing.number}/comments`, {
       method: 'POST',
       body: JSON.stringify({ body: buildPublicComment(parsed) }),
     });
     url = c && typeof c.html_url === 'string' && c.html_url.startsWith('https://github.com/')
       ? c.html_url
-      : `https://github.com/${repo}/issues/${existing}`;
+      : `https://github.com/${repo}/issues/${existing.number}`;
     duplicate = true;
-    issueNumber = existing;
+    issueNumber = existing.number;
+    issueState = existing.state === 'closed' ? 'closed' : 'open';
+    if (issueState === 'closed' && matchReason(existing)) stateReason = matchReason(existing);
   } else {
+    const sameId = parsed.version === 2 && found ? otherSameId(found.items, parsed.vid, parsed.pid, parsed.usbName, title) : [];
+    const issue = buildPublicIssue(parsed, sameId);
     const created = await gh(token, `/repos/${repo}/issues`, {
       method: 'POST',
       body: JSON.stringify({ title: issue.title, body: issue.body, labels: [LABEL] }),
@@ -800,9 +968,12 @@ async function file(token, parsed) {
 
   const out = { url, duplicate };
   if (issueNumber !== null) out.issueNumber = issueNumber;
+  if (issueState) out.issueState = issueState;
+  if (stateReason) out.stateReason = stateReason;
   if (parsed.contact) {
     out.contactSaved = await savePrivateContact(repo, issueNumber, parsed);
   }
+  if (!existing && shouldCloseNohid(parsed)) await closeNohid(token, repo, issueNumber);
   return out;
 }
 
@@ -822,6 +993,99 @@ function rateLimited(ip) {
     for (const [k, v] of hits) if (!v.some((t) => now - t < RATE_WINDOW_MS)) hits.delete(k);
   }
   return false;
+}
+
+const lookupHits = new Map(); // ip -> [timestamps]; the read-only lookup has its own limit
+function lookupLimited(ip) {
+  const now = Date.now();
+  const list = (lookupHits.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (list.length >= LOOKUP_RATE_MAX) {
+    lookupHits.set(ip, list);
+    return true;
+  }
+  list.push(now);
+  lookupHits.set(ip, list);
+  if (lookupHits.size > 5000) {
+    for (const [k, v] of lookupHits) if (!v.some((t) => now - t < RATE_WINDOW_MS)) lookupHits.delete(k);
+  }
+  return false;
+}
+
+const lookupCache = new Map(); // "VID:PID|name" -> { at, value }
+function cacheGet(key) {
+  const hit = lookupCache.get(key);
+  if (!hit) return undefined;
+  if (Date.now() - hit.at >= LOOKUP_CACHE_MS) { lookupCache.delete(key); return undefined; }
+  return hit.value;
+}
+function cacheSet(key, value) {
+  const now = Date.now();
+  if (lookupCache.size >= LOOKUP_CACHE_MAX) {
+    for (const [k, v] of lookupCache) if (now - v.at >= LOOKUP_CACHE_MS) lookupCache.delete(k);
+    while (lookupCache.size >= LOOKUP_CACHE_MAX) lookupCache.delete(lookupCache.keys().next().value);
+  }
+  lookupCache.set(key, { at: now, value });
+}
+
+// GET /api/device-report/?usb=VVVV:PPPP&name=...: { match: { number, state, reason } } or { match: null }. Same matching as filing.
+async function lookup(url) {
+  const usbParam = url.searchParams.get('usb');
+  const m = typeof usbParam === 'string' ? /^([0-9A-Fa-f]{4}):([0-9A-Fa-f]{4})$/.exec(usbParam) : null;
+  if (!m) bad('bad_usb');
+  const nameParam = url.searchParams.get('name');
+  if (typeof nameParam !== 'string' || nameParam.length > 64) bad('bad_name');
+  const vid = m[1].toUpperCase();
+  const pid = m[2].toUpperCase();
+  const usbName = clean(nameParam);
+
+  const token = process.env.CONTOUR_REPORT_TOKEN;
+  if (!token) return { match: null, test: true };
+
+  const key = vid + ':' + pid + '|' + usbName;
+  const cached = cacheGet(key);
+  if (cached) return cached;
+
+  const found = await searchIssues(token, repoName(), vid, pid);
+  if (!found) return { match: null }; // a GitHub failure is not cached and never an error for the page
+  const hit = pickMatch(found.items, usbName, 'Device report: ' + titleNameFrom(usbName, vid, pid));
+  const value = { match: hit ? { number: hit.number, state: hit.state === 'closed' ? 'closed' : 'open', reason: matchReason(hit) } : null };
+  cacheSet(key, value);
+  return value;
+}
+
+// A browser sends no Origin on a same-origin GET: then Sec-Fetch-Site (or, for an old browser, the Referer) has to say it is our page.
+function lookupOriginOk(req) {
+  const origin = req.headers.origin;
+  if (typeof origin === 'string') return ORIGIN_OK.some((re) => re.test(origin));
+  if (req.headers['sec-fetch-site'] === 'same-origin') return true;
+  const ref = req.headers.referer;
+  if (typeof ref === 'string') {
+    try { return ORIGIN_OK.some((re) => re.test(new URL(ref).origin)); } catch (e) { return false; }
+  }
+  return false;
+}
+
+async function handleLookup(req, res) {
+  try {
+    if (!lookupOriginOk(req)) bad('origin', 403);
+    if (lookupLimited(clientIp(req))) {
+      console.warn(refusedLine(429, 'rate'));
+      send(res, 429, { error: 'rate' }, { 'Retry-After': '3600' });
+      return;
+    }
+    let url;
+    try { url = new URL(req.url || '/', 'https://contoureq.app'); } catch (e) { bad('bad_url'); }
+    send(res, 200, await lookup(url));
+  } catch (e) {
+    if (e instanceof Reject && e.status >= 400 && e.status < 500) {
+      console.warn(refusedLine(e.status, e.code));
+      send(res, e.status, { error: e.code });
+    } else {
+      // GitHub trouble or anything unexpected: the page shows nothing extra and SEND works as before
+      console.error('device-report: lookup', e && e.name);
+      send(res, 200, { match: null });
+    }
+  }
 }
 
 function clientIp(req) {
@@ -885,6 +1149,7 @@ function refusedLine(status, code, body) {
 }
 
 async function handler(req, res) {
+  if (req.method === 'GET') return handleLookup(req, res);
   let body;
   try {
     if (req.method !== 'POST') bad('method', 405);
@@ -923,6 +1188,7 @@ async function handler(req, res) {
           labels: [CONTACT_LABEL],
         };
       }
+      if (shouldCloseNohid(parsed)) out.closePreview = { comment: NOHID_CLOSE_COMMENT, state: 'closed', state_reason: 'not_planned' };
       send(res, 200, out);
       return;
     }

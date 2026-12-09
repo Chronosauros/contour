@@ -15,6 +15,9 @@ import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.core.native.EqRead
 import io.github.chronosauros.contour.core.native.ReplugResult
 import io.github.chronosauros.contour.core.native.ReplugWatch
+import io.github.chronosauros.contour.core.native.TesterAnswers
+import io.github.chronosauros.contour.core.native.TestSteps
+import io.github.chronosauros.contour.core.native.ToneCheck
 import io.github.chronosauros.contour.core.native.UnderTestReport
 import io.github.chronosauros.contour.core.native.WatchNote
 import io.github.chronosauros.contour.core.DeviceTarget
@@ -46,8 +49,18 @@ object TestWatch {
     /** Written with every record from 1.9.6-test3 on: a card closed with this mark was closed by its X or by a REPORT that opened the page. */
     private const val REPORT_FIXED = "reportFixed"
 
-    /** One DAC under test: its identity, the report kept for it, the replug test ([w]), whether the card is still open, and [known] = a known DAC under test (its record is dropped when a tester switch goes off), not an added one. */
-    class Record(val vid: Int, val pid: Int, val name: String, val payload: String, val w: ReplugWatch = ReplugWatch(), var cardOpen: Boolean = false, var sendState: String? = null, val known: Boolean = false)
+    /**
+     * One DAC under test: its identity, the report kept for it, the replug test ([w]), whether the card is still open, and [known] = a known DAC under test (its record is dropped when a tester switch goes off), not an added one.
+     * [answers] = what the tester typed or tapped for the report (model, maker app, tone; owner 09.12.2026): every report of this DAC carries them, and the screens that ask for them show them again. [reported] = a REPORT opened the
+     * page after the verdict (the last step of the TEST DAC page; `dismiss` is called by the X as well, so it cannot tell). Files written before 1.9.6-test8 have neither.
+     */
+    class Record(val vid: Int, val pid: Int, val name: String, val payload: String, val w: ReplugWatch = ReplugWatch(), var cardOpen: Boolean = false, var sendState: String? = null, val known: Boolean = false,
+                 var answers: TesterAnswers = TesterAnswers(), var reported: Boolean = false)
+
+    /** What the TEST DAC page of an added DAC shows of its record, as state: the page recomposes when it changes ([pages]). */
+    data class Page(val hasReport: Boolean, val sent: Boolean, val verdict: Boolean, val reported: Boolean) {
+        val steps: TestSteps get() = TestSteps.of(sent, verdict, reported)
+    }
 
     /** The identity a DAC is kept under: the USB ids and the USB product name. */
     data class Id(val vid: Int, val pid: Int, val name: String)
@@ -57,6 +70,10 @@ object TestWatch {
 
     private val records = ArrayList<Record>()
     var cards: List<Card> by mutableStateOf(emptyList())
+        private set
+
+    /** The TEST DAC page's view of every record, by identity. */
+    var pages: Map<Id, Page> by mutableStateOf(emptyMap())
         private set
 
     /**
@@ -94,7 +111,9 @@ object TestWatch {
                 records += Record(o.getInt("vid"), o.getInt("pid"), o.getString("name"), o.getString("payload"),
                     ReplugWatch(o.optString("sent").takeIf { it.isNotEmpty() }, o.optString("sentKey").takeIf { it.isNotEmpty() }, if (o.has("kept")) o.getBoolean("kept") else null,
                         o.optString("after").takeIf { it.isNotEmpty() }, o.optString("afterNote").takeIf { it.isNotEmpty() }),
-                    o.optBoolean("cardOpen") || reopen, o.optString("sendState").takeIf { it.isNotEmpty() }, o.optBoolean("known"))
+                    o.optBoolean("cardOpen") || reopen, o.optString("sendState").takeIf { it.isNotEmpty() }, o.optBoolean("known"),
+                    o.optJSONObject("answers")?.let { a -> TesterAnswers(a.optString("model").takeIf { it.isNotEmpty() }, a.optString("makerApp").takeIf { it.isNotEmpty() }, a.optString("tone").takeIf { it.isNotEmpty() }) } ?: TesterAnswers(),
+                    o.optBoolean("reported"))
             }
         }
         // every channel: the number only (the names of the added DACs are the list of the person's devices); the review build lists them
@@ -130,13 +149,17 @@ object TestWatch {
     fun noteOf(vid: Int, pid: Int, name: String?): String? =
         find(vid, pid, name)?.let { WatchNote.line(it.vid, it.pid, sendOf(it), it.w.unplugSeen, cardOf(it)) }
 
-    private fun publish() { cards = records.filter { it.cardOpen && it.w.verdict != null }.map { Card(it.vid, it.pid, it.name, it.w.verdict == true) } }
+    private fun publish() {
+        cards = records.filter { it.cardOpen && it.w.verdict != null }.map { Card(it.vid, it.pid, it.name, it.w.verdict == true) }
+        pages = records.associate { Id(it.vid, it.pid, it.name) to Page(it.payload.isNotBlank(), sendOf(it) == WatchNote.Send.Saved, it.w.verdict != null, it.reported) }
+    }
 
     private fun save(context: Context) {
         val arr = JSONArray()
         records.forEach { r ->
             arr.put(JSONObject().put("vid", r.vid).put("pid", r.pid).put("name", r.name).put("payload", r.payload).put("sentKey", r.w.key ?: "").put("sent", r.w.reference ?: "")
-                .also { o -> r.w.verdict?.let { o.put("kept", it) }; r.w.after?.let { o.put("after", it) }; r.w.afterNote?.let { o.put("afterNote", it) } }.put("cardOpen", r.cardOpen).put("sendState", r.sendState ?: "").put("known", r.known).put(REPORT_FIXED, true))
+                .also { o -> r.w.verdict?.let { o.put("kept", it) }; r.w.after?.let { o.put("after", it) }; r.w.afterNote?.let { o.put("afterNote", it) } }.put("cardOpen", r.cardOpen).put("sendState", r.sendState ?: "").put("known", r.known).put(REPORT_FIXED, true)
+                .also { o -> r.answers.takeUnless { it.isEmpty }?.let { a -> o.put("answers", JSONObject().also { j -> a.model?.let { j.put("model", it) }; a.makerApp?.let { j.put("makerApp", it) }; a.tone?.let { j.put("tone", it) } }) }; if (r.reported) o.put("reported", true) })
         }
         val f = file(context)
         runCatching {
@@ -216,6 +239,10 @@ object TestWatch {
         publish()
     }
 
+    /** The answers a report of [r] carries: the tone only while the tone check is what the DAC was tested with (a tone answered for an earlier test says nothing about this one). */
+    private fun answersFor(r: Record): TesterAnswers =
+        if (r.w.verdict == true && ToneCheck.isToneReference(r.w.reference)) r.answers else r.answers.copy(tone = null)
+
     /** The report kept for [a] (the one sent at ADD TO CONTOUR), or null. */
     @Synchronized
     fun payloadOf(a: AddedDac): String? = find(a.vid, a.pid, a.name)?.payload
@@ -246,7 +273,7 @@ object TestWatch {
             log("${label(r)}: send verified, read-back not usable, the earlier result stays")
             return
         }
-        if (restart) { r.cardOpen = false; log("${label(r)}: send after a verdict kept without its reads, the test starts again") }
+        if (restart) { r.cardOpen = false; r.reported = false; log("${label(r)}: send after a verdict kept without its reads, the test starts again") }
         if (eq == null) {
             // verified, but the read-back cannot be taken as the EQ to compare with: nothing is kept (an older reference no longer says what the DAC holds), no card will follow, and the report says why
             r.w.onUnusableSend()
@@ -327,14 +354,14 @@ object TestWatch {
 
     /**
      * The report page address of the DAC under test [vid]:[pid] [name], built now ([UnderTestReport]): the report kept at ADD TO CONTOUR (or at the first read of a known DAC) for its USB identity, chip check and write test, this app
-     * and phone, the result of the replug with the read-back of the send and the read after the unplug (when a verdict was given), and the TestWatch line. Null when no report is kept. One builder for the card, the sheet and the
+     * and phone, the result of the replug with the read-back of the send and the read after the unplug (when a verdict was given), the tester's [Record.answers] and the TestWatch line. Null when no report is kept. One builder for the card, the sheet and the
      * TEST DAC page.
      */
     @Synchronized
     fun linkFor(base: String, vid: Int, pid: Int, name: String): String? {
         val r = find(vid, pid, name) ?: return null
         val payload = r.payload.takeIf { it.isNotBlank() } ?: return null
-        return UnderTestReport.link(base, payload, DeviceReport.coreEnvNow(), ReplugResult.of(r.w), noteOf(vid, pid, name))
+        return UnderTestReport.link(base, payload, DeviceReport.coreEnvNow(), ReplugResult.of(r.w), noteOf(vid, pid, name), answersFor(r))
     }
 
     /**
@@ -349,14 +376,64 @@ object TestWatch {
         }
         if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
         val page = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { if (context.activity() == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-        return runCatching { context.startActivity(page) }.onFailure { log("watch ${id(vid, pid)} $name: REPORT, the page did not open (${it.javaClass.simpleName})") }.isSuccess
+        val opened = runCatching { context.startActivity(page) }.onFailure { log("watch ${id(vid, pid)} $name: REPORT, the page did not open (${it.javaClass.simpleName})") }.isSuccess
+        // a page that opened after the verdict is the last step of the TEST DAC page (whichever REPORT or SEND REPORT opened it)
+        if (opened) markReported(context, vid, pid, name)
+        return opened
     }
+
+    @Synchronized
+    private fun markReported(context: Context, vid: Int, pid: Int, name: String) {
+        val r = find(vid, pid, name) ?: return
+        if (r.w.verdict == null || r.reported) return
+        r.reported = true
+        log("${label(r)}: the report page opened after the verdict")
+        save(context)
+        publish()
+    }
+
+    /** What the tester gave for the report of [vid]:[pid] [name] (empty when nothing, or no record). */
+    @Synchronized
+    fun answersOf(vid: Int, pid: Int, name: String): TesterAnswers = find(vid, pid, name)?.answers ?: TesterAnswers()
+
+    /**
+     * Keeps [answers] for the DAC [vid]:[pid] [name] as the tester types and taps: every later report of it carries them ([linkFor]). Texts are kept as typed (80 characters at most; the link cleans them, [TesterAnswers.cleaned]); the log
+     * says which answers are there, never their text.
+     */
+    @Synchronized
+    fun setAnswers(context: Context, vid: Int, pid: Int, name: String, answers: TesterAnswers) {
+        val r = find(vid, pid, name) ?: return
+        val a = answers.copy(model = answers.model?.take(TesterAnswers.ANSWER_MAX), makerApp = answers.makerApp?.take(TesterAnswers.ANSWER_MAX))
+        if (r.answers == a) return
+        r.answers = a
+        log("${label(r)}: answers: model=${if (a.model.isNullOrEmpty()) "no" else "yes"} makerApp=${if (a.makerApp.isNullOrEmpty()) "no" else "yes"} tone=${a.tone ?: "no"}")
+        save(context)
+    }
+
+    /** The tone check is asked for [vid]:[pid] [name]: its verdict is "kept" and the profile that was sent is the tone-check band ([ToneCheck.isToneReference] on the read-back). */
+    @Synchronized
+    fun toneCheckAsked(vid: Int, pid: Int, name: String): Boolean = find(vid, pid, name)?.let { it.w.verdict == true && ToneCheck.isToneReference(it.w.reference) } == true
+
+    /** Review hook only (`--es testsheet kept-tone`): the tone section is shown although no USB output is there, and the tones play to the default output. */
+    @Volatile var reviewTone = false
+        private set
 
     /** REPORT, of the card and of the sheet alike: [open]s the report page for [c]; only when it opened are the card and the sheet closed. */
     fun report(context: Context, base: String, c: Card): Boolean {
         if (!open(context, base, c.vid, c.pid, c.name)) return false
         dismiss(context, c)
         closeGuide()
+        return true
+    }
+
+    /**
+     * The Library card's REPORT (owner 09.12.2026): the card opens the sheet of its verdict, so the questions are asked on this path too; the sheet's REPORT is [report]. False when the record has no verdict (nothing opened).
+     */
+    @Synchronized
+    fun showGuide(c: Card): Boolean {
+        val r = find(c.vid, c.pid, c.name) ?: return false
+        val kept = r.w.verdict ?: return false
+        guide = Guide(r.vid, r.pid, r.name, kept)
         return true
     }
 
@@ -368,17 +445,21 @@ object TestWatch {
 
     /** Review hook only (`--es testcard kept|lost`): a card for the DAC [name], with [payload] as its report. */
     @Synchronized
-    fun simulateCard(context: Context, a: AddedDac, payload: String, kept: Boolean) {
+    fun simulateCard(context: Context, a: AddedDac, payload: String, kept: Boolean, reference: String = "{}") {
         records.removeAll { it.vid == a.vid && it.pid == a.pid && it.name == a.name }
-        records += Record(a.vid, a.pid, a.name, payload, ReplugWatch("{}", "simulated", kept), cardOpen = true)
+        records += Record(a.vid, a.pid, a.name, payload, ReplugWatch(reference, "simulated", kept), cardOpen = true)
         save(context)
         publish()
     }
 
-    /** Review hook only (`--es testsheet unplug|kept|lost`): the record of the DAC [a] as after a verified send ([kept] null) or after the verdict, and the sheet open on it. */
+    /**
+     * Review hook only (`--es testsheet unplug|kept|lost|kept-tone`): the record of the DAC [a] as after a verified send ([kept] null) or after the verdict, and the sheet open on it. [tone]: the read-back is the tone-check band, so the
+     * tone section stands in the sheet (with no USB output too: [reviewTone]).
+     */
     @Synchronized
-    fun simulateGuide(context: Context, a: AddedDac, payload: String, kept: Boolean?) {
-        if (kept != null) simulateCard(context, a, payload, kept)
+    fun simulateGuide(context: Context, a: AddedDac, payload: String, kept: Boolean?, tone: Boolean = false) {
+        if (Proven.channel == BuildChannel.PERF) reviewTone = tone
+        if (kept != null) simulateCard(context, a, payload, kept, if (tone) ToneCheck.referenceText() else "{}")
         else {
             records.removeAll { it.vid == a.vid && it.pid == a.pid && it.name == a.name }
             records += Record(a.vid, a.pid, a.name, payload, ReplugWatch("{}", "simulated", null), sendState = SAVED)

@@ -159,7 +159,7 @@ object UnknownReport {
         return listOf("shelves (LOW, HIGH) follow the supported relative's code and limits, not measured on this unit")
     }
 
-    private fun json(usb: Usb, env: Env, chip: UnknownProbe.Outcome?, rung: Rung, ifaceLimit: Int, test: UnknownTest.Outcome?, rateNote: String?, watchNote: String?): JsonObject = buildJsonObject {
+    private fun json(usb: Usb, env: Env, chip: UnknownProbe.Outcome?, rung: Rung, ifaceLimit: Int, test: UnknownTest.Outcome?, rateNote: String?, watchNote: String?, answers: JsonObject?): JsonObject = buildJsonObject {
         put("v", 2)
         put("src", "app")
         put("usb", buildJsonObject {
@@ -183,6 +183,8 @@ object UnknownReport {
         })
         put("probe", probe(chip, rung.frameBytes, rung.frames, testNotes(test) + listOfNotNull(rateNote) + shelfNotes(usb, chip, test), watchNote))
         verify(test)?.let { put("verify", it) }
+        // the tester's answers (owner 09.12.2026) stand right before `env`, as the page orders them; no rung drops them
+        answers?.let { put("answers", it) }
         put("env", buildJsonObject {
             put("phone", clean(env.phone, PHONE_MAX))
             put("android", clean(env.android, ANDROID_MAX))
@@ -195,12 +197,13 @@ object UnknownReport {
 
     /**
      * The report as the JSON object of the format, with the [chip] check when it ran; [baseLength] is the address the fragment will follow. When the link would pass [LINK_MAX] characters the report descriptors shrink first (512 bytes each by the
-     * format, then 256, 128, none), then the frames (their bytes, then their number), then the interface list goes down from the format's 16. The bands never shrink.
+     * format, then 256, 128, none), then the frames (their bytes, then their number), then the interface list goes down from the format's 16. The bands and the [answers] (cleaned here, [TesterAnswers.cleaned]; left out when empty) never shrink.
      */
-    fun payload(usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, baseLength: Int = 0, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null): JsonObject {
+    fun payload(usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, baseLength: Int = 0, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null, answers: TesterAnswers? = null): JsonObject {
         var last: JsonObject? = null
+        val answersJson = answers?.toJson()
         for (rung in LADDER) {
-            val o = json(usb, env, chip, rung, rung.ifaces, test, rateNote, watchNote)
+            val o = json(usb, env, chip, rung, rung.ifaces, test, rateNote, watchNote, answersJson)
             if (baseLength + fragment(o).length <= LINK_MAX) return o
             last = o
         }
@@ -227,7 +230,7 @@ object UnknownReport {
         "#v=2&d=" + Base64.getUrlEncoder().withoutPadding().encodeToString(deflateRaw(o.toString().toByteArray(Charsets.UTF_8)))
 
     /** The address SEND REPORT opens: [base] (the page of this build's language) and the fragment. */
-    fun link(base: String, usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null): String = base + fragment(payload(usb, env, chip, base.length, test, rateNote, watchNote))
+    fun link(base: String, usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null, answers: TesterAnswers? = null): String = base + fragment(payload(usb, env, chip, base.length, test, rateNote, watchNote, answers))
 
     /** The note of a KT Micro report: which design rate was used and whether it is measured on this product id, from the chip name, or assumed for the tone probe, or why the unit is report only ([KtDesignRates.note]; [name] is the USB product name, [registersHz] the band registers as read). */
     fun rateNote(vid: Int, pid: Int, name: String?, registersHz: List<Int> = emptyList()): String = KtDesignRates.note(vid, pid, name, registersHz)

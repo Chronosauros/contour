@@ -205,6 +205,25 @@
     <string name="test_guide_report_lost">Tap REPORT and send the report on the page that opens, so the developer can see what the DAC did.</string>
     <!-- The DAC page of an added (TEST) DAC: SEND REPORT and this one, held; it forgets the added DAC and touches nothing on it -->
     <string name="test_dac_remove">REMOVE FROM CONTOUR</string>
+    <!-- The tester's answers for the report (owner 09.12.2026): two optional fields on every screen that sends a report (the ADD sheet, REPORT THIS DAC, the sheet after unplugging, the TEST DAC page); they go into the public report -->
+    <string name="answer_model_label">MODEL (as on the box)</string>
+    <string name="answer_maker_label">MAKER APP WITH EQ</string>
+    <string name="answer_maker_placeholder">App name or website</string>
+    <!-- The tone check in the sheet after unplugging (only when the EQ stayed and the band sent was the tone-check band): the tones play through the DAC, the tester picks the one that got quieter -->
+    <string name="tone_text">Turn the volume down. Tap each tone and pick the one that is clearly quieter.</string>
+    <string name="tone_play_500">500</string>
+    <string name="tone_play_1000">1000</string>
+    <string name="tone_play_2000">2000</string>
+    <string name="tone_choice_500">500 Hz</string>
+    <string name="tone_choice_1000">1000 Hz</string>
+    <string name="tone_choice_2000">2000 Hz</string>
+    <string name="tone_choice_none">NO DIFFERENCE</string>
+    <!-- The steps of the TEST DAC page after ADD TO CONTOUR: a checklist, the same words before and after each step -->
+    <string name="test_step_read">READ THE EQ</string>
+    <string name="test_step_test">TEST EQ</string>
+    <string name="test_step_send">SEND A PROFILE WITH HOLD TO SEND</string>
+    <string name="test_step_replug">UNPLUG AND PLUG BACK IN</string>
+    <string name="test_step_report">SEND THE REPORT</string>
     <string name="add_unknown_chip">CONTOUR DOES NOT KNOW THIS CHIP YET</string>
     <string name="add_no_answer">THIS DAC DID NOT ANSWER</string>
     <string name="add_not_read_back">EQ TEST FAILED</string>

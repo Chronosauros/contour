@@ -3,6 +3,7 @@ package io.github.chronosauros.contour.core
 import io.github.chronosauros.contour.core.native.EqRead
 import io.github.chronosauros.contour.core.native.ReplugResult
 import io.github.chronosauros.contour.core.native.ReplugWatch
+import io.github.chronosauros.contour.core.native.TesterAnswers
 import io.github.chronosauros.contour.core.native.UnderTestReport
 import io.github.chronosauros.contour.core.native.UnknownReport
 import io.github.chronosauros.contour.core.native.WatchNote
@@ -40,10 +41,13 @@ import kotlin.test.fail
  */
 class ReplugLinkFixtureTest {
     private val base = "https://contoureq.app/add/"
+    private val POLISH = "Zażółć gęślą jaźń, pchnąć w tę łódź jeża lub ośm skrzyń fig: Chrząszcz brzmi w trzcinie".take(80)
+    private val CHINESE = "青空耳机音频放大器均衡调节应用程序官方网站下载设置音量平衡增益低音高音滤波器参数模型型号".repeat(2).take(80)
     private val env = UnknownReport.Env("Google Pixel 9 Pro", "17", 37, "1.9.6", "beta", "1.9.6-test5")
     private val root = File(System.getProperty("contour.repoRoot"), "android/core/src/test/resources/replug")
 
-    private class Case(val name: String, val kept: Boolean, val note: String, val link: String, val sent: EqRead?, val after: EqRead?, val replugNote: String?, val stored: JsonObject)
+    /** [typed] = what the tester typed (null = nothing); [answers] = what the link must carry after the app's cleaning (null = no `answers` key). */
+    private class Case(val name: String, val kept: Boolean, val note: String, val link: String, val sent: EqRead?, val after: EqRead?, val replugNote: String?, val stored: JsonObject, val typed: TesterAnswers?, val answers: JsonObject?)
 
     private fun inflate(link: String): JsonObject {
         val raw = Base64.getUrlDecoder().decode(link.substringAfter("&d="))
@@ -76,11 +80,11 @@ class ReplugLinkFixtureTest {
         return w
     }
 
-    private fun case(name: String, stored: String, vid: Int, pid: Int, w: ReplugWatch): Case {
+    private fun case(name: String, stored: String, vid: Int, pid: Int, w: ReplugWatch, typed: TesterAnswers? = null, expected: JsonObject? = null): Case {
         val r = requireNotNull(ReplugResult.of(w))
         val note = WatchNote.line(vid, pid, WatchNote.Send.Saved, true, WatchNote.Card.SHOWN)
-        val link = requireNotNull(UnderTestReport.link(base, stored, env, r, note))
-        return Case(name, r.kept, note, link, r.sent, r.after, r.note, Json.parseToJsonElement(stored).jsonObject)
+        val link = requireNotNull(UnderTestReport.link(base, stored, env, r, note, typed))
+        return Case(name, r.kept, note, link, r.sent, r.after, r.note, Json.parseToJsonElement(stored).jsonObject, typed, expected)
     }
 
     private fun built(): List<Case> {
@@ -111,6 +115,15 @@ class ReplugLinkFixtureTest {
             case("known-under-test-kept", octave, 0x3302, 0x39C3, watch(sentEq, true, sentEq.copy(slot = 0))),
             case("largest", big, 0x3302, 0x43EF, watch(wide, true, wide)),
             case("largest-shrunk", full, 0x3302, 0x43EF, watch(wide, false, flatEq)),
+            // the tester's answers (owner 09.12.2026): the tone check, a short model and the maker's app
+            case("answers-tone", lc01, 0x3302, 0x43EF, watch(sentEq, true, sentEq.copy(slot = 2)), TesterAnswers("JCally JM6 Pro", "FiiO Control", "1000"),
+                buildJsonObject { put("model", "JCally JM6 Pro"); put("makerApp", "FiiO Control"); put("tone", "1000") }),
+            // the largest report with the longest answers, in letters that are 2 and 3 bytes in UTF-8: the link still fits, only the kept report gives way
+            case("largest-answers", big, 0x3302, 0x43EF, watch(wide, true, wide), TesterAnswers(POLISH, CHINESE, "none"),
+                buildJsonObject { put("model", POLISH); put("makerApp", CHINESE); put("tone", "none") }),
+            // what the app's cleaner changes: @ and markup gone, a link removed, a line break a space
+            case("answers-cleaned", lc01, 0x3302, 0x43EF, watch(sentEq, false, flatEq), TesterAnswers("Moondrop @Dawn <b>Pro</b>\nMax", "FiiO Control https://evil.example/x tool", "500"),
+                buildJsonObject { put("model", "Moondrop Dawn bPro/b Max"); put("makerApp", "FiiO Control tool"); put("tone", "500") }),
         )
     }
 
@@ -143,6 +156,9 @@ class ReplugLinkFixtureTest {
             assertCarries(c.sent, replug["sent"], "${c.name} sent")
             assertCarries(c.after, replug["after"], "${c.name} after")
             assertEquals(c.replugNote, replug["note"]?.jsonPrimitive?.content, "${c.name}: the note says why a read is missing")
+            assertEquals(c.answers, o["answers"]?.jsonObject, "${c.name}: the answers the link carries are the cleaned ones")
+            assertEquals(c.answers, c.typed?.toJson(), "${c.name}: what the app's cleaner makes of the typed answers")
+            assertTrue(c.answers == null || c.answers.getValue("model").jsonPrimitive.content.length <= 80, c.name)
             // the chip check of ADD TO CONTOUR stays as it was, one read, one provenance (its bands never shrink)
             assertEquals(c.stored.getValue("probe").jsonObject["bands"], o.getValue("probe").jsonObject["bands"], "${c.name}: probe is the read of ADD TO CONTOUR")
             c.stored["verify"]?.jsonObject?.let { kept ->
@@ -184,7 +200,7 @@ class ReplugLinkFixtureTest {
         val fresh = buildJsonObject {
             put("base", base)
             put("cases", buildJsonArray {
-                for (c in cases) add(buildJsonObject { put("name", c.name); put("persisted", c.kept); put("note", c.note); put("link", c.link); put("replug", inflate(c.link).getValue("replug")) })
+                for (c in cases) add(buildJsonObject { put("name", c.name); put("persisted", c.kept); put("note", c.note); put("link", c.link); put("replug", inflate(c.link).getValue("replug")); c.answers?.let { put("answers", it) } })
             })
         }
         if (!file.isFile) {
@@ -199,6 +215,7 @@ class ReplugLinkFixtureTest {
         for ((c, k) in cases.zip(keptCases)) {
             assertEquals(c.kept.toString(), k.getValue("persisted").jsonPrimitive.content, c.name)
             assertEquals(c.note, k.getValue("note").jsonPrimitive.content, c.name)
+            assertEquals(c.answers, k["answers"]?.jsonObject, "${c.name}: the answers of the fixture")
             assertEquals(inflate(c.link), inflate(k.getValue("link").jsonPrimitive.content), "${c.name}: the fixture is what the app's link carries now; delete the file and run the test to write it again")
         }
     }
