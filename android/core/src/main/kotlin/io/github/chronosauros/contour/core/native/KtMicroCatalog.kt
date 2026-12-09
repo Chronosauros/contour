@@ -35,6 +35,8 @@ object KtMicroCatalog {
      * EQ switch row), its EQ and both settings are written in every build ([Model.testerWrite], [Model.writesInRelease]) and its DAC page shows the risk notice of an added DAC, for the tester who asked for Global Gain (xicor22 in issue 12) to
      * confirm a send of a profile, an unplug and the REPORT card, and a tone probe at 48 000 Hz. false = the record is not in this build at all (no recognition, no model, no settings row): an AD1 Pro is what 1.9.2 made of it, ADD, TEST EQ and
      * ADD TO CONTOUR as a TEST DAC at 48 000 Hz from the table, without settings. The release switches it to false when nobody has confirmed; the one line to change. Once a unit has taken a send, the model's `hardwareVerified` becomes true and this switch decides nothing.
+     * 09.12.2026 (1.9.6-test4): that happened. An AD1 Pro owner's unit took EQ sends, Global Gain and the EQ switch from the Beta and kept the EQ over an unplug (issue 12), so [ad1ProModels] is `hardwareVerified` and the AD1 Pro is a supported DAC:
+     * no TEST mark, no unplug sheet, no risk notice. The switch then only decides whether the record is in the build at all, and must stay true in a release, or the AD1 Pro is gone from it.
      */
     const val AD1PRO_TESTER = true
 
@@ -89,7 +91,7 @@ object KtMicroCatalog {
     ) {
         /** The record's data; an ADDED model of the same USB name (an AD1 Pro added by hand, under the review hook or before this record existed) has its own, never the record's. */
         internal val data: KtMicroData get() = if (addedModels[productName] == this) addedData.getValue(productName) else dataByProductName[productName] ?: addedData.getValue(productName)
-        /** Nobody has confirmed a send to this model yet (no `hardwareVerified`) and [AD1PRO_TESTER] lets its owners try one: the AD1 Pro's record. */
+        /** Nobody has confirmed a send to this model yet (no `hardwareVerified`) and [AD1PRO_TESTER] lets its owners try one: the AD1 Pro's record before 1.9.6-test4 (it is `hardwareVerified` now, so this is false for every model). */
         val testerWrite: Boolean get() = !hardwareVerified && this in ad1ProModels
         /** Every build writes this model's EQ and settings: proven on a unit ([hardwareVerified]) or opened for its testers ([testerWrite]). Anything else is written by a review build only ([Proven.on]). */
         val writesInRelease: Boolean get() = hardwareVerified || testerWrite
@@ -193,10 +195,10 @@ object KtMicroCatalog {
     val chu2Models: List<Model> = modelsOf(chu2Data, chu2Map, verified = true)
 
     /**
-     * The Kiwi Ears AD1 Pro (31B2:0113, USB name "Kiwi Ears AD1 Pro"): empty while [AD1PRO_TESTER] is false, and then it is nowhere. Not verified on a unit: two device reports (issue 12) and the CHU II DSP's measurements, which share its PID and chip. [Model.testerWrite]
-     * opens its writes for the Beta.
+     * The Kiwi Ears AD1 Pro (31B2:0113, USB name "Kiwi Ears AD1 Pro"): empty while [AD1PRO_TESTER] is false, and then it is nowhere. Verified on an owner's unit (issue 12, the tester xicor22, 07.12 and 09.12.2026): the Beta wrote the tester's EQ, the EQ switch and Global Gain, and the EQ stayed after an unplug and plug-in; nothing was measured on a test rig, so the
+     * ranges and the 48 kHz rate are the CHU II DSP's (same PID and chip), and the tone check asked of the tester was not answered. [Model.testerWrite] is false for it.
      */
-    val ad1ProModels: List<Model> = if (AD1PRO_TESTER) modelsOf(ad1ProData, ad1ProMap, verified = false) else emptyList()
+    val ad1ProModels: List<Model> = if (AD1PRO_TESTER) modelsOf(ad1ProData, ad1ProMap, verified = true) else emptyList()
 
     /** Every KT model of every record: what a plan, a switch write or a reset restore must be for. */
     val allModels: List<Model> = models + jm12Models + ad1Models + chu2Models + ad1ProModels

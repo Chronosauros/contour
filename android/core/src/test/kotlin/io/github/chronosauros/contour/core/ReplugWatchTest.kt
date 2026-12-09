@@ -88,6 +88,8 @@ class ReplugWatchTest {
         assertFalse(DeviceTarget.KIWI_EARS_AD1.underTest)
         assertFalse(DeviceTarget.MOONDROP_CHU_II_DSP.underTest)
         assertFalse(DeviceTarget.SPACE_2.underTest)
+        // confirmed by an owner's unit since 1.9.6-test4 (issue 12): the AD1 Pro writes in every build and asks nothing of its owner
+        assertFalse(DeviceTarget.KIWI_EARS_AD1_PRO?.underTest ?: false)
         // the records on a template: supported, not under test - the Octave only while its shelf switch is on
         assertFalse(DeviceTarget.HI_MAX.isUnderTest(octaveShelf = true))
         assertFalse(DeviceTarget.NICEHCK_OCTAVE.isUnderTest(octaveShelf = false))
@@ -96,7 +98,6 @@ class ReplugWatchTest {
         // the records a tester switch holds open follow the switch (every switch is false in a release: then none is under test)
         assertEquals(MoondropGen1Catalog.MAY_TESTER_WRITE, DeviceTarget.MOONDROP_MAY.underTest)
         assertFalse(DeviceTarget.MOONDROP_DUSK.underTest)
-        assertEquals(KtMicroCatalog.AD1PRO_TESTER, DeviceTarget.KIWI_EARS_AD1_PRO?.underTest ?: false)
         assertEquals(FiioAirLink.AIRLINK_TESTER, DeviceTarget.FIIO_AIR_LINK?.underTest ?: false)
     }
 

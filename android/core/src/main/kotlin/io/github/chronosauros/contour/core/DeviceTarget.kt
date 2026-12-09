@@ -45,9 +45,9 @@ data class DeviceTarget private constructor(
 
     /**
      * The DAC is under test: Contour asks its owner to unplug it after a send and report the result (TestWatch). An added DAC ([isTest]), or a known one whose write is open only because a tester switch is on and nobody has confirmed a send
-     * to it: the Moondrop MAY ([MoondropGen1Catalog.MAY_TESTER_WRITE]), the Kiwi Ears AD1 Pro ([KtMicroCatalog.AD1PRO_TESTER]), the FiiO Air Link ([FiioAirLink.AIRLINK_TESTER]) and the NiceHCK Octave while its shelf gain is the tester's
+     * to it: the Moondrop MAY ([MoondropGen1Catalog.MAY_TESTER_WRITE]), the FiiO Air Link ([FiioAirLink.AIRLINK_TESTER]) and the NiceHCK Octave while its shelf gain is the tester's
      * ([AddedDacs.OCTAVE_SHELF_TESTER], [octaveShelf]). The other tester switches (SchemeNo15, the inferred WalkPlay ids, the KT rate, the U3, the S-Link, the KT text read) only widen what ADD TO CONTOUR offers, so what they let in is [isTest]
-     * already; the FreeDSP Mini and the EPZ TP65 are confirmed and never under test. A release (every switch false) has only the added DACs.
+     * already; the FreeDSP Mini, the EPZ TP65 and the Kiwi Ears AD1 Pro (since 1.9.6-test4, [KtMicroCatalog.Model.hardwareVerified]) are confirmed and never under test. A release (every switch false) has only the added DACs.
      */
     fun isUnderTest(octaveShelf: Boolean = AddedDacs.OCTAVE_SHELF_TESTER): Boolean =
         isTest || gen1?.testerWrite == true || ktMicro?.testerWrite == true || fiioTesterWrite ||
@@ -406,7 +406,7 @@ data class DeviceTarget private constructor(
         val KIWI_EARS_AD1 = DeviceTarget(ktMicro = KtMicroCatalog.ad1Models.first())
         /** The Moondrop CHU II DSP (31B2:0113, KT_0211L like the Allegro Mini, found by its USB name "Chu2 DSP"; its DSP designs at the 48 kHz stream rate, unlike the Allegro Mini): written and read back from a phone and kept over a replug on 28.11.2026, so it writes in every build. */
         val MOONDROP_CHU_II_DSP = DeviceTarget(ktMicro = KtMicroCatalog.chu2Models.first())
-        /** The Kiwi Ears AD1 Pro (31B2:0113, found by its USB name "Kiwi Ears AD1 Pro"; the CHU II DSP's PID): null while [KtMicroCatalog.AD1PRO_TESTER] is false, the record is then not in this build. Nobody has sent an EQ to one with Contour: [KtMicroCatalog.Model.testerWrite] says a release writes it. */
+        /** The Kiwi Ears AD1 Pro (31B2:0113, found by its USB name "Kiwi Ears AD1 Pro"; the CHU II DSP's PID): null while [KtMicroCatalog.AD1PRO_TESTER] is false, the record is then not in this build. An AD1 Pro owner's unit took EQ sends, Global Gain and the EQ switch from the Beta and kept the EQ over an unplug (issue 12), so since 1.9.6 it is [KtMicroCatalog.Model.hardwareVerified]: it writes in every build and is not under test. */
         val KIWI_EARS_AD1_PRO: DeviceTarget? = KtMicroCatalog.ad1ProModels.firstOrNull()?.let { DeviceTarget(ktMicro = it) }
         /** The Tanchjim Space II (3302:4381, WalkPlay SchemeNo16 on the Protocol Max's code, found by its USB name): written and read back from a phone on 13.11.2026, so it writes in every build. */
         val SPACE_2 = DeviceTarget(walkplay = DeviceProtocol.SPACE_2)

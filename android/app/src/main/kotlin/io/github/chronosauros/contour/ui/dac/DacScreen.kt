@@ -199,7 +199,7 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
             }
             // the FreeDSP Mini: the page says what the build writes (Custom EQ, slot 7, only); its slot and PRE GAIN rows below stay read only
             if (target.moondrop?.freedspMini == true) Text(UiText.Core(io.github.chronosauros.contour.core.native.MoondropCatalog.FREEDSP_MINI_NOTICE).asString(), style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
-            // a cable nobody has written yet (the MAY while MoondropGen1Catalog.MAY_TESTER_WRITE), the Kiwi Ears AD1 Pro (KtMicroCatalog.AD1PRO_TESTER) and the FiiO Air Link (FiioAirLink.AIRLINK_TESTER): the risk notice of an added DAC (TestDacPage), gone with the switch or with the first confirmed send
+            // a cable nobody has written yet (the MAY while MoondropGen1Catalog.MAY_TESTER_WRITE), and the FiiO Air Link (FiioAirLink.AIRLINK_TESTER; the Kiwi Ears AD1 Pro was confirmed in 1.9.6-test4 and has no notice now): the risk notice of an added DAC (TestDacPage), gone with the switch or with the first confirmed send
             if (target.gen1?.testerWrite == true || target.ktMicro?.testerWrite == true || target.fiioTesterWrite) OwnRiskNotice(Modifier.padding(start = 6.dp), align = TextAlign.Start)
             settings.forEachIndexed { i, s ->
                 val shown: Shown

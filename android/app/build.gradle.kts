@@ -34,8 +34,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // v0.2 (versionCode 2) is on the Pixel; `install -r` refuses a lower code, and keeps the data only on update.
-        versionCode = 65
-        versionName = "1.9.6-test3" // literal: F-Droid reads it for update checks
+        versionCode = 66
+        versionName = "1.9.6-test4" // literal: F-Droid reads it for update checks
     }
 
     signingConfigs {

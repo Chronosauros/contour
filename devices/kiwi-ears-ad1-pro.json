@@ -22,7 +22,7 @@
       "catalog sources: devicePEQ usbDeviceConfig.js lists PID 0x0113 in its KT_0211L group (disconnectOnSave, base register 0x26; line 1226 of 0617f382, https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L1226); FreeDSP-Studio tools/app/src/dsp_kt.rs (1b42f63) gives PID 0x0113 5 bands, +-10 dB, Q 0.1-5, PK and both shelves, no frequency halving. The chip is the Allegro Mini's KT_0211L",
       "the vendor tool: Kiwi Ears' web equalizer, https://equalizer.kiwiears.com, which the reporter of issue 12 says offers GLOBAL GAIN for the AD1 Pro (03.12.2026, the reason for this record). The Global Gain block below is the AD1's and the CHU II DSP's (register 0x3B, steps 1-15, 13 = 0 dB, 1.5 dB a step): the register layout is the family's and was written and read back on those two units, not on an AD1 Pro",
       "design rate 48 000 Hz: measured on the Moondrop CHU II DSP (the same PID 0x0113, the same KT_0211L chip; runs 2026-11-28-moondrop-chu-ii-dsp-*), not on an AD1 Pro: a unit of this model that designs for 24 000 Hz plays every band an octave off (the by-ear plan: PEAK -12 dB at register 1000, 1000 Hz goes quiet at 48 000 Hz, 2000 Hz at 24 000 Hz)",
-      "offered: the CHU II DSP's ranges and types (5 bands of PEAK, LOW_SHELF and HIGH_SHELF, 10-20000 Hz, -12 to +12 dB, shelves -6 to +6 dB at Q 0.7-1.0, Q 0.1-10), none of them measured on an AD1 Pro; no Contour version has sent an EQ to this model, so a release writes it only while KtMicroCatalog.AD1PRO_TESTER is true",
+      "offered: the CHU II DSP's ranges and types (5 bands of PEAK, LOW_SHELF and HIGH_SHELF, 10-20000 Hz, -12 to +12 dB, shelves -6 to +6 dB at Q 0.7-1.0, Q 0.1-10), none of them measured on an AD1 Pro. Supported since Contour 1.9.6: a tester's unit took EQ sends, Global Gain and the EQ switch from the Beta and kept the EQ after an unplug (issue 12, 07.12 and 09.12.2026), so every build writes it (KtMicroCatalog.Model.hardwareVerified) and it is no longer marked as under test. Tested by an AD1 Pro owner on their own unit, not by Contour's maintainer, who has no AD1 Pro; nothing was measured on a test rig",
       "never sent to this device: report 0x54, KT register 0x66 writes, CLEAR (0x43)"
     ]
   },
@@ -113,27 +113,32 @@
     "offered": false
   },
   "tested": {
-    "date": null,
+    "date": "2026-12-09",
     "firmware": "1.0. (register 0x04 string, read in the reports of 01.12.2026 and 03.12.2026)",
-    "contour": "1.9.1 (release), read and TEST EQ only (issue 12); no Contour version has written an EQ to an AD1 Pro",
+    "contour": "Contour 1.9.1 (release) for the reads and TEST EQ (reports of 01.12.2026 and 03.12.2026), then v1.9.3 (as the tester wrote it), the Beta 1.9.4-test1 and the Beta 1.9.6-test1 on an AD1 Pro owner's Android phone for EQ sends, Global Gain, the EQ switch and the unplug check (issue 12, 07.12 and 09.12.2026); the checks below are theirs, not Contour's",
     "by": "community",
     "rangesAccepted": {
       "result": "not-run",
-      "note": "No range was tested. The TEST EQ of Contour 1.9.1 wrote one band, PEAK 1000 Hz -1 dB Q 1 (registers 0x26 and 0x27), read it back equal and restored the original (report of 03.12.2026, safe write test passed); it is not an edge test. The ranges are the CHU II DSP's."
+      "note": "No range was tested. The TEST EQ of Contour 1.9.1 wrote one band, PEAK 1000 Hz -1 dB Q 1 (registers 0x26 and 0x27), read it back equal and restored the original (report of 03.12.2026, safe write test passed); it is not an edge test. The tester's own words (07.12.2026): EQ works without an issue on v1.9.3. The ranges are the CHU II DSP's and were never written at their edges on an AD1 Pro."
     },
     "acoustic": {
       "result": "not-run",
-      "note": "Nothing measured and nothing heard on an AD1 Pro with Contour. The 48 000 Hz design rate is the CHU II DSP's, measured on that unit (PID 0x0113); a tone probe on an AD1 Pro is open."
+      "note": "Nothing measured and nothing compared with the drawn curve. The 48 000 Hz design rate is the CHU II DSP's, measured on that unit (PID 0x0113). The tone check asked of the tester on 07.12.2026 (500, 1000 and 2000 Hz after a PEAK of 1000 Hz -12 dB Q 3) was never answered in the thread, so the rate and the frequency of a band are not confirmed on an AD1 Pro."
     },
     "persistence": {
       "result": "not-run",
-      "note": "No send, no unplug and no replug card yet: the reporter was asked for both (issue 12, 02.12.2026). The CHU II DSP leaves the USB bus after every SAVE and keeps the EQ over a replug."
+      "note": "Not run by Contour. Its owner did the unplug check on the Beta 1.9.6-test1 and wrote in the issue on 09.12.2026 that it worked. The report from the REPORT button never arrived (the button did nothing in that build, fixed in 1.9.6-test3)."
     },
     "settings": {
       "result": "not-run",
-      "note": "Global Gain (register 0x3B) and the EQ switch (register 0x24) were not written on an AD1 Pro. The EQ switch read 01 in both reports."
+      "note": "Not run by Contour. Its owner wrote on 07.12.2026 that Global Gain and the EQ ON/OFF switch both work on the Beta 1.9.4-test1; how much Global Gain changes the volume was not stated. The EQ switch read 01 in both reports."
     },
     "beyondVendor": "Kiwi Ears' web equalizer is the vendor tool and was not read for limits: the ranges are the CHU II DSP's. Contour offers the shelves, the 10-20000 Hz range and the EQ switch and Global Gain rows (registers 0x24 and 0x3B) as it does on the other KT units.",
     "runs": []
+  },
+  "badges": {
+    "community": [
+      { "name": "xicor22" }
+    ]
   }
 }
