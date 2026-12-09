@@ -1102,7 +1102,12 @@ test("notReadReason on the page gives the same reason as the API puts into the i
     unreadApp({ probe: { family: "FiiO" } }), unreadApp({ probe: { family: "WalkPlay", bandCount: 3 } }),
     unreadWeb(), unreadWeb({ usb: { hid: media } }), unreadWeb({ usb: { hid: vendorToo } }), unreadWeb({ probe: { family: "KT Micro" } }),
     unreadWeb({ probe: { family: "Moondrop gen 1", notes: ["moondrop-gen1-control-pipe"] } }), unreadWeb({ probe: { family: "FiiO", bandCount: 5 } }),
+    // a known DAC under test (the record, not a chip read: only the USB identity, the note, and the unplug check) - 09.12 FiiO Air Link test6 report
+    unreadApp({ probe: { notes: ["chip check not run in the app"] }, top: { replug: { kept: true, sent: { bands: [{ i: 0, type: "PEAK", f: 1000, g: -12, q: 3, enabled: true }], preampDb: 0 }, after: { bands: [{ i: 0, type: "PEAK", f: 1000, g: -12, q: 3, enabled: true }], preampDb: 0, slot: 1 } } } }),
+    unreadApp({ probe: { notes: ["chip check not run in the app"] } }),
   ];
+  assert.equal(DeviceReport.notReadReason(reports[12]), null, "a report with an unplug check gets no not-read reason");
+  assert.equal(DeviceReport.notReadReason(reports[13]), null, "a chip check the app never ran is not an unknown chip");
   for (const r of reports) {
     const page = DeviceReport.notReadReason(r);
     const line = why(await issueBody(r));

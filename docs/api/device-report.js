@@ -657,6 +657,10 @@ function isButtonsOnlyHid(hid) {
 
 function notReadReason(r) {
   if (!r || !r.probe || hasBands(r.probe)) return null;
+  // a DAC under test (a known record, or one added with ADD TO CONTOUR) sends its unplug check, not a chip read: no reason applies
+  if (r.replug) return null;
+  // the app never ran the chip check (a known DAC under test keeps only its USB identity): the chip is not unknown, it was not asked
+  if (Array.isArray(r.probe.notes) && r.probe.notes.includes('chip check not run in the app')) return null;
   const family = r.probe.family;
   const eq = r.usb && r.usb.eqControl;
   if (eq === 'Buttons only') return { code: 'buttons' };

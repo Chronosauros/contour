@@ -385,6 +385,9 @@
     if (!p) return null;
     var bands = Array.isArray(p.bands) && p.bands.length > 0;
     if (bands || (typeof p.bandCount === "number" && p.bandCount > 0)) return null;
+    // a DAC under test sends its unplug check, not a chip read; and a chip check the app never ran is not an unknown chip
+    if (r.replug) return null;
+    if (Array.isArray(p.notes) && p.notes.indexOf("chip check not run in the app") >= 0) return null;
     var eq = r.usb && r.usb.eqControl;
     if (eq === "Buttons only") return { code: "buttons" };
     if (r.src === "web") {
