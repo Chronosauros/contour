@@ -165,7 +165,7 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                 SettingWriteOutcome.Verified -> Unit
                 is SettingWriteOutcome.Mismatch -> onNotSent(UiText.res(R.string.dac_not_set_reads, UiText.Core(s.label), format(context, s, outcome.read)))
                 SettingWriteOutcome.NoReply -> onNotSent(UiText.res(R.string.dac_not_set_no_reply, name))
-                SettingWriteOutcome.NotQuiet -> onNotSent(UiText.res(R.string.dac_not_set_not_quiet, UiText.Core(s.label)))
+                SettingWriteOutcome.NotQuiet -> onNotSent(UiText.res(if (device.alarmVolumeFixed) R.string.dac_not_set_not_quiet_no_alarm else R.string.dac_not_set_not_quiet, UiText.Core(s.label)))
                 null -> onNotSent(UiText.res(R.string.dac_not_set_busy, name))
             }
         }

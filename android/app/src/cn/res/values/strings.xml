@@ -364,6 +364,15 @@
     <string name="library_on_dac">已写入 DAC</string>
     <!-- Under the LIBRARY title while a DAC is connected: "TANCHJIM SPACE II · NIGHTFALL ON DAC"; this is the orange part. %1$s = the profile's name, %2$s = library_on_dac -->
     <string name="library_header_on_dac">%1$s %2$s</string>
+    <!-- After ON DAC (library row, EQ page) when the DAC holds a simplified version of the profile (EQ simplified): "ON DAC · SIMPLIFIED 10 TO 8 BANDS". %1$d = the profile's enabled bands, %2$d = the bands on the DAC (the count chooses the form) -->
+    <plurals name="on_dac_simplified_bands">
+        <item quantity="one">已从 %1$d 个频段简化为 %2$d 个</item>
+        <item quantity="other">已从 %1$d 个频段简化为 %2$d 个</item>
+    </plurals>
+    <!-- After ON DAC when the simplified version has as many bands as the profile (a shelf the DAC lacks became a PEAK, a frequency moved into the DAC's range) -->
+    <string name="on_dac_simplified">已简化</string>
+    <!-- On the EQ graph while ON DAC is held (preview of EQ simplified): the largest difference between the profile's curve and the curve the DAC plays. %1$s = dB with one decimal ("0.6") -->
+    <string name="simplified_preview_max">最大偏差 %1$s dB</string>
     <!-- Two settings rows at the foot of the Library (the label, OFF | ON beside it; HAPTIC FEEDBACK has four levels under it) -->
     <string name="usb_attach_label">插上 DAC 时打开 Contour</string>
     <string name="haptics_label">触感反馈</string>
@@ -429,7 +438,9 @@
     <string name="dac_not_set_no_reply">设置失败：%1$s 无响应</string>
     <string name="dac_not_set_busy">设置失败：%1$s 正忙</string>
     <!-- %1$s = the setting's name (FILTER): the DAC plays a moment at full volume after it changes, so the app writes it over an inaudible sound that goes out as an alarm; with the alarm volume off, or Do Not Disturb silencing alarms, it cannot -->
-    <string name="dac_not_set_not_quiet">Not set - close other players, turn the alarm volume up and Do Not Disturb off, then change %1$s</string>
+    <string name="dac_not_set_not_quiet">设置失败：请关闭其他播放器，调高闹钟音量并关闭勿扰模式，然后再更改 %1$s</string>
+    <!-- The same on a phone that has no alarm volume to set (a FiiO JM21 music player): FILTER is written with the music paused and the stream closed, so only a player that keeps playing stops it -->
+    <string name="dac_not_set_not_quiet_no_alarm">设置失败：请关闭其他播放器，然后再更改 %1$s</string>
     <string name="dac_max_volume_send_first">设置失败：请先向 %1$s 发送一个配置</string>
     <!-- The line under MAX VOLUME on the Protocol Micro's DAC page (a fixed cut under every profile, kept in the DAC) -->
     <string name="dac_max_volume_note">作用于所有配置 · 保存在 DAC 中</string>

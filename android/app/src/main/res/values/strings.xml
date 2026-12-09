@@ -438,6 +438,8 @@
     <string name="dac_not_set_busy">Not set - %1$s is busy</string>
     <!-- %1$s = the setting's name (FILTER): the DAC plays a moment at full volume after it changes, so the app writes it over an inaudible sound that goes out as an alarm; with the alarm volume off, or Do Not Disturb silencing alarms, it cannot -->
     <string name="dac_not_set_not_quiet">Not set - close other players, turn the alarm volume up and Do Not Disturb off, then change %1$s</string>
+    <!-- The same on a phone that has no alarm volume to set (a FiiO JM21 music player): FILTER is written with the music paused and the stream closed, so only a player that keeps playing stops it -->
+    <string name="dac_not_set_not_quiet_no_alarm">Not set - close other players, then change %1$s</string>
     <string name="dac_max_volume_send_first">Not set - send a profile to %1$s first</string>
     <!-- The line under MAX VOLUME on the Protocol Micro's DAC page (a fixed cut under every profile, kept in the DAC) -->
     <string name="dac_max_volume_note">UNDER EVERY PROFILE · STORED IN THE DAC</string>

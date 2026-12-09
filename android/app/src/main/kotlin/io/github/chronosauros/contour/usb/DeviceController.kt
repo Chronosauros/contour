@@ -428,7 +428,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 return awaitSettingAfterReturn(id, value)
             }
             suspend fun write() = if (walkplay) client.writeWalkPlaySetting(d, id, value) else client.writeSetting(d, id, value)
-            outcome = if (s.quietWrite) quietMusic.during(d.usb) { write() } ?: SettingWriteOutcome.NotQuiet else write()
+            outcome = if (s.quietWrite && !reviewSkipQuiet) quietMusic.during(d.usb) { write() } ?: SettingWriteOutcome.NotQuiet else write()
             if (epoch == connectionEpoch) when (val o = outcome) {
                 SettingWriteOutcome.Verified -> readValues = readValues + (id to SettingReading(id, value, null))
                 is SettingWriteOutcome.Mismatch -> readValues = readValues + (id to SettingReading(id, o.read, null))
@@ -597,6 +597,25 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         }
         return outcome
     }
+    /** Review hook only (`--es quietskip on|off`): a quiet settings write goes out with no noise and no mute, for measuring what the write does by itself. Never set in a release build. */
+    var reviewSkipQuiet = false
+
+    /** The phone has no alarm volume to set ([QuietMusic.alarmVolumeFixed]): a refusal of a quiet write does not ask for it. */
+    val alarmVolumeFixed: Boolean get() = quietMusic.alarmVolumeFixed()
+
+    /**
+     * The quiet write's sound alone (review builds only, started by `--es quiettest <seconds>`): media muted and the noise on the attached USB DAC for [seconds], with nothing written to the
+     * DAC, so `dumpsys media.audio_flinger` can show where the noise goes and at what stream volume. One line in the USB log when it ends or is refused.
+     */
+    fun quietTest(seconds: Int, level: Float?) {
+        val usb = manager?.deviceList?.values?.firstOrNull()
+        if (usb == null) { UsbLog.line("quiet test: no USB device"); return }
+        scope.launch {
+            val done = quietMusic.during(usb, level?.coerceAtMost(-80f)) { delay(seconds.coerceIn(1, 60) * 1000L); true }
+            UsbLog.line(if (done == true) "quiet test: noise ran ${seconds.coerceIn(1, 60)} s, nothing written" else "quiet test: refused")
+        }
+    }
+
     private var writeTestJob: Job? = null
     /** The last write self-test of this connection as one line (the page shows it in its footer); null = none yet. */
     var writeTestLine by mutableStateOf<String?>(null)

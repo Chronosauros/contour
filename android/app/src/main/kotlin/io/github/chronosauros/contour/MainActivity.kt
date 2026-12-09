@@ -409,7 +409,15 @@ class MainActivity : ComponentActivity() {
         applyReviewExtras(intent, first = false)
         runProbe(intent)
         runWriteTest(intent)
+        runQuietTest(intent)
         readIncoming(intent)
+    }
+
+    /** `--es quiettest <seconds> [--es quietlevel <dBFS, at most -80>]` (perf and debug builds only, onNewIntent only): the noise of a quiet settings write without the write, see [DeviceController.quietTest]. */
+    private fun runQuietTest(i: Intent?) {
+        if (reviewBuild) i?.getStringExtra("quietskip")?.let { device.reviewSkipQuiet = it == "on"; UsbLog.line("quiet skip: ${device.reviewSkipQuiet}") }
+        val seconds = i?.getStringExtra("quiettest")?.toIntOrNull() ?: return
+        if (reviewBuild) device.quietTest(seconds, i.getStringExtra("quietlevel")?.toFloatOrNull())
     }
 
     /**
