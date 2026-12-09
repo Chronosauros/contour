@@ -1622,6 +1622,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         } catch (e: WriteRefused) {
             // the FreeDSP Mini's session refused before it sent a frame with OP 0x01: the DAC holds what it held, so what is known of it stays and the send is not "interrupted"
             UsbLog.line("$what refused: ${e.message}")
+            // a FiiO DAC on another slot than asked for (NativeSession: nothing was written): the reason, with both slot numbers, stays on the EQ page as the line under the editor
+            if (d.target.fiio != null) error = FailureText.of(e)
             SendOutcome(false, FailureText.of(e), e.message)
         } catch (e: Exception) {
             UsbLog.line("$what failed: ${e.message}")

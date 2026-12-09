@@ -91,6 +91,8 @@
     <string name="failure_mismatch">The DAC reads back something different from what was sent. Send again.</string>
     <string name="failure_gone">The DAC was unplugged or changed. Plug it in and try again.</string>
     <string name="failure_slot">The DAC switched to a different slot than expected. Try again.</string>
+    <!-- The same failure when the DAC said which slot it is on: %1$d = the slot the DAC reports, %2$d = the slot Contour asked for (numbers as the DAC uses them, e.g. 8 or 161) -->
+    <string name="failure_slot_numbers">The DAC reports slot %1$d, not slot %2$d. Try again.</string>
     <string name="failure_generic">Couldn\'t talk to the DAC. Unplug it, plug it back in and try again.</string>
     <!-- A note with a send that was verified -->
     <string name="failure_note_slot_name">The EQ is on the DAC, but the DAC didn\'t confirm the slot name.</string>

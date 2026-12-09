@@ -25,8 +25,28 @@ object FiioAirLink {
 
     private val RECORD: FiioConfig = GeneratedDevices.FIIO_AIR_LINK
 
-    /** The config the app drives the Air Link with: the record's, with the replies taken from the Input reports of Output 7's collection. */
-    val CONFIG: FiioConfig = RECORD.copy(replyOnCollectionInputs = true)
+    /**
+     * The USER slots of FiiO's newer firmware numbering (USER1-USER3 = 160-162, as the K13 R2R, JIEZI and SnowSky Tiny A use them). 09.12.2026, Beta 1.9.6-test4, the tester of issue 56 on firmware 2.3.0: a send
+     * to slot 8 failed twice at the slot check ("The DAC switched to a different slot than expected"), before any band frame, while FiiO Control showed the unit on Custom2 - devicePEQ's USER2 is slot 8,
+     * so on this firmware either Custom2 is another number or the slot reply comes late. Neither is known from a frame (the reports carry none), so [CONFIG] covers both and nothing here is measured.
+     */
+    internal val NEWER_USER_SLOTS: Map<Int, String> = mapOf(160 to "USER1", 161 to "USER2", 162 to "USER3")
+
+    /**
+     * The config the app drives the Air Link with: the record's, with the replies taken from the Input reports of Output 7's collection, and the slot rules of 09.12.2026:
+     * - the USER slots are devicePEQ's 8 and 9 plus [NEWER_USER_SLOTS]; a send goes to the one the DAC is on ([FiioConfig.writesActiveUserSlot]), so a unit on Custom2 is written there with no preset
+     *   switch whatever its number is; a unit on a factory preset is switched to slot 8 and, if it does not confirm, to 161 ([FiioConfig.fallbackDestination]; both are USER2 in their numbering);
+     * - the slot is asked up to six times after a switch ([FiioConfig.slotConfirmQueries], about 2 s) before the send is refused; a refused send has written nothing.
+     */
+    val CONFIG: FiioConfig = RECORD.copy(
+        replyOnCollectionInputs = true,
+        userSlots = RECORD.userSlots + NEWER_USER_SLOTS.keys,
+        declaredWritableSlots = RECORD.declaredWritableSlots + NEWER_USER_SLOTS.keys,
+        slotLabels = RECORD.slotLabels + NEWER_USER_SLOTS,
+        writesActiveUserSlot = true,
+        slotConfirmQueries = 6,
+        fallbackDestination = 161,
+    )
 
     /** True for the Air Link's record itself, the config [CONFIG] stands in for. */
     internal fun isRecord(c: FiioConfig): Boolean = c === RECORD

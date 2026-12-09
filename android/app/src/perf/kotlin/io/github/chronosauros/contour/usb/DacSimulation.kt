@@ -48,7 +48,7 @@ object DacSimulation {
             "freedsp", "freedsp-bass", "freedsp-odd", "freedsp-loud", "freedsp-shelf", "freedsp-drop" -> DeviceTarget.FREEDSP_MINI
             "allegro" -> DeviceTarget.ALLEGRO_MINI
             "ad1pro" -> DeviceTarget.KIWI_EARS_AD1_PRO ?: return null
-            "airlink" -> DeviceTarget.FIIO_AIR_LINK ?: return null
+            "airlink", "airlink-newfw", "airlink-stuck" -> DeviceTarget.FIIO_AIR_LINK ?: return null
             "dusk" -> DeviceTarget.MOONDROP_DUSK
             "may" -> DeviceTarget.MOONDROP_MAY
             "echo" -> DeviceTarget.ECHO_A
@@ -58,6 +58,9 @@ object DacSimulation {
         val dac = synchronized(units) {
             units.getOrPut(name) {
                 when {
+                    // the Air Link on firmware 2.3.0 as the two readings of 09.12.2026 have it: on Pop, its user slots at 160-162 (slot 8 ignored), or ignoring every switch
+                    name == "airlink-newfw" -> SimFiio(target, startSlot = 1, reachable = (0..6).toSet() + setOf(160, 161, 162))
+                    name == "airlink-stuck" -> SimFiio(target, startSlot = 1, reachable = emptySet())
                     target.fiio != null -> SimFiio(target)
                     target.moondrop?.freedspMini == true -> SimFreeDspMini(slot = if (name == "freedsp-bass") 1 else 7, variant = name.removePrefix("freedsp-").takeIf { it in setOf("odd", "loud", "shelf", "drop") }.orEmpty())
                     target.moondrop != null -> SimMoondrop()

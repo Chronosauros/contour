@@ -8455,6 +8455,7 @@
                     "evidenceCaveats": [
                         "Explicit FiiO route for exact FIIO KA15 2972:0104; ignore upstream WalkPlay-SchemeNo10 collision"
                     ],
+                    "fallbackDestination": null,
                     "fixedBandCount": true,
                     "hardwareVerified": true,
                     "info": [
@@ -9130,6 +9131,7 @@
                     "shelfForm": "Q",
                     "shelfQScale": 1.4142135623730951,
                     "shortName": null,
+                    "slotConfirmQueries": 1,
                     "slotLabels": {
                         "0": "Jazz",
                         "1": "Pop",
@@ -9176,7 +9178,8 @@
                         2578,
                         10610
                     ],
-                    "writeGapMs": 0
+                    "writeGapMs": 0,
+                    "writesActiveUserSlot": false
                 },
                 "computed": {
                     "preampMinDb": -24.0,
@@ -12722,6 +12725,7 @@
                     "evidenceCaveats": [
                         "No capture file: the USB product ID was measured on the K13 R2R; of the KA15 hardware flags only the fixed band count"
                     ],
+                    "fallbackDestination": null,
                     "fixedBandCount": true,
                     "hardwareVerified": true,
                     "info": [],
@@ -12750,6 +12754,7 @@
                     "shelfForm": "Q",
                     "shelfQScale": 1.0,
                     "shortName": null,
+                    "slotConfirmQueries": 1,
                     "slotLabels": {
                         "0": "Jazz",
                         "1": "Pop",
@@ -12814,7 +12819,8 @@
                         2578,
                         10610
                     ],
-                    "writeGapMs": 300
+                    "writeGapMs": 300,
+                    "writesActiveUserSlot": false
                 },
                 "computed": {
                     "preampMinDb": -24.0,
@@ -16395,6 +16401,7 @@
                     "evidenceCaveats": [
                         "No capture file: the USB product ID (2972:0126) was measured on the Melody; fixture comment claims -24/+12, authoritative resolved constraints remain -12/+12"
                     ],
+                    "fallbackDestination": null,
                     "fixedBandCount": true,
                     "hardwareVerified": true,
                     "info": [
@@ -17067,6 +17074,7 @@
                     "shelfForm": "Q",
                     "shelfQScale": 1.4142135623730951,
                     "shortName": "Melody",
+                    "slotConfirmQueries": 1,
                     "slotLabels": {
                         "0": "Jazz",
                         "1": "Pop",
@@ -17113,7 +17121,8 @@
                         2578,
                         10610
                     ],
-                    "writeGapMs": 0
+                    "writeGapMs": 0,
+                    "writesActiveUserSlot": false
                 },
                 "computed": {
                     "preampMinDb": -24.0,
@@ -20661,6 +20670,7 @@
                     "evidenceCaveats": [
                         "No capture file: the USB product ID (2972:0147) was measured on the Tiny A; devicePEQ constraints say 5 bands, hardware reads 10"
                     ],
+                    "fallbackDestination": null,
                     "fixedBandCount": true,
                     "hardwareVerified": true,
                     "info": [
@@ -21064,6 +21074,7 @@
                     "shelfForm": "Q",
                     "shelfQScale": 1.4142135623730951,
                     "shortName": "Tiny A",
+                    "slotConfirmQueries": 1,
                     "slotLabels": {
                         "0": "Jazz",
                         "1": "Pop",
@@ -21110,7 +21121,8 @@
                         2578,
                         10610
                     ],
-                    "writeGapMs": 0
+                    "writeGapMs": 0,
+                    "writesActiveUserSlot": false
                 },
                 "computed": {
                     "preampMinDb": -12.0,
@@ -31808,6 +31820,7 @@
                     "evidenceCaveats": [
                         "No capture file: the identity 2972:0102 \"JadeAudio JA11\" was read on the owner's unit; devicePEQ's disconnectOnSave true was confirmed on it (SAVE takes it off USB for about 2.3 s)"
                     ],
+                    "fallbackDestination": null,
                     "fixedBandCount": true,
                     "hardwareVerified": true,
                     "info": [
@@ -32053,6 +32066,7 @@
                     "shelfForm": "Q",
                     "shelfQScale": 1.0,
                     "shortName": "JA11",
+                    "slotConfirmQueries": 1,
                     "slotLabels": {
                         "0": "Vocal",
                         "1": "Classic",
@@ -32085,7 +32099,8 @@
                         2578,
                         10610
                     ],
-                    "writeGapMs": 200
+                    "writeGapMs": 200,
+                    "writesActiveUserSlot": false
                 },
                 "computed": {
                     "preampMinDb": -24.0,
@@ -37815,6 +37830,7 @@
                     "evidenceCaveats": [
                         "No capture file: the identity 0A12:4007 \"RETRO NANO\" was read on a unit; PK, LS, HS, LP and HP, the shelf and peak Q convention (Q = register), the 96 kHz DSP design and the preamp (register offset 0) were measured on it (runs 2026-11-13-snowsky-retro-nano-03-mac, -04-mac-qprobe and -10-mac-eqtest-stepped); BAND_PASS plays flat and ALL_PASS cannot be told from an ignored type, so devicePEQ's two extra types are not offered"
                     ],
+                    "fallbackDestination": null,
                     "fixedBandCount": true,
                     "hardwareVerified": true,
                     "info": [],
@@ -37843,6 +37859,7 @@
                     "shelfForm": "Q",
                     "shelfQScale": 1.0,
                     "shortName": "Retro Nano",
+                    "slotConfirmQueries": 1,
                     "slotLabels": {
                         "0": "Jazz",
                         "1": "Pop",
@@ -37893,7 +37910,8 @@
                         2578,
                         10610
                     ],
-                    "writeGapMs": 150
+                    "writeGapMs": 150,
+                    "writesActiveUserSlot": false
                 },
                 "computed": {
                     "preampMinDb": -12.0,
@@ -41333,6 +41351,7 @@
                     "evidenceCaveats": [
                         "No capture file: the identity 2972:0151 \"JadeAudio JIEZI\" was read on a unit; devicePEQ says 5 bands and report 2, the descriptor shows report 7 and the unit reads 10 bands (as FiiO Control says); the exchange path, Q scales, preamp offset 0 and all seven types were measured on the unit (runs 2026-11-13-fiio-jiezi-02-mac, -07-mac-eqtest-stepped, -08-mac-eqoff)"
                     ],
+                    "fallbackDestination": null,
                     "fixedBandCount": true,
                     "hardwareVerified": true,
                     "info": [
@@ -41654,6 +41673,7 @@
                     "shelfForm": "Q",
                     "shelfQScale": 1.4142135623730951,
                     "shortName": "JIEZI",
+                    "slotConfirmQueries": 1,
                     "slotLabels": {
                         "0": "Jazz",
                         "1": "Pop",
@@ -41700,7 +41720,8 @@
                         2578,
                         10610
                     ],
-                    "writeGapMs": 0
+                    "writeGapMs": 0,
+                    "writesActiveUserSlot": false
                 },
                 "computed": {
                     "preampMinDb": -12.0,

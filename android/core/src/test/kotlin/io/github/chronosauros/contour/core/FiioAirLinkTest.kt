@@ -80,7 +80,10 @@ class FiioAirLinkTest {
         if (!FiioAirLink.AIRLINK_TESTER) return
         val target = requireNotNull(DeviceTarget.FIIO_AIR_LINK)
         assertTrue(target.fiio!!.replyOnCollectionInputs) // the target drives the unit with FiioAirLink.CONFIG, the record with the flag
-        assertEquals(config.copy(replyOnCollectionInputs = true), target.fiio)
+        // FiioAirLink.CONFIG: the record plus the slot rules of 09.12.2026 (USER slots 8, 9 and 160-162, the active USER slot as the destination, patient slot check, 161 when 8 is not confirmed)
+        assertEquals(config.copy(replyOnCollectionInputs = true, userSlots = setOf(8, 9, 160, 161, 162), declaredWritableSlots = setOf(8, 9, 160, 161, 162),
+            slotLabels = config.slotLabels + mapOf(160 to "USER1", 161 to "USER2", 162 to "USER3"), writesActiveUserSlot = true, slotConfirmQueries = 6, fallbackDestination = 161), target.fiio)
+        for (other in FiioCatalog.rules) { assertFalse(other.writesActiveUserSlot, other.productName); assertEquals(1, other.slotConfirmQueries, other.productName); assertNull(other.fallbackDestination, other.productName) }
         assertEquals(8, target.destinationSlot); assertEquals(10, target.caps.bands); assertEquals(DeviceTarget.Family.FIIO, target.family); assertFalse(target.isTest)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), target.caps.types)
         assertEquals(-12.0, target.caps.gainMinDb); assertEquals(12.0, target.caps.gainMaxDb)

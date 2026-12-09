@@ -82,6 +82,8 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
         /** The KA15 FILTER write is read back no sooner than this (DacSettings.kt: it stopped answering after a FILTER write on 17.10.2026). */
         const val FILTER_SETTLE_MS = 1000L
         const val LATE_READBACKS = 2
+        /** Between the slot queries of [FiioConfig.slotConfirmQueries] (the Air Link): the gap [retryTimeouts] keeps between two asks of a silent DAC. */
+        const val SLOT_CONFIRM_GAP_MS = 400L
     }
     private fun <T> guarded(op: () -> T): T { port.guard(); return op().also { port.guard() } }
     private fun pause(ms: Long) { if (ms > 0) guarded { port.pause(ms) } }
@@ -103,6 +105,19 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
             if ((l[4].toInt() and 255) in setOf(FiioCodec.BAND, FiioCodec.NAME)) require(l[6] == f.payload()[6])
         }.isSuccess }
         return logical(raw)
+    }
+    /** The slot reply after a preset switch (or on the slot already active): one query, or for a DAC with [FiioConfig.slotConfirmQueries] above 1 (the Air Link) up to that many,
+     * [SLOT_CONFIRM_GAP_MS] apart, until the DAC names [slot] (a slow switch or a stale first reply). Read-only; the caller compares the last reply with [slot]. */
+    private fun confirmSlot(c: FiioCodec, query: FiioFrame, slot: Int): ByteArray {
+        var reply = retryTimeouts { fiioReply(c, query) }
+        for (i in 1 until c.config.slotConfirmQueries) {
+            val now = c.parseSlot(reply)
+            if (now == slot) break
+            port.log("FiiO slot query $i: the DAC reports slot $now, waiting for slot $slot")
+            pause(SLOT_CONFIRM_GAP_MS)
+            reply = retryTimeouts { fiioReply(c, query) }
+        }
+        return reply
     }
     /** Read-only queries are idempotent, so a silent DAC (busy after a bank switch or a flash save) may be asked again.
      * Never wrap a mutation in this. Only a reply timeout is retried; a lost session or a bad reply still aborts. */
@@ -498,21 +513,38 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
         when (val before = read()) {
             is NativeState.Fiio -> {
                 val c = before.codec
-                val p = c.planOnExplicitSend(profile.copy(bands = c.padToDeviceCount(profile.bands), preampDb = profile.effectivePreampDb(c.config.shelfForm)), targetSlot ?: target.destinationSlot!!, true)
+                val fitted = profile.copy(bands = c.padToDeviceCount(profile.bands), preampDb = profile.effectivePreampDb(c.config.shelfForm))
+                // The Air Link ([FiioConfig.writesActiveUserSlot]): with no slot chosen in the app, the USER slot the DAC is on is the destination, with no preset switch (devicePEQ writes the
+                // active preset). 09.12.2026: on firmware 2.3.0 a send to slot 8 failed twice while the tester's unit sat on Custom2, so the slot it reports, not a number from devicePEQ, decides.
+                val onUserSlot = before.raw.activeSlot.takeIf { targetSlot == null && !melody && c.config.writesActiveUserSlot && it in c.config.userSlots }
+                if (onUserSlot != null) port.log("FiiO send: to USER slot $onUserSlot, the slot the DAC is on (no preset switch)")
+                var p = c.planOnExplicitSend(fitted, targetSlot ?: onUserSlot ?: target.destinationSlot!!, true)
                 // The official app never switches presets to save the active one. On the Pixel a KA15 preset
                 // switch silenced every later HID reply (hardware, 03.10.2026), so only switch when needed.
                 // The SnowSky DACs must always select: their initial USER slot reply may already be stale.
                 val alreadyActive = !melody && before.raw.activeSlot == p.targetSlot
                 if (alreadyActive) stepsTotal -= 2 + readFrames // no switch, and the read before is the backup
-                if (!alreadyActive) {
+                fun select(plan: FiioWritePlan) {
                     // 0x19 saves the active preset whatever its slot byte says, so another USER slot needs the switch.
-                    if (c.config.consumeWriteEchoes) writeAndConsumeEcho(p.selection, requireEcho = melody) else send(p.selection.reportId, p.selection.payload())
-                    pause(p.delayAfterSelectMs.toLong())
+                    if (c.config.consumeWriteEchoes) writeAndConsumeEcho(plan.selection, requireEcho = melody) else send(plan.selection.reportId, plan.selection.payload())
+                    pause(plan.delayAfterSelectMs.toLong())
                 }
-                val selected = retryTimeouts { fiioReply(c, p.selectionVerification) }
+                if (!alreadyActive) select(p)
+                var selected = confirmSlot(c, p.selectionVerification, p.targetSlot)
+                // The Air Link ([FiioConfig.fallbackDestination]): a switch to the fixed destination that the DAC does not confirm is asked once more for the same USER slot in FiiO's newer numbering.
+                val fallback = c.config.fallbackDestination
+                if (!melody && !alreadyActive && targetSlot == null && onUserSlot == null && fallback != null && fallback != p.targetSlot && c.parseSlot(selected) != p.targetSlot) {
+                    port.log("FiiO send: the DAC reports slot ${c.parseSlot(selected)} after the switch to slot ${p.targetSlot}; asking for USER slot $fallback instead")
+                    p = c.planOnExplicitSend(fitted, fallback, true)
+                    select(p)
+                    selected = confirmSlot(c, p.selectionVerification, p.targetSlot)
+                }
                 val selectedSlot = c.parseSlot(selected)
-                require(selectedSlot == p.targetSlot) {
-                    if (melody) melodySlotMismatch(c, p.targetSlot, selectedSlot) else "FiiO destination selection failed"
+                if (selectedSlot != p.targetSlot) {
+                    if (melody) throw IllegalArgumentException(melodySlotMismatch(c, p.targetSlot, selectedSlot))
+                    // Only a preset switch and slot queries went out, no preamp, band or save frame: the DAC holds the EQ it held, so the app reports a refused send, not an interrupted one.
+                    // The numbers are in the message for the log and the screen (FailureText); the wording keeps "selection failed" and "reports slot" for its classification.
+                    throw WriteRefused("FiiO destination selection failed: asked for slot ${p.targetSlot}, the DAC reports slot $selectedSlot (it was on slot ${before.raw.activeSlot}); nothing was written")
                 }
                 val backup = if (melody) retryTimeouts { readFiioBody(c, selected) }
                     else if (alreadyActive) before else retryTimeouts { readFiio(c) }
