@@ -17,7 +17,7 @@ const realConsole = { log: console.log, warn: console.warn, error: console.error
 
 let calls; // every fetch call: { url, init }
 let logs; // every console line
-let contactIssues; // what the mocked contact-repo search returns
+let contactIssues; // what the mocked contact-repo issue list returns (pages of 100, like the GitHub list endpoint)
 let brevoFail; // set of addresses Brevo refuses
 let commentSeq = 1000;
 
@@ -44,8 +44,11 @@ test.beforeEach(() => {
   console.error = grab;
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), init });
-    if (String(url).startsWith('https://api.github.com/search/issues')) {
-      return new Response(JSON.stringify({ items: contactIssues }), { status: 200 });
+    if (/^https:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/issues\?/.test(String(url))) {
+      const u = new URL(String(url));
+      const page = Number(u.searchParams.get('page') || 1);
+      const per = Number(u.searchParams.get('per_page') || 30);
+      return new Response(JSON.stringify(contactIssues.slice((page - 1) * per, page * per)), { status: 200 });
     }
     if (String(url) === 'https://api.brevo.com/v3/smtp/email') {
       const to = JSON.parse(init.body).to[0].email;
@@ -297,17 +300,38 @@ test('addresses are trimmed and deduped case-insensitively', async () => {
   );
 });
 
-test('contact repo search uses the contact repo, label, token and open issues', async () => {
+test('contact lookup lists the contact repo issues: repo, label, token and open issues (not the search API)', async () => {
   process.env.CONTOUR_CONTACT_REPO = 'Owner/private';
   contactIssues = [contactIssue(7, 'tester@example.com')];
   await post(payload());
-  const search = calls.find((c) => c.url.startsWith('https://api.github.com/search/issues'));
-  const q = decodeURIComponent(search.url.split('q=')[1]);
-  assert.match(q, /repo:Owner\/private/);
-  assert.match(q, /label:tester-contact/);
-  assert.match(q, /is:open/);
-  assert.match(q, /contour#7/);
-  assert.equal(search.init.headers.Authorization, 'Bearer contact-token-x');
+  const list = calls.find((c) => c.url.startsWith('https://api.github.com/repos/Owner/private/issues?'));
+  assert.ok(list, 'the list endpoint of the contact repo is called');
+  const u = new URL(list.url);
+  assert.equal(u.searchParams.get('labels'), 'tester-contact');
+  assert.equal(u.searchParams.get('state'), 'open');
+  assert.equal(u.searchParams.get('per_page'), '100');
+  assert.equal(list.init.headers.Authorization, 'Bearer contact-token-x');
+  assert.ok(!calls.some((c) => c.url.includes('/search/')), 'the search API is not used: it indexes a new issue with a delay');
+});
+
+test('contact lookup follows the pages of the list and finds a contact on page 2 (09.12.2026)', async () => {
+  contactIssues = [];
+  for (let n = 1000; n < 1150; n++) contactIssues.push(contactIssue(n, 'other' + n + '@example.com'));
+  contactIssues.push(contactIssue(7, 'late@example.com')); // the 151st issue, on page 2
+  const r = await post(payload());
+  assert.deepEqual(r.json, { ok: true, mailed: 1, recipients: 1 });
+  assert.deepEqual(brevoCalls().map((c) => JSON.parse(c.init.body).to[0].email), ['late@example.com']);
+  const pages = calls.filter((c) => c.url.includes('/issues?')).map((c) => new URL(c.url).searchParams.get('page'));
+  assert.deepEqual(pages, ['1', '2']);
+});
+
+test('contact lookup stops after 10 pages', async () => {
+  contactIssues = [];
+  for (let n = 1000; n < 2200; n++) contactIssues.push(contactIssue(n, 'other' + n + '@example.com'));
+  contactIssues[1100] = contactIssue(7, 'beyond@example.com'); // on page 12: out of reach
+  const r = await post(payload());
+  assert.deepEqual(r.json, { ok: true, mailed: 0, recipients: 0 });
+  assert.equal(calls.filter((c) => c.url.includes('/issues?')).length, 10);
 });
 
 test('no recipients: nothing is sent', async () => {
@@ -383,7 +407,7 @@ test('a failed contact lookup answers 200 and mails nothing; a redelivery may tr
   const inner = globalThis.fetch;
   let fail = true;
   globalThis.fetch = async (url, init) => {
-    if (fail && String(url).includes('/search/issues')) return new Response('{}', { status: 500 });
+    if (fail && String(url).includes('/issues?')) return new Response('{}', { status: 500 });
     return inner(url, init);
   };
   const p = payload();

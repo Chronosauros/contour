@@ -487,6 +487,20 @@ test("the app's REPORT link after a replug is decoded by the page with replugTes
     } else {
       assert.equal(env.card.textContent.includes("Unplug check"), false, c.name);
     }
+    // the answers of the app (model, makerApp, tone) survive the page decoder unchanged and the finish screen shows them read-only (spec 09.12.2026)
+    const rowsNode = env.doc.getElementById("report-answers");
+    if (c.answers) {
+      assert.deepEqual(decoded.report.answers, c.answers, c.name + ": answers survive the page decoder unchanged");
+      assert.deepEqual(ctrl.state.report.answers, c.answers, c.name + ": the validated report has exactly those answers");
+      const expected = (c.answers.model ? "Model" + c.answers.model : "") +
+        (c.answers.makerApp ? "Maker app with EQ" + c.answers.makerApp : "") +
+        (c.answers.tone ? "Tone check" + (c.answers.tone === "none" ? "No difference" : c.answers.tone + " Hz quieter") : "");
+      assert.ok(rowsNode, c.name + ": the answer rows are shown");
+      assert.equal(rowsNode.textContent, expected, c.name + ": the read-only rows Model / Maker app with EQ / Tone check");
+    } else {
+      assert.equal("answers" in ctrl.state.report, false, c.name + ": no answers in the link, none in the report");
+      assert.equal(rowsNode, null, c.name);
+    }
   }
 });
 
@@ -1061,6 +1075,8 @@ test("not read: each reason has its approved sentence on the finish screen, and 
     ["unknown, app, plain HID", unreadApp({ usb: { eqControl: "HID" } }), true, U],
     ["buttons, app", unreadApp({ usb: { eqControl: "Buttons only" } }), true, "This DAC has only playback buttons and no EQ that Contour can reach, so it cannot be added."],
     ["buttons, computer (media keys only)", unreadWeb({ usb: { hid: [{ page: "000C", usage: "0001", reports: [{ kind: "in", id: 0, bytes: 3, pages: ["000C"] }] }] } }), false, "This DAC has only playback buttons and no EQ that Contour can reach, so it cannot be added."],
+    ["nohid, app", unreadApp({ usb: { eqControl: "No HID interface" } }), true, "This DAC shows no HID interface, so Contour has no way to reach an EQ in it yet."],
+    ["nohid, app, with the tester's answer", unreadApp({ usb: { eqControl: "No HID interface" }, top: { answers: { makerApp: "FiiO Control" } } }), true, "This DAC shows no HID interface, so Contour has no way to reach an EQ in it yet."],
     ["noAnswer, app", unreadApp({ probe: { family: "WalkPlay" } }), true, "The DAC did not answer. Plug headphones into it, close other audio apps, unplug and plug it back in, then send the report again."],
     ["web, known family", unreadWeb({ probe: { family: "KT Micro" } }), false, "A computer browser reaches less of this DAC than Contour on Android. If you have an Android phone, send the report from Contour."],
     ["web, Moondrop gen 1", unreadWeb({ probe: { family: "Moondrop gen 1", notes: ["moondrop-gen1-control-pipe"] } }), false, "A computer browser reaches less of this DAC than Contour on Android. If you have an Android phone, send the report from Contour."],
@@ -1071,11 +1087,11 @@ test("not read: each reason has its approved sentence on the finish screen, and 
     assert.ok(node, name);
     assert.equal(node.textContent, sentence, name);
   }
-  // no HID interface at all: no reason; a read (bands) shows nothing
-  assert.equal((await finishOf(unreadApp({ usb: { eqControl: "No HID interface" } }))).env.doc.getElementById("report-not-read"), null);
+  // a read (bands) shows nothing, with or without "No HID interface"
   const read = unreadApp({ probe: { family: "WalkPlay", bandCount: 1, bands: [{ i: 0, type: "PEAK", f: 1000, g: 0, q: 1, enabled: true }] } });
   assert.equal((await finishOf(read)).env.doc.getElementById("report-not-read"), null);
   assert.equal((await finishOf(unreadApp({ probe: { family: "WalkPlay", bandCount: 10 } }))).env.doc.getElementById("report-not-read"), null);
+  assert.equal((await finishOf(unreadApp({ usb: { eqControl: "No HID interface" }, probe: { family: "WalkPlay", bandCount: 10 } }))).env.doc.getElementById("report-not-read"), null);
 });
 
 test("notReadReason on the page gives the same reason as the API puts into the issue (Why not read line)", async () => {
@@ -1094,7 +1110,7 @@ test("notReadReason on the page gives the same reason as the API puts into the i
     return JSON.parse(out).body;
   }
   const why = (body) => (body.split("\n").find((l) => l.startsWith("- **Why not read:**")) || "");
-  const prefix = { unknown: "chip family unknown", buttons: "playback buttons only", noAnswer: "shape, no answer", web: "web only (" };
+  const prefix = { unknown: "chip family unknown", buttons: "playback buttons only", nohid: "no HID interface. Next: close as not planned", noAnswer: "shape, no answer", web: "web only (" };
   const media = [{ page: "000C", usage: "0001", reports: [{ kind: "in", id: 0, bytes: 3 }] }];
   const vendorToo = media.concat([{ page: "FF00", usage: "0001", reports: [{ kind: "in", id: 1, bytes: 64 }] }]);
   const reports = [
@@ -1118,6 +1134,21 @@ test("notReadReason on the page gives the same reason as the API puts into the i
       if (page.code === "web") assert.ok(line.includes("(" + page.reason + ")"), line);
     }
   }
+});
+
+test("notReadReason nohid: only an app report of chip family none with the USB EQ control \"No HID interface\", no bands, no unplug check, a chip check that ran", () => {
+  const nohid = { usb: { eqControl: "No HID interface" } };
+  assert.deepEqual(DeviceReport.notReadReason(unreadApp(nohid)), { code: "nohid" });
+  assert.deepEqual(DeviceReport.notReadReason(unreadApp({ ...nohid, top: { answers: { makerApp: "FiiO Control" } } })), { code: "nohid" }, "an answer does not change the reason");
+  // everything else is unchanged
+  assert.equal(DeviceReport.notReadReason(unreadApp({ ...nohid, probe: { bandCount: 3 } })), null, "bands: a read");
+  assert.equal(DeviceReport.notReadReason(unreadApp({ ...nohid, probe: { notes: ["chip check not run in the app"] } })), null, "a chip check the app never ran");
+  assert.equal(DeviceReport.notReadReason(unreadApp({ ...nohid, top: { replug: { kept: false, sent: null, after: null } } })), null, "a DAC under test");
+  assert.deepEqual(DeviceReport.notReadReason(unreadApp({ ...nohid, probe: { family: "WalkPlay" } })), { code: "noAnswer" }, "a known family stays noAnswer");
+  assert.deepEqual(DeviceReport.notReadReason(unreadWeb(nohid)), { code: "unknown" }, "a computer report stays unknown");
+  assert.deepEqual(DeviceReport.notReadReason(unreadApp({ usb: { eqControl: "HID" } })), { code: "unknown" });
+  assert.deepEqual(DeviceReport.notReadReason(unreadApp({ usb: { eqControl: "Buttons only" } })), { code: "buttons" });
+  assert.equal(DeviceReport.notReadReason(unreadApp({ usb: { eqControl: "something else" } })), null);
 });
 
 test("lookup notices: once per report, the stable notice wins and never shows for a replug report, a match shows one of two notices, a failure shows nothing", async () => {

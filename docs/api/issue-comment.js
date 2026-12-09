@@ -37,6 +37,7 @@ const MAX_BODY = 1024 * 1024;
 const GITHUB_TIMEOUT_MS = 8000;
 const BREVO_TIMEOUT_MS = 10000;
 const SEEN_MAX = 500;
+const CONTACT_PAGES_MAX = 10;
 
 const EMAIL_RE = /^[^\s@<>()[\],;:\\"'`]+@[^\s@<>()[\],;:\\"'`]+\.[^\s@<>()[\],;:\\"'`]+$/;
 
@@ -154,13 +155,24 @@ async function gh(token, path) {
   return res.json();
 }
 
+// The list endpoint of the contact repo, not the search API (decision 09.12.2026): search indexes a new issue with a delay, and the
+// automatic close of a "No HID interface" report (device-report.js) comments a second after the contact was saved. Pages of 100, at most 10.
+async function listContactIssues(token) {
+  const items = [];
+  for (let page = 1; page <= CONTACT_PAGES_MAX; page++) {
+    const data = await gh(token, `/repos/${contactRepo()}/issues?state=open&labels=${CONTACT_LABEL}&per_page=100&page=${page}`);
+    if (!Array.isArray(data)) break;
+    items.push(...data);
+    if (data.length < 100) break;
+  }
+  return items;
+}
+
 // E-mail addresses saved for public issue #n: the "- Contact: `...`" line of every open contact issue whose title is
 // exactly "Tester contact · contour#<n> · ...". Discord handles are skipped; deduped case-insensitively.
 async function findRecipients(token, issueNumber) {
   const titlePrefix = `Tester contact · contour#${issueNumber} · `;
-  const q = `repo:${contactRepo()} is:issue is:open label:${CONTACT_LABEL} in:title "contour#${issueNumber}"`;
-  const data = await gh(token, '/search/issues?per_page=100&q=' + encodeURIComponent(q));
-  const items = data && Array.isArray(data.items) ? data.items : [];
+  const items = await listContactIssues(token);
   const out = [];
   const have = new Set();
   for (const item of items) {

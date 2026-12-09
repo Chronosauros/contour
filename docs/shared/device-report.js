@@ -247,6 +247,7 @@
             unknownWeb: "Contour does not know this DAC's chip yet. If the maker has an app or website with EQ for it, name it above - that is how a new chip gets added.",
             unknownApp: "Contour does not know this DAC's chip yet.",
             buttons: "This DAC has only playback buttons and no EQ that Contour can reach, so it cannot be added.",
+            nohid: "This DAC shows no HID interface, so Contour has no way to reach an EQ in it yet.",
             noAnswer: "The DAC did not answer. Plug headphones into it, close other audio apps, unplug and plug it back in, then send the report again.",
             web: "A computer browser reaches less of this DAC than Contour on Android. If you have an Android phone, send the report from Contour."
           },
@@ -378,7 +379,9 @@
   /**
    * Why a report has no EQ read (no bands), or null when it has bands or no reason applies. Twin of notReadReason in docs/api/device-report.js (same rules):
    * { code: "unknown" } chip family none and an HID control; { code: "buttons" } playback buttons only ("Buttons only" from the app, or all Consumer-page short
-   * reports of a computer); { code: "noAnswer" } an app report of a known family; { code: "web", reason } a computer report of a known family.
+   * reports of a computer); { code: "noAnswer" } an app report of a known family; { code: "web", reason } a computer report of a known family;
+   * { code: "nohid" } an app report of chip family none whose USB EQ control is "No HID interface" (owner's decision 09.12.2026: every Contour DAC changes its EQ
+   * over an HID interface, so such a DAC cannot be added unless its maker adds EQ in a firmware update).
    */
   function notReadReason(r) {
     var p = r && r.probe;
@@ -395,7 +398,10 @@
       var pipe = p.family === "Moondrop gen 1" || (Array.isArray(p.notes) && p.notes.indexOf("moondrop-gen1-control-pipe") >= 0);
       return { code: "web", reason: pipe ? "Moondrop first-generation chip, control pipe only" : "no answer over WebHID" };
     }
-    if (p.family === "none") return typeof eq === "string" && eq.indexOf("HID") === 0 ? { code: "unknown" } : null;
+    if (p.family === "none") {
+      if (eq === "No HID interface") return { code: "nohid" };
+      return typeof eq === "string" && eq.indexOf("HID") === 0 ? { code: "unknown" } : null;
+    }
     return { code: "noAnswer" };
   }
 
@@ -1048,8 +1054,9 @@
       return svg({ width: "24", height: "24", "stroke-width": "2.4" }, ["M5 13l4 4L19 7"]);
     }
 
+    // No arrow beside a button's text (owner's rule of 04.11.2026, applied here on 09.12.2026): the buttons that called this get nothing; a null child is skipped.
     function iconArrow() {
-      return svg({ width: "16", height: "16", "stroke-width": "2.3" }, ["M5 12h14M13 6l6 6-6 6"]);
+      return null;
     }
 
     return { el: el, iconDongle: iconDongle, iconCheck: iconCheck, iconArrow: iconArrow };

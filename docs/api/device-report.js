@@ -644,7 +644,9 @@ function replugTableV2(replug) {
 //   buttons   the app said "Buttons only", or a computer report whose HID collections are all Consumer-page (000C) short reports
 //   noAnswer  a known family but no bands, app report
 //   web       a computer report of a known family that did not answer over WebHID
-// Anything else (e.g. "No HID interface") has no reason: null.
+//   nohid     an app report of chip family none whose USB EQ control is "No HID interface" (owner's decision 09.12.2026: every Contour DAC changes its
+//             EQ over an HID interface, so it cannot be added unless its maker adds EQ in a firmware update; the API closes the issue, see file())
+// Anything else has no reason: null.
 function hasBands(probe) {
   return Boolean(probe) && ((Array.isArray(probe.bands) && probe.bands.length > 0) || (typeof probe.bandCount === 'number' && probe.bandCount > 0));
 }
@@ -669,7 +671,10 @@ function notReadReason(r) {
     const pipe = family === 'Moondrop gen 1' || (Array.isArray(r.probe.notes) && r.probe.notes.includes('moondrop-gen1-control-pipe'));
     return { code: 'web', reason: pipe ? 'Moondrop first-generation chip, control pipe only' : 'no answer over WebHID' };
   }
-  if (family === 'none') return typeof eq === 'string' && eq.startsWith('HID') ? { code: 'unknown' } : null;
+  if (family === 'none') {
+    if (eq === 'No HID interface') return { code: 'nohid' };
+    return typeof eq === 'string' && eq.startsWith('HID') ? { code: 'unknown' } : null;
+  }
   return { code: 'noAnswer' };
 }
 
@@ -679,6 +684,7 @@ function whyNotReadLine(r) {
   const head = '- **Why not read:** ';
   if (why.code === 'unknown') return head + 'chip family unknown. Next: maker app or tool (' + (r.answers && r.answers.makerApp ? "tester's answer above" : 'ask the tester') + ').';
   if (why.code === 'buttons') return head + 'playback buttons only, no EQ interface. Next: close as not planned unless a maker app shows EQ.';
+  if (why.code === 'nohid') return head + 'no HID interface. Next: close as not planned unless a maker app shows EQ (' + (r.answers && r.answers.makerApp ? "tester's answer above" : 'ask the tester') + ').';
   if (why.code === 'noAnswer') return head + r.probe.family + ' shape, no answer. Next: a second report with headphones plugged in.';
   return head + 'web only (' + why.reason + '). Next: a report from the Android app.';
 }
@@ -892,6 +898,36 @@ async function savePrivateContact(pubRepo, issueNumber, parsed) {
   }
 }
 
+// "No HID interface" report (reason nohid) of a DAC with no answers.makerApp: nothing to wait for, Contour cannot reach an EQ in it (owner's decision
+// 09.12.2026). The tester gets a thank-you comment (the e-mail relay docs/api/issue-comment.js mails it to the saved contact, so it must run AFTER
+// savePrivateContact) and the issue is closed as not planned. A failure here never fails the report: the issue exists, the owner can close it by hand.
+const NOHID_CLOSE_COMMENT = 'Thanks for the report! Unfortunately this DAC gives Contour no way to change its EQ: it has no control interface for it on USB, so we couldn\'t add it even with one here on the desk. If the maker updates its firmware and adds EQ on their side, we will come back to this report. Closing it as not planned until then.';
+
+function shouldCloseNohid(parsed) {
+  if (parsed.version !== 2) return false;
+  const why = notReadReason(parsed.v2);
+  return Boolean(why) && why.code === 'nohid' && !(parsed.v2.answers && parsed.v2.answers.makerApp);
+}
+
+async function closeNohid(token, repo, issueNumber) {
+  if (issueNumber === null || issueNumber === undefined) {
+    console.error('device-report: nohid-close no-issue-number');
+    return;
+  }
+  try {
+    await gh(token, `/repos/${repo}/issues/${issueNumber}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ body: NOHID_CLOSE_COMMENT }),
+    }, 'nohid-comment');
+    await gh(token, `/repos/${repo}/issues/${issueNumber}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ state: 'closed', state_reason: 'not_planned' }),
+    }, 'nohid-close');
+  } catch (e) {
+    if (!(e instanceof Reject)) console.error('device-report: nohid-close', e && e.name ? e.name : 'error');
+  }
+}
+
 async function file(token, parsed) {
   const repo = repoName();
   const title = buildPublicIssue(parsed).title;
@@ -937,6 +973,7 @@ async function file(token, parsed) {
   if (parsed.contact) {
     out.contactSaved = await savePrivateContact(repo, issueNumber, parsed);
   }
+  if (!existing && shouldCloseNohid(parsed)) await closeNohid(token, repo, issueNumber);
   return out;
 }
 
@@ -1151,6 +1188,7 @@ async function handler(req, res) {
           labels: [CONTACT_LABEL],
         };
       }
+      if (shouldCloseNohid(parsed)) out.closePreview = { comment: NOHID_CLOSE_COMMENT, state: 'closed', state_reason: 'not_planned' };
       send(res, 200, out);
       return;
     }

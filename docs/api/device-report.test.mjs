@@ -696,6 +696,25 @@ test('the app\'s REPORT link after a replug passes the page decoder and the API 
     } else {
       assert.match(res.json.body, c.persisted ? /persisted after replug/ : /volatile across replug/, c.name);
     }
+    // the answers of the app (model, makerApp, tone) survive the page decoder and the API (spec 09.12.2026)
+    const lines = res.json.body.split('\n');
+    const lineOf = (label) => lines.find((l) => l.startsWith('- **' + label + '**')) || null;
+    if (c.answers) {
+      assert.deepEqual(decoded.report.answers, c.answers, c.name + ': answers survive the page decoder unchanged');
+      assert.deepEqual(sent.answers, c.answers, c.name + ': answers survive the API unchanged');
+      assert.equal(lineOf('Model (tester):'), c.answers.model ? '- **Model (tester):** `' + c.answers.model + '`' : null, c.name);
+      assert.equal(lineOf('Maker app with EQ (tester):'), c.answers.makerApp ? '- **Maker app with EQ (tester):** `' + c.answers.makerApp + '`' : null, c.name);
+      const tone = lineOf('Tone check:');
+      if (c.answers.tone === 'none') assert.equal(tone, '- **Tone check:** no difference', c.name);
+      else if (c.answers.tone) assert.equal(tone, '- **Tone check:** `' + c.answers.tone + ' Hz` clearly quieter', c.name);
+      else assert.equal(tone, null, c.name);
+    } else {
+      assert.equal('answers' in decoded.report, false, c.name);
+      assert.equal('answers' in sent, false, c.name);
+      assert.equal(lineOf('Model (tester):'), null, c.name);
+      assert.equal(lineOf('Maker app with EQ (tester):'), null, c.name);
+      assert.equal(lineOf('Tone check:'), null, c.name);
+    }
   }
 });
 
@@ -1208,8 +1227,17 @@ test('why not read: unknown chip, buttons only, no answer, web - each reason on 
 
   assert.equal(whyLine(await issue(noRead({ usb: { eqControl: 'Buttons only' } }))),
     '- **Why not read:** playback buttons only, no EQ interface. Next: close as not planned unless a maker app shows EQ.');
-  // no HID interface at all: no reason, no line
-  assert.equal(whyLine(await issue(noRead({ usb: { eqControl: 'No HID interface' } }))), null);
+  // no HID interface at all (09.12.2026): the line, with the tester's answer or the ask
+  assert.equal(whyLine(await issue(noRead({ usb: { eqControl: 'No HID interface' } }))),
+    '- **Why not read:** no HID interface. Next: close as not planned unless a maker app shows EQ (ask the tester).');
+  const nohidAnswered = await issue(noRead({ usb: { eqControl: 'No HID interface' }, top: { answers: { makerApp: 'FiiO Control' } } }));
+  assert.equal(whyLine(nohidAnswered), "- **Why not read:** no HID interface. Next: close as not planned unless a maker app shows EQ (tester's answer above).");
+  assert.deepEqual(summaryLabels(nohidAnswered).slice(-3), ['- **Maker app with EQ (tester):**', '- **Why not read:**', '- **Source:**']);
+  // not for a known family, a computer report, a read, a unplug check or a chip check that never ran
+  assert.equal(whyLine(await issue(noRead({ usb: { eqControl: 'No HID interface' }, probe: { family: 'WalkPlay' } }))),
+    '- **Why not read:** WalkPlay shape, no answer. Next: a second report with headphones plugged in.');
+  assert.equal(whyLine(await issue(noRead({ usb: { eqControl: 'No HID interface' }, probe: { bandCount: 3 } }))), null);
+  assert.equal(whyLine(await issue(noRead({ usb: { eqControl: 'No HID interface' }, probe: { notes: ['chip check not run in the app'] } }))), null);
 
   assert.equal(whyLine(await issue(noRead({ probe: { family: 'WalkPlay' } }))),
     '- **Why not read:** WalkPlay shape, no answer. Next: a second report with headphones plugged in.');
@@ -1233,6 +1261,138 @@ test('why not read: unknown chip, buttons only, no answer, web - each reason on 
   // the comment of a duplicate carries it too
   const comment = await commentOf(noRead({ usb: { eqControl: 'Buttons only' } }));
   assert.ok(comment.includes('- **Why not read:** playback buttons only'));
+});
+
+// ---- "No HID interface": the thank-you comment and the automatic close (owner's decision 09.12.2026) ----
+
+const NOHID_COMMENT = "Thanks for the report! Unfortunately this DAC gives Contour no way to change its EQ: it has no control interface for it on USB, so we couldn't add it even with one here on the desk. If the maker updates its firmware and adds EQ on their side, we will come back to this report. Closing it as not planned until then.";
+const nohidReport = (answers) => noRead({ usb: { eqControl: 'No HID interface' }, ...(answers ? { top: { answers } } : {}) });
+
+// live mode with a mocked GitHub: the order of the calls, bodies and the answer of the function
+async function fileLive(report, { items = [], contact, fail = {}, number = 77 } = {}) {
+  resetEnv();
+  process.env.CONTOUR_REPORT_TOKEN = 'pub-token';
+  if (contact) process.env.CONTOUR_CONTACT_TOKEN = 'priv-token';
+  const realFetch = globalThis.fetch;
+  const origErr = console.error;
+  const logs = [];
+  console.error = (...a) => logs.push(a.join(' '));
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    const method = (init && init.method) || 'GET';
+    const u = String(url).replace('https://api.github.com', '');
+    calls.push({ method, url: u, body: init && init.body ? JSON.parse(init.body) : null });
+    const key = method + ' ' + u.replace(/\/\d+/, '/N').replace(/\?.*/, '');
+    if (fail[key] === 'throw') throw new DOMException('The operation was aborted', 'TimeoutError');
+    if (fail[key]) return { ok: false, status: fail[key], json: async () => ({ message: 'boom pub-token priv-token' }) };
+    if (u.includes('/search/issues')) return { ok: true, status: 200, json: async () => ({ items }) };
+    if (u.includes('/comments')) return { ok: true, status: 201, json: async () => ({ html_url: 'https://github.com' + u.replace('/comments', '') + '#issuecomment-1' }) };
+    if (method === 'PATCH') return { ok: true, status: 200, json: async () => ({ number }) };
+    if (u.includes('contour-dev')) return { ok: true, status: 201, json: async () => ({ number: 5, html_url: 'https://github.com/Chronosauros/contour-dev/issues/5' }) };
+    return { ok: true, status: 201, json: async () => ({ number, html_url: 'https://github.com/Chronosauros/contour/issues/' + number }) };
+  };
+  try {
+    const res = await call({ body: { report, ...(contact ? { contact } : {}) } });
+    return { res, calls: calls.filter((c) => !c.url.includes('/search/')), logs };
+  } finally {
+    console.error = origErr;
+    globalThis.fetch = realFetch;
+    resetEnv();
+  }
+}
+const steps = (calls) => calls.map((c) => c.method + ' ' + c.url);
+
+test('no HID interface: a new issue gets the thank-you comment and is closed as not planned, after the contact was saved', async () => {
+  const { res, calls } = await fileLive(nohidReport(), { contact: 'tester@example.com' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(steps(calls), [
+    'POST /repos/Chronosauros/contour/issues',
+    'POST /repos/Chronosauros/contour-dev/issues',
+    'POST /repos/Chronosauros/contour/issues/77/comments',
+    'PATCH /repos/Chronosauros/contour/issues/77',
+  ]);
+  assert.deepEqual(calls[2].body, { body: NOHID_COMMENT });
+  assert.deepEqual(calls[3].body, { state: 'closed', state_reason: 'not_planned' });
+  assert.match(calls[0].body.body, /- \*\*Why not read:\*\* no HID interface\. Next: close as not planned unless a maker app shows EQ \(ask the tester\)\./);
+  // the answer the page reads is the same as for any new issue: no new field
+  assert.deepEqual(res.json, { url: 'https://github.com/Chronosauros/contour/issues/77', duplicate: false, issueNumber: 77, contactSaved: true });
+});
+
+test('no HID interface: without a contact the same comment and close follow the new issue', async () => {
+  const { res, calls } = await fileLive(nohidReport());
+  assert.equal(res.status, 200);
+  assert.deepEqual(steps(calls), ['POST /repos/Chronosauros/contour/issues', 'POST /repos/Chronosauros/contour/issues/77/comments', 'PATCH /repos/Chronosauros/contour/issues/77']);
+  assert.deepEqual(res.json, { url: 'https://github.com/Chronosauros/contour/issues/77', duplicate: false, issueNumber: 77 });
+});
+
+test('no HID interface: with the tester\'s maker app answer, an old comment-on-existing path, another reason or a v1 report, nothing is closed', async () => {
+  const answered = await fileLive(nohidReport({ makerApp: 'FiiO Control' }), { contact: 'tester@example.com' });
+  assert.deepEqual(steps(answered.calls), ['POST /repos/Chronosauros/contour/issues', 'POST /repos/Chronosauros/contour-dev/issues']);
+  // only a model name or a tone check is no maker app: still closed
+  const modelOnly = await fileLive(nohidReport({ model: 'Box', tone: 'none' }));
+  assert.ok(steps(modelOnly.calls).includes('PATCH /repos/Chronosauros/contour/issues/77'));
+
+  // an existing issue of this DAC (open or closed): only the report comment, never the thank-you, never a PATCH
+  const existing = dupItem(30, 'Truthear KEYX', { state: 'closed', state_reason: 'not_planned' });
+  const dup = await fileLive(nohidReport(), { items: [existing] });
+  assert.equal(dup.res.json.duplicate, true);
+  assert.deepEqual(steps(dup.calls), ['POST /repos/Chronosauros/contour/issues/30/comments']);
+  assert.ok(dup.calls[0].body.body.startsWith('Another report of this DAC'));
+
+  // other reasons and a read
+  for (const r of [noRead({ usb: { eqControl: 'HID · 64-byte reports' } }), noRead({ usb: { eqControl: 'Buttons only' } }), noRead({ probe: { family: 'WalkPlay' } }), v2App]) {
+    const other = await fileLive(r);
+    assert.deepEqual(steps(other.calls), ['POST /repos/Chronosauros/contour/issues'], JSON.stringify(r.usb));
+  }
+  // a computer report of "No HID interface" is an unknown chip of the web, not this reason
+  const web = await fileLive({ ...v2Web, usb: { ...v2Web.usb, eqControl: 'No HID interface' }, probe: { family: 'none', frames: [] }, verify: undefined });
+  assert.deepEqual(steps(web.calls), ['POST /repos/Chronosauros/contour/issues']);
+  // a v1 report
+  const v1 = await fileLive(v1App);
+  assert.deepEqual(steps(v1.calls), ['POST /repos/Chronosauros/contour/issues']);
+});
+
+test('no HID interface: a failed comment or close never fails the report, is logged, and leaks no token or address', async () => {
+  const cases = [
+    ['comment 500', { 'POST /repos/Chronosauros/contour/issues/N/comments': 500 }, 3],
+    ['comment timeout', { 'POST /repos/Chronosauros/contour/issues/N/comments': 'throw' }, 3],
+    ['close 422', { 'PATCH /repos/Chronosauros/contour/issues/N': 422 }, 4],
+    ['close timeout', { 'PATCH /repos/Chronosauros/contour/issues/N': 'throw' }, 4],
+  ];
+  for (const [name, fail, n] of cases) {
+    const { res, calls, logs } = await fileLive(nohidReport(), { contact: 'tester@example.com', fail });
+    assert.equal(res.status, 200, name);
+    assert.deepEqual(res.json, { url: 'https://github.com/Chronosauros/contour/issues/77', duplicate: false, issueNumber: 77, contactSaved: true }, name);
+    // a failed comment leaves the issue open (a close without the explanation would tell the tester nothing); a failed close leaves it open too
+    assert.equal(calls.length, n, name + ': ' + steps(calls).join(' | '));
+    assert.equal(calls.some((c) => c.method === 'PATCH'), n === 4, name);
+    assert.ok(logs.length > 0, name + ': logged');
+    for (const line of logs) {
+      assert.equal(line.includes('pub-token') || line.includes('priv-token') || line.includes('tester@example.com'), false, name + ': ' + line);
+    }
+  }
+});
+
+test('no HID interface, test mode (no token): the answer says what would be posted and nothing leaves', async () => {
+  resetEnv();
+  const realFetch = globalThis.fetch;
+  let fetched = 0;
+  globalThis.fetch = async () => { fetched++; throw new Error('no network in test mode'); };
+  try {
+    const res = await call({ body: { report: nohidReport() } });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.test, true);
+    assert.deepEqual(res.json.closePreview, { comment: NOHID_COMMENT, state: 'closed', state_reason: 'not_planned' });
+    assert.match(res.json.body, /- \*\*Why not read:\*\* no HID interface\./);
+    const answered = await call({ body: { report: nohidReport({ makerApp: 'FiiO Control' }) } });
+    assert.equal('closePreview' in answered.json, false);
+    const other = await call({ body: { report: v2App } });
+    assert.equal('closePreview' in other.json, false);
+    assert.equal(fetched, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+    resetEnv();
+  }
 });
 
 // ---- duplicates: open and closed ----
