@@ -1653,6 +1653,13 @@
     });
   }
 
+  function checkBand(b, q) {
+    if (!isObj(b) || typeof b.type !== "string" || !TYPE_NAME.test(b.type)) bad(q);
+    var bo = { i: int(b.i, 0, 31, q + ".i"), type: b.type, f: int(b.f, 0, 4294967295, q + ".f"), g: num(b.g, -1000, 1000, q + ".g"), q: num(b.q, 0, 100000, q + ".q") };
+    if (!absent(b.enabled)) bo.enabled = bool(b.enabled, q + ".enabled");
+    return bo;
+  }
+
   function checkProbe(p, path) {
     if (!isObj(p)) bad(path);
     if (FAMILY_LABELS.concat(["none"]).indexOf(p.family) < 0) bad(path + ".family");
@@ -1677,13 +1684,7 @@
     if (!absent(p.bandCount)) out.bandCount = int(p.bandCount, 0, 32, path + ".bandCount");
     if (!absent(p.bands)) {
       if (!Array.isArray(p.bands) || p.bands.length > 32) bad(path + ".bands");
-      out.bands = p.bands.map(function (b, i) {
-        var q = path + ".bands[" + i + "]";
-        if (!isObj(b) || typeof b.type !== "string" || !TYPE_NAME.test(b.type)) bad(q);
-        var bo = { i: int(b.i, 0, 31, q + ".i"), type: b.type, f: int(b.f, 0, 4294967295, q + ".f"), g: num(b.g, -1000, 1000, q + ".g"), q: num(b.q, 0, 100000, q + ".q") };
-        if (!absent(b.enabled)) bo.enabled = bool(b.enabled, q + ".enabled");
-        return bo;
-      });
+      out.bands = p.bands.map(function (b, i) { return checkBand(b, path + ".bands[" + i + "]"); });
     }
     if (!Array.isArray(p.frames) || p.frames.length > 64) bad(path + ".frames");
     out.frames = p.frames.map(function (f, i) {
@@ -1719,6 +1720,33 @@
     };
   }
 
+  /* One side of the unplug check: { [slot], preampDb, bands } as read from the DAC. null (or absent) = it could not be read. Whitelist: only these keys; slot only on "after". */
+  function checkReplugSide(s, path, withSlot) {
+    if (absent(s)) return null;
+    if (!isObj(s) || !Array.isArray(s.bands) || s.bands.length > 32) bad(path);
+    var out = {};
+    if (withSlot) {
+      if (s.slot === null) out.slot = null;
+      else if (s.slot !== undefined) out.slot = int(s.slot, 0, 255, path + ".slot");
+    }
+    if (s.preampDb === null) out.preampDb = null;
+    else if (s.preampDb !== undefined) out.preampDb = num(s.preampDb, -128, 128, path + ".preampDb");
+    out.bands = s.bands.map(function (b, i) { return checkBand(b, path + ".bands[" + i + "]"); });
+    return out;
+  }
+
+  /** The unplug check of the app: { kept, sent, after, note? } (see the report shape in the spec of 2026-12-09); anything else inside is dropped. */
+  function checkReplug(v, path) {
+    if (!isObj(v)) bad(path);
+    var out = { kept: bool(v.kept, path + ".kept"), sent: checkReplugSide(v.sent, path + ".sent", false), after: checkReplugSide(v.after, path + ".after", true) };
+    if (!absent(v.note)) {
+      var note = str(v.note, 1, 120, path + ".note");
+      if (/:\/\/|www\./i.test(note)) bad(path + ".note");
+      out.note = note;
+    }
+    return out;
+  }
+
   function checkEnv(env, src, path) {
     if (!isObj(env)) bad(path);
     if (src === "web") return { browser: str(env.browser, 1, 64, path + ".browser") };
@@ -1747,6 +1775,7 @@
       if (!absent(u.hid)) usb.hid = checkHid(u.hid, "usb.hid");
       var out = { v: 2, src: r.src, usb: usb, probe: checkProbe(r.probe, "probe") };
       if (!absent(r.verify)) out.verify = checkVerify(r.verify, "verify");
+      if (r.src === "app" && !absent(r.replug)) out.replug = checkReplug(r.replug, "replug");
       out.env = checkEnv(r.env, r.src, "env");
       return { ok: true, report: out };
     } catch (e) {

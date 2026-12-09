@@ -288,6 +288,43 @@ function validateVerifyV2(v) {
   return out;
 }
 
+// One side of the unplug check: { [slot], preampDb, bands } as read from the DAC; null/absent = it could not be read.
+// Whitelist: slot only on "after"; absent slot/preampDb stay absent, null stays null.
+function validateReplugSide(s, withSlot) {
+  if (absent(s)) return null;
+  if (!isPlainObj(s) || !Array.isArray(s.bands) || s.bands.length > 32) bad('bad_replug');
+  const out = {};
+  if (withSlot) {
+    if (s.slot === null) out.slot = null;
+    else if (s.slot !== undefined) {
+      if (!isInt(s.slot, 0, 255)) bad('bad_replug');
+      out.slot = s.slot;
+    }
+  }
+  if (s.preampDb === null) out.preampDb = null;
+  else if (s.preampDb !== undefined) {
+    if (!isNum(s.preampDb, -128, 128)) bad('bad_replug');
+    out.preampDb = roundNum(s.preampDb, 3);
+  }
+  out.bands = s.bands.map((b) => validateBand(b, 'bad_replug', true));
+  return out;
+}
+
+// The unplug check of the app: { kept, sent, after, note? }. Anything else inside is dropped.
+function validateReplugV2(v) {
+  if (absent(v)) return undefined;
+  if (!isPlainObj(v)) bad('bad_replug');
+  if (typeof v.kept !== 'boolean') bad('bad_replug');
+  const out = { kept: v.kept, sent: validateReplugSide(v.sent, false), after: validateReplugSide(v.after, true) };
+  if (!absent(v.note)) {
+    if (typeof v.note !== 'string' || v.note.length < 1 || v.note.length > 120) bad('bad_replug');
+    const note = clean(v.note).trim();
+    if (!note || hasUrl(v.note) || hasUrl(note)) bad('bad_replug');
+    out.note = note;
+  }
+  return out;
+}
+
 function validateEnvV2(env, src) {
   if (!isPlainObj(env)) bad('bad_env');
   if (src === 'web') {
@@ -389,11 +426,13 @@ function validateV2(r, credit) {
 
   const probe = validateProbeV2(r.probe);
   const verify = validateVerifyV2(r.verify);
+  const replug = r.src === 'app' ? validateReplugV2(r.replug) : undefined; // the unplug check exists only in app reports
   const env = validateEnvV2(r.env, r.src);
 
   // Public machine-readable object: NEVER carries credit, contact, email, serial, serialNumber or profiles.
   const report = { v: 2, src: r.src, usb, probe };
   if (verify !== undefined) report.verify = verify;
+  if (replug !== undefined) report.replug = replug;
   report.env = env;
 
   return { version: 2, v2: report, vid: usb.vid, pid: usb.pid, usbName: usb.name, credit };
@@ -507,11 +546,14 @@ function formatReadEqSummary(probe) {
   return parts.length ? parts.join(' · ') : 'not read';
 }
 
-function formatVerifySummary(verify) {
+// hideReplug: the report carries an unplug check, which has its own line; the replug words belonged to the TEST EQ write, which is not what was unplugged.
+function formatVerifySummary(verify, hideReplug) {
   if (!verify) return 'not run';
   const details = [];
   if (verify.readbackMatch !== null) details.push(verify.readbackMatch ? 'read-back match' : 'read-back mismatch');
-  if (verify.replugTested) {
+  if (hideReplug) {
+    // no replug wording
+  } else if (verify.replugTested) {
     if (verify.persistedAfterReplug === true) details.push('persisted after replug');
     else if (verify.persistedAfterReplug === false) details.push('volatile across replug');
     else details.push('replug tested');
@@ -524,7 +566,42 @@ function formatVerifySummary(verify) {
 
 function formatSourceSummary(r) {
   if (r.src === 'web') return 'Web (contoureq.app/add) · ' + code(r.env.browser);
-  return code('Contour ' + r.env.app + ' (' + r.env.channel + ')') + ' · ' + code(r.env.phone + ', Android ' + r.env.android + ' (SDK ' + r.env.sdk + ')');
+  return code('Contour ' + (r.env.ver || r.env.app) + ' (' + r.env.channel + ')') + ' · ' + code(r.env.phone + ', Android ' + r.env.android + ' (SDK ' + r.env.sdk + ')');
+}
+
+// One side of the unplug check in the Summary line: "10 bands, preamp `-6 dB`, slot `3`".
+function formatReplugSide(side) {
+  const parts = [side.bands.length + (side.bands.length === 1 ? ' band' : ' bands')];
+  if (typeof side.preampDb === 'number') parts.push('preamp ' + code((side.preampDb > 0 ? '+' : '') + side.preampDb + ' dB'));
+  if (typeof side.slot === 'number') parts.push('slot ' + code(String(side.slot)));
+  return parts.join(', ');
+}
+
+function formatReplugSummary(replug) {
+  const parts = [
+    replug.kept ? 'EQ stayed after unplugging' : 'EQ lost after unplugging',
+    replug.sent ? 'sent: ' + formatReplugSide(replug.sent) : 'sent: not kept',
+    replug.after ? 'after: ' + formatReplugSide(replug.after) : 'after: not read',
+  ];
+  if (replug.note) parts.push(code(replug.note));
+  return parts.join(' · ');
+}
+
+const bandCell = (b) => {
+  if (!b) return '-';
+  return code(b.type + ' ' + b.f + ' Hz ' + (b.g > 0 ? '+' : '') + b.g + ' dB Q ' + b.q + (b.enabled === false ? ' (off)' : ''));
+};
+
+// "### Unplug check" + one row per band index present in either list; '' when there is nothing to tabulate.
+function replugTableV2(replug) {
+  const sent = new Map();
+  const after = new Map();
+  ((replug.sent && replug.sent.bands) || []).forEach((b) => { if (!sent.has(b.i)) sent.set(b.i, b); });
+  ((replug.after && replug.after.bands) || []).forEach((b) => { if (!after.has(b.i)) after.set(b.i, b); });
+  const idx = [...new Set([...sent.keys(), ...after.keys()])].sort((a, b) => a - b);
+  if (!idx.length) return '';
+  const rows = idx.map((i) => '| ' + i + ' | ' + bandCell(sent.get(i)) + ' | ' + bandCell(after.get(i)) + ' |');
+  return '### Unplug check\n\n' + ['| Band | Sent | After unplugging |', '| --- | --- | --- |'].concat(rows).join('\n');
 }
 
 function summaryLinesV2(r, credit) {
@@ -537,19 +614,26 @@ function summaryLinesV2(r, credit) {
     '- **USB product name:** ' + code('"' + u.name + '"'),
     '- **EQ control:** ' + code(u.eqControl),
     '- **Chip family:** ' + formatChipSummary(r.probe),
-    '- **Read EQ:** ' + formatReadEqSummary(r.probe),
-    '- **Safe write test:** ' + formatVerifySummary(r.verify),
-    '- **Source:** ' + formatSourceSummary(r),
+    '- **Read EQ' + (r.replug ? ' (before the write test)' : '') + ':** ' + formatReadEqSummary(r.probe),
+    '- **Safe write test:** ' + formatVerifySummary(r.verify, Boolean(r.replug)),
   ];
+  if (r.replug) lines.push('- **Unplug check:** ' + formatReplugSummary(r.replug));
+  lines.push('- **Source:** ' + formatSourceSummary(r));
   if (credit) lines.push('- **Credit:** ' + code(credit));
   return lines.join('\n');
 }
+
+const replugSectionV2 = (r) => {
+  const table = r.replug ? replugTableV2(r.replug) : '';
+  return table ? [table] : [];
+};
 
 function buildIssueV2(r, credit) {
   const tName = titleNameFrom(r.usb.name, r.usb.vid, r.usb.pid);
   const body = [
     '### Summary',
     summaryLinesV2(r, credit),
+    ...replugSectionV2(r),
     '### USB product name, exactly as shown\n\n' + code('"' + r.usb.name + '"'),
     safeJsonBlock(r),
   ].join('\n\n') + '\n';
@@ -561,6 +645,7 @@ function buildCommentV2(r, credit) {
   return [
     'Another report of this DAC, sent from ' + where + ':',
     '### Summary\n\n' + summaryLinesV2(r, credit),
+    ...replugSectionV2(r),
     safeJsonBlock(r),
   ].join('\n\n') + '\n';
 }
@@ -778,7 +863,29 @@ function send(res, status, obj, extra) {
   res.end(JSON.stringify(obj));
 }
 
+// One log line per refused request (any 4xx), so a report rejected at SEND leaves a trace in the runtime logs. Only the error code, the status and,
+// when the body parsed, src, VID:PID and app version/channel - each taken from the raw input only when it fits its strict pattern, otherwise "-".
+// Never a name, phone, contact, credit or IP.
+function refusedLine(status, code, body) {
+  const parts = ['device-report: refused', String(status), String(code)];
+  const r = isPlainObj(body) && isPlainObj(body.report) ? body.report : null;
+  if (r) {
+    const v2 = r.v === 2 && isPlainObj(r.usb);
+    const src = (v2 ? r.src : (absent(r.src) ? 'app' : r.src));
+    const usb = v2 ? r.usb : r;
+    const env = v2 ? (isPlainObj(r.env) ? r.env : {}) : r;
+    const app = src === 'app';
+    const ver = [env.ver, env.app].find((x) => typeof x === 'string' && APP_VER_RE.test(x));
+    parts.push(src === 'app' || src === 'web' ? src : '-');
+    parts.push(typeof usb.vid === 'string' && typeof usb.pid === 'string' && HEX4_ANY.test(usb.vid) && HEX4_ANY.test(usb.pid) ? usb.vid.toUpperCase() + ':' + usb.pid.toUpperCase() : '-');
+    parts.push(app && ver ? ver : '-');
+    parts.push(app && CHANNELS.includes(env.channel) ? env.channel : '-');
+  }
+  return parts.join(' ');
+}
+
 async function handler(req, res) {
+  let body;
   try {
     if (req.method !== 'POST') bad('method', 405);
 
@@ -789,12 +896,12 @@ async function handler(req, res) {
     if (!type.startsWith('application/json')) bad('type', 415);
 
     if (rateLimited(clientIp(req))) {
+      console.warn(refusedLine(429, 'rate'));
       send(res, 429, { error: 'rate' }, { 'Retry-After': '3600' });
       return;
     }
 
     const raw = await readBody(req);
-    let body;
     try { body = JSON.parse(raw); } catch (e) { bad('bad_json'); }
     if (!isPlainObj(body)) bad('bad_json');
 
@@ -822,6 +929,7 @@ async function handler(req, res) {
     send(res, 200, await file(token, parsed));
   } catch (e) {
     if (e instanceof Reject) {
+      if (e.status >= 400 && e.status < 500) console.warn(refusedLine(e.status, e.code, body));
       send(res, e.status, { error: e.code });
     } else {
       console.error('device-report: unexpected', e && e.name);

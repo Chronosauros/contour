@@ -213,6 +213,17 @@
           subKnownReadOnly: "{family} · {bandCount} bands read · Read-only scan",
           subKnownVerified: "{family} · {bandCount} bands read · Safe write verified",
           subUnknown: "{vid}:{pid} · {eqControl}",
+          unplugTitle: "Unplug check: {result}",
+          unplugKept: "EQ stayed after unplugging",
+          unplugLost: "EQ lost after unplugging",
+          unplugSent: "sent: {what}",
+          unplugSentNone: "sent: not kept",
+          unplugAfter: "after: {what}",
+          unplugAfterNone: "after: not read",
+          unplugBand: "{count} band",
+          unplugBands: "{count} bands",
+          unplugPreamp: "preamp {db} dB",
+          unplugSlot: "slot {slot}",
           creditLabel: "Name on the supported devices list (optional)",
           creditBadge: "Optional · Public",
           creditPlaceholder: "e.g. Alex or handle (optional)",
@@ -317,6 +328,23 @@
     if (url.indexOf("..") >= 0 || url.indexOf("@") >= 0 || url.indexOf("\\") >= 0) return false;
     if (/[\s<>"'`\u0000-\u001F\u007F]/.test(url)) return false;
     return SAFE_GITHUB_URL_RE.test(url);
+  }
+
+  /** The unplug check of an app report as the Summary line of the GitHub issue words it: { kept, title, text } (plain text, no markdown). */
+  function formatReplugSummary(replug) {
+    var F = I18N.en.states.finish;
+    function side(sd) {
+      var parts = [fmt(sd.bands.length === 1 ? F.unplugBand : F.unplugBands, { count: sd.bands.length })];
+      if (typeof sd.preampDb === "number") parts.push(fmt(F.unplugPreamp, { db: (sd.preampDb > 0 ? "+" : "") + sd.preampDb }));
+      if (typeof sd.slot === "number") parts.push(fmt(F.unplugSlot, { slot: sd.slot }));
+      return parts.join(", ");
+    }
+    var out = [
+      replug.sent ? fmt(F.unplugSent, { what: side(replug.sent) }) : F.unplugSentNone,
+      replug.after ? fmt(F.unplugAfter, { what: side(replug.after) }) : F.unplugAfterNone
+    ];
+    if (replug.note) out.push(replug.note);
+    return { kept: replug.kept === true, title: fmt(F.unplugTitle, { result: replug.kept ? F.unplugKept : F.unplugLost }), text: out.join(" · ") };
   }
 
   function safeDeviceHref(slug) {
@@ -1162,6 +1190,12 @@
       ]);
     }
 
+    function renderReplugVerdict(reportObj) {
+      if (!reportObj || !reportObj.replug) return null;
+      var sum = formatReplugSummary(reportObj.replug);
+      return renderVerdict(sum.kept ? "ok" : "warn", sum.title, sum.text);
+    }
+
     function renderEmergencyRestoreBox() {
       if (!state.verifySession || typeof state.verifySession.needsRestore !== "function" || !state.verifySession.needsRestore()) {
         return state.restoreNotice
@@ -1200,7 +1234,7 @@
       if (hidStr) kvPairs.push([T.rows.hid, hidStr]);
       if (reportObj.src === "app" && env.phone) {
         kvPairs.push([T.rows.phone, env.phone + " · Android " + (env.android || "")]);
-        if (env.app) kvPairs.push([T.rows.contour, env.app + (env.channel ? " (" + env.channel + ")" : "")]);
+        if (env.app) kvPairs.push([T.rows.contour, (env.ver || env.app) + (env.channel ? " (" + env.channel + ")" : "")]);
       } else if (env.browser) {
         kvPairs.push([T.rows.browser, env.browser]);
       }
@@ -1743,8 +1777,9 @@
         known ? renderKnownFacts(r) : renderFactStrip([
           { k: T.rows.usbId, v: u.vid + ":" + u.pid },
           { k: T.rows.eq, v: u.eqControl || "HID" },
-          { k: state.fromApp ? T.rows.contour : T.rows.browser, v: state.fromApp ? ((r.env && r.env.app) || "App") : ((r.env && r.env.browser) || "Web") }
+          { k: state.fromApp ? T.rows.contour : T.rows.browser, v: state.fromApp ? ((r.env && (r.env.ver || r.env.app)) || "App") : ((r.env && r.env.browser) || "Web") }
         ]),
+        renderReplugVerdict(r),
         h("form", {
           id: "add-finish-form",
           className: "field-stack",
@@ -2379,6 +2414,7 @@
     isSafeGithubUrl: isSafeGithubUrl,
     safeDeviceHref: safeDeviceHref,
     formatSlotText: formatSlotText,
+    formatReplugSummary: formatReplugSummary,
     formatHidSummary: formatHidSummary,
     collectSiblingDevices: collectSiblingDevices,
     classifyProbeState: classifyProbeState,

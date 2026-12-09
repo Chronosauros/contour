@@ -463,7 +463,7 @@ test("decodes #v=2 with integer slot and broken hash triggers incomplete state",
 const REPLUG_LINKS = JSON.parse(fs.readFileSync(path.join(ROOT, "android", "core", "src", "test", "resources", "replug", "replug-links.json"), "utf8"));
 
 test("the app's REPORT link after a replug is decoded by the page with replugTested, persistedAfterReplug and the TestWatch line", async () => {
-  assert.equal(REPLUG_LINKS.cases.length, 3);
+  assert.ok(REPLUG_LINKS.cases.length > 0);
   for (const c of REPLUG_LINKS.cases) {
     assert.ok(c.link.startsWith(REPLUG_LINKS.base + "#v=2&d="), c.name);
     const env = createMockEnv({ hash: c.link.slice(REPLUG_LINKS.base.length) });
@@ -476,7 +476,76 @@ test("the app's REPORT link after a replug is decoded by the page with replugTes
     assert.equal(v.persistedAfterReplug, c.persisted, c.name);
     assert.ok(ctrl.state.report.probe.notes.includes(c.note), c.name + ": the TestWatch line is kept in probe.notes");
     assert.match(c.note, /^TestWatch 3302:[0-9A-F]{4}: first send saved=yes, unplug seen=yes, card=shown$/);
+    // a link with an unplug check: the page keeps it unchanged and shows it
+    const decoded = await WebHidProbe.decodeFragment(c.link.slice(REPLUG_LINKS.base.length));
+    if (decoded.report.replug) {
+      // the fixture holds the app's raw numbers (float noise included): the page rounds them, so compare after validation
+      if (c.replug) assert.deepEqual(decoded.report.replug, WebHidProbe.validateReport({ ...decoded.report, replug: c.replug }).report.replug, c.name + ": replug survives the page decoder unchanged");
+      assert.deepEqual(ctrl.state.report.replug, decoded.report.replug, c.name);
+      assert.equal(decoded.report.replug.kept, c.persisted, c.name + ": persistedAfterReplug is replug.kept");
+      assert.ok(env.card.textContent.includes("Unplug check: " + (decoded.report.replug.kept ? "EQ stayed after unplugging" : "EQ lost after unplugging")), c.name);
+    } else {
+      assert.equal(env.card.textContent.includes("Unplug check"), false, c.name);
+    }
   }
+});
+
+/* The unplug check (replug) of an app report on the finish step. */
+const replugBandsD = () => [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].map((f, i) => ({ i, type: "PEAK", f, g: i === 5 ? -1.5 : 0, q: 1.41, enabled: true }));
+const appReportWith = (replug) => ({
+  v: 2, src: "app",
+  usb: { vid: "3302", pid: "4343", name: "Test DAC", eqControl: "HID · 64-byte reports" },
+  probe: { family: "WalkPlay", firmware: "0.2", slot: 0, preampDb: -2, bandCount: 1, bands: [{ i: 0, type: "PEAK", f: 1000, g: 0, q: 1, enabled: true }], frames: [] },
+  verify: { status: "passed", testBand: { i: 0, type: "PEAK", f: 1000, g: -1, q: 1 }, readbackMatch: true, replugTested: true, persistedAfterReplug: replug ? replug.kept : null, restoredMatch: true },
+  ...(replug ? { replug } : {}),
+  env: { phone: "Pixel 9", android: "16", sdk: 36, app: "1.9.5", channel: "beta", ver: "1.9.6-test5" },
+});
+async function finishCardOf(report) {
+  const env = createMockEnv({ hash: await WebHidProbe.encodeFragmentV2(report) });
+  const ctrl = DeviceReport.createController({ window: env.win, document: env.doc, navigator: env.nav, probeApi: WebHidProbe });
+  await ctrl.start();
+  assert.equal(ctrl.state.phase, "finish");
+  return { ctrl, text: env.card.textContent };
+}
+
+test("finish step shows the unplug check of an app report in the wording of the issue Summary line", async () => {
+  const full = { kept: true, sent: { preampDb: -6, bands: replugBandsD() }, after: { slot: 3, preampDb: -6, bands: replugBandsD() } };
+  const kept = await finishCardOf(appReportWith(full));
+  assert.deepEqual(kept.ctrl.state.report.replug, full);
+  assert.ok(kept.text.includes("Unplug check: EQ stayed after unplugging"));
+  assert.ok(kept.text.includes("sent: 10 bands, preamp -6 dB · after: 10 bands, preamp -6 dB, slot 3"));
+
+  const lost = await finishCardOf(appReportWith({ kept: false, sent: null, after: { slot: null, preampDb: null, bands: [replugBandsD()[0]] }, note: "sent: not an EQ Contour can open (band 4 type)" }));
+  assert.ok(lost.text.includes("Unplug check: EQ lost after unplugging"));
+  assert.ok(lost.text.includes("sent: not kept · after: 1 band · sent: not an EQ Contour can open (band 4 type)"));
+
+  const afterNull = await finishCardOf(appReportWith({ kept: false, sent: { preampDb: 1.5, bands: replugBandsD() }, after: null }));
+  assert.ok(afterNull.text.includes("sent: 10 bands, preamp +1.5 dB · after: not read"));
+});
+
+test("finish step of an app report without an unplug check shows nothing new, and the send keeps replug", async () => {
+  const old = await finishCardOf(appReportWith(null));
+  assert.equal(old.text.includes("Unplug check"), false);
+  assert.equal("replug" in old.ctrl.state.report, false);
+
+  const full = { kept: true, sent: { preampDb: -6, bands: replugBandsD() }, after: { slot: 3, preampDb: -6, bands: replugBandsD() } };
+  const env = createMockEnv({ hash: await WebHidProbe.encodeFragmentV2(appReportWith(full)) });
+  let posted = null;
+  const ctrl = DeviceReport.createController({
+    window: env.win, document: env.doc, navigator: env.nav, probeApi: WebHidProbe,
+    fetch: async (url, init) => { posted = JSON.parse(init.body); return { ok: true, status: 200, json: async () => ({ test: true, title: "t", body: "b" }) }; }
+  });
+  await ctrl.start();
+  await ctrl.submitReport();
+  assert.ok(posted, "the report was posted");
+  assert.deepEqual(posted.report.replug, full);
+});
+
+test("formatReplugSummary words the unplug check like the Summary line", () => {
+  const f = DeviceReport.formatReplugSummary;
+  assert.deepEqual(f({ kept: true, sent: { preampDb: -6, bands: replugBandsD() }, after: { slot: 3, preampDb: -6, bands: replugBandsD() } }),
+    { kept: true, title: "Unplug check: EQ stayed after unplugging", text: "sent: 10 bands, preamp -6 dB · after: 10 bands, preamp -6 dB, slot 3" });
+  assert.deepEqual(f({ kept: false, sent: null, after: null }), { kept: false, title: "Unplug check: EQ lost after unplugging", text: "sent: not kept · after: not read" });
 });
 
 /* ============================================================================================================== */

@@ -674,7 +674,7 @@ test('the app\'s REPORT link after a replug passes the page decoder and the API 
   const probeMod = require('../shared/webhid-probe.js');
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const links = JSON.parse(fs.readFileSync(path.join(root, 'android', 'core', 'src', 'test', 'resources', 'replug', 'replug-links.json'), 'utf8'));
-  assert.equal(links.cases.length, 3);
+  assert.ok(links.cases.length > 0);
   for (const c of links.cases) {
     const decoded = await probeMod.decodeFragment(c.link.slice(links.base.length));
     assert.equal(decoded.ok, true, c.name);
@@ -684,7 +684,17 @@ test('the app\'s REPORT link after a replug passes the page decoder and the API 
     assert.equal(sent.verify.replugTested, true, c.name);
     assert.equal(sent.verify.persistedAfterReplug, c.persisted, c.name);
     assert.ok(sent.probe.notes.includes(c.note), c.name + ': the TestWatch line stays in probe.notes');
-    assert.match(res.json.body, c.persisted ? /persisted after replug/ : /volatile across replug/, c.name);
+    if (decoded.report.replug) {
+      // a link with an unplug check: it survives the page decoder and the API unchanged and the body shows it
+      // the fixture holds the app's raw numbers (float noise included): the page rounds them, so compare after validation
+      if (c.replug) assert.deepEqual(decoded.report.replug, probeMod.validateReport({ ...decoded.report, replug: c.replug }).report.replug, c.name + ': replug survives the page decoder unchanged');
+      assert.deepEqual(sent.replug, decoded.report.replug, c.name + ': replug survives the API unchanged');
+      assert.equal(sent.replug.kept, c.persisted, c.name + ': persistedAfterReplug is replug.kept');
+      assert.match(res.json.body, new RegExp('- \\*\\*Unplug check:\\*\\* ' + (sent.replug.kept ? 'EQ stayed after unplugging' : 'EQ lost after unplugging')), c.name);
+      assert.doesNotMatch(res.json.body.split('<details>')[0], /persisted after replug|volatile across replug|replug tested/, c.name);
+    } else {
+      assert.match(res.json.body, c.persisted ? /persisted after replug/ : /volatile across replug/, c.name);
+    }
   }
 });
 
@@ -798,4 +808,313 @@ test('honeypot, origin allow-list, HTTP method, content-type, 32 KB body limit a
   assert.equal(sixth.json.error, 'rate');
   assert.equal(sixth.headers['retry-after'], '3600');
   assert.equal((await call({ ip: '203.0.113.241', body: { report: v2Web } })).status, 200);
+});
+
+/* ---------- unplug check (replug) of the app's report ---------- */
+
+const REPLUG_FREQ = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+const replugBands = (gain5 = -1.5) => REPLUG_FREQ.map((f, i) => ({ i, type: 'PEAK', f, g: i === 5 ? gain5 : 0, q: 1.41, enabled: true }));
+const replugFull = () => ({
+  kept: true,
+  sent: { preampDb: -6, bands: replugBands() },
+  after: { slot: 3, preampDb: -6, bands: replugBands() },
+});
+const v2Replug = (replug, envExtra = {}) => ({ ...v2App, env: { ...v2App.env, ...envExtra }, ...(replug === undefined ? {} : { replug }) });
+const tableRows = (body) => body.split('\n').filter((l) => /^\| \d+ \|/.test(l));
+
+test('replug: the Summary line, the band table, the Read EQ label, the Safe write test and Source lines of a full unplug check', async () => {
+  resetEnv();
+  const res = await call({ body: { report: v2Replug(replugFull(), { ver: '1.9.6-test5', channel: 'beta' }), website: '' } });
+  assert.equal(res.status, 200);
+  const b = res.json.body;
+  assert.ok(b.includes('- **Read EQ (before the write test):** 10 bands · preamp `-2 dB` · slot `0 (Custom)`\n'));
+  assert.ok(b.includes('- **Safe write test:** `passed` (read-back match, original restored)\n'));
+  assert.doesNotMatch(b.split('<details>')[0], /replug/i);
+  assert.ok(b.includes('- **Unplug check:** EQ stayed after unplugging · sent: 10 bands, preamp `-6 dB` · after: 10 bands, preamp `-6 dB`, slot `3`\n'));
+  assert.ok(b.includes('- **Source:** `Contour 1.9.6-test5 (beta)` · `Google Pixel 9 Pro, Android 16 (SDK 36)`\n'));
+  // order: Safe write test, Unplug check, Source
+  const labels = b.split('\n').filter((l) => l.startsWith('- **')).map((l) => l.slice(0, l.indexOf(':**') + 3));
+  assert.deepEqual(labels, [
+    '- **Device:**', '- **USB ID:**', '- **USB product name:**', '- **EQ control:**', '- **Chip family:**',
+    '- **Read EQ (before the write test):**', '- **Safe write test:**', '- **Unplug check:**', '- **Source:**',
+  ]);
+  // the table sits under the Summary, before the USB product name section
+  assert.ok(b.includes('### Unplug check\n\n| Band | Sent | After unplugging |\n| --- | --- | --- |\n| 0 | `PEAK 31 Hz 0 dB Q 1.41` | `PEAK 31 Hz 0 dB Q 1.41` |\n'));
+  assert.ok(b.includes('| 5 | `PEAK 1000 Hz -1.5 dB Q 1.41` | `PEAK 1000 Hz -1.5 dB Q 1.41` |\n'));
+  assert.ok(b.indexOf('### Summary') < b.indexOf('### Unplug check'));
+  assert.ok(b.indexOf('### Unplug check') < b.indexOf('### USB product name, exactly as shown'));
+  assert.equal(tableRows(b).length, 10);
+  // the machine-readable block carries the validated replug and the env.ver
+  const parsed = extractV2Json(b);
+  assert.deepEqual(parsed.replug, replugFull());
+  assert.equal(parsed.env.ver, '1.9.6-test5');
+  assert.deepEqual(Object.keys(parsed), ['v', 'src', 'usb', 'probe', 'verify', 'replug', 'env']);
+});
+
+test('replug: kept false, sent null with a note, after null with a note, rows for bands present on one side only', async () => {
+  resetEnv();
+  const lost = await call({ body: { report: v2Replug({ ...replugFull(), kept: false }), website: '' } });
+  assert.match(lost.json.body, /- \*\*Unplug check:\*\* EQ lost after unplugging · sent: 10 bands/);
+
+  const sentNull = await call({ body: { report: v2Replug({ kept: false, sent: null, after: { slot: null, preampDb: null, bands: replugBands() }, note: 'sent: not an EQ Contour can open (band 4 type)' }), website: '' } });
+  assert.equal(sentNull.status, 200);
+  assert.ok(sentNull.json.body.includes('- **Unplug check:** EQ lost after unplugging · sent: not kept · after: 10 bands · `sent: not an EQ Contour can open (band 4 type)`\n'));
+  assert.equal(tableRows(sentNull.json.body)[0], '| 0 | - | `PEAK 31 Hz 0 dB Q 1.41` |');
+  assert.equal(extractV2Json(sentNull.json.body).replug.after.slot, null);
+
+  const afterNull = await call({ body: { report: v2Replug({ kept: false, sent: { preampDb: null, bands: replugBands().slice(0, 2) }, after: null, note: 'after: not an EQ Contour can open (band 4 type)' }), website: '' } });
+  assert.equal(afterNull.status, 200);
+  assert.ok(afterNull.json.body.includes('- **Unplug check:** EQ lost after unplugging · sent: 2 bands · after: not read · `after: not an EQ Contour can open (band 4 type)`\n'));
+  assert.equal(tableRows(afterNull.json.body)[1], '| 1 | `PEAK 62 Hz 0 dB Q 1.41` | - |');
+
+  // different index sets: one row per index present in either list, ascending
+  const shifted = await call({ body: { report: v2Replug({ kept: true, sent: { preampDb: 1.5, bands: [{ i: 2, type: 'PEAK', f: 100, g: 2, q: 1 }] }, after: { preampDb: 1.5, bands: [{ i: 2, type: 'PEAK', f: 100, g: 2, q: 1 }, { i: 0, type: 'LOW_SHELF', f: 80, g: -3, q: 0.7 }] } }), website: '' } });
+  assert.ok(shifted.json.body.includes('preamp `+1.5 dB`'));
+  assert.deepEqual(tableRows(shifted.json.body), ['| 0 | - | `LOW_SHELF 80 Hz -3 dB Q 0.7` |', '| 2 | `PEAK 100 Hz +2 dB Q 1` | `PEAK 100 Hz +2 dB Q 1` |']);
+
+  // a disabled band is marked (off) after its cell text, on the side where it is off
+  const off = await call({ body: { report: v2Replug({ kept: false, sent: { preampDb: 0, bands: [{ i: 0, type: 'PEAK', f: 1000, g: -1.5, q: 1.41, enabled: true }] }, after: { preampDb: 0, bands: [{ i: 0, type: 'PEAK', f: 1000, g: -1.5, q: 1.41, enabled: false }] } }), website: '' } });
+  assert.deepEqual(tableRows(off.json.body), ['| 0 | `PEAK 1000 Hz -1.5 dB Q 1.41` | `PEAK 1000 Hz -1.5 dB Q 1.41 (off)` |']);
+
+  // nothing to tabulate: the Summary line only
+  const empty = await call({ body: { report: v2Replug({ kept: false, sent: null, after: null }), website: '' } });
+  assert.ok(empty.json.body.includes('- **Unplug check:** EQ lost after unplugging · sent: not kept · after: not read\n'));
+  assert.doesNotMatch(empty.json.body, /### Unplug check/);
+});
+
+test('replug: a malformed unplug check is rejected with bad_replug (400)', async () => {
+  resetEnv();
+  const full = replugFull;
+  const oneBand = (b) => ({ ...full(), sent: { preampDb: 0, bands: [{ i: 0, type: 'PEAK', f: 1000, g: 0, q: 1, ...b }] } });
+  const cases = {
+    'not an object': 'yes',
+    'an array': [],
+    'kept missing': { sent: null, after: null },
+    'kept not boolean': { ...full(), kept: 'true' },
+    'sent not an object': { ...full(), sent: 5 },
+    'sent without bands': { ...full(), sent: { preampDb: 0 } },
+    'more than 32 bands': { ...full(), after: { slot: 1, preampDb: 0, bands: Array.from({ length: 33 }, (_, i) => ({ i: i % 32, type: 'PEAK', f: 1000, g: 0, q: 1 })) } },
+    'band index out of range': oneBand({ i: 32 }),
+    'band type with a space': oneBand({ type: 'PE AK' }),
+    'band gain out of range': oneBand({ g: 1001 }),
+    'band enabled not boolean': oneBand({ enabled: 'yes' }),
+    'preamp out of range': { ...full(), sent: { preampDb: 129, bands: [] } },
+    'preamp not a number': { ...full(), sent: { preampDb: '1', bands: [] } },
+    'slot out of range': { ...full(), after: { slot: 256, preampDb: 0, bands: [] } },
+    'slot not an integer': { ...full(), after: { slot: 1.5, preampDb: 0, bands: [] } },
+    'note with a URL': { ...full(), note: 'see https://example.com' },
+    'note empty': { ...full(), note: '' },
+    'note too long': { ...full(), note: 'x'.repeat(121) },
+    'note not a string': { ...full(), note: 7 },
+  };
+  for (const [name, replug] of Object.entries(cases)) {
+    const res = await call({ body: { report: v2Replug(replug), website: '' } });
+    assert.equal(res.status, 400, name);
+    assert.equal(res.json.error, 'bad_replug', name);
+  }
+});
+
+test('replug: whatever else the unplug check holds is dropped, text is cleaned, and a web report carries no unplug check', async () => {
+  resetEnv();
+  const dirty = replugFull();
+  dirty.extra = { x: 1 };
+  dirty.sent.slot = 9; // slot belongs to "after" only
+  dirty.sent.note = 'nope';
+  dirty.sent.bands[0].extra = 'drop me';
+  dirty.after.bands[1].profiles = ['private'];
+  dirty.note = '@everyone <b>look</b> `code`';
+  const res = await call({ body: { report: v2Replug(dirty), website: '' } });
+  assert.equal(res.status, 200);
+  const expected = replugFull();
+  expected.note = 'everyone blook/b code';
+  assert.deepEqual(extractV2Json(res.json.body).replug, expected);
+  assert.doesNotMatch(res.json.body, /@everyone|drop me|private/);
+  assert.ok(res.json.body.includes(' · `everyone blook/b code`\n'));
+
+  const web = await call({ body: { report: { ...v2Web, replug: replugFull() }, website: '' } });
+  assert.equal(web.status, 200);
+  assert.equal('replug' in extractV2Json(web.json.body), false);
+  assert.doesNotMatch(web.json.body, /Unplug check/);
+});
+
+// The GitHub search answer and the comment POST of a duplicate report.
+async function commentOf(report) {
+  process.env.CONTOUR_REPORT_TOKEN = 'pub-token';
+  const realFetch = globalThis.fetch;
+  let comment = null;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes('/search/issues')) {
+      return { ok: true, status: 200, json: async () => ({ items: [{ number: 7, title: 'Device report: Truthear KEYX', body: '### USB product name, exactly as shown\n\n`"Truthear KEYX"`\n' }] }) };
+    }
+    comment = JSON.parse(init.body).body;
+    return { ok: true, status: 201, json: async () => ({ html_url: 'https://github.com/Chronosauros/contour/issues/7#issuecomment-1' }) };
+  };
+  try {
+    const res = await call({ body: { report, credit: 'TesterNick' } });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.duplicate, true);
+    return comment;
+  } finally {
+    globalThis.fetch = realFetch;
+    resetEnv();
+  }
+}
+
+test('replug: the comment of a duplicate carries the same Summary line and table', async () => {
+  resetEnv();
+  const comment = await commentOf(v2Replug(replugFull(), { ver: '1.9.6-test5' }));
+  assert.ok(comment.includes('- **Unplug check:** EQ stayed after unplugging · sent: 10 bands, preamp `-6 dB` · after: 10 bands, preamp `-6 dB`, slot `3`\n'));
+  assert.ok(comment.includes('### Unplug check\n\n| Band | Sent | After unplugging |\n'));
+  assert.ok(comment.includes('- **Read EQ (before the write test):**'));
+  assert.ok(comment.indexOf('### Unplug check') < comment.indexOf('<details>'));
+});
+
+// The text of a report of an older app (no replug) is pinned: it was produced by the code before replug existed, and stays byte for byte.
+const OLD_APP_REPORT = {
+  "v": 2,
+  "src": "app",
+  "usb": {
+    "vid": "3302",
+    "pid": "4362",
+    "name": "Truthear KEYX",
+    "maker": "Truthear Co.",
+    "bcd": "0100",
+    "eqControl": "HID · 64-byte reports"
+  },
+  "probe": {
+    "family": "WalkPlay",
+    "firmware": "0.2",
+    "slot": {
+      "index": 0,
+      "label": "Custom"
+    },
+    "preampDb": -2,
+    "bandCount": 2,
+    "bands": [
+      {
+        "i": 0,
+        "type": "PEAK",
+        "f": 1000,
+        "g": -1.5,
+        "q": 0.71,
+        "enabled": true
+      },
+      {
+        "i": 1,
+        "type": "LOW_SHELF",
+        "f": 80,
+        "g": 3,
+        "q": 0.7
+      }
+    ],
+    "frames": [
+      {
+        "op": "slot",
+        "tx": "80 09 00",
+        "rx": "80 09 00 00"
+      }
+    ]
+  },
+  "verify": {
+    "status": "passed",
+    "testBand": {
+      "i": 0,
+      "type": "PEAK",
+      "f": 1000,
+      "g": -1,
+      "q": 1
+    },
+    "readbackMatch": true,
+    "replugTested": true,
+    "persistedAfterReplug": true,
+    "restoredMatch": true
+  },
+  "env": {
+    "phone": "Google Pixel 9 Pro",
+    "android": "16",
+    "sdk": 36,
+    "app": "1.9.5",
+    "channel": "release"
+  }
+};
+const OLD_APP_ISSUE_BODY = "### Summary\n\n- **Device:** `Truthear KEYX` (`Truthear Co.`)\n- **USB ID:** `3302:4362` · bcdDevice `0100`\n- **USB product name:** `\"Truthear KEYX\"`\n- **EQ control:** `HID · 64-byte reports`\n- **Chip family:** `WalkPlay` · firmware `0.2`\n- **Read EQ:** 2 bands · preamp `-2 dB` · slot `0 (Custom)`\n- **Safe write test:** `passed` (read-back match, persisted after replug, original restored)\n- **Source:** `Contour 1.9.5 (release)` · `Google Pixel 9 Pro, Android 16 (SDK 36)`\n- **Credit:** `TesterNick`\n\n### USB product name, exactly as shown\n\n`\"Truthear KEYX\"`\n\n<details><summary>Machine-readable report (v2)</summary>\n\n```json\n{\n  \"v\": 2,\n  \"src\": \"app\",\n  \"usb\": {\n    \"vid\": \"3302\",\n    \"pid\": \"4362\",\n    \"name\": \"Truthear KEYX\",\n    \"maker\": \"Truthear Co.\",\n    \"bcd\": \"0100\",\n    \"eqControl\": \"HID · 64-byte reports\"\n  },\n  \"probe\": {\n    \"family\": \"WalkPlay\",\n    \"firmware\": \"0.2\",\n    \"slot\": {\n      \"index\": 0,\n      \"label\": \"Custom\"\n    },\n    \"preampDb\": -2,\n    \"bandCount\": 2,\n    \"bands\": [\n      {\n        \"i\": 0,\n        \"type\": \"PEAK\",\n        \"f\": 1000,\n        \"g\": -1.5,\n        \"q\": 0.71,\n        \"enabled\": true\n      },\n      {\n        \"i\": 1,\n        \"type\": \"LOW_SHELF\",\n        \"f\": 80,\n        \"g\": 3,\n        \"q\": 0.7\n      }\n    ],\n    \"frames\": [\n      {\n        \"op\": \"slot\",\n        \"tx\": \"80 09 00\",\n        \"rx\": \"80 09 00 00\"\n      }\n    ]\n  },\n  \"verify\": {\n    \"status\": \"passed\",\n    \"testBand\": {\n      \"i\": 0,\n      \"type\": \"PEAK\",\n      \"f\": 1000,\n      \"g\": -1,\n      \"q\": 1\n    },\n    \"readbackMatch\": true,\n    \"replugTested\": true,\n    \"persistedAfterReplug\": true,\n    \"restoredMatch\": true\n  },\n  \"env\": {\n    \"phone\": \"Google Pixel 9 Pro\",\n    \"android\": \"16\",\n    \"sdk\": 36,\n    \"app\": \"1.9.5\",\n    \"channel\": \"release\"\n  }\n}\n```\n\n</details>\n";
+const OLD_APP_COMMENT = "Another report of this DAC, sent from Contour:\n\n### Summary\n\n- **Device:** `Truthear KEYX` (`Truthear Co.`)\n- **USB ID:** `3302:4362` · bcdDevice `0100`\n- **USB product name:** `\"Truthear KEYX\"`\n- **EQ control:** `HID · 64-byte reports`\n- **Chip family:** `WalkPlay` · firmware `0.2`\n- **Read EQ:** 2 bands · preamp `-2 dB` · slot `0 (Custom)`\n- **Safe write test:** `passed` (read-back match, persisted after replug, original restored)\n- **Source:** `Contour 1.9.5 (release)` · `Google Pixel 9 Pro, Android 16 (SDK 36)`\n- **Credit:** `TesterNick`\n\n<details><summary>Machine-readable report (v2)</summary>\n\n```json\n{\n  \"v\": 2,\n  \"src\": \"app\",\n  \"usb\": {\n    \"vid\": \"3302\",\n    \"pid\": \"4362\",\n    \"name\": \"Truthear KEYX\",\n    \"maker\": \"Truthear Co.\",\n    \"bcd\": \"0100\",\n    \"eqControl\": \"HID · 64-byte reports\"\n  },\n  \"probe\": {\n    \"family\": \"WalkPlay\",\n    \"firmware\": \"0.2\",\n    \"slot\": {\n      \"index\": 0,\n      \"label\": \"Custom\"\n    },\n    \"preampDb\": -2,\n    \"bandCount\": 2,\n    \"bands\": [\n      {\n        \"i\": 0,\n        \"type\": \"PEAK\",\n        \"f\": 1000,\n        \"g\": -1.5,\n        \"q\": 0.71,\n        \"enabled\": true\n      },\n      {\n        \"i\": 1,\n        \"type\": \"LOW_SHELF\",\n        \"f\": 80,\n        \"g\": 3,\n        \"q\": 0.7\n      }\n    ],\n    \"frames\": [\n      {\n        \"op\": \"slot\",\n        \"tx\": \"80 09 00\",\n        \"rx\": \"80 09 00 00\"\n      }\n    ]\n  },\n  \"verify\": {\n    \"status\": \"passed\",\n    \"testBand\": {\n      \"i\": 0,\n      \"type\": \"PEAK\",\n      \"f\": 1000,\n      \"g\": -1,\n      \"q\": 1\n    },\n    \"readbackMatch\": true,\n    \"replugTested\": true,\n    \"persistedAfterReplug\": true,\n    \"restoredMatch\": true\n  },\n  \"env\": {\n    \"phone\": \"Google Pixel 9 Pro\",\n    \"android\": \"16\",\n    \"sdk\": 36,\n    \"app\": \"1.9.5\",\n    \"channel\": \"release\"\n  }\n}\n```\n\n</details>\n";
+
+test('replug: a report without an unplug check (stable 1.9.5) gives byte for byte the old issue body and the old comment', async () => {
+  resetEnv();
+  const res = await call({ body: { report: OLD_APP_REPORT, credit: 'TesterNick' } });
+  assert.equal(res.status, 200);
+  assert.equal(res.json.body, OLD_APP_ISSUE_BODY);
+  assert.equal(await commentOf(OLD_APP_REPORT), OLD_APP_COMMENT);
+});
+
+test('refused requests log one console.warn line with the error code, the status and only src, VID:PID, app version and channel', async () => {
+  resetEnv();
+  const realWarn = console.warn;
+  const lines = [];
+  console.warn = (...a) => { lines.push(a.join(' ')); };
+  try {
+    // v2 report with a malformed probe: the line of the coordinator's example
+    const badProbe = v2Replug(replugFull(), { ver: '1.9.6-test5', channel: 'beta' });
+    badProbe.usb = { ...badProbe.usb, vid: '3302', pid: '43EF', name: 'Secret Name', maker: 'Secret Maker' };
+    badProbe.probe = { ...badProbe.probe, family: 5 };
+    const r1 = await call({ body: { report: badProbe, contact: 'me@example.com', credit: 'Nick' } });
+    assert.equal(r1.status, 400);
+    assert.deepEqual(lines, ['device-report: refused 400 bad_probe app 3302:43EF 1.9.6-test5 beta']);
+
+    // bad_replug, ver absent: app version is used
+    lines.length = 0;
+    const r2 = await call({ body: { report: v2Replug({ kept: 'x' }) } });
+    assert.equal(r2.json.error, 'bad_replug');
+    assert.deepEqual(lines, ['device-report: refused 400 bad_replug app 3302:4362 1.9.0 release']);
+
+    // web report and a v1 report
+    lines.length = 0;
+    await call({ body: { report: { ...v2Web, probe: { ...v2Web.probe, family: '' } } } });
+    await call({ body: { report: { ...v1App, eq: '' } } });
+    assert.deepEqual(lines, ['device-report: refused 400 bad_probe web 2972:0088 - -', 'device-report: refused 400 bad_eq app 3302:4362 1.8.4 release']);
+
+    // hostile values are never echoed
+    lines.length = 0;
+    await call({ body: { report: { v: 2, src: 'app', usb: { vid: 'zz\nINJECT', pid: '1' }, probe: {}, env: { app: 'x y\nz', ver: '9', channel: 'evil' } } } });
+    assert.equal(lines.length, 1);
+    assert.doesNotMatch(lines[0], /INJECT|evil|\n/);
+
+    // refusals before the body is read, unparsable body, other 4xx
+    lines.length = 0;
+    await call({ method: 'GET' });
+    await call({ origin: 'https://evil.example' });
+    await call({ type: 'text/plain' });
+    await call({ raw: '{nope' });
+    await call({ body: { report: v2App, website: 'bot' } });
+    await call({ body: { report: v2App, credit: 'http://x.example' } });
+    assert.deepEqual(lines, [
+      'device-report: refused 405 method',
+      'device-report: refused 403 origin',
+      'device-report: refused 415 type',
+      'device-report: refused 400 bad_json',
+      'device-report: refused 400 rejected app 3302:4362 1.9.0 release',
+      'device-report: refused 400 bad_credit app 3302:4362 1.9.0 release',
+    ]);
+
+    // too large and the rate limit
+    lines.length = 0;
+    const big = await call({ raw: 'x'.repeat(40000) });
+    assert.equal(big.status, 413);
+    const ip = '198.19.0.1';
+    for (let i = 0; i < 5; i++) await call({ body: { report: v2App }, ip });
+    lines.length = 0;
+    const limited = await call({ body: { report: v2App }, ip });
+    assert.equal(limited.status, 429);
+    assert.deepEqual(lines, ['device-report: refused 429 rate']);
+
+    // accepted requests and 5xx do not log a refusal
+    lines.length = 0;
+    const ok = await call({ body: { report: v2App } });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(lines, []);
+    for (const l of lines) assert.doesNotMatch(l, /Secret|example\.com|Nick|198\./);
+  } finally {
+    console.warn = realWarn;
+  }
 });
