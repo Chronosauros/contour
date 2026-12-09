@@ -35,23 +35,32 @@ class ReplugWatchTest {
         assertEquals(false, old.onConnectRead { ref -> ref == "eq B" })
     }
 
-    @Test fun `the unplug and the verdict freeze the reference`() {
+    @Test fun `the verdict keeps the read after the unplug, and only a new send starts the test again`() {
         val w = ReplugWatch()
         w.onVerifiedSend("eq A", "key 1")
         assertFalse(w.unplugSeen)
         assertTrue(w.onDetached(false))
         assertTrue(w.unplugSeen)
-        // a send after the unplug was seen, before the read: nothing moves
-        assertFalse(w.onVerifiedSend("eq B", "key 2"))
-        assertEquals("eq A", w.reference)
-        assertEquals(true, w.onConnectRead { it == "eq A" })
-        // after the verdict: nothing moves either, and no second verdict comes
-        assertFalse(w.onVerifiedSend("eq C", "key 3"))
-        w.onUnusableSend()
-        assertEquals("eq A", w.reference)
-        assertNull(w.onConnectRead { false })
-        assertEquals(true, w.verdict)
+        assertEquals(true, w.onConnectRead(read = { "after A" to null }, matches = { it == "eq A" }))
+        assertEquals("after A", w.after, "what the DAC held after the unplug is kept with the verdict (up to 1.9.6-test4 it was dropped, GitHub #49)")
+        assertNull(w.afterNote)
+        // no second verdict without a new send and a new unplug
+        assertNull(w.onConnectRead(read = { "after X" to null }, matches = { false }))
         assertFalse(w.onDetached(false))
+        assertEquals("after A", w.after)
+        // a read Contour cannot open: no EQ is kept, the reason is
+        val r = ReplugWatch()
+        r.onVerifiedSend("eq A", "key 1"); r.onDetached(false)
+        assertEquals(false, r.onConnectRead(read = { null to "not an EQ Contour can open (band # type)" }, matches = { false }))
+        assertNull(r.after)
+        assertEquals("not an EQ Contour can open (band # type)", r.afterNote)
+        // a send after the verdict (TestWatch allows it while the result is not reported with its reads) starts the test again: a fresh reference, no verdict, no read
+        assertTrue(w.onVerifiedSend("eq C", "key 3"))
+        assertEquals("eq C", w.reference)
+        assertNull(w.verdict); assertNull(w.after); assertFalse(w.unplugSeen)
+        assertTrue(w.onDetached(false))
+        assertEquals(false, w.onConnectRead(read = { "after D" to null }, matches = { it == "eq A" }))
+        assertEquals("after D", w.after)
     }
 
     @Test fun `no verdict without an unplug the app saw, and the DAC's own SAVE restart during a send is not one`() {

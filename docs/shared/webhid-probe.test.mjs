@@ -1363,3 +1363,71 @@ test("the package touches nothing but the probe: no 0x54 and no 0x21 frame can b
   assert.ok(!/fiioBuild\([^)]*0x21/.test(src));
   assert.ok(!/\/Users\/|@gmail|@icloud|@proton/i.test(src));
 });
+
+/* ---------- the unplug check (replug) of the app's report ---------- */
+
+const replugBandsP = (g5 = -1.5) => [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].map((f, i) => ({ i, type: "PEAK", f, g: i === 5 ? g5 : 0, q: 1.41, enabled: true }));
+const replugFullP = () => ({ kept: true, sent: { preampDb: -6, bands: replugBandsP() }, after: { slot: 3, preampDb: -6, bands: replugBandsP() } });
+const appReport = (replug) => ({
+  v: 2, src: "app",
+  usb: { vid: "3302", pid: "1234", name: "Test DAC", eqControl: "HID · 63-byte reports" },
+  probe: bareReport().probe,
+  verify: { status: "passed", testBand: { i: 0, type: "PEAK", f: 1000, g: -1, q: 1 }, readbackMatch: true, replugTested: true, persistedAfterReplug: true, restoredMatch: true },
+  ...(replug === undefined ? {} : { replug }),
+  env: { phone: "Pixel 9", android: "16", sdk: 36, app: "1.9.5", channel: "beta", ver: "1.9.6-test5" },
+});
+const packLink = (obj) => "#v=2&d=" + b64u(zlib.deflateRawSync(Buffer.from(JSON.stringify(obj))));
+
+test("replug: a full unplug check survives the codec unchanged, in the position next to verify", async () => {
+  const back = await P.decodeFragment(packLink(appReport(replugFullP())));
+  assert.equal(back.ok, true);
+  assert.deepEqual(back.report.replug, replugFullP());
+  assert.deepEqual(Object.keys(back.report), ["v", "src", "usb", "probe", "verify", "replug", "env"]);
+  // and through the encoder
+  const again = await P.decodeFragment(await P.encodeFragmentV2(back.report));
+  assert.deepEqual(again.report, back.report);
+});
+
+test("replug: sent null with a note, after null with a note, absent slot stays absent and null stays null", async () => {
+  const sentNull = appReport({ kept: false, sent: null, after: { slot: null, preampDb: null, bands: replugBandsP() }, note: "sent: not an EQ Contour can open (band 4 type)" });
+  const a = (await P.decodeFragment(packLink(sentNull))).report.replug;
+  assert.deepEqual(a, sentNull.replug);
+  const afterNull = appReport({ kept: false, sent: { preampDb: -6, bands: replugBandsP() }, after: null, note: "after: not an EQ Contour can open (band 4 type)" });
+  assert.deepEqual((await P.decodeFragment(packLink(afterNull))).report.replug, afterNull.replug);
+  const noSlot = appReport({ kept: true, sent: { preampDb: 0, bands: [] }, after: { preampDb: 0, bands: [] } });
+  assert.deepEqual((await P.decodeFragment(packLink(noSlot))).report.replug, noSlot.replug);
+  assert.equal("slot" in (await P.decodeFragment(packLink(noSlot))).report.replug.after, false);
+  // a missing side is read as "not read / not kept"
+  assert.deepEqual((await P.decodeFragment(packLink(appReport({ kept: true })))).report.replug, { kept: true, sent: null, after: null });
+});
+
+test("replug: a malformed unplug check is rejected (schema:replug...), anything else inside is dropped", async () => {
+  const bad = async (replug) => (await P.decodeFragment(packLink(appReport(replug)))).reason;
+  assert.match(await bad("yes"), /^schema:replug$/);
+  assert.match(await bad({ sent: null, after: null }), /^schema:replug\.kept$/);
+  assert.match(await bad({ kept: 1 }), /^schema:replug\.kept$/);
+  assert.match(await bad({ kept: true, sent: { preampDb: 0 } }), /^schema:replug\.sent$/);
+  assert.match(await bad({ kept: true, sent: { preampDb: 0, bands: new Array(33).fill({ i: 0, type: "PEAK", f: 1, g: 0, q: 1 }) } }), /^schema:replug\.sent$/);
+  assert.match(await bad({ kept: true, after: { slot: 256, preampDb: 0, bands: [] } }), /^schema:replug\.after\.slot$/);
+  assert.match(await bad({ kept: true, sent: { preampDb: 129, bands: [] } }), /^schema:replug\.sent\.preampDb$/);
+  assert.match(await bad({ kept: true, sent: { preampDb: 0, bands: [{ i: 32, type: "PEAK", f: 1, g: 0, q: 1 }] } }), /^schema:replug\.sent\.bands\[0\]\.i$/);
+  assert.match(await bad({ kept: true, after: { slot: 1, preampDb: 0, bands: [{ i: 0, type: "pe ak", f: 1, g: 0, q: 1 }] } }), /^schema:replug\.after\.bands\[0\]$/);
+  assert.match(await bad({ kept: true, note: "see https://example.com" }), /^schema:replug\.note$/);
+  assert.match(await bad({ kept: true, note: "" }), /^schema:replug\.note$/);
+  assert.match(await bad({ kept: true, note: "x".repeat(121) }), /^schema:replug\.note$/);
+
+  const dirty = replugFullP();
+  dirty.extra = 1; dirty.sent.slot = 9; dirty.sent.bands[0].extra = "x"; dirty.after.note = "x"; dirty.after.credit = "Alex"; dirty.after.bands[1].serial = "123";
+  assert.deepEqual((await P.decodeFragment(packLink(appReport(dirty)))).report.replug, replugFullP());
+});
+
+test("replug: only an app report carries it; a web report drops it, and an old report is unchanged", async () => {
+  const web = { ...bareReport(), replug: replugFullP() };
+  assert.equal("replug" in P.validateReport(web).report, false);
+  const old = appReport(undefined);
+  const checked = P.validateReport(old);
+  assert.equal(checked.ok, true);
+  assert.equal("replug" in checked.report, false);
+  assert.deepEqual(Object.keys(checked.report), ["v", "src", "usb", "probe", "verify", "env"]);
+  assert.deepEqual(checked.report.env, { phone: "Pixel 9", android: "16", sdk: 36, app: "1.9.5", channel: "beta", ver: "1.9.6-test5" });
+});

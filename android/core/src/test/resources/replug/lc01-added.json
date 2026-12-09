@@ -1,0 +1,357 @@
+{
+  "v": 2,
+  "src": "app",
+  "usb": {
+    "vid": "3302",
+    "pid": "43EF",
+    "name": "LC01",
+    "maker": "LETSHUOER",
+    "bcd": "0.01",
+    "eqControl": "HID · 64-byte reports",
+    "ifaces": [
+      {
+        "n": 0,
+        "alt": 0,
+        "cls": 3,
+        "sub": 0,
+        "pro": 0,
+        "eps": [
+          {
+            "a": "86",
+            "t": "int",
+            "d": "in",
+            "m": 64
+          },
+          {
+            "a": "05",
+            "t": "int",
+            "d": "out",
+            "m": 64
+          }
+        ]
+      },
+      {
+        "n": 1,
+        "alt": 0,
+        "cls": 1,
+        "sub": 1,
+        "pro": 32,
+        "eps": []
+      },
+      {
+        "n": 2,
+        "alt": 0,
+        "cls": 1,
+        "sub": 2,
+        "pro": 32,
+        "eps": []
+      },
+      {
+        "n": 2,
+        "alt": 1,
+        "cls": 1,
+        "sub": 2,
+        "pro": 32,
+        "eps": [
+          {
+            "a": "07",
+            "t": "iso",
+            "d": "out",
+            "m": 776
+          },
+          {
+            "a": "83",
+            "t": "iso",
+            "d": "in",
+            "m": 4
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "alt": 2,
+        "cls": 1,
+        "sub": 2,
+        "pro": 32,
+        "eps": [
+          {
+            "a": "07",
+            "t": "iso",
+            "d": "out",
+            "m": 776
+          },
+          {
+            "a": "83",
+            "t": "iso",
+            "d": "in",
+            "m": 4
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "alt": 3,
+        "cls": 1,
+        "sub": 2,
+        "pro": 32,
+        "eps": [
+          {
+            "a": "07",
+            "t": "iso",
+            "d": "out",
+            "m": 776
+          },
+          {
+            "a": "83",
+            "t": "iso",
+            "d": "in",
+            "m": 4
+          }
+        ]
+      },
+      {
+        "n": 2,
+        "alt": 4,
+        "cls": 1,
+        "sub": 2,
+        "pro": 32,
+        "eps": [
+          {
+            "a": "07",
+            "t": "iso",
+            "d": "out",
+            "m": 776
+          },
+          {
+            "a": "83",
+            "t": "iso",
+            "d": "in",
+            "m": 4
+          }
+        ]
+      },
+      {
+        "n": 3,
+        "alt": 0,
+        "cls": 1,
+        "sub": 2,
+        "pro": 32,
+        "eps": []
+      },
+      {
+        "n": 3,
+        "alt": 1,
+        "cls": 1,
+        "sub": 2,
+        "pro": 32,
+        "eps": [
+          {
+            "a": "81",
+            "t": "iso",
+            "d": "in",
+            "m": 96
+          }
+        ]
+      },
+      {
+        "n": 3,
+        "alt": 2,
+        "cls": 1,
+        "sub": 2,
+        "pro": 32,
+        "eps": [
+          {
+            "a": "81",
+            "t": "iso",
+            "d": "in",
+            "m": 144
+          }
+        ]
+      }
+    ],
+    "hid": [
+      {
+        "i": 0,
+        "desc": "05 0C 09 01 A1 01 85 03 15 00 25 03 75 01 95 02 09 E9 09 EA 81 02 75 01 95 02 09 CD 09 CF 81 02 75 01 95 04 81 01 06 01 FF 85 4B 75 08 95 3F 09 01 81 03 95 3F 09 02 91 02 85 01 75 08 95 3F 09 03 81 03 95 3F 09 04 91 02 C0"
+      }
+    ]
+  },
+  "probe": {
+    "family": "WalkPlay",
+    "firmware": "0.5",
+    "slot": {
+      "index": 101,
+      "label": null
+    },
+    "preampDb": -6,
+    "bandCount": 10,
+    "bands": [
+      {
+        "i": 0,
+        "type": "PEAK",
+        "f": 1360,
+        "g": -1.3,
+        "q": 1,
+        "enabled": true
+      },
+      {
+        "i": 1,
+        "type": "PEAK",
+        "f": 2900,
+        "g": 4.8,
+        "q": 1.25,
+        "enabled": true
+      },
+      {
+        "i": 2,
+        "type": "PEAK",
+        "f": 4000,
+        "g": 2.6,
+        "q": 1.95,
+        "enabled": true
+      },
+      {
+        "i": 3,
+        "type": "PEAK",
+        "f": 5500,
+        "g": -3.2,
+        "q": 4.9,
+        "enabled": true
+      },
+      {
+        "i": 4,
+        "type": "PEAK",
+        "f": 500,
+        "g": 0,
+        "q": 0.71,
+        "enabled": true
+      },
+      {
+        "i": 5,
+        "type": "PEAK",
+        "f": 1000,
+        "g": 0,
+        "q": 0.71,
+        "enabled": true
+      },
+      {
+        "i": 6,
+        "type": "PEAK",
+        "f": 2000,
+        "g": 0,
+        "q": 0.71,
+        "enabled": true
+      },
+      {
+        "i": 7,
+        "type": "PEAK",
+        "f": 4000,
+        "g": 0,
+        "q": 0.71,
+        "enabled": true
+      },
+      {
+        "i": 8,
+        "type": "PEAK",
+        "f": 8000,
+        "g": 0,
+        "q": 0.71,
+        "enabled": true
+      },
+      {
+        "i": 9,
+        "type": "PEAK",
+        "f": 16000,
+        "g": 0,
+        "q": 0.71,
+        "enabled": true
+      }
+    ],
+    "frames": [
+      {
+        "op": "VERSION",
+        "tx": "80 0C",
+        "rx": "80 0C 00 30 2E 35"
+      },
+      {
+        "op": "SLOT",
+        "tx": "80 09",
+        "rx": "80 09 00 00 00 00 00 BD D4 97 3F 8B BA 55 86 88 3C 8E 3A 75 45 AA 79 BA EE D9 C5 50 05 00 01 B3 FE 02 00 65"
+      },
+      {
+        "op": "BAND1",
+        "tx": "80 09 00 00 01",
+        "rx": "80 09 00 00 01 00 00 6D A7 8E 42 A3 D8 1A 89 E5 1C 83 36 5D 27 E5 76 AE 3B EE C6 54 0B 40 01 CD 04 02 00 65"
+      },
+      {
+        "op": "BAND2",
+        "tx": "80 09 00 00 02",
+        "rx": "80 09 00 00 02 00 00 A2 55 35 41 76 D2 0B 8B BD 04 DF 37 8A 2D F4 74 A1 A5 EB C6 A0 0F F3 01 9A 02 02 00 65"
+      },
+      {
+        "op": "BAND3",
+        "tx": "80 09 00 00 03",
+        "rx": "80 09 00 00 03 00 00 08 D6 2E 3F C8 F2 2A 8D 63 6D 83 3B 38 0D D5 72 95 BC 4D C5 7C 15 E6 04 CD FC 02 00 65"
+      },
+      {
+        "op": "BAND4",
+        "tx": "80 09 00 00 04",
+        "rx": "80 09 00 00 04 00 00 00 00 00 40 7A 38 F2 82 DC ED 1E 3D 86 C7 0D 7D 24 12 E1 C2 F4 01 B6 00 00 00 02 00 65"
+      },
+      {
+        "op": "BAND5",
+        "tx": "80 09 00 00 05",
+        "rx": "80 09 00 00 05 00 00 00 00 00 40 49 0C E4 85 8C 06 5F 3A B7 F3 1B 7A 74 F9 A0 C5 E8 03 B6 00 00 00 02 00 65"
+      },
+      {
+        "op": "BAND6",
+        "tx": "80 09 00 00 06",
+        "rx": "80 09 00 00 06 00 00 00 00 00 40 69 E7 C3 8B 38 DC 3C 35 97 18 3C 74 C8 23 C3 CA D0 07 B6 00 00 00 02 00 65"
+      },
+      {
+        "op": "BAND7",
+        "tx": "80 09 00 00 07",
+        "rx": "80 09 00 00 07 00 00 00 00 00 40 29 B8 66 97 7D E1 49 2C D7 47 99 68 83 1E B6 D3 A0 0F B6 00 00 00 02 00 65"
+      },
+      {
+        "op": "BAND8",
+        "tx": "80 09 00 00 08",
+        "rx": "80 09 00 00 08 00 00 00 00 00 40 03 F4 FC AD EB FD B2 1E FD 0B 03 52 15 02 4D E1 40 1F B6 00 00 00 02 00 65"
+      },
+      {
+        "op": "BAND9",
+        "tx": "80 09 00 00 09",
+        "rx": "80 09 00 00 09 00 00 00 00 00 40 14 BD 39 D8 D8 85 8C 0F EC 42 C6 27 28 7A 73 F0 80 3E B6 00 00 00 02 00 65"
+      },
+      {
+        "op": "PREAMP",
+        "tx": "80 03",
+        "rx": "80 03 02 00 FA FF FF"
+      }
+    ],
+    "notes": [
+      "shelves (LOW, HIGH) follow the supported relative's code and limits, not measured on this unit"
+    ]
+  },
+  "verify": {
+    "status": "passed",
+    "testBand": {
+      "i": 0,
+      "type": "PEAK",
+      "f": 1000,
+      "g": -1,
+      "q": 1
+    },
+    "readbackMatch": true,
+    "replugTested": false,
+    "persistedAfterReplug": null,
+    "restoredMatch": true
+  },
+  "env": {
+    "phone": "Google Pixel 9 Pro",
+    "android": "16",
+    "sdk": 36,
+    "app": "1.9.4",
+    "channel": "beta"
+  }
+}

@@ -1,7 +1,5 @@
 package io.github.chronosauros.contour.ui.dac
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -46,14 +44,13 @@ import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.ui.sheets.OwnRiskNotice
-import io.github.chronosauros.contour.usb.DeviceReport
 import io.github.chronosauros.contour.usb.TestWatch
 import kotlinx.coroutines.launch
 
 private const val REMOVE_HOLD_MS = 700
 
 /**
- * The DAC page of a DAC the person added after a passed TEST EQ (marked TEST): the DAC has no settings of its own here, so the page is its name with TEST, SEND REPORT (the report kept from ADD TO CONTOUR, again) and
+ * The DAC page of a DAC the person added after a passed TEST EQ (marked TEST): the DAC has no settings of its own here, so the page is its name with TEST, SEND REPORT (the report of the card, built now: [TestWatch.open]) and
  * REMOVE FROM CONTOUR, which is held like HOLD TO SEND. Removing forgets the added DAC ([onRemove]) and sends nothing to it.
  */
 @Composable
@@ -73,10 +70,9 @@ fun TestDacPage(added: AddedDac, top: Dp, bottom: Dp, onToast: (UiText) -> Unit,
         OwnRiskNotice(align = TextAlign.Start)
         Spacer(Modifier.height(Grid.GAP))
         if (payload != null) {
+            // the same report as the card's REPORT, built now: with the result of the replug when there is one (up to 1.9.6-test4 this button never carried it, GitHub #74)
             PageButton(stringResource(R.string.report_send), "test_dac_send") {
-                val url = DeviceReport.linkOf(base, payload, null, TestWatch.noteOf(added.vid, added.pid, added.name))
-                val opened = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess
-                if (!opened) onToast(UiText.res(R.string.report_no_browser))
+                if (!TestWatch.open(context, base, added.vid, added.pid, added.name)) onToast(UiText.res(R.string.report_no_browser))
             }
         }
         HoldRemove(stringResource(R.string.test_dac_remove), onRemove)

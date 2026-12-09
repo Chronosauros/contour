@@ -4,20 +4,1398 @@
         {
             "name": "added-kept",
             "persisted": true,
-            "note": "TestWatch 3302:4343: first send saved=yes, unplug seen=yes, card=shown",
-            "link": "https://contoureq.app/add/#v=2&d=TZJRa9wwDID_itFzeuSa46CGPnRdaUcZHKPQjdEHx1Yu5nK2KztZQ7nftff9sklpoX2LvsjSJ9mvMIE-ryCTBQ0mJahgzC3oV5i8Y9Q09TmztASbZtNwEMwROXqgsfRoSN3f_PrJ-GgOSJ_5dVwxbq0cXa_qmgN8vo6hUBwY3X37qv79VdvNWTsXVIQpUsmc5DtjMYP-_XTizhRbFJ_OHP0w87kQA3JWR6yxZLFRLMsn2N4nZXu0B8VM0RiUD4p11NtsD5jLoym2VzKYloG06jzlojIGp7KZ0F3OmCs1hjSMe8YY3oA15C5zH_8EELEJyXezmOViysjtIZmc0XEbtilfTHDy14OumcxJdra7uboXd9Druma8B33Gq6ngmcmq5rKExrXGHr6LJehCIwoUF5Hn8u8sIWUv4KorSD-WjI_8XCKh-1SES2OYRCj1skANtzHuB1Q7_4KDulA7imzG0hSXy15vOczuALrZVsvTkFu8WMkLsL0JAeUSWywGTqf_"
+            "note": "TestWatch 3302:43EF: first send saved=yes, unplug seen=yes, card=shown",
+            "link": "https://contoureq.app/add/#v=2&d=7VhLb9tGEP4rA17aArJA7i7JpYAc-IyDOrFhp82hCApKWkWEaZIlKSVG4N_Ve39ZZ1ZkrNirSkEP6aGAQO8O5_HtvHboz9bWmrGJ1bULa2blTWNNrE03t2afrW2xRBLnNkNaozeCpxluqvxO4e4ith3c3eW3qqVt-vbm_JfL9Bpp8wWx21PNoP6I66pv6xJJ568S-OtP8MTZ_L5X0KqmbvsOmYpVvlCdNfvts1VZM3ti5WWv_y5KpHJEuJnrfdPW-q9qdtw5apUeakB2q6h6XC31iqBZM088THZMtvuMqd70X7jeEx-adp6YdgbTzmCas9H2KMEOSLCjEs5RiQG6P0Lv6qfQfd8bTyj5M7bRDY_nG22z72ibf0fb4jvY5t-cIfwbM0Q6B2EE3jMc7N9rdQQd7_3EWlNnQP5CH2-puoWuNbBjsAOwHQgdekqkcHDwaQPTa98leoBPRpxpoJ8hSIcoT97GiX5mz94KTcGfR88sI0Mi0gySGHg2wCA2vkdhEGhVUqt6ys-f8YuBP7Yt8ic5bK6oT67yu6K8x0O_y8vbqzK_RwetivbuY94q3QSp73Rl3RNzUS3VJ_Seja4v87nCnlhtylLrU_ldk2A0zjxsoHm1jOtNRSlg77bdnpv7-4Z0X6Xhz2QNmbiH5A8o7Ewxyn_o2Koqn5cKw9O3G0UpUGjyM2EW2DthMZU72SlzzeLMIC7sQZxNvUE8OCDODeKuO4if8SnT8mIamMWFSXyQtrWoPfUPHNw1ec0-Udgzee1UYf-ffHZMWBqE5anCgenM3nFpLOtVi5f8LuXqBhX8ml7fvLp8Q_3gE3UGGwscN-2XDRU2x9pOgbsW2ddiNxeXb_dlgn2ZgGT2f1ECCdaZTzUnI4hCcF2QHkgJPAaJqkOqVOFCiIuAGNIUEmwMLrioQXcXrOaIQ5bqzmGDt4cmCt8kzldwRtuOEZczLLwEQp_sCwYhh0SCg30Ku5ULDuLiwD1wE2A-UXwPQkQaEbQY6QLsCITWRl1MHMDFjLiYERcbFiEjB3H0iENmE0amyHHaTpIBR9QhsAQyAb6gVhy6kEaEK0QNGWRcN9JQ6zTi4kZc3IiLjwsJiadTIYNYQsaAob8S8Di5kvwVAZdgY7jRX4y6bBSDSCiOfky3ROrRCdBfWXwAlzDiEkZc4mmiYTj8kCAgNMkgiSFNwEG8CaVb7BM0HwMqwGGQYuAYeZAyy9vTY8TlGnG5RlyuAZcIqJhSQReTjOleczPK-8inYDkRAcdQZgFFEP2VSvL7cVyeEZdnxOUZcHmY7j7EnPILHYcuw5LE1MNqdXR5IiiMNePEE4eQoKB_Ai7fiMs34vINuBi2AQmeR0AwZBgs9CCLIfFB-BAE4EnKOAwuYkn4kPfHcUkjLmnEJQ24MCiYMpi-YUIVlyUQMUKBCyxSfOsyPQ4xyntCbYNzCq7AiMvcVwMDLkdQe-ABdTH8DVmWQRpTd8PGgF2MSZ1leAIbUCFPj-C6uk7D11f7wL7qD3wQyUIa0LLMogumqnt9v1jdWpVb1cGPF5fvJnD-6uX5T7Cqy7L-CP1aQbdp6BtRLfFjscz7Yqt-6GBRLxXgTARlcVf03QRQG9ypvNu0yFhXKFl0sKkKGtjfqq5_l_eLNdDH7Iw-YmeAE1rXQ6dQR5dv1fLFvUI1m6opNx-QrKodYZG3yxfduv5YWTT0bVVbrO5pkOv6vN8gfqvJuw4vTjw7mokQkx7zDkxp49V75uwGJVSJY99yni9uXxPC3f1LRMJBwMc7GQdE1XYFEcJVr9przfHI3_U1Hn1PyQNd6lsC06zrinC8rOsPpYKr4pMqIYCrlmZ6BNzW-uPeoZrrlrc4peHEQv8KQNo0mFKLWKzzqqJh1ZqrPre0I8bXZ3RwSoYBNZm8VU0_YkMf69F3b8B1p4dnWsyC32_O04tsdJk7jKbuOK58w2DLB3ezqT0OtqfPtc44WjqDba3l1LGWs8ex1h7GWvv0sdZ7HKp3xvkh6cfBlmrna9895tth91Fe55RSOq31dwqb_B-t_2y0Hh7-Bg",
+            "replug": {
+                "kept": true,
+                "sent": {
+                    "preampDb": -5.0,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "LOW_SHELF",
+                            "f": 105,
+                            "g": 4.5,
+                            "q": 0.7,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 230,
+                            "g": -2.0,
+                            "q": 1.2,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 1500,
+                            "g": 1.5,
+                            "q": 2.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 3200,
+                            "g": -3.0,
+                            "q": 4.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 6000,
+                            "g": 2.5,
+                            "q": 3.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "HIGH_SHELF",
+                            "f": 10000,
+                            "g": -1.5,
+                            "q": 0.7,
+                            "enabled": true
+                        }
+                    ]
+                },
+                "after": {
+                    "slot": 2,
+                    "preampDb": -5.0,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "LOW_SHELF",
+                            "f": 105,
+                            "g": 4.5,
+                            "q": 0.7,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 230,
+                            "g": -2.0,
+                            "q": 1.2,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 1500,
+                            "g": 1.5,
+                            "q": 2.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 3200,
+                            "g": -3.0,
+                            "q": 4.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 6000,
+                            "g": 2.5,
+                            "q": 3.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "HIGH_SHELF",
+                            "f": 10000,
+                            "g": -1.5,
+                            "q": 0.7,
+                            "enabled": true
+                        }
+                    ]
+                }
+            }
         },
         {
             "name": "added-lost",
             "persisted": false,
-            "note": "TestWatch 3302:4343: first send saved=yes, unplug seen=yes, card=shown",
-            "link": "https://contoureq.app/add/#v=2&d=TZJRa9wwDID_itBzeuSa46CGPnRd2UYZHKOwjbEHx1Eu5nK2KzvZQrnftff9sknpHvoWfZGlT7JfcEZzXWFmhwZtSljhlFs0Lzj7TlDT1NfC0hrsml0jQbBnkuiJpzKQZXh8-P5N8NmeiN_y-7gR3Do9ut3UtQT0fB9D4TgK-vjpPfz9A_vdVbsUAqYUuWRJ8r11lNH8-HmRzhxbUp_env24yLkQA0lWz6KxZolRLOsnusEncAO5EwgDngL4AKIDr7M9US5fbXED6GBGBzLQe84FMoUOsp2pu10oVzCFNE5HwRRegbPc3eYh_gqoYjOx7xc1y8WWSdpjsjlTJ23EpryzodO_Hk0tZEm6s8PD3aO6o9nWteAjmitZTYXPQja1lGWyXWvd6bNaoik8kUJ1UXkp_58l4uwV3PWF-Muagaa3Y14P5BKZujdVpDaFWY3SoBs0-CHG40hw8L9phBs4cBQ1sea43vZ2L2HuTmiafbW-Db3Gm40-ATfYEEhvsaVi8XL5Bw"
+            "note": "TestWatch 3302:43EF: first send saved=yes, unplug seen=yes, card=shown",
+            "link": "https://contoureq.app/add/#v=2&d=xVjNbts4EH6VgS67CySCSEqUZKAH_TbFpk2QdLeHRbGQbboWokiuJLsNijxX7_tkO0NLjZvQtYscChiKSM0383FmOBzmi7WxJvzE6tqZNbGK1co6sdbd1Jp8sTblHKeEcDjOrfTAFVmOg7q4VTg6TxyGo9viRrU0zN5en_11kV3h3HRG4o6tBdTHpKn7tqlw6uxVCv99BemeTu96Ba1aNW3foVC5KGaqsyb_fLFqa-KcWEXV67-zCmcFMlxP9XjVNvqvWm2lC9QaSNSA4lZZ9_g2129EzZpI9_5kK-R4T4Sadf9N6j3JoWn2yDQbTLPBtOCj7RHB9yD4QQQ7iBio-yP1rnlM3ffluMJAPBEb3fCwvtE2_4W2xS-07f4C2-KnM0T8ZIYEbC-NUD7hwZ-vlbm0vPcn1pIqA8qXenlz1c30XgMnAScEh0HE6BngjACGTwe4fvc9mg_xyUkyC_UzgoDRzKOvSaqf-ZOvrp7Bn6RnnpMhN9YCAQmIfKBBYmJnhkOoVQVa1WN58UTeHeQTxyJ_ksOmiurkorgtqztc9Luiurmsijt00KJsbz8VrdJFkOpOVzU9CZf1XH1G7zno-qqYKqyJ9bqqtD5V3K5SjMapxAJa1POkWdeUAs522O24ub9bke7LLPqTrKGQkDj9AcHMxih_1LFVdTGtFIanb9eKUqDU00_APHS2YNcOtlibe2Y4N8BdZ4BzWw7wcA9cGOCeN8BPhc013rVDM9w1wQe0o6GO7e9ZuGfymnMkWJq8dizY_5HPDoEDAzg4Fhya1iwPo3FbL1o85Lcp16xQwd_Z1fWrizdUDz5TZXBwg-Og_TagjS1wb2cgPIvsa9j1-cXbXUy4iwkJs_uLU0hxn_m054IY4gg8DwIJQQAigQBVR7RTXQ8ifAlJIMsgxcLggYcadHXB3RwLyDNdORyQO2zi6E3KvqMz2mZGXmx4kSlEPtl3OUQC0gAY1imsVh4w5CVASPBS4D7N-BIiZBoTtQTnXXBicLU2qmLuHl7cyIsbefHhJeLkIIEeYWQ25WSKHKftpDkIZB0BTyF3wXepFEceZDHxilBDDrnQhTTSOo28hJGXMPIS40sAqdSpkEMSQM6Bo79SkIJcSf6KQQTgYLjRX5yqbJyAm1Ic_YROiUzSCtBfebKHl2vk5Rp5uY8TDcPhR0QBqQUc0gSyFBjyTSndEp-o-RhQFxiHDAPHyYOUWXJHj5GXZ-TlGXl5Bl5uSJspc-lgChI617yc8j72KVgsJuIYyjykCKK_soD8fpiXNPKSRl7SwEtiuvuQCMovdBy6DLckph7uVqa3J5LCWHNBMkkEKQL9I3j5Rl6-kZdv4MWxDAQgJRHBkGGw0IM8gdQH14cwBBlQxmFwkUsqhrw_zCsw8gqMvAIDLwwKpgymb5TSjstTiDmxwBfcpPjV47od4pT3xNoBdgyv0MjLXFdDAy_mUnkQIVUx_A1ZlkOWUHXDwoBVjAc6y3AFDqBCkR3gdXmVRa8vd4l9Vx_EAMkjatDy3KIDpm56fb5Y3VJVG9XB7-cX707g7NXLsz9g0VRV8wn6pYJuvaI7oprjZbEq-nKjfutg1swVYE8EVXlb9t0JoDa4VUW3blGwqRFZdrCuS2rY36quf1f0syXQZXZCl9gJYIfW9dAp1NEVGzV_cadQzbpeVesPOK3q7cSsaOcvumXzqbao6duotlzcUSPX9UW_Rv7Wqug6PDhx7WgmRk66zdvTpY1H7ynbNkqoEtu--bSY3bwmhtvzlyaJBxEfz2RsEFXblTQRLXrVXmkJa7Ioqk4Dur7Bte9ouadTfUNsVsumJiIvm-ZDpeCy_KwqCOGypaYeGbeNvt0z2nTd_AbbNGxZ6H8BOGeHNtWI2bKoa-pWranqC0t7Yvx8SiunbBhok8kbteq_kUMv6-Z3p8X17P1dLebBv9dn2Xk-Os0bmlNvbFh-orUVg8O57Yyt7fGdLRubSzbY1lqObWwFf2hsnaGxdY5vbOVDW701LvahH1pb2j3f--4h4_a7jzK7oKTSia1vKnz3QuLYx1xBBNt2lfahrtQUJ8mPBBvDxL0j0aYwcc85Ev3D64f9vAuI_bwriP28S4j9vGuI_cyLyA_w7-_v7_8H",
+            "replug": {
+                "kept": false,
+                "sent": {
+                    "preampDb": -5.0,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "LOW_SHELF",
+                            "f": 105,
+                            "g": 4.5,
+                            "q": 0.7,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 230,
+                            "g": -2.0,
+                            "q": 1.2,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 1500,
+                            "g": 1.5,
+                            "q": 2.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 3200,
+                            "g": -3.0,
+                            "q": 4.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 6000,
+                            "g": 2.5,
+                            "q": 3.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "HIGH_SHELF",
+                            "f": 10000,
+                            "g": -1.5,
+                            "q": 0.7,
+                            "enabled": true
+                        }
+                    ]
+                },
+                "after": {
+                    "slot": 2,
+                    "preampDb": 0.0,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "PEAK",
+                            "f": 31,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 62,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 125,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 250,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 500,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "PEAK",
+                            "f": 1000,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 6,
+                            "type": "PEAK",
+                            "f": 2000,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 7,
+                            "type": "PEAK",
+                            "f": 4000,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 8,
+                            "type": "PEAK",
+                            "f": 8000,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 9,
+                            "type": "PEAK",
+                            "f": 16000,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "added-after-not-read",
+            "persisted": false,
+            "note": "TestWatch 3302:43EF: first send saved=yes, unplug seen=yes, card=shown",
+            "link": "https://contoureq.app/add/#v=2&d=xVhLb9tGEP4rA_bQBLAFcndJLgXkwGcc1IldO20ORVBQ0ioiTJMMSSkxAv-u3PvLOrMiY8VeVQp6CCBQu6N5fDuvHeqLtbGm7MTq2rk1tfKmsU6sdTezpl-sTbFAEuc2Q1qjN4KnGW6q_Fbh7jy2Hdzd5jeqpW369vrsj4v0CmmzObHbE82gPsZ11bd1iaSzVwn88xU8cTq76xW0qqnbvkOmYpnPVWdN__piVdbUPrHystff8xKpHBGuZ3rftLX-Vs2WO0et0kMNyG4VVY-rhV4RNGvqifuTLZPtPmGq1_03rvfEh6adR6adwbQzmOZstD1KsD0S7KCEc1BigO6P0Lv6MXTf98YTSv6EbXTDw_lG2-wn2uY_0bb4Cbb5D2cI_8EMkc5eGIH3BAf7_1odQcd7f2KtqDMgf6GPt1DdXNca2DHYAdgOhA49JVI4OPi0gem17xI9wCcjzjTQzxCkQ5RHv8aJfmZPfhWagh-PnllGhkSkGSQx8GyAQWx8h8Ig0KqkVvWYnz_hFwN_bFvkT3LYTFGfXOa3RXmHh36XlzeXZX6HDloW7e2nvFW6CVLf6cq6J-aiWqjP6D0bXV_mM4U9sVqXpdan8tsmwWicethA82oR1-uKUsDebrsdN_d3Dem-TMPfyBoycQ_JH1DYmWCUP-rYqiqflQrD07drRSlQaPITYRbYW2ExkVvZCXPN4swgLuxBnE28QTzYI84N4q47iJ_yCdPyYhKYxYVJfJC2tag98fcc3DV5zT5S2DN57Vhh_798dkhYGoTlscKB6czeYWks62WLl_w25eoGFfyZXl2_unhD_eAzdQYbCxw37bcNFTbH2k6BuxbZ12LX5xdvd2WCXZmAZHY_UQIJ1plPNScjiEJwXZAeSAk8BomqQ6pU4UKIi4AY0hQSbAwuuKhBdxes5ohDlurOYYO3gyYK3yTOd3BG244RlzMsvARCn-wLBiGHRIKDfQq7lQsO4uLAPXATYD5RfA9CRBoRtBjpAuwIhNZGXUzswcWMuJgRFxsWISMHcfSIQ2YTRqbIcdpOkgFH1CGwBDIBvqBWHLqQRoQrRA0ZZFw30lDrNOLiRlzciIuPCwmJp1Mhg1hCxoChvxLwOLmS_BUBl2BjuNFfjLpsFINIKI5-TLdE6tEJ0F9ZvAeXMOISRlzicaJhOPyQICA0ySCJIU3AQbwJpVvsEzQfAyrAYZBi4Bh5kDLL29FjxOUacblGXK4BlwiomFJBF5OM6V5zM8r7yKdgOREBx1BmAUUQ_ZVK8vthXJ4Rl2fE5RlweZjuPsSc8gsdhy7DksTUw2p1dHkiKIw148QTh5CgoH8ELt-Iyzfi8g24GLYBCZ5HQDBkGCz0IIsh8UH4EATgSco4DC5iSfiQ94dxSSMuacQlDbgwKJgymL5hQhWXJRAxQoELLFL81WV6HGKU94TaBucYXIERl7mvBgZcjqD2wAPqYvgZsiyDNKbuho0BuxiTOsvwBDagQp4ewHV5lYavL3eBfdcf-CCShTSgZZlFF0xV9_p-sbqVKjeqg2fnF-9O4OzVy7PnsKzLsv4E_UpBt27oHVEt8GWxzPtio37tYF4vFOBMBGVxW_TdCaA2uFV5t26Rsa5QsuhgXRU0sL9VXf8u7-croJfZKb3ETgEntK6HTqGOLt-oxYs7hWrWVVOuPyBZVVvCPG8XL7pV_amyaOjbqLZY3tEg1_V5v0b8VpN3HV6ceHY0EyEmPebtmdLGq_fU2Q5KqBLHvsUsn9-8JoTb-5eIhIOAj3cyDoiq7QoihMtetVeaw5ou87LTAl1f49l3tNzTrb4hNM2qrgjIy7r-UCq4LD6rEgK4bGmoR8Rtrd_uHSq6bnGDYxqOLPRfANImwYR6xHyVVxVNq9ZM9bmlPTH-fEonp2wYYJPJG9X038Chl_XwuzPiupP9Uy3mwd_XZ-l5NjrNHYZTdxxYfmC05YPD2cQeR9vjJ1tnHC6dwbbWcuxgy9nDYGsPg619_GDrPYzVW-N8n_TDaEvV873vHjJuv_sos3NKqu3LyLY26e8gok11beUVpL8D_Y9Tr1usigrqRlXwjEIIvwCZf27d3_8L",
+            "replug": {
+                "kept": false,
+                "sent": {
+                    "preampDb": -5.0,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "LOW_SHELF",
+                            "f": 105,
+                            "g": 4.5,
+                            "q": 0.7,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 230,
+                            "g": -2.0,
+                            "q": 1.2,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 1500,
+                            "g": 1.5,
+                            "q": 2.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 3200,
+                            "g": -3.0,
+                            "q": 4.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 6000,
+                            "g": 2.5,
+                            "q": 3.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "HIGH_SHELF",
+                            "f": 10000,
+                            "g": -1.5,
+                            "q": 0.7,
+                            "enabled": true
+                        }
+                    ]
+                },
+                "after": null,
+                "note": "after: not an EQ Contour can open (band # type)"
+            }
+        },
+        {
+            "name": "added-old-record",
+            "persisted": true,
+            "note": "TestWatch 3302:43EF: first send saved=yes, unplug seen=yes, card=shown",
+            "link": "https://contoureq.app/add/#v=2&d=xVjbbttGEP2VAV_aArZA7vKqIg8UL3FQJzbstHkogoKSVjFhmlRIyokR-Lv63i_rmRUZK_aqVtCHAAK9O5zL2bnt0F-sW2sqjqyuXVhTq1ivrSNr082t6RfrtlyCJKUtQFvrjSuzHJu6uFHYnSa2g91Nca1a3mZvL09-P8suQJsvmN2eaAb1MWnqvm0qkE5epfTP3-S7x_O7XlGr1k3bd2AqV8VCddb0zy9WbU3tI6uoev13UYEqgXAz1_t12-i_ar3lLqA19KEB7FZZ91gt9YqhWVPfvT_aMtneE6Zm03_les98MO08Mu0Mpp3BtBSj7VFC7JEQz0o4z0oM0IMRetc8hh4E_njCUD5hG93wcL7RtviBtuUPtO3-ANvyuzNEfmeGhM5eGJH_BIf4_1odl4_3_si64s4A_lIfb6m6ha41shOyI7Idih1-hqBIcvC0Seh14DE9wlMwZxbpZ0yhw5RHb5NUP_Mnb11Nwc_nZ56zIXemGUJmkPkAg9nkDkVQpFWFWtVjfvmE3x34E9tif7LD5or75Kq4Kas7HPpdUV2fV8UdHLQq25tPRat0E-S-01VNz8xlvVSf4T0brq-KuUJPrDdVpfWp4madIhrHPhpoUS-TZlNzCtjbbbfj5v5uzbrPs_g3tgYm6YP8AcLOBFH-qGOr6mJeKYSnbzeKU6DU5CfCIrK3wu4k3MpOhGcWFwZx1x7ExcQfxKM94tIg7nmD-LGcCC3vTiKzuGsSH6RtLWpPgj0H90xesw8U9k1eO1Q4-C-fPSccGoTDQ4Uj05n956VR1qsWl_w25Zo1FPyRXVy-OnvD_eAzdwYbBY5N-3XDhS1R2xlJz2L7Wuzy9Oztrky0KxOxzO5vllKKOgu45sIZzWLyPAp9CkOSCYVQHXOluh7FWETMkGWUojF45EGD7i6o5pmkPNOdwyZ_B80sfpM638AZbTtGXM6w8FOKA7bvCoolpSE56FPoVh45wCVJ-uSlJAKmBD7FQDpjaAnoLtkzcrU27mLuHlzCiEsYcYlhEQt2kIRHHDabCjbFjtN20pwkUMckUspdClxuxbFH2YxxxdCQUy51I421TiMuacQljbjkuAgp9XUq5JSElAsS8FdKvmRXsr9mJEOyEW74S3CXnSXkphzHIOFbIvP5BPBXnuzB5RpxuUZc7uNEQziCmCEAWigoTShLyQHelNMtCRhagIC65AjKEDjBHuTM8nf0GHF5RlyeEZdnwOVGXEyZyxdTmPC95uWc97OAg-XMGDhCmUccQfgrC9nvz-Pyjbh8Iy7fgMtHugeUSM4vOA4uQ0ki9VCtji5PgEKshWSeJKYUgsEBuAIjrsCIKzDgEmgDIfk-A0HIECx4UCSUBuQGFEXkh5xxCC6wpHLI--dxhUZcoRFXaMCFoCBlkL5xyhWXpzQTjAILFCneekKPQ4LznlHb5ByCKzLiMvfVyIDLcbk9yIi7GH5DluWUJdzd0BjQxUSoswwnsAkKZfYMrvOLLH59vgvsm_4gB5E85gEtzy2-YOqm1_eL1V2p6lZ19PPp2bsjOnn18uQXWjVV1Xyi_kpRt1nzN6Ja4mOxKvryVv3U0aJZKsJMRFV5U_bdEUEb3aii27RgbGpIlh1t6pIH9req698V_eKK-GN2yh-xU8KE1vXUKejoilu1fHGnoGZTr6vNB5BVvSUsinb5ortqPtUWD323qi1XdzzIdX3Rb4DfWhddh4sTZ4eZGTDpMW_PlDZevcfOdlCCSox9y3mxuH7NCLf3LxMZBwMf72QMiKrtSibEq161F5rjgb_rGxx9R8k9X-q3DGZ91dSM42XTfKgUnZefVUURnbc80wNw2-iPe4drrlteY0rDxML_CgBtEk24RSyuirrmYdWaq76wtCPG18d8cE6GATWbvFbrfsQGH-vRd2fA9Sb7Z1pkwV-XJ9lpPrrMG0ZTbxxXvmOwlYO7xcQeB9vD51pnHC2dwbbWcuhYK8XDWGsPY619-FjrPwzVW-Nyn_TDYMu1863vHvJtv_s4rwtOqe2nyLYyoY0Tk_QLXYdDaXChcXRpfrctsqZaMgdy4NdtORUfirLWxTmIrJqthhW0o4i7DT5B7-__BQ",
+            "replug": {
+                "kept": true,
+                "sent": {
+                    "preampDb": -5.0,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "LOW_SHELF",
+                            "f": 105,
+                            "g": 4.5,
+                            "q": 0.7,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 230,
+                            "g": -2.0,
+                            "q": 1.2,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 1500,
+                            "g": 1.5,
+                            "q": 2.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 3200,
+                            "g": -3.0,
+                            "q": 4.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 6000,
+                            "g": 2.5,
+                            "q": 3.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "HIGH_SHELF",
+                            "f": 10000,
+                            "g": -1.5,
+                            "q": 0.7,
+                            "enabled": true
+                        }
+                    ]
+                },
+                "after": null,
+                "note": "read after the unplug not kept by this older test; send again and unplug for the full result"
+            }
         },
         {
             "name": "known-under-test-kept",
             "persisted": true,
             "note": "TestWatch 3302:39C3: first send saved=yes, unplug seen=yes, card=shown",
-            "link": "https://contoureq.app/add/#v=2&d=TZBBSwMxEIX_SpjzWrZdKDTQQ62iImIRwYN4yCaz3bDbJE2yq6X0vzuzRfCW983w8uadYQS5KCBFDRJUCFDAkGqQZxitIVRV5YJYuIrVtiLh1AFJveqsRiRdax7OZ2VJAo9b73L0PaHHpzsitlEaE8jPrwsZRV8j2zfqYPsTLTnv2KSJ5Dpt0Qc-T0_QrQ1Ct6g7QUzEwQnrRG5RXKO-Y8ofKutWcE7J-aRobExZJHRGJApo1idMhRhc6Ic9YXRXoFU069T6bwccDN3IsULLcSQ8eL_vUezsD_ZiJXbR03fKmeinJuZLksl0IKtlMfXGBaxmXI9ulXPI99eYFZD3iNE2J7ZPWeWBToPU2RDQ0Dqdmm_JmccWZEnkFDjC7n7zzMWAnJcl4T3IGyq5gCORWUm-EZWple5euAKQbuh7hnwoN0P2MscBqXWMyTLYNBnj27TxN4u06SOafyaXyy8"
+            "link": "https://contoureq.app/add/#v=2&d=7VLBbtswDP0VQWcncOy4QQT00LVdU6xDg21AD8MwyDIdG3EkV5KzBYX_vaQSF93g3HfYTXwkHx8f9cL3XCQRd1ZxwWXb8oh3Lufihe_rAqE0jRPE2mOwvE4x0HIHGD0qL_eAca4oOZvGMQbwfG20t6ZBaHV_g0hdSgWOi-8_eiSyJgeiL-Wubg5YpI0mktIia6jCAcaHJ1dV3TJVgdoyxJjtNKs18xWwo9Rv4PyT9KpipFOQPsHK2jrPHOiCORRYXB7ARazTbdNtEAZ9BJS0xaWrzC_NSRjoPclqK5Ij-J0xmwbYuv4NDVuytTU4TurCmuDEbIGhK7ZcpIso-EYGLKcXCKtKag20fw5eIrAHO6QnuJjPeB_AujzQSOel73Bd7rZ120KBHVT1AadRuuYiRuTQkqz17dUnMouLWRwjvOFigsZH_BmRaYy8FmSRS7X9TLZwobumIZCWJ7eQXnjbAV4CrKsJuCo92C-hYshZrDQWinck_cBCmrbQ-qEWjfbBOZy8a2_w70wyUpSjfjriXxs8PD79_Lq6ffg4rJGFLebTLCwRTxd0C5k3g9I-CgyzEQ-S9GRB8mZBMt6djDmYnRycnWYHlrHudKQ7TQb_09Pw-bn2-Uj7xXC-5DQ8PdedvXWv7u9Wf3r37g-ctY8-t6QTh7_WGB-u8f9a_-q1-v4V",
+            "replug": {
+                "kept": true,
+                "sent": {
+                    "preampDb": -5.0,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "LOW_SHELF",
+                            "f": 105,
+                            "g": 4.5,
+                            "q": 0.7,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 230,
+                            "g": -2.0,
+                            "q": 1.2,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 1500,
+                            "g": 1.5,
+                            "q": 2.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 3200,
+                            "g": -3.0,
+                            "q": 4.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 6000,
+                            "g": 2.5,
+                            "q": 3.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "HIGH_SHELF",
+                            "f": 10000,
+                            "g": -1.5,
+                            "q": 0.7,
+                            "enabled": true
+                        }
+                    ]
+                },
+                "after": {
+                    "slot": 0,
+                    "preampDb": -5.0,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "LOW_SHELF",
+                            "f": 105,
+                            "g": 4.5,
+                            "q": 0.7,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 230,
+                            "g": -2.0,
+                            "q": 1.2,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 1500,
+                            "g": 1.5,
+                            "q": 2.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 3200,
+                            "g": -3.0,
+                            "q": 4.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 6000,
+                            "g": 2.5,
+                            "q": 3.0,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "HIGH_SHELF",
+                            "f": 10000,
+                            "g": -1.5,
+                            "q": 0.7,
+                            "enabled": true
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "largest",
+            "persisted": true,
+            "note": "TestWatch 3302:43EF: first send saved=yes, unplug seen=yes, card=shown",
+            "link": "https://contoureq.app/add/#v=2&d=7VhLb-M4Ev4rBZ0TQXyTAeYg67Ez2JnpoLt357CYg2wrHSOO7bHkTAeN_l1z31-2VZSUth1q48YC64sDw5Fo1lcf60UWv0RP0Q2_iprtLLqJqs0muop2zTS6-RI9LeY4JETCcWzjX6QoSnxZVY81vv2cJQzfHquHekuvxccPP_7jXfEex6Yzmp7EfkL9R7Zetdv1Eod-_CmHf_8FWl5Pn9satvVmvW0bnLS4q2Z1E93860u0im6Sq6hatv7_bImjAhnupv59s137__Wmm10hqtWIgNOjxarFp7l_ImrRjZZfr7pJiXo1ab1rX2b9TvNQNTtSzXrVrFct-KB7kOAjEvxNCfamRE_dDNSb9TF1Y_SwQiteTRvM8G19g25-Rt3ijLrlGXSL744Q8Z0RYtkoDadf8eD_OyqTtLzfr6J7qgw4f-GXN6-bmc81SDJIHCQMUkbfFkcEMPxOgPtno2jc4TenmYXz3ylYRiNHv2a5_y5f_Sr9CH40fZclKZITP8HSBFH2NGia2Bvh4DyU9VDH88Wr-bKfnyUR2ZMMNq2pTt5Vj4vlMy76t2r5cLusntFAd4vt45_VtvZFkOpOs1y3NHmxmtef0XoJmn5ZTWusiavdcunx6upxk6M3rjUW0Go1z9a7FYVA0r02e2ZunzeEfVukfydtOEloHP6EwixGL__hfVuvqumyRve0211NIbDww6-EuUs6YRnbTjbmKizOA-Iy6cV5rHtxNyIuAuJK9eLXIuZeXsYuLC5D4r104kWT2IwsXIWslpworENWO1XY_DebvSVsA8L2VGEXWrN-WxrT-m6Lm3wXcusNAvyzeP_hp3e_Uj34TJUhwQTHl-3LCyW2wNwuQKiI9HuxDz-_-7gv4_ZlHMnsfyY55JhnhnLOTmCSglJgNVgLIgOL0CllqlSQ4oOjCUUBORYGBQoRfHXBbJ4IKAtfORLQe2wm6a85O6Az6GZBXqx_0DmkhvRLDqmA3ALDOoXVSgFDXgKEBpUDNzRiNKTIdELUMhyXkExAejSqYnKEFw_y4kFevH9IORlIoEUYqc05qSLDeT15CQJZp8BzKCUYSaU4VVBMiFeKCCWUwhfS1GMGeYkgLxHkJYYHC7n2oVBCZqHkwNFeOWhBpiR7TUBYSNDdaC9OVXaSgczJjyajXaLQtAK0V5mN8JJBXjLISx4HGrrDpEQBqVkOeQZFDgz55hRumSFqBh0qgXEo0HGcLEiRpfdwgrxUkJcK8lIBXtJRMhWSNiab0b6mSor7iSFnsQkRR1eWjjyI9ios2f1tXjrISwd56QAvjeFuIBMUX2g4NBmmJIYeZivz6Ymk0Ndc0JwshRwFzQm8TJCXCfIyAV4cy4AFrYkIugydhRbkGeQGpAHnQFuKOHQucslFH_dv87JBXjbIywZ4oVMwZDB805wyrsxhwokFPmCS4q-K--MQp7gn1gmwU3i5IK9wXXUBXkxSeRCOqhh--igrocioumFhwCrGrY8yXEECCCiKN3jdvi_SX273iR3UB9GLlCkd0Moyog1mtW79_hKtEvh8jj9qZNn5VPPzqRbnUy3Pp1qdT7U-m-qPddP-VrWze6CLnBu6wLkB7E6aFpp6NYemeqrnPzzXzRXsVpvl7hMO16tuYFZt5z809-s_VxE1PE_1dnH3TE1M01btDnM32lRNg4dGzHtUM8Eexbc4Ix3KcOy8Zl2TgJDY8syn1ezhF2LYnT1pkHgQ8eE8is1RvW0WNJDetfX2vZ_xbX7Trrf1fA_kKx1on4jM5n69Ih5_W68_LWu4XXyul-Dgdkv9LBLerv3FFqP9ppk_YIeCp3W6BsOx2MW0Pc7uq9WKGrVoWrdV5A0x_HxNC6dC2LMmlQ_1ph24oY1927fX3DEeqxMaOj4Yi8VG9Qd1dXpLp2kdvXwyyFtzelPHuFI9QhILNbSF8vS-jlnDOwQ01ACgE3fwd3qfx6V1HZz17WXXZ9rTmz3BEjMA8A6A-5Wd2vAJQ8snABNT0_rtj_Vohh0szn5HPygk67B1bA-we--JOHGnd4jSKTvAsQFA6tO7RKWM7gBULAcAK0YCMBTAmjnRIcghgiX190GAYAhblgwAScDcMlYj8cxCAW0kt8M1gziEk8Otgzhw31i6iWBLLvt04RjsB_7r0FUsxm5kQtFutebDfY4LLF7FeiS6WCj2Hbcv10N97GtfF4IIoeB31vXZkxwFP2WVx5Nj3jXB7UCxLpuSmMmDrFG2BzQjEc9CIc8YE6wHtAeArruVMjEbSQAWvCdhRnYFh8VKHhUtD6dG0oEHtz8utO5vyXoPmLFrLs6CAM6KHsAd8uku_LCqjdV3PnJj2NlLxPrQAbrH0yPVngfLveTM9reIQh6VQYRzcTKSAFwG4azoMkrFyQGc6eGEOWEn4cFrPyUV77H70uT8QxBBhy_RTJdQGPaB4MA9k41kAw9mg9a2Sy9zlA0veHJshcFkMCKRPZ4NOAPx7Egy8GAyGMc7i9mjZOi8gacMPpINIpgNVokuudyQDQgxwkgE08ExpXsE94LgXmUAnVwrOjT6g6u_hTdXl_PY5Tx2OY9dzmOX89jlPHY5j13OY5fz2P_xPPb1638A",
+            "replug": {
+                "kept": true,
+                "sent": {
+                    "preampDb": -12.5,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "PEAK",
+                            "f": 20,
+                            "g": -11.75,
+                            "q": 0.5,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 637,
+                            "g": -11.05,
+                            "q": 0.87,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 1255,
+                            "g": -10.35,
+                            "q": 1.24,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 1872,
+                            "g": -9.65,
+                            "q": 1.6099999999999999,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 2489,
+                            "g": -8.95,
+                            "q": 1.98,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "PEAK",
+                            "f": 3107,
+                            "g": -8.25,
+                            "q": 2.35,
+                            "enabled": true
+                        },
+                        {
+                            "i": 6,
+                            "type": "PEAK",
+                            "f": 3724,
+                            "g": -7.550000000000001,
+                            "q": 2.7199999999999998,
+                            "enabled": true
+                        },
+                        {
+                            "i": 7,
+                            "type": "PEAK",
+                            "f": 4341,
+                            "g": -6.8500000000000005,
+                            "q": 3.09,
+                            "enabled": true
+                        },
+                        {
+                            "i": 8,
+                            "type": "PEAK",
+                            "f": 4958,
+                            "g": -6.15,
+                            "q": 3.46,
+                            "enabled": true
+                        },
+                        {
+                            "i": 9,
+                            "type": "PEAK",
+                            "f": 5576,
+                            "g": -5.45,
+                            "q": 3.83,
+                            "enabled": true
+                        },
+                        {
+                            "i": 10,
+                            "type": "PEAK",
+                            "f": 6193,
+                            "g": -4.75,
+                            "q": 4.2,
+                            "enabled": true
+                        },
+                        {
+                            "i": 11,
+                            "type": "PEAK",
+                            "f": 6810,
+                            "g": -4.050000000000001,
+                            "q": 4.57,
+                            "enabled": true
+                        },
+                        {
+                            "i": 12,
+                            "type": "PEAK",
+                            "f": 7428,
+                            "g": -3.3500000000000014,
+                            "q": 4.9399999999999995,
+                            "enabled": true
+                        },
+                        {
+                            "i": 13,
+                            "type": "PEAK",
+                            "f": 8045,
+                            "g": -2.6500000000000004,
+                            "q": 5.31,
+                            "enabled": true
+                        },
+                        {
+                            "i": 14,
+                            "type": "PEAK",
+                            "f": 8662,
+                            "g": -1.950000000000001,
+                            "q": 5.68,
+                            "enabled": true
+                        },
+                        {
+                            "i": 15,
+                            "type": "PEAK",
+                            "f": 9280,
+                            "g": -1.25,
+                            "q": 6.05,
+                            "enabled": true
+                        },
+                        {
+                            "i": 16,
+                            "type": "PEAK",
+                            "f": 9897,
+                            "g": -0.5500000000000007,
+                            "q": 6.42,
+                            "enabled": true
+                        },
+                        {
+                            "i": 17,
+                            "type": "PEAK",
+                            "f": 10514,
+                            "g": 0.14999999999999858,
+                            "q": 6.79,
+                            "enabled": true
+                        },
+                        {
+                            "i": 18,
+                            "type": "PEAK",
+                            "f": 11131,
+                            "g": 0.8499999999999996,
+                            "q": 7.16,
+                            "enabled": true
+                        },
+                        {
+                            "i": 19,
+                            "type": "PEAK",
+                            "f": 11749,
+                            "g": 1.549999999999999,
+                            "q": 7.53,
+                            "enabled": true
+                        },
+                        {
+                            "i": 20,
+                            "type": "PEAK",
+                            "f": 12366,
+                            "g": 2.25,
+                            "q": 7.9,
+                            "enabled": true
+                        },
+                        {
+                            "i": 21,
+                            "type": "PEAK",
+                            "f": 12983,
+                            "g": 2.9499999999999993,
+                            "q": 8.27,
+                            "enabled": true
+                        },
+                        {
+                            "i": 22,
+                            "type": "PEAK",
+                            "f": 13601,
+                            "g": 3.6499999999999986,
+                            "q": 8.64,
+                            "enabled": true
+                        },
+                        {
+                            "i": 23,
+                            "type": "PEAK",
+                            "f": 14218,
+                            "g": 4.349999999999998,
+                            "q": 9.01,
+                            "enabled": true
+                        },
+                        {
+                            "i": 24,
+                            "type": "PEAK",
+                            "f": 14835,
+                            "g": 5.049999999999997,
+                            "q": 9.379999999999999,
+                            "enabled": true
+                        },
+                        {
+                            "i": 25,
+                            "type": "PEAK",
+                            "f": 15452,
+                            "g": 5.75,
+                            "q": 9.75,
+                            "enabled": true
+                        },
+                        {
+                            "i": 26,
+                            "type": "PEAK",
+                            "f": 16070,
+                            "g": 6.449999999999999,
+                            "q": 10.12,
+                            "enabled": true
+                        },
+                        {
+                            "i": 27,
+                            "type": "PEAK",
+                            "f": 16687,
+                            "g": 7.149999999999999,
+                            "q": 10.49,
+                            "enabled": true
+                        },
+                        {
+                            "i": 28,
+                            "type": "PEAK",
+                            "f": 17304,
+                            "g": 7.849999999999998,
+                            "q": 10.86,
+                            "enabled": true
+                        },
+                        {
+                            "i": 29,
+                            "type": "PEAK",
+                            "f": 17922,
+                            "g": 8.549999999999997,
+                            "q": 11.23,
+                            "enabled": true
+                        },
+                        {
+                            "i": 30,
+                            "type": "PEAK",
+                            "f": 18539,
+                            "g": 9.25,
+                            "q": 11.6,
+                            "enabled": true
+                        },
+                        {
+                            "i": 31,
+                            "type": "PEAK",
+                            "f": 19156,
+                            "g": 9.95,
+                            "q": 11.97,
+                            "enabled": true
+                        }
+                    ]
+                },
+                "after": {
+                    "slot": 7,
+                    "preampDb": -12.5,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "PEAK",
+                            "f": 20,
+                            "g": -11.75,
+                            "q": 0.5,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 637,
+                            "g": -11.05,
+                            "q": 0.87,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 1255,
+                            "g": -10.35,
+                            "q": 1.24,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 1872,
+                            "g": -9.65,
+                            "q": 1.6099999999999999,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 2489,
+                            "g": -8.95,
+                            "q": 1.98,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "PEAK",
+                            "f": 3107,
+                            "g": -8.25,
+                            "q": 2.35,
+                            "enabled": true
+                        },
+                        {
+                            "i": 6,
+                            "type": "PEAK",
+                            "f": 3724,
+                            "g": -7.550000000000001,
+                            "q": 2.7199999999999998,
+                            "enabled": true
+                        },
+                        {
+                            "i": 7,
+                            "type": "PEAK",
+                            "f": 4341,
+                            "g": -6.8500000000000005,
+                            "q": 3.09,
+                            "enabled": true
+                        },
+                        {
+                            "i": 8,
+                            "type": "PEAK",
+                            "f": 4958,
+                            "g": -6.15,
+                            "q": 3.46,
+                            "enabled": true
+                        },
+                        {
+                            "i": 9,
+                            "type": "PEAK",
+                            "f": 5576,
+                            "g": -5.45,
+                            "q": 3.83,
+                            "enabled": true
+                        },
+                        {
+                            "i": 10,
+                            "type": "PEAK",
+                            "f": 6193,
+                            "g": -4.75,
+                            "q": 4.2,
+                            "enabled": true
+                        },
+                        {
+                            "i": 11,
+                            "type": "PEAK",
+                            "f": 6810,
+                            "g": -4.050000000000001,
+                            "q": 4.57,
+                            "enabled": true
+                        },
+                        {
+                            "i": 12,
+                            "type": "PEAK",
+                            "f": 7428,
+                            "g": -3.3500000000000014,
+                            "q": 4.9399999999999995,
+                            "enabled": true
+                        },
+                        {
+                            "i": 13,
+                            "type": "PEAK",
+                            "f": 8045,
+                            "g": -2.6500000000000004,
+                            "q": 5.31,
+                            "enabled": true
+                        },
+                        {
+                            "i": 14,
+                            "type": "PEAK",
+                            "f": 8662,
+                            "g": -1.950000000000001,
+                            "q": 5.68,
+                            "enabled": true
+                        },
+                        {
+                            "i": 15,
+                            "type": "PEAK",
+                            "f": 9280,
+                            "g": -1.25,
+                            "q": 6.05,
+                            "enabled": true
+                        },
+                        {
+                            "i": 16,
+                            "type": "PEAK",
+                            "f": 9897,
+                            "g": -0.5500000000000007,
+                            "q": 6.42,
+                            "enabled": true
+                        },
+                        {
+                            "i": 17,
+                            "type": "PEAK",
+                            "f": 10514,
+                            "g": 0.14999999999999858,
+                            "q": 6.79,
+                            "enabled": true
+                        },
+                        {
+                            "i": 18,
+                            "type": "PEAK",
+                            "f": 11131,
+                            "g": 0.8499999999999996,
+                            "q": 7.16,
+                            "enabled": true
+                        },
+                        {
+                            "i": 19,
+                            "type": "PEAK",
+                            "f": 11749,
+                            "g": 1.549999999999999,
+                            "q": 7.53,
+                            "enabled": true
+                        },
+                        {
+                            "i": 20,
+                            "type": "PEAK",
+                            "f": 12366,
+                            "g": 2.25,
+                            "q": 7.9,
+                            "enabled": true
+                        },
+                        {
+                            "i": 21,
+                            "type": "PEAK",
+                            "f": 12983,
+                            "g": 2.9499999999999993,
+                            "q": 8.27,
+                            "enabled": true
+                        },
+                        {
+                            "i": 22,
+                            "type": "PEAK",
+                            "f": 13601,
+                            "g": 3.6499999999999986,
+                            "q": 8.64,
+                            "enabled": true
+                        },
+                        {
+                            "i": 23,
+                            "type": "PEAK",
+                            "f": 14218,
+                            "g": 4.349999999999998,
+                            "q": 9.01,
+                            "enabled": true
+                        },
+                        {
+                            "i": 24,
+                            "type": "PEAK",
+                            "f": 14835,
+                            "g": 5.049999999999997,
+                            "q": 9.379999999999999,
+                            "enabled": true
+                        },
+                        {
+                            "i": 25,
+                            "type": "PEAK",
+                            "f": 15452,
+                            "g": 5.75,
+                            "q": 9.75,
+                            "enabled": true
+                        },
+                        {
+                            "i": 26,
+                            "type": "PEAK",
+                            "f": 16070,
+                            "g": 6.449999999999999,
+                            "q": 10.12,
+                            "enabled": true
+                        },
+                        {
+                            "i": 27,
+                            "type": "PEAK",
+                            "f": 16687,
+                            "g": 7.149999999999999,
+                            "q": 10.49,
+                            "enabled": true
+                        },
+                        {
+                            "i": 28,
+                            "type": "PEAK",
+                            "f": 17304,
+                            "g": 7.849999999999998,
+                            "q": 10.86,
+                            "enabled": true
+                        },
+                        {
+                            "i": 29,
+                            "type": "PEAK",
+                            "f": 17922,
+                            "g": 8.549999999999997,
+                            "q": 11.23,
+                            "enabled": true
+                        },
+                        {
+                            "i": 30,
+                            "type": "PEAK",
+                            "f": 18539,
+                            "g": 9.25,
+                            "q": 11.6,
+                            "enabled": true
+                        },
+                        {
+                            "i": 31,
+                            "type": "PEAK",
+                            "f": 19156,
+                            "g": 9.95,
+                            "q": 11.97,
+                            "enabled": true
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "largest-shrunk",
+            "persisted": false,
+            "note": "TestWatch 3302:43EF: first send saved=yes, unplug seen=yes, card=shown",
+            "link": "https://contoureq.app/add/#v=2&d=xVjLbuNGFv2VC65tot4PAVlQEjkZzAymkWSQxaAXlEV3C5YphaSdNhr-ruzzZbm3SCqSXWyr4YUEwSZLdc59V92qr8ljMhNXSdvcJLOk3O-Tq-ShXSWzr8njZo1DUjKBY_vwomRe4Etd3lf49u8F4_h2X95VDb3mv_z84__-m_-EY6sbms7SMKH6bbGru2a3xaEf_7mEP_8Ao65XT10FTbXfNV2Lkza35U3VJrP_f03qZMauknLbhf83WxyVqOHDKrzvm134X-372SWyOoMMOD3Z1B0-rcMTqZbMjHq-6icx_WrS7qE7zPpI81A0fyGaD6L5IFqKUfaIEBMI8SaCv4kYVLej6u3uperWmtFCJ19NG93wt32jbHFB2fKCstUFZMvvzhD5nRni-KQa3rzSQ7yflSsyD4kJuapowbgt7zfbJ5zza7m9-7Atn3Dm7aa5_71sqrAaUAG2211Hkzf1uvqCNAx12JarCheH-mG7DXxVeb9folrXBleSsl4vdg81-YL1r71-m-DO7mlP3B_y7F8kDSdJg8OfEMxTNPe3YGRVl6tthep3zUNFvtiE4Vdg4VkPVqnrsanQcbiIwBUb4CI1A9xPwGUErvUAv5apCHiV-jhcxeADmgUoS-2E4TrmNXYm2MS8di7Yfstnb4FdBOzOBfuYzeZt9Eec2eBu16fcbo8EBaOawNRN5hkYC7wA6UFryOawxAcFuQIvYaHBLUE6yC39nVMpNQG2BG_BCnAafA65Ab4EOwfjQeTgHVgJykO2gEJCkSdkQi-Zj5JtAYUHl4FHsQVwSWCrSRdUKnf0lXPinePzfJQsOMwl8Dn4JQhB-Bx1wUEByyXwHEQGjINYgrKwFEeSxSgZDcbfvAKLJlkwEuSSwMqAmYPLgRXgGeQ4vgBhR8nI6lAfBh415FCgkQxUBkKRRgyVR-Mt6aU9-PmRZDlKZsEw9I0uwOSQoQoZuoceijn9ReMXaM4cmAEnRslLCUsXAsNB5rBQFJhCgGHk5CV6QZLOiwy4Qt4jyWqUTPEMkWQYpxwKQw5foBcXFP_MgwwmLAyxczdKRpcoDgrdEASiYq4gMH5F8B8FmYFAXnw9lqwPNitYapij8hZ0SBvJgTHQaFROwSewAbagdFAHyQWjHEQJDL21AFWANgGZgWIhVdCRGDYLmIvGHkk2o-QMDc5oHmYv5iblSbAWFVFzcqFxlPMKH9C65Sg5z2GZgVuQq7AGMDFQsV5njxmSUYZJRqWiJNhjyfZgs6B6wtJBlxpBPsPAosMoWhZyRtnqGEaYEq44ZBhVHKcvCsGsxGKgaAVwJilsc6TIQQqqPKwkKu1614XKTmoGXy7xoV6aX060uJxoeTnR6nKi9eVEm4uJ_qVqu1_L7uYz0FlyRmfIGWBf2HbQVvUa2vKxWv_wVLVX8FDvtw-fcLiq-4Gbsln_0H7e_V4n1Go-Vs3m9onax7Yruwes3WRfti1u17h4oJg5doehuZzoDccN_5r37RlSYrO5XpU3d_8hDftdnwZJD1J87ASwLa2adkMD2W1XNT-FGcnstty2AdB2u6ZaH7E8Uy_xSNrsP-9qUuQfu92nbQUfNl-qLXj40FBPjRo3u3C45rSWtes7bA6xUaKjOI6lPqU1-eZzWdfUIyerqiuT4Inx52uyXCfPo9ok8q7adwfl0Muh5T5qrLlI9RnNtBjdxVOrhyZJn99OGzJkwLMR7-z5DTUXWg8MLJV6bMnV-T01d1b0DOipkcAwf_I5v8cWyvmezoXWvu_x3fmNtuTMjgSiJxDBsnObbWnJfCKwKR0Y_v7wgc3yE-Pcd_TiUvGe26TuhHuInkyZP787V167kY6PBMqc36FrbU1PoFM1Ejg5kYCxBDbcy55BjRms6GwVJYimsONsJGARd6tUT-QzjyW0VcKNRzx5SqfGE588Cd9UucnocUgN5YIH0NP49ew6lVOn4Vi2O2PEeJb2EeN1aiayi8dy3wt3OJoPuW_CuhBliCW_d36oHvYi-amqAp-aiq6Nbgia99XEUq5Oqka7gdBOZDyPpTznXPKB0J0Q-v5GwKZ8ogB49IzKreoXHJ5q9WLRCnR6ohxEdAMU0pjhhmKIgJ26YhA8SuCdHAj8qT79ZQuualPru5i4ren9JVNzGgAz8JmJ1V5El3sluBtucKR6sQwinU_ZRAEIFaVzsq8onbITOjvQSXvGTiKiVy5aaTFwD0uTDw9RBhO_wLB9QWHaR5ID90w-UQ0iWg3GuL687ItqOPCpKQujxWAlUwOfiwQD-dxEMYhoMVgveo-5F8XQRwO7DDFRDTJaDU7Lvrj8WA1IMaGRjJaD59oMDP7A4F9VAPWuJbWNoXUNN6Di-KKTpedcbR5Wlrduu6IbmTgTPNGHnYmOFaXQ7Ez0N6810_ddbKbvu9pM33e5mb7vejN95wXnN_Afn5-f_wI",
+            "replug": {
+                "kept": false,
+                "sent": {
+                    "preampDb": -12.5,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "PEAK",
+                            "f": 20,
+                            "g": -11.75,
+                            "q": 0.5,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 637,
+                            "g": -11.05,
+                            "q": 0.87,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 1255,
+                            "g": -10.35,
+                            "q": 1.24,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 1872,
+                            "g": -9.65,
+                            "q": 1.6099999999999999,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 2489,
+                            "g": -8.95,
+                            "q": 1.98,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "PEAK",
+                            "f": 3107,
+                            "g": -8.25,
+                            "q": 2.35,
+                            "enabled": true
+                        },
+                        {
+                            "i": 6,
+                            "type": "PEAK",
+                            "f": 3724,
+                            "g": -7.550000000000001,
+                            "q": 2.7199999999999998,
+                            "enabled": true
+                        },
+                        {
+                            "i": 7,
+                            "type": "PEAK",
+                            "f": 4341,
+                            "g": -6.8500000000000005,
+                            "q": 3.09,
+                            "enabled": true
+                        },
+                        {
+                            "i": 8,
+                            "type": "PEAK",
+                            "f": 4958,
+                            "g": -6.15,
+                            "q": 3.46,
+                            "enabled": true
+                        },
+                        {
+                            "i": 9,
+                            "type": "PEAK",
+                            "f": 5576,
+                            "g": -5.45,
+                            "q": 3.83,
+                            "enabled": true
+                        },
+                        {
+                            "i": 10,
+                            "type": "PEAK",
+                            "f": 6193,
+                            "g": -4.75,
+                            "q": 4.2,
+                            "enabled": true
+                        },
+                        {
+                            "i": 11,
+                            "type": "PEAK",
+                            "f": 6810,
+                            "g": -4.050000000000001,
+                            "q": 4.57,
+                            "enabled": true
+                        },
+                        {
+                            "i": 12,
+                            "type": "PEAK",
+                            "f": 7428,
+                            "g": -3.3500000000000014,
+                            "q": 4.9399999999999995,
+                            "enabled": true
+                        },
+                        {
+                            "i": 13,
+                            "type": "PEAK",
+                            "f": 8045,
+                            "g": -2.6500000000000004,
+                            "q": 5.31,
+                            "enabled": true
+                        },
+                        {
+                            "i": 14,
+                            "type": "PEAK",
+                            "f": 8662,
+                            "g": -1.950000000000001,
+                            "q": 5.68,
+                            "enabled": true
+                        },
+                        {
+                            "i": 15,
+                            "type": "PEAK",
+                            "f": 9280,
+                            "g": -1.25,
+                            "q": 6.05,
+                            "enabled": true
+                        },
+                        {
+                            "i": 16,
+                            "type": "PEAK",
+                            "f": 9897,
+                            "g": -0.5500000000000007,
+                            "q": 6.42,
+                            "enabled": true
+                        },
+                        {
+                            "i": 17,
+                            "type": "PEAK",
+                            "f": 10514,
+                            "g": 0.14999999999999858,
+                            "q": 6.79,
+                            "enabled": true
+                        },
+                        {
+                            "i": 18,
+                            "type": "PEAK",
+                            "f": 11131,
+                            "g": 0.8499999999999996,
+                            "q": 7.16,
+                            "enabled": true
+                        },
+                        {
+                            "i": 19,
+                            "type": "PEAK",
+                            "f": 11749,
+                            "g": 1.549999999999999,
+                            "q": 7.53,
+                            "enabled": true
+                        },
+                        {
+                            "i": 20,
+                            "type": "PEAK",
+                            "f": 12366,
+                            "g": 2.25,
+                            "q": 7.9,
+                            "enabled": true
+                        },
+                        {
+                            "i": 21,
+                            "type": "PEAK",
+                            "f": 12983,
+                            "g": 2.9499999999999993,
+                            "q": 8.27,
+                            "enabled": true
+                        },
+                        {
+                            "i": 22,
+                            "type": "PEAK",
+                            "f": 13601,
+                            "g": 3.6499999999999986,
+                            "q": 8.64,
+                            "enabled": true
+                        },
+                        {
+                            "i": 23,
+                            "type": "PEAK",
+                            "f": 14218,
+                            "g": 4.349999999999998,
+                            "q": 9.01,
+                            "enabled": true
+                        },
+                        {
+                            "i": 24,
+                            "type": "PEAK",
+                            "f": 14835,
+                            "g": 5.049999999999997,
+                            "q": 9.379999999999999,
+                            "enabled": true
+                        },
+                        {
+                            "i": 25,
+                            "type": "PEAK",
+                            "f": 15452,
+                            "g": 5.75,
+                            "q": 9.75,
+                            "enabled": true
+                        },
+                        {
+                            "i": 26,
+                            "type": "PEAK",
+                            "f": 16070,
+                            "g": 6.449999999999999,
+                            "q": 10.12,
+                            "enabled": true
+                        },
+                        {
+                            "i": 27,
+                            "type": "PEAK",
+                            "f": 16687,
+                            "g": 7.149999999999999,
+                            "q": 10.49,
+                            "enabled": true
+                        },
+                        {
+                            "i": 28,
+                            "type": "PEAK",
+                            "f": 17304,
+                            "g": 7.849999999999998,
+                            "q": 10.86,
+                            "enabled": true
+                        },
+                        {
+                            "i": 29,
+                            "type": "PEAK",
+                            "f": 17922,
+                            "g": 8.549999999999997,
+                            "q": 11.23,
+                            "enabled": true
+                        },
+                        {
+                            "i": 30,
+                            "type": "PEAK",
+                            "f": 18539,
+                            "g": 9.25,
+                            "q": 11.6,
+                            "enabled": true
+                        },
+                        {
+                            "i": 31,
+                            "type": "PEAK",
+                            "f": 19156,
+                            "g": 9.95,
+                            "q": 11.97,
+                            "enabled": true
+                        }
+                    ]
+                },
+                "after": {
+                    "slot": 2,
+                    "preampDb": 0.0,
+                    "bands": [
+                        {
+                            "i": 0,
+                            "type": "PEAK",
+                            "f": 31,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 1,
+                            "type": "PEAK",
+                            "f": 62,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 2,
+                            "type": "PEAK",
+                            "f": 125,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 3,
+                            "type": "PEAK",
+                            "f": 250,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 4,
+                            "type": "PEAK",
+                            "f": 500,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 5,
+                            "type": "PEAK",
+                            "f": 1000,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 6,
+                            "type": "PEAK",
+                            "f": 2000,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 7,
+                            "type": "PEAK",
+                            "f": 4000,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 8,
+                            "type": "PEAK",
+                            "f": 8000,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        },
+                        {
+                            "i": 9,
+                            "type": "PEAK",
+                            "f": 16000,
+                            "g": 0.0,
+                            "q": 0.71,
+                            "enabled": true
+                        }
+                    ]
+                }
+            }
         }
     ]
 }

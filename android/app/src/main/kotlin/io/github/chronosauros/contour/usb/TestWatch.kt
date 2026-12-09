@@ -12,7 +12,10 @@ import androidx.compose.runtime.setValue
 import io.github.chronosauros.contour.core.AddedDac
 import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.Proven
+import io.github.chronosauros.contour.core.native.EqRead
+import io.github.chronosauros.contour.core.native.ReplugResult
 import io.github.chronosauros.contour.core.native.ReplugWatch
+import io.github.chronosauros.contour.core.native.UnderTestReport
 import io.github.chronosauros.contour.core.native.WatchNote
 import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.Profile
@@ -89,7 +92,8 @@ object TestWatch {
                 val reopen = o.has("kept") && !o.optBoolean("cardOpen") && !o.optBoolean(REPORT_FIXED)
                 if (reopen) reopened++
                 records += Record(o.getInt("vid"), o.getInt("pid"), o.getString("name"), o.getString("payload"),
-                    ReplugWatch(o.optString("sent").takeIf { it.isNotEmpty() }, o.optString("sentKey").takeIf { it.isNotEmpty() }, if (o.has("kept")) o.getBoolean("kept") else null),
+                    ReplugWatch(o.optString("sent").takeIf { it.isNotEmpty() }, o.optString("sentKey").takeIf { it.isNotEmpty() }, if (o.has("kept")) o.getBoolean("kept") else null,
+                        o.optString("after").takeIf { it.isNotEmpty() }, o.optString("afterNote").takeIf { it.isNotEmpty() }),
                     o.optBoolean("cardOpen") || reopen, o.optString("sendState").takeIf { it.isNotEmpty() }, o.optBoolean("known"))
             }
         }
@@ -132,7 +136,7 @@ object TestWatch {
         val arr = JSONArray()
         records.forEach { r ->
             arr.put(JSONObject().put("vid", r.vid).put("pid", r.pid).put("name", r.name).put("payload", r.payload).put("sentKey", r.w.key ?: "").put("sent", r.w.reference ?: "")
-                .also { o -> r.w.verdict?.let { o.put("kept", it) } }.put("cardOpen", r.cardOpen).put("sendState", r.sendState ?: "").put("known", r.known).put(REPORT_FIXED, true))
+                .also { o -> r.w.verdict?.let { o.put("kept", it) }; r.w.after?.let { o.put("after", it) }; r.w.afterNote?.let { o.put("afterNote", it) } }.put("cardOpen", r.cardOpen).put("sendState", r.sendState ?: "").put("known", r.known).put(REPORT_FIXED, true))
         }
         val f = file(context)
         runCatching {
@@ -232,15 +236,24 @@ object TestWatch {
     @Synchronized
     fun onVerifiedSend(context: Context, who: Id, deviceKey: String, back: DacSnapshot) {
         val r = find(who.vid, who.pid, who.name) ?: return
-        if (r.w.verdict != null || r.w.unplugSeen) return
+        // a verdict with its reads stays as it is (its card until REPORT or X; a tester using the DAC is not asked to unplug at every send). A verdict of a record written up to 1.9.6-test4 kept no read after the unplug: the next send
+        // starts the test again, so its REPORT can carry the full result - and only once that send's read-back is taken, so a send that cannot be compared never wipes the result there is
+        val restart = r.w.verdict != null
+        if (restart && (r.w.after != null || r.w.afterNote != null)) return
         val imported = back.importExact()
         val eq = (imported as? DacImport.Ready)?.eq
+        if (eq == null && restart) {
+            log("${label(r)}: send verified, read-back not usable, the earlier result stays")
+            return
+        }
+        if (restart) { r.cardOpen = false; log("${label(r)}: send after a verdict kept without its reads, the test starts again") }
         if (eq == null) {
             // verified, but the read-back cannot be taken as the EQ to compare with: nothing is kept (an older reference no longer says what the DAC holds), no card will follow, and the report says why
             r.w.onUnusableSend()
             r.sendState = REJECTED + WatchNote.reason((imported as? DacImport.Rejected)?.issues?.firstOrNull().orEmpty())
             log("${label(r)}: send verified, read-back not usable (${r.sendState})")
             save(context)
+            publish()
             return
         }
         r.sendState = SAVED
@@ -248,6 +261,7 @@ object TestWatch {
         log("${label(r)}: send saved as the reference, unplug not seen yet")
         guide = Guide(r.vid, r.pid, r.name, null)
         save(context)
+        publish()
     }
 
     /** A send to a DAC under test ended without a verified read-back: nothing is kept to compare with, and the report says so. A send that did save is not undone by a later one. */
@@ -282,8 +296,17 @@ object TestWatch {
         if (r.w.reference == null) return
         // (a process that died and was started again with the DAC still plugged in saw no unplug: the key is still set, and nothing is claimed)
         log("${label(r)}: connect read, send saved, unplug seen=${r.w.unplugSeen}, verdict=${r.w.verdict}")
-        val kept = r.w.onConnectRead { sent -> runCatching { s.matches(Json.decodeFromString(Profile.serializer(), sent)) }.getOrDefault(false) } ?: return
-        log("${label(r)}: compared after an unplug: kept=$kept")
+        // what the DAC holds now is kept with the verdict (the report sends it; up to 1.9.6-test4 it was compared and dropped, and the report sent the read of ADD TO CONTOUR in its place, GitHub #49 #23)
+        val kept = r.w.onConnectRead(
+            matches = { sent -> runCatching { s.matches(Json.decodeFromString(Profile.serializer(), sent)) }.getOrDefault(false) },
+            read = {
+                when (val imported = runCatching { s.importExact() }.getOrElse { DacImport.Rejected(listOf(it.message ?: "read failed")) }) {
+                    is DacImport.Ready -> Json.encodeToString(EqRead.serializer(), EqRead(imported.eq.preampDb, imported.eq.bands, s.slot.takeIf { it in 0..255 })) to null
+                    is DacImport.Rejected -> null to "not an EQ Contour can open (" + WatchNote.reason(imported.issues.firstOrNull().orEmpty()) + ")"
+                }
+            },
+        ) ?: return
+        log("${label(r)}: compared after an unplug: kept=$kept, read kept=${r.w.after != null}")
         r.cardOpen = true
         if (guide?.let { it.vid == r.vid && it.pid == r.pid && it.name == r.name } == true || appOnTop) guide = Guide(r.vid, r.pid, r.name, kept)
         save(context)
@@ -302,25 +325,36 @@ object TestWatch {
         publish()
     }
 
-    /** The report page address for [c] with the result of the replug in it ([persisted] = the EQ was kept); null when the report kept is empty. */
+    /**
+     * The report page address of the DAC under test [vid]:[pid] [name], built now ([UnderTestReport]): the report kept at ADD TO CONTOUR (or at the first read of a known DAC) for its USB identity, chip check and write test, this app
+     * and phone, the result of the replug with the read-back of the send and the read after the unplug (when a verdict was given), and the TestWatch line. Null when no report is kept. One builder for the card, the sheet and the
+     * TEST DAC page.
+     */
     @Synchronized
-    fun linkFor(base: String, c: Card): String? = find(c.vid, c.pid, c.name)?.payload?.takeIf { it.isNotBlank() }?.let { DeviceReport.linkOf(base, it, c.kept, noteOf(c.vid, c.pid, c.name)) }
+    fun linkFor(base: String, vid: Int, pid: Int, name: String): String? {
+        val r = find(vid, pid, name) ?: return null
+        val payload = r.payload.takeIf { it.isNotBlank() } ?: return null
+        return UnderTestReport.link(base, payload, DeviceReport.coreEnvNow(), ReplugResult.of(r.w), noteOf(vid, pid, name))
+    }
 
     /**
-     * REPORT, of the card and of the sheet alike: opens the report page for [c] with the result in the link (the browser takes it); only then are the card and the sheet closed. True = the page opened; false = no
-     * report is kept for [c] or no browser took the page, the card and the sheet stay and the step is logged. The review build logs the link. A [context] that is not an Activity starts the page in a new task: up to
-     * 1.9.6-test2 both REPORT buttons passed the application context without it, Android refused the start, and the card closed with nothing sent (GitHub #12, #23, #49).
+     * Opens the report page of [vid]:[pid] [name] ([linkFor]); the browser takes it. True = the page opened; false = no report is kept or no browser took the page, and the step is logged. The review build logs the link. A [context]
+     * that is not an Activity starts the page in a new task: up to 1.9.6-test2 both REPORT buttons passed the application context without it, Android refused the start, and the card closed with nothing sent (GitHub #12, #23, #49).
      */
-    fun report(context: Context, base: String, c: Card): Boolean {
-        val url = linkFor(base, c)
+    fun open(context: Context, base: String, vid: Int, pid: Int, name: String): Boolean {
+        val url = linkFor(base, vid, pid, name)
         if (url == null) {
-            log("watch ${id(c.vid, c.pid)} ${c.name}: REPORT, no report kept, nothing opened")
+            log("watch ${id(vid, pid)} $name: REPORT, no report kept, nothing opened")
             return false
         }
         if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
         val page = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { if (context.activity() == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-        val opened = runCatching { context.startActivity(page) }.onFailure { log("watch ${id(c.vid, c.pid)} ${c.name}: REPORT, the page did not open (${it.javaClass.simpleName})") }.isSuccess
-        if (!opened) return false
+        return runCatching { context.startActivity(page) }.onFailure { log("watch ${id(vid, pid)} $name: REPORT, the page did not open (${it.javaClass.simpleName})") }.isSuccess
+    }
+
+    /** REPORT, of the card and of the sheet alike: [open]s the report page for [c]; only when it opened are the card and the sheet closed. */
+    fun report(context: Context, base: String, c: Card): Boolean {
+        if (!open(context, base, c.vid, c.pid, c.name)) return false
         dismiss(context, c)
         closeGuide()
         return true

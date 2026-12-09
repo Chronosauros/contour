@@ -24,7 +24,8 @@ object UnknownReport {
     class Interface(val id: Int, val alt: Int, val cls: Int, val sub: Int, val pro: Int, val endpoints: List<Endpoint>)
     /** The device as Android tells without the permission: [name] exact, [version] the bcdDevice as Android writes it, [eqControl] the report's words for the EQ channel. */
     class Usb(val vid: Int, val pid: Int, val name: String, val maker: String?, val version: String?, val eqControl: String, val interfaces: List<Interface>)
-    class Env(val phone: String, val android: String, val sdk: Int, val app: String, val channel: String)
+    /** [app] the version without its suffix, [channel] its channel, [ver] the full version name (`1.9.6-test5`: the betas of one version differ only there; null = not sent). */
+    class Env(val phone: String, val android: String, val sdk: Int, val app: String, val channel: String, val ver: String? = null)
 
     /** The longest link (the base address and the fragment) SEND REPORT opens. */
     const val LINK_MAX = 6000
@@ -101,7 +102,8 @@ object UnknownReport {
                     r.slotLabel?.let { put("label", it) }
                 })
             }
-            r.preampDb?.let { if (it in -100.0..100.0) put("preampDb", it) else clamped = true }
+            // the page takes -100..100 dB, the API -128..32: a value outside both would pass the page and be refused at SEND with nothing filed
+            r.preampDb?.let { if (it in -100.0..32.0) put("preampDb", it) else clamped = true }
             r.bandCount?.let { if (it in 0..MAX_BANDS) put("bandCount", it) else clamped = true }
             if (r.bands.isNotEmpty()) put("bands", buildJsonArray {
                 for (b in r.bands.take(MAX_BANDS)) add(buildJsonObject {
@@ -187,6 +189,7 @@ object UnknownReport {
             put("sdk", env.sdk)
             put("app", env.app)
             put("channel", env.channel)
+            env.ver?.let { clean(it, 32) }?.takeIf { it.isNotBlank() }?.let { put("ver", it) }
         })
     }
 
@@ -252,16 +255,6 @@ private fun skippedVerify(): JsonObject = buildJsonObject {
     put("restoredMatch", JsonNull)
 }
 
-/**
- * The address a report kept as JSON text opens: [base] and the fragment of [payload], with the result of the replug in its `verify` ([withReplugResult], when [persisted] is not null) and the TestWatch line [watchNote] in its notes (when it is
- * not null). The one function behind the card's REPORT, the sheet's REPORT and SEND REPORT of the TEST DAC page, so a test builds the very link the app builds.
- */
-fun keptReportLink(base: String, payload: String, persisted: Boolean?, watchNote: String? = null): String {
-    val kept = (if (persisted != null) withReplugResult(payload, persisted) else null)
-        ?: kotlinx.serialization.json.Json.parseToJsonElement(payload) as kotlinx.serialization.json.JsonObject
-    val o = if (watchNote != null) withWatchNote(kept, watchNote) else kept
-    return base + UnknownReport.fragment(o)
-}
 
 /**
  * [payload] (a report kept as JSON text, see [withReplugResult]) with the TestWatch line [note] ([WatchNote.line]) in `probe.notes`: an older TestWatch line is replaced, and when the page's 8 notes are full the last other note makes room.
