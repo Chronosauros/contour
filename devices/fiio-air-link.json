@@ -34,7 +34,8 @@
       "preamp: devicePEQ writes the global gain in tenths of a dB; whole dB only here, because a fractional preamp reset the KA15 during a send. The register offset is not known (the KA15 measured 12 dB, the K13 R2R 0): 0 is taken, which the generator ties to the preamp range: -12..+12 dB equals the band gain range (a +12 dB preamp is offered; AUTO and a profile never need it)",
       "slots: devicePEQ contradicts itself: firstWritableEQSlot 7 with maxWritableEQSlots 3 (slots 7, 8, 9: the KA15's hardware-confirmed user slots) while its availableSlots label 4 as USER1 and 7 as Hip-hop (the pattern of its KA17, Q7 and BT11 entries). Contour writes only 8 and 9, which are user slots under both readings, and never 4 or 7; the labels are devicePEQ's availableSlots, 11 is its disabledPresetId (Close EQ). A read that finds the unit on slot 4 or 7 reads it as a stock preset and writes nothing there",
       "pacing: write gap 300 ms (the K13 R2R's, the same devicePEQ constraint group; no write echoes are assumed), 2000 ms after the flash save (the KA15's, the quieter choice), a silent output track kept on the DAC while the HID session runs (the KA15 stops answering without a stream; silence does no harm), probe gap 200 ms",
-      "never sent to this device: any frame before a unit has answered in a beta; the factory reset (command 0x21), the settings commands, rename (names \"none\"), USB AUDIO"
+      "never sent to this device: any frame before a unit has answered in a beta; the factory reset (command 0x21), the settings commands, rename (names \"none\"), USB AUDIO",
+      "slots on firmware 2.3.0 (2972:4033), 09.12.2026: the send of the Beta 1.9.6-test4 to slot 8 (devicePEQ's USER2) stopped twice at the slot check while FiiO Control showed the unit on Custom2 (Discord, the tester of issue 56); the Beta 1.9.6-test6 wrote the slot the unit was on and its unplug check read slot 161 after the replug. So this firmware numbers its user slots as the K13 R2R and JIEZI do: Custom1-3 = 160-162 (161 seen, 160 and 162 by that numbering). FiioAirLink.CONFIG writes the USER slot the DAC is on (8, 9 or 160-162) with no preset switch, and from a factory preset switches to 8, then 161; the record keeps devicePEQ's 8 and 9 for firmware 1.4.0, which nothing has confirmed"
     ]
   },
   "family": "fiio",
@@ -45,7 +46,7 @@
     "disconnectOnSave": false,
     "peakingGainCompensation": false,
     "shelfAlphaCompensation": false,
-    "hardwareVerified": false,
+    "hardwareVerified": true,
     "capture": null
   },
   "peq": {
@@ -162,31 +163,38 @@
     "bestGuessProductName": false,
     "codecBlockers": [],
     "evidenceCaveats": [
-      "No protocol frames: the USB identity and the HID layout come from two web reports of issue 17; every other value is devicePEQ's entry for this name or a quieter choice"
+      "The values are devicePEQ's entry for this name or a quieter choice; on firmware 2.3.0 (2972:4033) one owner's unit took a 10-band send from the Beta 1.9.6-test6, kept it over an unplug and played a PEAK at 1000 Hz by ear (issue 56, 09.12.2026). Nothing of 0158 (firmware 1.4.0) was ever written"
     ]
   },
   "tested": {
-    "date": null,
-    "firmware": "1.4.0 (as the reporter of issue 17 gives it; not read by Contour)",
-    "contour": "none: no Contour version has opened this unit; two web reports only (issue 17)",
+    "date": "2026-12-09",
+    "firmware": "2.3.0 (USB 2972:4033, bcdDevice 31.55; as the tester of issue 56 gives it, not read by Contour). Firmware 1.4.0 (2972:0158, issue 17): nothing written",
+    "contour": "Contour Beta 1.9.6-test6 on the tester's Samsung SM-S731W (Android 17): an EQ send to Custom2 (slot 161), the unplug check with REPORT (issue 56, 09.12.2026 17:42 UTC) and a tone check by ear (Discord, 09.12.2026); the earlier Betas 1.9.4-test1 to 1.9.6-test4 stopped at the slot check",
     "by": "community",
     "rangesAccepted": {
-      "result": "not-run",
-      "note": "Nothing was sent to this unit with Contour. The ranges are a subset of devicePEQ's constraints for the name; none was written."
+      "result": "partial",
+      "note": "One profile, not an edge test: 10 PEAK bands from 20 Hz to 14 kHz, gains from -12 dB (the lower edge) to +8.1 dB, Q 0.5 to 2, preamp -7 dB, written and read back equal before and after the unplug (issue 56). +12 dB, Q 0.1 and 10, the shelves and the preamp edges were not written on an Air Link"
     },
     "acoustic": {
-      "result": "not-run",
-      "note": "Nothing measured and nothing heard with Contour. The Q is written as it is and the shelf form is the other FiiO DACs' (\"q\"), none of it measured on an Air Link."
+      "result": "partial",
+      "note": "By ear only, on the tester's TWS earbuds over the Air Link: with one PEAK of 1000 Hz -12 dB Q 3 sent from the Beta, 1000 Hz was \"much quieter\" than 500 and 2000 Hz (Discord, 09.12.2026 19:18). Nothing measured; the Q of a band and the shelves are not compared with the drawn curve"
     },
     "persistence": {
-      "result": "not-run",
-      "note": "No send, no unplug and no replug yet: the reporter is asked for a send, the DAC page's read after it and a replug (issue 17)."
+      "result": "pass",
+      "note": "Contour's unplug check on the tester's unit (Beta 1.9.6-test6, issue 56, 09.12.2026): the 10 bands and the -7 dB preamp sent were read back the same after the unplug, on slot 161 (replug.kept true)"
     },
     "settings": {
       "result": "not-run",
       "note": "The record has no settings rows; Contour sends no settings frame to this unit."
     },
-    "beyondVendor": "FiiO's own app does the PEQ on this unit (the reporter); it was not read for limits. Contour offers PEAK and both shelves with ten bands, -12..+12 dB, Q 0.1-10 and the two user slots 8 and 9, which are devicePEQ's subset of its all-filters constraints.",
+    "beyondVendor": "FiiO Control does the PEQ on this unit. Contour offers PEAK and both shelves with ten bands, -12 to +12 dB, Q 0.1-10 and the USER slot the unit is on; only the PEAK send above was confirmed on a unit",
     "runs": []
+  },
+  "badges": {
+    "community": [
+      {
+        "name": "jtremblant"
+      }
+    ]
   }
 }

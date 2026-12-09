@@ -107,7 +107,8 @@ class ReplugWatchTest {
         // the records a tester switch holds open follow the switch (every switch is false in a release: then none is under test)
         assertEquals(MoondropGen1Catalog.MAY_TESTER_WRITE, DeviceTarget.MOONDROP_MAY.underTest)
         assertFalse(DeviceTarget.MOONDROP_DUSK.underTest)
-        assertEquals(FiioAirLink.AIRLINK_TESTER, DeviceTarget.FIIO_AIR_LINK?.underTest ?: false)
+        // confirmed by an owner's unit since 1.9.6-test7 (issue 56): the Air Link writes in every build and asks nothing of its owner
+        assertFalse(DeviceTarget.FIIO_AIR_LINK?.underTest ?: false)
     }
 
     @Test fun `a report without a write test gets a skipped verify, so the result of the replug has a place in the format`() {

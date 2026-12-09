@@ -254,7 +254,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     /** Review hook only (`--es dac tinya|melody|ka15`): the target whose list the page shows while no attached DAC has a list; nothing touches USB. */
     var dacPreview by mutableStateOf<DeviceTarget?>(null)
     /** A DAC with a settings list is attached (or plugged in and waiting for permission): the page shows that DAC, never the preview. */
-    // The FiiO Air Link has no rows: its page (the title and the risk notice of its testers) is there while FiioAirLink.AIRLINK_TESTER is on ([DeviceTarget.fiioTesterWrite]).
+    // The FiiO Air Link has no rows: its page (the title and the risk notice of its testers) was there while its record was unverified ([DeviceTarget.fiioTesterWrite]); since 1.9.6-test7 it is verified and has no page.
     private val attachedHasSettings: Boolean get() = link != Link.NO_DAC && (protocol.isTest || protocol.fiioTesterWrite || pageRows(protocol).isNotEmpty())
     /** The DAC page shows an added (TEST) DAC: no settings rows, its own page ([io.github.chronosauros.contour.ui.dac.TestDacPage]). */
     val dacIsTest: Boolean get() = dacTarget?.takeIf { !dacIsPreview }?.isTest == true
