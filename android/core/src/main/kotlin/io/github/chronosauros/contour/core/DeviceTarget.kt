@@ -45,9 +45,9 @@ data class DeviceTarget private constructor(
 
     /**
      * The DAC is under test: Contour asks its owner to unplug it after a send and report the result (TestWatch). An added DAC ([isTest]), or a known one whose write is open only because a tester switch is on and nobody has confirmed a send
-     * to it: the Moondrop MAY ([MoondropGen1Catalog.MAY_TESTER_WRITE]), the Kiwi Ears AD1 Pro ([KtMicroCatalog.AD1PRO_TESTER]), the FiiO Air Link ([FiioAirLink.AIRLINK_TESTER]) and the NiceHCK Octave while its shelf gain is the tester's
+     * to it: the Moondrop MAY ([MoondropGen1Catalog.MAY_TESTER_WRITE]) and the NiceHCK Octave while its shelf gain is the tester's
      * ([AddedDacs.OCTAVE_SHELF_TESTER], [octaveShelf]). The other tester switches (SchemeNo15, the inferred WalkPlay ids, the KT rate, the U3, the S-Link, the KT text read) only widen what ADD TO CONTOUR offers, so what they let in is [isTest]
-     * already; the FreeDSP Mini and the EPZ TP65 are confirmed and never under test. A release (every switch false) has only the added DACs.
+     * already; the FreeDSP Mini, the EPZ TP65, the Kiwi Ears AD1 Pro (since 1.9.6-test4, [KtMicroCatalog.Model.hardwareVerified]) and the FiiO Air Link (since 1.9.6-test7, its record's hardwareVerified) are confirmed and never under test. A release (every switch false) has only the added DACs.
      */
     fun isUnderTest(octaveShelf: Boolean = AddedDacs.OCTAVE_SHELF_TESTER): Boolean =
         isTest || gen1?.testerWrite == true || ktMicro?.testerWrite == true || fiioTesterWrite ||
@@ -93,11 +93,11 @@ data class DeviceTarget private constructor(
         ktMicro != null -> !Proven.on(ktMicro.writesInRelease)
         gen1 != null -> !Proven.on(gen1.writesInRelease)
         walkplay != null -> !WalkPlayProfiles.of(walkplay).writeOn
-        // the FiiO Air Link is written in every build while FiioAirLink.AIRLINK_TESTER is on (nobody has confirmed a send: its testers may try one); every other FiiO record follows its own hardwareVerified
+        // every FiiO record follows its own hardwareVerified (the FiiO Air Link's is true since 1.9.6-test7); FiioAirLink.testerWrite opened an unverified Air Link record for its testers before that
         fiioRecord != null -> !Proven.on(fiioRecord.hardwareVerified || FiioAirLink.testerWrite(fiioRecord))
         else -> false
     }
-    /** The FiiO Air Link while nobody has confirmed a send to one ([FiioAirLink.AIRLINK_TESTER]): its write is open for its testers, and its DAC page shows the risk notice of an added DAC. False for every other DAC. */
+    /** The FiiO Air Link while its record is not verified ([FiioAirLink.testerWrite]): its write is open for its testers, and its DAC page shows the risk notice of an added DAC. False for every DAC since 1.9.6-test7 (the Air Link record is verified). */
     val fiioTesterWrite: Boolean get() = fiioRecord?.let { FiioAirLink.testerWrite(it) } == true
     /** Why this read-only DAC is not written: the FreeDSP Mini says so in its own words while its write switch is off (not in a shipped build); every other DAC uses [READ_ONLY_ISSUE]. */
     val readOnlyIssue: String get() = if (usbWritesOff) UAC2_ONLY_ISSUE.format(caps.name) else if (moondrop?.writesBlocked == true) MoondropCatalog.FREEDSP_MINI_READ_ONLY_TEXT else READ_ONLY_ISSUE.format(caps.name)
@@ -388,7 +388,7 @@ data class DeviceTarget private constructor(
         /** The SnowSky RETRO NANO (0A12:4007, found by its USB name) and the FiiO JadeAudio JIEZI (2972:0151, found by its USB name): both written and read back from a phone on 13.11.2026, so their records say `hardwareVerified` true. */
         val RETRO_NANO = DeviceTarget(fiioRecord = FiioCatalog.RETRO_NANO)
         val FIIO_JIEZI = DeviceTarget(fiioRecord = FiioCatalog.JIEZI)
-        /** The FiiO Air Link (2972:0158, found by its USB name "FIIO Air Link"; Output 7 and no Input 7, replies on Input 8 or 9): null while [FiioAirLink.AIRLINK_TESTER] is false, the record is then not in this build. Nobody has sent an EQ to one with Contour: [fiioTesterWrite] says a release writes it. */
+        /** The FiiO Air Link (2972:0158, found by its USB name "FIIO Air Link"; Output 7 and no Input 7, replies on Input 8 or 9): null while [FiioAirLink.AIRLINK_TESTER] is false, the record is then not in this build. Verified since 1.9.6-test7 (issue 56: an owner's unit on firmware 2.3.0 kept a send over an unplug), so every build writes it. */
         val FIIO_AIR_LINK: DeviceTarget? = if (FiioAirLink.AIRLINK_TESTER) DeviceTarget(fiioRecord = FiioAirLink.record) else null
         private val MELODY_WITH_PASS = DeviceTarget(fiioRecord = SnowSkyMelody.config(true))
         private val KA15_WITH_PASS = DeviceTarget(fiioRecord = FiioKa15.config(true))
@@ -406,7 +406,7 @@ data class DeviceTarget private constructor(
         val KIWI_EARS_AD1 = DeviceTarget(ktMicro = KtMicroCatalog.ad1Models.first())
         /** The Moondrop CHU II DSP (31B2:0113, KT_0211L like the Allegro Mini, found by its USB name "Chu2 DSP"; its DSP designs at the 48 kHz stream rate, unlike the Allegro Mini): written and read back from a phone and kept over a replug on 28.11.2026, so it writes in every build. */
         val MOONDROP_CHU_II_DSP = DeviceTarget(ktMicro = KtMicroCatalog.chu2Models.first())
-        /** The Kiwi Ears AD1 Pro (31B2:0113, found by its USB name "Kiwi Ears AD1 Pro"; the CHU II DSP's PID): null while [KtMicroCatalog.AD1PRO_TESTER] is false, the record is then not in this build. Nobody has sent an EQ to one with Contour: [KtMicroCatalog.Model.testerWrite] says a release writes it. */
+        /** The Kiwi Ears AD1 Pro (31B2:0113, found by its USB name "Kiwi Ears AD1 Pro"; the CHU II DSP's PID): null while [KtMicroCatalog.AD1PRO_TESTER] is false, the record is then not in this build. An AD1 Pro owner's unit took EQ sends, Global Gain and the EQ switch from the Beta and kept the EQ over an unplug (issue 12), so since 1.9.6 it is [KtMicroCatalog.Model.hardwareVerified]: it writes in every build and is not under test. */
         val KIWI_EARS_AD1_PRO: DeviceTarget? = KtMicroCatalog.ad1ProModels.firstOrNull()?.let { DeviceTarget(ktMicro = it) }
         /** The Tanchjim Space II (3302:4381, WalkPlay SchemeNo16 on the Protocol Max's code, found by its USB name): written and read back from a phone on 13.11.2026, so it writes in every build. */
         val SPACE_2 = DeviceTarget(walkplay = DeviceProtocol.SPACE_2)

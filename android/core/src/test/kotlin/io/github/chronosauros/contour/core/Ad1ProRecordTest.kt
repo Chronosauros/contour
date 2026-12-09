@@ -48,8 +48,8 @@ class Ad1ProRecordTest {
         assertEquals(48000.0, model.designRateHz); assertEquals(48000.0, model.assumedStreamHz); assertEquals(5, model.bandCount)
         assertEquals(DeviceTarget.MOONDROP_CHU_II_DSP.caps.types, target.caps.types); assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), target.caps.types)
         assertEquals(1..15, model.globalGainUserSteps); assertEquals(0.0, io.github.chronosauros.contour.core.native.KtMicroCodec.globalGainDb(13)); assertEquals(-18.0, io.github.chronosauros.contour.core.native.KtMicroCodec.globalGainDb(1))
-        // nobody has confirmed a send: the switch is what opens the writes, in every build
-        assertFalse(model.hardwareVerified); assertTrue(model.testerWrite); assertTrue(model.writesInRelease); assertFalse(target.isTest)
+        // confirmed by an owner's unit since 1.9.6 (issue 12: sends, Global Gain, the EQ switch, the EQ kept over an unplug): written in every build, no tester write, not TEST, not under test
+        assertTrue(model.hardwareVerified); assertFalse(model.testerWrite); assertTrue(model.writesInRelease); assertFalse(target.isTest); assertFalse(target.underTest); assertFalse(target.isUnderTest(octaveShelf = true))
         Proven.asChannel(BuildChannel.RELEASE) {
             assertFalse(target.readOnly)
             assertEquals(listOf(FamilySettings.EQ_SWITCH, FamilySettings.GLOBAL_GAIN), target.settings.map { it.id })

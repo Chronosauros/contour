@@ -126,9 +126,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.BuildConfig
 import io.github.chronosauros.contour.R
+import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.ShelfForm
@@ -138,6 +141,7 @@ import io.github.chronosauros.contour.ui.DeviceStatus
 import io.github.chronosauros.contour.ui.Grid
 import io.github.chronosauros.contour.ui.HapticsRow
 import io.github.chronosauros.contour.ui.rememberOptionWidth
+import io.github.chronosauros.contour.ui.simplifiedNote
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.ResponseThumb
@@ -185,6 +189,8 @@ interface LibraryActions {
     fun backup()
     /** REPORT THIS DAC: the sheet for a USB audio device Contour does not support (the NEW DAC pill and card). */
     fun report(dac: UnknownDac)
+    /** A short message at the bottom of the screen (the snackbar), e.g. a REPORT whose page did not open. */
+    fun notice(text: UiText)
 }
 
 /** A row of the index: one quiet block of 64 dp rows, the lines between them across its full width (owner 25.11.2026). */
@@ -371,7 +377,7 @@ fun LibraryScreen(
             }
             // an added (TEST) DAC that was plugged in again after its first verified send: EQ STAYED or EQ LOST AFTER UNPLUGGING; REPORT opens the report with that result, a tap or a swipe closes the card for good
             if (!reorder) io.github.chronosauros.contour.usb.TestWatch.cards.forEach { card ->
-                item(key = "test-${card.vid}-${card.pid}-${card.name}") { TestCard(card) }
+                item(key = "test-${card.vid}-${card.pid}-${card.name}") { TestCard(card, actions::notice) }
             }
             // a USB audio device with an EQ channel that Contour does not know: one card above the profiles (not part of the block, not a profile)
             if (!reorder) unknown.filter { it.likelyEq }.forEach { d ->
@@ -425,6 +431,7 @@ fun LibraryScreen(
                                 p = p,
                                 current = p.id == model.currentId,
                                 onDac = p.id in onDac,
+                                onDacNote = if (p.id in onDac) simplifiedNote(sender.simplifiedOnDac(model.savedProfile(p))) else null,
                                 saved = model.savedBands(p),
                                 edited = model.canRevertToSent(p),
                                 shelfForm = model.protocol.shelfForm,
@@ -526,6 +533,7 @@ fun LibraryScreen(
                                         p = p,
                                         current = false,
                                         onDac = p.id in onDac,
+                                        onDacNote = if (p.id in onDac) simplifiedNote(sender.simplifiedOnDac(model.savedProfile(p))) else null,
                                         saved = model.savedBands(p),
                                         edited = model.canRevertToSent(p),
                                         shelfForm = model.protocol.shelfForm,
@@ -860,20 +868,19 @@ private fun ReportCard(d: UnknownDac, owed: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * The card of an added (TEST) DAC after the unplug test: the DAC's name, EQ STAYED AFTER UNPLUGGING or EQ LOST AFTER UNPLUGGING, and REPORT in the accent colour. It looks like [ReportCard]. A tap opens the report page with the result in the link
- * (`verify.replugTested`, `persistedAfterReplug`) and the card goes. Only REPORT and the X (an icon, no caption) act: a tap beside them and a swipe leave the card where it is, so it is not closed by a slip (owner 06.12.2026).
+ * The card of an added (TEST) DAC after the unplug test: the DAC's name, EQ STAYED AFTER UNPLUGGING or EQ LOST AFTER UNPLUGGING, and REPORT in the accent colour. It looks like [ReportCard]. A tap on REPORT opens the sheet of the verdict (the tester's answers, then REPORT, which opens the report page with the result in the link:
+ * `verify.replugTested`, `persistedAfterReplug`) and the card goes with that REPORT. Only REPORT and the X (an icon, no caption) act: a tap beside them and a swipe leave the card where it is, so it is not closed by a slip (owner 06.12.2026).
  */
 @Composable
-private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card) {
+private fun TestCard(card: io.github.chronosauros.contour.usb.TestWatch.Card, onNotice: (UiText) -> Unit) {
     val c = pal
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptics = LocalHaptics.current
-    val base = stringResource(R.string.report_url)
     val edge = with(LocalDensity.current) { 4.dp.toPx() }
     val rtl = layoutSign() < 0f
     fun dismiss() = io.github.chronosauros.contour.usb.TestWatch.dismiss(context.applicationContext, card)
-    // the same REPORT as the sheet's: the page opens with the result in the link (the review build logs it), the card and the sheet go
-    fun send() = io.github.chronosauros.contour.usb.TestWatch.report(context.applicationContext, base, card)
+    // REPORT opens the sheet of the verdict (owner 09.12.2026: the questions of the report are asked on this path too); the sheet's REPORT opens the page, and the card and the sheet go with it
+    fun send() { if (!io.github.chronosauros.contour.usb.TestWatch.showGuide(card)) onNotice(UiText.res(R.string.test_card_not_opened)) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -925,6 +932,8 @@ private fun SwipeRow(
     p: Profile?,
     current: Boolean,
     onDac: Boolean,
+    /** After ON DAC when the DAC holds a simplified version: "SIMPLIFIED 10 TO 8 BANDS" ([simplifiedNote]). */
+    onDacNote: String? = null,
     open: Side,
     onOpen: (Side) -> Unit,
     onTap: () -> Unit,
@@ -1324,10 +1333,15 @@ private fun SwipeRow(
                     Spacer(Modifier.height(2.dp))
                     val onDacWord = stringResource(R.string.library_on_dac)
                     val line = if (!onDac) null else buildAnnotatedString {
-                        withStyle(SpanStyle(color = c.accent)) { append(onDacWord) }
+                        // EQ simplified goes right after ON DAC, in its colour, so a long subtitle is what the line cuts
+                        withStyle(SpanStyle(color = c.accent)) { append(onDacWord); if (onDacNote != null) append(" · $onDacNote") }
                         if (sub.isNotEmpty()) append(" · $sub")
                     }
-                    if (line != null) {
+                    if (line != null && onDacNote != null) {
+                        // "ON DAC · SIMPLIFIED 10 TO 8 BANDS" is longer than the line on most phones: it steps down to the small text size before it is cut
+                        BasicText(line, style = Type.sub.copy(color = c.textDim), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("row_${name}_ondac"),
+                            autoSize = TextAutoSize.StepBased(minFontSize = Type.small.fontSize, maxFontSize = Type.sub.fontSize, stepSize = 1.sp))
+                    } else if (line != null) {
                         Text(line, style = Type.sub, color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("row_${name}_ondac"))
                     } else {
                         Text(sub, style = Type.sub, color = if (dim) c.textMute else c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)

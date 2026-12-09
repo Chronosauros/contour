@@ -1,0 +1,4 @@
+Kiwi Ears AD1 Pro and FiiO Air Link are now supported. Thanks to xicor22 and jtremblant.
+Library shows ON DAC · SIMPLIFIED; hold the profile name on the EQ page to see what the DAC plays.
+AFUL EMBER-01: FILTER works on players with no alarm volume (FiiO JM21) and shows full names.
+Added DACs: REPORT after the unplug works and carries the sent profile; the app asks about tone, model and maker app; the DAC page lists the steps. If the report page won't open, the link goes to the share menu.

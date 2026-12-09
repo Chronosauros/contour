@@ -224,7 +224,7 @@ test("WalkPlay biquad: 0 dB peak has b0 = 2^30 and b1 = -(-a1); an overflowing Q
 
 // Records the app has for its testers only (no device page): the same ids as TESTER_ONLY in android/tools/site/devices/gen_device_pages.py.
 // The release lists none of them in KNOWN_DEVICES, because /add/ links every entry to /devices/<id>/; the Beta lists them all.
-const TESTER_ONLY = ["moondrop-may", "kiwi-ears-ad1-pro", "fiio-air-link"];
+const TESTER_ONLY = ["moondrop-may"];
 
 test("KNOWN_DEVICES lists exactly the records of devices/*.json except TESTER_ONLY", () => {
   const dir = path.resolve(HERE, "../../devices");

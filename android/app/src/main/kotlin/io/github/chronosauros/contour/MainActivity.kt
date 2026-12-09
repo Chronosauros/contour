@@ -110,11 +110,17 @@ class MainActivity : ComponentActivity() {
             // after process death the library is still loading: wait for it, "not loaded yet" is not "gone"
             snapshotFlow { model.loading }.first { !it }
             val text = id?.let(model::byId)?.let { runCatching { ApoText.fileText(it, model.protocol.shelfForm) }.getOrNull() }
+            var opened = false
             val ok = text != null && withContext(Dispatchers.IO) {
-                runCatching { resolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray(Charsets.UTF_8)) } }.isSuccess
+                runCatching {
+                    val out = resolver.openOutputStream(uri, "wt")!!
+                    opened = true // "wt" has truncated the document: a half-written file must not stay
+                    out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                }.isSuccess
             }
-            // the dialog has already created an empty file: never leave it behind
-            if (!ok) withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(resolver, uri) } }
+            // The dialog already created a document. After a failure remove it only if we opened it for writing or it is empty (just created), as BACKUP does:
+            // a non-empty document we never opened is a file the person chose to replace and stays as it was (up to 1.9.6 SAVE .TXT deleted it whatever it held).
+            if (!ok) withContext(Dispatchers.IO) { if (opened || isEmptyDocument(resolver, uri)) runCatching { DocumentsContract.deleteDocument(resolver, uri) } }
             Toast.makeText(app, app.getString(if (ok) R.string.save_txt_saved else R.string.save_txt_failed), Toast.LENGTH_SHORT).show()
         }
     }
@@ -291,7 +297,8 @@ class MainActivity : ComponentActivity() {
      * `--es simulate unknown-real` (the REAL supported DAC that is attached is shown as an unknown device and CHECK runs the real chip check on it; the DAC session stays as it is),
      * `--es testcard kept|lost|both` (the Library card of an added DAC after the unplug test: EQ STAYED AFTER UNPLUGGING / EQ LOST AFTER UNPLUGGING),
      * `--es undertest <vid:pid hex>` (a real supported DAC counts as under test: see [io.github.chronosauros.contour.usb.TestWatch.armReview]),
-     * `--es testsheet unplug|kept|lost` (the sheet of the same test: UNPLUG THE DAC AND PLUG IT BACK IN, or the result with REPORT; `kept` and `lost` bring the card too),
+     * `--es testsheet unplug|kept|lost|kept-tone` (the sheet of the same test: UNPLUG THE DAC AND PLUG IT BACK IN, or the result with the questions of the report and REPORT; `kept` and `lost` bring the card too; `kept-tone` = EQ STAYED with the
+     * tone-check band as the read-back, so the tone check stands in the sheet and its tones play to the default output, perf channel only),
      * `--es channel release|review` (what a release build gates and says, or what a review build runs: [Proven.channel]; applied first, best as a cold start, `am start -S`),
      * `--es writetest <id> [--ei to <v>]` (the DAC write self-test, see [runWriteTest]: onNewIntent only).
      * No other mutating or exporting intent extras: this activity is exported for USB attachment (through the alias UsbAttachLauncher).
@@ -348,15 +355,17 @@ class MainActivity : ComponentActivity() {
             val ids = v.split(':').mapNotNull { it.trim().toIntOrNull(16) }
             if (ids.size == 2) io.github.chronosauros.contour.usb.TestWatch.armReview(ids[0], ids[1])
         }
-        // `--es testsheet unplug|kept|lost`: the sheet after a verified send on a DAC under test (UNPLUG THE DAC AND PLUG IT BACK IN) or after the verdict (EQ STAYED / LOST AFTER UNPLUGGING, REPORT), no DAC needed
+        // `--es testsheet unplug|kept|lost|kept-tone`: the sheet after a verified send on a DAC under test (UNPLUG THE DAC AND PLUG IT BACK IN) or after the verdict (EQ STAYED / LOST AFTER UNPLUGGING, REPORT), no DAC needed
         i.getStringExtra("testsheet")?.let { v ->
             val base = UnknownDacSimulation.open("keyx")?.firstOrNull()
-            if (base != null && v in listOf("unplug", "kept", "lost")) {
+            if (base != null && v in listOf("unplug", "kept", "lost", "kept-tone")) {
                 val payload = io.github.chronosauros.contour.usb.DeviceReport.payloadJson(base, io.github.chronosauros.contour.usb.DeviceReport.Env.current(), null, io.github.chronosauros.contour.core.native.UnknownTest.Outcome(io.github.chronosauros.contour.core.native.UnknownTest.Status.PASSED, true, true, null, false))
                 io.github.chronosauros.contour.usb.TestWatch.simulateGuide(applicationContext,
-                    io.github.chronosauros.contour.core.AddedDac(io.github.chronosauros.contour.core.AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x4343, "KEYX SHEET DEMO", 8), payload, when (v) { "kept" -> true; "lost" -> false; else -> null })
+                    io.github.chronosauros.contour.core.AddedDac(io.github.chronosauros.contour.core.AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x4343, "KEYX SHEET DEMO", 8), payload, when (v) { "kept", "kept-tone" -> true; "lost" -> false; else -> null }, tone = v == "kept-tone")
             }
         }
+        // `--es reportpage none|page` (perf channel only): a REPORT treats the page as not opened, so the link goes to the share menu (1.9.6), or back to the browser
+        i.getStringExtra("reportpage")?.let { v -> io.github.chronosauros.contour.usb.ReportLink.reviewNoPage = v == "none" }
         // before "screen": the DAC page exists only while the preview (or a DAC with settings) is there
         when (i.getStringExtra("dac")) {
             "tinya" -> device.dacPreview = io.github.chronosauros.contour.core.DeviceTarget.TINY_A
@@ -409,7 +418,15 @@ class MainActivity : ComponentActivity() {
         applyReviewExtras(intent, first = false)
         runProbe(intent)
         runWriteTest(intent)
+        runQuietTest(intent)
         readIncoming(intent)
+    }
+
+    /** `--es quiettest <seconds> [--es quietlevel <dBFS, at most -80>]` (perf and debug builds only, onNewIntent only): the noise of a quiet settings write without the write, see [DeviceController.quietTest]. */
+    private fun runQuietTest(i: Intent?) {
+        if (reviewBuild) i?.getStringExtra("quietskip")?.let { device.reviewSkipQuiet = it == "on"; UsbLog.line("quiet skip: ${device.reviewSkipQuiet}") }
+        val seconds = i?.getStringExtra("quiettest")?.toIntOrNull() ?: return
+        if (reviewBuild) device.quietTest(seconds, i.getStringExtra("quietlevel")?.toFloatOrNull())
     }
 
     /**

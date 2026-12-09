@@ -92,6 +92,8 @@
     <string name="failure_mismatch">DAC 回读的内容与写入的不一致。请重新写入。</string>
     <string name="failure_gone">DAC 已被拔下或更换。请插上 DAC 后再试。</string>
     <string name="failure_slot">DAC 切换到了非预期的存储位。请再试一次。</string>
+    <!-- The same failure when the DAC said which slot it is on: %1$d = the slot the DAC reports, %2$d = the slot Contour asked for (numbers as the DAC uses them, e.g. 8 or 161) -->
+    <string name="failure_slot_numbers">The DAC reports slot %1$d, not slot %2$d. Try again.</string>
     <string name="failure_generic">无法与 DAC 通信。请重新插拔 DAC 后再试。</string>
     <!-- A note with a send that was verified -->
     <string name="failure_note_slot_name">EQ 已写入 DAC，但 DAC 没有确认存储位名称。</string>
@@ -174,6 +176,7 @@
     <string name="report_copy">COPY</string>
     <string name="report_copied">Report copied</string>
     <string name="report_no_browser">No browser found. Use COPY instead.</string>
+    <string name="report_link_shared">The report page did not open. The link is in the share menu.</string>
     <!-- The ADD sheet of a DAC that looks like it has an EQ channel (title = the USB name of the device): it asks for the USB permission and reads at once, shows the curve the DAC holds, TEST EQ writes one band and puts it back (the tap is the consent), SEND REPORT opens the page. %1$s = the chip family (WalkPlay, KT Micro, FiiO, Moondrop gen 1) -->
     <string name="add_reading">READING THE EQ ON YOUR DAC</string>
     <plurals name="add_bands">
@@ -197,12 +200,32 @@
     <string name="test_card_kept">EQ STAYED AFTER UNPLUGGING</string>
     <string name="test_card_lost">EQ LOST AFTER UNPLUGGING</string>
     <string name="test_card_action">REPORT</string>
+    <string name="test_card_not_opened">报告页面未能打开。</string>
     <!-- The sheet of the same test (owner 07.12.2026): after a verified send on a DAC under test it asks for the unplug (title reset_step_replug, button reset_stop_waiting), then shows the result (title test_card_kept / test_card_lost, button test_card_action); whole sentences, not captions -->
     <string name="test_guide_unplug">EQ 已在 DAC 上。现在拔下 DAC，再插回去；如果 Android 请求 USB 访问权限，请允许。Contour 会重新读取，并显示 EQ 是否保留。</string>
     <string name="test_guide_report_kept">点按「REPORT」，在打开的页面上发送报告，这款 DAC 就能加入支持列表。</string>
     <string name="test_guide_report_lost">点按「REPORT」，在打开的页面上发送报告，让开发者看到这款 DAC 的情况。</string>
     <!-- The DAC page of an added (TEST) DAC: SEND REPORT and this one, held; it forgets the added DAC and touches nothing on it -->
     <string name="test_dac_remove">REMOVE FROM CONTOUR</string>
+    <!-- The tester's answers for the report (owner 09.12.2026): two optional fields on every screen that sends a report (the ADD sheet, REPORT THIS DAC, the sheet after unplugging, the TEST DAC page); they go into the public report -->
+    <string name="answer_model_label">MODEL (as on the box)</string>
+    <string name="answer_maker_label">MAKER APP WITH EQ</string>
+    <string name="answer_maker_placeholder">App name or website</string>
+    <!-- The tone check in the sheet after unplugging (only when the EQ stayed and the band sent was the tone-check band): the tones play through the DAC, the tester picks the one that got quieter -->
+    <string name="tone_text">Turn the volume down. Tap each tone and pick the one that is clearly quieter.</string>
+    <string name="tone_play_500">500</string>
+    <string name="tone_play_1000">1000</string>
+    <string name="tone_play_2000">2000</string>
+    <string name="tone_choice_500">500 Hz</string>
+    <string name="tone_choice_1000">1000 Hz</string>
+    <string name="tone_choice_2000">2000 Hz</string>
+    <string name="tone_choice_none">NO DIFFERENCE</string>
+    <!-- The steps of the TEST DAC page after ADD TO CONTOUR: a checklist, the same words before and after each step -->
+    <string name="test_step_read">READ THE EQ</string>
+    <string name="test_step_test">TEST EQ</string>
+    <string name="test_step_send">SEND A PROFILE WITH HOLD TO SEND</string>
+    <string name="test_step_replug">UNPLUG AND PLUG BACK IN</string>
+    <string name="test_step_report">SEND THE REPORT</string>
     <string name="add_unknown_chip">CONTOUR DOES NOT KNOW THIS CHIP YET</string>
     <string name="add_no_answer">THIS DAC DID NOT ANSWER</string>
     <string name="add_not_read_back">EQ TEST FAILED</string>
@@ -364,6 +387,15 @@
     <string name="library_on_dac">已写入 DAC</string>
     <!-- Under the LIBRARY title while a DAC is connected: "TANCHJIM SPACE II · NIGHTFALL ON DAC"; this is the orange part. %1$s = the profile's name, %2$s = library_on_dac -->
     <string name="library_header_on_dac">%1$s %2$s</string>
+    <!-- After ON DAC (library row, EQ page) when the DAC holds a simplified version of the profile (EQ simplified): "ON DAC · SIMPLIFIED 10 TO 8 BANDS". %1$d = the profile's enabled bands, %2$d = the bands on the DAC (the count chooses the form) -->
+    <plurals name="on_dac_simplified_bands">
+        <item quantity="one">已从 %1$d 个频段简化为 %2$d 个</item>
+        <item quantity="other">已从 %1$d 个频段简化为 %2$d 个</item>
+    </plurals>
+    <!-- After ON DAC when the simplified version has as many bands as the profile (a shelf the DAC lacks became a PEAK, a frequency moved into the DAC's range) -->
+    <string name="on_dac_simplified">已简化</string>
+    <!-- On the EQ graph while ON DAC is held (preview of EQ simplified): the largest difference between the profile's curve and the curve the DAC plays. %1$s = dB with one decimal ("0.6") -->
+    <string name="simplified_preview_max">最大偏差 %1$s dB</string>
     <!-- Two settings rows at the foot of the Library (the label, OFF | ON beside it; HAPTIC FEEDBACK has four levels under it) -->
     <string name="usb_attach_label">插上 DAC 时打开 Contour</string>
     <string name="haptics_label">触感反馈</string>
@@ -429,7 +461,9 @@
     <string name="dac_not_set_no_reply">设置失败：%1$s 无响应</string>
     <string name="dac_not_set_busy">设置失败：%1$s 正忙</string>
     <!-- %1$s = the setting's name (FILTER): the DAC plays a moment at full volume after it changes, so the app writes it over an inaudible sound that goes out as an alarm; with the alarm volume off, or Do Not Disturb silencing alarms, it cannot -->
-    <string name="dac_not_set_not_quiet">Not set - close other players, turn the alarm volume up and Do Not Disturb off, then change %1$s</string>
+    <string name="dac_not_set_not_quiet">设置失败：请关闭其他播放器，调高闹钟音量并关闭勿扰模式，然后再更改 %1$s</string>
+    <!-- The same on a phone that has no alarm volume to set (a FiiO JM21 music player): FILTER is written with the music paused and the stream closed, so only a player that keeps playing stops it -->
+    <string name="dac_not_set_not_quiet_no_alarm">设置失败：请关闭其他播放器，然后再更改 %1$s</string>
     <string name="dac_max_volume_send_first">设置失败：请先向 %1$s 发送一个配置</string>
     <!-- The line under MAX VOLUME on the Protocol Micro's DAC page (a fixed cut under every profile, kept in the DAC) -->
     <string name="dac_max_volume_note">作用于所有配置 · 保存在 DAC 中</string>

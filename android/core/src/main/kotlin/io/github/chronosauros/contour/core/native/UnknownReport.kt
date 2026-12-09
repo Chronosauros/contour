@@ -24,7 +24,8 @@ object UnknownReport {
     class Interface(val id: Int, val alt: Int, val cls: Int, val sub: Int, val pro: Int, val endpoints: List<Endpoint>)
     /** The device as Android tells without the permission: [name] exact, [version] the bcdDevice as Android writes it, [eqControl] the report's words for the EQ channel. */
     class Usb(val vid: Int, val pid: Int, val name: String, val maker: String?, val version: String?, val eqControl: String, val interfaces: List<Interface>)
-    class Env(val phone: String, val android: String, val sdk: Int, val app: String, val channel: String)
+    /** [app] the version without its suffix, [channel] its channel, [ver] the full version name (`1.9.6-test5`: the betas of one version differ only there; null = not sent). */
+    class Env(val phone: String, val android: String, val sdk: Int, val app: String, val channel: String, val ver: String? = null)
 
     /** The longest link (the base address and the fragment) SEND REPORT opens. */
     const val LINK_MAX = 6000
@@ -101,7 +102,8 @@ object UnknownReport {
                     r.slotLabel?.let { put("label", it) }
                 })
             }
-            r.preampDb?.let { if (it in -100.0..100.0) put("preampDb", it) else clamped = true }
+            // the page takes -100..100 dB, the API -128..32: a value outside both would pass the page and be refused at SEND with nothing filed
+            r.preampDb?.let { if (it in -100.0..32.0) put("preampDb", it) else clamped = true }
             r.bandCount?.let { if (it in 0..MAX_BANDS) put("bandCount", it) else clamped = true }
             if (r.bands.isNotEmpty()) put("bands", buildJsonArray {
                 for (b in r.bands.take(MAX_BANDS)) add(buildJsonObject {
@@ -157,7 +159,7 @@ object UnknownReport {
         return listOf("shelves (LOW, HIGH) follow the supported relative's code and limits, not measured on this unit")
     }
 
-    private fun json(usb: Usb, env: Env, chip: UnknownProbe.Outcome?, rung: Rung, ifaceLimit: Int, test: UnknownTest.Outcome?, rateNote: String?, watchNote: String?): JsonObject = buildJsonObject {
+    private fun json(usb: Usb, env: Env, chip: UnknownProbe.Outcome?, rung: Rung, ifaceLimit: Int, test: UnknownTest.Outcome?, rateNote: String?, watchNote: String?, answers: JsonObject?): JsonObject = buildJsonObject {
         put("v", 2)
         put("src", "app")
         put("usb", buildJsonObject {
@@ -181,23 +183,27 @@ object UnknownReport {
         })
         put("probe", probe(chip, rung.frameBytes, rung.frames, testNotes(test) + listOfNotNull(rateNote) + shelfNotes(usb, chip, test), watchNote))
         verify(test)?.let { put("verify", it) }
+        // the tester's answers (owner 09.12.2026) stand right before `env`, as the page orders them; no rung drops them
+        answers?.let { put("answers", it) }
         put("env", buildJsonObject {
             put("phone", clean(env.phone, PHONE_MAX))
             put("android", clean(env.android, ANDROID_MAX))
             put("sdk", env.sdk)
             put("app", env.app)
             put("channel", env.channel)
+            env.ver?.let { clean(it, 32) }?.takeIf { it.isNotBlank() }?.let { put("ver", it) }
         })
     }
 
     /**
      * The report as the JSON object of the format, with the [chip] check when it ran; [baseLength] is the address the fragment will follow. When the link would pass [LINK_MAX] characters the report descriptors shrink first (512 bytes each by the
-     * format, then 256, 128, none), then the frames (their bytes, then their number), then the interface list goes down from the format's 16. The bands never shrink.
+     * format, then 256, 128, none), then the frames (their bytes, then their number), then the interface list goes down from the format's 16. The bands and the [answers] (cleaned here, [TesterAnswers.cleaned]; left out when empty) never shrink.
      */
-    fun payload(usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, baseLength: Int = 0, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null): JsonObject {
+    fun payload(usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, baseLength: Int = 0, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null, answers: TesterAnswers? = null): JsonObject {
         var last: JsonObject? = null
+        val answersJson = answers?.toJson()
         for (rung in LADDER) {
-            val o = json(usb, env, chip, rung, rung.ifaces, test, rateNote, watchNote)
+            val o = json(usb, env, chip, rung, rung.ifaces, test, rateNote, watchNote, answersJson)
             if (baseLength + fragment(o).length <= LINK_MAX) return o
             last = o
         }
@@ -224,7 +230,7 @@ object UnknownReport {
         "#v=2&d=" + Base64.getUrlEncoder().withoutPadding().encodeToString(deflateRaw(o.toString().toByteArray(Charsets.UTF_8)))
 
     /** The address SEND REPORT opens: [base] (the page of this build's language) and the fragment. */
-    fun link(base: String, usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null): String = base + fragment(payload(usb, env, chip, base.length, test, rateNote, watchNote))
+    fun link(base: String, usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null, answers: TesterAnswers? = null): String = base + fragment(payload(usb, env, chip, base.length, test, rateNote, watchNote, answers))
 
     /** The note of a KT Micro report: which design rate was used and whether it is measured on this product id, from the chip name, or assumed for the tone probe, or why the unit is report only ([KtDesignRates.note]; [name] is the USB product name, [registersHz] the band registers as read). */
     fun rateNote(vid: Int, pid: Int, name: String?, registersHz: List<Int> = emptyList()): String = KtDesignRates.note(vid, pid, name, registersHz)
@@ -252,16 +258,6 @@ private fun skippedVerify(): JsonObject = buildJsonObject {
     put("restoredMatch", JsonNull)
 }
 
-/**
- * The address a report kept as JSON text opens: [base] and the fragment of [payload], with the result of the replug in its `verify` ([withReplugResult], when [persisted] is not null) and the TestWatch line [watchNote] in its notes (when it is
- * not null). The one function behind the card's REPORT, the sheet's REPORT and SEND REPORT of the TEST DAC page, so a test builds the very link the app builds.
- */
-fun keptReportLink(base: String, payload: String, persisted: Boolean?, watchNote: String? = null): String {
-    val kept = (if (persisted != null) withReplugResult(payload, persisted) else null)
-        ?: kotlinx.serialization.json.Json.parseToJsonElement(payload) as kotlinx.serialization.json.JsonObject
-    val o = if (watchNote != null) withWatchNote(kept, watchNote) else kept
-    return base + UnknownReport.fragment(o)
-}
 
 /**
  * [payload] (a report kept as JSON text, see [withReplugResult]) with the TestWatch line [note] ([WatchNote.line]) in `probe.notes`: an older TestWatch line is replaced, and when the page's 8 notes are full the last other note makes room.

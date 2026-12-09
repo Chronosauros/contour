@@ -95,7 +95,9 @@ private fun nodeNumber(i: Int): String = NODE_NUMBERS.getOrNull(i) ?: "${i + 1}"
  * (round 4), without a grab click; the double tap to 0 dB is a click, like GAIN's zero.
  */
 @Composable
-fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifier, bypassed: Boolean = false, enabled: Boolean = true) {
+fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifier, bypassed: Boolean = false, enabled: Boolean = true,
+    /** While the name with ON DAC is held after a simplified send: the bands the DAC plays instead of [profile] (EQ simplified preview), its curve in the accent over the profile ghosted. */
+    dac: List<Band>? = null) {
     val c = pal
     val haptics = LocalHaptics.current
     val pagerLock = LocalPagerLock.current
@@ -106,6 +108,8 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
     val measurer = rememberTextMeasurer(cacheSize = TEXT_CACHE)
     val curve = remember { DoubleArray(Dsp.DISPLAY_POINTS) }
     val path = remember { Path() }
+    val dacCurve = remember { DoubleArray(Dsp.DISPLAY_POINTS) }
+    val dacPath = remember { Path() }
     val prof = rememberUpdatedState(profile)
     // the DAC's own gain bounds (device record) for the plot, the nodes and a new band
     val caps = model.protocol.caps
@@ -312,7 +316,9 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
         }
 
         val bands: List<Band> = profile.bands
-        val ghostAlpha = if (bypassed) 0.24f else 1f
+        // EQ simplified preview: the profile's curve and nodes ghosted (as under A/B bypass), the DAC's curve over them in the accent
+        val preview = dac != null && runCatching { Dsp.responseDb(dac, shelfForm, Dsp.DISPLAY_GRID, dacCurve) }.isSuccess
+        val ghostAlpha = if (bypassed || preview) 0.24f else 1f
         val response = runCatching { Dsp.responseDb(bands, shelfForm, Dsp.DISPLAY_GRID, curve) }
         path.reset()
         val freqs = Dsp.DISPLAY_GRID.freqs
@@ -326,6 +332,15 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
         } else {
             val reasons = DeviceFit.blockIssues(model.protocol, profile).ifEmpty { listOfNotNull(response.exceptionOrNull()?.message) }
             drawText(measurer, UiText.Core(model.protocol.invalidEqHeadline(profile, reasons)).resolve(context), Offset(pad, pad), Type.graph.copy(color = c.text))
+        }
+
+        if (preview) {
+            dacPath.reset()
+            for (i in dacCurve.indices) {
+                val x = map.x(freqs[i]); val y = map.y(dacCurve[i])
+                if (i == 0) dacPath.moveTo(x, y) else dacPath.lineTo(x, y)
+            }
+            drawPath(dacPath, c.accent, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
 
         val r = NODE_RADIUS.toPx()

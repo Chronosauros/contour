@@ -105,6 +105,7 @@ object UnknownWriteTable {
         require(row in UnknownProbe.TABLE) { "Not a row of the allow-list" }
         require(row.family != UnknownProbe.Family.MOONDROP_GEN1) { "Moondrop gen 1: no write is ever sent (its coefficients cannot be read back)" }
         require(row.family != UnknownProbe.Family.SYNAPTICS_CAPE) { "Synaptics CAPE: no write is ever sent (nobody knows yet whether the DAC has an EQ)" }
+        require(row.family != UnknownProbe.Family.MOONDROP_GEN2_READ) { "Moondrop Echo-BP: no write is ever sent (its write frames are not decoded: the read is the whole of it)" }
         require(wire.isNotEmpty() && u(wire[0]) == row.reportId && row.reportId != UnknownProbe.NEVER_REPORT) { "Report id is not the row's" }
         require(ctx.vid in row.vids && ctx.vid != UnknownProbe.VID_SHARED_BLUETOOTH) { "VID %04X is not a VID of ${row.family}".format(ctx.vid) }
         val data = wire.copyOfRange(1, wire.size)
@@ -112,7 +113,7 @@ object UnknownWriteTable {
             UnknownProbe.Family.WALKPLAY -> checkWalkPlay(data, ctx)
             UnknownProbe.Family.KT_MICRO -> checkKt(data, ctx)
             UnknownProbe.Family.FIIO -> checkFiio(data, ctx)
-            UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE -> "no write"
+            UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE, UnknownProbe.Family.MOONDROP_GEN2_READ -> "no write"
         }
         require(why == null) { why!! }
         return wire

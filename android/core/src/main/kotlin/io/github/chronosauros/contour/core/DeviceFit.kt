@@ -182,6 +182,24 @@ object DeviceFit {
         }
     }
 
+    /**
+     * What the DAC plays instead of a library profile after a simplified send: [from] enabled bands of the profile, [to] of the version on the DAC, and how far the two curves are apart ([EqSimplify.curveError]:
+     * [maxErrorDb], [rmsErrorDb]). [fewer] = the band count went down ("SIMPLIFIED 10 TO 8 BANDS"); with the same count only a shelf became a PEAK or a frequency moved into the DAC's range.
+     */
+    data class Simplification(val from: Int, val to: Int, val maxErrorDb: Double, val rmsErrorDb: Double) {
+        val fewer: Boolean get() = to < from
+    }
+
+    /**
+     * [Simplification] of [original] by [onDac], the version a send stored ([contentKey] of the original). Null when the two send the same bands: a send of the enabled bands only
+     * ([Out.EnabledOnly]) also leaves a record, and that is not a simplified curve. Pure; [form] is the DAC's shelf form, as the fit used it.
+     */
+    fun simplification(original: Profile, onDac: Profile, form: ShelfForm): Simplification? {
+        if (contentKey(onDac) == contentKey(original)) return null
+        val (max, rms) = EqSimplify.curveError(original.bands, onDac.bands, form) ?: return null
+        return Simplification(original.bands.count { it.enabled }, onDac.bands.count { it.enabled }, max, rms)
+    }
+
     /** A stable fingerprint of what [profile] would send: the enabled bands (type, frequency, gain, Q, in order) and the preamp setting. Tells which original a stored simplified profile was made from. */
     fun contentKey(profile: Profile): String {
         val sb = StringBuilder()

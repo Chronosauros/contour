@@ -40,6 +40,37 @@ object UnknownProbe {
     const val CAPE_READ_TESTER = false
 
     /**
+     * Whether the Moondrop Echo-BP row is open (the pair [ECHO_BP_PRODUCTS], https://github.com/Chronosauros/contour/issues/63): the firmware, the 32 bands and the pre-gain are READ with the three queries of [EchoBpCodec] (OP 0x80, the MOONDROP Hub's frames) and the answers go into the
+     * report, nothing else; no write of any kind, no TEST EQ, no ADD TO CONTOUR. true = the Beta builds with the row; false = as 1.9.4: such a device gets no frame at all, family none, only the report. The report's `family` is [Family.MOONDROP_GEN2_READ]'s label (see there).
+     * Whoever confirms it: the reporter of issue 63, by comparing the bands of the report with the MOONDROP Hub.
+     */
+    const val ECHO_BP_READ_TESTER = false
+
+    /**
+     * Whether the MOONDROP Position (the pair [POSITION_PRODUCTS], https://github.com/Chronosauros/contour/issues/66) is read: the WalkPlay row's own Moondrop read frames (the Dawn Pro 2's: `80 0C 00`, `80 03 00`, `80 0F 00`, `80 23 00`, `80 09 18 00 i 00`) go out on
+     * its HID interface 3, whose report 0x4B sits on the Consumer page 0x0C (the row asks for the vendor page 0xFF01) and the answers go into the report, nothing else: no write of any kind, no TEST EQ, no ADD TO CONTOUR ([Plan.positionRead]).
+     * true = the Beta builds with it; false = as 1.9.4: the device gets no frame at all, family none, only the report. The report's `family` is "WalkPlay" (the label of the row) and the first note says it is the Position read.
+     * Whoever confirms it: the reporter of issue 66, by comparing the bands of the report with the MOONDROP Hub.
+     */
+    const val POSITION_READ_TESTER = false
+
+    /** The MOONDROP Position (35D8:0123; HID interface 3, page 0x0C, report 0x4B of 63 bytes): the one pair that [POSITION_READ_TESTER] opens. */
+    const val PID_POSITION = 0x0123
+    val POSITION_PRODUCTS: Set<Pair<Int, Int>> = setOf(VID_MOONDROP to PID_POSITION)
+
+    /** The Moondrop Echo-BP (35D8:0F05; HID interface 2, page 0xFF02, report 0x4B of 63 bytes): the one pair of its row. */
+    const val PID_ECHO_BP = 0x0F05
+    val ECHO_BP_PRODUCTS: Set<Pair<Int, Int>> = setOf(VID_MOONDROP to PID_ECHO_BP)
+
+    /**
+     * The Echo-BP reads, exactly the three of [EchoBpCodec]: the version `80 0C 00`, a band `80 09 02 00 i` (i 0-31) and the pre-gain `80 23 00`, zero padded. OP 0x01 (every write) and any other command is refused.
+     */
+    private fun checkEchoBp(d: ByteArray, @Suppress("UNUSED_PARAMETER") vid: Int): String? {
+        if (g(d, 0) == WalkPlay.WRITE) return "Echo-BP: 01 xx is a write opcode, never sent"
+        return if (EchoBpCodec.isRead(d)) null else "Echo-BP: %02X %02X is not a listed read".format(g(d, 0), g(d, 1))
+    }
+
+    /**
      * The (VID, PID) pairs of the CAPE row, exactly these and no others (a flat set of VIDs times a flat set of PIDs would also open 06CB:33xx and 3302:159x): 06CB:1594 (issues 34, 43, 45), 06CB:1595 (the JCally JM6 Pro,
      * issues 10, 27, 29), 3302:33B4 (Audiocular BEAM, 31), 3302:3395 (Audiocular D07, 33), 3302:3366 (KM-HIFI, 40), 3302:3365 (CX31993 384Khz, 44) and 3302:33A7 (Audiocular Spark, 47).
      */
@@ -62,6 +93,11 @@ object UnknownProbe {
         WALKPLAY("WalkPlay"), KT_MICRO("KT Micro"), FIIO("FiiO"), MOONDROP_GEN1("Moondrop gen 1"),
         /** The command channel of the Conexant / Synaptics chips (fwupd calls it CAPE), whose EQ commands Moondrop's gen-1 cables use. Report only: it says whether the firmware of the DAC has those commands at all. */
         SYNAPTICS_CAPE("Synaptics CAPE"),
+        /**
+         * The Moondrop Echo-BP (gen 2, its own variant of the 0x4B protocol, [EchoBpCodec]): read only, never a write, never TEST EQ or ADD. Its [label] is "WalkPlay", the label every Moondrop 0x4B device already has in the report, because the page of the report (`docs/shared/webhid-probe.js`
+         * `checkProbe`) refuses a `probe.family` outside its five labels and "none", and the label is on the screen too (the chip line of the ADD and REPORT sheets): a new text needs the owner's word and a change of the page. What the family is says the note of the read.
+         */
+        MOONDROP_GEN2_READ("WalkPlay"),
     }
 
     /**
@@ -195,6 +231,7 @@ object UnknownProbe {
         Row(Family.KT_MICRO, setOf(0x31B2, 0x3302), KtMicroCodec.REPORT_ID, setOf(KtMicroCodec.PAYLOAD_BYTES), vendorPages = setOf(0xFF01), check = ::checkKt, extendedCheck = ::checkKtExtended),
         Row(Family.FIIO, setOf(0x2972), GeneratedDevices.FIIO_KA15.reportId, setOf(63, 65), vendorPages = null, undefinedDesktop = true, check = ::checkFiio),
         Row(Family.MOONDROP_GEN1, setOf(VID_MOONDROP), MoondropGen1Codec.REPORT_ID, setOf(MoondropGen1Codec.PAYLOAD_BYTES), vendorPages = null, consumerPage = true, controlPipe = true, check = ::checkGen1),
+        Row(Family.MOONDROP_GEN2_READ, setOf(VID_MOONDROP), EchoBpCodec.REPORT_ID, setOf(63), vendorPages = setOf(0xFF02), products = ECHO_BP_PRODUCTS, check = ::checkEchoBp),
         Row(Family.SYNAPTICS_CAPE, CAPE_PRODUCTS.map { it.first }.toSet(), MoondropGen1Codec.REPORT_ID, setOf(MoondropGen1Codec.PAYLOAD_BYTES), vendorPages = null, consumerPage = true, controlPipe = true, products = CAPE_PRODUCTS, check = ::checkCape),
     )
 
@@ -215,6 +252,15 @@ object UnknownProbe {
         val ktTextRead: Boolean = false,
         /** The CAPE switch this plan was made with ([CAPE_READ_TESTER] unless a test says otherwise): every frame of the CAPE row is refused while it is off. */
         internal val capeRead: Boolean = CAPE_READ_TESTER,
+        /** The Echo-BP switch this plan was made with ([ECHO_BP_READ_TESTER] unless a test says otherwise): every frame of the Echo-BP row is refused while it is off. */
+        internal val echoBpRead: Boolean = ECHO_BP_READ_TESTER,
+        /** A KT type byte of 8..15 is read as "8 + type" while [KtMicroCatalog.KT_TYPE8_READ_TESTER] (the unknown-DAC read of a KT unit only). */
+        val ktType8: Boolean = false,
+        /**
+         * The MOONDROP Position (35D8:0123) on the WalkPlay row, made by [plan] while [POSITION_READ_TESTER] (the Consumer-page gate): the read frames only. Every frame is OP 0x80 ([validate]), and no write frame can be built or can leave: [wireWrite] and [gate] refuse,
+         * [UnknownTest] offers no test and [AddedDacs] no ADD. Never true for a plan of any other device.
+         */
+        val positionRead: Boolean = false,
     ) {
         val family: Family get() = row.family
         /** The read frames may name 0x34-0x3F: the S-Link's map and the extra read of a text unit. */
@@ -225,7 +271,7 @@ object UnknownProbe {
         fun wire(data: ByteArray): ByteArray {
             require(data.size <= outputRawBytes - 1) { "A frame of ${data.size} bytes does not fit the ${outputRawBytes - 1}-byte Output report" }
             val wire = ByteArray(outputRawBytes).also { it[0] = row.reportId.toByte(); data.copyInto(it, 1) }
-            return validate(row, wire, vid, ktReadExtended, capeRead)
+            return validate(row, wire, vid, ktReadExtended, capeRead, echoBpRead, positionRead)
         }
 
         /**
@@ -236,6 +282,7 @@ object UnknownProbe {
 
         /** The whole report for the write-test frame [data], zero padded; checked against the WRITE table of [UnknownWriteTable] with [ctx]. Throws [IllegalArgumentException] for a frame the table does not list. */
         fun wireWrite(data: ByteArray, ctx: UnknownWriteTable.Context): ByteArray {
+            require(!positionRead) { "MOONDROP Position: no write is ever sent (the read is the whole of it)" }
             require(data.size <= outputRawBytes - 1) { "A frame of ${data.size} bytes does not fit the ${outputRawBytes - 1}-byte Output report" }
             val wire = ByteArray(outputRawBytes).also { it[0] = row.reportId.toByte(); data.copyInto(it, 1) }
             return UnknownWriteTable.validate(row, wire, ctx)
@@ -244,8 +291,8 @@ object UnknownProbe {
         /** The check a port runs on the very bytes that leave: a read frame of the allow-list, or - while the write test runs ([writeContext]) - a frame of the write table. Throws otherwise. */
         fun gate(wire: ByteArray): ByteArray {
             val ctx = writeContext
-            val readError = runCatching { validate(row, wire, vid, ktReadExtended, capeRead) }.exceptionOrNull() ?: return wire
-            if (ctx == null) throw readError
+            val readError = runCatching { validate(row, wire, vid, ktReadExtended, capeRead, echoBpRead, positionRead) }.exceptionOrNull() ?: return wire
+            if (ctx == null || positionRead) throw readError
             return UnknownWriteTable.validate(row, wire, ctx)
         }
     }
@@ -268,20 +315,53 @@ object UnknownProbe {
         kt3016Tester: Boolean = KtMicroCatalog.KT3016_TESTER, ktTextReadTester: Boolean = KtMicroCatalog.KT_TEXT_READ_TESTER,
         /** The CAPE switch (the tests give it to see both states whatever the constant is). */
         capeRead: Boolean = CAPE_READ_TESTER,
+        /** The Echo-BP switch and the KT "8 + type" switch (the tests give them to see both states whatever the constants are). */
+        echoBpRead: Boolean = ECHO_BP_READ_TESTER, ktType8Tester: Boolean = KtMicroCatalog.KT_TYPE8_READ_TESTER,
+        /** The MOONDROP Position switch (the tests give it to see both states whatever the constant is). */
+        positionReadTester: Boolean = POSITION_READ_TESTER,
     ): Plan? {
         if (hasDfu || vid == VID_SHARED_BLUETOOTH) return null
         for (row in TABLE) {
             if (row.family == Family.SYNAPTICS_CAPE && !capeRead) continue
+            if (row.family == Family.MOONDROP_GEN2_READ && !echoBpRead) continue
             if (vid !in row.vids || (row.products != null && (pid == null || (vid to pid) !in row.products))) continue
             for (h in hids) {
-                val plan = runCatching { match(row, h, vid, pid, kt3016Tester, ktTextReadTester, capeRead) }.getOrNull() ?: continue
+                val plan = runCatching { match(row, h, vid, pid, kt3016Tester, ktTextReadTester, capeRead, echoBpRead, ktType8Tester) }.getOrNull() ?: continue
+                return plan
+            }
+        }
+        // the one pair of POSITION_PRODUCTS, only while its switch is on, and only when no row matched above: the report 0x4B on the Consumer page 0x0C of one HID interface
+        if (positionReadTester && pid != null && (vid to pid) in POSITION_PRODUCTS) {
+            for (h in hids) {
+                val plan = runCatching { matchPosition(h, vid, pid, kt3016Tester, ktTextReadTester, capeRead, echoBpRead, ktType8Tester) }.getOrNull() ?: continue
                 return plan
             }
         }
         return null
     }
 
-    private fun match(row: Row, h: Hid, vid: Int, pid: Int?, kt3016Tester: Boolean, ktTextReadTester: Boolean, capeRead: Boolean): Plan? {
+    /**
+     * The gate of the MOONDROP Position (issue 66): the WalkPlay row's shape (report 0x4B, an Output of 63 bytes, Input and Output in one collection) with the Output on the Consumer page 0x0C instead of the vendor page 0xFF01 ([NativeHidReports.parseGen1] reads the Consumer
+     * page as the shape). The row is the WalkPlay row itself, so its frames are the WalkPlay/Moondrop reads of [checkWalkPlay] and no others; the plan carries [Plan.positionRead], which refuses every write.
+     */
+    private fun matchPosition(h: Hid, vid: Int, pid: Int, kt3016Tester: Boolean, ktTextReadTester: Boolean, capeRead: Boolean, echoBpRead: Boolean, ktType8Tester: Boolean): Plan? {
+        val row = TABLE.single { it.family == Family.WALKPLAY }
+        if (vid !in row.vids) return null
+        val shape = NativeHidReports.parseGen1(h.descriptor)
+        val outKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.OUTPUT)
+        val inKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.INPUT)
+        val outRaw = shape.rawSizes[outKey] ?: return null
+        val inRaw = shape.rawSizes[inKey] ?: return null
+        if (outRaw - 1 !in row.outputDataBytes) return null
+        if (shape.owners[outKey] != shape.owners[inKey]) return null
+        if (!outputPagesOk(h.descriptor, row.reportId, setOf(CONSUMER_PAGE))) return null
+        return Plan(row, h.id, vid, outRaw, inRaw, pid, capeRead = capeRead, echoBpRead = echoBpRead, positionRead = true)
+    }
+
+    /** The Consumer usage page: where the report 0x4B of the MOONDROP Position sits. */
+    private const val CONSUMER_PAGE = 0x0C
+
+    private fun match(row: Row, h: Hid, vid: Int, pid: Int?, kt3016Tester: Boolean, ktTextReadTester: Boolean, capeRead: Boolean, echoBpRead: Boolean, ktType8Tester: Boolean): Plan? {
         val shape = if (row.consumerPage) NativeHidReports.parseGen1(h.descriptor) else NativeHidReports.parse(h.descriptor, row.undefinedDesktop)
         val outKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.OUTPUT)
         val inKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.INPUT)
@@ -292,7 +372,7 @@ object UnknownProbe {
         if (shape.owners[outKey] != shape.owners[inKey]) return null
         if (row.vendorPages != null && !outputPagesOk(h.descriptor, row.reportId, row.vendorPages)) return null
         val kt = row.family == Family.KT_MICRO
-        return Plan(row, h.id, vid, outRaw, inRaw, pid, kt3016 = kt && kt3016Tester && pid != null && KtMicroCatalog.is3016(vid, pid), ktTextRead = kt && ktTextReadTester, capeRead = capeRead)
+        return Plan(row, h.id, vid, outRaw, inRaw, pid, kt3016 = kt && kt3016Tester && pid != null && KtMicroCatalog.is3016(vid, pid), ktTextRead = kt && ktTextReadTester, capeRead = capeRead, echoBpRead = echoBpRead, ktType8 = kt && ktType8Tester)
     }
 
     /** True when every Output item of report [id] in [descriptor] sits on one of [pages] (and there is one). */
@@ -324,9 +404,12 @@ object UnknownProbe {
      * of it is a write opcode. [vid] is the device's (the Moondrop frames of the WalkPlay row differ). Throws [IllegalArgumentException] otherwise; [Plan.wire] runs it on every frame it builds, and
      * the app runs it once more on the bytes that go out. The CAPE row is refused while its switch ([capeRead], [CAPE_READ_TESTER] unless a test says otherwise) is off.
      */
-    fun validate(row: Row, wire: ByteArray, vid: Int, ktReadExtended: Boolean = false, capeRead: Boolean = CAPE_READ_TESTER): ByteArray {
+    fun validate(row: Row, wire: ByteArray, vid: Int, ktReadExtended: Boolean = false, capeRead: Boolean = CAPE_READ_TESTER, echoBpRead: Boolean = ECHO_BP_READ_TESTER, positionRead: Boolean = false): ByteArray {
         require(row in TABLE) { "Not a row of the allow-list" }
         require(row.family != Family.SYNAPTICS_CAPE || capeRead) { "Synaptics CAPE: the read is off in this build" }
+        require(row.family != Family.MOONDROP_GEN2_READ || echoBpRead) { "Echo-BP: the read is off in this build" }
+        // a Position plan sends the WalkPlay row's reads of the Moondrop VID and nothing but OP 0x80
+        require(!positionRead || (row.family == Family.WALKPLAY && vid == VID_MOONDROP && wire.size > 1 && u(wire[1]) == WalkPlay.READ)) { "MOONDROP Position: a read frame (OP 0x80) of the Moondrop VID only" }
         require(wire.isNotEmpty() && u(wire[0]) == row.reportId && row.reportId != NEVER_REPORT) { "Report id is not the row's" }
         require(vid in row.vids && vid != VID_SHARED_BLUETOOTH) { "VID %04X is not a VID of ${row.family}".format(vid) }
         val why = (if (ktReadExtended) row.extendedCheck ?: row.check else row.check)(wire.copyOfRange(1, wire.size), vid)

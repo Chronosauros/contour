@@ -17,7 +17,13 @@ import java.io.IOException
  * firmware. The KA15 takes its SAVE as a plain send and names its slots by position, the SnowSky answers SAVE with `00 ee` and names by slot id; the K13 R2R has no names.
  * Nothing here touches USB; the state lives as long as the process.
  */
-internal class SimFiio(target: DeviceTarget) : NativePort {
+internal class SimFiio(
+    target: DeviceTarget,
+    /** The Air Link variants (`airlink-newfw`, `airlink-stuck`, 09.12.2026): the DAC starts on this factory preset (Pop = 1) instead of its first USER slot. */
+    private val startSlot: Int? = null,
+    /** The slots a preset switch reaches (null = any); a select of another number is ignored and the DAC stays where it is. */
+    private val reachable: Set<Int>? = null,
+) : NativePort {
     private val c = FiioCodec(requireNotNull(target.fiio))
     private val config = c.config
     /** KA15 and K13: the name frames address the USER slot by its position; the SnowSky DACs by its id. */
@@ -41,6 +47,10 @@ internal class SimFiio(target: DeviceTarget) : NativePort {
             seed(slot, name.take(config.nameLength), eq.first, eq.second)
         }
         settingsFrom(config.settingsPreview)
+        startSlot?.let { s ->
+            if (s !in slots) slots[s] = Slot("POP", snap(config.userSlots.min(), -2.0, listOf(Band("p1", FilterType.PEAK, 2500.0, 3.0, 1.0))).copy(activeSlot = s))
+            active = s
+        }
     }
 
     private fun u(p: ByteArray, i: Int) = p[i].toInt() and 255
@@ -102,7 +112,7 @@ internal class SimFiio(target: DeviceTarget) : NativePort {
         val echo = p.copyOf(63)
         fun v(i: Int) = (u(p, i) shl 8) or u(p, i + 1)
         when (cmd) {
-            0x16 -> active = u(p, 6)
+            0x16 -> if (reachable?.contains(u(p, 6)) != false && u(p, 6) in slots) active = u(p, 6)
             0x17 -> cur().snap = cur().snap.copy(preampTenths = v(6).toShort().toInt())
             0x18 -> cur().snap = cur().snap.copy(count = u(p, 6), bands = List(u(p, 6)) { cur().snap.bands.getOrNull(it) ?: FiioRegisters(it, 1000, 0, 100, 0) })
             0x15 -> cur().snap = cur().snap.copy(bands = cur().snap.bands.map { if (it.index == u(p, 6)) FiioRegisters(u(p, 6), v(9), v(7).toShort().toInt(), v(11), u(p, 13)) else it })

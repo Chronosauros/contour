@@ -165,7 +165,7 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                 SettingWriteOutcome.Verified -> Unit
                 is SettingWriteOutcome.Mismatch -> onNotSent(UiText.res(R.string.dac_not_set_reads, UiText.Core(s.label), format(context, s, outcome.read)))
                 SettingWriteOutcome.NoReply -> onNotSent(UiText.res(R.string.dac_not_set_no_reply, name))
-                SettingWriteOutcome.NotQuiet -> onNotSent(UiText.res(R.string.dac_not_set_not_quiet, UiText.Core(s.label)))
+                SettingWriteOutcome.NotQuiet -> onNotSent(UiText.res(if (device.alarmVolumeFixed) R.string.dac_not_set_not_quiet_no_alarm else R.string.dac_not_set_not_quiet, UiText.Core(s.label)))
                 null -> onNotSent(UiText.res(R.string.dac_not_set_busy, name))
             }
         }
@@ -199,7 +199,7 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
             }
             // the FreeDSP Mini: the page says what the build writes (Custom EQ, slot 7, only); its slot and PRE GAIN rows below stay read only
             if (target.moondrop?.freedspMini == true) Text(UiText.Core(io.github.chronosauros.contour.core.native.MoondropCatalog.FREEDSP_MINI_NOTICE).asString(), style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
-            // a cable nobody has written yet (the MAY while MoondropGen1Catalog.MAY_TESTER_WRITE), the Kiwi Ears AD1 Pro (KtMicroCatalog.AD1PRO_TESTER) and the FiiO Air Link (FiioAirLink.AIRLINK_TESTER): the risk notice of an added DAC (TestDacPage), gone with the switch or with the first confirmed send
+            // a cable nobody has written yet (the MAY while MoondropGen1Catalog.MAY_TESTER_WRITE), and the FiiO Air Link while its record was unverified (FiioAirLink.testerWrite; the Kiwi Ears AD1 Pro was confirmed in 1.9.6-test4 and the Air Link in 1.9.6-test7, neither has the notice now): the risk notice of an added DAC (TestDacPage), gone with the switch or with the first confirmed send
             if (target.gen1?.testerWrite == true || target.ktMicro?.testerWrite == true || target.fiioTesterWrite) OwnRiskNotice(Modifier.padding(start = 6.dp), align = TextAlign.Start)
             settings.forEachIndexed { i, s ->
                 val shown: Shown
@@ -424,9 +424,11 @@ private fun ChoiceButton(s: DacSetting, value: Int?, onOpen: () -> Unit) {
             .testTag("dac_choice_${s.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        // a long option name (EMBER-01 FILTER: SHORT DELAY SHARP ROLL-OFF) steps down to the app's smaller text sizes before it is cut, like the profile name on Tune
+        BasicText(
             value?.let { CoreText.translate(context, s.options.getOrElse(it) { "--" }) } ?: "--",
-            style = Type.segment, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            style = Type.segment.copy(color = c.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            autoSize = TextAutoSize.StepBased(minFontSize = Type.small.fontSize, maxFontSize = Type.segment.fontSize, stepSize = 1.sp),
         )
         Icon(Icons.Outlined.ExpandMore, contentDescription = null, tint = c.textDim)
     }

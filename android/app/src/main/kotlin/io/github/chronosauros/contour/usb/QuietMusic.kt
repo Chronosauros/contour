@@ -5,6 +5,7 @@ import android.content.Context
 import android.hardware.usb.UsbDevice
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
@@ -27,8 +28,8 @@ import kotlin.random.Random
 internal class QuietMusic(private val context: Context) {
     private val audio: AudioManager? = context.getSystemService(AudioManager::class.java)
 
-    /** Runs [write] as the class says. Null = nothing was written: the phone shows no output for the DAC, the media stream could not be muted, or the noise did not run. [device] null (the simulated DAC): the write alone. */
-    suspend fun <T : Any> during(device: UsbDevice?, write: suspend () -> T): T? {
+    /** [testLevel]: the review hook's own noise peak in dBFS before the alarm volume (DeviceController.quietTest), null = the level of a real write. Runs [write] as the class says. Null = nothing was written: the phone shows no output for the DAC, the media stream could not be muted, or the noise did not run. [device] null (the simulated DAC): the write alone. */
+    suspend fun <T : Any> during(device: UsbDevice?, testLevel: Float? = null, write: suspend () -> T): T? {
         if (device == null) return write()
         val am = audio ?: return null
         // Android lists the output a moment after the plug. None after that: a player may hold the DAC for itself, and its music would jump
@@ -37,6 +38,7 @@ internal class QuietMusic(private val context: Context) {
             UsbLog.line("quiet write: not sent, the phone shows no USB output for this DAC")
             return null
         }
+        if (alarmVolumeFixed()) return whileClosed(am, write)
         val before = am.isStreamMute(MUSIC)
         var noise: AudioTrack? = null
         try {
@@ -48,12 +50,13 @@ internal class QuietMusic(private val context: Context) {
             delay(BEFORE_MS) // the mute's own ramp, and what is still in the buffers on the way to the DAC
             val index = am.getStreamVolume(ALARM)
             val down = runCatching { am.getStreamVolumeDb(ALARM, index, out.type) }.getOrDefault(Float.NEGATIVE_INFINITY)
+            val fixed = alarmVolumeFixed()
             // alarms that are off (their volume, or Do Not Disturb) would leave the DAC without its noise, and the music after the write would jump
             if (am.isStreamMute(ALARM) || !alarmsAllowed() || !down.isFinite() || NOISE_DBFS - down > NOISE_TOP_DBFS) {
-                UsbLog.line("quiet write: not sent, the alarm volume is $index ($down dB), alarms allowed by Do Not Disturb: ${alarmsAllowed()}")
+                UsbLog.line("quiet write: not sent, the alarm volume is $index ($down dB, fixed: $fixed), alarms allowed by Do Not Disturb: ${alarmsAllowed()}")
                 return null
             }
-            val level = (NOISE_DBFS - down).coerceAtLeast(NOISE_DBFS)
+            val level = testLevel ?: (NOISE_DBFS - down).coerceAtLeast(NOISE_DBFS)
             noise = runCatching { start(out, level) }.onFailure { UsbLog.line("quiet write: no noise: ${it.message}") }.getOrNull()
             var ran = 0L
             while (noise != null && noise.playbackHeadPosition < RATE * LEAD_MS / 1000 && ran < START_MS) { delay(STEP_MS); ran += STEP_MS }
@@ -72,6 +75,50 @@ internal class QuietMusic(private val context: Context) {
         } finally {
             noise?.let { runCatching { it.stop() }; it.release() }
             if (!before) am.adjustStreamVolume(MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+        }
+    }
+
+    /**
+     * The phone has no alarm volume to set: its alarm stream has one step only (a FiiO JM21 music player: 0 of 0, which Android plays at the bottom of its alarm curve, -55.5 dB on the
+     * USB output). Nobody can turn it up, and a noise made louder to get through is not enough there ([whileClosed]), so such a phone writes with the stream closed.
+     */
+    fun alarmVolumeFixed(): Boolean = audio?.let { it.getStreamMaxVolume(ALARM) <= it.getStreamMinVolume(ALARM) } ?: false
+
+    /**
+     * [during] on a phone with no alarm volume ([alarmVolumeFixed]): no noise; the write goes out while no stream to the DAC is open. On a FiiO JM21 the noise does not help: the phone sets its
+     * USB output to the newest sound's rate and format, so the end of the noise restarts the stream, and a restart after a FILTER write played the music at full volume (3 of 3), while a
+     * FILTER write with the stream closed did not (3 of 3, the next start as it is without a write; dac-lab run 2026-12-09-aful-ember-01-jm21-quiet). So: the players are asked to pause
+     * (transient exclusive audio focus), nothing may play for [CLOSED_MS] (Android shuts an output that plays nothing after about 3 s), the write goes out, and [AFTER_CLOSED_MS] later the
+     * focus is given back and the music goes on, after about nine seconds. A player that keeps playing is a refusal. Null = nothing was written.
+     */
+    private suspend fun <T : Any> whileClosed(am: AudioManager, write: suspend () -> T): T? {
+        val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setOnAudioFocusChangeListener { }
+            .build()
+        if (am.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            UsbLog.line("closed write: not sent, no audio focus (a call?)")
+            return null
+        }
+        try {
+            var quiet = 0L
+            var waited = 0L
+            while (quiet < CLOSED_MS) {
+                if (am.isMusicActive) {
+                    quiet = 0
+                    if (waited >= PAUSE_MS) {
+                        UsbLog.line("closed write: not sent, a player still plays $waited ms after the pause was asked")
+                        return null
+                    }
+                } else quiet += STEP_MS
+                delay(STEP_MS)
+                waited += STEP_MS
+            }
+            UsbLog.line("closed write: nothing played for $quiet ms ($waited ms in all), writing")
+            // to its end even when the screen goes away: the focus must not come back to the players before the write is out
+            return withContext(NonCancellable) { write().also { delay(AFTER_CLOSED_MS) } }
+        } finally {
+            am.abandonAudioFocusRequest(focus)
         }
     }
 
@@ -136,5 +183,13 @@ internal class QuietMusic(private val context: Context) {
         const val START_MS = 2500L
         /** Measured: 0.6 s after the write was enough. */
         const val AFTER_MS = 1200L
+        /**
+         * [whileClosed]: how long nothing may play before the write, how long the players get to pause, and how long the focus is held after the write. Android shuts an output after 3 s of
+         * nothing, but FiiO Music plays to the DAC on its own path, which Android does not see, and once kept playing about 4 s after the pause was asked (dac-lab run
+         * 2026-12-09-aful-ember-01-jm21-quiet, g1): 8 s covers that and 4 s of silence after it (owner 09.12.2026: "Tak, 8 s").
+         */
+        const val CLOSED_MS = 8000L
+        const val PAUSE_MS = 3000L
+        const val AFTER_CLOSED_MS = 1000L
     }
 }

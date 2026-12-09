@@ -1,0 +1,4 @@
+Kiwi Ears AD1 Pro i FiiO Air Link są już obsługiwane. Dzięki xicor22 i jtremblant.
+Library pokazuje ON DAC · SIMPLIFIED; przytrzymaj nazwę profilu na stronie EQ, by zobaczyć, co gra DAC.
+AFUL EMBER-01: FILTER działa na odtwarzaczach bez głośności alarmu (FiiO JM21) i ma pełne nazwy.
+Dodane DAC-i: REPORT po odłączeniu działa i niesie wysłany profil; aplikacja pyta o ton, model i aplikację producenta; strona DAC-a ma listę kroków. Gdy strona raportu się nie otworzy, link jest w menu Udostępnij.

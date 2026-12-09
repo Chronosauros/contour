@@ -75,17 +75,20 @@ class FiioAirLinkTest {
         assertEquals(setOf(8, 9), config.userSlots); assertEquals(setOf(8, 9), config.declaredWritableSlots); assertEquals((0..7).toSet(), config.stockSlots); assertEquals(11, config.bypassSlot)
         assertEquals(1.0, config.shelfQScale); assertEquals(1.0, config.peakQScale); assertEquals(0.0, config.preampOffsetDb); assertTrue(config.preampWholeDb)
         assertEquals(300, config.writeGapMs); assertEquals(2000, config.afterSaveMs); assertFalse(config.consumeWriteEchoes); assertFalse(config.checksumFrames); assertTrue(config.needsAudioStream)
-        assertFalse(config.hardwareVerified); assertFalse(config.userSlotPicker); assertTrue(config.settings.isEmpty()); assertFalse(config.replyOnCollectionInputs)
+        assertTrue(config.hardwareVerified); assertFalse(config.userSlotPicker); assertTrue(config.settings.isEmpty()); assertFalse(config.replyOnCollectionInputs)
         FiioCodec(config) // the configuration's invariants: user slots are neither stock nor the bypass slot
         if (!FiioAirLink.AIRLINK_TESTER) return
         val target = requireNotNull(DeviceTarget.FIIO_AIR_LINK)
         assertTrue(target.fiio!!.replyOnCollectionInputs) // the target drives the unit with FiioAirLink.CONFIG, the record with the flag
-        assertEquals(config.copy(replyOnCollectionInputs = true), target.fiio)
+        // FiioAirLink.CONFIG: the record plus the slot rules of 09.12.2026 (USER slots 8, 9 and 160-162, the active USER slot as the destination, patient slot check, 161 when 8 is not confirmed)
+        assertEquals(config.copy(replyOnCollectionInputs = true, userSlots = setOf(8, 9, 160, 161, 162), declaredWritableSlots = setOf(8, 9, 160, 161, 162),
+            slotLabels = config.slotLabels + mapOf(160 to "USER1", 161 to "USER2", 162 to "USER3"), writesActiveUserSlot = true, slotConfirmQueries = 6, fallbackDestination = 161), target.fiio)
+        for (other in FiioCatalog.rules) { assertFalse(other.writesActiveUserSlot, other.productName); assertEquals(1, other.slotConfirmQueries, other.productName); assertNull(other.fallbackDestination, other.productName) }
         assertEquals(8, target.destinationSlot); assertEquals(10, target.caps.bands); assertEquals(DeviceTarget.Family.FIIO, target.family); assertFalse(target.isTest)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), target.caps.types)
         assertEquals(-12.0, target.caps.gainMinDb); assertEquals(12.0, target.caps.gainMaxDb)
-        // nobody has confirmed a send: the switch opens the write in every build, and only for this record
-        assertTrue(target.fiioTesterWrite); assertTrue(FiioAirLink.testerWrite(config))
+        // confirmed by an owner's unit since 1.9.6-test7 (issue 56: the send of test6 kept over an unplug, a PEAK heard): hardwareVerified, so no tester write, no risk notice, no unplug check
+        assertFalse(target.fiioTesterWrite); assertFalse(FiioAirLink.testerWrite(config)); assertFalse(target.underTest)
         Proven.asChannel(BuildChannel.RELEASE) { assertFalse(target.readOnly) }
         Proven.asChannel(BuildChannel.PERF) { assertFalse(target.readOnly) }
         for (other in listOf(DeviceTarget.KA15, DeviceTarget.K13, DeviceTarget.MELODY, DeviceTarget.TINY_A, DeviceTarget.FIIO_JA11, DeviceTarget.RETRO_NANO, DeviceTarget.FIIO_JIEZI)) {

@@ -131,19 +131,27 @@ object KtMicroCodec {
             "KT write not acknowledged at 0x${register.toString(16)}: expected 0x${map.writeAck.toString(16)}, received ${value.joinToString { it.toString(16) }}; send stopped"
         }
     }
-    fun decodeBand(index: Int, map: KtMicroCatalog.RegisterMap, gf: RegisterValue, qt: RegisterValue): RawBand {
+    fun decodeBand(index: Int, map: KtMicroCatalog.RegisterMap, gf: RegisterValue, qt: RegisterValue, type8: Boolean = false): RawBand {
         require(index in map.bands.indices)
         require(gf.register == map.bands[index].gainFrequency && qt.register == map.bands[index].qType)
         val gain = le(gf.value, 0).let { if (it > 32767) it - 65536 else it }
-        return RawBand(index, gain, le(gf.value, 2), le(qt.value, 0), qt.value[2], qt.value[3])
+        return RawBand(index, gain, le(gf.value, 2), le(qt.value, 0), if (type8) type8Code(qt.value[2]) else qt.value[2], qt.value[3])
     }
+    /**
+     * The type of a type byte that may be "8 + type" ([KtMicroCatalog.KT_TYPE8_READ_TESTER], the WalkPlay page's `8 + (7 and type)`): a byte of 8..15 whose low three bits are a type this codec knows (0, 3, 4) is that type; every other byte
+     * is returned as it is, so an unknown code stays the unknown code it was.
+     */
+    fun type8Code(byte: Int): Int = if (byte in 8..15 && (byte and 7) in READ_TYPES) byte and 7 else byte
     /** Low-level roundtrip preserves all four register bytes, including reserved capture values. */
     fun encodeRawBand(map: KtMicroCatalog.RegisterMap, band: RawBand): List<RegisterValue> {
         val pair = map.bands[band.index]
         return listOf(RegisterValue(pair.gainFrequency, word(band.gainTenths) + word(band.storedFrequencyHz)),
             RegisterValue(pair.qType, word(band.qMilli) + listOf(band.nativeType, band.qReservedByte)))
     }
-    fun snapshot(model: KtMicroCatalog.Model, deviceKey: String, replies: List<Reply>): Snapshot {
+    /**
+     * [type8]: the switch [KtMicroCatalog.KT_TYPE8_READ_TESTER] (the tests give it); it applies to an ADDED model only ([KtMicroCatalog.isAdded]), a record reads as it always did. The bands carry the type, [Snapshot.registers] the bytes as the DAC gave them.
+     */
+    fun snapshot(model: KtMicroCatalog.Model, deviceKey: String, replies: List<Reply>, type8: Boolean = KtMicroCatalog.KT_TYPE8_READ_TESTER): Snapshot {
         val expected = readQueries(model).map { u(it.payload[0]) }.toSet()
         val flagsReplies = replies.filter { it.payload.firstOrNull()?.let(::u) == CHANNEL_FLAGS_REGISTER }
         val requiredReplies = replies.filterNot { it in flagsReplies }
@@ -158,8 +166,9 @@ object KtMicroCodec {
         // cannot invalidate the required EQ/gain registers or establish a channel layout.
         val flags = flagsReplies.singleOrNull()?.let { runCatching { parseRegister(it, deviceKey, CHANNEL_FLAGS_REGISTER) }.getOrNull() }
         val byReg = values.associateBy { it.register }
+        val maskType8 = type8 && KtMicroCatalog.isAdded(model)
         val bands = model.registers.bands.mapIndexed { i, pair ->
-            decodeBand(i, model.registers, byReg.getValue(pair.gainFrequency), byReg.getValue(pair.qType))
+            decodeBand(i, model.registers, byReg.getValue(pair.gainFrequency), byReg.getValue(pair.qType), maskType8)
         }
         return Snapshot(model, deviceKey, bands, (values + listOfNotNull(flags)).sortedBy { it.register },
             parseEqControl(byReg.getValue(model.registers.enableRegister), model.registers, model.eqSwitchBit),

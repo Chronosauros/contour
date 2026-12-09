@@ -111,6 +111,15 @@ data class FiioConfig(
     // The FiiO Air Link only (set in [FiioAirLink.CONFIG], never by the generator): the unit declares Output [reportId] and NO Input [reportId]; what it answers comes on the Input reports of the collection
     // that owns Output [reportId] (Input 8 and 9 in issue 17). false = every other DAC: Input and Output [reportId] in one collection, replies on Input [reportId] only ([NativeHidReports.Shape.qualify]).
     val replyOnCollectionInputs: Boolean = false,
+    // The FiiO Air Link only (set in [FiioAirLink.CONFIG]): a send with no slot chosen in the app goes to the USER slot the DAC is on when it is one of [userSlots], with no preset switch (devicePEQ
+    // writes the active preset the same way); on any other slot it switches to the fixed destination as every FiiO does. false = every other DAC: the fixed destination (or the picker's slot).
+    val writesActiveUserSlot: Boolean = false,
+    // The FiiO Air Link only: after a preset switch the slot is queried up to this many times, [NativeSession.SLOT_CONFIRM_GAP_MS] apart, until the DAC names the slot asked for (a slow switch or a
+    // stale first reply; read-only queries). 1 = every other DAC: the one reply decides.
+    val slotConfirmQueries: Int = 1,
+    // The FiiO Air Link only: when the switch to the fixed destination is not confirmed, the send asks once for this USER slot instead (the same USER2 in the numbering of FiiO's newer firmware,
+    // 160-162 as on the K13 R2R and JIEZI). null = every other DAC: one destination.
+    val fallbackDestination: Int? = null,
 ) {
     /** Intended (acoustic) preamp range: the register range minus [preampOffsetDb]. */
     val preampMinDb: Double get() = minGainDb - preampOffsetDb

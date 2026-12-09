@@ -77,6 +77,8 @@ import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.core.DacImport
 import io.github.chronosauros.contour.core.ImportedEq
 import io.github.chronosauros.contour.core.native.FiioReset
+import io.github.chronosauros.contour.core.native.TesterAnswers
+import io.github.chronosauros.contour.usb.TonePlayer
 import io.github.chronosauros.contour.core.native.WalkPlayReset
 import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.model.DacEditor
@@ -102,6 +104,7 @@ import io.github.chronosauros.contour.ui.tune.Param
 import io.github.chronosauros.contour.usb.DeviceController
 import io.github.chronosauros.contour.usb.Link
 import io.github.chronosauros.contour.usb.ResetUi
+import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.TestWatch
 import io.github.chronosauros.contour.usb.UsbLog
 import kotlinx.coroutines.Dispatchers
@@ -111,7 +114,7 @@ import kotlinx.coroutines.withContext
 import io.github.chronosauros.contour.core.isShelf
 
 /** Text fields in sheets and dialogs: the M corner of the app instead of the Material 4 dp. */
-private val FIELD = RoundedCornerShape(Radii.M)
+internal val FIELD = RoundedCornerShape(Radii.M)
 
 /** The bottom sheets of the app. */
 sealed interface Sheet {
@@ -659,13 +662,23 @@ fun SendFailureSheet(reason: UiText?, onDone: () -> Unit) {
 
 /**
  * The sheet of the replug test of a DAC under test ([TestWatch.guide], owner 07.12.2026), the frame and the look of the reset sheet's REPLUG step: after a verified send it asks to unplug the DAC and plug it back in (STOP WAITING closes it, the
- * watch goes on); when the app has seen the unplug and compared the read, the same sheet says whether the EQ stayed and REPORT does what the Library card's REPORT does. Closing it without REPORT leaves the card in the Library.
+ * watch goes on); when the app has seen the unplug and compared the read, the same sheet says whether the EQ stayed and asks what the report needs (owner 09.12.2026: the tone check when the band sent was the tone-check band and the DAC
+ * is a USB output, then MODEL and MAKER APP WITH EQ), and REPORT opens the page (the Library card's REPORT opens this sheet). Closing it without REPORT leaves the card in the Library.
  */
 @Composable
-fun ReplugSheet(guide: TestWatch.Guide) {
+fun ReplugSheet(guide: TestWatch.Guide, onToast: (UiText) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val base = stringResource(R.string.report_url)
     val kept = guide.kept
+    // the tester's answers of this DAC (owner 09.12.2026): shown again from the record, kept in it as they are typed or tapped
+    val opened = remember(guide.vid, guide.pid, guide.name) { TestWatch.answersOf(guide.vid, guide.pid, guide.name) }
+    var model by remember(guide.vid, guide.pid, guide.name) { mutableStateOf(opened.model.orEmpty()) }
+    var makerApp by remember(guide.vid, guide.pid, guide.name) { mutableStateOf(opened.makerApp.orEmpty()) }
+    var tone by remember(guide.vid, guide.pid, guide.name) { mutableStateOf(opened.tone) }
+    fun keep() = TestWatch.setAnswers(context.applicationContext, guide.vid, guide.pid, guide.name, TesterAnswers(model, makerApp, tone))
+    // the tone check only after EQ STAYED with the tone-check band on the DAC, and only where the tones can reach the DAC: a phone speaker would play all three alike and give a false answer (the review hook shows it anyway)
+    val usbOutput = rememberUsbOutput()
+    val toneShown = kept == true && remember(guide) { TestWatch.toneCheckAsked(guide.vid, guide.pid, guide.name) } && (usbOutput || TestWatch.reviewTone)
     SheetFrame({ TestWatch.closeGuide() }) {
         if (kept == null) {
             SheetTitle(stringResource(R.string.reset_step_replug))
@@ -674,7 +687,9 @@ fun ReplugSheet(guide: TestWatch.Guide) {
         } else {
             SheetTitle(stringResource(if (kept) R.string.test_card_kept else R.string.test_card_lost))
             Text(stringResource(if (kept) R.string.test_guide_report_kept else R.string.test_guide_report_lost), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("test_guide_text"))
-            AppButton(stringResource(R.string.test_card_action), { TestWatch.report(context.applicationContext, base, TestWatch.Card(guide.vid, guide.pid, guide.name, kept)) }, Modifier.fillMaxWidth().testTag("test_guide_report"), primary = true)
+            if (toneShown) ToneCheckSection(tone, { tone = it; keep() }, anyOutput = TestWatch.reviewTone)
+            AnswerFields(model, makerApp, { model = it; keep() }, { makerApp = it; keep() })
+            AppButton(stringResource(R.string.test_card_action), { ReportLink.message(TestWatch.report(context, base, TestWatch.Card(guide.vid, guide.pid, guide.name, kept)), R.string.test_card_not_opened)?.let { onToast(UiText.res(it)) } }, Modifier.fillMaxWidth().testTag("test_guide_report"), primary = true)
         }
     }
 }

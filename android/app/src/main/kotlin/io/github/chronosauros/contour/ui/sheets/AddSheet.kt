@@ -51,6 +51,7 @@ import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.Proven
+import io.github.chronosauros.contour.core.native.TesterAnswers
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownRead
 import io.github.chronosauros.contour.core.native.UnknownTest
@@ -66,6 +67,7 @@ import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.ui.sink
 import io.github.chronosauros.contour.ui.tune.DacCurve
 import io.github.chronosauros.contour.usb.AddedStore
+import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.TestWatch
 import io.github.chronosauros.contour.usb.DacCheck
 import io.github.chronosauros.contour.usb.DacChecks
@@ -104,6 +106,9 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
     LaunchedEffect(check) { DacChecks.attach(context.applicationContext, dac); attached = true }
     val state = if (attached) check.state else DacCheck.State.Idle
     var detailsOpen by remember(DacChecks.idOf(dac)) { mutableStateOf(false) }
+    // the tester's two answers (owner 09.12.2026): kept in the sheet for this DAC, sent with SEND REPORT; ADD TO CONTOUR carries nothing (the answers are asked again where the report goes, and kept in TestWatch)
+    var model by remember(DacChecks.idOf(dac)) { mutableStateOf("") }
+    var makerApp by remember(DacChecks.idOf(dac)) { mutableStateOf("") }
     val baseUrl = stringResource(R.string.report_url)
     val shape = RoundedCornerShape(Radii.M)
     val outcome: UnknownProbe.Outcome? = when (state) {
@@ -130,11 +135,10 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
     }
 
     fun sendReport() {
-        val url = DeviceReport.link(baseUrl, dac, env, outcome, test, rateNote, template?.let { TestWatch.noteOf(it.vid, it.pid, it.name) })
+        val url = DeviceReport.link(baseUrl, dac, env, outcome, test, rateNote, template?.let { TestWatch.noteOf(it.vid, it.pid, it.name) }, TesterAnswers(model, makerApp))
         if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
-        // no INTERNET permission here: the browser takes the page; no browser installed = the snackbar
-        val opened = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess
-        if (!opened) onToast(UiText.res(R.string.report_no_browser))
+        // no INTERNET permission here: the browser takes the page, or the share menu the link when no browser did (1.9.6); neither = the snackbar
+        ReportLink.message(ReportLink.open(context, url), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
     }
 
     SheetFrame(onDone, doneHandle = true) {
@@ -148,6 +152,13 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
                 .sink(shape)
                 .testTag("add_well"),
         ) { WellContent(state, dac) }
+        // the two fields stand above every SEND REPORT, not above ADD TO CONTOUR
+        val sendShown = when (state) {
+            is DacCheck.State.Read -> !state.restoreOwed && UnknownTest.offer(state.outcome.read, state.outcome.plan, dac.name, dac.pid) != null
+            is DacCheck.State.Finished -> !state.test.backupKept && template == null
+            else -> false
+        }
+        if (sendShown) AnswerFields(model, makerApp, { model = it }, { makerApp = it })
         when (state) {
             // no button while it reads or tests; its room stays, so the sheet does not jump
             is DacCheck.State.Idle, is DacCheck.State.Reading, is DacCheck.State.Testing -> Spacer(Modifier.height(Grid.ROW))
@@ -318,9 +329,9 @@ internal fun OwnRiskNotice(modifier: Modifier = Modifier, align: TextAlign = Tex
     Text(stringResource(R.string.add_own_risk), style = Type.notice, color = pal.text, textAlign = align, modifier = modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("add_own_risk"))
 }
 
-/** One step of the test: [state] 0 = to come, 1 = now, 2 = done. */
+/** One step of the test: [state] 0 = to come, 1 = now, 2 = done. Also the rows of the steps on the TEST DAC page. */
 @Composable
-private fun StepRow(text: String, state: Int, tag: String) {
+internal fun StepRow(text: String, state: Int, tag: String) {
     val c = pal
     Row(Modifier.fillMaxWidth().height(44.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {

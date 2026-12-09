@@ -176,6 +176,35 @@
     }
   },
   {
+    "id": "fiio-air-link",
+    "name": "FiiO Air Link",
+    "url": "https://contoureq.app/devices/fiio-air-link/",
+    "soundbloomsSlug": "fiio-air-link",
+    "since": "1.9.6",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": true,
+      "community": [
+        {
+          "name": "jtremblant"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-12 to +12 dB, whole dB",
+      "kept": "USER slot",
+      "dacSettings": []
+    }
+  },
+  {
     "id": "snowsky-melody",
     "name": "SnowSky Melody",
     "url": "https://contoureq.app/devices/snowsky-melody/",
@@ -645,6 +674,38 @@
       "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
       "q": "0.2 to 10 (shelves 0.7 to 1.0)",
       "frequency": "20 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "EQ on/off",
+        "Global gain"
+      ]
+    }
+  },
+  {
+    "id": "kiwi-ears-ad1-pro",
+    "name": "Kiwi Ears AD1 Pro",
+    "url": "https://contoureq.app/devices/kiwi-ears-ad1-pro/",
+    "soundbloomsSlug": "kiwi-ears-ad1-pro",
+    "since": "1.9.6",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "community": [
+        {
+          "name": "xicor22"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
+      "q": "0.1 to 10 (shelves 0.7 to 1.0)",
+      "frequency": "10 Hz to 20 kHz",
       "preamp": "none",
       "kept": "1 EQ",
       "dacSettings": [

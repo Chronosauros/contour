@@ -48,11 +48,13 @@ import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.ui.sink
+import io.github.chronosauros.contour.core.native.TesterAnswers
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.usb.ChipCheck
 import io.github.chronosauros.contour.usb.ChipResult
 import io.github.chronosauros.contour.usb.DeviceReport
 import io.github.chronosauros.contour.usb.EqControl
+import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.UnknownDac
 import io.github.chronosauros.contour.usb.UsbLog
 import kotlinx.coroutines.launch
@@ -83,6 +85,8 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
     // keyed by what the device is, not by its USB path: a DAC that leaves the bus and returns gets a new path, and its result stays
     var chip by remember(dac.vid, dac.pid, dac.name) { mutableStateOf<UnknownProbe.Outcome?>(null) }
     var checking by remember(dac.vid, dac.pid, dac.name) { mutableStateOf(false) }
+    var model by remember(dac.vid, dac.pid, dac.name) { mutableStateOf("") }
+    var makerApp by remember(dac.vid, dac.pid, dac.name) { mutableStateOf("") }
     val baseUrl = stringResource(R.string.report_url)
     val shape = RoundedCornerShape(Radii.M)
     SheetFrame(onDone, doneHandle = true) {
@@ -138,6 +142,8 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
             ReportRow(stringResource(R.string.report_row_phone), phone, "report_phone")
             ReportRow(stringResource(R.string.report_row_contour), env.app, "report_contour")
         }
+        // the tester's two answers (owner 09.12.2026, "Na każdym ekranie raportu"), above SEND REPORT
+        AnswerFields(model, makerApp, { model = it }, { makerApp = it })
         // SEND REPORT: the light button of the sheet (the last action behind a swipe in the Library is the same: the text colour as the fill)
         val button = RoundedCornerShape(Radii.L)
         Box(
@@ -149,11 +155,10 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
                 .background(c.text)
                 .clickable(role = Role.Button) {
                     haptics.tap()
-                    val url = DeviceReport.link(baseUrl, dac, env, chip)
+                    val url = DeviceReport.link(baseUrl, dac, env, chip, answers = TesterAnswers(model, makerApp))
                     if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
-                    // no INTERNET permission here: the browser takes the page; no browser installed = the snackbar
-                    val opened = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess
-                    if (!opened) onToast(UiText.res(R.string.report_no_browser))
+                    // no INTERNET permission here: the browser takes the page, or the share menu the link when no browser did (1.9.6); neither = the snackbar
+                    ReportLink.message(ReportLink.open(context, url), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
                 }
                 .padding(horizontal = 16.dp)
                 .testTag("report_send"),
