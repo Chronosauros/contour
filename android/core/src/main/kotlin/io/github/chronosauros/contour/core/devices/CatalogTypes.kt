@@ -173,7 +173,7 @@ internal data class KtMicroData(
     val shelfLimits: ShelfLimits? = null,
     /** An ADDED KT DAC (TEST) only: the types the READ decodes (PEAK, LOW_SHELF, HIGH_SHELF: a slot that holds a shelf shows as it is); Null = [types] (an added KT DAC offers PEAK, LOW_SHELF and HIGH_SHELF, which is what the read decodes as well). */
     val readTypes: Set<FilterType>? = null,
-    /** An ADDED KT DAC (TEST) and the AD1 Pro's record (set in [io.github.chronosauros.contour.core.native.KtMicroCatalog], the generated record cannot say it: both reports of issue 12 read 01), no other record: register 0x24 is read by its bit 0 (the switch; bit 1 is a state the unit keeps, the maker's `play_eq_para.all_en`: 0 off, 1 on, any other value than 0 reads as on). Contour's units answer 2 and 3, the AD1 Pro 1. ON writes the value read with bit 0 set. */
+    /** `driver.eqSwitchBit`, and every ADDED KT DAC (TEST): register 0x24 is read by its bit 0 (the switch; bit 1 is a state the unit keeps, the maker's `play_eq_para.all_en`: 0 off, 1 on, any other value than 0 reads as on). Contour writes 2 and 3; the Kiwi Ears tool at equalizer.kiwiears.com writes 0 and 1 and the units keep it (10.12.2026). ON writes the value read with bit 0 set, OFF with bit 0 clear. false = only 2 and 3 are read. */
     val eqSwitchBit: Boolean = false,
     /** An ADDED KT DAC (TEST) only, never a record: a digital DAC gain (0x66) that is known and not zero does not refuse a send; it is read, never written, and stays as it is (the MUSE HiFi U3 of issue 25 holds 01). An unknown one (0x01 silent) still does. */
     val digitalGainAsFound: Boolean = false,

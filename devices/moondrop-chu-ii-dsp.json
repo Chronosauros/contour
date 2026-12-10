@@ -49,7 +49,8 @@
     "globalGainRegister": "0x3B",
     "reconnectAfterSave": true,
     "eqEnableStatusBytes": true,
-    "sendTurnsEqOn": true
+    "sendTurnsEqOn": true,
+    "eqSwitchBit": true
   },
   "peq": {
     "bands": 5,

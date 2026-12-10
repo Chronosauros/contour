@@ -66,11 +66,8 @@ object KtMicroCatalog {
     /** The S-Link: VID 0x31B2, PID 0x3016. */
     fun is3016(vid: Int, pid: Int): Boolean = vid == 0x31B2 && pid == 0x3016
 
-    /**
-     * The AD1 Pro's record data: register 0x24 is read by its bit 0 ([KtMicroData.eqSwitchBit]), because both reports of issue 12 read it as 01 (the maker's tool writes 0 and 1) where the records of the other KT units read 2 and 3, so a read of the real unit
-     * would be refused as an unqualified EQ enable value without it. It is the one value the generated record cannot say.
-     */
-    private val ad1ProData = GeneratedDevices.KIWI_EARS_AD1_PRO.copy(eqSwitchBit = true)
+    /** The AD1 Pro's record data; its register 0x24 is read by bit 0 like every KT record's (`driver.eqSwitchBit`): both reports of issue 12 read it as 01. */
+    private val ad1ProData = GeneratedDevices.KIWI_EARS_AD1_PRO
     const val VENDOR_ID = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_VENDOR_ID
     data class RegisterPair(val gainFrequency: Int, val qType: Int)
     data class RegisterMap(val name: String, val bands: List<RegisterPair>, val enableRegister: Int,
@@ -135,8 +132,13 @@ object KtMicroCatalog {
         val resetOffered: Boolean get() = data.resetOffered
         /** Bytes 1-3 of register 0x24 are device status, not setting: a switch write sends `[eq, 0, 0, 0]` and verification compares byte 0 only (JM12). False: echoed and compared whole (Allegro Mini). */
         val eqEnableStatusBytes: Boolean get() = data.eqEnableStatusBytes
-        /** An added DAC: the switch is bit 0 of register 0x24 and the value read is 0-3 ([KtMicroCodec.eqOn], [KtMicroCodec.eqOff]); the records keep the validated 2 and 3. */
+        /**
+         * The switch is bit 0 of register 0x24 and the value read is 0-3 ([KtMicroCodec.eqOn], [KtMicroCodec.eqOff]): every KT record (`driver.eqSwitchBit`) and every added DAC. Contour's own writes give 2 and 3; the Kiwi Ears tool at
+         * equalizer.kiwiears.com writes 1 (0 when its EQ is turned off) and saves it, and the units keep it (runs 2026-12-10-kiwi-ears-ad1-04-mac-preset and 2026-12-10-kiwi-ears-allegro-mini-01-mac-kiwitool): without the bit such a unit could not be read.
+         */
         val eqSwitchBit: Boolean get() = data.eqSwitchBit
+        /** The read-back of register 0x24 is compared on bit 0 only: an added DAC and the AD1 Pro (no unit of it on the rig). The other records compare it as before (byte 0 whole, and bytes 1-3 unless [eqEnableStatusBytes]). */
+        val eqSwitchLooseVerify: Boolean get() = eqSwitchBit && (KtMicroCatalog.isAdded(this) || this in ad1ProModels)
         /** An added DAC: a known digital DAC gain (0x66) other than 0 is left as found and does not refuse a send; a record refuses it. */
         val digitalGainAsFound: Boolean get() = data.digitalGainAsFound
     }

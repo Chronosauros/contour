@@ -569,6 +569,9 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         // optional: the app's send turns the EQ switch ON when it reads OFF (JCally JM12, owner decision 10.11.2026); absent = false, the switch is left as found (Allegro Mini)
         val turnsOn = when (val v = driver["sendTurnsEqOn"]) { null -> false; is Boolean -> v; else -> fail("$at.driver.sendTurnsEqOn must be true or false") }
         p("sendTurnsEqOn", turnsOn.toString())
+        // optional: register 0x24 is read by its bit 0, any value 0-3 (the Kiwi Ears tool at equalizer.kiwiears.com writes 0 and 1 and the units keep it, runs 2026-12-10); absent = false, only 2 and 3 are read
+        val switchBit = when (val v = driver["eqSwitchBit"]) { null -> false; is Boolean -> v; else -> fail("$at.driver.eqSwitchBit must be true or false") }
+        p("eqSwitchBit", switchBit.toString())
         if (shelfLimits != null) p("shelfLimits", shelfLimits)
         out.append("    )\n")
     }

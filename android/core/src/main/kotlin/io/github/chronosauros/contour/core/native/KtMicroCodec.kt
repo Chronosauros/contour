@@ -108,11 +108,11 @@ object KtMicroCodec {
         require(listOf(1, 2, 3, 5).all { p[it] == 0.toByte() }) { "Malformed KT header" }
         return RegisterValue(register, (6..9).map { u(p[it]) })
     }
-    /** The switch of register 0x24 for [model]: the records answer 2 (off) and 3 (on); an added DAC is read by bit 0 (0-3, the AD1 Pro answers 1). */
+    /** The switch of register 0x24 for [model]: read by bit 0 (0-3) where [KtMicroCatalog.Model.eqSwitchBit] (every KT record and added DAC: Contour writes 2 and 3, the Kiwi Ears tool 0 and 1); otherwise 2 off, 3 on. */
     fun eqIsOn(model: KtMicroCatalog.Model, v: Int): Boolean = if (model.eqSwitchBit) v and 1 != 0 else v == EQ_ON
-    /** The value that turns the switch ON given what was read: the record's 3, or (added DAC) the value read with bit 0 set (0 -> 1, 2 -> 3). */
+    /** The value that turns the switch ON given what was read: the value read with bit 0 set (0 -> 1, 2 -> 3), or 3 without [KtMicroCatalog.Model.eqSwitchBit]. */
     fun eqOn(model: KtMicroCatalog.Model, read: Int): Int = if (model.eqSwitchBit) read or 1 else EQ_ON
-    /** The value that turns it OFF: the record's 2, or (added DAC) the value read with bit 0 cleared (1 -> 0, 3 -> 2). */
+    /** The value that turns it OFF: the value read with bit 0 cleared (1 -> 0, 3 -> 2), or 2 without [KtMicroCatalog.Model.eqSwitchBit]. */
     fun eqOff(model: KtMicroCatalog.Model, read: Int): Int = if (model.eqSwitchBit) read and 1.inv() else EQ_OFF
     private fun eqValueOk(model: KtMicroCatalog.Model, v: Int): Boolean = if (model.eqSwitchBit) v in 0..3 else v in setOf(EQ_OFF, EQ_ON)
 
@@ -183,7 +183,7 @@ object KtMicroCodec {
         require(before.writeBlocker == null) { requireNotNull(before.writeBlocker) }
         require(KtMicroCatalog.qualified(model)) { "Unqualified KT model" }
         val eqControl = when (eqEnabled) { true -> eqOn(model, before.eqControl); false -> eqOff(model, before.eqControl); null -> before.eqControl }
-        require(eqValueOk(model, before.eqControl)) { "Only validated KT EQ enable values (2 off, 3 custom)" }
+        require(eqValueOk(model, before.eqControl)) { "Only validated KT EQ enable values (${if (model.eqSwitchBit) "0-3, bit 0 the switch" else "2 off, 3 custom"})" }
         require(profile.bands.size <= model.bandCount) { "KT supports ${model.bandCount} bands; no truncation" }
         profile.bands.forEachIndexed { i, b -> validateBand(model, b, i + 1) }
         val requestedPregain = profile.effectivePreampDb(model.shelfForm)
@@ -214,7 +214,7 @@ object KtMicroCodec {
         val model = before.model
         require(before.writeBlocker == null) { requireNotNull(before.writeBlocker) }
         require(KtMicroCatalog.qualified(model)) { "Unqualified KT model" }
-        require(eqValueOk(model, before.eqControl)) { "Only validated KT EQ enable values (2 off, 3 custom)" }
+        require(eqValueOk(model, before.eqControl)) { "Only validated KT EQ enable values (${if (model.eqSwitchBit) "0-3, bit 0 the switch" else "2 off, 3 custom"})" }
         val eqControl = if (eqEnabled) eqOn(model, before.eqControl) else eqOff(model, before.eqControl)
         require(before.eqControl != eqControl) { "The EQ on ${model.productName} is already ${if (eqEnabled) "ON" else "OFF"}" }
         val enableValue = enableTail(model, before)
@@ -234,7 +234,7 @@ object KtMicroCodec {
 
     /** Does [read] hold what [e] expects? Register 0x24 of a model whose bytes 1-3 are status is compared on byte 0 (the switch) only. */
     fun sameRegister(model: KtMicroCatalog.Model, e: RegisterValue, read: RegisterValue): Boolean =
-        if (e.register == model.registers.enableRegister && model.eqSwitchBit) (e.value[0] xor read.value[0]) and 1 == 0
+        if (e.register == model.registers.enableRegister && model.eqSwitchLooseVerify) (e.value[0] xor read.value[0]) and 1 == 0
         else if (e.register == model.registers.enableRegister && model.eqEnableStatusBytes) e.value[0] == read.value[0] else e.value == read.value
 
     /** The vendor tool's Global Gain steps (register 0x3B, `DacAnaGain_ALL`): 1-15 = -18..+3 dB in 1.5 dB, 13 = 0 dB (the default). Step 0 has no dB in the tool: never written. */
@@ -338,7 +338,7 @@ object KtMicroCodec {
             if (r == null) out += "register 0x%02x: not read back".format(e.register)
             else if (!sameRegister(plan.model, e, r)) out += "register 0x%02x: wrote %s, read %s".format(e.register, hexBytes(e.value), hexBytes(r.value))
         }
-        if (if (plan.model.eqSwitchBit) (back.eqControl xor plan.expectedEqControl) and 1 != 0 else back.eqControl != plan.expectedEqControl) out += "EQ switch: wrote ${plan.expectedEqControl}, read ${back.eqControl}"
+        if (if (plan.model.eqSwitchLooseVerify) (back.eqControl xor plan.expectedEqControl) and 1 != 0 else back.eqControl != plan.expectedEqControl) out += "EQ switch: wrote ${plan.expectedEqControl}, read ${back.eqControl}"
         return out
     }
     private fun hexBytes(v: List<Int>) = v.joinToString(" ") { "%02x".format(it) }

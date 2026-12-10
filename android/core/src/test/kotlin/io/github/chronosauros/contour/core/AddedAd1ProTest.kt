@@ -147,14 +147,14 @@ class AddedAd1ProTest {
 
     @Test fun `a unit that reads 2 is turned on as 3, as the records' own units are`() = wholeWay(switch = 2, afterSend = 3)
 
-    @Test fun `an added DAC accepts 0-3 and refuses anything else, and the supported records keep their 2 and 3`() {
+    @Test fun `an added DAC accepts 0-3 and refuses anything else, and so do the supported records since the Kiwi Ears tool writes 1`() {
         val model = KtMicroCatalog_addedFor()
         assertFailsWith<IllegalArgumentException> { KtMicroSession(model, Ad1Pro(4)).read() }
-        // the records read 2 and 3 only: a 1 is refused as before
+        // the records read the switch by bit 0 too: a 1 is read as ON, a 4 is refused (KtSwitchByBitTest replays the real units)
         for (record in listOf(DeviceTarget.ALLEGRO_MINI, DeviceTarget.JCALLY_JM12, DeviceTarget.KIWI_EARS_AD1, DeviceTarget.MOONDROP_CHU_II_DSP)) {
             val m = requireNotNull(record.ktMicro)
-            assertFalse(m.eqSwitchBit)
-            assertFailsWith<IllegalArgumentException> { KtMicroSession(m, Ad1Pro(1)).read() }
+            assertTrue(m.eqSwitchBit)
+            assertFailsWith<IllegalArgumentException> { KtMicroSession(m, Ad1Pro(4)).read() }
         }
     }
 
