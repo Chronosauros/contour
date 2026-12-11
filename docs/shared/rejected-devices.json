@@ -1,0 +1,19 @@
+[
+  { "usb": "2FC6:F093", "name": "S9Pro Plus", "reason": "Hidizs has no app or tool that changes the EQ on the S9 Pro Plus.", "issues": [15], "decided": "2026-12-06" },
+  { "usb": "262A:19B8", "name": "SevenHertz 01", "reason": "No known app or tool can change the EQ on this DAC.", "issues": [18, 71], "decided": "2026-12-06" },
+  { "usb": "2972:0051", "name": "FiiO KA1", "reason": "The FiiO KA1 only has fixed EQ presets, with no bands that an app can set.", "issues": [22, 75], "decided": "2026-12-06" },
+  { "usb": "06CB:1595", "name": null, "reason": "No known app or tool can change the EQ on this CX31993 DAC.", "issues": [10, 27, 29, 76], "decided": "2026-12-07" },
+  { "usb": "06CB:1594", "name": null, "reason": "No known app or tool can change the EQ on this CX31993 DAC.", "issues": [34, 43, 45, 87], "decided": "2026-12-07" },
+  { "usb": "3302:33B4", "name": "BEAM", "reason": "No known app or tool can change the EQ on this CX31993 DAC.", "issues": [31], "decided": "2026-12-07" },
+  { "usb": "3302:3366", "name": "KM-HIFI-384KHZ", "reason": "No known app or tool can change the EQ on this CX31993 DAC.", "issues": [40, 73], "decided": "2026-12-07" },
+  { "usb": "3302:3365", "name": "CX31993 384Khz HIFI AUDIO", "reason": "No known app or tool can change the EQ on this CX31993 DAC.", "issues": [44], "decided": "2026-12-07" },
+  { "usb": "3302:3382", "name": "CX31993+97220 HiFi", "reason": "No known app or tool can change the EQ on this CX31993 DAC.", "issues": [84], "decided": "2026-12-11" },
+  { "usb": "3302:3395", "name": "Audiocular D07", "reason": "Audiocular lists the D07 as a model without parametric EQ.", "issues": [33], "decided": "2026-12-06" },
+  { "usb": "3302:33A7", "name": "Audiocular Spark", "reason": "Audiocular lists the Spark as a model without parametric EQ.", "issues": [47], "decided": "2026-12-06" },
+  { "usb": "05AC:110A", "name": null, "reason": "The Apple USB-C headphone adapter has no EQ inside that an app can change.", "issues": [35, 61, 67], "decided": "2026-12-06" },
+  { "usb": "3302:29E3", "name": "USB Audio", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [46], "decided": "2026-12-06" },
+  { "usb": "001F:0B21", "name": "AB13X USB Audio", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [90], "decided": "2026-12-11" },
+  { "usb": "0020:0B21", "name": "GHW-123P", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [14], "decided": "2026-12-11" },
+  { "usb": "1024:3D0D", "name": "AB13X USB Audio", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [60], "decided": "2026-12-11" },
+  { "usb": "321F:0B23", "name": "AB17X USB Audio", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [89], "decided": "2026-12-11" }
+]

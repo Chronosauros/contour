@@ -208,6 +208,8 @@
           restoreMismatchDesc: "Restore read-back did not confirm an exact match. Press Restore original EQ to retry, and send this report so we can investigate."
         },
         finish: {
+          rejectedTitle: "Contour can't add this DAC",
+          rejectedPrompt: "Found an app that changes its EQ? Write its name in the issue:",
           eyebrow: "Ready to send",
           eyebrowVerified: "Verified · Ready to send",
           subKnownReadOnly: "{family} · {bandCount} bands read · Read-only scan",
@@ -1886,7 +1888,7 @@
       renderNoticeNodes().forEach(function (node) { box.appendChild(node); });
     }
 
-    // Once per report: is there already an issue for this DAC? Any failure shows nothing extra and SEND works as before.
+    // Once per report. A failed lookup still leaves the final decision to POST.
     function ensureLookup() {
       var r = state.report;
       if (!r || !r.usb || !fetchFn) return;
@@ -1901,17 +1903,40 @@
         if (!res || !res.ok) throw new Error("lookup");
         return res.json();
       }).then(function (data) {
-        if (state.lookup !== entry) return;
+        if (state.lookup !== entry || entry.rejected) return;
+        entry.status = "done";
+        if (data && data.rejected) {
+          entry.rejected = data.rejected;
+          if (state.phase === "finish") render();
+          return;
+        }
         var m = data && data.match;
         entry.match = m && typeof m === "object" ? { number: m.number, state: m.state, reason: m.reason === undefined ? null : m.reason } : null;
-        entry.status = "done";
         refreshNotice();
       }).catch(function () {
         if (state.lookup === entry) entry.status = "failed";
       });
     }
 
+    function renderRejection(rejected) {
+      var url = isSafeGithubUrl(rejected.issueUrl) ? rejected.issueUrl : "";
+      return [
+        h("div", { className: "inst-title-group", role: "status" }, [
+          h("h1", { className: "inst-title", id: "add-title", text: T.states.finish.rejectedTitle }),
+          h("p", { className: "inst-sub", text: rejected.reason })
+        ]),
+        h("div", { className: "sent-issue-group" }, [
+          h("div", { className: "sent-issue-lead", text: T.states.finish.rejectedPrompt }),
+          url ? h("a", { className: "issue-link-card", href: url, rel: "noopener", target: "_blank" }, [
+            h("strong", { text: url.replace(/^https:\/\//, "") })
+          ]) : null
+        ])
+      ];
+    }
+
     function renderFinish() {
+      ensureLookup();
+      if (state.lookup && state.lookup.rejected) return renderRejection(state.lookup.rejected);
       var r = state.report || { usb: { vid: "0000", pid: "0000", name: "", eqControl: "HID" }, probe: { family: "none", frames: [] }, env: {} };
       var u = r.usb;
       var p = r.probe || { family: "none" };
@@ -2205,7 +2230,6 @@
       for (var i = 0; i < nodes.length; i++) {
         if (nodes[i]) card.appendChild(nodes[i]);
       }
-      if (state.phase === "finish") ensureLookup();
       scheduleRedraw();
     }
 
@@ -2484,10 +2508,11 @@
     }
 
     async function handleSubmitReport() {
-      if (!state.report || state.sending || !fetchFn) return;
+      if (!state.report || state.sending || !fetchFn || (state.lookup && state.lookup.rejected)) return;
       state.sending = true;
       state.networkError = "";
       render();
+      var lookup = state.lookup;
 
       var cleanReport = probeApi && typeof probeApi.stripPii === "function"
         ? probeApi.stripPii(state.report)
@@ -2521,7 +2546,12 @@
 
         if (!res.ok || !data) {
           var errCode = data && typeof data.error === "string" ? data.error : "";
-          if (res.status === 429 || errCode === "rate") state.networkError = T.states.networkErrors.rateLimited;
+          if (res.status === 422 && errCode === "device_rejected") {
+            if (state.lookup === lookup) {
+              if (!lookup) state.lookup = { key: state.report.usb.vid + ":" + state.report.usb.pid + "|" + state.report.usb.name, status: "done", match: null };
+              state.lookup.rejected = data;
+            }
+          } else if (res.status === 429 || errCode === "rate") state.networkError = T.states.networkErrors.rateLimited;
           else if (res.status === 413 || errCode === "too_large") state.networkError = T.states.networkErrors.payloadTooLarge;
           else if (errCode === "bad_credit") state.networkError = T.states.networkErrors.badCredit;
           else state.networkError = T.states.networkErrors.sendFailed;

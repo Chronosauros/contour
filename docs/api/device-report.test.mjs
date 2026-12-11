@@ -256,7 +256,7 @@ test('v2 app and web payloads in test mode (probe + verify + collapsible JSON)',
   assert.equal(parsedWeb.verify.status, 'ok');
 });
 
-test('Synaptics CAPE report of an Audiocular D07 (3302:3395, empty bands) is accepted whatever the page switch says', async () => {
+test('v2 POST refuses Audiocular D07 (3302:3395) before preview', async () => {
   resetEnv();
   const d07 = {
     v: 2,
@@ -274,14 +274,76 @@ test('Synaptics CAPE report of an Audiocular D07 (3302:3395, empty bands) is acc
     env: { browser: 'Chrome 142 · macOS 15.3' },
   };
   const r = await call({ body: { report: d07, website: '' } });
-  assert.equal(r.status, 200);
-  assert.equal(r.json.title, 'Device report: Audiocular D07');
-  assert.match(r.json.body, /- \*\*USB ID:\*\* `3302:3395`/);
-  assert.match(r.json.body, /- \*\*Chip family:\*\* `Synaptics CAPE`/);
-  const parsed = extractV2Json(r.json.body);
-  assert.equal(parsed.probe.family, 'Synaptics CAPE');
-  assert.equal(parsed.probe.bandCount, 0);
-  assert.equal(parsed.probe.frames.length, 2);
+  assert.equal(r.status, 422);
+  assert.deepEqual(r.json, {
+    error: 'device_rejected',
+    reason: 'Audiocular lists the D07 as a model without parametric EQ.',
+    issue: 33,
+    issueUrl: 'https://github.com/Chronosauros/contour/issues/33',
+  });
+});
+
+test('v1 POST refuses any name on 06CB:1595 before GitHub', async () => {
+  for (const name of ['JCally JM6 Pro', '']) {
+    const { res, calls } = await fileWithSearch([], { ...v1App, vid: '06CB', pid: '1595', name });
+    assert.deepEqual(calls, []);
+    assert.equal(res.status, 422);
+    assert.deepEqual(res.json, {
+      error: 'device_rejected',
+      reason: 'No known app or tool can change the EQ on this CX31993 DAC.',
+      issue: 10,
+      issueUrl: 'https://github.com/Chronosauros/contour/issues/10',
+    });
+  }
+});
+
+test('lookup returns rejected for the exact cleaned USB name before GitHub', async () => {
+  const { res, calls } = await lookupWith([], { usb: '3302:29e3', name: 'USB\tAu\u200bdio' });
+  assert.deepEqual(calls, []);
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.json, {
+    match: null,
+    rejected: {
+      reason: 'This adapter only has media and volume buttons on USB, so there is no way to change its EQ.',
+      issue: 46,
+      issueUrl: 'https://github.com/Chronosauros/contour/issues/46',
+    },
+  });
+});
+
+test('POST accepts KEYX, 31B2:0111, RETRO NANO and other names on 3302:29E3', async () => {
+  resetEnv();
+  for (const [vid, pid, name] of [
+    ['3302', '4362', 'Truthear KEYX'],
+    ['31B2', '0111', 'USB Audio'],
+    ['0A12', '4007', 'SnowSky RETRO NANO'],
+    ['3302', '29E3', 'USB AUDIO'],
+    ['3302', '29E3', 'USB Audio '],
+    ['3302', '4362', 'Audiocular D07'],
+  ]) {
+    const report = { ...v2App, usb: { ...v2App.usb, vid, pid, name } };
+    const res = await call({ body: { report } });
+    assert.equal(res.status, 200, JSON.stringify([vid, pid, name]));
+    assert.equal(res.json.test, true);
+  }
+});
+
+test('no device record, USB name alias or alternate ID is rejected', async () => {
+  resetEnv();
+  const dir = fileURLToPath(new URL('../../devices/', import.meta.url));
+  const hex = (id) => id.replace(/^0x/i, '').toUpperCase();
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+    const { usb } = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    for (const id of [usb, ...(usb.altIds || [])]) {
+      const pair = hex(id.vid || usb.vid) + ':' + hex(id.pid);
+      for (const name of [id.productName, ...(id.nameAliases || [])]) {
+        const res = await call({ method: 'GET', url: lookupUrl(pair, name), type: null });
+        const identity = file + ' ' + pair + ' ' + name;
+        assert.equal(res.status, 200, identity);
+        assert.deepEqual(res.json, { match: null, test: true }, identity);
+      }
+    }
+  }
 });
 
 test('v2 app report: probe.notes (the TestWatch line) stay in the JSON block; a URL, 9 notes or a non-string are rejected', async () => {
