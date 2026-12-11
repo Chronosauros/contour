@@ -22,6 +22,8 @@ data class DeviceTarget private constructor(
     val echo: WalkPlayProfile? = null,
     /** A Moondrop gen-1 cable (DUSK-SP, MAY: report 1 over the control pipe): its own session, no preamp, nine bands. */
     val gen1: MoondropGen1Catalog.Model? = null,
+    /** The Fosi Audio DS3 (`fosi` family: report 1, 63-byte `77 CMD` frames, reply by GET_REPORT Feature): its own session, 32 bands in each of the user slots 7-9, an overall gain in whole dB. */
+    val fosi: FosiCatalog.Model? = null,
     /** A DAC the person added after a passed TEST EQ (marked TEST): the template of a supported relative with this identity ([forAdded]); null for every supported DAC. */
     val added: AddedDac? = null,
     /**
@@ -71,13 +73,14 @@ data class DeviceTarget private constructor(
     val bluetooth: FiioBluetooth? get() = if (RetroNanoBluetooth.RETRO_NANO_BT_TESTER) fiio?.bluetooth else null
 
     /** Which family of code drives this DAC. */
-    enum class Family { WALKPLAY, FIIO, MOONDROP, KT_MICRO, WALKPLAY_READ_ONLY, MOONDROP_GEN1 }
+    enum class Family { WALKPLAY, FIIO, MOONDROP, KT_MICRO, WALKPLAY_READ_ONLY, MOONDROP_GEN1, FOSI }
     val family: Family get() = when {
         walkplay != null -> Family.WALKPLAY
         fiio != null -> Family.FIIO
         moondrop != null -> Family.MOONDROP
         ktMicro != null -> Family.KT_MICRO
         gen1 != null -> Family.MOONDROP_GEN1
+        fosi != null -> Family.FOSI
         else -> Family.WALKPLAY_READ_ONLY
     }
     /** One of the three Contour 1.6 targets (Dawn Pro 2, Allegro Mini, Echo-A): driven by its own :core session, not by FiiO's or WalkPlay's. */
@@ -98,6 +101,8 @@ data class DeviceTarget private constructor(
         // a KT model writes in every build when a unit has taken a send (hardwareVerified) or its testers may try one (KtMicroCatalog.AD1PRO_TESTER: the Kiwi Ears AD1 Pro's record); the others only in a review build
         ktMicro != null -> !Proven.on(ktMicro.writesInRelease)
         gen1 != null -> !Proven.on(gen1.writesInRelease)
+        // the Fosi Audio DS3 writes only through its own allow-list (FosiCatalog.DS3_WRITE, false = read only in every build) and, like the other families, in a release only once a unit has taken a write (its record's hardwareVerified)
+        fosi != null -> fosi.writesBlocked || !Proven.on(fosi.writesInRelease)
         walkplay != null -> !WalkPlayProfiles.of(walkplay).writeOn
         // every FiiO record follows its own hardwareVerified (the FiiO Air Link's is true since 1.9.6-test7); FiioAirLink.testerWrite opened an unverified Air Link record for its testers before that
         fiioRecord != null -> !Proven.on(fiioRecord.hardwareVerified || FiioAirLink.testerWrite(fiioRecord))
@@ -110,6 +115,7 @@ data class DeviceTarget private constructor(
         usbWritesOff && isTest -> ADDED_UAC2_ONLY_ISSUE.format(caps.name)
         usbWritesOff -> UAC2_ONLY_ISSUE.format(caps.name)
         moondrop?.writesBlocked == true -> MoondropCatalog.FREEDSP_MINI_READ_ONLY_TEXT
+        fosi?.writesBlocked == true -> FosiCatalog.READ_ONLY_TEXT
         else -> READ_ONLY_ISSUE.format(caps.name)
     }
 
@@ -147,8 +153,8 @@ data class DeviceTarget private constructor(
     val settingsPreview: Map<String, Int> get() = fiio?.settingsPreview.orEmpty()
     /** KA15: the intended (acoustic) range, register range minus [FiioConfig.preampOffsetDb] (-24..0 dB). */
     /** Never below [Preamp.FLOOR_DB]: only the Dawn Pro 2's register goes lower (-128 dB), and Contour offers it down to -30 like the WalkPlay DACs. */
-    val preampMin: Double get() = maxOf(Preamp.FLOOR_DB, fiio?.preampMinDb ?: walkplay?.preampMin?.toDouble() ?: moondrop?.preGainMinDb ?: echo?.protocol?.preampMin?.toDouble() ?: 0.0)
-    val preampMax: Double get() = fiio?.preampMaxDb ?: walkplay?.preampMax?.toDouble() ?: moondrop?.preGainMaxDb ?: echo?.preampMaxDb?.toDouble() ?: 0.0
+    val preampMin: Double get() = maxOf(Preamp.FLOOR_DB, fiio?.preampMinDb ?: walkplay?.preampMin?.toDouble() ?: moondrop?.preGainMinDb ?: fosi?.preampMinDb?.toDouble() ?: echo?.protocol?.preampMin?.toDouble() ?: 0.0)
+    val preampMax: Double get() = fiio?.preampMaxDb ?: walkplay?.preampMax?.toDouble() ?: moondrop?.preGainMaxDb ?: fosi?.preampMaxDb?.toDouble() ?: echo?.preampMaxDb?.toDouble() ?: 0.0
     /**
      * The grid the editor keeps a manual preamp on: 0.1 dB, or a whole dB for a DAC that keeps whole dB only ([DeviceCapabilities.preampWholeDb]: the KA15, SnowSky Melody
      * and Tiny A, and since 1.6.2 the WalkPlay targets - Protocol Micro, Protocol Max, TRN Black Pearl, Echo-A), so the number on screen is the number the DAC holds after a send.
@@ -180,6 +186,7 @@ data class DeviceTarget private constructor(
         ktMicro != null -> DeviceCapabilities(ktMicro.name, ktMicro.data.vendorId, ktMicro.productIds.min(), ktMicro.bandCount,
             ktMicro.minGainDb, ktMicro.maxGainDb, ktMicro.minQ, ktMicro.maxQ, ktMicro.minFrequencyHz, ktMicro.maxFrequencyHz, ktMicro.nativeTypes, false, shelfForm = ktMicro.shelfForm, shelfQScale = ktMicro.shelfQScale, shelfLimits = ktMicro.shelfLimits)
         gen1 != null -> gen1.caps()
+        fosi != null -> fosi.caps()
         // The Echo-A's record gives the band count, gain, Q and types; its frequency range is still "unknown" there (PendingRecords), and its preamp
         // policy is the Protocol Micro's, whose code drives it (see [WalkPlayProfiles.echoA]).
         else -> requireNotNull(echo).caps
@@ -334,6 +341,7 @@ data class DeviceTarget private constructor(
         return when {
             moondrop != null -> if (moondrop.freedspMini) FreeDspMiniCodec.issues(moondrop, profile.bands) else MoondropCodec.planFor(moondrop, profile.bands, gain).issues
             gen1 != null -> MoondropGen1Codec.issues(gen1, profile.bands)
+            fosi != null -> FosiCodec.issues(fosi, profile.bands)
             else -> KtMicroCodec.issues(requireNotNull(ktMicro), profile.copy(preampDb = 0.0))
         }
     }
@@ -457,6 +465,8 @@ data class DeviceTarget private constructor(
         val MOONDROP_DUSK = DeviceTarget(gen1 = MoondropGen1Catalog.duskSp)
         /** The Moondrop MAY (35D8:1497, found by its USB name, the DUSK-SP's protocol): read by two owners with 1.9.1, not yet written by anyone with Contour; while [MoondropGen1Catalog.MAY_TESTER_WRITE] is true every build writes it, while false no lookup finds it ([usbRows]). */
         val MOONDROP_MAY = DeviceTarget(gen1 = MoondropGen1Catalog.may)
+        /** The Fosi Audio DS3 (152A:889B, found by VID, PID and the exact USB name "Fosi Audio DS3"; the Fosi ZH3 has the same PID, Topping the same VID): read by Contour on 11.12.2026, nothing written yet. [FosiCatalog.DS3_WRITE] is the write switch; a release writes it once its record says `hardwareVerified`. */
+        val FOSI_DS3 = DeviceTarget(fosi = FosiCatalog.ds3)
         /** An Echo-A target for [profile] (tests: the writable variant, `echoA.copy(hardwareVerified = true)`). */
         internal fun forEcho(profile: WalkPlayProfile) = DeviceTarget(echo = profile)
 
@@ -540,6 +550,7 @@ data class DeviceTarget private constructor(
             GeneratedDevices.MOONDROP_ECHO_A_USB.recordId to ECHO_A,
             GeneratedDevices.MOONDROP_DUSK_USB.recordId to MOONDROP_DUSK,
             GeneratedDevices.MOONDROP_FREEDSP_MINI_USB.recordId to FREEDSP_MINI,
+            GeneratedDevices.FOSI_AUDIO_DS3_USB.recordId to FOSI_DS3,
             GeneratedDevices.NICEHCK_OCTAVE_USB.recordId to NICEHCK_OCTAVE,
             GeneratedDevices.HI_MAX_USB.recordId to HI_MAX,
             GeneratedDevices.TRUTHEAR_KEYX_USB.recordId to TRUTHEAR_KEYX,

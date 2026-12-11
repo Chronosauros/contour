@@ -265,6 +265,28 @@ class ProvenLogReplayTest {
                     else -> fail("command $command is not replayed for the DUSK-SP")
                 }
             }
+            "fosi-audio-ds3" -> {
+                val model = FosiCatalog.ds3
+                val rp = port(FosiCodec.REPORT_ID, model.reportBytes)
+                val session = FosiSession(model, rp)
+                when (command) {
+                    "plan" -> {
+                        val profile = profileOf(input ?: fail("no .json input"))
+                        val slot = p.header.getValue("slot").toInt()
+                        session.write(slot, profile.bands, profile.effectivePreampDb(model.shelfForm), explicitHold = true)
+                    }
+                    "setting-plan" -> {
+                        val id = p.header.getValue("setting")
+                        val value = p.header.getValue("value").toInt()
+                        if (id !in setOf(FamilySettings.EQ_SWITCH, FamilySettings.FILTER, FamilySettings.LIGHT, FamilySettings.GAIN, FamilySettings.VOLUME)) fail("the app has no DS3 setting $id")
+                        // The bench records the value to restore before writeSetting does its own read.
+                        val before = session.readSetting(id) ?: fail("no DS3 reply for $id")
+                        if (id == FamilySettings.VOLUME) require(value < FosiCodec.VOLUME_MAX && value <= before + 12)
+                        session.writeSetting(id, value, explicitUserAction = true)
+                    }
+                    else -> fail("command $command is not replayed for the DS3")
+                }
+            }
             else -> fail("no replay for ${p.dac}")
         }
     }

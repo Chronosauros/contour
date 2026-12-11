@@ -58,6 +58,17 @@ object NativeHidReports {
             }
             requireSameOwner(MoondropGen1Catalog.REPORT_ID, Kind.INPUT, Kind.OUTPUT)
         }
+        /**
+         * The session check of a Fosi Audio DS3 ([FosiCatalog.REPORT_ID], vendor page 0xFF83): Output and Feature report 1 are exactly [FosiCatalog.REPORT_BYTES] raw bytes (63 data bytes and the ID) and sit in one collection. The Input
+         * report 1 of the same size is not looked at: the unit answers through the Feature report ([FosiSession]), and nothing is read from the interrupt endpoint.
+         */
+        fun qualifyFosi() {
+            for (kind in listOf(Kind.OUTPUT, Kind.FEATURE)) {
+                val have = rawSize(FosiCatalog.REPORT_ID, kind)
+                require(have == FosiCatalog.REPORT_BYTES) { "Fosi Audio DS3 ${kind.name.lowercase()} report 1 is $have bytes with the ID; its protocol needs exactly ${FosiCatalog.REPORT_BYTES}" }
+            }
+            requireSameOwner(FosiCatalog.REPORT_ID, Kind.OUTPUT, Kind.FEATURE)
+        }
         fun requireSameOwner(id: Int, a: Kind, b: Kind) {
             require(owners.getValue(Key(id, a)) == owners.getValue(Key(id, b))) { "Report kinds belong to different collections" }
         }
@@ -91,6 +102,7 @@ object NativeHidReports {
             else 1 + if (kind == Kind.INPUT) MoondropCodec.MINIMUM_INPUT_PAYLOAD_BYTES else MoondropCodec.BAND_PAYLOAD_BYTES
         DeviceTarget.Family.WALKPLAY_READ_ONLY -> WalkPlay.REPORT_SIZE
         DeviceTarget.Family.MOONDROP_GEN1 -> MoondropGen1Catalog.REPORT_BYTES
+        DeviceTarget.Family.FOSI -> FosiCatalog.REPORT_BYTES
         DeviceTarget.Family.WALKPLAY -> error("${target.caps.name} is not opened through its HID report descriptor")
     }
 
@@ -157,7 +169,8 @@ object NativeHidReports {
                     undefinedDesktop && vendorStack.isEmpty() && value == 1 && g.page == 0x01 && usages == 1 && usage == 0) }
                 0xC0 -> { require(ownerStack.isNotEmpty()); ownerStack.removeAt(ownerStack.lastIndex); vendorStack.removeAt(vendorStack.lastIndex) }
                 0x80, 0x90, 0xB0 -> {
-                    require(g.size in 1..32 && g.count in 1..8192 && ownerStack.isNotEmpty())
+                    // a count of 0 is a padding item that holds no bits (the Fosi Audio DS3 ends its volume-key report with one: `95 00 81 01`, read on a unit 11.12.2026)
+                    require(g.size in 1..32 && g.count in 0..8192 && ownerStack.isNotEmpty())
                     val key = Key(g.id, Kind.entries.single { it.tag == (p and 0xFC) })
                     val owner = ownerStack.first()
                     require(key !in owners || owners[key] == owner) { "Ambiguous report collection" }

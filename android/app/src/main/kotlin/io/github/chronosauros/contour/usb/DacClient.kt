@@ -16,6 +16,7 @@ import io.github.chronosauros.contour.bt.BtClient
 import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.coreTexts
 import io.github.chronosauros.contour.core.native.FamilyDevices
+import io.github.chronosauros.contour.core.native.FamilySettings
 import io.github.chronosauros.contour.core.native.FamilyState
 import io.github.chronosauros.contour.core.native.FiioMelodyExchange
 import io.github.chronosauros.contour.core.native.FiioReset
@@ -23,6 +24,9 @@ import io.github.chronosauros.contour.core.native.FiioResetBackup
 import io.github.chronosauros.contour.core.native.FiioResetSent
 import io.github.chronosauros.contour.core.native.FiioResetTicket
 import io.github.chronosauros.contour.core.native.FiioRestoreResult
+import io.github.chronosauros.contour.core.native.FosiCatalog
+import io.github.chronosauros.contour.core.native.FosiCodec
+import io.github.chronosauros.contour.core.native.FosiSession
 import io.github.chronosauros.contour.core.native.FreeDspMiniCodec
 import io.github.chronosauros.contour.core.native.KtMicroCatalog
 import io.github.chronosauros.contour.core.native.KtMicroCodec
@@ -54,6 +58,7 @@ import io.github.chronosauros.contour.core.native.WriteTestResult
 import java.io.IOException
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withLock
@@ -134,6 +139,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         // Review builds only (`--es simulate`): a simulated DAC has no USB; nothing below it runs for it.
         device.simulated?.let { open -> return@withLock withContext(usb) { open(guardFor(device)).use(block) } }
         if (device.bluetooth != null) throw IOException("${device.target.caps.name} is controlled over Bluetooth: no USB operation") // every Bluetooth operation has its own method below
+        if (target(device).fosi != null) waitForFosiBoot(device)
         val dev = requireNotNull(device.usb)
         val fiio = target(device).fiio ?: return@withLock withContext(usb) { HidTransport.open(manager, dev).use(block) }
         val guard = guardFor(device)
@@ -144,7 +150,33 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         }
     }
 
+    /**
+     * The Fosi Audio DS3 answers for a moment after it powers up with its defaults (preset 0 JAZZ, EQ off) and only then loads the slot and the EQ switch it stored: on
+     * the Pixel 9 Pro (dac-lab run 2026-12-11-fosi-audio-ds3-22-phone) a read 0.11-0.16 s after the attach showed JAZZ and EQ off while the unit played Custom1 with EQ
+     * on, and one 23 ms later already Custom1; on the Mac it answered the defaults for 0.81 s from its appearance on USB (run 2026-12-11-fosi-audio-ds3-23-mac-boot). So the first HID session after an attach starts [FOSI_BOOT_MS] after this client first saw the unit. The time is kept per
+     * [DacHandle.key] and dropped at every DAC attach ([onDacAttached]): a phone that turns its USB host off when the port is empty gives the unit the same address, and so
+     * the same key, at the next plug-in. A wait only: no frame is added, so the proven logs stay as they are.
+     */
+    private suspend fun waitForFosiBoot(device: DacHandle) {
+        val now = SystemClock.elapsedRealtime()
+        val seen = fosiFirstSeen.getOrPut(device.key) { now }
+        val wait = FOSI_BOOT_MS - (now - seen)
+        if (wait > 0L) {
+            UsbLog.line("DS3: waiting $wait ms after the plug-in before the first read (the unit loads its stored slot and EQ switch after it starts)")
+            delay(wait)
+        }
+    }
+
+    /** A DAC was attached (the USB broadcast): the next DS3 session waits [FOSI_BOOT_MS] from its first sight again ([waitForFosiBoot]). */
+    fun onDacAttached() = fosiFirstSeen.clear()
+
+    /** When this client first saw each Fosi attach ([DacHandle.key]); see [waitForFosiBoot]. Written by the HID sessions and cleared by the attach broadcast. */
+    private val fosiFirstSeen = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
     companion object {
+        /** How long after the first sight of a new DS3 attach its first HID session waits ([waitForFosiBoot]); the unit needed 0.81 s from its appearance on the Mac's USB and about 0.15 s from the Pixel's attach broadcast. */
+        private const val FOSI_BOOT_MS = 1500L
+
         /** One HID session at a time in the whole app. A recreated Activity (the relaunch after an update, a theme change) has a
          * second DacClient for a moment, and a second session claiming the interface breaks the first ("Short native output report"). */
         private val hidLock = Mutex()
@@ -502,6 +534,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         target.moondrop?.let { return writeDawn(device, profile, target, it, onProgress) }
         target.ktMicro?.let { return writeAllegro(device, profile, target, it, onProgress) }
         target.gen1?.let { return writeGen1(device, profile, target, it, onProgress) }
+        target.fosi?.let { return writeFosi(device, profile, target, it, targetSlot, onProgress) }
         // an added DAC offers less than its template's planner would take (no pass filter, PEAK only on a SchemeNo18): held here too, below the button
         if (target.added != null) target.issues(profile).takeIf { it.isNotEmpty() }?.let { throw IOException(it.joinToString("; ")) }
         if (!target.native) return when (val plan = requireNotNull(target.walkplay).plan(profile, trim)) {
@@ -534,9 +567,9 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
 
     // ---- Contour 1.6 families: Moondrop Dawn Pro 2, Kiwi Ears Allegro Mini, Moondrop Echo-A (report 0x4B through the descriptor-proven transport) ----------
 
-    /** The port of a 1.6 family: report 0x4B, except the Moondrop gen-1 cable (DUSK-SP), whose report is 1 and whose requests are SET_REPORT and GET_REPORT ([HidTransport.requestNative]). */
+    /** The port of a 1.6 family: report 0x4B, except the Moondrop gen-1 cable (DUSK-SP) and the Fosi Audio DS3, whose report is 1 and whose replies are read by GET_REPORT ([HidTransport.requestNative]). */
     private fun familyPort(t: HidIo, device: DacHandle, target: DeviceTarget, tick: () -> Unit = {}) =
-        WalkPlayPort(t, device, if (target.gen1 != null) MoondropGen1Catalog.REPORT_ID else WalkPlay.REPORT_ID, tick)
+        WalkPlayPort(t, device, if (target.gen1 != null) MoondropGen1Catalog.REPORT_ID else if (target.fosi != null) FosiCatalog.REPORT_ID else WalkPlay.REPORT_ID, tick)
 
     private fun familySnapshot(target: DeviceTarget, state: FamilyState, ms: Long) =
         DacSnapshot((state as? FamilyState.EchoA)?.snapshot?.firmware ?: "native", state.slot, emptyList(), null, ms, protocol = null, target = target, familyState = state)
@@ -548,11 +581,14 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         val dawn = target.moondrop
         val allegro = target.ktMicro
         val gen1 = target.gen1
+        val fosi = target.fosi
         val state: FamilyState = when {
             // the FreeDSP Mini (supported since 1.9.0): FreeDSP-Studio's three read frames, best effort, never a write frame
             dawn != null && dawn.freedspMini -> FamilyState.FreeDspMini(dawn, MoondropSession(dawn, port).readMini())
             dawn != null -> FamilyState.Dawn(dawn, MoondropSession(dawn, port).read(withPreGain = true))
             gen1 != null -> FamilyState.Dusk(gen1, MoondropGen1Session(gen1, port).read())
+            // the Fosi Audio DS3: reads only (firmware, layout, EQ switch, slots, the 32 bands of one slot, the DAC page values); never a slot select
+            fosi != null -> FamilyState.Fosi(fosi, FosiSession(fosi, port).read())
             allegro != null -> KtMicroSession(allegro, port).let { s -> FamilyState.Allegro(allegro, s.read(), if (allegro.globalGainUserSteps != null) s.readGlobalGain() else null) }
             else -> FamilyDevices.readEchoA(port)
         }
@@ -663,6 +699,53 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
                 io.github.chronosauros.contour.core.native.MoondropGen1Codec.mismatches(planned, state.snapshot.activeIndex, state.snapshot.bands, model.customIndex)
             })
         }
+    }
+
+    /**
+     * Fosi Audio DS3: the profile's bands (up to 32, sorted by frequency, the unused ones off) and its effective overall gain to a user slot ([FosiSession.write]): the slot asked for, else the user slot the unit is on, else Custom1. A read opens it
+     * (a layout, a firmware or the DS3's upsampling that make the EQ unplayable refuse before a mutating frame goes out: [io.github.chronosauros.contour.core.native.WriteRefused]), every band is written and read back, then the overall gain and
+     * the slot's own name, the slot is selected and stored, the EQ switch is turned on when it was off, and the whole slot is read again: VERIFIED only when everything read is what was sent. The DS3 stays on the bus, so the result is not pending.
+     */
+    private suspend fun writeFosi(device: DacHandle, profile: Profile, target: DeviceTarget, model: FosiCatalog.Model, targetSlot: Int?,
+                                  onProgress: ((Float) -> Unit)?): WriteResult {
+        target.issues(profile).takeIf { it.isNotEmpty() }?.let { throw IOException(it.joinToString("; ")) }
+        return withDevice(device) { t ->
+            val start = SystemClock.elapsedRealtime()
+            val steps = Steps(FosiCodec.plannedRequests(model), onProgress)
+            val session = FosiSession(model, familyPort(t, device, target) { steps.tick() })
+            val slot = targetSlot?.takeIf { it in model.userSlots }
+            val gain = profile.effectivePreampDb(model.shelfForm)
+            UsbLog.line("write: ${target.caps.name}: ${profile.bands.count { it.enabled }} bands and overall gain ${"%.1f".format(java.util.Locale.ROOT, gain)} dB to ${slot?.let { model.slotName(it) } ?: "the user slot the unit is on (Custom1 when it is on a preset)"} (read first, 32 bands each written and read back, gain and name, select, EQ on, read again)")
+            val r = session.write(slot, profile.bands, gain, explicitHold = true)
+            t.checkSession()
+            val ms = SystemClock.elapsedRealtime() - start
+            UsbLog.line("write: ${if (r.verified) "VERIFIED" else "NOT VERIFIED"}${r.reason?.let { ", $it" }.orEmpty()}, $ms ms")
+            WriteResult(r.verified, listOfNotNull(r.reason), ms, 0, familySnapshot(target, FamilyState.Fosi(model, requireNotNull(r.readback)), 0))
+        }
+    }
+
+    /**
+     * Fosi Audio DS3: one DAC page row that has a write ([FamilySettings.EQ_SWITCH], [FamilySettings.FILTER], [FamilySettings.LIGHT], [FamilySettings.GAIN], [FamilySettings.VOLUME]), written and read back in one session ([FosiSession.writeSetting]), then read again so the page shows the unit as it is. Verified when both reads match the value written. The unit stays on the bus.
+     */
+    suspend fun writeFosiSetting(device: DacHandle, id: String, value: Int): WriteResult = withDevice(device) { t ->
+        val target = target(device)
+        val model = target.fosi ?: throw IOException("No settings writer for ${target.caps.name}")
+        if (target.readOnly) throw IOException(target.readOnlyIssue)
+        val start = SystemClock.elapsedRealtime()
+        val session = FosiSession(model, familyPort(t, device, target))
+        UsbLog.line("settings write: ${target.caps.name} $id -> $value")
+        val got = try { session.writeSetting(id, value, explicitUserAction = true) } catch (e: IllegalArgumentException) { throw IOException("${target.caps.name} has no write for $id") }
+        val back = session.read()
+        t.checkSession()
+        val ms = SystemClock.elapsedRealtime() - start
+        val finalValue = back.settingValue(id)
+        val problems = buildList {
+            if (got != value) add("the DS3 reports $got for $id, not $value")
+            if (finalValue == null) add("the DS3 gave no value for $id on the final read")
+            else if (finalValue != value) add("the DS3 reports $finalValue for $id on the final read, not $value")
+        }
+        UsbLog.line("settings write: $id read back $got, final read $finalValue (wrote $value), $ms ms")
+        WriteResult(problems.isEmpty(), problems, ms, 0, familySnapshot(target, FamilyState.Fosi(model, back), 0))
     }
 
     /**

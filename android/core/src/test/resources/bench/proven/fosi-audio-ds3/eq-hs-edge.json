@@ -1,0 +1,11 @@
+{
+  "bands": [
+    {
+      "type": "HIGH_SHELF",
+      "freq": 20.0,
+      "gain": 30.0,
+      "q": 0.71
+    }
+  ],
+  "preamp": -30.0
+}

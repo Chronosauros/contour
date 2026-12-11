@@ -401,6 +401,8 @@ private fun FamilyNotes(device: DeviceController) {
         }
         // DUSK-SP (Moondrop gen 1): no text here at all (owner 11.11.2026): the foot button names the cable's preset ([Sender.presetFoot]) and the presets are buttons on the DAC page.
         target.gen1 != null -> Unit
+        // Fosi Audio DS3: no line either (the foot button and the DAC page say what the unit plays; a review build names the gate through the read-only line above while it is read only)
+        target.fosi != null -> Unit
         // Allegro Mini: verified on the phone 25.10.2026. The DSP designs its filters for 24 kHz and plays them at the stream rate, so Contour writes for a 48 kHz stream (owner decision 25.10.2026).
         // The line follows the model's offered types: the Allegro Mini takes PEAK bands only, the JCally JM12 also low and high shelves.
         else -> Text(if (review) "${target.caps.bands} ${if (target.caps.types == setOf(FilterType.PEAK)) "PEAK bands" else "bands: peak, low shelf and high shelf"}, no preamp. Contour assumes this DAC plays at 48 kHz; at 44.1 kHz every band sounds about 8 % lower. After SAVE the DAC reconnects; the send counts only after Contour has read it back."

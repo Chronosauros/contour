@@ -76,7 +76,8 @@ internal object CatalogDump {
                 .filter { f -> f.name != "bypassPreampAnswersAsCount" || run { f.isAccessible = true; f.get(v) == true } }
                 .filter { f -> f.name != "replyOnCollectionInputs" || run { f.isAccessible = true; f.get(v) == true } }
                 .filter { f -> f.name != "bluetooth" || run { f.isAccessible = true; f.get(v) != null } }
-                .filter { f -> f.name != "freedspMini" || run { f.isAccessible = true; f.get(v) == true } }.sortedBy { it.name }
+                .filter { f -> f.name != "freedspMini" || run { f.isAccessible = true; f.get(v) == true } }
+                .filter { f -> f.name != "peakAs" || run { f.isAccessible = true; f.get(v) != null } }.sortedBy { it.name }
             JsonObject(fields.associate { f -> f.isAccessible = true; f.name to toJson(f.get(v)) })
         }
     }
@@ -208,15 +209,15 @@ internal object CatalogDump {
         out.add(profile("empty-manual0", emptyList(), 0.0))
         out.add(profile("empty-auto", emptyList(), null))
         out.add(profile("two-bands-one-disabled-auto", listOf(band(0, pk, 1000.0, 3.0, 1.0), band(1, pk, 2000.0, 6.0, 1.0, enabled = false)), null))
-        out.add(profile("full-peaks-auto", List(sp.bands) { band(it, pk, maxOf(FULL_FREQS[it], sp.freqLo), FULL_GAINS[it], FULL_QS[it]) }, null))
-        out.add(profile("full-peaks-manual", List(sp.bands) { band(it, pk, maxOf(FULL_FREQS[it], sp.freqLo), FULL_GAINS[it], FULL_QS[it]) }, -6.0))
+        out.add(profile("full-peaks-auto", List(sp.bands) { band(it, pk, maxOf(FULL_FREQS[it % FULL_FREQS.size], sp.freqLo), FULL_GAINS[it % FULL_GAINS.size], FULL_QS[it % FULL_QS.size]) }, null))
+        out.add(profile("full-peaks-manual", List(sp.bands) { band(it, pk, maxOf(FULL_FREQS[it % FULL_FREQS.size], sp.freqLo), FULL_GAINS[it % FULL_GAINS.size], FULL_QS[it % FULL_QS.size]) }, -6.0))
         out.add(profile("full-mixed-types-manual", List(sp.bands) {
             val t = sp.offered[it % sp.offered.size]
-            band(it, t, maxOf(FULL_FREQS[it], sp.freqLo), if (t.isPass) 0.0 else FULL_GAINS[it], FULL_QS[it])
+            band(it, t, maxOf(FULL_FREQS[it % FULL_FREQS.size], sp.freqLo), if (t.isPass) 0.0 else FULL_GAINS[it % FULL_GAINS.size], FULL_QS[it % FULL_QS.size])
         }, -6.0))
         out.add(profile("full-mixed-types-auto", List(sp.bands) {
             val t = sp.offered[(it + 1) % sp.offered.size]
-            band(it, t, maxOf(FULL_FREQS[it], sp.freqLo), if (t.isPass) 0.0 else FULL_GAINS[it], FULL_QS[it])
+            band(it, t, maxOf(FULL_FREQS[it % FULL_FREQS.size], sp.freqLo), if (t.isPass) 0.0 else FULL_GAINS[it % FULL_GAINS.size], FULL_QS[it % FULL_QS.size])
         }, null))
         out.add(profile("one-band-too-many", List(sp.bands + 1) { band(it, pk, FULL_FREQS[it % FULL_FREQS.size] + it, 0.0, 1.0) }, 0.0))
         return out
@@ -487,6 +488,8 @@ internal object CatalogDump {
         Triple(0x3302, 0x12CA, "Hi-MAX"), Triple(0x3302, 0x12CA, "hi-max"), Triple(0x3302, 0x12CA, "Hi-MAX "), Triple(0x3302, 0x12CA, null), Triple(0x3302, 0x12CB, "Hi-MAX"),
         Triple(0x3302, 0x4362, "Truthear KEYX"), Triple(0x3302, 0x4362, "KEYX"), Triple(0x3302, 0x4362, null),
         Triple(0x3302, 0x43EF, "LC01"), Triple(0x3302, 0x43EF, "lc01"), Triple(0x3302, 0x43EF, null),
+        // appended with the Fosi Audio DS3 (152A:889B, found by VID, PID and the exact USB name: the Fosi ZH3 has the same PID, the Topping DX5 II 152A:8750 the same VID, 152A:88DB is the id of an earlier, wrong read-only start)
+        Triple(0x152A, 0x889B, "Fosi Audio DS3"), Triple(0x152A, 0x889B, "Fosi Audio ZH3"), Triple(0x152A, 0x889B, "fosi audio ds3"), Triple(0x152A, 0x889B, null), Triple(0x152A, 0x8750, "Topping DX5 II"), Triple(0x152A, 0x88DB, "Fosi Audio DS3"),
     )
 
     private fun identity(): JsonElement {
@@ -550,6 +553,7 @@ internal object CatalogDump {
         "TRUTHEAR_KEYX" to Spec(8, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, THREE, -30.0, 0.0),
         "LETSHUOER_LC01" to Spec(10, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, THREE, -30.0, 0.0),
         "HI_MAX" to Spec(8, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, THREE, -30.0, 0.0),
+        "FOSI_AUDIO_DS3" to Spec(32, -30.0, 30.0, 0.1, 20.0, 20.0, 20.0, 20000.0, listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), -30.0, 0.0),
     )
 
     private fun hexTrim(b: ByteArray): String = hex(b.copyOf(b.indexOfLast { it.toInt() != 0 } + 1))
@@ -849,6 +853,54 @@ internal object CatalogDump {
         return JsonObject(entries)
     }
 
+    /**
+     * The Fosi Audio DS3: the limits and codec constants, the unit read on 11.12.2026 replayed through the session ([SimDs3]: the read of the head, of the 32 bands of Custom1 and of the DAC page), and the plan of every profile of
+     * [familySpecs]: the issues, and for a ready one the 32 band frames, the overall gain and name, the slot select and the EQ switch of a send to Custom1, each with its pause.
+     */
+    private fun fosiJson(t: DeviceTarget): JsonElement {
+        val model = requireNotNull(t.fosi)
+        NativeHidReports.parse(benchResource("fosi-ds3-descriptor.hex").trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.map { it.toInt(16).toByte() }.toByteArray()).qualifyFosi()
+        val sim = SimDs3()
+        val snap = FosiSession(model, sim).read()
+        val entries = familyBase("FOSI_AUDIO_DS3", t)
+        entries["model"] = obj(
+            "config" to toJson(model),
+            "types" to toJson(model.types), "typeCodes" to toJson(model.typeCodes), "bandCount" to toJson(model.bandCount),
+            "limits" to obj("gain" to s("${d(model.minGainDb)}..${d(model.maxGainDb)}"), "q" to s("${d(model.minQ)}..${d(model.maxQ)}"), "freq" to s("${d(model.minFrequencyHz)}..${d(model.maxFrequencyHz)}"),
+                "overallGain" to s("${model.preampMinDb}..${model.preampMaxDb}"), "overallGainFloor" to toJson(FosiCodec.gainFloor(model))),
+            "slots" to obj("total" to toJson(model.slotsTotal), "predefined" to toJson(model.slotsPredefined), "user" to toJson(model.userSlots), "default" to toJson(model.defaultUserSlot), "labels" to toJson(model.slotLabels)),
+            "minFirmware" to toJson(model.minFirmware), "bandwidth" to num(model.bandwidth), "unusedQ" to num(model.unusedQ), "flatFrequenciesHz" to strs(model.flatFrequenciesHz.map { d(it) }),
+            "pacingMs" to obj("replyWait" to toJson(model.replyWaitMs), "replyAttempts" to toJson(model.replyAttempts), "writeGap" to toJson(model.writeGapMs), "afterSelect" to toJson(model.afterSelectMs),
+                "afterSwitch" to toJson(model.afterSwitchMs), "afterGain" to toJson(model.afterGainMs)),
+            "codec" to obj("reportId" to toJson(FosiCodec.REPORT_ID), "payloadBytes" to toJson(FosiCodec.PAYLOAD_BYTES), "reportBytes" to toJson(FosiCatalog.REPORT_BYTES), "magic" to toJson(FosiCodec.MAGIC),
+                "writeSwitch" to toJson(FosiCatalog.DS3_WRITE), "mutating" to toJson(FosiCodec.MUTATING)),
+            "readQueries" to strs((FosiCodec.headQueries(model) + FosiCodec.bandQueries(model.defaultUserSlot, model.bandCount) + FosiCodec.settingQueries(0)).map { hexTrim(it.report) }),
+            "allowed" to strs((0..255).filter { cmd -> FosiCodec.isAllowed(model, byteArrayOf(0x77, cmd.toByte(), 7, 0, 2).copyOf(63)) || FosiCodec.isAllowed(model, byteArrayOf(0x77, cmd.toByte()).copyOf(63)) || FosiCodec.isAllowed(model, byteArrayOf(0x77, cmd.toByte(), 0).copyOf(63)) }.map { "%02x".format(it) }),
+        )
+        entries["benchRead"] = obj(
+            "sentFrames" to strs(sim.sent.map { hexTrim(byteArrayOf(1) + it) }),
+            "firmware" to s(snap.firmware.text), "layout" to s("${snap.layout.total}/${snap.layout.predefined}"), "eqSwitch" to s("${snap.eqSwitch.on}/${snap.eqSwitch.slot}"),
+            "active" to s(snap.active.toString()), "slots" to strs(snap.slots.values.map { it.toString() }), "bandSlot" to toJson(snap.slot), "writeBlocker" to toJson(snap.writeBlocker),
+            "bands" to strs(snap.bands.map { "${it.index} code=${it.nativeType} ${FosiCodec.describe(model, it)}" }),
+            "settings" to s(snap.settings.toString()),
+        )
+        entries["profiles"] = JsonObject(profiles(familySpecs.getValue("FOSI_AUDIO_DS3")).associate { pr ->
+            pr.name to familyProfile(t, pr) { p ->
+                val issues = FosiCodec.issues(model, p.bands, 48000)
+                if (issues.isNotEmpty()) obj("status" to s("rejected"), "issues" to strs(issues))
+                else {
+                    val planned = FosiCodec.plan(model, model.defaultUserSlot, p.bands)
+                    val gain = FosiCodec.gainRegister(p.effectivePreampDb(model.shelfForm))
+                    obj("status" to s("ready"), "overallGain" to toJson(gain),
+                        "steps" to strs(planned.map { FosiCodec.bandWrite(it, model.writeGapMs) }.map { "${it.what}: ${hexTrim(it.report)} +${it.delayAfterMs}" } +
+                            listOf(FosiCodec.slotWrite(model.defaultUserSlot, gain, "Custom1".toByteArray().copyOf(16), model.afterGainMs), FosiCodec.selectSlot(model.defaultUserSlot, model.afterSelectMs), FosiCodec.eqSwitch(true, model.afterSwitchMs))
+                                .map { "${it.what}: ${hexTrim(it.report)} +${it.delayAfterMs}" }))
+                }
+            }
+        })
+        return JsonObject(entries)
+    }
+
     /** The families the 1.5 golden did not hold: appended after "targets", so every older section stays as it was. */
     private fun families(): JsonElement = obj(
         // The Dawn Pro 2 and the Allegro Mini are dumped as a review build sees them (their write path: plans, frames, issues); their release state is the "readOnlyInRelease"
@@ -883,6 +935,8 @@ internal object CatalogDump {
         "HI_MAX" to Proven.asChannel(BuildChannel.RELEASE) { templateRecordJson("HI_MAX", DeviceTarget.HI_MAX) },
         "TRUTHEAR_KEYX" to Proven.asChannel(BuildChannel.RELEASE) { templateRecordJson("TRUTHEAR_KEYX", DeviceTarget.TRUTHEAR_KEYX) },
         "LETSHUOER_LC01" to Proven.asChannel(BuildChannel.RELEASE) { templateRecordJson("LETSHUOER_LC01", DeviceTarget.LETSHUOER_LC01) },
+        // The Fosi Audio DS3 (read on a unit, nothing written): dumped as a review build sees it (a release has it read only), after the Hi-MAX.
+        "FOSI_AUDIO_DS3" to Proven.asChannel(BuildChannel.PERF) { fosiJson(DeviceTarget.FOSI_DS3) },
     )
 
     /** The whole dump as pretty JSON text, LF line endings, one trailing newline. */

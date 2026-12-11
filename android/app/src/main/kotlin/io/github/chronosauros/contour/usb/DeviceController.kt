@@ -562,8 +562,11 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         val allegro = protocol.ktMicro != null
         val dawn = protocol.moondrop != null && protocol.moondrop?.freedspMini != true // the FreeDSP Mini has no gain write: its rows are read only
         val gen1 = protocol.gen1 != null
+        val fosi = protocol.fosi != null
         val op: (suspend (DacHandle) -> WriteResult)? = when {
             gen1 && id == FamilySettings.PRESET -> { d -> client.selectGen1Preset(d, value) }
+            // the Fosi Audio DS3: the EQ switch, the digital filter, the light, the output gain and the volume have a write; its other rows are values only (no write command, so they never get here)
+            fosi && id in setOf(FamilySettings.EQ_SWITCH, FamilySettings.FILTER, FamilySettings.LIGHT, FamilySettings.GAIN, FamilySettings.VOLUME) -> { d -> client.writeFosiSetting(d, id, value) }
             allegro && id == FamilySettings.EQ_SWITCH -> { d -> client.writeEqSwitch(d, value == 1) }
             allegro && id == FamilySettings.GLOBAL_GAIN && protocol.ktMicro?.globalGainUserSteps != null -> { d -> client.writeAllegroGlobalGain(d, value) }
             dawn && id == FamilySettings.GLOBAL_GAIN -> { d -> client.writeDawnGain(d, MoondropCodec.GainRegister.GLOBAL, value / 10.0) }
@@ -1081,6 +1084,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                     // The app may be open while the system dialog is dismissed or handled elsewhere: TAP TO CONNECT.
                     if (!isDac(intent)) return
                     dacAttaches++
+                    client.onDacAttached()
                     UsbLog.line("attached (broadcast)")
                     refresh(read = true)
                     rereadSoon()

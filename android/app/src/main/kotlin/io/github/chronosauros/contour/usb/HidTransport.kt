@@ -9,6 +9,7 @@ import android.hardware.usb.UsbManager
 import android.os.SystemClock
 import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.WalkPlay
+import io.github.chronosauros.contour.core.native.FosiCatalog
 import io.github.chronosauros.contour.core.native.MoondropGen1Catalog
 import io.github.chronosauros.contour.core.native.NativeHidReports
 import java.io.IOException
@@ -33,6 +34,11 @@ class HidTransport private constructor(
      * there is no IN endpoint to read and no OUT endpoint to write. Null = every other DAC.
      */
     private val controlReplyWaitMs: Long? = null,
+    /**
+     * The kind of report the control-pipe reply is read as: Input for the Moondrop gen-1 cable (GET_REPORT Input, wValue 0x0101), Feature for the Fosi Audio DS3 (GET_REPORT Feature, wValue 0x0301: its answers are in a Feature report
+     * mailbox, [controlReplyWaitMs] after the request is sent as an Output report, by the interrupt OUT endpoint when the interface has one).
+     */
+    private val controlReplyKind: NativeHidReports.Kind = NativeHidReports.Kind.INPUT,
     /**
      * The FiiO Air Link ([io.github.chronosauros.contour.core.native.FiioConfig.replyOnCollectionInputs]): the unit has Output [nativeReportId] and no Input [nativeReportId]; these are the Input reports of that Output's collection
      * (read from the descriptor) a reply may come on, each parsed with its own size. Empty = every other DAC: replies on Input [nativeReportId] only.
@@ -115,6 +121,8 @@ class HidTransport private constructor(
             target.fiio?.let { return openNative(manager, device, hids, target, it.reportId, guard) }
             // Moondrop gen 1 (DUSK-SP): report 1 on the Consumer page, control pipe only; opened through the descriptor that proves its 62-byte report.
             target.gen1?.let { return openNative(manager, device, hids, target, MoondropGen1Catalog.REPORT_ID, guard, gen1 = it) }
+            // Fosi Audio DS3: report 1 on the vendor page 0xFF83, Output and Feature of 63 bytes; sent as an Output report, answered by GET_REPORT Feature.
+            target.fosi?.let { return openNative(manager, device, hids, target, FosiCatalog.REPORT_ID, guard, fosi = it) }
             // Contour 1.6 families (Dawn Pro 2, Allegro Mini, Echo-A): report 0x4B, opened only through the report descriptor that proves its sizes.
             if (target.walkplay == null) return openNative(manager, device, hids, target, WalkPlay.REPORT_ID, guard)
             val p = requireNotNull(target.walkplay)
@@ -154,7 +162,7 @@ class HidTransport private constructor(
          * [reportId] in the same collection, each at least as big as [target]'s protocol needs ([NativeHidReports.minimumRawBytes]: FiiO 17, Allegro Mini 11, Dawn Pro 2
          * 37 and 38, Echo-A 64); nothing is written before this read-only proof. */
         private fun openNative(manager: UsbManager, device: UsbDevice, hids: List<UsbInterface>, target: DeviceTarget, reportId: Int,
-                               guard: () -> Unit, gen1: MoondropGen1Catalog.Model? = null): HidTransport {
+                               guard: () -> Unit, gen1: MoondropGen1Catalog.Model? = null, fosi: FosiCatalog.Model? = null): HidTransport {
             guard()
             data class Target(val intf: UsbInterface, val input: UsbEndpoint?, val output: UsbEndpoint?, val shape: NativeHidReports.Shape, val replies: Set<Int> = emptySet())
             // The FiiO Air Link only: Output [reportId] and no Input [reportId]; the replies come on the Input reports of Output [reportId]'s own collection, read from the descriptor (FiioConfig.replyOnCollectionInputs).
@@ -177,6 +185,7 @@ class HidTransport private constructor(
                         // gen 1: report 1 is on the Consumer page and exactly 62 bytes each way (its own rule); every other family: a vendor page and at least the size the protocol needs
                         val shape = if (gen1 != null) NativeHidReports.parseGen1(descriptor) else NativeHidReports.parse(descriptor, undefinedDesktop = true)
                         val replies: Set<Int> = if (gen1 != null) { shape.qualifyGen1(); emptySet() }
+                            else if (fosi != null) { shape.qualifyFosi(); emptySet() }
                             else if (collectionReplies) shape.qualifyCollectionReplies(target, reportId).toSet().also { UsbLog.line("HID if ${h.id} output report $reportId; replies on the input reports of its collection: ${it.sorted().joinToString(", ")}") }
                             else { shape.qualify(target, reportId); emptySet() }
                         if (gen1 != null) {
@@ -184,6 +193,12 @@ class HidTransport private constructor(
                             return@runCatching Target(h, null, null, shape)
                         }
                         val outSize = shape.rawSize(reportId, NativeHidReports.Kind.OUTPUT)
+                        if (fosi != null) {
+                            // like the maker's web app: the request goes to the interrupt OUT endpoint when the interface has one, else SET_REPORT; nothing is read from an interrupt endpoint (the answers are Feature reports)
+                            val outEp = eps.firstOrNull { it.direction == UsbConstants.USB_DIR_OUT && it.maxPacketSize >= outSize }
+                            UsbLog.line("HID if ${h.id} native output via ${if (outEp != null) "interrupt OUT 0x${Integer.toHexString(outEp.address)}" else "SET_REPORT control"}, replies via GET_REPORT Feature (control)")
+                            return@runCatching Target(h, null, outEp, shape)
+                        }
                         // the biggest reply report decides how much one transfer takes in (the Air Link: Input 8 and 9)
                         val inSize = if (replies.isEmpty()) shape.rawSize(reportId, NativeHidReports.Kind.INPUT) else replies.maxOf { shape.rawSize(it, NativeHidReports.Kind.INPUT) }
                         val ins = eps.filter { it.direction == UsbConstants.USB_DIR_IN }
@@ -205,7 +220,8 @@ class HidTransport private constructor(
                 guard()
                 if (!connection.claimInterface(target.intf, true)) throw IOException("claimInterface failed")
                 return HidTransport(connection, target.intf, target.input, target.output, target.shape, reportId, guard,
-                    controlReplyWaitMs = gen1?.replyWaitMs, replyInputIds = target.replies).also { it.drain() }
+                    controlReplyWaitMs = gen1?.replyWaitMs ?: fosi?.replyWaitMs, controlReplyKind = if (fosi != null) NativeHidReports.Kind.FEATURE else NativeHidReports.Kind.INPUT,
+                    replyInputIds = target.replies).also { it.drain() }
             } catch (e: Exception) {
                 connection.close(); throw e
             }
@@ -304,7 +320,8 @@ class HidTransport private constructor(
     }
 
     /**
-     * Moondrop gen 1: one request is SET_REPORT(Output, [id]) (the frame, padded to the descriptor's size), a wait of [waitMs], then GET_REPORT(Input, [id]) (0xA1 0x01 wValue 0x0101), the reply being the
+     * Moondrop gen 1 and the Fosi Audio DS3: one request is the Output report [id] (the frame, padded to the descriptor's size; SET_REPORT, or the interrupt OUT endpoint of the DS3 when it has one), a wait of [waitMs], then GET_REPORT of the
+     * [controlReplyKind] report [id] (0xA1 0x01, wValue 0x0101 for Input, 0x0301 for Feature), the reply being the
      * report the cable holds. A reply [matches] rejects (the cable has not answered yet, or still shows the previous one) is asked for again every 5 ms until [REPLY_TIMEOUT_MS] after the SET; then the
      * same "Native request timed out" the interrupt transports throw, which the sessions retry for reads only.
      */
@@ -312,17 +329,17 @@ class HidTransport private constructor(
         val shape = requireNotNull(nativeReports)
         sendNative(id, NativeHidReports.Kind.OUTPUT, payload)
         val deadline = SystemClock.elapsedRealtime() + REPLY_TIMEOUT_MS
-        val size = shape.rawSize(id, NativeHidReports.Kind.INPUT)
+        val size = shape.rawSize(id, controlReplyKind)
         var wait = waitMs
         while (true) {
             checkSession()
             if (wait > 0) Thread.sleep(wait)
             checkSession()
             val raw = ByteArray(size)
-            val n = connection.controlTransfer(0xA1, 0x01, (NativeHidReports.Kind.INPUT.controlType shl 8) or id, intf.id, raw, size, REPLY_TIMEOUT_MS)
+            val n = connection.controlTransfer(0xA1, 0x01, (controlReplyKind.controlType shl 8) or id, intf.id, raw, size, REPLY_TIMEOUT_MS)
             if (n == size && (raw[0].toInt() and 255) == id) {
                 UsbLog.rx(raw)
-                val p = shape.payload(id, NativeHidReports.Kind.INPUT, raw)
+                val p = shape.payload(id, controlReplyKind, raw)
                 if (matches(p)) { checkSession(); return p }
             }
             if (SystemClock.elapsedRealtime() >= deadline) break

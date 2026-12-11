@@ -9,7 +9,7 @@
 // What is generated, per family: every record -> its USB identity row (GeneratedDevices.USB_IDS, in `usb.listOrder`) and the <ID>_VENDOR_ID and
 // <ID>_PRODUCT_ID constants; fiio -> FiioConfig; walkplay -> WalkPlayData (caps, preamp policy, factory flat, read bounds) or, for a record that is
 // not stable, ReadOnlyWalkPlayData; moondrop -> MoondropData; ktmicro -> KtMicroData (one per record: Allegro Mini, JCally JM12, ...);
-// moondrop-gen1 -> MoondropGen1Data (DUSK-SP, MAY: the report-0x01 control-pipe protocol FreeDSP-Studio calls gen 1).
+// moondrop-gen1 -> MoondropGen1Data (DUSK-SP, MAY: the report-0x01 control-pipe protocol FreeDSP-Studio calls gen 1); fosi -> FosiData (the Fosi Audio DS3: report 1, 63-byte `77 CMD` frames, reply by GET_REPORT Feature).
 //
 // Gate: a record must carry every key its driver needs, and none of them may be the placeholder "unknown" - the task throws, so the build
 // fails. A value the code uses while its record still says "unknown" is not read from the record: it lives in core/devices/PendingRecords.kt
@@ -71,7 +71,8 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
             "moondrop" -> moondropRecord(out, file, rec)
             "ktmicro" -> ktmicroRecord(out, file, rec)
             "moondrop-gen1" -> moondropGen1Record(out, file, rec)
-            else -> fail("$file: family \"$family\" has no driver in the generator (fiio | walkplay | moondrop | ktmicro | moondrop-gen1)")
+            "fosi" -> fosiRecord(out, file, rec)
+            else -> fail("$file: family \"$family\" has no driver in the generator (fiio | walkplay | moondrop | ktmicro | moondrop-gen1 | fosi)")
         }
         out.append("}\n")
 
@@ -706,6 +707,84 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         p("powerUpPreset", powerUp.toString())
         p("presetBands", "mapOf(" + presetBands.joinToString(", ") { (k, rows) -> "$k to listOf(" + rows.joinToString(", ") + ")" } + ")")
         p("hardwareVerified", bool(driver, "hardwareVerified", "$at.driver").toString())
+        out.append("    )\n")
+    }
+
+    // ---- one Fosi record (the Fosi Audio DS3) ----------------------------------------------------------------------------------------------------------
+
+    private fun fosiRecord(out: StringBuilder, file: String, rec: Map<String, Any?>) {
+        val at = str(rec, "id", file)
+        val usb = obj(field(rec, "usb", at), "$at.usb")
+        val driver = obj(field(rec, "driver", at), "$at.driver")
+        val peq = obj(field(rec, "peq", at), "$at.peq")
+        val preamp = obj(field(rec, "preamp", at), "$at.preamp")
+        val slots = obj(field(rec, "slots", at), "$at.slots")
+        val pacing = obj(field(rec, "pacing", at), "$at.pacing")
+        for (k in listOf("reportId", "reportBytes", "payloadBytes", "minFirmware", "slotLayout", "bandwidthField", "shelfNativeQ", "unusedBand", "flatFrequenciesHz", "nameBytes", "hardwareVerified")) noUnknown(field(driver, k, "$at.driver"), "$at.driver.$k")
+        for (k in listOf("bands", "freqHz", "gainDb", "q", "types", "shelfQScale", "peakQScale")) noUnknown(field(peq, k, "$at.peq"), "$at.peq.$k")
+        for (k in listOf("replyWaitMs", "replyAttempts", "writeGapMs", "afterSelectMs", "afterSwitchMs", "afterGainMs")) noUnknown(field(pacing, k, "$at.pacing"), "$at.pacing.$k")
+        for (k in listOf("vid", "pid", "productName")) noUnknown(field(usb, k, "$at.usb"), "$at.usb.$k")
+        noUnknown(field(rec, "name", at), "$at.name")
+        if (!bool(usb, "matchByName", "$at.usb")) fail("$at.usb.matchByName must be true: the VID:PID is shared with another Fosi DAC and with Topping, the driver is selected by the USB name")
+        if (int(driver, "reportId", "$at.driver") != 1 || int(driver, "payloadBytes", "$at.driver") != 63 || int(driver, "reportBytes", "$at.driver") != 64) fail("$at.driver: the Fosi code speaks report 1 with 63 payload bytes (64 with the ID)")
+        val name = ident(at)
+        val vid = usbId(field(usb, "vid", "$at.usb"), "$at.usb.vid")
+        val pid = usbId(field(usb, "pid", "$at.usb"), "$at.usb.pid")
+        val bands = int(peq, "bands", "$at.peq")
+        if (bands != 32) fail("$at.peq.bands must be 32: the Fosi code writes all 32 bands of a user slot")
+        val gain = range(peq, "gainDb", "$at.peq"); val q = range(peq, "q", "$at.peq"); val freq = range(peq, "freqHz", "$at.peq")
+        val types = typeMap(obj(field(peq, "types", "$at.peq"), "$at.peq.types"), "$at.peq.types")
+        if (types.none { it.first == "PEAK" }) fail("$at.peq.types must offer PEAK")
+        val codes = types.map { it.second }
+        if (codes.toSet().size != codes.size || codes.any { it !in 1..10 }) fail("$at.peq.types: the codes must be different and 1-10 (0 is a band that is off)")
+        if (dbl(peq, "shelfQScale", "$at.peq") != 1.0 || dbl(peq, "peakQScale", "$at.peq") != 1.0) fail("$at.peq: shelfQScale and peakQScale must be 1.0 until a measurement says otherwise: the Fosi code writes the Q the person set")
+        // The unit plays a shelf at a Q of its own whatever Q is typed (measured 11.12.2026): the Q the editor offers (peq.shelfQ, with peq.shelfGainDb: both keys) is one number and driver.shelfNativeQ is the Q the code writes.
+        if (!peq.containsKey("shelfGainDb") || !peq.containsKey("shelfQ")) fail("$at.peq.shelfGainDb and shelfQ are required: the DS3 offers a shelf at one Q")
+        val shelfGain = range(peq, "shelfGainDb", "$at.peq"); val shelfQRange = range(peq, "shelfQ", "$at.peq")
+        if (shelfGain.first < gain.first || shelfGain.second > gain.second) fail("$at.peq.shelfGainDb $shelfGain is not inside peq.gainDb $gain")
+        if (shelfQRange.first != shelfQRange.second || shelfQRange.first !in q.first..q.second) fail("$at.peq.shelfQ must be one Q inside peq.q: the typed shelf Q does nothing on the DS3")
+        val shelfNativeQ = dbl(driver, "shelfNativeQ", "$at.driver")
+        if (shelfNativeQ !in q.first..q.second) fail("$at.driver.shelfNativeQ $shelfNativeQ is outside peq.q $q")
+        val pdb = range(preamp, "db", "$at.preamp")
+        if (!bool(preamp, "present", "$at.preamp") || !bool(preamp, "wholeDb", "$at.preamp") || pdb.second != 0.0) fail("$at.preamp: the DS3's overall gain is a whole-dB register up to 0 dB")
+        val layout = obj(field(driver, "slotLayout", "$at.driver"), "$at.driver.slotLayout")
+        val total = int(layout, "total", "$at.driver.slotLayout"); val predefined = int(layout, "predefined", "$at.driver.slotLayout")
+        val user = intList(slots, "user", "$at.slots")
+        if (user.isEmpty() || user.any { it < predefined || it >= total }) fail("$at.slots.user must be slots from ${predefined} below ${total} (slotLayout)")
+        val defaultUser = int(slots, "defaultUser", "$at.slots")
+        if (defaultUser !in user) fail("$at.slots.defaultUser $defaultUser is not in slots.user")
+        val labels = obj(field(slots, "labels", "$at.slots"), "$at.slots.labels")
+        val labelText = labels.entries.joinToString(", ") { (k, v) -> "${k.toIntOrNull() ?: fail("$at.slots.labels key \"$k\" is not a slot number")} to ${ks(v as? String ?: fail("$at.slots.labels.$k must be a string"))}" }
+        for (s in user) if (!labels.containsKey(s.toString())) fail("$at.slots.labels must name user slot $s")
+        val fw = intList(driver, "minFirmware", "$at.driver")
+        if (fw.size != 3) fail("$at.driver.minFirmware must be [major, minor, patch]")
+        val flat = list(field(driver, "flatFrequenciesHz", "$at.driver"), "$at.driver.flatFrequenciesHz").map { (it as? Number)?.toDouble() ?: fail("$at.driver.flatFrequenciesHz must hold numbers") }
+        if (flat.size != bands) fail("$at.driver.flatFrequenciesHz has ${flat.size} frequencies but peq.bands is $bands")
+        if (flat.any { it !in freq.first..freq.second } || flat.zipWithNext().any { (a, b) -> a > b } || flat.toSet().size < 3) fail("$at.driver.flatFrequenciesHz must be ascending, inside peq.freqHz and not one frequency repeated")
+        val unused = obj(field(driver, "unusedBand", "$at.driver"), "$at.driver.unusedBand")
+        if (int(unused, "type", "$at.driver.unusedBand") != 0 || dbl(unused, "gainDb", "$at.driver.unusedBand") != 0.0) fail("$at.driver.unusedBand must be type 0 (off) at 0 dB")
+        if (int(driver, "nameBytes", "$at.driver") != 16) fail("$at.driver.nameBytes must be 16")
+
+        out.append("\n    // ---- $at (devices/${file}): Fosi Audio DS3 ----\n")
+        idConsts(out, name, vid, pid)
+        out.append("\n    val $name: FosiData = FosiData(\n")
+        fun p(k: String, v: String) = out.append("        $k = $v,\n")
+        p("id", ks(at)); p("name", ks(str(rec, "name", at))); p("vendorId", "${name}_VENDOR_ID"); p("productId", "${name}_PRODUCT_ID"); p("productName", ks(str(usb, "productName", "$at.usb")))
+        p("reportId", "1"); p("reportBytes", "64"); p("payloadBytes", "63"); p("bands", bands.toString())
+        p("gainMinDb", dl(gain.first)); p("gainMaxDb", dl(gain.second)); p("qMin", dl(q.first)); p("qMax", dl(q.second)); p("freqMinHz", dl(freq.first)); p("freqMaxHz", dl(freq.second))
+        p("typeCodes", "mapOf(" + types.joinToString(", ") { "FilterType.${it.first} to ${it.second}" } + ")")
+        p("shelfForm", shelfForm(peq, types.any { it.first == "LOW_SHELF" || it.first == "HIGH_SHELF" }, "$at.peq"))
+        p("preampMinDb", whole(pdb.first, "$at.preamp.db").toString()); p("preampMaxDb", whole(pdb.second, "$at.preamp.db").toString())
+        p("slotsTotal", total.toString()); p("slotsPredefined", predefined.toString())
+        p("userSlots", "listOf(" + user.joinToString(", ") + ")"); p("defaultUserSlot", defaultUser.toString()); p("slotLabels", "mapOf($labelText)")
+        p("minFirmware", "listOf(" + fw.joinToString(", ") + ")")
+        p("bandwidth", dl(dbl(driver, "bandwidthField", "$at.driver"))); p("unusedQ", dl(dbl(unused, "q", "$at.driver.unusedBand")))
+        p("flatFrequenciesHz", "listOf(" + flat.joinToString(", ") { dl(it) } + ")"); p("nameBytes", "16")
+        p("replyWaitMs", "${int(pacing, "replyWaitMs", "$at.pacing")}L"); p("replyAttempts", int(pacing, "replyAttempts", "$at.pacing").toString())
+        p("writeGapMs", "${int(pacing, "writeGapMs", "$at.pacing")}L"); p("afterSelectMs", "${int(pacing, "afterSelectMs", "$at.pacing")}L")
+        p("afterSwitchMs", "${int(pacing, "afterSwitchMs", "$at.pacing")}L"); p("afterGainMs", "${int(pacing, "afterGainMs", "$at.pacing")}L")
+        p("hardwareVerified", bool(driver, "hardwareVerified", "$at.driver").toString())
+        p("shelfLimits", "ShelfLimits(${dl(shelfGain.first)}, ${dl(shelfGain.second)}, ${dl(shelfQRange.first)}, ${dl(shelfQRange.second)})"); p("shelfNativeQ", dl(shelfNativeQ))
         out.append("    )\n")
     }
 

@@ -235,3 +235,59 @@ internal data class MoondropGen1Data(
     /** `driver.hardwareVerified`: false keeps the app from writing the cable in a release build (a review build writes it). */
     val hardwareVerified: Boolean,
 )
+
+/**
+ * The Fosi Audio DS3 record (family `fosi`): report 1 with 63 payload bytes, 32 bands in each of three user slots, the filter type codes, the slot layout the unit must report and the factory-flat band frequencies of the
+ * maker's own app, and the pacing of the requests. [typeCodes] is the map a write and a read use between [FilterType] and the unit's code (the record's `peq.types`): changing it changes what a band plays as.
+ */
+internal data class FosiData(
+    val id: String,
+    val name: String,
+    val vendorId: Int,
+    val productId: Int,
+    val productName: String,
+    val reportId: Int,
+    val reportBytes: Int,
+    val payloadBytes: Int,
+    val bands: Int,
+    val gainMinDb: Double,
+    val gainMaxDb: Double,
+    val qMin: Double,
+    val qMax: Double,
+    val freqMinHz: Double,
+    val freqMaxHz: Double,
+    /** `peq.types`: the types Contour offers and the code each is written as (and read from). */
+    val typeCodes: Map<FilterType, Int>,
+    val shelfForm: ShelfForm,
+    /** `preamp.db`: the whole-dB register range (Contour's own floor [io.github.chronosauros.contour.core.Preamp.FLOOR_DB] applies on top). */
+    val preampMinDb: Int,
+    val preampMaxDb: Int,
+    /** `driver.slotLayout`: the unit must answer 91 with these totals before a slot is written. */
+    val slotsTotal: Int,
+    val slotsPredefined: Int,
+    /** `slots.user`, `slots.defaultUser` and `slots.labels` (slot number to name). */
+    val userSlots: List<Int>,
+    val defaultUserSlot: Int,
+    val slotLabels: Map<Int, String>,
+    /** `driver.minFirmware`: the firmware (major, minor, patch) from which a user slot has [bands] bands. */
+    val minFirmware: List<Int>,
+    /** `driver.bandwidthField` and `driver.unusedBand.q`: the bandwidth every written band carries and the Q of a band that is off. */
+    val bandwidth: Double,
+    val unusedQ: Double,
+    /** `driver.flatFrequenciesHz`: the frequency of each band position when the band is off. */
+    val flatFrequenciesHz: List<Double>,
+    val nameBytes: Int,
+    /** `pacing`: the wait before a GET_REPORT, how often a reply is asked for, the pause between band frames, after the slot select, after the EQ switch and after the overall gain. */
+    val replyWaitMs: Long,
+    val replyAttempts: Int,
+    val writeGapMs: Long,
+    val afterSelectMs: Long,
+    val afterSwitchMs: Long,
+    val afterGainMs: Long,
+    /** `driver.hardwareVerified`: false keeps the app from writing the DS3 in a release build (a review build writes it). */
+    val hardwareVerified: Boolean,
+    /** `peq.shelfGainDb` and `peq.shelfQ`: the one Q the editor offers for a shelf (the unit plays its own Q whatever is typed). */
+    val shelfLimits: ShelfLimits,
+    /** `driver.shelfNativeQ`: the Q a shelf is written with. */
+    val shelfNativeQ: Double,
+)
