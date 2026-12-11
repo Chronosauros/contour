@@ -1,0 +1,148 @@
+{
+  "id": "truthear-keyx",
+  "name": "Truthear KEYX",
+  "shortName": "KEYX",
+  "productName": "Truthear KEYX",
+  "vendor": "Truthear",
+  "status": "stable",
+  "usb": {
+    "vid": "0x3302",
+    "pid": "0x4362",
+    "productName": "Truthear KEYX",
+    "hidInterface": 3,
+    "matchByName": true,
+    "nameAliases": [],
+    "recognisedBy": "findDevice",
+    "listOrder": 37,
+    "notes": [
+      "Issue #23, 2026-12-09. USB maker \"Truthear Co.\", product \"Truthear KEYX\", bcdDevice 0.01. Match the exact name and VID:PID. HID interface 3 has report 0x4B with 63 data bytes each way.",
+      "Contour uses the same SchemeNo15 template as the tester's added DAC. The write echoes the slot byte read from the unit (23 in the report). There is no slot selector.",
+      "The EQ captured at ADD had 8 PEAK bands and a preamp of -6 dB. The four active peaks were at 1360, 2900, 4000 and 5500 Hz with gains of -1.3, +4.8, +2.6 and -3.2 dB and Q of 1, 1.25, 1.95 and 4.9.",
+      "The remaining four bands were flat at 100 Hz with Q 1.",
+      "The Beta report retained the EQ from ADD. The tester separately checked the written profile with eq.hangout.audio."
+    ]
+  },
+  "family": "walkplay",
+  "driver": {
+    "reportId": 75,
+    "schemeNo": 15,
+    "bandLen": 24,
+    "writeSequence": "devicepeq-v022",
+    "strictParse": true,
+    "importMode": "strict",
+    "ab": false,
+    "designRateHz": 96000
+  },
+  "peq": {
+    "bands": 8,
+    "fixedBandCount": true,
+    "freqHz": [20, 20000],
+    "gainDb": [-10, 10],
+    "q": [0.1, 10],
+    "types": { "PEAK": 2, "LOW_SHELF": 1, "HIGH_SHELF": 3 },
+    "heldTypes": {},
+    "shelfQScale": "sqrt2",
+    "shelfForm": "q",
+    "coefficientRateHz": 96000,
+    "emulation": null
+  },
+  "preamp": {
+    "present": true,
+    "db": [-30, 0],
+    "step": 0.1,
+    "wholeDb": true,
+    "registerOffsetDb": 0
+  },
+  "slots": {
+    "user": [23],
+    "declaredWritable": [23],
+    "stock": [],
+    "bypass": null,
+    "labels": {
+      "23": "Custom"
+    },
+    "picker": false,
+    "names": "none",
+    "slotByte": "echo-read-value",
+    "factoryFlat": [
+      [100, 1.0, "PEAK"],
+      [100, 1.0, "PEAK"],
+      [100, 1.0, "PEAK"],
+      [100, 1.0, "PEAK"],
+      [100, 1.0, "PEAK"],
+      [100, 1.0, "PEAK"],
+      [100, 1.0, "PEAK"],
+      [100, 1.0, "PEAK"]
+    ]
+  },
+  "pacing": {
+    "writeGapMs": 20,
+    "consumeEchoes": false,
+    "checksum": false,
+    "needsAudioStream": false,
+    "probeGapMs": null,
+    "afterSaveMs": 200,
+    "sequence": [
+      "every band write, 20 ms after it (120 ms after the last band)",
+      "preamp write 01 03 02 00 g, 50 ms",
+      "commit TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, then 200 ms; no 01 05 and no 01 17",
+      "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
+    ]
+  },
+  "readback": {
+    "qSlack": "q256",
+    "readBoundsHz": [1, 48000],
+    "readBoundsDb": [-60, 60]
+  },
+  "settings": [],
+  "info": [],
+  "preview": {},
+  "reset": {
+    "offered": false,
+    "src": "no reset frame is ever sent to it"
+  },
+  "hwVolume": {
+    "inScope": "unknown",
+    "src": "The report does not establish a hardware volume control."
+  },
+  "upstream": {
+    "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L710",
+    "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json",
+    "constraintsRef": "walkplayPeq8Band10dBFullShelves",
+    "vendorIds": [13058],
+    "oracle": false,
+    "status": "beta-unverified",
+    "experimental": false,
+    "bestGuessProductName": false,
+    "codecBlockers": [],
+    "evidenceCaveats": [
+      "devicePEQ and FreeDSP-Studio list PID 0x4362 under SchemeNo15. The supported ranges, shelves and coefficient rate follow the added template. Issue #23 confirms persistence on one unit."
+    ],
+    "schemeCatalogUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L710",
+    "schemeConstraintsRef": "walkplayPeq8Band10dBFullShelves"
+  },
+  "tested": {
+    "date": "2026-12-09",
+    "firmware": "0.8",
+    "contour": "Contour Beta 1.9.6, issue #23. A community tester ran TEST EQ, sent a profile and checked it after unplugging their unit. No bench run.",
+    "by": "community",
+    "rangesAccepted": {
+      "result": "not-run",
+      "note": "The report shows 8 bands, preamp -6 dB and slot 23. The 1000 Hz PEAK test at -1 dB, Q 1 matched on read-back and the original was restored. The range endpoints were not tested."
+    },
+    "acoustic": {
+      "result": "not-run",
+      "note": "No acoustic measurements on this unit."
+    },
+    "persistence": {
+      "result": "not-run",
+      "note": "The community tester reported EQ STAYED on 2026-12-09 in issue #23. The report records both the unplug check and persistence."
+    },
+    "settings": {
+      "result": "not-run",
+      "note": "Contour offers no DAC settings for this device."
+    },
+    "beyondVendor": "Contour uses the SchemeNo15 ranges and offers PEAK, LOW SHELF and HIGH SHELF.",
+    "runs": []
+  }
+}

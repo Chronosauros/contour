@@ -34,8 +34,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // v0.2 (versionCode 2) is on the Pixel; `install -r` refuses a lower code, and keeps the data only on update.
-        versionCode = 73
-        versionName = "1.9.8-test1" // literal: F-Droid reads it for update checks
+        versionCode = 74
+        versionName = "1.9.8-test2" // literal: F-Droid reads it for update checks
     }
 
     signingConfigs {
@@ -142,6 +142,25 @@ val copyLicences = tasks.register<CopyLicences>("copyLicences") {
     sources.from(repo.resolve("NOTICE"), repo.resolve("THIRD_PARTY_NOTICES.md"), repo.resolve("LICENSE"), repo.resolve("PRIVACY.md"), repo.resolve("docs/shared/fonts/OFL-Geom.txt"))
 }
 
+/** Only the shared refusal list goes into the asset root. */
+abstract class CopyRejectedDevices : DefaultTask() {
+    @get:InputFile
+    abstract val source: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val file = source.get().asFile
+        file.copyTo(outputDir.get().asFile.resolve(file.name), overwrite = true)
+    }
+}
+
+val copyRejectedDevices = tasks.register<CopyRejectedDevices>("copyRejectedDevices") {
+    source.set(rootProject.projectDir.parentFile.resolve("docs/shared/rejected-devices.json"))
+}
+
 /**
  * Writes the Android USB attach filter (res/xml/device_filter.xml, decimal ids as the platform requires) from the device records in <repo>/devices:
  * one `<usb-device>` per distinct VID:PID, in `usb.listOrder` (records that share a VID:PID share the line of the first). The records are the only place a VID:PID is typed (core's GeneratedDevices.USB_IDS comes from
@@ -205,6 +224,7 @@ val generateUsbDeviceFilter = tasks.register<GenerateUsbDeviceFilter>("generateU
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(copyLicences, CopyLicences::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(copyRejectedDevices, CopyRejectedDevices::outputDir)
         variant.sources.res?.addGeneratedSourceDirectory(generateUsbDeviceFilter, GenerateUsbDeviceFilter::outputDir)
         // The Chinese build has its own line of version numbers: stable versionCode x 100 (+ a fix of the translation alone), so a corrected translation can be released without a new stable
         // version; it is a different package, so it never competes with the stable app's codes.

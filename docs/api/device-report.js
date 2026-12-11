@@ -5,8 +5,8 @@
   contoureq.app/add (v2, or legacy v1 from contoureq.app/report) as a public GitHub issue, and optionally stores
   tester contact details in an isolated private repository.
 
-  GET /api/device-report/?usb=VVVV:PPPP&name=<USB product name> - read-only lookup for the report page: is there already an
-  issue (open or closed) for this DAC? Answers { match: { number, state, reason } } or { match: null }. Never files anything.
+  GET /api/device-report/?usb=VVVV:PPPP&name=<USB product name> - read-only lookup for the report page.
+  A rejected DAC returns { match: null, rejected } here and HTTP 422 on POST. Otherwise look for an open or closed issue.
 
   Plain Node (req, res), no framework helpers, no dependencies, CommonJS: the site has no package.json, so Vercel
   treats a .js file as CommonJS and needs no build step. Everything in the request is hostile input.
@@ -22,6 +22,7 @@
   does not count toward the 5). Best effort only - a Vercel firewall rule on /api/device-report is the durable one.
 */
 
+const rejectedDevices = require('../shared/rejected-devices.json');
 const DEFAULT_REPO = 'Chronosauros/contour';
 const DEFAULT_CONTACT_REPO = 'Chronosauros/contour-dev';
 const LABEL = 'device-report';
@@ -481,6 +482,17 @@ function validateRequest(body) {
   if (stripped.v === 1) return { ...validateV1(stripped, credit), contact };
   if (stripped.v === 2) return { ...validateV2(stripped, credit), contact };
   bad('bad_version');
+}
+
+// Both request paths supply the same cleaned USB name used for issue matching.
+function deviceRejection(vid, pid, usbName) {
+  const usb = vid + ':' + pid;
+  const entries = rejectedDevices.filter((entry) => entry.usb === usb);
+  const match = entries.find((entry) => entry.name !== null && clean(entry.name) === usbName)
+    || entries.find((entry) => entry.name === null);
+  if (!match) return null;
+  const issue = match.issues[0];
+  return { reason: match.reason, issue, issueUrl: `https://github.com/${DEFAULT_REPO}/issues/${issue}` };
 }
 
 /* ---------- issue formatting ---------- */
@@ -1027,7 +1039,7 @@ function cacheSet(key, value) {
   lookupCache.set(key, { at: now, value });
 }
 
-// GET /api/device-report/?usb=VVVV:PPPP&name=...: { match: { number, state, reason } } or { match: null }. Same matching as filing.
+// Check the local decision before consulting the issue cache or GitHub.
 async function lookup(url) {
   const usbParam = url.searchParams.get('usb');
   const m = typeof usbParam === 'string' ? /^([0-9A-Fa-f]{4}):([0-9A-Fa-f]{4})$/.exec(usbParam) : null;
@@ -1037,6 +1049,8 @@ async function lookup(url) {
   const vid = m[1].toUpperCase();
   const pid = m[2].toUpperCase();
   const usbName = clean(nameParam);
+  const rejected = deviceRejection(vid, pid, usbName);
+  if (rejected) return { match: null, rejected };
 
   const token = process.env.CONTOUR_REPORT_TOKEN;
   if (!token) return { match: null, test: true };
@@ -1174,6 +1188,12 @@ async function handler(req, res) {
     if (!absent(body.website) && body.website !== '') bad('rejected');
 
     const parsed = validateRequest(body);
+    const rejected = deviceRejection(parsed.vid, parsed.pid, parsed.usbName);
+    if (rejected) {
+      console.warn(refusedLine(422, 'device_rejected', body));
+      send(res, 422, { error: 'device_rejected', ...rejected });
+      return;
+    }
     const token = process.env.CONTOUR_REPORT_TOKEN;
     if (!token) {
       const issue = buildPublicIssue(parsed);

@@ -12,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import io.github.chronosauros.contour.ContourApplication
+import io.github.chronosauros.contour.core.AddedDacs
 
 /** One endpoint as Android lists it: [address] is the raw endpoint address (direction bit included), [type] a `USB_ENDPOINT_XFER_*`. */
 data class UsbEndpointInfo(val address: Int, val type: Int, val inbound: Boolean, val maxPacket: Int)
@@ -38,6 +40,9 @@ data class UnknownDac(
     val version: String?,
     val interfaces: List<UsbInterfaceInfo>,
 ) {
+    fun rejection(context: Context) = (context.applicationContext as ContourApplication).rejectedDevices
+        .find(vid, pid, name, AddedDacs.list())
+
     private val hid get() = interfaces.filter { it.cls == UsbConstants.USB_CLASS_HID }
     private val interruptEndpoints get() = hid.flatMap { it.endpoints }.filter { it.type == UsbConstants.USB_ENDPOINT_XFER_INT }
 
@@ -71,8 +76,7 @@ data class UnknownDac(
             // the Moondrop frames of the page's contract (`80 0F`, `80 03`); a supported DAC must never reach that path
             if (includeSupported && io.github.chronosauros.contour.core.DeviceTarget.findRecordUnfiltered(device.vendorId, device.productId, device.productName)?.moondrop?.freedspMini == true) return null
             // the first configuration, as HidTransport reads it: a device with two identical configurations would list every interface twice
-            val listed = device.takeIf { it.configurationCount > 0 }?.getConfiguration(0)?.let { c -> (0 until c.interfaceCount).map { c.getInterface(it) } }
-                ?: (0 until device.interfaceCount).map { device.getInterface(it) }
+            val listed = DeviceIdentity.interfacesOf(device)
             val interfaces = listed.map { i ->
                 UsbInterfaceInfo(
                     i.id, i.alternateSetting, i.interfaceClass, i.interfaceSubclass, i.interfaceProtocol,

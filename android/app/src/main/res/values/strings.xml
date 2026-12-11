@@ -145,6 +145,10 @@
     <string name="status_new_dac">NEW DAC</string>
     <string name="status_usb_audio">USB AUDIO</string>
     <!-- Report a DAC Contour does not support: the card of the Library (title = the USB name of the device), the sheet and its snackbars. The report is a link to contoureq.app/add/; the app itself stays offline -->
+    <string name="rejected_title">CONTOUR CAN\'T ADD THIS DAC</string>
+    <string name="rejected_prompt">Found an app that changes its EQ? Write its name in the issue:</string>
+    <string name="rejected_link" translatable="false">github.com/Chronosauros/contour/issues/%1$d</string>
+    <string name="rejected_url" translatable="false">https://github.com/Chronosauros/contour/issues/%1$d</string>
     <string name="report_card_status">NOT SUPPORTED BY CONTOUR YET</string>
     <string name="report_card_action">ADD</string>
     <!-- The same card when a test left its band on the DAC and the backup is owed: the tap opens the sheet, which puts the EQ back first -->

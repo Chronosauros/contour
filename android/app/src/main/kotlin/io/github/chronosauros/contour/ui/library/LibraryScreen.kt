@@ -837,6 +837,7 @@ private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<
 private fun ReportCard(d: UnknownDac, owed: Boolean, onClick: () -> Unit) {
     val c = pal
     val haptics = LocalHaptics.current
+    val rejected = !owed && d.rejection(androidx.compose.ui.platform.LocalContext.current) != null
     val title = (d.name?.takeIf { it.isNotBlank() } ?: DeviceReport.fallbackName(d)).uppercase()
     val edge = with(LocalDensity.current) { 4.dp.toPx() }
     val rtl = layoutSign() < 0f
@@ -860,10 +861,12 @@ private fun ReportCard(d: UnknownDac, owed: Boolean, onClick: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             Text(title, style = ROW_NAME, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
-            Text(stringResource(if (owed) R.string.report_card_owed else R.string.report_card_status), style = Type.sub, color = c.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(if (owed) R.string.report_card_owed else if (rejected) R.string.rejected_title else R.string.report_card_status), style = Type.sub, color = c.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.width(10.dp))
-        Text(stringResource(if (owed) R.string.report_card_restore else R.string.report_card_action), style = Type.sub, color = c.accent, maxLines = 1)
+        if (!rejected) {
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(if (owed) R.string.report_card_restore else R.string.report_card_action), style = Type.sub, color = c.accent, maxLines = 1)
+        }
     }
 }
 

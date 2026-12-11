@@ -2,8 +2,6 @@ package io.github.chronosauros.contour.ui.sheets
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -52,6 +50,7 @@ import io.github.chronosauros.contour.core.native.TesterAnswers
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.usb.ChipCheck
 import io.github.chronosauros.contour.usb.ChipResult
+import io.github.chronosauros.contour.usb.DacChecks
 import io.github.chronosauros.contour.usb.DeviceReport
 import io.github.chronosauros.contour.usb.EqControl
 import io.github.chronosauros.contour.usb.ReportLink
@@ -71,7 +70,30 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun ReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onAdded: (io.github.chronosauros.contour.core.AddedDac) -> Unit = {}) {
-    if (dac.likelyEq) AddSheet(dac, onDone, onToast, onAdded) else PlainReportSheet(dac, onDone, onToast)
+    val context = LocalContext.current
+    val rejection = dac.rejection(context)
+    if (rejection == null) {
+        if (dac.likelyEq) AddSheet(dac, onDone, onToast, onAdded) else PlainReportSheet(dac, onDone, onToast)
+        return
+    }
+    // A previous test's backup still takes priority. Recheck when the restore finishes.
+    if (remember(dac, DacChecks.of(dac).state) { DacChecks.restoreOwed(context, dac) }) {
+        AddSheet(dac, onDone, onToast, restoreOnly = true)
+        return
+    }
+    val haptics = LocalHaptics.current
+    val url = stringResource(R.string.rejected_url).format(java.util.Locale.ROOT, rejection.issue)
+    SheetFrame(onDone, doneHandle = true) {
+        Text(stringResource(R.string.rejected_title), style = Type.rowName, color = pal.text)
+        Text(rejection.reason, style = Type.segment, color = pal.text)
+        Text(stringResource(R.string.rejected_prompt), style = Type.small, color = pal.textDim)
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
+            haptics.tap()
+            ReportLink.message(ReportLink.open(context, url), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
+        }, contentAlignment = Alignment.CenterStart) {
+            Text(stringResource(R.string.rejected_link, rejection.issue), style = Type.small, color = pal.accent)
+        }
+    }
 }
 
 @Composable

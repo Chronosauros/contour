@@ -320,6 +320,7 @@ object UnknownRead {
         val plan = link.plan
         val regs = LinkedHashMap<Int, List<Int>>()
         fun value(d: ByteArray) = (6..9).map { u(d[it]) }
+        if (plan.row === UnknownProbe.cm991) link.note("The KT read has no slot or preamp register. 0x66 is digital DAC gain.")
         val sw = link.ask(regName(0x24), ktRead(0x24), ktReply(0x24)) ?: return
         acc.answered = true
         regs[0x24] = value(sw)

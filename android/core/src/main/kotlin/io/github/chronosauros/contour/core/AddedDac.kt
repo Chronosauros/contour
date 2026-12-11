@@ -68,9 +68,8 @@ internal object AddedTemplates {
 
 object AddedDacs {
     /**
-     * TESTER SWITCH (Contour 1.9.3): true lets a SchemeNo15 WalkPlay ([AddableDacs.SCHEME_15], the Truthear KEYX of issue #23 first) be added after a passed TEST EQ, on
-     * [AddedTemplates.SCHEME_15]. Nobody has sent an EQ to a SchemeNo15 unit with Contour yet; the KEYX owner of issue #23 confirms ADD TO CONTOUR, a BASS BOOST send and a
-     * replug (gh-23/RESULT.md, "Tester"). A release sets it false unless that happened: SchemeNo15 is then report only again, as in 1.9.2.
+     * SchemeNo15 uses [AddedTemplates.SCHEME_15] after a passed TEST EQ. Stays true in stable 1.9.8.
+     * The UAC 1.0 block protects both the test and every write of an added WalkPlay DAC.
      */
     const val SCHEME15_TESTER = true
 
@@ -128,7 +127,7 @@ object AddedDacs {
         scheme15: Boolean = SCHEME15_TESTER, inferred: Boolean = InferredAddableDacs.WALKPLAY_INFERRED_TESTER,
     ): AddedDac? {
         val name = productName?.takeIf { it.isNotBlank() } ?: return null
-        if (plan.positionRead) return null // the MOONDROP Position (issue 66) is read only, whatever any switch says
+        if (plan.writeRefusal != null) return null
         if (supportedByRecord(plan.vid, pid, name)) return null
         val scheme11 = pid in AddableDacs.SCHEME_11 || (inferred && pid in InferredAddableDacs.SCHEME_11)
         val maxPath = pid in AddableDacs.SCHEME_16 || pid in AddableDacs.SCHEME_18 || (inferred && (pid in InferredAddableDacs.SCHEME_16 || pid in InferredAddableDacs.SCHEME_18))

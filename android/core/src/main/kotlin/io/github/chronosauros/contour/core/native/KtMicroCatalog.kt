@@ -63,6 +63,13 @@ object KtMicroCatalog {
      */
     const val KT_TYPE8_READ_TESTER = true
 
+    /**
+     * UGREEN CM991 (issue #82). Read the KT registers for the report only. A release sets this false
+     * until the first report with the unit's bands. No write test, restore or addition.
+     */
+    const val CM991_READ_TESTER = true
+    internal const val CM991_VID = 0x2B89
+
     /** The S-Link: VID 0x31B2, PID 0x3016. */
     fun is3016(vid: Int, pid: Int): Boolean = vid == 0x31B2 && pid == 0x3016
 

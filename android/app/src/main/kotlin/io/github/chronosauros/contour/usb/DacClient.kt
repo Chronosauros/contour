@@ -233,6 +233,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
      */
     suspend fun writeWalkPlaySetting(device: DacHandle, id: String, value: Int): SettingWriteOutcome = withDevice(device) { t ->
         val target = target(device)
+        if (target.usbWritesOff) throw IOException(target.readOnlyIssue)
         val profile = target.walkplayProfile ?: throw IOException("No WalkPlay settings writer for ${target.caps.name}")
         val row = target.settings.firstOrNull { it.id == id }?.takeIf { it.writeEnabled } ?: throw IOException("${target.caps.name}: \"$id\" is not written by the app")
         UsbLog.line("write: ${target.caps.name} ${row.label} -> $value")
@@ -359,6 +360,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         try {
             withDevice(device) { t ->
                 val target = target(device)
+                if (target.usbWritesOff) throw IOException(target.readOnlyIssue)
                 val profile = resettable(target)
                 UsbLog.line("reset: sending the factory reset to ${target.caps.name}")
                 sent = WalkPlaySession(profile, WalkPlayPort(t, device)).factoryReset(ticket, UsbLog::line)
@@ -373,6 +375,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
     /** Writes [backup] back ([WalkPlaySession.restoreAfterReset]): bands and preamp through the ordinary write, then the settings the app writes (the gain mode and the balance are read only here). */
     suspend fun restoreWalkPlayAfterReset(device: DacHandle, backup: WalkPlayResetBackup): WalkPlayRestoreResult = withDevice(device) { t ->
         val target = target(device)
+        if (target.usbWritesOff) throw IOException(target.readOnlyIssue)
         val profile = resettable(target)
         UsbLog.line("reset: writing the saved copy back to ${target.caps.name}")
         WalkPlaySession(profile, WalkPlayPort(t, device)).restoreAfterReset(backup, target.settings, UsbLog::line).also { t.checkSession() }
@@ -477,6 +480,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
 
     /** A/B: only the supplied bands + TEMP_WRITE, on the existing USB thread, through the WalkPlay session. No read-back wait. */
     suspend fun writeTemporaryBands(device: DacHandle, bands: List<WalkPlay.BandWrite>, slot: Int) = withDevice(device) { t ->
+        if (device.target.usbWritesOff) throw IOException(device.target.readOnlyIssue)
         val t0 = SystemClock.elapsedRealtime()
         UsbLog.line("A/B RAM: ${bands.size} changed bands, slot $slot, preamp kept")
         walkPlaySession(device, t, target(device)).first.writeTemporary(bands, slot, explicitHold = true)
@@ -729,6 +733,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
 
     /** [trimDb]: the MAX VOLUME [plan] was made under; the read-back snapshot carries it. */
     private suspend fun writePlan(device: DacHandle, plan: DevicePlan.Ready, onProgress: ((Float) -> Unit)? = null, trimDb: Int = 0): WriteResult = withDevice(device) { t ->
+        if (device.target.usbWritesOff) throw IOException(device.target.readOnlyIssue)
         val p = protocol(device)
         // Frames planned: the read before (Max: the whole state; Micro: version and slot), every report of the write sequence, the read-back.
         var steps: Steps? = null

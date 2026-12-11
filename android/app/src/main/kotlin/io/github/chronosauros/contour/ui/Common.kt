@@ -57,10 +57,12 @@ fun DeviceStatus(device: DeviceController, onService: () -> Unit, modifier: Modi
     val noDac = !device.busy && !device.tapToConnect && device.link == Link.NO_DAC
     // [unknownAlways] (review hook `simulate unknown-real`): the real DAC is the unknown device, so the pill says so whatever the link is
     val report = if (noDac || unknownAlways) unknown else null
+    // a DAC on the shared list of rejected DACs is no NEW DAC: plain USB AUDIO, no accent dot; the tap still opens its sheet with the reason
+    val newDac = report?.likelyEq == true && report.rejection(androidx.compose.ui.platform.LocalContext.current) == null
     val label = stringResource(when {
         device.busy -> R.string.status_busy
         device.tapToConnect -> R.string.status_tap_to_connect
-        report != null -> if (report.likelyEq) R.string.status_new_dac else R.string.status_usb_audio
+        report != null -> if (newDac) R.string.status_new_dac else R.string.status_usb_audio
         noDac -> R.string.status_no_dac
         device.protocol.isTest && device.link == Link.CONNECTED -> R.string.status_test
         else -> R.string.status_connected
@@ -96,7 +98,7 @@ fun DeviceStatus(device: DeviceController, onService: () -> Unit, modifier: Modi
             Text(label, style = Type.segment, color = p.textDim, maxLines = 1, softWrap = false)
             Canvas(Modifier.size(8.dp)) {
                 val r = size.minDimension / 2
-                if (report?.likelyEq == true) drawCircle(p.accent, r)
+                if (newDac) drawCircle(p.accent, r)
                 else if (on) drawCircle(LED_ON, r)
                 else drawCircle(p.textMute, r - 0.75.dp.toPx(), style = Stroke(1.5.dp.toPx()))
             }

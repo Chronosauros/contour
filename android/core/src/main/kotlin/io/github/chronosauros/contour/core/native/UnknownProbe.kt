@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.core.native
 
+import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.WalkPlay
 import io.github.chronosauros.contour.core.devices.GeneratedDevices
 
@@ -225,15 +226,30 @@ object UnknownProbe {
         return if (zerosFrom(d, 13)) null else "$name read padding"
     }
 
-    /** The whole allow-list. */
-    val TABLE: List<Row> = listOf(
+    /** Additional KT identities require an exact product name as well as the usual report shape. */
+    private fun ktRow(vid: Int, pid: Int) = Row(Family.KT_MICRO, setOf(vid), KtMicroCodec.REPORT_ID,
+        setOf(KtMicroCodec.PAYLOAD_BYTES), vendorPages = setOf(0xFF01), products = setOf(vid to pid),
+        check = ::checkKt, extendedCheck = ::checkKtExtended)
+    private val allegroBal = KtDesignRates.allegroBal.let { ktRow(it.vid, it.pid) }
+    internal val cm991 = ktRow(KtMicroCatalog.CM991_VID, 0x7565)
+
+    private val allRows = listOf(
         Row(Family.WALKPLAY, setOf(0x3302, VID_MOONDROP), WalkPlay.REPORT_ID, setOf(63), vendorPages = setOf(0xFF01), check = ::checkWalkPlay),
         Row(Family.KT_MICRO, setOf(0x31B2, 0x3302), KtMicroCodec.REPORT_ID, setOf(KtMicroCodec.PAYLOAD_BYTES), vendorPages = setOf(0xFF01), check = ::checkKt, extendedCheck = ::checkKtExtended),
+        allegroBal, cm991,
         Row(Family.FIIO, setOf(0x2972), GeneratedDevices.FIIO_KA15.reportId, setOf(63, 65), vendorPages = null, undefinedDesktop = true, check = ::checkFiio),
         Row(Family.MOONDROP_GEN1, setOf(VID_MOONDROP), MoondropGen1Codec.REPORT_ID, setOf(MoondropGen1Codec.PAYLOAD_BYTES), vendorPages = null, consumerPage = true, controlPipe = true, check = ::checkGen1),
         Row(Family.MOONDROP_GEN2_READ, setOf(VID_MOONDROP), EchoBpCodec.REPORT_ID, setOf(63), vendorPages = setOf(0xFF02), products = ECHO_BP_PRODUCTS, check = ::checkEchoBp),
         Row(Family.SYNAPTICS_CAPE, CAPE_PRODUCTS.map { it.first }.toSet(), MoondropGen1Codec.REPORT_ID, setOf(MoondropGen1Codec.PAYLOAD_BYTES), vendorPages = null, consumerPage = true, controlPipe = true, products = CAPE_PRODUCTS, check = ::checkCape),
     )
+
+    private fun rows(ktRateTester: Boolean, cm991ReadTester: Boolean) = allRows.filterNot {
+        (it === allegroBal && !ktRateTester) || (it === cm991 && !cm991ReadTester)
+    }
+
+    val TABLE = rows(KtDesignRates.KT_RATE_TESTER, KtMicroCatalog.CM991_READ_TESTER)
+
+    internal fun isProbeRow(row: Row) = row in allRows
 
     /** A HID interface of the device with its report descriptor, as the app read it (standard GET_DESCRIPTOR, no vendor command). */
     class Hid(val id: Int, val descriptor: ByteArray)
@@ -261,8 +277,16 @@ object UnknownProbe {
          * [UnknownTest] offers no test and [AddedDacs] no ADD. Never true for a plan of any other device.
          */
         val positionRead: Boolean = false,
+        private val uac2: Boolean = false,
     ) {
         val family: Family get() = row.family
+        /** Applies to the write test, a pending restore and ADD. Moondrop shares the WalkPlay row only for its own protocol. */
+        val writeRefusal: String? get() = when {
+            positionRead -> UnknownTest.NOT_RESTORABLE
+            row === cm991 -> "UGREEN CM991 is read only"
+            family == Family.WALKPLAY && vid == 0x3302 && !uac2 -> "WalkPlay requires UAC 2.0"
+            else -> null
+        }
         /** The read frames may name 0x34-0x3F: the S-Link's map and the extra read of a text unit. */
         val ktReadExtended: Boolean get() = family == Family.KT_MICRO && (kt3016 || ktTextRead)
         /** The two registers of band 0 the write test uses and puts back: 0x26 and 0x27, or the S-Link's 0x37 and 0x38. */
@@ -282,7 +306,7 @@ object UnknownProbe {
 
         /** The whole report for the write-test frame [data], zero padded; checked against the WRITE table of [UnknownWriteTable] with [ctx]. Throws [IllegalArgumentException] for a frame the table does not list. */
         fun wireWrite(data: ByteArray, ctx: UnknownWriteTable.Context): ByteArray {
-            require(!positionRead) { "MOONDROP Position: no write is ever sent (the read is the whole of it)" }
+            writeRefusal?.let { throw IllegalArgumentException(it) }
             require(data.size <= outputRawBytes - 1) { "A frame of ${data.size} bytes does not fit the ${outputRawBytes - 1}-byte Output report" }
             val wire = ByteArray(outputRawBytes).also { it[0] = row.reportId.toByte(); data.copyInto(it, 1) }
             return UnknownWriteTable.validate(row, wire, ctx)
@@ -292,7 +316,7 @@ object UnknownProbe {
         fun gate(wire: ByteArray): ByteArray {
             val ctx = writeContext
             val readError = runCatching { validate(row, wire, vid, ktReadExtended, capeRead, echoBpRead, positionRead) }.exceptionOrNull() ?: return wire
-            if (ctx == null || positionRead) throw readError
+            if (ctx == null || writeRefusal != null) throw readError
             return UnknownWriteTable.validate(row, wire, ctx)
         }
     }
@@ -308,7 +332,8 @@ object UnknownProbe {
     /**
      * The frame check for a device with [vid] and the HID interfaces [hids], or null when no row of the table matches (the device then gets no vendor frame at all). [hasDfu]: the device has an
      * interface of class 0xFE. The gate is the VID (on a row with [Row.products] the (VID, PID) pair: without a [pid] such a row never matches) AND the shape of the descriptor of one HID interface; a descriptor that does not
-     * parse is no match. The CAPE row is open only while [CAPE_READ_TESTER] is true.
+     * parse is no match. The extra KT pairs require their exact [productName] and their respective switch.
+     * [audioProtocols] contains only class-1 interface protocols. Missing information keeps added WalkPlay writes off.
      */
     fun plan(
         vid: Int, hids: List<Hid>, hasDfu: Boolean, pid: Int? = null,
@@ -319,14 +344,18 @@ object UnknownProbe {
         echoBpRead: Boolean = ECHO_BP_READ_TESTER, ktType8Tester: Boolean = KtMicroCatalog.KT_TYPE8_READ_TESTER,
         /** The MOONDROP Position switch (the tests give it to see both states whatever the constant is). */
         positionReadTester: Boolean = POSITION_READ_TESTER,
+        productName: String? = null, audioProtocols: List<Int> = emptyList(),
+        ktRateTester: Boolean = KtDesignRates.KT_RATE_TESTER, cm991ReadTester: Boolean = KtMicroCatalog.CM991_READ_TESTER,
     ): Plan? {
         if (hasDfu || vid == VID_SHARED_BLUETOOTH) return null
-        for (row in TABLE) {
+        for (row in rows(ktRateTester, cm991ReadTester)) {
             if (row.family == Family.SYNAPTICS_CAPE && !capeRead) continue
             if (row.family == Family.MOONDROP_GEN2_READ && !echoBpRead) continue
             if (vid !in row.vids || (row.products != null && (pid == null || (vid to pid) !in row.products))) continue
+            if (row === allegroBal && productName !in KtDesignRates.allegroBal.names.orEmpty()) continue
+            if (row === cm991 && productName != "UGREEN CM991 USB Audio") continue
             for (h in hids) {
-                val plan = runCatching { match(row, h, vid, pid, kt3016Tester, ktTextReadTester, capeRead, echoBpRead, ktType8Tester) }.getOrNull() ?: continue
+                val plan = runCatching { match(row, h, vid, pid, kt3016Tester, ktTextReadTester, capeRead, echoBpRead, ktType8Tester, DeviceTarget.isUac2(audioProtocols)) }.getOrNull() ?: continue
                 return plan
             }
         }
@@ -361,7 +390,7 @@ object UnknownProbe {
     /** The Consumer usage page: where the report 0x4B of the MOONDROP Position sits. */
     private const val CONSUMER_PAGE = 0x0C
 
-    private fun match(row: Row, h: Hid, vid: Int, pid: Int?, kt3016Tester: Boolean, ktTextReadTester: Boolean, capeRead: Boolean, echoBpRead: Boolean, ktType8Tester: Boolean): Plan? {
+    private fun match(row: Row, h: Hid, vid: Int, pid: Int?, kt3016Tester: Boolean, ktTextReadTester: Boolean, capeRead: Boolean, echoBpRead: Boolean, ktType8Tester: Boolean, uac2: Boolean): Plan? {
         val shape = if (row.consumerPage) NativeHidReports.parseGen1(h.descriptor) else NativeHidReports.parse(h.descriptor, row.undefinedDesktop)
         val outKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.OUTPUT)
         val inKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.INPUT)
@@ -372,7 +401,7 @@ object UnknownProbe {
         if (shape.owners[outKey] != shape.owners[inKey]) return null
         if (row.vendorPages != null && !outputPagesOk(h.descriptor, row.reportId, row.vendorPages)) return null
         val kt = row.family == Family.KT_MICRO
-        return Plan(row, h.id, vid, outRaw, inRaw, pid, kt3016 = kt && kt3016Tester && pid != null && KtMicroCatalog.is3016(vid, pid), ktTextRead = kt && ktTextReadTester, capeRead = capeRead, echoBpRead = echoBpRead, ktType8 = kt && ktType8Tester)
+        return Plan(row, h.id, vid, outRaw, inRaw, pid, kt3016 = kt && kt3016Tester && pid != null && KtMicroCatalog.is3016(vid, pid), ktTextRead = kt && ktTextReadTester, capeRead = capeRead, echoBpRead = echoBpRead, ktType8 = kt && ktType8Tester, uac2 = uac2)
     }
 
     /** True when every Output item of report [id] in [descriptor] sits on one of [pages] (and there is one). */
@@ -405,7 +434,7 @@ object UnknownProbe {
      * the app runs it once more on the bytes that go out. The CAPE row is refused while its switch ([capeRead], [CAPE_READ_TESTER] unless a test says otherwise) is off.
      */
     fun validate(row: Row, wire: ByteArray, vid: Int, ktReadExtended: Boolean = false, capeRead: Boolean = CAPE_READ_TESTER, echoBpRead: Boolean = ECHO_BP_READ_TESTER, positionRead: Boolean = false): ByteArray {
-        require(row in TABLE) { "Not a row of the allow-list" }
+        require(isProbeRow(row)) { "Not a row of the allow-list" }
         require(row.family != Family.SYNAPTICS_CAPE || capeRead) { "Synaptics CAPE: the read is off in this build" }
         require(row.family != Family.MOONDROP_GEN2_READ || echoBpRead) { "Echo-BP: the read is off in this build" }
         // a Position plan sends the WalkPlay row's reads of the Moondrop VID and nothing but OP 0x80

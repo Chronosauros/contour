@@ -93,7 +93,7 @@ private fun curveBands(read: UnknownRead.Result?): List<Band> = read?.bands.orEm
  * of the test does not stop it.
  */
 @Composable
-fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onAdded: (AddedDac) -> Unit = {}) {
+fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onAdded: (AddedDac) -> Unit = {}, restoreOnly: Boolean = false) {
     val c = pal
     val context = LocalContext.current
     val haptics = LocalHaptics.current
@@ -123,7 +123,10 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
         if (o != null && r != null && found != null) UnknownProbe.Outcome(o.hids, o.plan, r.withSlot(found)) else o
     }
     // a read that answered but may not be tested (a KT chip with another register layout, bands that do not look like bands, ...): the report says why no write was made
-    val notOffered = (state as? DacCheck.State.Read)?.takeIf { it.outcome.read?.answered == true && !it.restoreOwed }?.let { UnknownTest.offer(it.outcome.read, it.outcome.plan, dac.name, dac.pid) }
+    val notOffered = (state as? DacCheck.State.Read)?.takeUnless { it.restoreOwed }?.let { stateRead ->
+        val o = stateRead.outcome
+        o.plan?.writeRefusal ?: o.read?.takeIf { it.answered }?.let { UnknownTest.offer(it, o.plan, dac.name, dac.pid) }
+    }
     val test = (state as? DacCheck.State.Finished)?.test ?: notOffered?.let { UnknownTest.Outcome(UnknownTest.Status.SKIPPED, null, null, it, false) }
     // after a passed test, a DAC whose chip Contour knows can be added at once (marked TEST); the others send the report only
     val finished = state as? DacCheck.State.Finished
@@ -152,6 +155,14 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
                 .sink(shape)
                 .testTag("add_well"),
         ) { WellContent(state, dac) }
+        if (restoreOnly) {
+            when (state) {
+                is DacCheck.State.Refused, is DacCheck.State.Failed -> LightButton(stringResource(R.string.add_read_dac), "add_read") { DacChecks.read(context.applicationContext, dac) }
+                is DacCheck.State.Read -> LightButton(stringResource(R.string.add_restore), "add_read") { DacChecks.read(context.applicationContext, dac) }
+                else -> Spacer(Modifier.height(Grid.ROW))
+            }
+            return@SheetFrame
+        }
         // the two fields stand above every SEND REPORT, not above ADD TO CONTOUR
         val sendShown = when (state) {
             is DacCheck.State.Read -> !state.restoreOwed && UnknownTest.offer(state.outcome.read, state.outcome.plan, dac.name, dac.pid) != null

@@ -485,6 +485,8 @@ internal object CatalogDump {
         // appended with the NiceHCK Octave (3302:39C3) and the Hi-MAX (3302:12CA), records that run on an ADD template (found by VID, PID and the exact USB name)
         Triple(0x3302, 0x39C3, "Octave"), Triple(0x3302, 0x39C3, "octave"), Triple(0x3302, 0x39C3, "Octave "), Triple(0x3302, 0x39C3, null), Triple(0x3302, 0x39C4, "Octave"),
         Triple(0x3302, 0x12CA, "Hi-MAX"), Triple(0x3302, 0x12CA, "hi-max"), Triple(0x3302, 0x12CA, "Hi-MAX "), Triple(0x3302, 0x12CA, null), Triple(0x3302, 0x12CB, "Hi-MAX"),
+        Triple(0x3302, 0x4362, "Truthear KEYX"), Triple(0x3302, 0x4362, "KEYX"), Triple(0x3302, 0x4362, null),
+        Triple(0x3302, 0x43EF, "LC01"), Triple(0x3302, 0x43EF, "lc01"), Triple(0x3302, 0x43EF, null),
     )
 
     private fun identity(): JsonElement {
@@ -520,6 +522,8 @@ internal object CatalogDump {
         DeviceTarget.MICRO -> "MICRO"; DeviceTarget.MAX -> "MAX"; DeviceTarget.TRN -> "TRN"; DeviceTarget.KA15 -> "KA15"
         DeviceTarget.K13 -> "K13"; DeviceTarget.MELODY -> "MELODY"; DeviceTarget.TINY_A -> "TINY_A"
         DeviceTarget.DAWN_PRO_2 -> "DAWN_PRO_2"; DeviceTarget.ALLEGRO_MINI -> "ALLEGRO_MINI"; DeviceTarget.JCALLY_JM12 -> "JCALLY_JM12"; DeviceTarget.ECHO_A -> "ECHO_A"; DeviceTarget.FIIO_JA11 -> "FIIO_JA11"; DeviceTarget.MOONDROP_DUSK -> "MOONDROP_DUSK"; DeviceTarget.RETRO_NANO -> "SNOWSKY_RETRO_NANO"; DeviceTarget.FIIO_JIEZI -> "FIIO_JIEZI"; DeviceTarget.KIWI_EARS_AD1 -> "KIWI_EARS_AD1"; DeviceTarget.SPACE_2 -> "TANCHJIM_SPACE_II"; DeviceTarget.EPZ_TP65 -> "EPZ_TP65"; DeviceTarget.MOONDROP_CHU_II_DSP -> "MOONDROP_CHU_II_DSP"; DeviceTarget.FREEDSP_MINI -> "MOONDROP_FREEDSP_MINI"; DeviceTarget.MOONDROP_MAY -> "MOONDROP_MAY"; DeviceTarget.AFUL_EMBER_01 -> "AFUL_EMBER_01"; DeviceTarget.NICEHCK_OCTAVE -> "NICEHCK_OCTAVE"; DeviceTarget.HI_MAX -> "HI_MAX"
+        DeviceTarget.TRUTHEAR_KEYX -> "TRUTHEAR_KEYX"
+        DeviceTarget.LETSHUOER_LC01 -> "LETSHUOER_LC01"
         else -> "UNKNOWN"
     }
 
@@ -543,6 +547,8 @@ internal object CatalogDump {
         "EPZ_TP65" to Spec(10, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), -30.0, 0.0),
         "MOONDROP_FREEDSP_MINI" to Spec(8, -12.0, 12.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK), -30.0, 0.0),
         "NICEHCK_OCTAVE" to Spec(10, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, listOf(FilterType.PEAK), -30.0, 0.0),
+        "TRUTHEAR_KEYX" to Spec(8, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, THREE, -30.0, 0.0),
+        "LETSHUOER_LC01" to Spec(10, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, THREE, -30.0, 0.0),
         "HI_MAX" to Spec(8, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, THREE, -30.0, 0.0),
     )
 
@@ -875,6 +881,8 @@ internal object CatalogDump {
         // The NiceHCK Octave and the Hi-MAX (records that run on an ADD template, written in every build): dumped as a release sees them, after the MAY.
         "NICEHCK_OCTAVE" to Proven.asChannel(BuildChannel.RELEASE) { templateRecordJson("NICEHCK_OCTAVE", DeviceTarget.NICEHCK_OCTAVE) },
         "HI_MAX" to Proven.asChannel(BuildChannel.RELEASE) { templateRecordJson("HI_MAX", DeviceTarget.HI_MAX) },
+        "TRUTHEAR_KEYX" to Proven.asChannel(BuildChannel.RELEASE) { templateRecordJson("TRUTHEAR_KEYX", DeviceTarget.TRUTHEAR_KEYX) },
+        "LETSHUOER_LC01" to Proven.asChannel(BuildChannel.RELEASE) { templateRecordJson("LETSHUOER_LC01", DeviceTarget.LETSHUOER_LC01) },
     )
 
     /** The whole dump as pretty JSON text, LF line endings, one trailing newline. */

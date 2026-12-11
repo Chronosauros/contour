@@ -45,7 +45,11 @@ object KtDesignRates {
     /** The USB names 31B2:0111 was measured under: the Allegro Mini's (its name and aliases) and the JCally JM12's, from their records. */
     private val NAMES_0111: Set<String> = (listOf(GeneratedDevices.KIWI_EARS_ALLEGRO_MINI.productName) + GeneratedDevices.KIWI_EARS_ALLEGRO_MINI.nameAliases + GeneratedDevices.JCALLY_JM12.productName).toSet()
 
-    val TABLE: List<Row> = listOf(
+    // Kiwi's index-DPU6K95a.js assigns 0BDA:0023 the Allegro Mini's KT_0211L configuration (issue #80).
+    internal val allegroBal = Row(0x0BDA, 0x0023, 24000, false, "KT-0211L Allegro BAL",
+        "equalizer.kiwiears.com/assets/index-DPU6K95a.js, 0BDA:0023 KT_0211L", setOf("KiwiEars Allegro BAL"))
+
+    private val baseRows = listOf(
         Row(0x31B2, 0x0111, 24000, true, "KT-0211L Allegro Mini", "measured on the Allegro Mini (run 2026-10-25-kiwi-ears-allegro-mini-05-phone-nothing) and the JCally JM12 (runs 2026-11-10-jcally-jm12-*), and under those two USB names only", NAMES_0111, "31B2:0111 is measured on the Allegro Mini and the JCally JM12 only"),
         Row(0x31B2, 0x0117, 24000, false, "KT-0211L Allegro Nano", "chip name KT-0211L, as the Allegro Mini"),
         Row(0x31B2, 0x011B, 24000, false, "KT-0211L Kiwi Ears Coda", "chip name KT-0211L, as the Allegro Mini"),
@@ -55,7 +59,11 @@ object KtDesignRates {
         Row(0x31B2, 0x0113, 48000, true, "KT-0113L AD1 Pro", "measured on the Moondrop CHU II DSP (runs 2026-11-28-moondrop-chu-ii-dsp-*, the coupler run 2026-12-02-dac-check-01-phone)"),
     )
 
-    fun find(vid: Int, pid: Int): Row? = TABLE.firstOrNull { it.vid == vid && it.pid == pid }
+    val TABLE = if (KT_RATE_TESTER) baseRows + allegroBal else baseRows
+
+    fun find(vid: Int, pid: Int, ktRateTester: Boolean = KT_RATE_TESTER): Row? =
+        if (vid == allegroBal.vid) allegroBal.takeIf { ktRateTester && it.pid == pid }
+        else baseRows.firstOrNull { it.vid == vid && it.pid == pid }
 
     /**
      * The highest band frequency register of [registersHz] that a DSP designing at [rateHz] cannot have, or null when every one fits: a biquad designed at 24 000 Hz has no band above 12 000 Hz. A unit that holds one does not design at the
@@ -77,13 +85,15 @@ object KtDesignRates {
     private class Verdict(val rate: Rate?, val note: String)
 
     private fun verdict(vid: Int, pid: Int, name: String?, registersHz: List<Int>, ktRateTester: Boolean, u3Tester: Boolean, kt3016Tester: Boolean): Verdict {
-        val listed = find(vid, pid)?.takeIf { it.vid != 0x3302 || it.pid != 0x2043 || u3Tester }
+        val listed = find(vid, pid, ktRateTester)?.takeIf { it.vid != 0x3302 || it.pid != 0x2043 || u3Tester }
         val row = listed?.takeIf { it.names == null || name in it.names }
         if (row != null) {
             contradiction(row.rateHz, registersHz)?.let { return Verdict(null, "design rate ${row.rateHz} Hz does not fit this unit: a band is at register $it, above ${row.rateHz / 2}: report only") }
             return Verdict(Rate(row.rateHz, if (row.measured) Basis.MEASURED else Basis.CHIP_NAME),
                 "design rate ${row.rateHz} Hz: " + if (row.measured) "measured on this product id" else "from the chip name ${row.maker.substringBefore(' ')}, not measured on this product id")
         }
+        // The two exact-name probes never fall through to an assumed rate.
+        if (vid == allegroBal.vid || vid == KtMicroCatalog.CM991_VID) return Verdict(null, "design rate unknown for this product id: report only")
         // a chip with another register layout is never offered a write, so no rate is assumed for it (the note says what a report-only unit is: unknown); the S-Link has a map of its own ([KtMicroCatalog.kt3016Map]) while [KtMicroCatalog.KT3016_TESTER]
         if (ktRateTester && (!UnknownTest.ktOtherLayout(pid) || (kt3016Tester && KtMicroCatalog.is3016(vid, pid)))) {
             for (hz in listOf(24000, 48000)) if (contradiction(hz, registersHz) == null) return Verdict(Rate(hz, Basis.ASSUMED), "design rate $hz Hz assumed for the tone probe: not known for this product")

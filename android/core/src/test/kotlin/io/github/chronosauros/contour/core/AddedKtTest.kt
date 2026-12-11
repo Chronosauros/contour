@@ -12,9 +12,11 @@ import io.github.chronosauros.contour.core.native.ProbePort
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownRead
 import io.github.chronosauros.contour.core.native.UnknownTest
+import io.github.chronosauros.contour.core.native.UnknownWriteTable
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -274,6 +276,47 @@ class AddedKtTest {
         assertEquals("design rate 24000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, 0x0111, allegroName))
         assertEquals("design rate 24000 Hz: from the chip name KT-0211L, not measured on this product id", UnknownReport.rateNote(0x31B2, 0x0117, "Test KT"))
         assertEquals("design rate 48000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, 0x0113, "Test KT"))
-        assertEquals(7, KtDesignRates.TABLE.size)
+        assertEquals(if (KtDesignRates.KT_RATE_TESTER) 8 else 7, KtDesignRates.TABLE.size)
+    }
+
+    @Test fun exactKtIdentitiesAndSwitches() {
+        val bal = "KiwiEars Allegro BAL"
+        val cm = "UGREEN CM991 USB Audio"
+        for ((vid, pid, name) in listOf(Triple(0x0BDA, 0x0023, bal), Triple(0x2B89, 0x7565, cm))) {
+            // #80 is identical to the Allegro Mini. #82 has a different consumer collection.
+            val hid = if (name == bal) UnknownProbe.Hid(2, ktDescriptor) else UnknownProbe.Hid(3, unhex(
+                "05 0C 09 01 A1 01 85 01 15 00 25 01 75 01 09 E9 09 EA 09 CD 09 CF 09 E2 95 05 81 02 95 03 81 01 06 01 FF 85 4B 75 08 95 0A 09 01 81 03 75 08 95 0A 09 02 91 02 85 54 75 08 95 0A 09 03 81 03 75 08 95 0A 09 04 91 02 C0"))
+            fun probe(product: String?, id: Int = pid, on: Boolean = true) = UnknownProbe.plan(
+                vid, listOf(hid), false, id, productName = product, ktRateTester = on || name != bal, cm991ReadTester = on || name != cm)
+            assertNull(probe(name, on = false))
+            assertNull(probe(null))
+            assertNull(probe(name.lowercase()))
+            assertNull(probe(name, pid + 1))
+            val p = assertNotNull(probe(name))
+            val unit = KtProbe(allegro)
+            val read = UnknownRead.read(p, unit)
+            assertEquals(5, read.bands.size)
+            val a = AddedDacs.templateFor(read, p, name, pid, ktRateTester = true)
+            if (name == bal) {
+                assertNull(KtDesignRates.find(vid, pid, ktRateTester = false))
+                assertNull(KtDesignRates.rateFor(vid, pid, name, ktRateTester = false))
+                assertEquals(KtDesignRates.Basis.CHIP_NAME, KtDesignRates.rateFor(vid, pid, name, ktRateTester = true)?.basis)
+                val added = assertNotNull(a)
+                assertEquals(24000, added.designRateHz)
+                assertTrue(UnknownTest.run(tap, p, unit, MemoryStore(), name, pid).passed)
+                assertTrue(assertNotNull(DeviceTarget.forAdded(added, ktRateTester = true)).isTest)
+                assertNull(DeviceTarget.forAdded(added, ktRateTester = false))
+            } else {
+                assertNull(a)
+                assertNotNull(UnknownTest.offer(read, p, name, pid))
+                assertEquals(UnknownTest.Status.SKIPPED, UnknownTest.run(tap, p, unit, MemoryStore(), name, pid).status)
+                assertEquals(0, unit.writes)
+                val ctx = UnknownWriteTable.Context(vid, 0)
+                val wire = unhex("4B 26 00 00 00 57 00 F6 FF E8 03")
+                p.writeContext = ctx
+                assertFailsWith<IllegalArgumentException> { p.gate(wire) }
+                assertFailsWith<IllegalArgumentException> { UnknownWriteTable.validate(p.row, wire, ctx) }
+            }
+        }
     }
 }

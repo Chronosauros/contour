@@ -18,7 +18,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The Truthear KEYX of issue 23 (3302:4362, WalkPlay SchemeNo15, firmware 0.8, slot 23) simulated from the frames of its report (https://github.com/Chronosauros/contour/issues/23): read, TEST EQ, ADD TO CONTOUR, a send
+ * The Truthear KEYX of issue 23 (3302:4362, WalkPlay SchemeNo15, firmware 0.8, slot 23) simulated from the frames of its report (https://github.com/Chronosauros/contour/issues/23): the original read and TEST EQ, then a send through the supported record
  * with PEAK and both shelves. The expected band frames of the send are computed outside Contour, from the RBJ formulas at 96 000 Hz (contour-refs, community-batch-2026-12-03, gh-23/expected_frames.py).
  */
 class AddedKeyxTest {
@@ -47,7 +47,7 @@ class AddedKeyxTest {
 
     private val descriptor = unhex("05 0C 09 01 A1 01 85 03 15 00 25 03 75 01 95 02 09 E9 09 EA 81 02 75 01 95 02 09 CD 09 CF 81 02 75 01 95 04 81 01 " +
         "06 01 FF 85 4B 75 08 95 3F 09 01 81 03 95 3F 09 02 91 02 85 54 75 08 95 3F 09 03 81 03 95 3F 09 04 91 02 C0")
-    private fun plan() = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, descriptor)), false))
+    private fun plan() = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, descriptor)), false, audioProtocols = listOf(0x20)))
 
     /** The unit, as a ProbePort (the check and the test) and as a NativePort (the app's session): it answers with the report's frames and keeps a band write and a preamp byte for byte. */
     private class Keyx : ProbePort, NativePort {
@@ -91,9 +91,9 @@ class AddedKeyxTest {
     private val reportEq = profile(Band("a", FilterType.PEAK, 1360.0, -1.3, 1.0), Band("b", FilterType.PEAK, 2900.0, 4.8, 1.25), Band("c", FilterType.PEAK, 4000.0, 2.6, 1.95), Band("d", FilterType.PEAK, 5500.0, -3.2, 4.9))
     private fun added(): DeviceTarget = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, vid, pid, name, 8)))
 
-    @Test fun `the KEYX of issue 23 goes the whole way - read, TEST EQ, ADD, and a send of PEAK and both shelves with the expected frames, VERIFIED`() {
+    @Test fun `the KEYX record keeps the frames of issue 23 - read, TEST EQ and a send of PEAK and both shelves with the expected frames, VERIFIED`() {
         val unit = Keyx()
-        assertNull(DeviceTarget.findDevice(vid, pid, name), "no record")
+        assertEquals(DeviceTarget.TRUTHEAR_KEYX, DeviceTarget.findDevice(vid, pid, name))
         val read = UnknownRead.read(plan(), unit)
         assertEquals("0.8", read.firmware); assertEquals(23, read.slot); assertEquals(-6.0, read.preampDb); assertEquals(8, read.bands.size); assertTrue(read.complete)
         val store = MemoryStore()
@@ -102,11 +102,10 @@ class AddedKeyxTest {
         assertTrue(test.passed, test.reason); assertTrue(store.files.isEmpty())
         assertEquals(original, unit.bands.map { hex(it) }, "the test leaves the unit as it was")
 
-        val a = assertNotNull(AddedDacs.templateFor(read, plan(), name, pid, scheme15 = true))
-        assertEquals(AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, vid, pid, name, 8), a)
-        AddedDacs.set(listOf(a))
+        assertNull(AddedDacs.templateFor(read, plan(), name, pid, scheme15 = true))
+        AddedDacs.set(listOf(AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, vid, pid, name, 8)))
         val t = assertNotNull(DeviceTarget.findDevice(vid, pid, name))
-        assertTrue(t.isTest); assertFalse(t.readOnly); assertTrue(t.settings.isEmpty()); assertFalse(t.emulatesHighShelf)
+        assertFalse(t.isTest); assertFalse(t.readOnly); assertTrue(t.settings.isEmpty()); assertFalse(t.emulatesHighShelf)
         assertEquals(name, t.caps.name); assertEquals(8, t.caps.bands); assertEquals(AddedDac.OFFERED_TYPES, t.caps.types)
         assertEquals(-10.0..10.0, t.caps.gainRange(FilterType.PEAK)); assertEquals(-30.0, t.preampMin); assertEquals(0.0, t.preampMax)
 

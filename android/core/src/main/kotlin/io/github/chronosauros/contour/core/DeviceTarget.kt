@@ -36,7 +36,7 @@ data class DeviceTarget private constructor(
     val recordTemplate: Boolean = false,
     /**
      * The unit was found under a USB identity its record marks `writes: false` (`usb.altIds[].writes`: the JIEZI in UAC 1.0, 2972:0150): it is read exactly as under its main identity and never
-     * written, so it is [readOnly] in every build and every DAC-page row is a value with no control. Set by [findRecordUnfiltered] only; false for every record's own target ([ofRecord], [recordIdOf]).
+     * written, so it is [readOnly] in every build and every DAC-page row is a value with no control. Also set by [withUsbAudio] for added WalkPlay DACs outside UAC 2.0; false for every record's own target ([ofRecord], [recordIdOf]).
      */
     val usbWritesOff: Boolean = false,
 ) {
@@ -106,7 +106,17 @@ data class DeviceTarget private constructor(
     /** The FiiO Air Link while its record is not verified ([FiioAirLink.testerWrite]): its write is open for its testers, and its DAC page shows the risk notice of an added DAC. False for every DAC since 1.9.6-test7 (the Air Link record is verified). */
     val fiioTesterWrite: Boolean get() = fiioRecord?.let { FiioAirLink.testerWrite(it) } == true
     /** Why this read-only DAC is not written: the FreeDSP Mini says so in its own words while its write switch is off (not in a shipped build); every other DAC uses [READ_ONLY_ISSUE]. */
-    val readOnlyIssue: String get() = if (usbWritesOff) UAC2_ONLY_ISSUE.format(caps.name) else if (moondrop?.writesBlocked == true) MoondropCatalog.FREEDSP_MINI_READ_ONLY_TEXT else READ_ONLY_ISSUE.format(caps.name)
+    val readOnlyIssue: String get() = when {
+        usbWritesOff && isTest -> ADDED_UAC2_ONLY_ISSUE.format(caps.name)
+        usbWritesOff -> UAC2_ONLY_ISSUE.format(caps.name)
+        moondrop?.writesBlocked == true -> MoondropCatalog.FREEDSP_MINI_READ_ONLY_TEXT
+        else -> READ_ONLY_ISSUE.format(caps.name)
+    }
+
+    /** Apply the current connection's class-1 protocols only to user-added WalkPlay templates, including the Echo path. */
+    fun withUsbAudio(audioProtocols: List<Int>): DeviceTarget =
+        if (isTest && (echo != null || walkplay != null) && !isUac2(audioProtocols)) withoutWrites() else this
+
     /** The target of the record itself: this one without the [usbWritesOff] a lookup under an alternate identity set. */
     internal val ofRecordIdentity: DeviceTarget get() = if (usbWritesOff) copy(usbWritesOff = false) else this
     /** This target as found under an identity the record never writes ([readOnly] whatever the build says); see [usbWritesOff]. */
@@ -337,6 +347,11 @@ data class DeviceTarget private constructor(
         val MOONDROP_TYPES: Set<FilterType> get() = MoondropCatalog.OFFERED_TYPES
         /** Why a read-only DAC is not written: a review build names the gate, a release only says it is read only. */
         val READ_ONLY_ISSUE: String get() = if (Proven.channel == BuildChannel.PERF) "%s is read only: not verified on hardware, Contour sends nothing to it" else "%s is read only in Contour"
+        const val ADDED_UAC2_ONLY_ISSUE = "%s takes an EQ from Contour only in UAC 2.0"
+
+        /** Missing, mixed and unknown audio interface protocols do not establish UAC 2.0. */
+        internal fun isUac2(audioProtocols: List<Int>) = audioProtocols.isNotEmpty() && audioProtocols.all { it == 0x20 }
+
         /** Why a DAC found under an identity its record never writes (the JIEZI in UAC 1.0) is not written; `%s` = the DAC's name. Same text in every build. */
         const val UAC2_ONLY_ISSUE = "%s takes an EQ only in UAC 2.0: set UAC version to UAC 2.0 in FiiO Control"
         /** A number in an issue text: whole values without decimals ("0", "25000"), others to one place. */
@@ -371,7 +386,7 @@ data class DeviceTarget private constructor(
             // an added KT Micro whose bands contradict the design rate of the table ([KtMicroCodec.Snapshot.writeBlocker]): read, never written
             if (issue.contains(Regex(""" is read only(:| in Contour$)"""))) return FamilyDevices.READ_ONLY_LABEL
             // a DAC found under an identity its record never writes (the JIEZI in UAC 1.0): read only by design, not "not verified"
-            if (issue.contains(" takes an EQ only in UAC 2.0:")) return "READ ONLY"
+            if (issue.contains(" takes an EQ only in UAC 2.0:") || issue.endsWith(ADDED_UAC2_ONLY_ISSUE.removePrefix("%s"))) return "READ ONLY"
             if (issue.startsWith("Pregain") || issue.contains("preamp", ignoreCase = true)) return "PREAMP OUT OF RANGE"
             bandCountIssue.find(issue)?.let { return "${it.groupValues[1]} BANDS - MAX ${it.groupValues[2]}" }
             val m = bandIssue.find(issue) ?: return BLOCK_LABEL_GENERIC
@@ -431,6 +446,9 @@ data class DeviceTarget private constructor(
         val NICEHCK_OCTAVE = forRecordTemplate(AddedDac.Kind.WALKPLAY_MAX, GeneratedDevices.NICEHCK_OCTAVE_USB, GeneratedDevices.NICEHCK_OCTAVE_BANDS)
         /** The Hi-MAX (3302:12CA, WalkPlay SchemeNo11, found by its USB name; supported since 1.9.4): the Echo-A's path of the added DACs, PEAK and both shelves. */
         val HI_MAX = forRecordTemplate(AddedDac.Kind.WALKPLAY_ECHO, GeneratedDevices.HI_MAX_USB, GeneratedDevices.HI_MAX_BANDS)
+        // Community sends and unplug checks on 2026-12-09, issues #23 and #49. Keep the tested template frames.
+        val TRUTHEAR_KEYX = forRecordTemplate(AddedDac.Kind.WALKPLAY_SCHEME15, GeneratedDevices.TRUTHEAR_KEYX_USB, GeneratedDevices.TRUTHEAR_KEYX_BANDS)
+        val LETSHUOER_LC01 = forRecordTemplate(AddedDac.Kind.WALKPLAY_MAX, GeneratedDevices.LETSHUOER_LC01_USB, GeneratedDevices.LETSHUOER_LC01_BANDS)
         /** The templates of added DACs without an identity: what [of] answers for a read of an added one; no lookup returns them. */
         private val SCHEME_15 = DeviceTarget(walkplay = DeviceProtocol.SCHEME_15)
         private val SCHEME_16 = DeviceTarget(walkplay = DeviceProtocol.SCHEME_16)
@@ -457,6 +475,9 @@ data class DeviceTarget private constructor(
             // the rate of the entry is the one it was added with; whether anything settles it for its product is [KtDesignRates.rateFor] (no bands to look at here: the contradiction check stays at the send): none = the target is there, reads, and is read only.
             // A chip whose bands are not at 0x26 is no target at all, never read or written from 0x26 (its text would be bands): the S-Link has the map of its own while [KtMicroCatalog.KT3016_TESTER] (an entry stored earlier is then null)
             AddedDac.Kind.KT_MICRO -> when {
+                // A stored Beta entry must not reopen an exact-name probe when its switch is off.
+                a.vid == KtMicroCatalog.CM991_VID -> null
+                a.vid == KtDesignRates.allegroBal.vid && KtDesignRates.rateFor(a.vid, a.pid, a.name, ktRateTester = ktRateTester)?.hz != a.designRateHz -> null
                 !(a.designRateHz == 24000 || a.designRateHz == 48000) -> null
                 UnknownTest.ktOtherLayout(a.pid) && !(kt3016Tester && KtMicroCatalog.is3016(a.vid, a.pid)) -> null
                 else -> DeviceTarget(ktMicro = KtMicroCatalog.addedModel(a), added = a,
@@ -521,6 +542,8 @@ data class DeviceTarget private constructor(
             GeneratedDevices.MOONDROP_FREEDSP_MINI_USB.recordId to FREEDSP_MINI,
             GeneratedDevices.NICEHCK_OCTAVE_USB.recordId to NICEHCK_OCTAVE,
             GeneratedDevices.HI_MAX_USB.recordId to HI_MAX,
+            GeneratedDevices.TRUTHEAR_KEYX_USB.recordId to TRUTHEAR_KEYX,
+            GeneratedDevices.LETSHUOER_LC01_USB.recordId to LETSHUOER_LC01,
         ).plus(KIWI_EARS_AD1_PRO?.let { mapOf(GeneratedDevices.KIWI_EARS_AD1_PRO_USB.recordId to it) }.orEmpty())
             .plus(FIIO_AIR_LINK?.let { mapOf(GeneratedDevices.FIIO_AIR_LINK_USB.recordId to it) }.orEmpty())
             .plus(if (MoondropGen1Catalog.MAY_TESTER_WRITE) mapOf(GeneratedDevices.MOONDROP_MAY_USB.recordId to MOONDROP_MAY) else emptyMap())

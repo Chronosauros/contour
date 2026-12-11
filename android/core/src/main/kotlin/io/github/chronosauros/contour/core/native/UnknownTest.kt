@@ -294,8 +294,7 @@ object UnknownTest {
         if (!read.answered) return NO_ANSWER
         if (plan.family == UnknownProbe.Family.KT_MICRO && ktLayoutRefused(plan, pid)) return KT_OTHER_LAYOUT
         if (plan.family == UnknownProbe.Family.MOONDROP_GEN1 || plan.family == UnknownProbe.Family.SYNAPTICS_CAPE || plan.family == UnknownProbe.Family.MOONDROP_GEN2_READ) return NOT_RESTORABLE
-        // the MOONDROP Position (issue 66, UnknownProbe.POSITION_READ_TESTER) is read only: its plan is the WalkPlay row's, so this line, not the family, keeps the test off it
-        if (plan.positionRead) return NOT_RESTORABLE
+        plan.writeRefusal?.let { return it }
         val backup = read.backup
         if (!(if (snowsky) bankComplete(read) else read.complete) || backup == null) return INCOMPLETE_BACKUP
         if (plan.family == UnknownProbe.Family.KT_MICRO && !ktBandsPlausible(read)) return KT_BANDS_IMPLAUSIBLE
@@ -439,6 +438,11 @@ object UnknownTest {
      */
     fun run(consent: Consent, plan: UnknownProbe.Plan, port: ProbePort, store: BackupStore, productName: String?, pid: Int, onStep: (Step) -> Unit = {}): Outcome {
         @Suppress("UNUSED_VARIABLE") val tap = consent
+        // The Position keeps its existing read-only test. A blocked USB mode or CM991 refuses before any frame.
+        if (!plan.positionRead) plan.writeRefusal?.let { reason ->
+            val owed = pending(store, keyOf(plan.vid, pid, productName)) != null
+            return Outcome(Status.SKIPPED, null, null, reason, owed)
+        }
         val s = Session(plan, port, store, productName ?: "", pid, onStep)
         var error: String? = null
         var reason: String? = null
@@ -547,7 +551,7 @@ object UnknownTest {
     fun restorePending(plan: UnknownProbe.Plan, port: ProbePort, store: BackupStore, productName: String?, pid: Int, onStep: (Step) -> Unit = {}): Boolean {
         val key = keyOf(plan.vid, pid, productName)
         val saved = pending(store, key) ?: return true
-        if (saved.family != plan.family || saved.vid != plan.vid) return false
+        if (plan.writeRefusal != null || saved.family != plan.family || saved.vid != plan.vid) return false
         val s = Session(plan, port, store, productName ?: "", pid, onStep)
         s.backup = saved.backup
         s.originalSlot = saved.originalSlot

@@ -8,9 +8,8 @@ package io.github.chronosauros.contour.core.native
  */
 internal object InferredAddableDacs {
     /**
-     * TESTER SWITCH (Contour 1.9.3): true lets the owners of the DACs below add them as TEST. Nobody has sent an EQ to one of them with an added
-     * template and replugged it yet; the reporters of issues #41, #42, #51 and #53 confirm ADD TO CONTOUR, a PEAK send and EQ STAYED after a replug. A release
-     * sets it false for every DAC nobody confirmed: the DAC is then report only again, as in 1.9.2 (move a confirmed id into its own list first).
+     * The inferred ids stay enabled in stable 1.9.8. The UAC 1.0 block protects TEST EQ and subsequent writes.
+     * The KEYSION of #83 passed the eight-band test with the same HID descriptor as 0xC200.
      */
     const val WALKPLAY_INFERRED_TESTER = true
 
@@ -18,6 +17,7 @@ internal object InferredAddableDacs {
     val SCHEME_11: Set<Int> = setOf(
         0x129E, // YUANDAO Tears DSP, issue #41 (siblings TEARS DSP-W 0x1295 and DSP-B 0x1296 are SchemeNo11)
         0xC200, // YUANDAO "10th Anniversary Edition", issue #42 (devicePEQ adds 0xC20C to SchemeNo11 on the same argument)
+        0xC233, // KEYSION HiFi Turbo S2, issue #83
     )
 
     /** SchemeNo16, driven like the Protocol Max (10 bands): its neighbours 0x4316 (EPZ TP16) and 0x4318 are SchemeNo16. */

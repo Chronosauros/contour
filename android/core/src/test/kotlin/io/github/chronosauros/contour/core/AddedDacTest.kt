@@ -35,7 +35,26 @@ class AddedDacTest {
         "05 0c 09 01 a1 01 85 03 09 e9 09 ea 09 cd 09 cf 15 00 25 01 75 01 95 04 81 02 75 04 95 01 81 03 85 4b 06 01 ff 09 01 15 00 25 03 75 08 95 3f 81 03 " +
             "85 54 09 03 15 00 25 03 75 08 95 3f 81 03 85 4b 09 02 15 00 25 03 75 08 95 3f 91 02 85 54 09 04 15 00 25 03 75 08 95 3f 91 02 c0")
     private val fiioDescriptor = unhex("06 00 ff 09 01 a1 01 85 07 15 00 26 ff 00 75 08 95 3f 09 01 81 02 09 02 91 02 c0")
-    private fun plan(vid: Int) = requireNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, if (vid == 0x3302) walkPlayDescriptor else fiioDescriptor)), false))
+    private fun plan(vid: Int) = requireNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, if (vid == 0x3302) walkPlayDescriptor else fiioDescriptor)), false, audioProtocols = listOf(0x20)))
+
+    @Test fun onlyAddedWalkPlayNeedsUac2() {
+        for (a in listOf(
+            AddedDac(AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0xC233, "Echo path", 8),
+            AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4317, "Max path", 10),
+            AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, 0x3302, 0x4357, "Scheme 15", 8),
+        )) {
+            val target = assertNotNull(DeviceTarget.forAdded(a))
+            for (protocols in listOf(listOf(0), emptyList(), listOf(0x20, 0))) {
+                val blocked = target.withUsbAudio(protocols)
+                assertTrue(blocked.usbWritesOff && blocked.readOnly)
+                assertEquals(listOf(a.name + " takes an EQ from Contour only in UAC 2.0"), blocked.issues(peaks()))
+            }
+            assertFalse(target.withUsbAudio(listOf(0x20, 0x20)).readOnly)
+        }
+        val kt = AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "KT", 5, 24000)
+        assertFalse(assertNotNull(DeviceTarget.forAdded(kt)).withUsbAudio(listOf(0)).readOnly)
+        assertFalse(DeviceTarget.HI_MAX.withUsbAudio(listOf(0)).readOnly)
+    }
 
     private fun peaks(preamp: Double? = -3.0) = Profile("id", "t", bands = listOf(
         Band("a", FilterType.PEAK, 105.0, 4.0, 0.9), Band("b", FilterType.PEAK, 1000.0, -3.0, 2.0), Band("c", FilterType.PEAK, 8000.0, 2.5, 1.2)), preampDb = preamp, createdAt = 0, updatedAt = 0)
