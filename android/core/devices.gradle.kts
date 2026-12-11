@@ -58,6 +58,7 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         out.append("import io.github.chronosauros.contour.core.ShelfForm\n")
         out.append("import io.github.chronosauros.contour.core.ShelfLimits\n")
         out.append("import io.github.chronosauros.contour.core.native.DacSettings\n")
+        out.append("import io.github.chronosauros.contour.core.native.FiioBluetooth\n")
         out.append("import io.github.chronosauros.contour.core.native.FiioCaptureIdentity\n")
         out.append("import io.github.chronosauros.contour.core.native.FiioConfig\n")
         out.append("import io.github.chronosauros.contour.core.native.SettingPlacement\n")
@@ -289,7 +290,50 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         p("probeGapMs", intOrNull(pacing, "probeGapMs", "$at.pacing")?.toString() ?: "null")
         p("info", if (infoIds.isEmpty()) "emptyList()" else "DacSettings.infoFor(listOf(${infoIds.joinToString(", ")}))")
         p("settingsPreview", if (preview.isEmpty()) "emptyMap()" else "mapOf(${preview.joinToString(", ")})")
+        // optional block (absent = USB only): the Bluetooth (GAIA over RFCOMM) side of the unit, see FiioBluetooth
+        if (rec.containsKey("bluetooth")) p("bluetooth", bluetoothBlock(obj(rec["bluetooth"], "$at.bluetooth"), "$at.bluetooth", usbSlots = intList(slots, "user", "$at.slots"), usbTypes = typeCodes))
         out.append("    )\n")
+    }
+
+    /**
+     * The `bluetooth` block of a FiiO record as a [FiioBluetooth] constructor call. The gate is the one the session's whitelist enforces again at run time: transport "rfcomm", protocol "fiio-gaia-v1",
+     * a Serial Port UUID, vendor a 16-bit id, `userSlotIndex` and `presetIds` for exactly the record's USER slots (slot byte 0..2, preset id 0xA0..0xA2, each used once), `types` a subset of the record's own
+     * `peq.types` (a Bluetooth type byte is joined to the USB one through the filter type), `ackTimeoutMs` positive. Free text (notes, tested) is never read.
+     */
+    private fun bluetoothBlock(bt: Map<String, Any?>, at: String, usbSlots: List<Int>, usbTypes: List<Pair<String, Int>>): String {
+        (bt.keys - setOf("transport", "sdpUuid", "name", "protocol", "vendor", "userSlotIndex", "presetIds", "types", "ackTimeoutMs", "notes", "tested")).takeIf { it.isNotEmpty() }
+            ?.let { fail("$at has unknown keys $it (transport | sdpUuid | name | protocol | vendor | userSlotIndex | presetIds | types | ackTimeoutMs | notes | tested)") }
+        for (k in listOf("transport", "sdpUuid", "name", "protocol", "vendor", "userSlotIndex", "presetIds", "types", "ackTimeoutMs")) noUnknown(field(bt, k, at), "$at.$k")
+        val transport = str(bt, "transport", at)
+        if (transport != "rfcomm") fail("$at.transport \"$transport\" is not known to the fiio driver (rfcomm)")
+        val protocol = str(bt, "protocol", at)
+        if (protocol != "fiio-gaia-v1") fail("$at.protocol \"$protocol\" is not known to the fiio driver (fiio-gaia-v1)")
+        val uuid = str(bt, "sdpUuid", at)
+        if (!Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}").matches(uuid)) fail("$at.sdpUuid \"$uuid\" is not a lower-case UUID")
+        val vendor = usbId(field(bt, "vendor", at), "$at.vendor")
+        if (vendor !in 0..0xFFFF) fail("$at.vendor $vendor is not a 16-bit GAIA vendor id")
+        fun slotMap(key: String, valueOk: (Int) -> Boolean, what: String): List<Pair<Int, Int>> {
+            val m = obj(field(bt, key, at), "$at.$key")
+            val rows = m.entries.map { (k, v) -> (k.toIntOrNull() ?: fail("$at.$key key \"$k\" is not a USB slot number")) to usbId(v, "$at.$key.$k") }
+            if (rows.map { it.first }.sorted() != usbSlots.sorted()) fail("$at.$key must cover exactly the record's USER slots $usbSlots")
+            rows.forEach { (k, v) -> if (!valueOk(v)) fail("$at.$key.$k $v is not $what") }
+            if (rows.map { it.second }.toSet().size != rows.size) fail("$at.$key uses a value twice")
+            return rows.sortedBy { it.first }
+        }
+        val index = slotMap("userSlotIndex", { it in 0..2 }, "a slot byte 0..2")
+        val presets = slotMap("presetIds", { it in 0xA0..0xA2 }, "a USER preset id 0xA0..0xA2")
+        val types = typeMap(obj(field(bt, "types", at), "$at.types"), "$at.types")
+        if (types.isEmpty()) fail("$at.types must name at least one type")
+        types.forEach { (t, c) ->
+            if (c !in 0..255) fail("$at.types.$t $c is not a byte")
+            if (usbTypes.none { it.first == t }) fail("$at.types.$t is not in peq.types: a Bluetooth type must also be a type the record offers over USB")
+        }
+        if (types.map { it.second }.toSet().size != types.size) fail("$at.types gives one code to two types")
+        val ack = int(bt, "ackTimeoutMs", at)
+        if (ack <= 0) fail("$at.ackTimeoutMs must be positive")
+        return "FiioBluetooth(transport = ${ks(transport)}, sdpUuid = ${ks(uuid)}, name = ${ks(str(bt, "name", at))}, protocol = ${ks(protocol)}, vendor = $vendor, " +
+            "userSlotIndex = mapOf(${index.joinToString(", ") { "${it.first} to ${it.second}" }}), presetIds = mapOf(${presets.joinToString(", ") { "${it.first} to ${it.second}" }}), " +
+            "types = mapOf(${types.joinToString(", ") { (t, c) -> "FilterType.$t to $c" }}), ackTimeoutMs = $ack)"
     }
 
     // ---- one WalkPlay record: stable (Micro, Max, TRN) = the caps, preamp policy, factory flat and read bounds the strict path needs ------------
@@ -569,6 +613,9 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         // optional: the app's send turns the EQ switch ON when it reads OFF (JCally JM12, owner decision 10.11.2026); absent = false, the switch is left as found (Allegro Mini)
         val turnsOn = when (val v = driver["sendTurnsEqOn"]) { null -> false; is Boolean -> v; else -> fail("$at.driver.sendTurnsEqOn must be true or false") }
         p("sendTurnsEqOn", turnsOn.toString())
+        // optional: register 0x24 is read by its bit 0, any value 0-3 (the Kiwi Ears tool at equalizer.kiwiears.com writes 0 and 1 and the units keep it, runs 2026-12-10); absent = false, only 2 and 3 are read
+        val switchBit = when (val v = driver["eqSwitchBit"]) { null -> false; is Boolean -> v; else -> fail("$at.driver.eqSwitchBit must be true or false") }
+        p("eqSwitchBit", switchBit.toString())
         if (shelfLimits != null) p("shelfLimits", shelfLimits)
         out.append("    )\n")
     }

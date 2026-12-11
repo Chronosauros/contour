@@ -90,10 +90,9 @@ class PositionReadTest {
         assertEquals(3, assertNotNull(plan(list = hids.reversed())).interfaceId)
         // the switch off: no row, no frame, as in 1.9.4 (family none)
         assertNull(plan(position = false))
-        // the constant of this build is on
-        assertTrue(UnknownProbe.POSITION_READ_TESTER)
+        // the constant of this build decides the default: on in the Beta, off in a release (1.9.6), where the Position is family none as in 1.9.4
         assertEquals(setOf(0x35D8 to 0x0123), UnknownProbe.POSITION_PRODUCTS)
-        assertNotNull(UnknownProbe.plan(0x35D8, hids, false, 0x0123))
+        if (UnknownProbe.POSITION_READ_TESTER) assertNotNull(UnknownProbe.plan(0x35D8, hids, false, 0x0123)) else assertNull(UnknownProbe.plan(0x35D8, hids, false, 0x0123))
         // the same descriptor under another product id of the vendor, no product id, a DFU interface, another vendor: nothing
         for (pid in listOf(0x0122, 0x0124, 0x0F05, 0x011D, 0x98D4, 0x0000, 0xFFFF)) assertNull(plan(pid = pid), "PID %04X".format(pid))
         assertNull(plan(pid = null))

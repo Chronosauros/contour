@@ -270,7 +270,7 @@ fun holdView(p: Profile, device: DeviceController, sender: Sender): HoldView {
     return when {
         sender.failedFor(p) -> HoldView(HoldKind.FAILED, UiText.res(R.string.hold_failed))
         // Answers "can I unplug now?" (owner, 14.10.2026): only once nothing runs on the DAC. Still holdable to send again.
-        !device.busy && !device.scanning && playsOnDac(device, sender, p) -> HoldView(HoldKind.ON_DAC, UiText.res(R.string.hold_on_dac))
+        !device.busy && !device.scanning && playsOnDac(device, sender, p) -> HoldView(HoldKind.ON_DAC, UiText.res(if (device.viaBluetooth) R.string.tune_on_dac_marker else R.string.hold_on_dac)) // no cable to pull over Bluetooth
         else -> HoldView(HoldKind.SEND, UiText.res(R.string.hold_send))
     }
 }

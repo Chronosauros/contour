@@ -175,6 +175,7 @@
     <string name="report_copy">COPY</string>
     <string name="report_copied">Report copied</string>
     <string name="report_no_browser">No browser found. Use COPY instead.</string>
+    <string name="report_link_shared">The report page did not open. The link is in the share menu.</string>
     <!-- The ADD sheet of a DAC that looks like it has an EQ channel (title = the USB name of the device): it asks for the USB permission and reads at once, shows the curve the DAC holds, TEST EQ writes one band and puts it back (the tap is the consent), SEND REPORT opens the page. %1$s = the chip family (WalkPlay, KT Micro, FiiO, Moondrop gen 1) -->
     <string name="add_reading">READING THE EQ ON YOUR DAC</string>
     <plurals name="add_bands">
@@ -286,6 +287,8 @@
     <!-- A send that did not finish stays on the page until a send is verified or it is tapped away. %1$s = the reason -->
     <string name="tune_send_interrupted_read_again">SEND INTERRUPTED - the DAC was read again and shows what it holds now; it may hold a partial EQ. Tap to dismiss. (%1$s)</string>
     <string name="tune_send_interrupted">SEND INTERRUPTED - the DAC may hold a partial EQ. Plug it back in; it will be read again. Tap to dismiss. (%1$s)</string>
+    <!-- The RETRO NANO over Bluetooth refused control (BtDac.refused): the unit ended the channel before any reply, which is also what Contour gets while FiiO Control holds it (run 2026-12-11-snowsky-retro-nano-bt-ondemand, F); switching the unit off clears both. Shown with TAP TO CONNECT. %1$s = the DAC name. Draft, owner approves before the Beta. -->
+    <string name="bt_refused">%1$s is not accepting control over Bluetooth: FiiO Control may be connected to it, or it is stuck. Turn it off, wait a minute and turn it on again - Contour connects by itself.</string>
     <!-- Under the controls when HOLD TO SEND is blocked. %1$s = the first problem of the EQ -->
     <string name="tune_send_blocked">SEND BLOCKED: %1$s (saved values unchanged)</string>
 

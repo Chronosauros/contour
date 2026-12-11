@@ -137,6 +137,72 @@
   "readback": {
     "qSlack": "fiio-1+q/250"
   },
+  "bluetooth": {
+    "transport": "rfcomm",
+    "sdpUuid": "00001101-0000-1000-8000-00805f9b34fb",
+    "name": "RETRO NANO",
+    "protocol": "fiio-gaia-v1",
+    "vendor": "0x000A",
+    "userSlotIndex": {
+      "160": 0,
+      "161": 1,
+      "162": 2
+    },
+    "presetIds": {
+      "160": "0xA0",
+      "161": "0xA1",
+      "162": "0xA2"
+    },
+    "types": {
+      "PEAK": 0,
+      "LOW_SHELF": 1,
+      "HIGH_SHELF": 2,
+      "LOW_PASS": 4,
+      "HIGH_PASS": 5
+    },
+    "ackTimeoutMs": 1500,
+    "notes": [
+      "GAIA v1 over an RFCOMM channel (SPP, service class 00001101-0000-1000-8000-00805f9b34fb), vendor 0x000A: a frame is `FF 01 00 LEN 00 0A CMD_HI CMD_LO DATA...` with LEN the number of DATA bytes; the reply carries CMD | 0x8000 and its first data byte is the status (00 = OK), then the echo of the subcommand and the values (dac-lab runs 2026-12-06-snowsky-retro-nano-bt-capture and 2026-12-07-snowsky-retro-nano-fw67, Mac, firmware 6.3 and 6.7)",
+      "read is command 0x0403, write is 0x0413, the first data byte is the subcommand; FiiO Control's 16-bit id 0xGGSS is command 0x04GG (read) or 0x04(GG+0x10) (write) with SS as the first data byte",
+      "subcommand 01, EQ switch: read `04 03 01` answers `84 03 00 01 01` (01 = on); write `04 13 01 00|01` answers `84 13 00 01`; EQ off is the same state as Close EQ (USB slot 11)",
+      "subcommand 04, active preset: read `04 03 04` answers `84 03 00 04 XX`, write `04 13 04 XX` answers `84 13 00 04`; A0 = USER1 (USB slot 160), A1 = USER2 (161), A2 = USER3 (162), 00..0A are the factory voicings (Jazz = 00); with the EQ off the read still answers the last USER preset",
+      "subcommand 02, band: read `04 03 02 SS NN` answers `84 03 00 02 SS NN GG GG FF FF QQ QQ TT`, write `04 13 02 SS NN GG GG FF FF QQ QQ TT` answers `84 13 00 02` (the ack carries no band index); SS is the USER slot index (00 USER1, 01 USER2, 02 USER3), NN the band 0..9, GG int16 big-endian in 0.1 dB, FF uint16 Hz, QQ uint16 in 0.01, TT the type; on firmware 6.7 a read or write with SS addresses that slot and does not change the active preset (checked against USB reads)",
+      "subcommand 08, preamp: read `04 03 08 SS` answers `84 03 00 08 SS PP PP`, write `04 13 08 SS PP PP` answers `84 13 00 08`, PP int16 big-endian in 0.1 dB, SS as for the bands",
+      "type bytes over Bluetooth are the USB codes: written to USER3 over Bluetooth and read back over USB on firmware 6.7, LOW_SHELF 20 Hz +12 dB Q 0.25 (1), LOW_PASS 20000 Hz (4), HIGH_PASS 20 Hz (5), PEAK 20000 Hz -12 dB Q 8 (0), HIGH_SHELF 20000 Hz -12 dB Q 5 (2), PEAK 1000 Hz +0.1 dB and preamp +12, -0.1 and -12 dB all held",
+      "the ack does not prove the write: a PEAK band at 16 Hz was answered `84 13 00 02` (status 00) and the read-back showed the band unchanged, so every write is checked by a read-back; the frequency range is the record's 20-20000 Hz",
+      "writes over Bluetooth need no save command: a profile written to USER3 over Bluetooth was still there over USB after the unit was switched off with its button and on again, with the same active preset",
+      "the GAIA RFCOMM channel moves: on the Mac it was 1, after that session closed channel 1 refused (0xe00002bc) and GAIA answered on 2, after that one closed it was 1 again, while the cached SDP record kept saying 1 (on a Pixel it was 2); connect by service UUID with a fresh SDP lookup and retry after a few seconds instead of keeping a channel number; one client at a time (FiiO Control holds the channel while it is connected)",
+      "a reply can arrive 30-450 ms after its request, after the next request was already sent, and the unit sends frames nobody asked for when its state changes from elsewhere (for example `84 03 00 04 A1` and `84 03 00 01 00` after a USB slot change, and unsolicited band frames without the type byte and preamp frames without the slot byte); RFCOMM is a byte stream, so a frame can be split over reads and several can arrive in one read; replies are matched on command, subcommand, slot byte and band index",
+      "stock GET_API_VERSION `00 0A 03 00` (no data) answers `83 00 00 01 02 05`; `04 00 02` answers `84 00 00 02 06 07` on 6.7 (`06 03` on 6.3)",
+      "BT write check on firmware 6.7 (Mac, Behringer UMC202HD over the A2DP path): PEAK 1000 Hz +6 dB Q 2.00 on band 5 of the active USER2 measured within 0.066 dB of the 96 kHz model over 96 points (RMS 0.029 dB)",
+      "the unit refuses control after the phone's Bluetooth went off while a GAIA channel was open (FiiO Control or Contour holding it idle): every later channel is accepted and ended by the unit about 16 ms later, before any reply, until the unit is switched off (about 17-34 s was enough); a channel FiiO Control holds gives Contour the same picture. A clean close followed by Bluetooth off 1.3-11 s later did not do it (runs 2026-12-11-snowsky-retro-nano-bt-snoop and 2026-12-11-snowsky-retro-nano-bt-ondemand), so Contour opens the channel for each operation and closes it 1 s after the last",
+      "never sent: any 0x02xx command (stock GAIA 0x0202 is a reset), `04 11 ..`, `04 13 09`, `04 13 0B`, `04 18 ..` (names), any preset id outside A0..A2, any slot byte outside 00..02"
+    ],
+    "tested": {
+      "date": "2026-12-11",
+      "firmware": "6.3 and 6.7 (`04 00 02` answers 06 03 and 06 07)",
+      "contour": "Pixel 9 Pro, Contour test build with the switch on, firmware 6.7 (runs 2026-12-07-snowsky-retro-nano-bt-phone, 2026-12-11-snowsky-retro-nano-bt-snoop, 2026-12-11-snowsky-retro-nano-bt-ondemand): found by its A2DP output, Nearby devices permission, connect 0.2-2.4 s, read and slot scan without a slot switch, a send of a LOW_SHELF profile VERIFIED and read back over USB, USER1 and USER3 chosen (active slot read over USB), the channel held 1.5-2 s per operation; the refusal shows its line and switching the unit off ends it",
+      "protocol": {
+        "result": "pass",
+        "note": "Mac, BTProbe rfcomm_session on channel 1, runs 2026-12-06-snowsky-retro-nano-bt-capture and 2026-12-07-snowsky-retro-nano-fw67: EQ switch, preset, bands and preamp read and written over GAIA and read back over USB (USER1 and USER3 written while USER2 was active)."
+      },
+      "types": {
+        "result": "pass",
+        "note": "PEAK, LOW_SHELF, HIGH_SHELF, LOW_PASS and HIGH_PASS written over Bluetooth at the record's edges (20 Hz, 20 kHz, Q 0.25 and 8, +-12 dB, 0.1 dB step) and read back over USB with the same codes; preamp +-12 dB held."
+      },
+      "persistence": {
+        "result": "pass",
+        "note": "A profile written to USER3 over Bluetooth survived switching the unit off and on (read over USB). A write while a factory voicing is active was not tried."
+      },
+      "runs": [
+        "run:2026-12-06-snowsky-retro-nano-bt-capture",
+        "run:2026-12-07-snowsky-retro-nano-fw67",
+        "run:2026-12-07-snowsky-retro-nano-bt-phone",
+        "run:2026-12-11-snowsky-retro-nano-bt-snoop",
+        "run:2026-12-11-snowsky-retro-nano-bt-ondemand"
+      ]
+    }
+  },
   "settings": [],
   "info": [],
   "preview": {},

@@ -104,6 +104,7 @@ import io.github.chronosauros.contour.ui.tune.Param
 import io.github.chronosauros.contour.usb.DeviceController
 import io.github.chronosauros.contour.usb.Link
 import io.github.chronosauros.contour.usb.ResetUi
+import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.TestWatch
 import io.github.chronosauros.contour.usb.UsbLog
 import kotlinx.coroutines.Dispatchers
@@ -688,7 +689,7 @@ fun ReplugSheet(guide: TestWatch.Guide, onToast: (UiText) -> Unit) {
             Text(stringResource(if (kept) R.string.test_guide_report_kept else R.string.test_guide_report_lost), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("test_guide_text"))
             if (toneShown) ToneCheckSection(tone, { tone = it; keep() }, anyOutput = TestWatch.reviewTone)
             AnswerFields(model, makerApp, { model = it; keep() }, { makerApp = it; keep() })
-            AppButton(stringResource(R.string.test_card_action), { if (!TestWatch.report(context, base, TestWatch.Card(guide.vid, guide.pid, guide.name, kept))) onToast(UiText.res(R.string.test_card_not_opened)) }, Modifier.fillMaxWidth().testTag("test_guide_report"), primary = true)
+            AppButton(stringResource(R.string.test_card_action), { ReportLink.message(TestWatch.report(context, base, TestWatch.Card(guide.vid, guide.pid, guide.name, kept)), R.string.test_card_not_opened)?.let { onToast(UiText.res(it)) } }, Modifier.fillMaxWidth().testTag("test_guide_report"), primary = true)
         }
     }
 }

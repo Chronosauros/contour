@@ -37813,6 +37813,31 @@
                 "config": {
                     "afterSaveMs": 800,
                     "bestGuessProductName": false,
+                    "bluetooth": {
+                        "ackTimeoutMs": 1500,
+                        "name": "RETRO NANO",
+                        "presetIds": {
+                            "160": 160,
+                            "161": 161,
+                            "162": 162
+                        },
+                        "protocol": "fiio-gaia-v1",
+                        "sdpUuid": "00001101-0000-1000-8000-00805f9b34fb",
+                        "transport": "rfcomm",
+                        "types": {
+                            "PEAK": 0,
+                            "LOW_SHELF": 1,
+                            "HIGH_SHELF": 2,
+                            "LOW_PASS": 4,
+                            "HIGH_PASS": 5
+                        },
+                        "userSlotIndex": {
+                            "160": 0,
+                            "161": 1,
+                            "162": 2
+                        },
+                        "vendor": 10
+                    },
                     "bypassPreampAnswersAsCount": true,
                     "bypassSlot": 11,
                     "capture": null,

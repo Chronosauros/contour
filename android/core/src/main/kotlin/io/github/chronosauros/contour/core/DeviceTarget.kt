@@ -64,6 +64,12 @@ data class DeviceTarget private constructor(
      */
     val fiio: FiioConfig? get() = fiioRecord?.let { if (SnowSkyMelody.isRecord(it)) SnowSkyMelody.CONFIG else if (FiioKa15.isRecord(it)) FiioKa15.CONFIG else if (FiioJa11.isRecord(it)) FiioJa11.CONFIG else if (FiioAirLink.isRecord(it)) FiioAirLink.CONFIG else it }
 
+    /**
+     * The Bluetooth (GAIA over RFCOMM) side of this DAC: the record's `bluetooth` block while [RetroNanoBluetooth.RETRO_NANO_BT_TESTER] is true (the Beta), else null, so a build with the switch false
+     * offers no Bluetooth transport for any DAC. Only the SnowSky RETRO NANO has the block. [FiioGaiaSession] reads the block from [fiio], not from here: the switch decides what the app shows, not what the session can do.
+     */
+    val bluetooth: FiioBluetooth? get() = if (RetroNanoBluetooth.RETRO_NANO_BT_TESTER) fiio?.bluetooth else null
+
     /** Which family of code drives this DAC. */
     enum class Family { WALKPLAY, FIIO, MOONDROP, KT_MICRO, WALKPLAY_READ_ONLY, MOONDROP_GEN1 }
     val family: Family get() = when {

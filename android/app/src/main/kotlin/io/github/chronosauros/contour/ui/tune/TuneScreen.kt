@@ -319,6 +319,12 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
                 modifier = Modifier.fillMaxWidth().clickable { device.dismissInterruptedSend() }.padding(vertical = 8.dp).testTag("send_interrupted"),
             )
         }
+        // The RETRO NANO over Bluetooth refuses control (DeviceController.bluetoothRefused): what to do, above TAP TO CONNECT, until it is switched off.
+        if (device.bluetoothRefused) Text(
+            stringResource(R.string.bt_refused, device.protocol.caps.name),
+            color = pal.text, style = Type.small,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("bt_refused"),
+        )
         // Micro/Max too: a band that does not fit the DAC's filter format, or an AUTO preamp below its floor, says why.
         if (device.link == Link.CONNECTED) {
             // KA15, K13 R2R, Melody and Tiny A: read, write and persistence confirmed on hardware (FiioConfig.hardwareVerified)

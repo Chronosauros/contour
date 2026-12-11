@@ -16,6 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import io.github.chronosauros.contour.R
+import io.github.chronosauros.contour.bt.BtClient
+import io.github.chronosauros.contour.bt.BtDac
 import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.coreTexts
 import io.github.chronosauros.contour.core.BuildChannel
@@ -111,7 +113,23 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     private val quietMusic = QuietMusic(context)
     /** MAX VOLUME per DAC (the Protocol Micro's DAC page): every send and every read of that DAC goes through [client] with it. */
     val volumeTrims = VolumeTrims(context)
-    val client = DacClient(manager, { d -> sessionGuard(d) }, { d -> UsbAudioKeepAlive.start(context, d) }, { t -> volumeTrims.of(t) })
+    /**
+     * The RETRO NANO over Bluetooth (the Beta; [BtDac.offered] is false in every build whose manifest does not request BLUETOOTH_CONNECT, and then nothing here touches Bluetooth). USB has priority:
+     * [findDac] looks at the bus first, and [refresh] closes the Bluetooth channel whenever the DAC in use is not the Bluetooth one.
+     */
+    private val bluetooth = BtDac(context, scope, onPresence = { refresh(read = true) }, onLost = { scope.launch { refresh(read = false) } })
+    val client = DacClient(manager, { d -> sessionGuard(d) }, { d -> UsbAudioKeepAlive.start(context, d) }, { t -> volumeTrims.of(t) },
+        bluetooth = if (bluetooth.offered) BtClient(bluetooth) { d -> sessionGuard(d) } else null)
+    /** Set by the activity: asks for BLUETOOTH_CONNECT (the system's Nearby devices dialog, or the app's settings page once it was refused for good); [refresh] runs when it is answered. */
+    var onBluetoothPermission: (() -> Unit)? = null
+    /** ON_START / ON_STOP of the activity: the Bluetooth control channel is held only while Contour is on screen. */
+    fun bluetoothForeground(on: Boolean) = bluetooth.setForeground(on)
+    /** The DAC in use is the Bluetooth one: no USB prompt, no unplug advice. */
+    var viaBluetooth by mutableStateOf(false)
+        private set
+    /** The RETRO NANO is there over Bluetooth and refuses control ([BtDac.refused]): TAP TO CONNECT with the line that says to switch it off for a minute. */
+    var bluetoothRefused by mutableStateOf(false)
+        private set
     /**
      * The library profile the DAC holds now, or null (set by the app: the Sender knows the library). MAX VOLUME sends it again under the new value: its own preamp, AUTO or
      * MANUAL, so a profile whose register sat at the -30 dB floor keeps its own number, which a read can no longer tell ([io.github.chronosauros.contour.core.ProtocolMicro.importExact]).
@@ -128,7 +146,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     private val recordScope: String get() = if (simulated != null) "sim:" else ""
 
     /** The system's USB permission for a USB DAC; a simulated one has none to ask for. */
-    private fun permitted(d: DacHandle): Boolean = d.usb?.let { manager.hasPermission(it) } ?: true
+    private fun permitted(d: DacHandle): Boolean = d.usb?.let { manager.hasPermission(it) } ?: if (d.bluetooth != null) bluetooth.permitted() else true
 
     /**
      * Review hook only (`--es simulate <dac>`, MainActivity): connects the simulated DAC [name] ([DacSimulation.open]; null or an unknown name = back to the real bus) as if it had just
@@ -1125,10 +1143,12 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        bluetooth.start()
     }
 
     fun stop() {
         runCatching { context.unregisterReceiver(receiver) }
+        bluetooth.stop()
         client.shutdown()
     }
 
@@ -1144,14 +1164,15 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     /** The USB permission was asked for the replug test since the last detach ([refresh]). */
     private var watchPermissionAsked = false
 
-    private fun findDac(): DacHandle? = simulated ?: manager.deviceList.values.firstNotNullOfOrNull { DacHandle.of(it) }
+    private fun findDac(): DacHandle? = simulated ?: manager.deviceList.values.firstNotNullOfOrNull { DacHandle.of(it) } ?: bluetooth.handle()
 
     /** Recomputes the link; when connected and [read], reads the DAC (read-only). */
     fun refresh(read: Boolean) {
         if (simulated == null) AirLinkFallback.prune(manager.deviceList.values) // an Air Link left to the report path that is no longer on the bus (a detach this controller did not hear) is a record again
         val d = findDac()
         val found = d?.target
-        if (found != null && lastProtocol != null && found != lastProtocol) {
+        if (d?.bluetooth == null) bluetooth.closeNow("the DAC in use is not the Bluetooth one") // USB first: a USB DAC that appears ends the Bluetooth channel
+        if (found != null && lastProtocol != null && (found != lastProtocol || (d.bluetooth != null) != viaBluetooth)) {
             // Another DAC model (Micro <-> Max <-> KA15): nothing read, written or switched on the old one carries over.
             UsbLog.line("DAC changed: ${lastProtocol?.caps?.name} -> ${found.caps.name}")
             dismissInterruptedSend()
@@ -1165,7 +1186,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             openPending = true
             dropDacWork()
         }
-        if (found != null) lastProtocol = found
+        if (found != null) { lastProtocol = found; viaBluetooth = d.bluetooth != null }
+        bluetoothRefused = d?.bluetooth != null && bluetooth.refused
         protocol = found ?: DeviceTarget.MICRO
         loadRecords()
         link = when {
@@ -1197,6 +1219,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
      * event reaching the app), then asks for USB permission or reads it. Returns false when there is none.
      */
     fun connect(): Boolean {
+        bluetooth.retry() // a Bluetooth channel that failed is tried again by the tap
         refresh(read = true)
         if (link == Link.NEEDS_PERMISSION) requestPermission()
         return link != Link.NO_DAC
@@ -1206,6 +1229,11 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     fun requestPermission() {
         val d = findDac() ?: return refresh(false)
         val usbDevice = d.usb
+        if (d.bluetooth != null) {
+            if (bluetooth.hasPermission()) return refresh(true)
+            onBluetoothPermission?.invoke()
+            return
+        }
         if (usbDevice == null || manager.hasPermission(usbDevice)) return refresh(true)
         val intent = Intent(ACTION_USB_PERMISSION).setPackage(context.packageName)
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
@@ -1304,6 +1332,9 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         val id = ++scanId
         val connectRaw = state.raw
         val start = playingSlot // null = a SnowSky USER slot whose number the read did not give
+        // Over Bluetooth (the RETRO NANO, GAIA) a slot is read by its number without selecting it (run 2026-12-11-snowsky-retro-nano-bt-snoop: `04 03 02 <slot> <band>`): the DAC stays on its slot,
+        // so there is nothing to switch back and the connect makes no slot switch at all.
+        val switches = d.bluetooth == null
         scanned.clear()
         start?.let { scanned += it }
         scanStop = false
@@ -1320,12 +1351,12 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                         // still ends on the slot the DAC was on. A USB error or a cancelled scan still ends it.
                         if (e is IOException || e is CancellationException || epoch != connectionEpoch) throw e
                         UsbLog.line("scan: slot $next not readable: ${e.message}")
-                        lastRead = next; dacSlot = next; scanned += next; dropRecord(next)
+                        lastRead = next; if (switches) dacSlot = next; scanned += next; dropRecord(next)
                         continue
                     }
                     if (epoch != connectionEpoch) break
                     lastRead = next
-                    dacSlot = next
+                    if (switches) dacSlot = next
                     scanned += next
                     recordSlot(from = s)
                     UsbLog.line("scan: slot $next read ${SystemClock.elapsedRealtime() - t0} ms")
@@ -1336,7 +1367,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 UsbLog.line("scan: aborted: ${e.message}")
                 // The DAC may be on another slot than it started on: one try to put it back.
                 val back = start
-                if (!scanStop && epoch == connectionEpoch && back != null && lastRead != null && lastRead != back) {
+                if (switches && !scanStop && epoch == connectionEpoch && back != null && lastRead != null && lastRead != back) {
                     withContext(NonCancellable) { runCatching { client.selectSlot(d, back) } }
                 }
                 if (e is CancellationException) throw e
@@ -1359,7 +1390,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             if (match == null) UsbLog.line("scan: playing slot not identified")
             match ?: ref
         }
-        if (lastRead != null && lastRead != end) {
+        if (d.bluetooth == null && lastRead != null && lastRead != end) {
             val confirmed = client.selectSlot(d, end)
             if (confirmed != end) UsbLog.line("scan: switch back to $end answered $confirmed")
         }
@@ -1482,6 +1513,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             dacSlot = null
         }
         val s = client.readSlot(d, target)
+        // over USB a slot read switches the DAC to the slot; over Bluetooth it does not, so the tap's switch is made here
+        if (d.bluetooth != null) client.selectSlot(d, target)
         if (epoch != connectionEpoch) throw IOException("DAC SESSION CHANGED; reconnect and retry")
         snapshot = s
         recordSlot()

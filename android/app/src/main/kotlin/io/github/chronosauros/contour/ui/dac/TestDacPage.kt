@@ -53,6 +53,7 @@ import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.ui.sheets.AnswerFields
 import io.github.chronosauros.contour.ui.sheets.OwnRiskNotice
 import io.github.chronosauros.contour.ui.sheets.StepRow
+import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.TestWatch
 import kotlinx.coroutines.launch
 
@@ -95,7 +96,7 @@ fun TestDacPage(added: AddedDac, top: Dp, bottom: Dp, onToast: (UiText) -> Unit,
         if (hasReport) {
             // the same report as the card's REPORT, built now: with the result of the replug when there is one (up to 1.9.6-test4 this button never carried it, GitHub #74)
             PageButton(stringResource(R.string.report_send), "test_dac_send") {
-                if (!TestWatch.open(context, base, added.vid, added.pid, added.name)) onToast(UiText.res(R.string.report_no_browser))
+                ReportLink.message(TestWatch.open(context, base, added.vid, added.pid, added.name), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
             }
         }
         HoldRemove(stringResource(R.string.test_dac_remove), onRemove)

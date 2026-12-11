@@ -4,6 +4,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- The Beta controls the SnowSky RETRO NANO over Bluetooth (GAIA over RFCOMM, usb/DeviceController, bt/BtDac): opening the channel to the paired unit needs BLUETOOTH_CONNECT, asked on the first tap on
+         TAP TO CONNECT. Only the beta and perf manifests have it; the stable and Google Play builds request no Bluetooth permission and never touch a Bluetooth API (BtDac.offered). -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+
     <application
         android:label="${perfLabel}"
         tools:replace="android:label">

@@ -75,6 +75,7 @@ internal object CatalogDump {
                 .filter { f -> f.name != "wrapQ30" || run { f.isAccessible = true; f.get(v) == true } }
                 .filter { f -> f.name != "bypassPreampAnswersAsCount" || run { f.isAccessible = true; f.get(v) == true } }
                 .filter { f -> f.name != "replyOnCollectionInputs" || run { f.isAccessible = true; f.get(v) == true } }
+                .filter { f -> f.name != "bluetooth" || run { f.isAccessible = true; f.get(v) != null } }
                 .filter { f -> f.name != "freedspMini" || run { f.isAccessible = true; f.get(v) == true } }.sortedBy { it.name }
             JsonObject(fields.associate { f -> f.isAccessible = true; f.name to toJson(f.get(v)) })
         }

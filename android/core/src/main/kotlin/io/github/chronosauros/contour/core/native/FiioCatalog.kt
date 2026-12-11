@@ -120,6 +120,8 @@ data class FiioConfig(
     // The FiiO Air Link only: when the switch to the fixed destination is not confirmed, the send asks once for this USER slot instead (the same USER2 in the numbering of FiiO's newer firmware,
     // 160-162 as on the K13 R2R and JIEZI). null = every other DAC: one destination.
     val fallbackDestination: Int? = null,
+    // The optional `bluetooth` block of the record (the RETRO NANO): how the unit is reached over Bluetooth Classic (GAIA over RFCOMM). null = USB only. Whether a build offers it is [RetroNanoBluetooth.RETRO_NANO_BT_TESTER].
+    val bluetooth: FiioBluetooth? = null,
 ) {
     /** Intended (acoustic) preamp range: the register range minus [preampOffsetDb]. */
     val preampMinDb: Double get() = minGainDb - preampOffsetDb

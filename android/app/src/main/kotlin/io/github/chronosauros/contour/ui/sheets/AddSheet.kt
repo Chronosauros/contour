@@ -67,6 +67,7 @@ import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.ui.sink
 import io.github.chronosauros.contour.ui.tune.DacCurve
 import io.github.chronosauros.contour.usb.AddedStore
+import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.TestWatch
 import io.github.chronosauros.contour.usb.DacCheck
 import io.github.chronosauros.contour.usb.DacChecks
@@ -136,9 +137,8 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
     fun sendReport() {
         val url = DeviceReport.link(baseUrl, dac, env, outcome, test, rateNote, template?.let { TestWatch.noteOf(it.vid, it.pid, it.name) }, TesterAnswers(model, makerApp))
         if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
-        // no INTERNET permission here: the browser takes the page; no browser installed = the snackbar
-        val opened = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess
-        if (!opened) onToast(UiText.res(R.string.report_no_browser))
+        // no INTERNET permission here: the browser takes the page, or the share menu the link when no browser did (1.9.6); neither = the snackbar
+        ReportLink.message(ReportLink.open(context, url), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
     }
 
     SheetFrame(onDone, doneHandle = true) {

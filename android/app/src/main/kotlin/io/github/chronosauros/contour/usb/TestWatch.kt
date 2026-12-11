@@ -365,20 +365,25 @@ object TestWatch {
     }
 
     /**
-     * Opens the report page of [vid]:[pid] [name] ([linkFor]); the browser takes it. True = the page opened; false = no report is kept or no browser took the page, and the step is logged. The review build logs the link. A [context]
-     * that is not an Activity starts the page in a new task: up to 1.9.6-test2 both REPORT buttons passed the application context without it, Android refused the start, and the card closed with nothing sent (GitHub #12, #23, #49).
+     * Opens the report page of [vid]:[pid] [name] ([linkFor]) through [ReportLink]: the browser takes it, or the link goes to the share menu when no browser did (1.9.6).
+     * [ReportLink.Opened.PAGE] = the page opened; SHARED = the link is in the share menu (the card and the sheet stay: nothing says it was sent); NONE = no report is kept or
+     * nothing opened. Each step is logged; the review build logs the link. Up to 1.9.6-test2 both REPORT buttons passed the application context without a new task, Android
+     * refused the start, and the card closed with nothing sent (GitHub #12, #23, #49).
      */
-    fun open(context: Context, base: String, vid: Int, pid: Int, name: String): Boolean {
+    fun open(context: Context, base: String, vid: Int, pid: Int, name: String): ReportLink.Opened {
         val url = linkFor(base, vid, pid, name)
         if (url == null) {
             log("watch ${id(vid, pid)} $name: REPORT, no report kept, nothing opened")
-            return false
+            return ReportLink.Opened.NONE
         }
         if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
-        val page = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { if (context.activity() == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-        val opened = runCatching { context.startActivity(page) }.onFailure { log("watch ${id(vid, pid)} $name: REPORT, the page did not open (${it.javaClass.simpleName})") }.isSuccess
-        // a page that opened after the verdict is the last step of the TEST DAC page (whichever REPORT or SEND REPORT opened it)
-        if (opened) markReported(context, vid, pid, name)
+        val opened = ReportLink.open(context, url)
+        when (opened) {
+            // a page that opened after the verdict is the last step of the TEST DAC page (whichever REPORT or SEND REPORT opened it)
+            ReportLink.Opened.PAGE -> markReported(context, vid, pid, name)
+            ReportLink.Opened.SHARED -> log("watch ${id(vid, pid)} $name: REPORT, the page did not open, the link went to the share menu")
+            ReportLink.Opened.NONE -> log("watch ${id(vid, pid)} $name: REPORT, neither the page nor the share menu opened")
+        }
         return opened
     }
 
@@ -418,12 +423,13 @@ object TestWatch {
     @Volatile var reviewTone = false
         private set
 
-    /** REPORT, of the card and of the sheet alike: [open]s the report page for [c]; only when it opened are the card and the sheet closed. */
-    fun report(context: Context, base: String, c: Card): Boolean {
-        if (!open(context, base, c.vid, c.pid, c.name)) return false
+    /** REPORT, of the card and of the sheet alike: [open]s the report page for [c]; only when the page opened are the card and the sheet closed (a link in the share menu keeps both: nothing says it was sent). */
+    fun report(context: Context, base: String, c: Card): ReportLink.Opened {
+        val opened = open(context, base, c.vid, c.pid, c.name)
+        if (opened != ReportLink.Opened.PAGE) return opened
         dismiss(context, c)
         closeGuide()
-        return true
+        return opened
     }
 
     /**

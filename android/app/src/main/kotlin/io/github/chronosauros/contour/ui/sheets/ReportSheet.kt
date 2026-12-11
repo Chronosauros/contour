@@ -54,6 +54,7 @@ import io.github.chronosauros.contour.usb.ChipCheck
 import io.github.chronosauros.contour.usb.ChipResult
 import io.github.chronosauros.contour.usb.DeviceReport
 import io.github.chronosauros.contour.usb.EqControl
+import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.UnknownDac
 import io.github.chronosauros.contour.usb.UsbLog
 import kotlinx.coroutines.launch
@@ -156,9 +157,8 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
                     haptics.tap()
                     val url = DeviceReport.link(baseUrl, dac, env, chip, answers = TesterAnswers(model, makerApp))
                     if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
-                    // no INTERNET permission here: the browser takes the page; no browser installed = the snackbar
-                    val opened = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess
-                    if (!opened) onToast(UiText.res(R.string.report_no_browser))
+                    // no INTERNET permission here: the browser takes the page, or the share menu the link when no browser did (1.9.6); neither = the snackbar
+                    ReportLink.message(ReportLink.open(context, url), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
                 }
                 .padding(horizontal = 16.dp)
                 .testTag("report_send"),

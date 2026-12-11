@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.core
 
+import io.github.chronosauros.contour.core.native.KtDesignRates
 import io.github.chronosauros.contour.core.native.KtMicroCatalog
 import io.github.chronosauros.contour.core.native.KtMicroCodec
 import io.github.chronosauros.contour.core.native.NativeHidReports
@@ -182,6 +183,8 @@ class EdxProType8Test {
     }
 
     @Test fun `ADD makes it a KT Micro at the assumed 24000 Hz, the added unit reads its type byte 8 as PEAK, and a send writes pure types and verifies`() {
+        // the Beta path only: a release (1.9.6) builds with KT_RATE_TESTER and KT_TYPE8_READ_TESTER false, where an EDX Pro is report only and its type byte 8 is refused (the test below)
+        if (!KtDesignRates.KT_RATE_TESTER || !KtMicroCatalog.KT_TYPE8_READ_TESTER) return
         val p = plan()
         val read = UnknownRead.read(p, Edx(edxRegisters()))
         val added = assertNotNull(AddedDacs.templateFor(read, p, "EDX Pro", 0x2055))

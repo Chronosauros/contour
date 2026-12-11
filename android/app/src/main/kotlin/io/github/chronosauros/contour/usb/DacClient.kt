@@ -12,6 +12,7 @@ import io.github.chronosauros.contour.core.DeviceProtocol
 import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.WalkPlay
 import io.github.chronosauros.contour.R
+import io.github.chronosauros.contour.bt.BtClient
 import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.coreTexts
 import io.github.chronosauros.contour.core.native.FamilyDevices
@@ -120,16 +121,19 @@ class PendingSave(
 class DacClient(private val manager: UsbManager, private val guardFor: (DacHandle) -> (() -> Unit) = { {} },
     private val audioKeepAlive: (UsbDevice) -> AutoCloseable? = { null },
     /** The MAX VOLUME a DAC is sent with now ([DeviceTarget.takesVolumeTrim]; 0 for every other DAC): what a send adds under the profile's preamp and what a read takes back out. */
-    private val trimFor: (DeviceTarget) -> Int = { 0 }) {
+    private val trimFor: (DeviceTarget) -> Int = { 0 },
+    /** The Bluetooth path of the Beta (the RETRO NANO over GAIA): answers every [DacHandle] that has [DacHandle.bluetooth]; null in a build that offers none. */
+    private val bluetooth: BtClient? = null) {
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "contour-usb") }
     private val usb = executor.asCoroutineDispatcher()
 
-    fun shutdown() = executor.shutdown()
+    fun shutdown() { executor.shutdown(); bluetooth?.shutdown() }
 
     /** [postGuard]: false for a write that ends at a SAVE the DAC leaves the bus on (the JA11): the session guard after the block would throw "DAC SESSION CHANGED" for the detach that is expected there. */
     private suspend fun <T> withDevice(device: DacHandle, postGuard: Boolean = true, block: (HidIo) -> T): T = hidLock.withLock {
         // Review builds only (`--es simulate`): a simulated DAC has no USB; nothing below it runs for it.
         device.simulated?.let { open -> return@withLock withContext(usb) { open(guardFor(device)).use(block) } }
+        if (device.bluetooth != null) throw IOException("${device.target.caps.name} is controlled over Bluetooth: no USB operation") // every Bluetooth operation has its own method below
         val dev = requireNotNull(device.usb)
         val fiio = target(device).fiio ?: return@withLock withContext(usb) { HidTransport.open(manager, dev).use(block) }
         val guard = guardFor(device)
@@ -178,7 +182,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
     private fun nativeSnapshot(target: DeviceTarget, state: NativeState, ms: Long) =
         DacSnapshot("native", state.slot, emptyList(), null, ms, protocol = null, nativeState = state, target = target)
 
-    suspend fun readDevice(device: DacHandle): DacSnapshot = withDevice(device) { t ->
+    suspend fun readDevice(device: DacHandle): DacSnapshot = bluetooth?.takeIf { device.bluetooth != null }?.read(device) ?: withDevice(device) { t ->
         val target = target(device)
         if (target.walkplay != null) readWalkPlay(device, t, target) else if (target.fiio == null) readFamily(device, t, target) else {
             val start = SystemClock.elapsedRealtime()
@@ -436,7 +440,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
     }
 
     /** A slot Contour already knows: the DAC switches to USER [slot] (nothing is saved) and one query confirms it; returns the slot confirmed. No band is read. */
-    suspend fun selectSlot(device: DacHandle, slot: Int): Int = withDevice(device) { t ->
+    suspend fun selectSlot(device: DacHandle, slot: Int): Int = bluetooth?.takeIf { device.bluetooth != null }?.selectSlot(device, slot) ?: withDevice(device) { t ->
         val start = SystemClock.elapsedRealtime()
         val confirmed = nativeSession(device, t, target(device)).selectSlot(slot, explicitUserAction = true); t.checkSession()
         UsbLog.line("switch: slot $slot confirmed $confirmed, ${SystemClock.elapsedRealtime() - start} ms")
@@ -455,7 +459,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
     }
 
     /** A FiiO USER slot Contour has not seen, and the background scan: the DAC switches to USER [slot] (nothing is saved) and that slot is read. */
-    suspend fun readSlot(device: DacHandle, slot: Int): DacSnapshot = withDevice(device) { t ->
+    suspend fun readSlot(device: DacHandle, slot: Int): DacSnapshot = bluetooth?.takeIf { device.bluetooth != null }?.readSlot(device, slot) ?: withDevice(device) { t ->
         val target = target(device)
         val start = SystemClock.elapsedRealtime()
         UsbLog.line("native read: switch to slot $slot")
@@ -488,6 +492,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         val trim = trimDb ?: trimFor(target)
         // A 1.6 family DAC is read only until its write is proven or the build is a review build (DeviceTarget.readOnly, Proven): this is the guard, and nothing below it builds a frame for a read-only DAC.
         if (target.readOnly) throw IOException(target.readOnlyIssue)
+        if (device.bluetooth != null) return requireNotNull(bluetooth) { "No Bluetooth path in this build" }.write(device, profile, targetSlot, onProgress)
         target.echo?.let { return writeEcho(device, profile, target, it, onProgress) }
         target.moondrop?.takeIf { it.freedspMini }?.let { return writeMini(device, profile, target, it, onProgress) }
         target.moondrop?.let { return writeDawn(device, profile, target, it, onProgress) }

@@ -43,7 +43,8 @@
     "digitalGainRegister": "0x66",
     "globalGainRegister": "0x3B",
     "reconnectAfterSave": "unknown",
-    "designRateHz": "unknown"
+    "designRateHz": "unknown",
+    "eqSwitchBit": true
   },
   "peq": {
     "bands": 5,

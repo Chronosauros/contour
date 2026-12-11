@@ -1,0 +1,1 @@
+DAC-i Kiwi Ears znów dają się odczytać po zapisaniu presetu w narzędziu Kiwi Ears (equalizer.kiwiears.com). Contour 1.9.6 kończył wtedy na "Couldn't talk to the DAC". Gdy narzędzie zostawiło EQ wyłączone, AD1 włącza je przy wysyłce; w Allegro Mini włącz EQ na stronie DAC. Ta sama zmiana dla AD1 Pro, JCally JM12 i Moondrop CHU II DSP. Dzięki, Kaine.

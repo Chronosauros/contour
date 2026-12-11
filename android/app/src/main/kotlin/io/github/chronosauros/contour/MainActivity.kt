@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour
 
+import android.Manifest
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -9,6 +10,7 @@ import android.graphics.Color
 import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.Settings
 import android.widget.Toast
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -110,11 +112,17 @@ class MainActivity : ComponentActivity() {
             // after process death the library is still loading: wait for it, "not loaded yet" is not "gone"
             snapshotFlow { model.loading }.first { !it }
             val text = id?.let(model::byId)?.let { runCatching { ApoText.fileText(it, model.protocol.shelfForm) }.getOrNull() }
+            var opened = false
             val ok = text != null && withContext(Dispatchers.IO) {
-                runCatching { resolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray(Charsets.UTF_8)) } }.isSuccess
+                runCatching {
+                    val out = resolver.openOutputStream(uri, "wt")!!
+                    opened = true // "wt" has truncated the document: a half-written file must not stay
+                    out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                }.isSuccess
             }
-            // the dialog has already created an empty file: never leave it behind
-            if (!ok) withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(resolver, uri) } }
+            // The dialog already created a document. After a failure remove it only if we opened it for writing or it is empty (just created), as BACKUP does:
+            // a non-empty document we never opened is a file the person chose to replace and stays as it was (up to 1.9.6 SAVE .TXT deleted it whatever it held).
+            if (!ok) withContext(Dispatchers.IO) { if (opened || isEmptyDocument(resolver, uri)) runCatching { DocumentsContract.deleteDocument(resolver, uri) } }
             Toast.makeText(app, app.getString(if (ok) R.string.save_txt_saved else R.string.save_txt_failed), Toast.LENGTH_SHORT).show()
         }
     }
@@ -127,6 +135,11 @@ class MainActivity : ComponentActivity() {
 
     /** RESTORE FROM BACKUP: the system file picker; picking the file is the user's yes. */
     private val restoreFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> finishRestore(uri) }
+    /** The Beta's Bluetooth control of the RETRO NANO: the system's Nearby devices dialog for BLUETOOTH_CONNECT. Only a build whose manifest requests it ever gets here ([DeviceController.onBluetoothPermission]). */
+    private val bluetoothPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        UsbLog.line("bt: BLUETOOTH_CONNECT ${if (granted) "granted" else "denied"}")
+        device.refresh(read = granted)
+    }
 
     private fun startBackup() {
         if (model.loading || model.loadError) return
@@ -238,6 +251,7 @@ class MainActivity : ComponentActivity() {
             Backup.beforeV1(appContext)
         }.also { processModel = it; it.load() }
         device = DeviceController(this, lifecycleScope)
+        device.onBluetoothPermission = ::askBluetoothPermission
         // A/B restoration must survive ON_STOP and Activity destruction long enough to release HID.
         sender = Sender(model, device, lifecycleScope, persistenceScope)
         // MAX VOLUME sends the library profile ON DAC again under its new value (DeviceController.runTrimWrite)
@@ -358,6 +372,8 @@ class MainActivity : ComponentActivity() {
                     io.github.chronosauros.contour.core.AddedDac(io.github.chronosauros.contour.core.AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x4343, "KEYX SHEET DEMO", 8), payload, when (v) { "kept", "kept-tone" -> true; "lost" -> false; else -> null }, tone = v == "kept-tone")
             }
         }
+        // `--es reportpage none|page` (perf channel only): a REPORT treats the page as not opened, so the link goes to the share menu (1.9.6), or back to the browser
+        i.getStringExtra("reportpage")?.let { v -> io.github.chronosauros.contour.usb.ReportLink.reviewNoPage = v == "none" }
         // before "screen": the DAC page exists only while the preview (or a DAC with settings) is there
         when (i.getStringExtra("dac")) {
             "tinya" -> device.dacPreview = io.github.chronosauros.contour.core.DeviceTarget.TINY_A
@@ -491,6 +507,19 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         io.github.chronosauros.contour.usb.TestWatch.appOnTop = true
+        device.bluetoothForeground(true)
+    }
+
+    /**
+     * TAP TO CONNECT on the RETRO NANO over Bluetooth: the system dialog for BLUETOOTH_CONNECT. Once it was refused for good (the system no longer shows it: it was asked before and gives no rationale) the tap opens
+     * this app's page in the system settings instead. After either, [onResume] / the dialog's answer read the unit.
+     */
+    private fun askBluetoothPermission() {
+        val prefs = getSharedPreferences("bluetooth", MODE_PRIVATE)
+        if (!prefs.getBoolean("asked", false) || shouldShowRequestPermissionRationale(Manifest.permission.BLUETOOTH_CONNECT)) {
+            prefs.edit().putBoolean("asked", true).apply()
+            bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        } else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
     }
 
     override fun onResume() {
@@ -514,6 +543,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         io.github.chronosauros.contour.usb.TestWatch.appOnTop = false
+        device.bluetoothForeground(false) // the control channel is released, so FiiO Control works while Contour is closed
         sender.onStop()
         model.flush()
         super.onStop()

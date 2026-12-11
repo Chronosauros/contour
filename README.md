@@ -12,7 +12,7 @@ DAC in, pick one and send it. Plug in, send, unplug - that is the whole routine.
 品牌方：我很乐意测试你的解码器能否适配 Contour，或在 Soundblooms 上评测你的耳机。欢迎来信：chronosaur@soundblooms.com
 
 <!-- facts:start -->
-**Contour 1.9.5, released 8 Dec 2026.** Supported DACs, each with its own page: [CrinEar Protocol Micro](https://contoureq.app/devices/crinear-protocol-micro/), [CrinEar Protocol Max](https://contoureq.app/devices/crinear-protocol-max/), [FiiO KA15](https://contoureq.app/devices/fiio-ka15/), [FiiO K13 R2R](https://contoureq.app/devices/fiio-k13-r2r/), [FiiO JadeAudio JA11](https://contoureq.app/devices/fiio-ja11/), [FiiO JadeAudio JIEZI](https://contoureq.app/devices/fiio-jiezi/), [SnowSky Melody](https://contoureq.app/devices/snowsky-melody/), [SnowSky Tiny A](https://contoureq.app/devices/snowsky-tiny-a/), [SnowSky RETRO NANO](https://contoureq.app/devices/snowsky-retro-nano/), [TRN Black Pearl](https://contoureq.app/devices/trn-black-pearl/), [TANCHJIM SPACE II](https://contoureq.app/devices/tanchjim-space-ii/), [EPZ TP65](https://contoureq.app/devices/epz-tp65/), [AFUL EMBER-01](https://contoureq.app/devices/aful-ember-01/), [NiceHCK Octave](https://contoureq.app/devices/nicehck-octave/), [TTGK Technology Hi-MAX](https://contoureq.app/devices/hi-max/), [Moondrop Dawn Pro 2](https://contoureq.app/devices/moondrop-dawn-pro-2/), [Moondrop Echo-A](https://contoureq.app/devices/moondrop-echo-a/), [Moondrop DUSK-SP](https://contoureq.app/devices/moondrop-dusk/), [Moondrop FreeDSP Mini](https://contoureq.app/devices/moondrop-freedsp-mini/), [Moondrop CHU II DSP](https://contoureq.app/devices/moondrop-chu-ii-dsp/), [Kiwi Ears Allegro Mini](https://contoureq.app/devices/kiwi-ears-allegro-mini/), [Kiwi Ears AD1](https://contoureq.app/devices/kiwi-ears-ad1/) and [JCally JM12](https://contoureq.app/devices/jcally-jm12/).
+**Contour 1.9.7, released 10 Dec 2026.** Supported DACs, each with its own page: [CrinEar Protocol Micro](https://contoureq.app/devices/crinear-protocol-micro/), [CrinEar Protocol Max](https://contoureq.app/devices/crinear-protocol-max/), [FiiO KA15](https://contoureq.app/devices/fiio-ka15/), [FiiO K13 R2R](https://contoureq.app/devices/fiio-k13-r2r/), [FiiO JadeAudio JA11](https://contoureq.app/devices/fiio-ja11/), [FiiO JadeAudio JIEZI](https://contoureq.app/devices/fiio-jiezi/), [FiiO Air Link](https://contoureq.app/devices/fiio-air-link/), [SnowSky Melody](https://contoureq.app/devices/snowsky-melody/), [SnowSky Tiny A](https://contoureq.app/devices/snowsky-tiny-a/), [SnowSky RETRO NANO](https://contoureq.app/devices/snowsky-retro-nano/), [TRN Black Pearl](https://contoureq.app/devices/trn-black-pearl/), [TANCHJIM SPACE II](https://contoureq.app/devices/tanchjim-space-ii/), [EPZ TP65](https://contoureq.app/devices/epz-tp65/), [AFUL EMBER-01](https://contoureq.app/devices/aful-ember-01/), [NiceHCK Octave](https://contoureq.app/devices/nicehck-octave/), [TTGK Technology Hi-MAX](https://contoureq.app/devices/hi-max/), [Moondrop Dawn Pro 2](https://contoureq.app/devices/moondrop-dawn-pro-2/), [Moondrop Echo-A](https://contoureq.app/devices/moondrop-echo-a/), [Moondrop DUSK-SP](https://contoureq.app/devices/moondrop-dusk/), [Moondrop FreeDSP Mini](https://contoureq.app/devices/moondrop-freedsp-mini/), [Moondrop CHU II DSP](https://contoureq.app/devices/moondrop-chu-ii-dsp/), [Kiwi Ears Allegro Mini](https://contoureq.app/devices/kiwi-ears-allegro-mini/), [Kiwi Ears AD1](https://contoureq.app/devices/kiwi-ears-ad1/), [Kiwi Ears AD1 Pro](https://contoureq.app/devices/kiwi-ears-ad1-pro/) and [JCally JM12](https://contoureq.app/devices/jcally-jm12/).
 
 The EQ is written into the DAC itself: it stays there after unplugging and works in every app and on every device you plug the DAC into. Contour does not update firmware. An EQ app on the phone, such as Wavelet or Poweramp, is a different thing: it changes the sound on that phone only.
 <!-- facts:end -->
@@ -32,7 +32,7 @@ you plug in, along with that DAC's own settings where supported - all from your 
 
 It started smaller: in September 2026 it was a phone stand-in for
 [CrinEar's desktop browser tool](https://eq.hangout.audio/), for the Protocol Micro alone. A month later it works
-with twenty-three DACs from twelve makers.
+with twenty-five DACs from twelve makers.
 
 Every one of them keeps its parametric EQ inside the DAC itself, so the EQ works with every app and every device
 you plug the DAC into - no system equaliser, no app running in the background.
@@ -54,7 +54,7 @@ Contour does not process audio, does not need the internet and has no accounts. 
 
 ## Supported hardware
 
-Twenty-three DACs from twelve makers. Every one of them was tested on real hardware before Contour enabled it.
+Twenty-five DACs from twelve makers. Every one of them was tested on real hardware before Contour enabled it.
 
 ### EQ limits
 
@@ -68,6 +68,7 @@ Twenty-three DACs from twelve makers. Every one of them was tested on real hardw
 | FiiO K13 R2R | 10 | PK, LS, HS, LP, HP, BP, AP | -24 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -24 to +12 dB |
 | FiiO JadeAudio JA11 | 5 | PK, LS, HS, LP, HP | -12 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -24 to 0 dB |
 | FiiO JadeAudio JIEZI | 10 | PK, LS, HS, LP, HP, BP, AP | -12 to +12 dB | 0.1 to 10 (shelves up to 7.07) | 20 Hz to 20 kHz | -12 to +12 dB, whole dB |
+| FiiO Air Link | 10 | PK, LS, HS | -12 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -12 to +12 dB, whole dB |
 | SnowSky Melody | 10 | PK, LS, HS, LP, HP, BP, AP | -12 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -24 to 0 dB, whole dB |
 | SnowSky Tiny A | 10 | PK, LS, HS, LP, HP, BP, AP | -12 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -12 to +12 dB, whole dB |
 | SnowSky RETRO NANO | 10 | PK, LS, HS, LP, HP | -12 to +12 dB | 0.25 to 8 | 20 Hz to 20 kHz | -12 to +12 dB, whole dB |
@@ -84,6 +85,7 @@ Twenty-three DACs from twelve makers. Every one of them was tested on real hardw
 | Moondrop CHU II DSP | 5 | PK, LS, HS | -12 to +12 dB (shelves -6 to +6 dB) | 0.1 to 10 (shelves 0.7 to 1.0) | 10 Hz to 20 kHz | none |
 | Kiwi Ears Allegro Mini | 5 | PK | -12 to +12 dB | 0.1 to 10 | 40 Hz to 20 kHz | none |
 | Kiwi Ears AD1 | 5 | PK, LS, HS | -12 to +12 dB (shelves -6 to +6 dB) | 0.2 to 10 (shelves 0.7 to 1.0) | 20 Hz to 20 kHz | none |
+| Kiwi Ears AD1 Pro | 5 | PK, LS, HS | -12 to +12 dB (shelves -6 to +6 dB) | 0.1 to 10 (shelves 0.7 to 1.0) | 10 Hz to 20 kHz | none |
 | JCally JM12 | 5 | PK, LS, HS | -12 to +12 dB (shelves -6 to +6 dB) | 0.2 to 10 (shelves 0.7 to 1.0) | 20 Hz to 20 kHz | none |
 
 <!-- hw-limits:end -->
@@ -103,6 +105,7 @@ The pass filters on the Micro, KA15, K13, Melody and Tiny A arrived in 1.6.0.
 | FiiO K13 R2R | `2972:0120` | FiiO | 10 slots | - | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 | FiiO JadeAudio JA11 | `2972:0102` | FiiO | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 | FiiO JadeAudio JIEZI | `2972:0151` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
+| FiiO Air Link | `2972:4033, 2972:0158` | FiiO | USER slot | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: jtremblant |
 | SnowSky Melody | `2972:0126` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 | SnowSky Tiny A | `2972:0147` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 | SnowSky RETRO NANO | `0A12:4007` | FiiO | 3 slots | - | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
@@ -119,6 +122,7 @@ The pass filters on the Micro, KA15, K13, Melody and Tiny A arrived in 1.6.0.
 | Moondrop CHU II DSP | `31B2:0113` | KT Micro | 1 EQ | read-only | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 | Kiwi Ears Allegro Mini | `31B2:0111` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 | Kiwi Ears AD1 | `3302:20E3` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
+| Kiwi Ears AD1 Pro | `31B2:0113` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/community.webp" width="20" alt=""> community: xicor22 |
 | JCally JM12 | `31B2:0111` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 
 <!-- hw-slots:end -->
@@ -143,6 +147,7 @@ What the DAC pages hold:
 - **CHU II DSP:** Since 1.8.4: the EQ switch (OFF / ON) and GLOBAL GAIN, read-only. Both were written and read back on the developer's unit, but their effect on the sound is not measured yet. A send turns the EQ switch ON if it is OFF.
 - **Allegro Mini:** Since 1.6.0: the EQ switch (OFF / ON) and GLOBAL GAIN from -18 to +3 dB in 1.5 dB steps. Each change is read back and stays after unplugging. HOLD TO SEND leaves the switch where it is.
 - **AD1:** Since 1.8.0: the EQ switch (OFF / ON) and GLOBAL GAIN from -18 to +3 dB in 1.5 dB steps. Each change is saved and read back once the AD1 is back on USB. A send turns the EQ switch ON if it is OFF.
+- **AD1 Pro:** Since 1.9.6: the EQ switch (OFF / ON) and GLOBAL GAIN from -18 to +3 dB in 1.5 dB steps. Each change is saved and read back once the AD1 Pro is back on USB. A send turns the EQ switch ON if it is OFF.
 - **JM12:** Since 1.7.0: the EQ switch (OFF / ON) and GLOBAL GAIN from -18 to +3 dB in 1.5 dB steps. Each change is saved and read back once the JM12 is back on USB. A send turns the EQ switch ON if it is OFF.
 
 <!-- dac-pages:end -->
@@ -169,7 +174,7 @@ confirms one.
    Contour shows. This is how we found the KA15 shelf Q, the K13 PEAK Q and the 93 750 Hz of the Micro and Echo-A
    (notes below); Contour now compensates for them.
 
-Bug reports and confirmations from users of a DAC we do not own count too, as for the Protocol Max, and the EPZ TP65 came in that way: its owner ran test versions and sent back the logs. The Moondrop FreeDSP Mini came in the same way, through two of its owners. The
+Bug reports and confirmations from users of a DAC we do not own count too, as for the Protocol Max, and the EPZ TP65 came in that way: its owner ran test versions and sent back the logs. The Moondrop FreeDSP Mini came in the same way, through two of its owners, and in 1.9.6 the Kiwi Ears AD1 Pro and the FiiO Air Link, each through one owner. The
 protocol notes and measurements are in [`research/protocol/PROTOCOL.md`](research/protocol/PROTOCOL.md).
 
 ### Notes per DAC
@@ -239,6 +244,20 @@ reads it back and makes it the active one. The slot names are read from the DAC,
 written to it. The JIEZI always holds ten bands (devicePEQ lists five), so a shorter profile is filled up with flat
 0 dB bands. Shelves play as set (Q written x 1.41, like on the Tiny A). On the DAC page VOLUME, BALANCE and IN-LINE
 MIC can be changed; VOLUME STEPS and USB AUDIO are shown read-only.
+</details>
+
+<details>
+<summary><b>FiiO Air Link</b></summary>
+
+USB name `FIIO Air Link`, on the FiiO protocol: `2972:4033` on firmware 2.3.0 and `2972:0158` on firmware 1.4.0.
+Contour writes 10 bands of PEAK, LOW SHELF and HIGH SHELF, -12 to +12 dB, Q 0.1 to 10, and a preamp from -12 to +12 dB
+in whole dB to the USER slot the Air Link is on (Custom1 to Custom3 in FiiO Control, slots 160 to 162 on firmware
+2.3.0), with no preset switch; on one of FiiO's presets the send switches it to Custom2 first. There is no slot
+picker and no DAC page. While it reads or writes, Contour plays a silent stream to it. Tested by an Air Link owner on
+their own unit (firmware 2.3.0) with test versions of Contour in December 2026: a 10-band PEAK profile with a -7 dB
+preamp was read back the same after unplugging, and a PEAK of -12 dB at 1000 Hz made 1000 Hz clearly quieter by ear
+on their wireless earbuds. The shelves and the edges of the ranges were not written to an Air Link, nothing was
+measured, and nothing has been written to an Air Link on firmware 1.4.0 yet.
 </details>
 
 <details>
@@ -406,6 +425,19 @@ ran at 24 kHz, so Contour writes the frequencies converted for the usual 48 kHz 
 </details>
 
 <details>
+<summary><b>Kiwi Ears AD1 Pro</b></summary>
+
+USB name `Kiwi Ears AD1 Pro`, a different dongle from the AD1: it has the Moondrop CHU II DSP's USB ID (`31B2:0113`)
+and chip, and Contour tells the two apart by the name. 5 bands, PEAK at -12 to +12 dB and Q 0.1 to 10, LOW
+SHELF and HIGH SHELF at -6 to +6 dB and Q 0.7 to 1.0, 10 Hz to 20 kHz, no preamp. The DAC page has the EQ switch and
+GLOBAL GAIN (-18 to +3 dB in 1.5 dB steps), and a send turns the EQ switch on. After each save it drops off USB and
+comes back on its own; Android may ask for USB access again. Tested by an AD1 Pro owner on their own unit (firmware
+1.0) with test versions of Contour in December 2026: EQ sends, GLOBAL GAIN and the EQ switch worked, and the EQ stayed
+after unplugging. Not tested by the developer and not measured on the test rig: the ranges and the 48 kHz design rate
+are the CHU II DSP's, measured on that unit.
+</details>
+
+<details>
 <summary><b>JCally JM12</b></summary>
 
 USB name `KT02H20 HIFI Audio`, on the same USB ID as the Allegro Mini; Contour tells them apart by the name. A new
@@ -435,7 +467,7 @@ gets a third page, **DAC**, in front of them.
   only then saves it to the DAC's memory. The button then shows ON DAC, and the profile is saved. HOLD TO SEND,
   its caption and the slot picker sit in a fixed footer, and messages appear under the header, so they never
   cover the button. A send that is interrupted leaves SEND INTERRUPTED, and the DAC is read again when you plug it back in.
-- **DAC** (Protocol Micro, Protocol Max, KA15, JadeAudio JA11, JadeAudio JIEZI, Melody, Tiny A, Black Pearl, SPACE II, EMBER-01, Dawn Pro 2, DUSK-SP, FreeDSP Mini, CHU II DSP, Allegro Mini, AD1, JM12): the DAC's own settings, only the ones that DAC has
+- **DAC** (Protocol Micro, Protocol Max, KA15, JadeAudio JA11, JadeAudio JIEZI, Melody, Tiny A, Black Pearl, SPACE II, EMBER-01, Dawn Pro 2, DUSK-SP, FreeDSP Mini, CHU II DSP, Allegro Mini, AD1, AD1 Pro, JM12): the DAC's own settings, only the ones that DAC has
   (VOLUME, BALANCE, FILTER and the rest); USB AUDIO (UAC) is only shown, except on the KA15, where it can be switched. The header shows the sample rate and
   the firmware. **FACTORY RESET** (KA15, Melody) first reads the USER slots, their names and the settings and
   saves them on the phone, then resets the DAC, shows what changed and offers WRITE THE SAVED COPY BACK.
@@ -538,5 +570,5 @@ component and its licence is listed in `THIRD_PARTY_NOTICES.md`; attributions ar
 all of this is under **ABOUT & LICENCES** at the bottom of the Library.
 
 Contour is an unofficial project, not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, NiceHCK or any other brand. CrinEar,
-Protocol Micro, Protocol Max, FiiO, JadeAudio, KA15, K13, JA11, JIEZI, SnowSky, Melody, Tiny A, RETRO NANO, TRN, Black Pearl, Tanchjim, SPACE II, EPZ, TP65, AFUL, EMBER-01, Moondrop, Dawn Pro 2, Echo-A, DUSK-SP, FreeDSP Mini, CHU II DSP, Kiwi Ears, Allegro Mini, AD1, JCally, JM12, KT Micro, WalkPlay and other product names belong to their owners
+Protocol Micro, Protocol Max, FiiO, JadeAudio, KA15, K13, JA11, JIEZI, Air Link, SnowSky, Melody, Tiny A, RETRO NANO, TRN, Black Pearl, Tanchjim, SPACE II, EPZ, TP65, AFUL, EMBER-01, Moondrop, Dawn Pro 2, Echo-A, DUSK-SP, FreeDSP Mini, CHU II DSP, Kiwi Ears, Allegro Mini, AD1, AD1 Pro, JCally, JM12, KT Micro, WalkPlay and other product names belong to their owners
 and are used only to say what Contour works with. Google Play and the Google Play logo are trademarks of Google LLC.

@@ -1,0 +1,1 @@
+Kiwi Ears DACs read again after a preset saved with the Kiwi Ears web tool (equalizer.kiwiears.com). Contour 1.9.6 stopped with "Couldn't talk to the DAC" there. If the web tool left the EQ off, the AD1 turns it on with your send; on the Allegro Mini, turn EQ on in the DAC page. Same change for the AD1 Pro, JCally JM12 and Moondrop CHU II DSP. Thanks to Kaine.
