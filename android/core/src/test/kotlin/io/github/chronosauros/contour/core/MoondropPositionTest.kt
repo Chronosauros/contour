@@ -153,4 +153,26 @@ class MoondropPositionTest {
         assertTrue(err.message!!.contains("Could not switch"), err.message)
         assertTrue(dac.sent.none { it[0].toInt() == 1 && it[1].toInt() == 0x09 })
     }
+
+    @Test fun `Position exposes writable 0 DEFAULT and 7 CUSTOM choice on DAC tab and maps readings`() {
+        val eqRow = DeviceTarget.MOONDROP_POSITION.settings.first { it.id == FamilySettings.EQ_INDEX }
+        assertEquals(SettingKind.CHOICE, eqRow.kind)
+        assertEquals(listOf("0 DEFAULT", "7 CUSTOM"), eqRow.options)
+        assertEquals(listOf("0 Default", "7 Custom"), eqRow.shortOptions)
+        assertEquals(MoondropCodec.CMD_EQ_ACTIVE, eqRow.writeCommand)
+        assertTrue(eqRow.writeVerified)
+        assertTrue(eqRow.writeEnabled)
+
+        val dac0 = FakePosition(index = 0)
+        val state0 = FamilyState.Dawn(position, MoondropSession(position, dac0).read(withPreGain = true))
+        assertEquals(0, state0.readings().first { it.id == FamilySettings.EQ_INDEX }.value)
+
+        val dac7 = FakePosition(index = 7)
+        val state7 = FamilyState.Dawn(position, MoondropSession(position, dac7).read(withPreGain = true))
+        assertEquals(1, state7.readings().first { it.id == FamilySettings.EQ_INDEX }.value)
+
+        assertEquals(0, FamilySettings.positionSlotForOption(0))
+        assertEquals(7, FamilySettings.positionSlotForOption(1))
+        assertNull(FamilySettings.positionOptionForSlot(3))
+    }
 }

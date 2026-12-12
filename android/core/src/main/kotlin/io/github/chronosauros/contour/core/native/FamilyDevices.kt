@@ -83,9 +83,10 @@ sealed interface FamilyState {
             return ImportedEq(bands, snapshot.preGain?.db?.takeIf { it in model.preGainMinDb..model.preGainMaxDb })
         }
 
-        /** The two gains in tenths of a dB (the rows' [DacSetting.scale] is 10); the pre-gain only when the DAC answered. */
+        /** The active index (or Position option index) and the two gains in tenths of a dB (the rows' [DacSetting.scale] is 10); the pre-gain only when the DAC answered. */
         override fun readings(): List<SettingReading> = listOfNotNull(
-            SettingReading(FamilySettings.EQ_INDEX, snapshot.activeIndex, null),
+            (if (model.isPosition) FamilySettings.positionOptionForSlot(snapshot.activeIndex) else snapshot.activeIndex)
+                ?.let { SettingReading(FamilySettings.EQ_INDEX, it, null) },
             SettingReading(FamilySettings.GLOBAL_GAIN, (snapshot.globalGain.db * 10).roundToInt(), null),
             snapshot.preGain?.let { SettingReading(FamilySettings.PRE_GAIN, (it.db * 10).roundToInt(), null) },
         )

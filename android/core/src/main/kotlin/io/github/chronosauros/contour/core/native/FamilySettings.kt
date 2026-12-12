@@ -43,8 +43,31 @@ object FamilySettings {
             read = mark(MoondropCodec.CMD_PRE_GAIN), writeCommand = MoondropCodec.CMD_PRE_GAIN, writeVerified = false, scale = 10),
     )
 
+    const val POSITION_SLOT_DEFAULT = 0
+    const val POSITION_SLOT_CUSTOM = 7
+
+    fun positionOptionForSlot(slot: Int): Int? = when (slot) {
+        POSITION_SLOT_DEFAULT -> 0
+        POSITION_SLOT_CUSTOM -> 1
+        else -> null
+    }
+
+    fun positionSlotForOption(option: Int): Int? = when (option) {
+        0 -> POSITION_SLOT_DEFAULT
+        1 -> POSITION_SLOT_CUSTOM
+        else -> null
+    }
+
     private val position = listOf(
-        DacSetting(EQ_INDEX, "EQ INDEX", SettingKind.LEVEL, EvidenceRank.HW, min = PendingRecords.DAWN_EQ_INDEX_RANGE.first, max = PendingRecords.DAWN_EQ_INDEX_RANGE.last, group = 0, read = mark(MoondropCodec.CMD_EQ_ACTIVE), valueText = ::positionSlotText),
+        DacSetting(
+            EQ_INDEX, "EQ INDEX", SettingKind.CHOICE, EvidenceRank.HW,
+            options = listOf("0 DEFAULT", "7 CUSTOM"),
+            shortOptions = listOf("0 Default", "7 Custom"),
+            group = 0,
+            read = mark(MoondropCodec.CMD_EQ_ACTIVE),
+            writeCommand = MoondropCodec.CMD_EQ_ACTIVE,
+            writeVerified = true,
+        ),
         DacSetting(GLOBAL_GAIN, "GLOBAL GAIN", SettingKind.LEVEL, EvidenceRank.HW, min = (MoondropCatalog.position.globalGainMinDb * 10).roundToInt(),
             max = (MoondropCatalog.position.globalGainMaxDb * 10).roundToInt(), unit = "dB", group = 0,
             read = mark(MoondropCodec.CMD_GLOBAL_GAIN), writeCommand = null, writeVerified = false, scale = 10),
@@ -152,8 +175,3 @@ internal fun globalGainText(step: Int): String {
 /** How the page words the FreeDSP Mini's active EQ slot: the number and, for the slots FreeDSP-Studio names (0-4 and 7), the name ("7 Custom EQ"); any other number stays the number. Display only. */
 internal fun freedspSlotText(slot: Int): String = FreeDspMiniCodec.slotName(slot)?.let { "$slot $it" } ?: slot.toString()
 
-internal fun positionSlotText(slot: Int): String = when (slot) {
-    0 -> "0 Default"
-    7 -> "7 Custom"
-    else -> slot.toString()
-}
