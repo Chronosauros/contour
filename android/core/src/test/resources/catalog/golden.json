@@ -52,7 +52,8 @@
             "2972:0158",
             "3302:39C3",
             "3302:12CA",
-            "2972:4033"
+            "2972:4033",
+            "35D8:0123"
         ],
         "findDevice": [
             "3302:C20F name=null -> MICRO",
@@ -156,7 +157,11 @@
             "3302:12CA name=hi-max -> null",
             "3302:12CA name=Hi-MAX  -> null",
             "3302:12CA name=null -> null",
-            "3302:12CB name=Hi-MAX -> null"
+            "3302:12CB name=Hi-MAX -> null",
+            "35D8:0123 name=MOONDROP Position -> MOONDROP_POSITION",
+            "35D8:0123 name=MOONDROP:Gravity Position -> MOONDROP_POSITION",
+            "35D8:0123 name=null -> MOONDROP_POSITION",
+            "35D8:0124 name=MOONDROP Position -> null"
         ],
         "walkplayConstants": {
             "vendorId": 13058,

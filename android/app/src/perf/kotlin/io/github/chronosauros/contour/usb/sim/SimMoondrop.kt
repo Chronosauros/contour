@@ -9,9 +9,9 @@ import java.io.IOException
  * 7 starts as its copy; bank 3 is one of its presets), the active EQ index, Global Gain and Pre Gain; it keeps what it is sent. Based on the synthetic Dawn of the core's family tests:
  * a band lands in the bank its tag names and the index switch takes; the Pre Gain reply layout is the session's own guess (the real one is unproven). Nothing here touches USB.
  */
-internal class SimMoondrop : NativePort {
-    override val deviceKey = "simulated:Dawn Pro 2"
-    private var index = 9
+internal class SimMoondrop(startIndex: Int = 9, label: String = "Dawn Pro 2") : NativePort {
+    override val deviceKey = "simulated:$label"
+    private var index = startIndex
     private var preGainQ8 = -768
     private var globalQ8 = 0
     private val banks = HashMap<Int, Array<ByteArray>>()
@@ -23,6 +23,7 @@ internal class SimMoondrop : NativePort {
         banks[9] = bands
         banks[7] = Array(8) { i -> bands[i].copyOf().also { it[35] = 7 } }
         banks[3] = Array(8) { i -> bands[i].copyOf().also { it[35] = 3 } }
+        banks[0] = Array(8) { i -> bands[i].copyOf().also { it[35] = 0 } }
     }
 
     override fun guard() {}

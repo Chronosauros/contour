@@ -1,0 +1,96 @@
+{
+  "id": "moondrop-position",
+  "name": "MOONDROP Position",
+  "shortName": "Position",
+  "productName": "MOONDROP Position",
+  "vendor": "Moondrop",
+  "status": "stable",
+  "usb": {
+    "vid": "0x35D8",
+    "pid": "0x0123",
+    "productName": "MOONDROP Position",
+    "hidInterface": 3,
+    "matchByName": false,
+    "recognisedBy": "findDevice",
+    "listOrder": 37,
+    "notes": [
+      "MOONDROP:Gravity Position USB-C DAC/AMP (35d8:0123); HID interface 3 declares reports 0x4B and 0x54 (63 data bytes Input/Output, 64 B with ID) on the Consumer usage page 0x0C (interrupt IN 0x86, OUT 0x05); interface 4 is Consumer Control keys (report 0x03).",
+      "Uses the Moondrop gen-2 0x4B protocol (shared with Dawn Pro 2), matched by VID:PID alone (matchByName false) so any product string variant is recognised.",
+      "Slots: 0 = Default (read-only), 7 = Custom (writable). Switching via 01 0F 01 07 moves between 0 and 7.",
+      "Biquads are computed at 96 kHz in Q2.30; shelves use slope form (shelfQScale 1.0, shelfForm \"slope\"). Firmware 0.5 confirmed PK, LSQ, HSQ, LP, HP and pre-gain (0x23, rounding fractional values to nearest 0.5 dB step)."
+    ]
+  },
+  "family": "moondrop",
+  "driver": {
+    "reportId": 75,
+    "reportBytes": 64,
+    "peqBank": 7,
+    "enableAfterWrite": true,
+    "preampRegister": "0x23",
+    "globalGainRegister": "0x03",
+    "preGainRegister": "0x23",
+    "writeLenByte": 33,
+    "eqIndexRegister": "0x0F",
+    "saveEqCommand": "0x01",
+    "saveOffsetsCommand": "0x04",
+    "forbiddenCommands": ["01 05 01 04 (flash clear)", "01 FF 00 (firmware upgrade)"],
+    "designRateHz": 96000
+  },
+  "peq": {
+    "bands": 8,
+    "fixedBandCount": "unknown",
+    "freqHz": [20, 20000],
+    "gainDb": [-18, 12],
+    "q": [0.1, 10],
+    "types": { "PEAK": 2, "LOW_SHELF": 1, "HIGH_SHELF": 3, "LOW_PASS": 4, "HIGH_PASS": 5 },
+    "heldTypes": {},
+    "shelfQScale": 1.0,
+    "shelfForm": "slope",
+    "emulation": null
+  },
+  "preamp": {
+    "present": true,
+    "db": [-128, 0],
+    "step": 0.5,
+    "wholeDb": false,
+    "registerOffsetDb": "unknown",
+    "globalGain": { "register": "0x03", "rangeDb": [-18, 0], "stepDb": 1 }
+  },
+  "slots": {
+    "user": [7],
+    "declaredWritable": [7],
+    "writableIndexes": [7],
+    "stock": [0],
+    "bypass": null,
+    "labels": { "0": "Default", "7": "Custom" },
+    "picker": false,
+    "names": "none"
+  },
+  "pacing": {
+    "writeGapMs": 25,
+    "consumeEchoes": "unknown",
+    "checksum": false,
+    "needsAudioStream": "unknown",
+    "probeGapMs": null,
+    "afterSelectMs": 150,
+    "afterSaveMs": 200,
+    "opGapMs": 50
+  },
+  "readback": { "qSlack": "q256" },
+  "settings": [],
+  "info": ["fw"],
+  "preview": {},
+  "reset": { "offered": false, "src": "01 05 and 01 FF are never sent" },
+  "hwVolume": { "inScope": false, "src": "HID interface 4 Consumer Control keys (report 0x03)" },
+  "tested": {
+    "date": "2026-11-23",
+    "firmware": "0.5",
+    "contour": null,
+    "rangesAccepted": { "result": "pass", "note": "8 bands, PK, LSQ, HSQ, LP, HP, slot 7 Custom, and pre-gain (0.5 dB step on firmware 0.5) verified on physical hardware in moondrop-position-dac." },
+    "acoustic": { "result": "not-run", "note": "Verified by HID coefficient readback and listening; no line rig sweep." },
+    "persistence": { "result": "pass", "note": "Flash write verification and backup restoration surviving physical replug confirmed on firmware 0.5." },
+    "settings": { "result": "not-run", "note": "Global gain and EQ index read; pre-gain 0x23 verified." },
+    "beyondVendor": "Offers LSQ and HSQ alongside PK, LP and HP (hub.moondroplab.com disables shelves in UI, while firmware 0.5 accepts and returns exact Q2.30 shelves).",
+    "runs": []
+  }
+}

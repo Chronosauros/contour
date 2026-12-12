@@ -47,6 +47,7 @@ sealed interface FamilyState {
         override val importable: Boolean get() = onWritableBank
         /** Said before a send while the DAC is on another index; null when it is on one of Contour's banks. */
         val bankNotice: String? get() = if (onWritableBank) null
+            else if (model.switchesIndex) "The DAC is on EQ index ${snapshot.activeIndex} (${if (snapshot.activeIndex == 0) "Default" else "preset"}). HOLD TO SEND switches to Custom (EQ index ${model.writableIndex})."
             else "The DAC is on EQ index ${snapshot.activeIndex}, one of its own presets. Switch the DAC to its PEQ mode (EQ index ${model.writableIndexes.sorted().joinToString(" or ")}): HOLD TO SEND writes the EQ the DAC is on."
 
         private fun planned(profile: Profile) = MoondropCodec.planFor(model, profile.bands, profile.effectivePreampDb(model.shelfForm))
@@ -59,12 +60,12 @@ sealed interface FamilyState {
         override fun matches(profile: Profile): Boolean = runCatching {
             onWritableBank && planned(profile).let { p ->
                 p.issues.isEmpty() && MoondropCodec.matches(p.bands, snapshot.activeIndex, snapshot.bands).isEmpty() &&
-                    snapshot.preGain?.rawQ8 == preGainQ8(profile.effectivePreampDb(model.shelfForm))
+                    snapshot.preGain?.let { MoondropCodec.preGainMatches(model, preGainQ8(profile.effectivePreampDb(model.shelfForm)), it.rawQ8) } == true
             }
         }.getOrDefault(false)
 
         override fun importExact(): ImportedEq {
-            require(onWritableBank) { "${model.productName} is on EQ index ${snapshot.activeIndex}, not one of Contour's banks (${model.writableIndexes.sorted().joinToString(", ")}): nothing to open" }
+            require(onWritableBank) { "${model.displayName} is on EQ index ${snapshot.activeIndex}, not one of Contour's banks (${model.writableIndexes.sorted().joinToString(", ")}): nothing to open" }
             val raw = snapshot.bands.sortedBy { it.index }
             // Every band the DAC holds comes in, 0 dB ones included: a band at 0 dB still has its own frequency and Q, and a send writes those back. Only the trailing bands a send would
             // write for a missing band anyway (a disabled one, or exactly the neutral filler) are left out.
@@ -89,7 +90,7 @@ sealed interface FamilyState {
             snapshot.preGain?.let { SettingReading(FamilySettings.PRE_GAIN, (it.db * 10).roundToInt(), null) },
         )
         override fun describe(): String =
-            "${model.productName}: EQ index ${snapshot.activeIndex}" + (if (onWritableBank) " (Contour's bank)" else " (the unit's own; Contour writes index ${model.writableIndexes.sorted().joinToString(" or ")})") +
+            "${model.displayName}: EQ index ${snapshot.activeIndex}" + (if (onWritableBank) " (Contour's bank)" else " (the unit's own; Contour writes index ${model.writableIndexes.sorted().joinToString(" or ")})") +
                 "\nglobal gain ${snapshot.globalGain.db} dB; PRE GAIN ${snapshot.preGain?.db?.let { "$it dB" } ?: "not read"}\n" +
                 snapshot.bands.joinToString("\n") { b -> "${b.index + 1}  ${b.type?.name?.take(2) ?: "--"} ${b.frequencyHz} Hz ${"%.2f".format(java.util.Locale.ROOT, b.gainDb)} dB Q ${"%.3f".format(java.util.Locale.ROOT, b.q)}" }
     }

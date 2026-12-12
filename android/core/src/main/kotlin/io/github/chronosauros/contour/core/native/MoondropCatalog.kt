@@ -19,6 +19,7 @@ object MoondropCatalog {
     // Every number below is the record's (devices/moondrop-dawn-pro-2.json via GeneratedDevices); what stays here is the shape of the model and the lookup.
     private val dawn = GeneratedDevices.MOONDROP_DAWN_PRO_2
     private val mini = GeneratedDevices.MOONDROP_FREEDSP_MINI
+    private val pos = GeneratedDevices.MOONDROP_POSITION
     const val VENDOR_ID = GeneratedDevices.MOONDROP_DAWN_PRO_2_VENDOR_ID
     const val REPORT_ID = GeneratedDevices.MOONDROP_DAWN_PRO_2_REPORT_ID
     /** Native type codes: 1 LS, 2 PK, 3 HS, 4 LP, 5 HP (0 = disabled exists in the manufacturer's table; never written). */
@@ -104,6 +105,21 @@ object MoondropCatalog {
     ) {
         /** Every frame with OP 0x01 is refused for this model, before any I/O ([MoondropSession]): the FreeDSP Mini while [FREEDSP_MINI_TESTER_WRITE] is false. With the switch on, its allow-list is the only way out. */
         val writesBlocked: Boolean get() = freedspMini && !FREEDSP_MINI_TESTER_WRITE
+        /** The MOONDROP Position (35D8:0123): report 0x4B on Consumer page 0x0C, switches slot 0 <-> 7 via 0x0F, 0.5 dB pre-gain rounding fallback on firmware 0.5. */
+        val isPosition: Boolean get() = this === position
+        val consumerPage: Boolean get() = isPosition
+        val switchesIndex: Boolean get() = isPosition
+        val preGainHalfDbFallback: Boolean get() = isPosition
+        val displayName: String get() = when {
+            isPosition -> POSITION_NAME
+            freedspMini -> FREEDSP_MINI_NAME
+            else -> dawn.name
+        }
+        val capsTypes: Set<FilterType> get() = when {
+            isPosition -> POSITION_OFFERED_TYPES
+            freedspMini -> FREEDSP_MINI_OFFERED_TYPES
+            else -> OFFERED_TYPES
+        }
         /** The active EQ index [index] is a bank Contour writes. */
         fun isWritable(index: Int): Boolean = index in writableIndexes
         val nativeTypes: Set<Int> get() = TYPES.keys
@@ -126,10 +142,21 @@ object MoondropCatalog {
     val FREEDSP_MINI_NAME: String = mini.name
     val FREEDSP_MINI_OFFERED_TYPES: Set<FilterType> = if (FREEDSP_MINI_SHELVES) mini.offeredTypes else setOf(FilterType.PEAK)
 
-    /** Exact VID, exact PID and the literal USB product name ("DAWN PRO 2" with a space is another, WalkPlay-routed name): the record's `usb` identity, name match included. The FreeDSP Mini is found by VID and PID alone. */
+    /**
+     * The MOONDROP Position (35D8:0123; USB HID interface 3, report 0x4B on Consumer page 0x0C): found by VID and PID alone (`matchByName` false).
+     * Never in [models] (keeps Dawn Pro 2 tests isolated); uses the shared Moondrop gen-2 `0x4B` session with slot switching and 0.5 dB pre-gain fallback.
+     */
+    val position = Model(pos.productName, setOf(pos.productId), pos.bands, pos.reportId, pos.writableIndex, pos.writableIndexes,
+        pos.gainMinDb, pos.gainMaxDb, pos.qMin, pos.qMax, pos.shelfQScale, pos.shelfForm, pos.freqMinHz, pos.freqMaxHz,
+        pos.preGainMinDb, pos.preGainMaxDb, pos.globalGainMinDb, pos.globalGainMaxDb, pos.reportBytes, hardwareVerified = true)
+    val POSITION_NAME: String = pos.name
+    val POSITION_OFFERED_TYPES: Set<FilterType> = pos.offeredTypes
+
+    /** Exact VID, exact PID and the literal USB product name ("DAWN PRO 2" with a space is another, WalkPlay-routed name): the record's `usb` identity, name match included. FreeDSP Mini and Position match by VID and PID alone. */
     fun find(vendorId: Int, productId: Int, productName: String?): Model? = when {
         GeneratedDevices.MOONDROP_DAWN_PRO_2_USB.matches(vendorId, productId, productName) -> dawnPro2
         GeneratedDevices.MOONDROP_FREEDSP_MINI_USB.matches(vendorId, productId, productName) -> freedspMini
+        GeneratedDevices.MOONDROP_POSITION_USB.matches(vendorId, productId, productName) -> position
         else -> null
     }
 }

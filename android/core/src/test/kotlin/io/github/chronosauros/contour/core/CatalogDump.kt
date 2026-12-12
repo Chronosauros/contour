@@ -484,6 +484,8 @@ internal object CatalogDump {
         // appended with the NiceHCK Octave (3302:39C3) and the Hi-MAX (3302:12CA), records that run on an ADD template (found by VID, PID and the exact USB name)
         Triple(0x3302, 0x39C3, "Octave"), Triple(0x3302, 0x39C3, "octave"), Triple(0x3302, 0x39C3, "Octave "), Triple(0x3302, 0x39C3, null), Triple(0x3302, 0x39C4, "Octave"),
         Triple(0x3302, 0x12CA, "Hi-MAX"), Triple(0x3302, 0x12CA, "hi-max"), Triple(0x3302, 0x12CA, "Hi-MAX "), Triple(0x3302, 0x12CA, null), Triple(0x3302, 0x12CB, "Hi-MAX"),
+        // appended with the MOONDROP Position (35D8:0123, found by VID and PID alone)
+        Triple(0x35D8, 0x0123, "MOONDROP Position"), Triple(0x35D8, 0x0123, "MOONDROP:Gravity Position"), Triple(0x35D8, 0x0123, null), Triple(0x35D8, 0x0124, "MOONDROP Position"),
     )
 
     private fun identity(): JsonElement {
@@ -518,7 +520,7 @@ internal object CatalogDump {
     private fun recordName(t: DeviceTarget): String = when (t) {
         DeviceTarget.MICRO -> "MICRO"; DeviceTarget.MAX -> "MAX"; DeviceTarget.TRN -> "TRN"; DeviceTarget.KA15 -> "KA15"
         DeviceTarget.K13 -> "K13"; DeviceTarget.MELODY -> "MELODY"; DeviceTarget.TINY_A -> "TINY_A"
-        DeviceTarget.DAWN_PRO_2 -> "DAWN_PRO_2"; DeviceTarget.ALLEGRO_MINI -> "ALLEGRO_MINI"; DeviceTarget.JCALLY_JM12 -> "JCALLY_JM12"; DeviceTarget.ECHO_A -> "ECHO_A"; DeviceTarget.FIIO_JA11 -> "FIIO_JA11"; DeviceTarget.MOONDROP_DUSK -> "MOONDROP_DUSK"; DeviceTarget.RETRO_NANO -> "SNOWSKY_RETRO_NANO"; DeviceTarget.FIIO_JIEZI -> "FIIO_JIEZI"; DeviceTarget.KIWI_EARS_AD1 -> "KIWI_EARS_AD1"; DeviceTarget.SPACE_2 -> "TANCHJIM_SPACE_II"; DeviceTarget.EPZ_TP65 -> "EPZ_TP65"; DeviceTarget.MOONDROP_CHU_II_DSP -> "MOONDROP_CHU_II_DSP"; DeviceTarget.FREEDSP_MINI -> "MOONDROP_FREEDSP_MINI"; DeviceTarget.MOONDROP_MAY -> "MOONDROP_MAY"; DeviceTarget.AFUL_EMBER_01 -> "AFUL_EMBER_01"; DeviceTarget.NICEHCK_OCTAVE -> "NICEHCK_OCTAVE"; DeviceTarget.HI_MAX -> "HI_MAX"
+        DeviceTarget.DAWN_PRO_2 -> "DAWN_PRO_2"; DeviceTarget.MOONDROP_POSITION -> "MOONDROP_POSITION"; DeviceTarget.ALLEGRO_MINI -> "ALLEGRO_MINI"; DeviceTarget.JCALLY_JM12 -> "JCALLY_JM12"; DeviceTarget.ECHO_A -> "ECHO_A"; DeviceTarget.FIIO_JA11 -> "FIIO_JA11"; DeviceTarget.MOONDROP_DUSK -> "MOONDROP_DUSK"; DeviceTarget.RETRO_NANO -> "SNOWSKY_RETRO_NANO"; DeviceTarget.FIIO_JIEZI -> "FIIO_JIEZI"; DeviceTarget.KIWI_EARS_AD1 -> "KIWI_EARS_AD1"; DeviceTarget.SPACE_2 -> "TANCHJIM_SPACE_II"; DeviceTarget.EPZ_TP65 -> "EPZ_TP65"; DeviceTarget.MOONDROP_CHU_II_DSP -> "MOONDROP_CHU_II_DSP"; DeviceTarget.FREEDSP_MINI -> "MOONDROP_FREEDSP_MINI"; DeviceTarget.MOONDROP_MAY -> "MOONDROP_MAY"; DeviceTarget.AFUL_EMBER_01 -> "AFUL_EMBER_01"; DeviceTarget.NICEHCK_OCTAVE -> "NICEHCK_OCTAVE"; DeviceTarget.HI_MAX -> "HI_MAX"
         else -> "UNKNOWN"
     }
 

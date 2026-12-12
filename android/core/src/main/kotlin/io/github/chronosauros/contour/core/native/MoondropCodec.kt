@@ -341,6 +341,11 @@ object MoondropCodec {
     }
     /** The signed Q8.8 register value of [db] (rounded to 0.1 dB first), as the read returns it ([Gain.rawQ8]). */
     fun gainRawQ8(model: MoondropCatalog.Model, register: GainRegister, db: Double): Int = WalkPlay.toInt32(WalkPlay.jsRound(gainOnGrid(model, register, db) * 256))
+    /** Nearest 0.5 dB step in signed Q8.8 (matches MOONDROP Position firmware 0.5 pre-gain rounding toward greater attenuation). */
+    fun nearestHalfDbQ8(rawQ8: Int): Int = Math.floorDiv(rawQ8 + 63, 128) * 128
+    /** True when the read-back pre-gain [gotQ8] matches [wantQ8] (or nearest 0.5 dB step on models where firmware rounds pre-gain, e.g. MOONDROP Position firmware 0.5). */
+    fun preGainMatches(model: MoondropCatalog.Model, wantQ8: Int, gotQ8: Int): Boolean =
+        gotQ8 == wantQ8 || (model.preGainHalfDbFallback && gotQ8 == nearestHalfDbQ8(wantQ8))
     /** `01 cmd 02 lo hi`: the gain write of the manufacturer's tool. */
     fun gainPayload(model: MoondropCatalog.Model, register: GainRegister, db: Double): ByteArray {
         val v = gainRawQ8(model, register, db) and 0xFFFF
