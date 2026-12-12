@@ -295,6 +295,12 @@ object MoondropCodec {
         return byteArrayOf(WRITE.toByte(), CMD_EQ_ACTIVE.toByte(), 1, index.toByte())
     }
 
+    /** `01 0F i` (legacy devicePEQ EQ_ACTIVE without length byte, used on MOONDROP Position). */
+    fun legacySelectPayload(index: Int): ByteArray {
+        require(index in 0..255)
+        return byteArrayOf(WRITE.toByte(), CMD_EQ_ACTIVE.toByte(), index.toByte())
+    }
+
     /**
      * The writes of one send, frame for frame what MOONDROP Hub's "Write Cfg" sends (capture 24.10.2026, a flat EQ): `01 0F 01 07` (the index switch, sent without any
      * requirement that it takes: the owner's unit ignores it and stays on index 9, and the bands of the active bank take the write), every band tagged with the writable bank
@@ -384,7 +390,7 @@ object MoondropCodec {
             CMD_EQ_UPDATE -> require(payload.size == BAND_PAYLOAD_BYTES && u(payload[2]) == 0x21) { "An unknown band write" }
             CMD_EQ_COEFF -> require(payload.contentEquals(commitPayload()) || (enableIndex != null && payload.contentEquals(enableAllPeqPayload(enableIndex)))) { "An unknown commit" }
             CMD_PRE_GAIN, CMD_GLOBAL_GAIN -> require(payload.size == 5 && u(payload[2]) == 2) { "An unknown gain write" }
-            CMD_EQ_ACTIVE -> require(payload.size == 4 && u(payload[2]) == 1) { "An unknown index write" }
+            CMD_EQ_ACTIVE -> require(payload.size == 3 || (payload.size == 4 && u(payload[2]) == 1)) { "An unknown index write" }
             CMD_EQ_SAVE -> require(payload.contentEquals(savePayload())) { "An unknown save" }
             else -> throw IllegalArgumentException("Write 0x%02x is not one the app sends".format(cmd))
         }

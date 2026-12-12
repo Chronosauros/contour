@@ -79,13 +79,38 @@ class MoondropSession(val model: MoondropCatalog.Model, port: NativePort) {
         MoondropCodec.snapshot(model, port.deviceKey, replies, inBytes, pre)
     }
 
-    /** Switches the active EQ to [index] (`01 0F 01 i`, 150 ms), with [persist] saves it (`01 01 00`, 200 ms), and returns the index one
+    /** Switches the active EQ to [index] (`01 0F 01 i`, 150 ms; on MOONDROP Position tries `01 0F i` first then falls back to `01 0F 01 i`), with [persist] saves it (`01 01 00`, 200 ms), and returns the index one
      * read confirms. Nothing else is written; the caller compares the answer with [index]. */
     fun selectIndex(index: Int, explicitUserAction: Boolean, persist: Boolean = true): Int = writing {
         require(explicitUserAction) { "Switching the EQ index requires an explicit user action" }
         require(index in 0..255) { "EQ index $index out of range" }
+        if (model.isPosition) {
+            val confirmed = switchSlotForPosition(index)
+            if (persist && confirmed == index) {
+                io.send(model.reportId, MoondropCodec.savePayload())
+                io.pause(MoondropCodec.DELAY_FLASH_MS)
+                return@writing confirmedIndex()
+            }
+            return@writing confirmed
+        }
         MoondropCodec.selectSteps(index, persist).forEach { io.send(model.reportId, it.payload); io.pause(it.delayAfterMs) }
         confirmedIndex()
+    }
+
+    /** Matches `moondrop_position.py`: try 3-byte `01 0F <slot>` (devicePEQ) first and poll `80 0F 00`, falling back to 4-byte `01 0F 01 <slot>`. */
+    private fun switchSlotForPosition(index: Int): Int {
+        val payloads = listOf(MoondropCodec.legacySelectPayload(index), MoondropCodec.selectPayload(index))
+        var actual = -1
+        for (payload in payloads) {
+            io.send(model.reportId, payload)
+            io.pause(maxOf(MoondropCodec.DELAY_EQ_INDEX_MS, 160L))
+            repeat(3) { attempt ->
+                if (attempt > 0) io.pause(MoondropCodec.DELAY_OP_MS)
+                actual = confirmedIndex()
+                if (actual == index) return actual
+            }
+        }
+        return actual
     }
 
     private fun confirmedIndex(): Int {
@@ -386,9 +411,13 @@ class MoondropSession(val model: MoondropCatalog.Model, port: NativePort) {
         if (!model.isWritable(before.activeIndex)) {
             require(model.switchesIndex) { notPeqMode(before.activeIndex) }
             port.log("Moondrop write: switching EQ index ${before.activeIndex} -> ${model.writableIndex}")
-            io.send(model.reportId, MoondropCodec.selectPayload(model.writableIndex))
-            io.pause(maxOf(MoondropCodec.DELAY_EQ_INDEX_MS, 160L))
-            val switched = confirmedIndex()
+            val switched = if (model.isPosition) {
+                switchSlotForPosition(model.writableIndex)
+            } else {
+                io.send(model.reportId, MoondropCodec.selectPayload(model.writableIndex))
+                io.pause(maxOf(MoondropCodec.DELAY_EQ_INDEX_MS, 160L))
+                confirmedIndex()
+            }
             require(model.isWritable(switched)) {
                 "Could not switch ${model.displayName} from EQ index ${before.activeIndex} to ${model.writableIndex} (DAC reports $switched); nothing written"
             }

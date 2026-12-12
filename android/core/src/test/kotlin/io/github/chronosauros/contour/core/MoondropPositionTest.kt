@@ -24,6 +24,7 @@ class MoondropPositionTest {
     private inner class FakePosition(
         var index: Int = 7,
         var ignoreSelect: Boolean = false,
+        var legacyOnlySelect: Boolean = false,
         var roundPreGainHalfDb: Boolean = true,
     ) : NativePort {
         override val deviceKey = "position-test"
@@ -60,7 +61,16 @@ class MoondropPositionTest {
             val p = payload.copyOf(63)
             fun q8() = ((p[3].toInt() and 255) or (p[4].toInt() shl 8)).toShort().toInt()
             when {
-                p[0].toInt() == 1 && p[1].toInt() == 0x0F -> if (!ignoreSelect) index = p[3].toInt() and 255
+                p[0].toInt() == 1 && p[1].toInt() == 0x0F -> if (!ignoreSelect) {
+                    val b2 = p[2].toInt() and 255
+                    val b3 = p[3].toInt() and 255
+                    val looksFourByte = p.size >= 4 && b2 == 1 && (b3 == 0 || b3 == 7)
+                    if (!legacyOnlySelect) {
+                        index = if (looksFourByte) b3 else b2
+                    } else if (!looksFourByte) {
+                        index = b2
+                    }
+                }
                 p[0].toInt() == 1 && p[1].toInt() == 0x09 -> {
                     val b = p[4].toInt() and 255
                     banks.getValue(index)[b] = p.copyOf().also {
@@ -174,5 +184,19 @@ class MoondropPositionTest {
         assertEquals(0, FamilySettings.positionSlotForOption(0))
         assertEquals(7, FamilySettings.positionSlotForOption(1))
         assertNull(FamilySettings.positionOptionForSlot(3))
+    }
+
+    @Test fun `Position selectIndex tries 3-byte 01 0F slot first and falls back to 4-byte 01 0F 01 slot before flash save`() {
+        val legacyDac = FakePosition(index = 0, legacyOnlySelect = true)
+        val sessionLegacy = MoondropSession(position, legacyDac)
+        assertEquals(7, sessionLegacy.selectIndex(7, explicitUserAction = true, persist = true))
+        val legacyWrites = legacyDac.sent.filter { it[0].toInt() == 1 }
+        assertEquals(0x0F, legacyWrites[0][1].toInt() and 255)
+        assertEquals(7, legacyWrites[0][2].toInt() and 255)
+        assertEquals(0x01, legacyWrites[1][1].toInt() and 255)
+
+        val fallbackDac = FakePosition(index = 0, legacyOnlySelect = false)
+        assertEquals(7, MoondropSession(position, fallbackDac).selectIndex(7, explicitUserAction = true, persist = true))
+        assertEquals(0, MoondropSession(position, fallbackDac).selectIndex(0, explicitUserAction = true, persist = true))
     }
 }
