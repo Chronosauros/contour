@@ -159,8 +159,8 @@ data class DeviceTarget private constructor(
         // the FreeDSP Mini: its own name and what it offers (PEAK, plus the shelves while MoondropCatalog.FREEDSP_MINI_SHELVES), the record's ranges
         moondrop != null && moondrop.freedspMini -> DeviceCapabilities(MoondropCatalog.FREEDSP_MINI_NAME, MoondropCatalog.VENDOR_ID, moondrop.productIds.min(), moondrop.bandCount,
             moondrop.minGainDb, moondrop.maxGainDb, moondrop.minQ, moondrop.maxQ, moondrop.minFrequencyHz, moondrop.maxFrequencyHz, MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES, false, shelfForm = moondrop.shelfForm, shelfQScale = moondrop.shelfQScale)
-        moondrop != null -> DeviceCapabilities(MOONDROP_NAME, MoondropCatalog.VENDOR_ID, moondrop.productIds.min(), moondrop.bandCount,
-            moondrop.minGainDb, moondrop.maxGainDb, moondrop.minQ, moondrop.maxQ, moondrop.minFrequencyHz, moondrop.maxFrequencyHz, MOONDROP_TYPES, false, shelfForm = moondrop.shelfForm, shelfQScale = moondrop.shelfQScale)
+        moondrop != null -> DeviceCapabilities(moondrop.displayName, MoondropCatalog.VENDOR_ID, moondrop.productIds.min(), moondrop.bandCount,
+            moondrop.minGainDb, moondrop.maxGainDb, moondrop.minQ, moondrop.maxQ, moondrop.minFrequencyHz, moondrop.maxFrequencyHz, moondrop.capsTypes, false, shelfForm = moondrop.shelfForm, shelfQScale = moondrop.shelfQScale)
         ktMicro != null -> DeviceCapabilities(ktMicro.name, ktMicro.data.vendorId, ktMicro.productIds.min(), ktMicro.bandCount,
             ktMicro.minGainDb, ktMicro.maxGainDb, ktMicro.minQ, ktMicro.maxQ, ktMicro.minFrequencyHz, ktMicro.maxFrequencyHz, ktMicro.nativeTypes, false, shelfForm = ktMicro.shelfForm, shelfQScale = ktMicro.shelfQScale, shelfLimits = ktMicro.shelfLimits)
         gen1 != null -> gen1.caps()
@@ -397,6 +397,8 @@ data class DeviceTarget private constructor(
         /** The Melody as the app plans with it now is [MELODY]; this is it with LP, HP, BP and AP offered whatever the flag says (the bench's `--pass-filters` and the tests). */
         fun melody(passFilters: Boolean): DeviceTarget = if (passFilters) MELODY_WITH_PASS else MELODY
         val DAWN_PRO_2 = DeviceTarget(moondrop = MoondropCatalog.dawnPro2)
+        /** The MOONDROP Position (35D8:0123, found by VID and PID): Moondrop gen-2 0x4B protocol on Consumer page 0x0C, 8 bands (PK, LS, HS, LP, HP), slope shelves, slot 7 Custom. */
+        val MOONDROP_POSITION = DeviceTarget(moondrop = MoondropCatalog.position)
         /** The Moondrop FreeDSP Mini (35D8:98D4, found by VID and PID; supported since 1.9.0, tested by two Mini owners on their units with the tester versions 1.8.2-freedsptest1, 1.8.3-freedsptest2 and 1.8.5-freedsptest3, issue 2): PEAK and shelf bands and the pre-gain to Custom EQ (slot 7) in every build through its own allow-list ([MoondropCatalog.FREEDSP_MINI_TESTER_WRITE], [MoondropCatalog.FREEDSP_MINI_SHELVES]); nothing was measured by Contour. */
         val FREEDSP_MINI = DeviceTarget(moondrop = MoondropCatalog.freedspMini)
         val ALLEGRO_MINI = DeviceTarget(ktMicro = KtMicroCatalog.models.first())
@@ -513,6 +515,7 @@ data class DeviceTarget private constructor(
             GeneratedDevices.MOONDROP_ECHO_A_USB.recordId to ECHO_A,
             GeneratedDevices.MOONDROP_DUSK_USB.recordId to MOONDROP_DUSK,
             GeneratedDevices.MOONDROP_FREEDSP_MINI_USB.recordId to FREEDSP_MINI,
+            GeneratedDevices.MOONDROP_POSITION_USB.recordId to MOONDROP_POSITION,
             GeneratedDevices.NICEHCK_OCTAVE_USB.recordId to NICEHCK_OCTAVE,
             GeneratedDevices.HI_MAX_USB.recordId to HI_MAX,
         ).plus(KIWI_EARS_AD1_PRO?.let { mapOf(GeneratedDevices.KIWI_EARS_AD1_PRO_USB.recordId to it) }.orEmpty())

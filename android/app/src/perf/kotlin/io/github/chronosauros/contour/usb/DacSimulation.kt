@@ -45,6 +45,7 @@ object DacSimulation {
             "melody" -> DeviceTarget.MELODY
             "tinya" -> DeviceTarget.TINY_A
             "dawn" -> DeviceTarget.DAWN_PRO_2
+            "position" -> DeviceTarget.MOONDROP_POSITION
             "freedsp", "freedsp-bass", "freedsp-odd", "freedsp-loud", "freedsp-shelf", "freedsp-drop" -> DeviceTarget.FREEDSP_MINI
             "allegro" -> DeviceTarget.ALLEGRO_MINI
             "ad1pro" -> DeviceTarget.KIWI_EARS_AD1_PRO ?: return null
@@ -63,6 +64,7 @@ object DacSimulation {
                     name == "airlink-stuck" -> SimFiio(target, startSlot = 1, reachable = emptySet())
                     target.fiio != null -> SimFiio(target)
                     target.moondrop?.freedspMini == true -> SimFreeDspMini(slot = if (name == "freedsp-bass") 1 else 7, variant = name.removePrefix("freedsp-").takeIf { it in setOf("odd", "loud", "shelf", "drop") }.orEmpty())
+                    target.moondrop?.isPosition == true -> SimMoondrop(startIndex = 7, label = "Position")
                     target.moondrop != null -> SimMoondrop()
                     target.ktMicro != null -> SimKtMicro()
                     target.gen1 != null -> SimDusk(requireNotNull(target.gen1))

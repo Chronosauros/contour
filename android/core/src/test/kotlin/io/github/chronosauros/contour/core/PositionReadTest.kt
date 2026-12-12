@@ -241,9 +241,9 @@ class PositionReadTest {
             assertNull(AddedDacs.templateFor(read, p, "MOONDROP Position", pid, ktRateTester = true, u3Tester = true, scheme15 = true, inferred = true), "pid %04X".format(pid))
         }
         assertNull(AddedDacs.templateFor(read, p, "MOONDROP Position", 0x0123))
-        // and nothing of the catalogue knows the pair: no record, no added entry
+        // MOONDROP Position now has a device record of its own, while ADD/TEST EQ remain blocked on a positionRead plan
         assertNull(AddedDacs.find(0x35D8, 0x0123, "MOONDROP Position"))
-        assertFalse(AddedDacs.supportedByRecord(0x35D8, 0x0123, "MOONDROP Position"))
+        assertTrue(AddedDacs.supportedByRecord(0x35D8, 0x0123, "MOONDROP Position"))
     }
 
     // ---- the report ---------------------------------------------------------------------------------------------------------------------------------------------

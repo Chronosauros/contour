@@ -174,8 +174,8 @@ class HidTransport private constructor(
                         UsbLog.line("HID if ${h.id} report descriptor ${UsbLog.hex(descriptor)}")
                         if (target.moondrop?.freedspMini == true) logMiniReports(h.id, descriptor)
                         val eps = (0 until h.endpointCount).map { h.getEndpoint(it) }.filter { it.type == UsbConstants.USB_ENDPOINT_XFER_INT }
-                        // gen 1: report 1 is on the Consumer page and exactly 62 bytes each way (its own rule); every other family: a vendor page and at least the size the protocol needs
-                        val shape = if (gen1 != null) NativeHidReports.parseGen1(descriptor) else NativeHidReports.parse(descriptor, undefinedDesktop = true)
+                        // gen 1 and MOONDROP Position: report sits on the Consumer page 0x0C; every other family: a vendor page and at least the size the protocol needs
+                        val shape = if (gen1 != null || target.moondrop?.consumerPage == true) NativeHidReports.parseGen1(descriptor) else NativeHidReports.parse(descriptor, undefinedDesktop = true)
                         val replies: Set<Int> = if (gen1 != null) { shape.qualifyGen1(); emptySet() }
                             else if (collectionReplies) shape.qualifyCollectionReplies(target, reportId).toSet().also { UsbLog.line("HID if ${h.id} output report $reportId; replies on the input reports of its collection: ${it.sorted().joinToString(", ")}") }
                             else { shape.qualify(target, reportId); emptySet() }

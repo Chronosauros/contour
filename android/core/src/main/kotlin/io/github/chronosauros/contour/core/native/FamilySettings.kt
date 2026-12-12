@@ -43,6 +43,39 @@ object FamilySettings {
             read = mark(MoondropCodec.CMD_PRE_GAIN), writeCommand = MoondropCodec.CMD_PRE_GAIN, writeVerified = false, scale = 10),
     )
 
+    const val POSITION_SLOT_DEFAULT = 0
+    const val POSITION_SLOT_CUSTOM = 7
+
+    fun positionOptionForSlot(slot: Int): Int? = when (slot) {
+        POSITION_SLOT_DEFAULT -> 0
+        POSITION_SLOT_CUSTOM -> 1
+        else -> null
+    }
+
+    fun positionSlotForOption(option: Int): Int? = when (option) {
+        0 -> POSITION_SLOT_DEFAULT
+        1 -> POSITION_SLOT_CUSTOM
+        else -> null
+    }
+
+    private val position = listOf(
+        DacSetting(
+            EQ_INDEX, "EQ INDEX", SettingKind.CHOICE, EvidenceRank.HW,
+            options = listOf("0 DEFAULT", "7 CUSTOM"),
+            shortOptions = listOf("0 Default", "7 Custom"),
+            group = 0,
+            read = mark(MoondropCodec.CMD_EQ_ACTIVE),
+            writeCommand = MoondropCodec.CMD_EQ_ACTIVE,
+            writeVerified = true,
+        ),
+        DacSetting(GLOBAL_GAIN, "GLOBAL GAIN", SettingKind.LEVEL, EvidenceRank.HW, min = (MoondropCatalog.position.globalGainMinDb * 10).roundToInt(),
+            max = (MoondropCatalog.position.globalGainMaxDb * 10).roundToInt(), unit = "dB", group = 0,
+            read = mark(MoondropCodec.CMD_GLOBAL_GAIN), writeCommand = null, writeVerified = false, scale = 10),
+        DacSetting(PRE_GAIN, "PRE GAIN", SettingKind.LEVEL, EvidenceRank.VB, min = (maxOf(MoondropCatalog.position.preGainMinDb, io.github.chronosauros.contour.core.Preamp.FLOOR_DB) * 10).roundToInt(),
+            max = (MoondropCatalog.position.preGainMaxDb * 10).roundToInt(), unit = "dB", group = 0,
+            read = mark(MoondropCodec.CMD_PRE_GAIN), writeCommand = MoondropCodec.CMD_PRE_GAIN, writeVerified = true, scale = 10),
+    )
+
     /**
      * The FreeDSP Mini's rows (read only on the page: Contour writes its bands and the pre-gain to Custom EQ from a send, never the slot, and the page has no control for either row): the active EQ slot from the band replies, and the PRE GAIN register 0x23 when it answered. No GLOBAL GAIN row (register 0x03 is not
      * asked). Neither row has a write command, so the page shows a value with no control ([DacSetting.readOnly]). The PRE GAIN bounds are the record's `preamp.db`, what Contour writes (-30 to 0 dB); the maker's web tool gives the register -128 to 0 dB.
@@ -109,7 +142,11 @@ object FamilySettings {
     private val gen1Rows = MoondropGen1Catalog.models.associateWith(::gen1)
 
     fun of(target: DeviceTarget): List<DacSetting> = when {
-        target.moondrop != null -> if (target.moondrop.freedspMini) freedspMini else dawn
+        target.moondrop != null -> when {
+            target.moondrop.freedspMini -> freedspMini
+            target.moondrop.isPosition -> position
+            else -> dawn
+        }
         target.gen1 != null -> gen1Rows.getValue(target.gen1)
         target.ktMicro != null -> when {
             // the EQ switch of the model's own map: 0x24, or the S-Link's 0x34 ([KtMicroCatalog.kt3016Map]); the row of a unit nobody has verified stays off in a release
@@ -137,3 +174,4 @@ internal fun globalGainText(step: Int): String {
 
 /** How the page words the FreeDSP Mini's active EQ slot: the number and, for the slots FreeDSP-Studio names (0-4 and 7), the name ("7 Custom EQ"); any other number stays the number. Display only. */
 internal fun freedspSlotText(slot: Int): String = FreeDspMiniCodec.slotName(slot)?.let { "$slot $it" } ?: slot.toString()
+

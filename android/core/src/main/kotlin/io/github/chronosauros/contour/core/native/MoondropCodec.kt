@@ -295,6 +295,12 @@ object MoondropCodec {
         return byteArrayOf(WRITE.toByte(), CMD_EQ_ACTIVE.toByte(), 1, index.toByte())
     }
 
+    /** `01 0F i` (legacy devicePEQ EQ_ACTIVE without length byte, used on MOONDROP Position). */
+    fun legacySelectPayload(index: Int): ByteArray {
+        require(index in 0..255)
+        return byteArrayOf(WRITE.toByte(), CMD_EQ_ACTIVE.toByte(), index.toByte())
+    }
+
     /**
      * The writes of one send, frame for frame what MOONDROP Hub's "Write Cfg" sends (capture 24.10.2026, a flat EQ): `01 0F 01 07` (the index switch, sent without any
      * requirement that it takes: the owner's unit ignores it and stays on index 9, and the bands of the active bank take the write), every band tagged with the writable bank
@@ -341,6 +347,11 @@ object MoondropCodec {
     }
     /** The signed Q8.8 register value of [db] (rounded to 0.1 dB first), as the read returns it ([Gain.rawQ8]). */
     fun gainRawQ8(model: MoondropCatalog.Model, register: GainRegister, db: Double): Int = WalkPlay.toInt32(WalkPlay.jsRound(gainOnGrid(model, register, db) * 256))
+    /** Nearest 0.5 dB step in signed Q8.8 (matches MOONDROP Position firmware 0.5 pre-gain rounding toward greater attenuation). */
+    fun nearestHalfDbQ8(rawQ8: Int): Int = Math.floorDiv(rawQ8 + 63, 128) * 128
+    /** True when the read-back pre-gain [gotQ8] matches [wantQ8] (or nearest 0.5 dB step on models where firmware rounds pre-gain, e.g. MOONDROP Position firmware 0.5). */
+    fun preGainMatches(model: MoondropCatalog.Model, wantQ8: Int, gotQ8: Int): Boolean =
+        gotQ8 == wantQ8 || (model.preGainHalfDbFallback && gotQ8 == nearestHalfDbQ8(wantQ8))
     /** `01 cmd 02 lo hi`: the gain write of the manufacturer's tool. */
     fun gainPayload(model: MoondropCatalog.Model, register: GainRegister, db: Double): ByteArray {
         val v = gainRawQ8(model, register, db) and 0xFFFF
@@ -379,7 +390,7 @@ object MoondropCodec {
             CMD_EQ_UPDATE -> require(payload.size == BAND_PAYLOAD_BYTES && u(payload[2]) == 0x21) { "An unknown band write" }
             CMD_EQ_COEFF -> require(payload.contentEquals(commitPayload()) || (enableIndex != null && payload.contentEquals(enableAllPeqPayload(enableIndex)))) { "An unknown commit" }
             CMD_PRE_GAIN, CMD_GLOBAL_GAIN -> require(payload.size == 5 && u(payload[2]) == 2) { "An unknown gain write" }
-            CMD_EQ_ACTIVE -> require(payload.size == 4 && u(payload[2]) == 1) { "An unknown index write" }
+            CMD_EQ_ACTIVE -> require(payload.size == 3 || (payload.size == 4 && u(payload[2]) == 1)) { "An unknown index write" }
             CMD_EQ_SAVE -> require(payload.contentEquals(savePayload())) { "An unknown save" }
             else -> throw IllegalArgumentException("Write 0x%02x is not one the app sends".format(cmd))
         }

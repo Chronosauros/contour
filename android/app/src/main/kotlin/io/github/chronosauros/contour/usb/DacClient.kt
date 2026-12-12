@@ -385,6 +385,29 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         MoondropSession(model, WalkPlayPort(t, device)).selectIndex(index, explicitUserAction = true).also { t.checkSession(); UsbLog.line("switch: EQ index $it confirmed") }
     }
 
+    /** Switches a Moondrop gen-2 DAC's EQ index (`01 0F 01 slot`, `01 01 00`) from the DAC Settings row and reads the full state back. */
+    suspend fun selectDawnEqIndex(device: DacHandle, optionOrSlot: Int): WriteResult = withDevice(device) { t ->
+        val target = target(device)
+        val model = target.moondrop ?: throw IOException("No EQ index on ${target.caps.name}")
+        val slot = if (model.isPosition) {
+            io.github.chronosauros.contour.core.native.FamilySettings.positionSlotForOption(optionOrSlot)
+                ?: throw IOException("Unsupported EQ option $optionOrSlot on ${target.caps.name}")
+        } else {
+            optionOrSlot
+        }
+        val start = SystemClock.elapsedRealtime()
+        val session = MoondropSession(model, WalkPlayPort(t, device))
+        UsbLog.line("switch: ${target.caps.name} -> EQ index $slot")
+        val confirmed = session.selectIndex(slot, explicitUserAction = true, persist = true)
+        val back = session.read(withPreGain = true)
+        t.checkSession()
+        val ms = SystemClock.elapsedRealtime() - start
+        val ok = confirmed == slot && back.activeIndex == slot
+        val reason = if (ok) null else "the DAC reports EQ index ${back.activeIndex}, not $slot"
+        UsbLog.line("switch: EQ index $slot confirmed $confirmed (read ${back.activeIndex}), $ms ms")
+        WriteResult(ok, listOfNotNull(reason), ms, 0, familySnapshot(target, FamilyState.Dawn(model, back), 0))
+    }
+
     /** The write self-test (review builds, [NativeSession.writeTest]): every TX and RX and the result line go to [sink]. */
     suspend fun writeTest(device: DacHandle, id: String, to: Int?, sink: (String) -> Unit): WriteTestResult = withDevice(device) { t ->
         val target = target(device)

@@ -546,6 +546,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         val gen1 = protocol.gen1 != null
         val op: (suspend (DacHandle) -> WriteResult)? = when {
             gen1 && id == FamilySettings.PRESET -> { d -> client.selectGen1Preset(d, value) }
+            dawn && id == FamilySettings.EQ_INDEX -> { d -> client.selectDawnEqIndex(d, value) }
             allegro && id == FamilySettings.EQ_SWITCH -> { d -> client.writeEqSwitch(d, value == 1) }
             allegro && id == FamilySettings.GLOBAL_GAIN && protocol.ktMicro?.globalGainUserSteps != null -> { d -> client.writeAllegroGlobalGain(d, value) }
             dawn && id == FamilySettings.GLOBAL_GAIN -> { d -> client.writeDawnGain(d, MoondropCodec.GainRegister.GLOBAL, value / 10.0) }
@@ -590,7 +591,10 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 else -> SettingWriteOutcome.NoReply
             }
             if (epoch == connectionEpoch) {
-                if (w.verified) { w.readBack?.let { snapshot = it; publishFamilySettings() } }
+                if (w.verified) {
+                    if (id == FamilySettings.EQ_INDEX) returnIndex = null
+                    w.readBack?.let { snapshot = it; publishFamilySettings() }
+                }
                 else if (read != null) readValues = readValues + (id to SettingReading(id, read, null))
             }
             UsbLog.line("settings write: ${if (w.verified) "VERIFIED" else w.mismatches.firstOrNull() ?: "NOT VERIFIED"}")
