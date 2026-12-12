@@ -195,6 +195,8 @@ code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);p
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:58px;padding:12px 22px;border-radius:var(--r-btn);border:0;font:inherit;font-size:17px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:box-shadow .12s}
 .btn-primary{background:var(--accent);color:var(--on-accent);box-shadow:var(--lift-hero)}
 .btn-primary:active{box-shadow:var(--lift-hero-held)}
+.btn-tonal{background:var(--surface2);color:var(--text);box-shadow:var(--lift-raised)}
+.btn-tonal:active{box-shadow:var(--lift-raised-held)}
 
 footer.fv{display:block;padding:clamp(56px,9vw,88px) 6px 72px;color:var(--text-dim);font-size:14px;line-height:1.5}
 footer.fv p{margin:0}
@@ -227,7 +229,9 @@ footer.fv p{margin:0}
 .dv .dv-icon{display:block;width:64px;height:64px;border-radius:16px;box-shadow:var(--lift-card)}
 .dv .dv-head h1{font-size:34px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
 .dv .dv-lede{color:var(--text-dim);margin:6px 0 0;max-width:46em;font-size:16px;line-height:1.45}
-.dv .dv-side{display:flex;align-items:center;gap:16px}
+/* the side: version pill and Install Contour in one row, Learn more about Contour under both */
+.dv .dv-side{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:12px 16px}
+.dv .dv-side .dv-learn{grid-column:1 / -1}
 .dv .dv-side .ver{margin:0;white-space:nowrap}
 .dv .dv-side .btn{flex:none;min-height:52px;padding:10px 24px}
 
@@ -378,8 +382,9 @@ footer.fv p{margin:0}
   .dv .dv-head h1{font-size:26px}
   .dv .dv-title{display:contents}
   .dv .dv-lede{grid-column:1 / -1;margin-top:12px;font-size:16px}
-  .dv .dv-side{margin-top:14px;gap:12px;flex-wrap:wrap}
+  .dv .dv-side{display:flex;margin-top:14px;gap:12px;flex-wrap:wrap}
   .dv .dv-side .btn{flex:1 1 220px;white-space:nowrap}
+  .dv .dv-side .dv-learn{flex-basis:100%;white-space:normal;padding-inline:16px}
   .dv .dv-well{padding:4px}
   .dv .dv-block{margin-top:40px}
   .dv .dv-h2{font-size:20px}
@@ -416,6 +421,7 @@ footer.fv p{margin:0}
   <div class="dv-side">
     <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.9.7</span></p>
     <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">Install Contour</a>
+    <a class="btn btn-tonal dv-learn" href="/">Learn more about Contour</a>
   </div>
 </header>
 
