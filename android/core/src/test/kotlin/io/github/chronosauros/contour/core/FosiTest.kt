@@ -399,6 +399,20 @@ class FosiTest {
         assertEquals(DeviceTarget.FOSI_DS3, DeviceTarget.ofRecord("fosi-audio-ds3")); assertEquals("fosi-audio-ds3", DeviceTarget.recordIdOf(DeviceTarget.FOSI_DS3))
     }
 
+    @Test fun `a shelf at Q 0_70 is the DS3's 0_71 and goes out with the same bytes, a shelf further off is refused`() {
+        fun profile(q: Double) = Profile("p", "p", bands = listOf(band(0, FilterType.LOW_SHELF, 105.0, 4.0, q), band(1, FilterType.HIGH_SHELF, 8000.0, -3.0, q)), preampDb = -4.0, createdAt = 0, updatedAt = 0)
+        Proven.asChannel(BuildChannel.RELEASE) {
+            for (q in listOf(0.70, 0.707, 0.71, 0.72)) {
+                assertEquals(emptyList(), DeviceTarget.FOSI_DS3.issues(profile(q)), "Q $q")
+                assertEquals(emptyList(), DeviceFit.blockIssues(DeviceTarget.FOSI_DS3, profile(q)), "Q $q")
+                assertEquals(FosiCodec.plan(model, 7, profile(0.71).bands), FosiCodec.plan(model, 7, profile(q).bands), "Q $q")
+            }
+            assertEquals(listOf("Band 1: Q 0.75 outside 0.71-0.71", "Band 2: Q 0.75 outside 0.71-0.71"), DeviceTarget.FOSI_DS3.issues(profile(0.75)))
+        }
+        // a DAC whose shelf Q is a range keeps its limits exactly (the JM12: 0.7-1.0)
+        assertFalse(DeviceTarget.FOSI_DS3.caps.copy(shelfLimits = ShelfLimits(-12.0, 12.0, 0.7, 1.0)).acceptsQ(FilterType.LOW_SHELF, 0.69))
+    }
+
     @Test fun `what the record says is what the target offers`() {
         val caps = DeviceTarget.FOSI_DS3.caps
         assertEquals("Fosi Audio DS3", caps.name); assertEquals(0x152A, caps.vendorId); assertEquals(0x889B, caps.productId); assertEquals(32, caps.bands)

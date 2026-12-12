@@ -199,7 +199,7 @@ object EqSimplify {
         if (b.type !in caps.types && !swapped) return false
         if (!b.freqHz.isFinite() || !(b.freqHz > 0.0)) return false
         if (b.type.isPass && b.freqHz !in caps.freqMinHz..caps.freqMaxHz) return false
-        if (!b.q.isFinite() || (!swapped && b.q !in caps.qRange(b.type))) return false
+        if (!b.q.isFinite() || (!swapped && !caps.acceptsQ(b.type, b.q))) return false
         // the limits that count are those of the type the band is played as
         val played = if (swapped) FilterType.PEAK else b.type
         if (!played.isPass && (!b.gainDb.isFinite() || b.gainDb !in caps.gainRange(played))) return false

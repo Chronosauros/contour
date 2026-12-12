@@ -65,7 +65,7 @@ object DeviceFit {
         if (!b.gainDb.isFinite() || (!played.isPass && b.gainDb !in gr))
             found += "Band $n: gain ${DeviceTarget.num(b.gainDb)} dB outside ${DeviceTarget.num(gr.start)}..${DeviceTarget.num(gr.endInclusive)} dB"
         val qr = caps.qRange(b.type)
-        if (!swapped && (!b.q.isFinite() || b.q !in qr))
+        if (!swapped && !caps.acceptsQ(b.type, b.q))
             found += "Band $n: ${if (caps.qScale(b.type) != 1.0) (if (b.type.isShelf) "shelf " else "peak ") else ""}Q %.2f outside %.2f-%.2f".format(java.util.Locale.ROOT, b.q, qr.start, qr.endInclusive)
         return found
     }

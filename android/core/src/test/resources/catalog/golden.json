@@ -68237,11 +68237,9 @@
                         ],
                         "preampDb": null
                     },
-                    "issues": [
-                        "Band 1: Q 0.70 outside 0.71-0.71"
-                    ],
-                    "blockLabel": "BAND 1: Q 0.70 - EDIT BAND",
-                    "headline": "INVALID EQ - adjust Q",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": null,
                     "shownPreamp": -4.0,
                     "plan": {
@@ -68295,11 +68293,9 @@
                         ],
                         "preampDb": -2.5
                     },
-                    "issues": [
-                        "Band 1: Q 0.70 outside 0.71-0.71"
-                    ],
-                    "blockLabel": "BAND 1: Q 0.70 - EDIT BAND",
-                    "headline": "INVALID EQ - adjust Q",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": true,
                     "shownPreamp": -2.5,
                     "plan": {
@@ -68354,11 +68350,9 @@
                         ],
                         "preampDb": null
                     },
-                    "issues": [
-                        "Band 3: Q 0.70 outside 0.71-0.71"
-                    ],
-                    "blockLabel": "BAND 3: Q 0.70 - EDIT BAND",
-                    "headline": "INVALID EQ - adjust Q",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
+                    "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": null,
                     "shownPreamp": -14.0,
                     "plan": {
@@ -68877,22 +68871,18 @@
                         "preampDb": null
                     },
                     "issues": [
-                        "Band 1: Q 0.70 outside 0.71-0.71",
                         "Band 2: Q 1.00 outside 0.71-0.71",
                         "Band 6: Q 3.00 outside 0.71-0.71",
                         "Band 7: Q 1.10 outside 0.71-0.71",
-                        "Band 11: Q 0.70 outside 0.71-0.71",
                         "Band 12: Q 1.00 outside 0.71-0.71",
                         "Band 16: Q 3.00 outside 0.71-0.71",
                         "Band 17: Q 1.10 outside 0.71-0.71",
-                        "Band 21: Q 0.70 outside 0.71-0.71",
                         "Band 22: Q 1.00 outside 0.71-0.71",
                         "Band 26: Q 3.00 outside 0.71-0.71",
                         "Band 27: Q 1.10 outside 0.71-0.71",
-                        "Band 31: Q 0.70 outside 0.71-0.71",
                         "Band 32: Q 1.00 outside 0.71-0.71"
                     ],
-                    "blockLabel": "BAND 1: Q 0.70 - EDIT BAND",
+                    "blockLabel": "BAND 2: Q 1.00 - EDIT BAND",
                     "headline": "INVALID EQ - adjust Q",
                     "preampFits": null,
                     "shownPreamp": 0.0,

@@ -256,7 +256,7 @@ data class DeviceTarget private constructor(
             ?: if ("no finite response" in issue) profile.bands.firstOrNull {
                 it.enabled && (!it.freqHz.isFinite() || it.freqHz !in caps.freqMinHz..caps.freqMaxHz ||
                     !it.gainDb.isFinite() || (!it.type.isPass && it.gainDb !in caps.gainRange(it.type)) ||
-                    !it.q.isFinite() || it.q !in qRange(it.type))
+                    !caps.acceptsQ(it.type, it.q))
             } else null
         val cause = when {
             Regex("""^\d+ (enabled )?bands;""").containsMatchIn(issue) -> "band count"
@@ -268,7 +268,7 @@ data class DeviceTarget private constructor(
             // Max/catalog refusals group the fields into one range reason. Resolve that reason from its band.
             band != null && (!band.freqHz.isFinite() || band.freqHz !in caps.freqMinHz..caps.freqMaxHz) -> "frequency"
             band != null && (!band.gainDb.isFinite() || (!band.type.isPass && band.gainDb !in caps.gainRange(band.type))) -> "gain"
-            band != null && (!band.q.isFinite() || band.q !in qRange(band.type)) -> "Q"
+            band != null && !caps.acceptsQ(band.type, band.q) -> "Q"
             "shelf" in issue || (band?.type in setOf(FilterType.LOW_SHELF, FilterType.HIGH_SHELF) &&
                 "non-finite biquad" in issue) -> "shelf gain or Q"
             " hz outside " in issue || issue.startsWith("frequency") -> "frequency"
@@ -330,9 +330,9 @@ data class DeviceTarget private constructor(
                 found += "Band $n: freq ${num(b.freqHz)} Hz outside ${num(caps.freqMinHz)}-${num(caps.freqMaxHz)} Hz"
             if (!b.gainDb.isFinite() || (!b.type.isPass && b.gainDb !in caps.gainRange(b.type)))
                 found += "Band $n: gain ${num(b.gainDb)} dB outside ${num(caps.gainRange(b.type).start)}..${num(caps.gainRange(b.type).endInclusive)} dB"
-            // a shelf's intended Q range is the register range divided by the DAC's shelf scale (the Dawn Pro 2: up to 7.07)
+            // a shelf's intended Q range is the register range divided by the DAC's shelf scale (the Dawn Pro 2: up to 7.07); a DS3 shelf near its one Q is that Q ([DeviceCapabilities.acceptsQ]: FosiPlay writes its own)
             val qRange = caps.qRange(b.type)
-            if (!b.q.isFinite() || b.q !in qRange)
+            if (!caps.acceptsQ(b.type, b.q))
                 found += "Band $n: ${if (caps.qScale(b.type) != 1.0) "shelf " else ""}Q %.2f outside %.2f-%.2f".format(java.util.Locale.ROOT, b.q, qRange.start, qRange.endInclusive)
         }
         // AUTO is computed from the curve, and a band with no real response (a strong, steep shelf inside the DAC's own ranges) has no curve: that is a reason

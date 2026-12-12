@@ -62,6 +62,22 @@ data class DeviceCapabilities(
     fun qRange(type: FilterType): ClosedFloatingPointRange<Double> = qScale(type).let { qMin / it..qMax / it }.let { r ->
         if (type.isShelf && shelfLimits != null) maxOf(r.start, shelfLimits.qMin)..minOf(r.endInclusive, shelfLimits.qMax) else r
     }
+
+    /** The one Q a shelf has where [shelfLimits] narrow it to a single value (the Fosi DS3: 0.71, the unit plays its own shelf Q whatever is sent); null where a shelf's Q is a range. */
+    fun fixedShelfQ(type: FilterType): Double? =
+        if (type.isShelf && shelfLimits != null) qRange(type).takeIf { it.start == it.endInclusive }?.start else null
+
+    /**
+     * Whether a band of [type] with [q] can be sent: [q] inside [qRange], or a shelf within [FIXED_SHELF_Q_SLACK] of a [fixedShelfQ] - the 0.70 the built-in and most imported
+     * profiles give a Butterworth shelf is the DS3's 0.71, sent as that Q (owner 12.12.2026: "niech Contour sam przestawia Q 0,70 na 0,71"). A shelf further off is still refused.
+     */
+    fun acceptsQ(type: FilterType, q: Double): Boolean =
+        q.isFinite() && (q in qRange(type) || fixedShelfQ(type)?.let { kotlin.math.abs(q - it) <= FIXED_SHELF_Q_SLACK } == true)
+
+    companion object {
+        /** How far a shelf's Q may be from a DAC's single shelf Q and still be that Q: 0.70, 0.707 and 0.72 are 0.71. */
+        const val FIXED_SHELF_Q_SLACK = 0.011
+    }
 }
 
 /** Shelf limits narrower than the device's own: gain in dB and the INTENDED Q (not the register Q). */
