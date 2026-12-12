@@ -34,8 +34,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // v0.2 (versionCode 2) is on the Pixel; `install -r` refuses a lower code, and keeps the data only on update.
-        versionCode = 75
-        versionName = "1.9.8-test3" // literal: F-Droid reads it for update checks
+        versionCode = 77
+        versionName = "1.9.8-test4" // literal: F-Droid reads it for update checks
     }
 
     signingConfigs {
@@ -244,4 +244,5 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime.compose)
+    testImplementation(kotlin("test-junit", libs.versions.kotlin.get()))
 }

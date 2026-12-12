@@ -43,19 +43,21 @@ class Scale(
     }
 
     /** How much the value moves per 1 of position at [v] (the scale's slope). */
-    fun perPos(v: Double): Double = if (log) v.coerceIn(min, max) * ln(max / min) else max - min
+    fun perPos(v: Double): Double = if (min == max) 0.0 else if (log) v.coerceIn(min, max) * ln(max / min) else max - min
 
     fun toPos(v: Double): Float {
+        if (min == max) return 0f
         val c = v.coerceIn(min, max)
         return (if (log) ln(c / min) / ln(max / min) else (c - min) / (max - min)).toFloat()
     }
 
     fun fromPos(p: Float): Double {
+        if (min == max) return min
         val c = p.coerceIn(0f, 1f).toDouble()
         return if (log) min * exp(c * ln(max / min)) else min + c * (max - min)
     }
 
-    fun quantize(v: Double): Double = ((v / quantum).roundToLong() * quantum).coerceIn(min, max).let { roundTo(it) }
+    fun quantize(v: Double): Double = if (min == max) min else ((v / quantum).roundToLong() * quantum).coerceIn(min, max).let { roundTo(it) }
 
     private fun roundTo(v: Double): Double {
         val digits = when {
