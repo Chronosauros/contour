@@ -807,7 +807,8 @@ private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<
     } else if (connected) {
         val dac = device.protocol.caps.name.uppercase()
         // twins (the same EQ under two names) are all ON DAC: the current one when it is among them, else the first in the library
-        val profile = (model.current?.takeIf { it.id in onDac } ?: model.profiles.firstOrNull { it.id in onDac })?.name
+        val profile = if (onDac.isEmpty()) null else device.fosiUserSlotName
+            ?: (model.current?.takeIf { it.id in onDac } ?: model.profiles.firstOrNull { it.id in onDac })?.name
         val onDacWord = stringResource(R.string.library_on_dac)
         val profilePart = profile?.let { stringResource(R.string.library_header_on_dac, it, onDacWord) }
         val line = buildAnnotatedString {

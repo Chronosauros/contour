@@ -576,7 +576,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                         val back = client.readDevice(d)
                         if (epoch != connectionEpoch || d.target != protocol) continue
                         val state = back.familyState as? FamilyState.Fosi ?: continue
-                        snapshot = back
+                        snapshot = recordFosiRead(back)
                         state.readings()
                     } else client.readSettings(d)
                     val read = r.firstOrNull { it.id == id }?.value ?: continue
@@ -655,8 +655,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             }
             if (epoch == connectionEpoch) {
                 // Even a failed pair may have switched one row. Show both actual readings.
-                if (w.verified || protocol.fosi?.switchesOff(id, value) != null) {
-                    w.readBack?.let { snapshot = withPickerInfo(it); publishFamilySettings() }
+                if (w.verified || fosi) {
+                    w.readBack?.let { snapshot = recordFosiRead(it); publishFamilySettings() }
                 } else if (read != null) readValues = readValues + (id to SettingReading(id, read, null))
             }
             UsbLog.line("settings write: ${if (w.verified) "VERIFIED" else w.mismatches.firstOrNull() ?: "NOT VERIFIED"}")
@@ -800,10 +800,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     val slotNames: Boolean get() = protocol.fosi != null || protocol.fiio?.userSlotNames == true
     val slotPicker: Boolean get() = protocol.fosi != null || protocol.fiio?.let { it.userSlotNames || it.userSlotPicker } == true
     val pickerSlots: List<Int> get() = protocol.fosi?.pickerSlots(isSimulated) ?: protocol.fiio?.userSlots?.sorted().orEmpty()
-    fun canRenameSlot(slot: Int): Boolean = protocol.fosi?.let {
-        !protocol.readOnly && it.canRename(slot, isSimulated) && (snapshot?.familyState as? FamilyState.Fosi)?.snapshot?.slots?.containsKey(slot) == true
-    }
-        ?: (slotNames && protocol.fiio?.userSlots?.contains(slot) == true)
+    fun canRenameSlot(slot: Int): Boolean = protocol.fiio?.let { it.userSlotNames && slot in it.userSlots } == true
 
     /** Read, write and persistence of this DAC were confirmed on real hardware (FiioConfig.hardwareVerified). */
     val hardwareVerified: Boolean get() = protocol.fiio?.hardwareVerified == true
@@ -826,7 +823,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     data class SlotRecord(val name: String?, val raw: FiioSnapshot)
     var slotRecords by mutableStateOf<Map<Int, SlotRecord>>(emptyMap())
         private set
-    // The DS3 can read any slot directly. Keep only this connection's reads for the picker, never scan by selecting.
+    // A DS3 tap always reads the slot. Only the name and its register comparison survive a disconnect.
     private var fosiRecords by mutableStateOf<Map<Int, FamilyState.Fosi>>(emptyMap())
     private val recordPrefs = context.getSharedPreferences("slot_records", Context.MODE_PRIVATE)
     private fun recordKey(slot: Int) = "$recordScope${protocol.caps.name}:$slot"
@@ -845,12 +842,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             }
         }.toMap()
     }
-    /** The read state just taken (a read, a slot tap or a send's read-back) is what its USER slot holds; [sentName] after a verified send. */
+    /** The latest FiiO read, slot tap or send read-back. Only a verified send supplies [sentName]. */
     private fun recordSlot(sentName: String? = null, from: DacSnapshot? = snapshot) {
-        (from?.familyState as? FamilyState.Fosi)?.let {
-            if (it.slot == it.snapshot.slot) fosiRecords = fosiRecords + (it.slot to it)
-            return
-        }
         val state = from?.nativeState as? NativeState.Fiio ?: return
         val f = protocol.fiio ?: return
         if (!slotPicker || state.slot !in f.userSlots) return
@@ -872,10 +865,15 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         val r = slotRecords[slot] ?: return null
         return s.copy(slot = slot, nativeState = state.copy(raw = r.raw.copy(activeSlot = slot)))
     }
-    /** Names on a DS3 or FiiO with stored names, and the profile Contour last sent on the K13 R2R. */
+    /** The chosen DS3 user slot can share its curve with other slots or library profiles. */
+    val fosiUserSlotName: String? get() = if (protocol.fosi == null) null else destinationSlot()?.let(::slotName)
+
+    /** DS3 picker labels, FiiO stored names or the profile Contour last sent on the K13 R2R. */
     fun slotName(slot: Int): String? {
         val s = snapshot
-        (s?.familyState as? FamilyState.Fosi)?.let { return it.snapshot.slots[slot]?.name?.takeIf(String::isNotBlank) }
+        protocol.fosi?.let { model ->
+            return (s?.familyState as? FamilyState.Fosi)?.slotName(slot) ?: model.slotName(slot)
+        }
         return if (slotNames) (s?.nativeState as? NativeState.Fiio)?.names?.get(slot)?.takeIf { it.isNotBlank() }
             else slotRecords[slot]?.name
     }
@@ -1062,7 +1060,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     private fun fosiContent(state: FamilyState.Fosi): SlotContent? {
         if (!state.importable) return null
         val slot = state.slot
-        val name = slotName(slot) ?: state.snapshot.slotInfo?.name?.takeIf(String::isNotBlank)
+        val name = state.slotName(slot)
         return SlotContent(slot, state.fingerprint, name, state.model.slotName(slot),
             { p -> state.holds(p) || simplifiedOf(slot, p)?.let(state::holds) == true }, { it.name == name })
     }
@@ -1102,18 +1100,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             renaming = true
             beginTransfer(Kind.RENAME)
             try {
-                if (d.target.fosi != null) {
-                    val result = client.renameFosiSlot(d, slot, name)
-                    val s = snapshot ?: return@launchOp
-                    val state = s.familyState as? FamilyState.Fosi ?: return@launchOp
-                    val info = requireNotNull(result.readback)
-                    snapshot = s.copy(familyState = state.copy(snapshot = state.snapshot.withSlotInfo(info)))
-                    fosiRecords[slot]?.let { previous ->
-                        fosiRecords = fosiRecords + (slot to previous.copy(snapshot = previous.snapshot.withSlotInfo(info)))
-                    }
-                    if (!result.verified) throw IOException(result.reason)
-                    return@launchOp
-                }
+                if (d.target.fiio == null) return@launchOp
                 val read = client.renameSlot(d, slot, name)
                 val s = snapshot; val state = s?.nativeState as? NativeState.Fiio
                 if (s != null && state != null) snapshot = s.copy(nativeState = state.copy(names = state.names + (slot to read)))
@@ -1348,7 +1335,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 beginTransfer(Kind.CONNECT_READ)
             }
             try {
-                snapshot = try { client.readDevice(d) } catch (e: Exception) {
+                snapshot = try { recordFosiRead(client.readDevice(d)) } catch (e: Exception) {
                     // The FiiO Air Link only: its first read of a connection failed (descriptor rejected, or no answer: an older firmware may have no PEQ). No error; it is not a record until it is detached.
                     if (e is CancellationException || !FiioAirLink.fallsBackToReport(d.target, first) || !leaveAirLinkToReport(d, e)) throw e
                     return@launchOp
@@ -1616,7 +1603,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         // over USB a slot read switches the DAC to the slot; over Bluetooth it does not, so the tap's switch is made here
         if (d.bluetooth != null) client.selectSlot(d, target)
         if (epoch != connectionEpoch) throw IOException("DAC SESSION CHANGED; reconnect and retry")
-        snapshot = s
+        val current = recordFosiRead(s)
+        snapshot = current
         if (d.target.fosi != null) {
             publishFamilySettings()
             error = null
@@ -1624,7 +1612,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         recordSlot()
         dacSlot = target
         // The editor gets the read only while this is still the slot the user wants; otherwise it is only recorded.
-        if (selectedSlot == target) onRead?.invoke(s)
+        if (selectedSlot == target) onRead?.invoke(current)
         return Kind.SLOT_READ
     }
 
@@ -1656,7 +1644,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         if (toSend !== profile) sendIssues(toSend).takeIf { it.isNotEmpty() }?.let { return SendOutcome(false, coreTexts(it), it.joinToString("; ")) }
         val begun = beginSimplified(profile, fitted)
         var sent: SendOutcome? = null
-        try { sent = sendWith("send") { d -> client.writeProfile(d, toSend, slot, onProgress) } } finally { endSimplified(profile, fitted, begun, sent) }
+        try { sent = sendWith("send", profile.name) { d -> client.writeProfile(d, toSend, slot, onProgress) } } finally { endSimplified(profile, fitted, begun, sent) }
         return sent!!
             .let { if (it.verified && fitted.simplified) it.copy(simplified = true) else it }
             .also {
@@ -1721,7 +1709,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         return SendOutcome(false, reason, log)
     }
 
-    private suspend fun sendWith(what: String, op: suspend (DacHandle) -> WriteResult): SendOutcome {
+    private suspend fun sendWith(what: String, sentName: String? = null, op: suspend (DacHandle) -> WriteResult): SendOutcome {
         val d = findDac() ?: run { link = Link.NO_DAC; snapshot = null; return refused(R.string.reason_no_dac, "NO DAC") }
         if (!permitted(d)) {
             link = Link.NEEDS_PERMISSION
@@ -1755,7 +1743,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             r.previousIndex?.let { returnIndex = it }
             val back = requireNotNull(r.readBack)
             // Protocol Max, KA15 and the 1.6 families fail closed: a mismatching read-back is not ON DAC. The Micro keeps the 1.2.2 behaviour.
-            snapshot = if (back.target.experimental && !r.verified) null else withPickerInfo(back)
+            val readBack = recordFosiRead(back, if (r.verified) sentName else null)
+            snapshot = if (back.target.experimental && !r.verified) null else readBack
             publishFamilySettings()
             // A verified write can still carry a note (KA15: the slot name did not read back).
             error = if (r.verified) FailureText.note(r.mismatches.firstOrNull()) else null
@@ -1895,11 +1884,41 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         return if (v.verified) SendOutcome(true, null) else SendOutcome(false, v.reason, v.log, v.notConfirmed)
     }
 
-    /** Reuse the preset names and curve from the picker without adding queries to a proven write. */
-    private fun withPickerInfo(back: DacSnapshot): DacSnapshot {
+    /**
+     * Check the actual DS3 read before restoring any picker metadata. A settings read on a preset can carry
+     * Custom1's bands. Every user gain is fresh, but only the slot in the band reply has fresh band registers.
+     * The record is gain|raw bands followed by a newline and the profile name. The stream rate only affects import.
+     */
+    private fun recordFosiRead(back: DacSnapshot, sentName: String? = null): DacSnapshot {
         val state = back.familyState as? FamilyState.Fosi ?: return back
-        val previous = snapshot?.familyState as? FamilyState.Fosi ?: return back
-        return back.copy(familyState = state.copy(snapshot = state.snapshot.withPickerInfo(previous.snapshot)))
+        if (state.model != protocol.fosi) return back
+        val read = state.snapshot
+        val names = mutableMapOf<Int, String>()
+        for (slot in state.model.userSlots) {
+            val key = recordKey(slot)
+            val gain = read.slots.getValue(slot).gainDb
+            val bands = if (slot == read.slot) read.bands.joinToString(";") {
+                "${it.index},${it.nativeType},${it.frequencyBits},${it.qBits},${it.bandwidthBits},${it.gainBits}"
+            } else null
+            if (sentName != null && slot == state.slot && bands != null) {
+                recordPrefs.edit().putString(key, "$gain|$bands\n$sentName").apply()
+                names[slot] = sentName
+                continue
+            }
+            val old = recordPrefs.getString(key, null) ?: continue
+            val content = old.substringBefore('\n')
+            if (content.substringBefore('|').toIntOrNull() != gain || (bands != null && content.substringAfter('|') != bands)) {
+                recordPrefs.edit().remove(key).apply()
+            } else old.substringAfter('\n', "").takeIf(String::isNotBlank)?.let { names[slot] = it }
+        }
+        val previous = (snapshot?.familyState as? FamilyState.Fosi)?.snapshot
+        val current = state.copy(snapshot = if (previous == null) read else read.withPickerInfo(previous), sentNames = names)
+        // A gain-only change also invalidates the instant preview of that slot on the next tap.
+        val retained = fosiRecords.filter { (slot, old) ->
+            slot != read.slot && old.snapshot.slotInfo?.gainDb == read.slots[slot]?.gainDb
+        }
+        fosiRecords = if (current.onUserSlot && current.slot == read.slot) retained + (current.slot to current) else retained
+        return back.copy(familyState = current)
     }
 
     /** The DAC Settings rows of the Dawn Pro 2 and the Allegro Mini are what the last read says ([FamilyState.readings]); the Echo-A's come from the WalkPlay settings pass ([readSettings]). */

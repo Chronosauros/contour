@@ -98,7 +98,7 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort, private val si
             format = askOrNull(FosiCodec.formatQuery())?.let(FosiCodec::parseFormat),
             game = if (usb == 1) askOrNull(FosiCodec.gameQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_GAME) } else null,
         )
-        port.log("DS3 read: firmware ${firmware.text}, slots ${layout.total}/${layout.predefined}, EQ ${if (switch.on) "on" else "off"}, active ${active}, slot $bandSlot ${bands.count { !it.off }}/${bands.size} bands in use")
+        port.log("DS3 read: firmware ${firmware.text}, slots ${layout.total}/${layout.predefined}, EQ ${if (switch.on) "on" else "off"}, active slot ${active.slot} gain ${active.gainDb} dB, slot $bandSlot ${bands.count { !it.off }}/${bands.size} bands in use")
         FosiCodec.Snapshot(model, firmware, layout, switch, slots, active, bandSlot, bands, settings)
     }
 

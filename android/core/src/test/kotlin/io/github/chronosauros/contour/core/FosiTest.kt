@@ -477,6 +477,14 @@ class FosiTest {
         // the same unit on Custom1 with the EQ on: the eight factory peaks come in, the 24 off bands do not, and the factory slot is what the profile of those bands holds
         val on7 = FosiSession(model, SimDs3().also { it.putOn(7) }).read()
         val st7 = FamilyState.Fosi(model, on7)
+        assertEquals(listOf("Custom1", "Custom2", "Custom3"), model.userSlots.map(st7::slotName))
+        assertEquals("CUSTOM1", st7.footLabel)
+        assertFalse(on7.active.name in st7.describe())
+        val named = st7.copy(sentNames = mapOf(7 to "Night mix", 9 to "Bass"))
+        assertEquals(listOf("Night mix", "Custom2", "Bass"), model.userSlots.map(named::slotName))
+        assertEquals("NIGHT MIX", named.footLabel)
+        assertTrue("Night mix" in named.describe())
+        assertEquals(st7.fingerprint, named.fingerprint)
         assertTrue(st7.importable)
         val bands = assertNotNull(st7.importExact()).bands
         assertEquals(8, bands.size); assertEquals(listOf(32.0, 64.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0), bands.map { it.freqHz })

@@ -870,5 +870,4 @@
     <string name="ds3_usb_restart">Switch to %1$s? The DS3 will restart as another USB device. Unplugging and plugging it back in restores UAC 2.0.</string>
     <string name="ds3_game_disconnect">Change the game effect to %1$s? The DS3 may disconnect from USB.</string>
     <string name="ds3_switch">SWITCH TO %1$s</string>
-    <string name="ds3_rename_field_label">NAME, UP TO %1$d UTF-8 BYTES</string>
 </resources>

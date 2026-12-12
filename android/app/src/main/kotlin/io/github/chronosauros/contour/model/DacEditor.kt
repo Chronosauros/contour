@@ -1,5 +1,8 @@
 package io.github.chronosauros.contour.model
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import io.github.chronosauros.contour.core.DacImport
 import io.github.chronosauros.contour.core.Profile
@@ -68,6 +71,12 @@ class DacEditor(private val model: AppModel, private val device: DeviceControlle
         }
     }
 
+    // Two DS3 slots can open the same profile even with EQ off. Keep the slot title until a pick or edit.
+    private var openedSlot by mutableStateOf<Pair<Int, Int>?>(null)
+    val openedSlotName: String? get() = openedSlot?.let { (slot, touches) ->
+        if (slot == device.chosenSlot && touches == model.touches) device.fosiUserSlotName else null
+    }
+
     /** Puts [c] on the graph: the profile [find] gives (or a new one made from [s]) becomes current and is linked to its slot. */
     private fun open(c: SlotContent, s: DacSnapshot?, navigate: Boolean): Boolean {
         // A factory preset must show the unit's curve even if its library copy has unsent edits.
@@ -79,6 +88,7 @@ class DacEditor(private val model: AppModel, private val device: DeviceControlle
         val id = find(c, savedToo = editable) ?: create(c, s, navigate) ?: return false
         nameAfterSlot(id, c)
         model.choose(id, navigate)
+        openedSlot = if (device.protocol.fosi != null) c.slot?.let { it to model.touches } else null
         if (editable) c.slot?.let { device.setLink(it, id, c.fingerprint) }
         return true
     }

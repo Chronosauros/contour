@@ -125,8 +125,6 @@ import io.github.chronosauros.contour.usb.DeviceController
 import io.github.chronosauros.contour.usb.Link
 import io.github.chronosauros.contour.core.native.FamilyState
 import io.github.chronosauros.contour.core.native.FiioCodec
-import io.github.chronosauros.contour.core.native.FosiCatalog
-import io.github.chronosauros.contour.core.native.FosiCodec
 import io.github.chronosauros.contour.core.native.MoondropCatalog
 import io.github.chronosauros.contour.core.native.NativeState
 
@@ -161,6 +159,7 @@ private data class BandFlags(val enabled: List<Boolean>) {
 fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, top: Dp, bottom: Dp) {
     val p = model.current
     val onDac = playsOnDac(device, sender, p)
+    val slotTitle = if (onDac) device.fosiUserSlotName else editor.openedSlotName
     // EQ simplified: what the DAC plays instead of the profile on screen; holding the name and ON DAC shows it on the graph
     val simplified = if (onDac && p != null) sender.simplifiedOnDac(p) else null
     var holding by remember { mutableStateOf(false) }
@@ -205,6 +204,9 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
         return
     }
     val bandsEnabled = !sender.bypassed && !sender.abBusy
+    val slots = device.slotPicker && device.link == Link.CONNECTED
+    // Header, band strip, type, parameters and preamp. The graph adds one more item, so there are as many gaps as rows.
+    val rows = 4 + BAND_PARAMS.size
     // The page is two parts: the scrolling one (header, graph, controls) and the foot (slot caption and row, HOLD TO SEND), which sits right above the page bar whatever the caption says
     // and takes its height off the scrolling part (owner, run 2026-10-23-fiio-k13-r2r-01-phone: "USER10: <name>" pushed HOLD TO SEND under the bar).
     // The graph takes whatever height is left of the scrolling part, but never less than GRAPH_MIN; on short screens (FiiO JM21) that part scrolls instead of squashing the graph.
@@ -213,10 +215,16 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
             {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val viewport = constraints.maxHeight
+                    // A caption can still leave too little room after the footer gaps have closed. Divide the
+                    // remaining pixels evenly, rounding down so the last card fits even at fractional densities.
+                    val spacing = if (!slots) GAP else with(LocalDensity.current) {
+                        val room = viewport - top.roundToPx() - GRAPH_MIN.roundToPx() - rows * ROW_H.roundToPx()
+                        (room / rows).toDp().coerceIn(Grid.INSET, GAP)
+                    }
                     Layout(
                         contents = listOf(
                             // the setter is always there: a release that comes while the DAC no longer holds the simplified version (an edit with a second finger) must still end the hold
-                            { Header(model, p, sender, actions, onDac, simplifiedNote(simplified)) { holding = it } },
+                            { Header(model, p, sender, actions, onDac, simplifiedNote(simplified), slotTitle) { holding = it } },
                             {
                                 // The graph is not mirrored on a right-to-left phone (Material: charts and graphs keep their direction): low
                                 // frequencies on the left, the dB scale on the left edge, and A/B in the top right corner, clear of that scale.
@@ -230,7 +238,7 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
                                     }
                                 }
                             },
-                            { TuneControls(model, p, device, sender, editor, actions, bandsEnabled) },
+                            { TuneControls(model, p, device, sender, editor, actions, bandsEnabled, spacing) },
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -238,7 +246,7 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
                             .padding(top = top)
                             .padding(horizontal = SIDE),
                     ) { (header, graph, controls), cs ->
-                        val gap = GAP.roundToPx()
+                        val gap = spacing.roundToPx()
                         val loose = Constraints(maxWidth = cs.maxWidth)
                         val h = header.first().measure(loose)
                         val r = controls.first().measure(loose)
@@ -253,15 +261,23 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
                     }
                 }
             },
-            { Box(Modifier.padding(horizontal = SIDE).padding(top = GAP, bottom = bottomPad)) { TuneFoot(model, p, device, sender, editor, actions) } },
+            { Box(Modifier.padding(horizontal = SIDE).padding(top = GAP, bottom = bottom)) { TuneFoot(model, p, device, sender, editor, actions, slots) } },
         ),
         modifier = gestures,
     ) { (scrolling, foot), cs ->
         val f = foot.first().measure(Constraints(maxWidth = cs.maxWidth))
-        val sc = scrolling.first().measure(Constraints.fixed(cs.maxWidth, (cs.maxHeight - f.height).coerceAtLeast(0)))
+        // The foot already has GAP on each side (bottom includes the page bar gap). Only spend the extra
+        // space up to GROUP when the picker leaves enough room for the entire editor at the graph minimum.
+        val available = cs.maxHeight - f.height
+        val extra = (Grid.GROUP - GAP).roundToPx()
+        val margin = if (!slots) extra else {
+            val needed = top.roundToPx() + GRAPH_MIN.roundToPx() + rows * (ROW_H.roundToPx() + GAP.roundToPx())
+            ((available - needed) / 2).coerceIn(0, extra)
+        }
+        val sc = scrolling.first().measure(Constraints.fixed(cs.maxWidth, (available - 2 * margin).coerceAtLeast(0)))
         layout(cs.maxWidth, cs.maxHeight) {
             sc.place(0, 0)
-            f.place(0, cs.maxHeight - f.height)
+            f.place(0, available - margin)
         }
     }
 }
@@ -276,9 +292,9 @@ internal fun playsOnDac(device: DeviceController, sender: Sender, p: Profile?): 
 
 /** Everything under the graph: bands, the selected band's values, preamp, HOLD TO SEND. */
 @Composable
-private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, bandsEnabled: Boolean) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GAP)) {
-        Column(Modifier.alpha(if (sender.bypassed) 0.4f else 1f), verticalArrangement = Arrangement.spacedBy(GAP)) {
+private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, bandsEnabled: Boolean, spacing: Dp) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
+        Column(Modifier.alpha(if (sender.bypassed) 0.4f else 1f), verticalArrangement = Arrangement.spacedBy(spacing)) {
             BandStrip(model, BandFlags(p.bands.map { it.enabled }), actions, bandsEnabled)
             val i = model.selectedBand
             val b = p.bands.getOrNull(i)
@@ -332,7 +348,10 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
             // KA15, K13 R2R, Melody and Tiny A: read, write and persistence confirmed on hardware (FiioConfig.hardwareVerified)
             if (Proven.channel == BuildChannel.PERF && device.protocol.fiio != null && !device.hardwareVerified) Text("Native beta recipe: not hardware tested. Readback verifies registers, not audio/persistence.", color = pal.textDim, style = Type.small)
             FamilyNotes(device)
-            if (!device.protocol.eqReadOnly || device.protocol.usbWritesOff) device.sendIssues(p).firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
+            // CHOOSE A SLOT already covers a factory preset. Show send problems once there is a destination.
+            if ((!device.slotPicker || device.destinationSlot() != null) && (!device.protocol.eqReadOnly || device.protocol.usbWritesOff)) {
+                device.sendIssues(p).firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
+            }
             if (device.protocol.native) device.error?.let { Text(it.asString(), color = pal.textDim, style = Type.small) }
         }
     }
@@ -343,8 +362,7 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
  * (a long "USER10: <name>" is cut to one line; it never pushes the button down), the graph and the controls above it give way instead.
  */
 @Composable
-private fun TuneFoot(model: AppModel, p: Profile, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions) {
-    val slots = device.slotPicker && device.link == Link.CONNECTED
+private fun TuneFoot(model: AppModel, p: Profile, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, slots: Boolean) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GAP)) {
         // The slot row says which slot is chosen (white) and whether this profile is on it (orange, as ON DAC) - no slot text.
         // K13 R2R: its ten slots show numbers and the DAC stores no names; the chosen slot's last verified profile is
@@ -365,13 +383,12 @@ private fun TuneFoot(model: AppModel, p: Profile, device: DeviceController, send
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(vertical = Grid.GROUP - GAP),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (slots) SlotRow(device, p, sender, editor, sender.isOnDac(p),
-            modifier = Modifier.padding(top = if (remembered != null) 0.dp else Grid.GROUP - GAP))
+        if (slots) SlotRow(device, p, sender, editor, sender.isOnDac(p))
         HoldToSend(p, device, sender, actions::sendDetails, onPresets = { model.pageRequest = Page.DAC },
-            modifier = Modifier.padding(top = if (slots) 0.dp else Grid.GROUP - GAP).fillMaxWidth().height(ROW_H))
+            modifier = Modifier.fillMaxWidth().height(ROW_H))
     }
 }
 
@@ -419,7 +436,7 @@ private fun FamilyNotes(device: DeviceController) {
 }
 
 @Composable
-private fun Header(model: AppModel, p: Profile?, sender: Sender, actions: TuneActions, onDac: Boolean, note: String? = null, onHold: ((Boolean) -> Unit)? = null) {
+private fun Header(model: AppModel, p: Profile?, sender: Sender, actions: TuneActions, onDac: Boolean, note: String? = null, slotTitle: String? = null, onHold: ((Boolean) -> Unit)? = null) {
     val c = pal
     val haptics = LocalHaptics.current
     val press = remember { MutableInteractionSource() }
@@ -428,7 +445,7 @@ private fun Header(model: AppModel, p: Profile?, sender: Sender, actions: TuneAc
     LaunchedEffect(press) {
         press.interactions.collect { if (it is PressInteraction.Release || it is PressInteraction.Cancel) hold.value?.invoke(false) }
     }
-    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(ROW_H), verticalAlignment = Alignment.CenterVertically) {
         if (p != null) {
             Row(
                 Modifier
@@ -450,7 +467,7 @@ private fun Header(model: AppModel, p: Profile?, sender: Sender, actions: TuneAc
                 Column {
                     // a long name steps down from the title size before it is cut (the header shares its row with UNDO/REDO)
                     BasicText(
-                        p.name,
+                        slotTitle ?: p.name,
                         style = Type.profileTitle.copy(color = c.text),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -541,7 +558,7 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
     if (slots.isEmpty()) return
     val labels = fiio?.slotLabels ?: fosi?.slotLabels.orEmpty()
     val names = if (fosi == null) (device.snapshot?.nativeState as? NativeState.Fiio)?.names.orEmpty()
-        else remember(device.snapshot) { (device.snapshot?.familyState as? FamilyState.Fosi)?.snapshot?.slots.orEmpty().mapValues { it.value.name } }
+        else remember(device.snapshot, slots) { slots.associateWith { device.slotName(it) ?: fosi.slotName(it) } }
     val target = device.chosenSlot
     // The chosen slot is a white pill (like MANUAL) when it does not hold the profile on screen (unsent edits, or another library
     // profile picked), orange when it does (ON DAC, or as last read or sent).
@@ -551,9 +568,9 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
     // The slot playing now reads bright, the others dimmed (unknown right after a SnowSky plug-in: all bright).
     val playing = device.playingSlot
     var renaming by remember(device.protocol) { mutableStateOf<Int?>(null) }
-    renaming?.let { slot ->
+    if (fiio != null) renaming?.let { slot ->
         RenameSlotDialog(labels[slot] ?: stringResource(R.string.tune_slot_fallback_label, slot), names[slot].orEmpty(),
-            fiio?.nameLength ?: requireNotNull(fosi).nameBytes, fosi, { renaming = null }) { device.renameSlot(slot, it) }
+            fiio.nameLength, { renaming = null }) { device.renameSlot(slot, it) }
     }
     val named = device.slotNames
     val numbers = !named && slots.size > 5
@@ -564,7 +581,7 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
     val at by atState
     SegmentTravel(atState, idx.coerceAtLeast(0))
     val ds3Names = if (fosi == null) null else remember(names, slots) {
-        slots.map { slot -> names[slot]?.takeIf(String::isNotBlank) ?: fosi.slotName(slot) }
+        slots.map { names.getValue(it) }
     }
     SlotWell(modifier.fillMaxWidth().height(ROW_H).clip(well).background(c.track).sink(well).padding(Grid.INSET),
         slots.size, ds3Names, idx) { w ->
@@ -642,11 +659,11 @@ private fun SlotWell(modifier: Modifier, count: Int, ds3Names: List<String>?, id
     }
 }
 
-/** FiiO counts A-Z and 0-9 characters. A DS3 name has to round-trip through its UTF-8 field. */
+/** FiiO counts A-Z and 0-9 characters. */
 @Composable
-private fun RenameSlotDialog(label: String, current: String, length: Int, fosi: FosiCatalog.Model?, onDismiss: () -> Unit, onRename: (String) -> Unit) {
+private fun RenameSlotDialog(label: String, current: String, length: Int, onDismiss: () -> Unit, onRename: (String) -> Unit) {
     var name by remember { mutableStateOf(current) }
-    val valid = name != current && if (fosi == null) name.isNotEmpty() else runCatching { FosiCodec.nameBytes(fosi, name) }.isSuccess
+    val valid = name != current && name.isNotEmpty()
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(Radii.L),
@@ -657,11 +674,11 @@ private fun RenameSlotDialog(label: String, current: String, length: Int, fosi: 
         text = {
             androidx.compose.material3.OutlinedTextField(
                 value = name,
-                onValueChange = { name = if (fosi == null) FiioCodec.slotName(it, length) else it },
-                label = { Text(stringResource(if (fosi == null) R.string.tune_rename_field_label else R.string.ds3_rename_field_label, length)) },
+                onValueChange = { name = FiioCodec.slotName(it, length) },
+                label = { Text(stringResource(R.string.tune_rename_field_label, length)) },
                 singleLine = true,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                    capitalization = if (fosi == null) androidx.compose.ui.text.input.KeyboardCapitalization.Characters else androidx.compose.ui.text.input.KeyboardCapitalization.None,
+                    capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters,
                     imeAction = androidx.compose.ui.text.input.ImeAction.Done,
                 ),
                 shape = RoundedCornerShape(Radii.M),

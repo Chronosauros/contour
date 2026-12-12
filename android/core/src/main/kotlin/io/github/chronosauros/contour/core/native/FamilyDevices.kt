@@ -245,7 +245,7 @@ sealed interface FamilyState {
     }
 
     /** Picker reads follow the active DS3 slot. The bench and send checks can read another slot, which must never open as the one playing. */
-    data class Fosi(val model: FosiCatalog.Model, val snapshot: FosiCodec.Snapshot) : FamilyState {
+    data class Fosi(val model: FosiCatalog.Model, val snapshot: FosiCodec.Snapshot, val sentNames: Map<Int, String> = emptyMap()) : FamilyState {
         override val slot: Int get() = snapshot.active.slot
         override val preampDb: Double? get() = snapshot.slotInfo?.gainDb?.toDouble()
         val onUserSlot: Boolean get() = snapshot.onUserSlot
@@ -258,8 +258,13 @@ sealed interface FamilyState {
         override val importable: Boolean get() = importIssue == null
         /** Slot links survive a rename or EQ switch change. Compare the registers, including the gain, at the stream rate used for import. */
         val fingerprint: String get() = "${snapshot.slotInfo?.gainDb}|${snapshot.rateHz}|${snapshot.bands}"
-        /** What the foot button of the Tune screen reads while the unit is idle: the active slot's name in capitals. */
-        val footLabel: String get() = snapshot.active.name.ifBlank { model.slotName(snapshot.active.slot) }.uppercase(java.util.Locale.ROOT)
+        /** Only presets take their names from the unit. The app supplies verified profile names for user slots. */
+        fun slotName(index: Int): String {
+            if (index in model.userSlots) return sentNames[index] ?: model.slotName(index)
+            val preset = snapshot.slots[index] ?: snapshot.active.takeIf { it.slot == index }
+            return preset?.name?.takeIf(String::isNotBlank) ?: model.slotName(index)
+        }
+        val footLabel: String get() = slotName(slot).uppercase(java.util.Locale.ROOT)
 
         override fun holds(profile: Profile): Boolean = runCatching {
             if (!importable) false
@@ -301,7 +306,7 @@ sealed interface FamilyState {
 
         override fun describe(): String {
             val s = snapshot.settings
-            return "${model.productName}: firmware ${snapshot.firmware.text}, EQ ${if (eqOn) "ON" else "OFF"}, active slot ${snapshot.active.slot} (\"${snapshot.active.name}\")" +
+            return "${model.productName}: firmware ${snapshot.firmware.text}, EQ ${if (eqOn) "ON" else "OFF"}, active slot ${snapshot.active.slot} (\"${slotName(slot)}\")" +
                 (if (slot == snapshot.slot) "" else "; the bands below are from another slot") +
                 (importIssue?.let { "\n$it" } ?: "") +
                 "\nslot ${snapshot.slot}: overall gain ${snapshot.slotInfo?.gainDb ?: "unknown"} dB; upsampling ${s.upsampling?.let { if (it == 0) "off" else "ON" } ?: "unknown"}\n" +

@@ -522,17 +522,6 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         nativeSnapshot(target, state, SystemClock.elapsedRealtime() - start)
     }
 
-    /** The DS3 writes the name and the original gain together. The session compares all 16 bytes and the gain. */
-    suspend fun renameFosiSlot(device: DacHandle, slot: Int, name: String) = withDevice(device) { t ->
-        val target = target(device)
-        if (target.readOnly) throw IOException(target.readOnlyIssue)
-        val session = FosiSession(requireNotNull(target.fosi), familyPort(t, device, target), simulated = device.simulated != null)
-        session.rename(slot, name, explicitUserAction = true).also {
-            t.checkSession()
-            UsbLog.line("DS3 rename slot $slot: ${if (it.verified) "VERIFIED" else it.reason}")
-        }
-    }
-
     /** KA15: renames one USER slot and returns the name read back; the EQ on the DAC is untouched. */
     suspend fun renameSlot(device: DacHandle, slot: Int, name: String): String = withDevice(device) { t ->
         if (target(device).usbWritesOff) throw IOException(target(device).readOnlyIssue) // found under an identity its record never writes (the JIEZI in UAC 1.0): refused before any frame
