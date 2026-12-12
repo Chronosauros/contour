@@ -147,6 +147,10 @@ internal object CatalogDump {
 
     private val THREE = listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF)
     private val SEVEN = listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.BAND_PASS, FilterType.LOW_PASS, FilterType.HIGH_PASS, FilterType.ALL_PASS)
+    // All records retain the original seven probes, including refusals. Additional shapes are probed only
+    // on the records that offer them. PassFilterTest checks rejection on the rest without changing their golden.
+    private fun probeTypes(offered: Collection<FilterType>) = FilterType.entries.filter { it in SEVEN || it in offered }
+
     private val specs: Map<String, Spec> = linkedMapOf(
         "MICRO" to Spec(8, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, THREE, -30.0, 0.0),
         "MAX" to Spec(10, -10.0, 10.0, 0.1, 10.0, 10.0, 20.0, 20000.0, THREE, -30.0, 0.0),
@@ -192,8 +196,7 @@ internal object CatalogDump {
         one("freq-max", pk, sp.freqHi, 0.0, 1.0, 0.0)
         one("freq-over-max", pk, sp.freqHi + 1.0, 0.0, 1.0, 0.0)
         one("freq-under-min", pk, sp.freqLo - 1.0, 0.0, 1.0, 0.0)
-        // every shape, offered or not (a refusal text is behaviour too)
-        for (t in FilterType.entries) one("type-${t.name}", t, 1000.0, if (t.isPass) 0.0 else 3.0, 1.0, -3.0)
+        for (t in probeTypes(sp.offered)) one("type-${t.name}", t, 1000.0, if (t.isPass) 0.0 else 3.0, 1.0, -3.0)
         // shelf Q ceiling (KA15: Q register = Q * sqrt(2)) and just above it
         for (t in listOf(FilterType.LOW_SHELF, FilterType.HIGH_SHELF)) {
             one("shelf-q-ceiling-${t.name}", t, 1000.0, 2.0, sp.shelfQHi, -2.0)
@@ -437,7 +440,7 @@ internal object CatalogDump {
             "flags" to obj("stable" to toJson(t.stable), "native" to toJson(t.native), "experimental" to toJson(t.experimental), "supportsAb" to toJson(t.supportsAb),
                 "preampMin" to num(t.preampMin), "preampMax" to num(t.preampMax), "preampStep" to num(t.preampStep), "destinationSlot" to toJson(t.destinationSlot),
                 "settingsCount" to toJson(t.settings.size), "infoCount" to toJson(t.info.size)),
-            "qRange" to JsonObject(FilterType.entries.associate { ft -> ft.name to s("${d(t.qRange(ft).start)}..${d(t.qRange(ft).endInclusive)}") }),
+            "qRange" to JsonObject(probeTypes(t.caps.types).associate { ft -> ft.name to s("${d(t.qRange(ft).start)}..${d(t.qRange(ft).endInclusive)}") }),
             "profileSpec" to obj("bands" to toJson(sp.bands), "gain" to s("${d(sp.gainLo)}..${d(sp.gainHi)}"), "q" to s("${d(sp.qLo)}..${d(sp.qHi)}"),
                 "shelfQCeiling" to num(sp.shelfQHi), "freq" to s("${d(sp.freqLo)}..${d(sp.freqHi)}"), "offered" to toJson(sp.offered),
                 "preamp" to s("${d(sp.preampLo)}..${d(sp.preampHi)}")),
@@ -490,6 +493,8 @@ internal object CatalogDump {
         Triple(0x3302, 0x43EF, "LC01"), Triple(0x3302, 0x43EF, "lc01"), Triple(0x3302, 0x43EF, null),
         // appended with the Fosi Audio DS3 (152A:889B, found by VID, PID and the exact USB name: the Fosi ZH3 has the same PID, the Topping DX5 II 152A:8750 the same VID, 152A:88DB is the id of an earlier, wrong read-only start)
         Triple(0x152A, 0x889B, "Fosi Audio DS3"), Triple(0x152A, 0x889B, "Fosi Audio ZH3"), Triple(0x152A, 0x889B, "fosi audio ds3"), Triple(0x152A, 0x889B, null), Triple(0x152A, 0x8750, "Topping DX5 II"), Triple(0x152A, 0x88DB, "Fosi Audio DS3"),
+        // appended with the SnowSky Tiny A in UAC 1.0 mode (2972:0146, the record's usb.altIds: VID, PID and the exact USB name; 2972:0147 still by VID:PID)
+        Triple(0x2972, 0x0146, "SNOWSKY TINY A"), Triple(0x2972, 0x0146, "SNOWSKY Tiny A"), Triple(0x2972, 0x0146, null), Triple(0x2972, 0x0146, "SNOWSKY Melody"),
     )
 
     private fun identity(): JsonElement {
@@ -603,7 +608,7 @@ internal object CatalogDump {
                 "preampMin" to num(t.preampMin), "preampMax" to num(t.preampMax), "preampStep" to num(t.preampStep), "destinationSlot" to toJson(t.destinationSlot),
                 "settingsCount" to toJson(t.settings.size), "infoCount" to toJson(t.info.size)),
             "settings" to toJson(t.settings),
-            "qRange" to JsonObject(FilterType.entries.associate { ft -> ft.name to s("${d(t.qRange(ft).start)}..${d(t.qRange(ft).endInclusive)}") }),
+            "qRange" to JsonObject(probeTypes(t.caps.types).associate { ft -> ft.name to s("${d(t.qRange(ft).start)}..${d(t.qRange(ft).endInclusive)}") }),
             "profileSpec" to obj("bands" to toJson(sp.bands), "gain" to s("${d(sp.gainLo)}..${d(sp.gainHi)}"), "q" to s("${d(sp.qLo)}..${d(sp.qHi)}"),
                 "freq" to s("${d(sp.freqLo)}..${d(sp.freqHi)}"), "offered" to toJson(sp.offered), "preamp" to s("${d(sp.preampLo)}..${d(sp.preampHi)}")),
         )

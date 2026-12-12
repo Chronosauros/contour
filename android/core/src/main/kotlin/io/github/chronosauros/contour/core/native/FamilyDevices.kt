@@ -33,7 +33,10 @@ sealed interface FamilyState {
     val importable: Boolean
     fun holds(profile: Profile): Boolean
     fun matches(profile: Profile): Boolean
-    fun importExact(): ImportedEq
+    /** A known reason a read cannot be opened, shown by FROM DAC. */
+    val importIssue: String? get() = null
+    /** Null for a read with an [importIssue], never a partial set of bands. */
+    fun importExact(): ImportedEq?
     /** The DAC Settings page rows ([FamilySettings]) with what this read says. */
     fun readings(): List<SettingReading>
     fun describe(): String
@@ -241,33 +244,40 @@ sealed interface FamilyState {
                     ?: snapshot.bands.map { b -> "${b.index}  ${b.type?.name?.take(2) ?: "--"} ${b.freqHz} Hz ${b.gainDb} dB Q ${"%.3f".format(java.util.Locale.ROOT, b.q)}" }).joinToString("\n")
     }
 
-    /**
-     * The Fosi Audio DS3: what [FosiSession.read] got: the firmware, the layout, the EQ switch, the user slots' overall gain and names, the active slot, the 32 bands of the slot read ([FosiCodec.Snapshot.slot]: the active slot when it is
-     * a user slot, else Custom1) and the DAC page values. What PLAYS is the active slot's EQ while the EQ switch is on, and only when the unit plays a user slot ([onUserSlot]) does the app know it: a factory preset is the unit's own, and the
-     * bands read then are Custom1's, which are shown and never opened. [holds] says the audible bands of the profile are the bands read (type, frequency, Q and gain to the bit, in any order, the bandwidth and the bands that are off not
-     * looked at), [matches] (ON DAC) also needs the slot's overall gain to be the profile's and the EQ switch on; a send reads [FosiCodec.Snapshot.writeBlocker] first.
-     */
+    /** Picker reads follow the active DS3 slot. The bench and send checks can read another slot, which must never open as the one playing. */
     data class Fosi(val model: FosiCatalog.Model, val snapshot: FosiCodec.Snapshot) : FamilyState {
         override val slot: Int get() = snapshot.active.slot
         override val preampDb: Double? get() = snapshot.slotInfo?.gainDb?.toDouble()
         val onUserSlot: Boolean get() = snapshot.onUserSlot
         val eqOn: Boolean get() = snapshot.eqSwitch.on
-        /** Every band of a user slot came back and each is off or of a type Contour writes: what a send can write back unchanged. A band of another code (all-pass, band-pass, notch, constant Q) is shown, not opened. */
-        override val importable: Boolean get() = onUserSlot && snapshot.bandsRead == model.bandCount && snapshot.bands.all { it.off || model.typeOf(it.nativeType) != null }
+        private val count: Int get() = if (onUserSlot) model.bandCount else FosiCodec.PRESET_BANDS
+        override val importIssue: String? = when {
+            snapshot.slot != slot || snapshot.bandsRead != count -> "No complete read of active slot $slot"
+            else -> snapshot.bands.firstNotNullOfOrNull { FosiCodec.importIssue(model, it, snapshot.rateHz) }
+        }
+        override val importable: Boolean get() = importIssue == null
+        /** Slot links survive a rename or EQ switch change. Compare the registers, including the gain, at the stream rate used for import. */
+        val fingerprint: String get() = "${snapshot.slotInfo?.gainDb}|${snapshot.rateHz}|${snapshot.bands}"
         /** What the foot button of the Tune screen reads while the unit is idle: the active slot's name in capitals. */
         val footLabel: String get() = snapshot.active.name.ifBlank { model.slotName(snapshot.active.slot) }.uppercase(java.util.Locale.ROOT)
 
         override fun holds(profile: Profile): Boolean = runCatching {
-            importable && FosiCodec.issues(model, profile.bands, snapshot.rateHz).isEmpty() && FosiCodec.sameSound(model, FosiCodec.plan(model, snapshot.slot, profile.bands, snapshot.rateHz), snapshot.bands)
+            if (!importable) false
+            else if (!onUserSlot) {
+                // A preset is read only. Compare the displayed values directly, including zero-gain bands, without planning a write.
+                val bands = profile.bands.filter { it.enabled }
+                val preset = importExact() ?: return false
+                preset.preampDb == profile.preampDb && bands.size == preset.bands.size &&
+                    bands.zip(preset.bands).all { (b, read) -> b.copy(id = read.id) == read }
+            } else FosiCodec.issues(model, profile.bands, snapshot.rateHz).isEmpty() && FosiCodec.sameSound(model, FosiCodec.plan(model, slot, profile.bands, snapshot.rateHz), snapshot.bands)
         }.getOrDefault(false)
         /** ON DAC: the bands read are the profile's, the slot's overall gain is its effective preamp (whole dB, rounded down) and the EQ is switched on. */
         override fun matches(profile: Profile): Boolean = runCatching {
-            holds(profile) && eqOn && snapshot.slotInfo?.gainDb == FosiCodec.gainRegister(profile.effectivePreampDb(model.shelfForm))
+            holds(profile) && eqOn && snapshot.settings.upsampling == 0 && snapshot.slotInfo?.gainDb == FosiCodec.gainRegister(profile.effectivePreampDb(model.shelfForm))
         }.getOrDefault(false)
 
-        override fun importExact(): ImportedEq {
-            require(onUserSlot) { "${model.productName} plays ${snapshot.active.name.ifBlank { "slot ${snapshot.active.slot}" }}, one of its own presets: nothing to open (Contour writes ${model.userSlots.joinToString(", ") { model.slotName(it) }})" }
-            require(snapshot.bandsRead == model.bandCount) { "${model.productName} answered for ${snapshot.bandsRead} of ${model.bandCount} bands: nothing to open" }
+        override fun importExact(): ImportedEq? {
+            if (!importable) return null
             val bands = snapshot.bands.mapNotNull { FosiCodec.toBand(model, it, snapshot.rateHz) }
             return ImportedEq(bands, snapshot.slotInfo?.gainDb?.toDouble()?.takeIf { it in FosiCodec.gainFloor(model).toDouble()..model.preampMaxDb.toDouble() })
         }
@@ -283,13 +293,17 @@ sealed interface FamilyState {
                 s.volume?.let { SettingReading(FamilySettings.VOLUME, it, null) },
                 s.upsampling?.let { SettingReading(FamilySettings.UPSAMPLING, it, null) },
                 s.usbMode?.let { SettingReading(FamilySettings.USB_MODE, it, null) },
+                s.game?.takeIf { s.usbMode == 1 }?.let { SettingReading(FamilySettings.GAME, it, null) },
+                s.ledColour?.let { SettingReading(FamilySettings.LED_COLOUR, it.rgb, it.stateText) },
+                s.format?.let { SettingReading(FamilySettings.SAMPLE_FORMAT, snapshot.reportedRateHz, it.formatText) },
             )
         }
 
         override fun describe(): String {
             val s = snapshot.settings
             return "${model.productName}: firmware ${snapshot.firmware.text}, EQ ${if (eqOn) "ON" else "OFF"}, active slot ${snapshot.active.slot} (\"${snapshot.active.name}\")" +
-                (if (onUserSlot) "" else "; the bands below are Custom1's, not what plays") +
+                (if (slot == snapshot.slot) "" else "; the bands below are from another slot") +
+                (importIssue?.let { "\n$it" } ?: "") +
                 "\nslot ${snapshot.slot}: overall gain ${snapshot.slotInfo?.gainDb ?: "unknown"} dB; upsampling ${s.upsampling?.let { if (it == 0) "off" else "ON" } ?: "unknown"}\n" +
                 snapshot.bands.joinToString("\n") { b -> "${b.index + 1}  ${FosiCodec.describe(model, b)}" }
         }
@@ -365,7 +379,10 @@ object FamilyDevices {
     val READ_ONLY_LABEL: String get() = if (Proven.channel == BuildChannel.PERF) "READ ONLY - NOT VERIFIED" else "READ ONLY"
 
     /** What HOLD TO SEND says on [target] when it is read only: the FreeDSP Mini with its write switch off is read only by design in every build, so it never says "NOT VERIFIED". */
-    fun readOnlyLabel(target: DeviceTarget): String = if (target.moondrop?.writesBlocked == true || target.fosi?.writesBlocked == true || target.usbWritesOff) "READ ONLY" else READ_ONLY_LABEL
+    fun readOnlyLabel(target: DeviceTarget): String = when {
+        target.moondrop?.writesBlocked == true || target.fosi?.writesBlocked == true || target.usbWritesOff -> "READ ONLY"
+        else -> READ_ONLY_LABEL
+    }
 
     /** The Moondrop Echo-A, read through [WalkPlaySession] with the Micro SchemeNo11 profile: the version, slot, every band and the preamp. No session object
      * leaves here; the write (only when [WalkPlayProfiles.ECHO_A_HARDWARE_VERIFIED] is true) is the app's own session in `DacClient.writeProfile`. */

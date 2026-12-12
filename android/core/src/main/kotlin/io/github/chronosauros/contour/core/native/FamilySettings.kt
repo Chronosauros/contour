@@ -22,13 +22,16 @@ object FamilySettings {
     const val EQ_SWITCH = "eq-switch"
     /** The active preset of a Moondrop gen-1 cable (DUSK-SP, MAY): option 0 is the Custom EQ Contour writes, 1-5 are the firmware presets. */
     const val PRESET = "preset"
-    /** The Fosi Audio DS3's rows (A3/A2, 97/96, A1, 94, 81, 9C): the digital filter, the LED, the output gain, the hardware volume, the upsampling and the USB mode. The EQ switch is [EQ_SWITCH]. */
+    /** DS3 DAC page rows. The EQ switch uses [EQ_SWITCH]. */
     const val FILTER = "filter"
     const val LIGHT = "light"
     const val GAIN = "gain"
     const val VOLUME = "volume"
     const val UPSAMPLING = "upsampling"
     const val USB_MODE = "usb-mode"
+    const val GAME = "game"
+    const val LED_COLOUR = "led-colour"
+    const val SAMPLE_FORMAT = "sample-format"
 
     /** The page's mark for a row whose value comes from the family read; [command] is the register the value lives in. */
     private fun mark(command: Int) = SettingRead.WalkPlayGet(command) { null }
@@ -115,31 +118,39 @@ object FamilySettings {
 
     private val gen1Rows = MoondropGen1Catalog.models.associateWith(::gen1)
 
-    /**
-     * The Fosi Audio DS3's DAC page: the EQ switch (9E/9D), the digital filter (A3/A2, the eight names of the DS3 manual, 0-7) and the light (97/96, LED 0) have a write path ([FosiSession.writeSwitch], [FosiSession.writeFilter],
-     * [FosiSession.writeLight]; each is read back in the same session) and count as written only through the record's `driver.hardwareVerified` ([DacSetting.writeVerified]; a review build writes them). The output GAIN (A1/A0, low or
-     * high) and the hardware VOLUME (94/93, 0-60) have one too (the owner agreed on 11.12.2026 to a test of both by write, on the measurement load; they raise the output level, so they stay unverified until a unit has taken them);
-     * the UPSAMPLING (81) and the USB MODE (9C) are rows with no write command: they change what the unit does with the signal or the USB bus, so the app shows what they are and sends nothing.
-     */
+    // Held DS3 rows have no write command even in perf, where Proven.on would otherwise enable them.
     private val fosiFilterNames = listOf("MINIMUM PHASE", "LINEAR PHASE APODIZING FAST ROLL-OFF", "LINEAR PHASE FAST ROLL-OFF", "LINEAR PHASE FAST ROLL-OFF LOW RIPPLE", "LINEAR PHASE SLOW ROLL-OFF",
         "MINIMUM PHASE FAST ROLL-OFF", "MINIMUM PHASE SLOW ROLL-OFF", "MINIMUM PHASE FAST ROLL-OFF LOW DISPERSION")
     private val fosiFilterShort = listOf("MIN", "LIN APOD", "LIN FAST", "LIN FAST LR", "LIN SLOW", "MIN FAST", "MIN SLOW", "MIN FAST LD")
-    private val fosi: List<DacSetting> = FosiCatalog.ds3.writesInRelease.let { verified ->
+    private fun fosiRows(model: FosiCatalog.Model): List<DacSetting> =
         listOf(
-            DacSetting(EQ_SWITCH, "EQ", SettingKind.TOGGLE, EvidenceRank.VB, options = listOf("OFF", "ON"), group = 0, read = mark(FosiCodec.CMD_SWITCH_READ), writeCommand = FosiCodec.CMD_SWITCH_WRITE, writeVerified = verified),
-            DacSetting(FILTER, "FILTER", SettingKind.CHOICE, EvidenceRank.VB, options = fosiFilterNames, shortOptions = fosiFilterShort, group = 1, read = mark(FosiCodec.CMD_FILTER_READ), writeCommand = FosiCodec.CMD_FILTER_WRITE, writeVerified = verified),
-            DacSetting(LIGHT, "LIGHT", SettingKind.TOGGLE, EvidenceRank.VB, options = listOf("OFF", "ON"), group = 1, read = mark(FosiCodec.CMD_LED_READ), writeCommand = FosiCodec.CMD_LED_WRITE, writeVerified = verified),
-            DacSetting(GAIN, "GAIN", SettingKind.CHOICE, EvidenceRank.VB, options = listOf("LOW", "HIGH"), group = 2, read = mark(FosiCodec.CMD_GAIN), writeCommand = FosiCodec.CMD_GAIN_WRITE, writeVerified = verified),
-            DacSetting(VOLUME, "VOLUME", SettingKind.LEVEL, EvidenceRank.VB, min = 0, max = FosiCodec.VOLUME_MAX, group = 2, read = mark(FosiCodec.CMD_VOLUME), writeCommand = FosiCodec.CMD_VOLUME_WRITE, writeVerified = verified),
-            DacSetting(UPSAMPLING, "UPSAMPLING", SettingKind.TOGGLE, EvidenceRank.VB, options = listOf("OFF", "ON"), group = 2, read = mark(FosiCodec.CMD_UPSAMPLING)),
-            DacSetting(USB_MODE, "USB MODE", SettingKind.CHOICE, EvidenceRank.VB, options = listOf("UAC 2.0", "UAC 1.0"), group = 2, read = mark(FosiCodec.CMD_USB_MODE)),
-        )
-    }
+            DacSetting(EQ_SWITCH, "EQ", SettingKind.TOGGLE, EvidenceRank.VB, options = listOf("OFF", "ON"), group = 0, read = mark(FosiCodec.CMD_SWITCH_READ), writeCommand = FosiCodec.CMD_SWITCH_WRITE),
+            DacSetting(FILTER, "FILTER", SettingKind.CHOICE, EvidenceRank.VB, options = fosiFilterNames, shortOptions = fosiFilterShort, group = 1, read = mark(FosiCodec.CMD_FILTER_READ), writeCommand = FosiCodec.CMD_FILTER_WRITE),
+            DacSetting(LIGHT, "LIGHT", SettingKind.TOGGLE, EvidenceRank.VB, options = listOf("OFF", "ON"), group = 1, read = mark(FosiCodec.CMD_LED_READ), writeCommand = FosiCodec.CMD_LED_WRITE),
+            DacSetting(GAIN, "GAIN", SettingKind.CHOICE, EvidenceRank.VB, options = listOf("LOW", "HIGH"), group = 2, read = mark(FosiCodec.CMD_GAIN), writeCommand = FosiCodec.CMD_GAIN_WRITE),
+            DacSetting(VOLUME, "VOLUME", SettingKind.LEVEL, EvidenceRank.VB, min = 0, max = FosiCodec.VOLUME_MAX, group = 2, read = mark(FosiCodec.CMD_VOLUME), writeCommand = FosiCodec.CMD_VOLUME_WRITE),
+            DacSetting(UPSAMPLING, "UPSAMPLING", SettingKind.TOGGLE, EvidenceRank.VB, options = listOf("OFF", "ON"), group = 2,
+                read = mark(FosiCodec.CMD_UPSAMPLING), writeCommand = FosiCodec.CMD_UPSAMPLING_WRITE),
+            DacSetting(USB_MODE, "USB MODE", SettingKind.CHOICE, EvidenceRank.VB, options = listOf("UAC 2.0", "UAC 1.0"), group = 2,
+                read = mark(FosiCodec.CMD_USB_MODE), writeCommand = FosiCodec.CMD_USB_MODE_WRITE, reconnectsAfterWrite = true),
+            DacSetting(GAME, "GAME EFFECT", SettingKind.CHOICE, EvidenceRank.VB, options = listOf("NONE", "FPS", "VIRTUAL 7.1"), group = 2,
+                read = mark(FosiCodec.CMD_GAME), writeCommand = FosiCodec.CMD_GAME_WRITE, reconnectsAfterWrite = true),
+            DacSetting(LED_COLOUR, "LED COLOUR", SettingKind.LEVEL, EvidenceRank.VB, max = 0xffffff, group = 3,
+                read = mark(FosiCodec.CMD_LED_COLOUR), valueText = { "#%06X".format(it) }),
+            DacSetting(SAMPLE_FORMAT, "SAMPLE FORMAT", SettingKind.LEVEL, EvidenceRank.VB, max = 768000, unit = "Hz", group = 3,
+                read = mark(FosiCodec.CMD_FORMAT)),
+        ).map { row ->
+            if (row.writeCommand != null && model.allowsSetting(row.id)) row.copy(writeVerified = model.writesInRelease)
+            else row.copy(writeCommand = null)
+        }
+
+    private val fosi = fosiRows(FosiCatalog.ds3)
+    private val fosiUac1 = fosiRows(FosiCatalog.ds3Uac1)
 
     fun of(target: DeviceTarget): List<DacSetting> = when {
         target.moondrop != null -> if (target.moondrop.freedspMini) freedspMini else dawn
         target.gen1 != null -> gen1Rows.getValue(target.gen1)
-        target.fosi != null -> fosi
+        target.fosi != null -> if (target.fosi.uac1) fosiUac1 else fosi
         target.ktMicro != null -> when {
             // the EQ switch of the model's own map: 0x24, or the S-Link's 0x34 ([KtMicroCatalog.kt3016Map]); the row of a unit nobody has verified stays off in a release
             target.ktMicro.globalGainUserSteps == null -> if (target.ktMicro.registers.enableRegister == KtMicroCodec.EQ_ENABLE_REGISTER) ktSwitchOnly else listOf(ktSwitch(writeVerified = false, register = target.ktMicro.registers.enableRegister))

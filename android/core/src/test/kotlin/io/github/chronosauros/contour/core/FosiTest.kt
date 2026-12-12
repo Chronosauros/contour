@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.core
 
+import io.github.chronosauros.contour.core.native.FamilyDevices
 import io.github.chronosauros.contour.core.native.FamilySettings
 import io.github.chronosauros.contour.core.native.FamilyState
 import io.github.chronosauros.contour.core.native.FosiCatalog
@@ -84,7 +85,7 @@ class FosiTest {
 
     // ---- the allow-list ----
 
-    private val readsAndWrites = setOf(0xA6, 0x91, 0x9E, 0x8B, 0x8E, 0x9C, 0x94, 0xA1, 0xA3, 0x81, 0x97, 0x98, 0x9F, 0xA5, 0x8D, 0x8C, 0x92, 0x9D, 0xA2, 0x96, 0xA0, 0x93)
+    private val readsAndWrites = setOf(0xA6, 0x91, 0x9E, 0x8B, 0x8E, 0x9C, 0x94, 0xA1, 0xA3, 0x81, 0x97, 0x98, 0x9F, 0xA5, 0x8D, 0x8C, 0x92, 0x9D, 0xA2, 0x96, 0xA0, 0x93, 0x80, 0x9B)
 
     @Test fun `only the commands of the allow-list pass, whatever their arguments`() {
         for (cmd in 0..255) {
@@ -94,13 +95,22 @@ class FosiTest {
         }
         // not a frame of this protocol at all: wrong first byte or size
         assertFalse(c.isAllowed(model, wire("78 91"))); assertFalse(c.isAllowed(model, wire("77 91").copyOf(64))); assertFalse(c.isAllowed(model, wire("77 91 00 00 01")))
-        // no frame for a slot below 7, whatever the command
-        for (slot in 0..6) for (cmd in listOf(0x8B, 0x8E, 0x8D, 0x8C)) assertFalse(c.isAllowed(model, byteArrayOf(0x77, cmd.toByte(), slot.toByte(), 0, 2).copyOf(63)), "slot $slot command 0x%02x".format(cmd))
+        // A preset can be named and read (eight bands). Even otherwise valid writes are refused.
+        for (slot in 0..6) {
+            assertTrue(c.isAllowed(model, c.slotInfoQuery(slot).payload))
+            for (i in 0..7) assertTrue(c.isAllowed(model, c.bandQuery(slot, i).payload))
+            assertFalse(c.isAllowed(model, c.bandQuery(slot, 8).payload))
+            assertFalse(c.isAllowed(model, c.bandWritePayload(raw(slot, 0, 2, 1000.0, 1.0, 1.0, 0.0))))
+            assertFalse(c.isAllowed(model, c.slotWritePayload(slot, 0, ByteArray(16))))
+        }
+        assertFalse(c.isAllowed(model, c.slotInfoQuery(10).payload))
+        assertFalse(c.isAllowed(model, c.bandQuery(10, 0).payload))
+        assertFalse(c.isAllowed(model, c.bandQuery(0xff, 0).payload))
         // a slot select changes no slot's content: any slot 0-9 (how a unit is put back on the slot it was found on), nothing beyond
         for (slot in 0..9) assertTrue(c.isAllowed(model, byteArrayOf(0x77, 0x92.toByte(), slot.toByte()).copyOf(63)), "select $slot")
         assertFalse(c.isAllowed(model, byteArrayOf(0x77, 0x92.toByte(), 10).copyOf(63))); assertFalse(c.isAllowed(model, byteArrayOf(0x77, 0x8E.toByte(), 7, 32).copyOf(63))); assertTrue(c.isAllowed(model, byteArrayOf(0x77, 0x8E.toByte(), 7, 31).copyOf(63)))
-        // the active slot may be asked for, a slot below 7 may not
-        assertTrue(c.isAllowed(model, wire("77 8b ff"))); assertFalse(c.isAllowed(model, wire("77 8b fe"))); assertFalse(c.isAllowed(model, wire("77 8b 00")))
+        // The active slot may be asked for. Reject nonzero tails on preset queries.
+        assertTrue(c.isAllowed(model, wire("77 8b ff"))); assertFalse(c.isAllowed(model, wire("77 8b fe"))); assertFalse(c.isAllowed(model, wire("77 8b 00 01"))); assertFalse(c.isAllowed(model, wire("77 8e 00 00 01")))
         // a band write: the offered types and off, never the other codes; a gain only down to -30 dB; the values filter and the LED
         for (type in 0..12) assertEquals(type == 0 || type in model.typeCodes.values, c.isAllowed(model, c.bandWritePayload(raw(7, 0, type, 1000.0, 1.0, 1.0, 0.0))), "type $type")
         assertFalse(c.isAllowed(model, c.bandWritePayload(raw(7, 0, 2, Float.NaN.toDouble(), 1.0, 1.0, 0.0))))
@@ -110,9 +120,227 @@ class FosiTest {
         assertFalse(c.isAllowed(model, wire("77 a2 08"))); assertTrue(c.isAllowed(model, wire("77 a2 07"))); assertFalse(c.isAllowed(model, wire("77 9d 02"))); assertFalse(c.isAllowed(model, wire("77 96 01 01"))); assertFalse(c.isAllowed(model, wire("77 96 00 02")))
         // the port refuses before I/O: nothing reaches the unit
         val sim = SimDs3()
-        assertFailsWith<IllegalArgumentException> { FosiAllowListPort(model, sim).request(1, wire("77 80 01")) { true } }
+        assertFailsWith<IllegalArgumentException> { FosiAllowListPort(model, sim).request(1, wire("77 9b 02")) { true } }
         assertFailsWith<IllegalArgumentException> { FosiAllowListPort(model, sim).send(1, NativeHidReports.Kind.OUTPUT, wire("77 8a 07")) }
         assertTrue(sim.sent.isEmpty())
+    }
+
+    @Test fun `the app round trips BP and band-stop with the measured widths`() {
+        val bench = model.forBench()
+        val codes = mapOf(FilterType.BAND_PASS to 5, FilterType.BAND_STOP to 6)
+        assertTrue(model.heldTypeCodes.isEmpty())
+        assertEquals(model.types, model.forBench(heldTypes = false).types)
+        for ((type, code) in codes) {
+            val b = band(0, type, 2000.0, 3.0, 2.5)
+            assertTrue(c.issues(model, listOf(b)).isEmpty())
+            val result = FosiSession(model, SimDs3()).write(7, listOf(b), 0.0, explicitHold = true)
+            assertTrue(result.verified, result.reason)
+            val actual = requireNotNull(result.readback).audible.single()
+            assertEquals(raw(7, 0, code, 2000.0, 2.5, 0.5655715125, 0.0), actual)
+            assertEquals(type, c.toBand(bench, actual, 44100)?.type)
+            assertTrue(c.isAllowed(model, c.bandWritePayload(actual)))
+        }
+    }
+
+    @Test fun `BP and band-stop use digital RBJ octave widths in both directions and ignore the stored Q`() {
+        val bench = model.forBench()
+        for (type in listOf(FilterType.BAND_PASS, FilterType.BAND_STOP)) {
+            for (fs in listOf(48000, 96000)) for (hz in listOf(1000.0, 10000.0)) for (q in listOf(0.1, 1.0, 2.0, 4.0, 20.0)) {
+                val b = band(0, type, hz, 0.0, q)
+                val sent = c.plan(bench, 7, listOf(b), fs).first()
+                assertEquals(q.toFloat().toRawBits(), sent.qBits)
+                val w = 2 * Math.PI * hz / fs
+                val alpha = Math.sin(w) * Math.sinh(Math.log(2.0) / 2 * sent.bandwidth * w / Math.sin(w))
+                assertEquals(Math.sin(w) / (2 * q), alpha, 1e-6)
+                val otherQ = sent.copy(qBits = 8f.toRawBits())
+                assertEquals(q, c.toBand(bench, otherQ, fs)?.q)
+                assertTrue(c.sameSound(bench, listOf(sent), listOf(otherQ)))
+                val otherWidth = sent.copy(bandwidthBits = 1f.toRawBits())
+                assertFalse(c.sameSound(bench, listOf(sent), listOf(otherWidth)))
+                val playedQ = 0.5 / Math.sinh(Math.log(2.0) / 2 * w / Math.sin(w))
+                assertEquals(playedQ, requireNotNull(c.toBand(bench, otherWidth, fs)).q, 0.00051)
+            }
+        }
+    }
+
+    @Test fun `a width too small or a centre at Nyquist refuses before any write`() {
+        val bench = model.forBench()
+        for (type in listOf(FilterType.BAND_PASS, FilterType.BAND_STOP)) {
+            val sim = SimDs3().also { it.statics[0x9F] = wire("77 9f 00 7d 00 00 00") } // 32 kHz
+            val bands = listOf(band(0, type, 15999.0, 0.0, 20.0))
+            assertTrue(c.issues(bench, bands, 48000).isEmpty())
+            val refused = assertFailsWith<FosiCodec.BandRefusal> { FosiSession(bench, sim).write(7, bands, 0.0, true) }
+            assertTrue("Band 1" in refused.reasons.single() && "bandwidth" in refused.reasons.single())
+            assertTrue(sim.mutations.isEmpty())
+            assertFailsWith<FosiCodec.BandRefusal> { c.plan(bench, 7, listOf(bands.single().copy(freqHz = 16000.0)), 32000) }
+        }
+    }
+
+    @Test fun `the DS3 adds notch and all-pass without changing either write frame`() {
+        for ((type, code) in mapOf(FilterType.NOTCH to 7, FilterType.ALL_PASS to 1)) {
+            for (q in listOf(2.0, 8.0)) {
+                val b = band(0, type, 1000.0, 0.0, q)
+                assertTrue(c.issues(model, listOf(b)).isEmpty())
+                val sent = c.plan(model, 7, listOf(b)).first()
+                assertEquals(raw(7, 0, code, 1000.0, q, 1.0, 0.0), sent)
+                assertEquals(q, c.toBand(model, sent.copy(bandwidthBits = 2f.toRawBits()))?.q)
+                assertTrue(c.isAllowed(model, c.bandWritePayload(sent)))
+            }
+        }
+        val targets = DeviceTarget.usbRows().map { requireNotNull(DeviceTarget.ofRecord(it.recordId)) }.distinct()
+        assertEquals(listOf(DeviceTarget.FOSI_DS3), targets.filter { FilterType.NOTCH in it.caps.types })
+        assertEquals(listOf(DeviceTarget.FOSI_DS3), targets.filter { FilterType.BAND_STOP in it.caps.types })
+    }
+
+    @Test fun `mode writes require the measured identity and range`() {
+        val bench = model.forBench(false)
+        val session = FosiSession(bench, SimDs3())
+        for ((id, cmd, max) in listOf(Triple("upsampling", 0x80, 1), Triple("usb-mode", 0x9B, 1), Triple("game", 0xA4, 2))) {
+            for (v in 0..255) {
+                val p = c.payload(cmd, v)
+                assertEquals(id != "game" && v <= max, c.isAllowed(model, p))
+                assertEquals(id != "upsampling" && v <= max, c.isAllowed(FosiCatalog.ds3Uac1, p))
+                assertEquals(v <= max, c.isAllowed(bench, p))
+                assertFalse(c.isAllowed(bench, p.also { it[3] = 1 }))
+            }
+            assertFailsWith<IllegalArgumentException> { session.writeSetting(id, 1, false) }
+            assertFailsWith<IllegalArgumentException> { session.writeSetting(id, max + 1, true) }
+            if (id == "game") assertFailsWith<IllegalArgumentException> { FosiSession(model, SimDs3()).writeSetting(id, 1, true) }
+        }
+        for (channel in BuildChannel.entries) Proven.asChannel(channel) {
+            assertFalse(DeviceTarget.FOSI_DS3.eqReadOnly)
+            assertFalse(DeviceTarget.FOSI_DS3_UAC1.readOnly)
+            assertFalse(DeviceTarget.FOSI_DS3_UAC1.eqReadOnly)
+            assertEquals(setOf("eq-switch", "game", "usb-mode"), DeviceTarget.FOSI_DS3_UAC1.settings.filter { it.writeEnabled }.map { it.id }.toSet())
+            assertEquals(model.verifiedSettings - "game", DeviceTarget.FOSI_DS3.settings.filter { it.writeEnabled }.map { it.id }.toSet())
+        }
+        assertEquals(setOf(0x889B, 0x80D5), model.productIds)
+        assertTrue(model.heldProductIds.isEmpty())
+        val alt = DeviceTarget.FOSI_DS3_UAC1
+        assertEquals(alt, DeviceTarget.findDevice(0x20B1, 0x80D5, "Fosi Audio DS3"))
+        assertEquals(alt.fosi, FosiCatalog.find(0x20B1, 0x80D5, "Fosi Audio DS3"))
+        assertEquals("fosi-audio-ds3", DeviceTarget.recordIdOf(alt))
+        assertEquals(0x20B1, alt.caps.vendorId)
+        assertEquals(0x80D5, alt.caps.productId)
+        assertEquals(8, alt.caps.bands)
+        for (name in listOf(null, "XMOS", "Fosi Audio DS3 ", "fosi audio ds3")) {
+            assertNull(DeviceTarget.findDevice(0x20B1, 0x80D5, name))
+            assertNull(FosiCatalog.find(0x20B1, 0x80D5, name))
+        }
+        assertNull(DeviceTarget.findDevice(0x20B1, 0x889B, "Fosi Audio DS3"))
+        assertNull(FosiCatalog.find(0x152A, 0x80D5, "Fosi Audio DS3"))
+        assertTrue(DeviceTarget.usbRows().none { it.vendorId == 0x152A && it.productId == 0x80D5 })
+    }
+
+    @Test fun `UAC1 probe needs the bench and a current flat backup and only changes one gain word`() {
+        val sim = SimDs3(acks = false, stale = true)
+        val alt = FosiCatalog.ds3Uac1
+        val probe = FosiSession(alt.forBench(), sim)
+        val original = c.parseBand(sim.band(7, 0), 7, 0)
+        assertFailsWith<IllegalArgumentException> { probe.probeUac1Band(original, false) } // wrong 9C
+        sim.statics.getValue(0x9C)[2] = 1
+        assertFailsWith<IllegalArgumentException> { FosiSession(alt, sim).probeUac1Band(original, false) }
+        for (wrong in listOf(original.copy(slot = 6), original.copy(slot = 8), original.copy(index = 1),
+            original.copy(nativeType = 7), original.copy(frequencyBits = 500f.toRawBits()))) {
+            assertFailsWith<IllegalArgumentException> { probe.probeUac1Band(wrong, false) }
+        }
+        assertTrue(sim.mutations.isEmpty())
+        val changed = original.copy(gainBits = (-1f).toRawBits())
+        assertEquals(changed, probe.probeUac1Band(original, false))
+        assertEquals(original, probe.probeUac1Band(original, true))
+        assertEquals(listOf(0x8D, 0x8D), cmdsOf(sim.mutations))
+        assertContentEquals(c.bandWritePayload(changed), sim.mutations.first())
+        assertContentEquals(c.bandWritePayload(original), sim.mutations.last())
+    }
+
+    @Test fun `upsampling requires supported firmware and an answered register before changing it`() {
+        val sim = SimDs3()
+        val session = FosiSession(model, sim)
+        sim.statics[0xA6] = wire("77 a6 01 04 08")
+        assertFailsWith<WriteRefused> { session.writeSetting("upsampling", 1, true) }
+        assertEquals(listOf(0x9c, 0xa6), cmdsOf(sim.sent))
+        sim.statics[0xA6] = wire("77 a6 01 04 09")
+        assertEquals(0, session.readSetting("upsampling"))
+        sim.statics.remove(0x81)
+        assertFailsWith<WriteRefused> { session.writeSetting("upsampling", 1, true) }
+        assertTrue(sim.mutations.isEmpty())
+    }
+
+    @Test fun `LED and format readings preserve state and an idle rate stays unknown`() {
+        val sim = SimDs3()
+        fun rows() = FamilyState.Fosi(model, FosiSession(model, sim).read()).readings().associateBy { it.id }
+        val values = rows()
+        assertEquals("STEADY", values.getValue("led-colour").note)
+        assertEquals("PCM", values.getValue("sample-format").note)
+        assertFalse("game" in values)
+        sim.statics.getValue(0x9F)[6] = 1
+        assertEquals("DoP", rows().getValue("sample-format").note)
+        sim.statics[0x9F] = wire("77 9f 00 00 77 01 02")
+        val idle = rows().getValue("sample-format")
+        assertNull(idle.value)
+        assertEquals("DSD", idle.note)
+    }
+
+    @Test fun `bench rename preserves gain verifies UTF8 bytes and never selects a slot`() {
+        val sim = SimDs3()
+        val session = FosiSession(model.forBench(false), sim)
+        sim.slot(7).fill((-1).toByte(), 3, 7)
+        val name = "🎵".repeat(4)
+        for (bad in listOf(name + "a", "a\u0000b", " ")) assertFailsWith<IllegalArgumentException> { session.rename(7, bad, true) }
+        assertFailsWith<IllegalArgumentException> { session.rename(6, name, true) }
+        assertFailsWith<IllegalArgumentException> { session.rename(7, name, false) }
+        if (!model.data.renameVerified) assertFailsWith<IllegalArgumentException> { FosiSession(model, sim).rename(7, name, true) }
+        assertTrue(sim.sent.isEmpty())
+        val result = session.rename(7, name, true)
+        assertTrue(result.verified)
+        assertEquals(-1, result.readback?.gainDb)
+        assertEquals(name, result.readback?.name)
+        assertEquals(listOf(0x8c), cmdsOf(sim.mutations))
+        assertEquals(0x8b, cmdsOf(sim.sent).last())
+    }
+
+    @Test fun `picker actions require a tap and a matching unit and keep pending features off USB`() {
+        val sim = SimDs3()
+        val session = FosiSession(model, sim)
+        assertEquals((0..9).toList(), model.pickerSlots(simulated = false))
+        assertFalse(model.canRename(7, simulated = false))
+        assertFailsWith<IllegalArgumentException> { session.selectAndRead(0, false) }
+        assertFailsWith<IllegalArgumentException> { session.selectAndRead(8, false) }
+        assertTrue(sim.sent.isEmpty())
+        sim.statics.getValue(0x91)[3] = 6
+        assertFailsWith<WriteRefused> { session.selectAndRead(9, true) }
+        assertTrue(sim.mutations.isEmpty())
+    }
+
+    @Test fun `a picker tap refuses a failed status or another active slot without retrying the write`() {
+        for (badStatus in listOf(true, false)) {
+            val sim = SimDs3()
+            val port = object : NativePort by sim {
+                override fun request(id: Int, payload: ByteArray, matches: (ByteArray) -> Boolean): ByteArray {
+                    val reply = sim.request(id, payload, matches)
+                    if (badStatus && payload[1] == c.CMD_SELECT.toByte()) reply[2] = 5
+                    if (!badStatus && payload[1] == c.CMD_SLOT_INFO.toByte() && payload[2] == c.ACTIVE_SLOT.toByte()) reply[2] = 7
+                    return reply
+                }
+            }
+            assertFailsWith<java.io.IOException> { FosiSession(model, port).selectAndRead(8, true) }
+            assertEquals(listOf(0x92), cmdsOf(sim.mutations))
+        }
+    }
+
+    @Test fun `a rename that reads back another gain or even one changed padding byte is unverified`() {
+        for (offset in listOf(3, 22)) {
+            val sim = SimDs3()
+            val port = object : NativePort by sim {
+                override fun request(id: Int, payload: ByteArray, matches: (ByteArray) -> Boolean): ByteArray =
+                    sim.request(id, payload, matches).also {
+                        if (sim.mutations.isNotEmpty() && payload[1] == FosiCodec.CMD_SLOT_INFO.toByte()) it[offset] = 1
+                    }
+            }
+            val rename = FosiSession(model, port, simulated = true).rename(8, "Monitor", true)
+            assertFalse(rename.verified)
+            assertEquals(listOf(0x8c), cmdsOf(sim.mutations))
+        }
     }
 
     // ---- the plan ----
@@ -139,7 +367,7 @@ class FosiTest {
         assertEquals(emptyList(), c.issues(model, profile))
         assertEquals(listOf("Band 1: gain 31 dB outside -30..30 dB"), c.issues(model, listOf(band(0, FilterType.PEAK, 1000.0, 31.0, 1.0))))
         assertEquals(1, c.issues(model, listOf(band(0, FilterType.PEAK, 19.0, 0.0, 1.0))).size); assertEquals(1, c.issues(model, listOf(band(0, FilterType.PEAK, 1000.0, 0.0, 20.5))).size)
-        assertEquals(1, c.issues(model, listOf(band(0, FilterType.BAND_PASS, 1000.0, 0.0, 1.0))).size) // held until measured
+        assertTrue(c.issues(model, listOf(band(0, FilterType.BAND_PASS, 1000.0, 0.0, 1.0))).isEmpty())
         assertEquals(1, c.issues(model, List(33) { band(it, FilterType.PEAK, 1000.0, 0.0, 1.0) }).size)
         assertEquals(-3, c.gainRegister(-2.5)); assertEquals(-3, c.gainRegister(-3.0)); assertEquals(0, c.gainRegister(0.0)); assertEquals(-30, c.gainFloor(model))
     }
@@ -175,19 +403,19 @@ class FosiTest {
         val caps = DeviceTarget.FOSI_DS3.caps
         assertEquals("Fosi Audio DS3", caps.name); assertEquals(0x152A, caps.vendorId); assertEquals(0x889B, caps.productId); assertEquals(32, caps.bands)
         assertEquals(-30.0..30.0, caps.gainMinDb..caps.gainMaxDb); assertEquals(0.1..20.0, caps.qMin..caps.qMax); assertEquals(20.0..20000.0, caps.freqMinHz..caps.freqMaxHz)
-        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), caps.types)
-        assertEquals(mapOf(FilterType.PEAK to 2, FilterType.LOW_SHELF to 9, FilterType.HIGH_SHELF to 10, FilterType.LOW_PASS to 3, FilterType.HIGH_PASS to 4), model.typeCodes)
+        assertEquals(FilterType.entries.toSet(), caps.types)
+        assertEquals(mapOf(FilterType.PEAK to 2, FilterType.LOW_SHELF to 9, FilterType.HIGH_SHELF to 10, FilterType.LOW_PASS to 3, FilterType.HIGH_PASS to 4, FilterType.NOTCH to 7, FilterType.ALL_PASS to 1, FilterType.BAND_PASS to 5, FilterType.BAND_STOP to 6), model.typeCodes)
         assertTrue(caps.preampWholeDb); assertEquals(-30.0, DeviceTarget.FOSI_DS3.preampMin); assertEquals(0.0, DeviceTarget.FOSI_DS3.preampMax); assertEquals(1.0, DeviceTarget.FOSI_DS3.preampStep)
         assertEquals(listOf(7, 8, 9), model.userSlots); assertEquals(7, model.defaultUserSlot); assertEquals("Custom1", model.slotName(7)); assertEquals(listOf(1, 4, 15), model.minFirmware)
         assertEquals(20L, model.writeGapMs); assertTrue(model.hardwareVerified)
-        // the settings rows: the EQ switch, the filter, the light, the gain and the volume have a write command; the upsampling and the USB mode are values with no control
+        // the settings rows: the EQ switch, the filter, the light, the gain and the volume have a write command; upsampling and USB mode are verified in UAC 2.0
         val rows = DeviceTarget.FOSI_DS3.settings.associateBy { it.id }
-        assertEquals(listOf("eq-switch", "filter", "light", "gain", "volume", "upsampling", "usb-mode"), DeviceTarget.FOSI_DS3.settings.map { it.id })
-        assertEquals(setOf("eq-switch", "filter", "light", "gain", "volume"), rows.filterValues { it.writeCommand != null }.keys)
-        assertEquals(listOf(0x9D, 0xA2, 0x96, 0xA0, 0x93), listOf("eq-switch", "filter", "light", "gain", "volume").map { rows.getValue(it).writeCommand })
+        assertEquals(listOf("eq-switch", "filter", "light", "gain", "volume", "upsampling", "usb-mode", "game", "led-colour", "sample-format"), DeviceTarget.FOSI_DS3.settings.map { it.id })
+        assertEquals(setOf("eq-switch", "filter", "light", "gain", "volume", "upsampling", "usb-mode"), rows.filterValues { it.writeCommand != null }.keys)
+        assertEquals(listOf(0x9D, 0xA2, 0x96, 0xA0, 0x93, 0x80, 0x9B), listOf("eq-switch", "filter", "light", "gain", "volume", "upsampling", "usb-mode").map { rows.getValue(it).writeCommand })
         assertEquals(8, rows.getValue("filter").options.size); assertTrue(rows.values.all { it.readOnly || it.writeVerified == true })
         // the record says hardwareVerified (dac-lab 11.12.2026: Mac s2 and a Pixel send kept after an unplug), so a release writes it as a review build does
-        Proven.asChannel(BuildChannel.RELEASE) { assertFalse(DeviceTarget.FOSI_DS3.readOnly); assertEquals(setOf("eq-switch", "filter", "light", "gain", "volume"), rows.filterValues { it.writeEnabled }.keys); assertEquals(emptyList(), DeviceTarget.FOSI_DS3.issues(Profile("p", "p", bands = profile, preampDb = -3.0, createdAt = 0, updatedAt = 0))) }
+        Proven.asChannel(BuildChannel.RELEASE) { assertFalse(DeviceTarget.FOSI_DS3.readOnly); assertEquals(setOf("eq-switch", "filter", "light", "gain", "volume", "upsampling", "usb-mode"), rows.filterValues { it.writeEnabled }.keys); assertEquals(emptyList(), DeviceTarget.FOSI_DS3.issues(Profile("p", "p", bands = profile, preampDb = -3.0, createdAt = 0, updatedAt = 0))) }
         Proven.asChannel(BuildChannel.PERF) { assertFalse(DeviceTarget.FOSI_DS3.readOnly); assertEquals(emptyList(), DeviceTarget.FOSI_DS3.issues(Profile("p", "p", bands = profile, preampDb = -3.0, createdAt = 0, updatedAt = 0))) }
     }
 
@@ -227,16 +455,48 @@ class FosiTest {
         val snap = FosiSession(model, SimDs3()).read()
         val st = FamilyState.Fosi(model, snap)
         assertFalse(st.importable); assertEquals(0, st.slot); assertEquals("JAZZ", st.footLabel); assertNull(st.snapshot.writeBlocker)
-        assertFailsWith<IllegalArgumentException> { st.importExact() }
+        assertNull(st.importExact())
+        assertEquals("No complete read of active slot 0", st.importIssue)
         assertFalse(st.matches(Profile("p", "p", bands = emptyList(), createdAt = 0, updatedAt = 0)))
         val readings = st.readings().associate { it.id to it.value }
-        assertEquals(mapOf("eq-switch" to 0, "filter" to 0, "light" to 1, "gain" to 0, "volume" to 30, "upsampling" to 0, "usb-mode" to 0), readings)
+        assertEquals(mapOf("eq-switch" to 0, "filter" to 0, "light" to 1, "gain" to 0, "volume" to 30, "upsampling" to 0, "usb-mode" to 0, "led-colour" to 0xff0000, "sample-format" to 44100), readings)
         // the same unit on Custom1 with the EQ on: the eight factory peaks come in, the 24 off bands do not, and the factory slot is what the profile of those bands holds
         val on7 = FosiSession(model, SimDs3().also { it.putOn(7) }).read()
         val st7 = FamilyState.Fosi(model, on7)
-        assertTrue(st7.importable); assertEquals(8, st7.importExact().bands.size); assertEquals(listOf(32.0, 64.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0), st7.importExact().bands.map { it.freqHz })
-        val imported = Profile("p", "p", bands = st7.importExact().bands, preampDb = 0.0, createdAt = 0, updatedAt = 0)
+        assertTrue(st7.importable)
+        val bands = assertNotNull(st7.importExact()).bands
+        assertEquals(8, bands.size); assertEquals(listOf(32.0, 64.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0), bands.map { it.freqHz })
+        val imported = Profile("p", "p", bands = bands, preampDb = 0.0, createdAt = 0, updatedAt = 0)
         assertTrue(st7.holds(imported)); assertFalse(st7.matches(imported)) // the EQ switch is off
+    }
+
+    @Test fun `an unusable octave band rejects the whole captured slot without throwing`() {
+        val sim = SimDs3().also { it.putOn(7); it.eqOn = true }
+        sim.statics[0x9F] = wire("77 9f 00 7d 00 00 00") // 32 kHz
+        val p = Profile("p", "p", bands = profile, preampDb = 0.0, createdAt = 0, updatedAt = 0)
+        fun refused(code: Int, freq: Float, width: Float, reason: String) {
+            // Patch only the sixth 8E reply in the captured Custom1 read. devicePEQ writes a zero bandwidth.
+            val reply = sim.band(7, 5)
+            reply[4] = code.toByte()
+            java.nio.ByteBuffer.wrap(reply).order(java.nio.ByteOrder.LITTLE_ENDIAN).putFloat(5, freq).putFloat(13, width)
+            val state = FamilyState.Fosi(model, FosiSession(model, sim).read())
+            assertFalse(state.importable)
+            assertFalse(state.holds(p))
+            assertFalse(state.matches(p))
+            assertNull(state.importExact())
+            val issue = assertNotNull(state.importIssue)
+            assertTrue(issue.startsWith("Band 6:") && reason in issue, issue)
+            assertTrue(issue in state.describe())
+        }
+        for (code in listOf(5, 6)) {
+            refused(code, 1000f, 0f, "bandwidth")
+            refused(code, 1000f, -1f, "bandwidth")
+            refused(code, 1000f, Float.NaN, "bandwidth")
+            refused(code, 16000f, 1f, "half the sample rate")
+            refused(code, 17000f, 1f, "half the sample rate")
+            refused(code, 15999f, 1f, "derive Q")
+        }
+        assertTrue(sim.mutations.isEmpty())
     }
 
     /** Puts the simulated unit on user slot [slot] with its EQ switch as it was (off), the way a person leaves it in the maker's app. */
@@ -355,7 +615,7 @@ class FosiTest {
         assertFailsWith<IllegalArgumentException> { s.write(7, listOf(band(0, FilterType.PEAK, 1000.0, 40.0, 1.0)), 0.0, true) }
         assertFailsWith<IllegalArgumentException> { s.write(7, profile, -31.0, true) }
         assertFailsWith<IllegalArgumentException> { s.write(7, profile, 1.0, true) }
-        assertFailsWith<IllegalArgumentException> { s.read(0) }
+        assertFailsWith<IllegalArgumentException> { s.read(10) }
         assertTrue(sim.sent.isEmpty())
     }
 
@@ -382,7 +642,7 @@ class FosiTest {
         assertNull(changed.settingValue(FamilySettings.LIGHT))
     }
 
-    @Test fun `the EQ switch, the digital filter and the light are written and read back, nothing else on the page is`() {
+    @Test fun `UAC 2 exposes the proven settings and refuses game writes`() {
         val sim = SimDs3(); val s = FosiSession(model, sim)
         assertTrue(s.writeSwitch(true, explicitUserAction = true)); assertTrue(sim.eqOn)
         assertFalse(s.writeSwitch(false, explicitUserAction = true)); assertFalse(sim.eqOn)
@@ -390,13 +650,13 @@ class FosiTest {
         assertFalse(s.writeLight(false, explicitUserAction = true)); assertEquals(0, sim.statics.getValue(0x97)[3].toInt())
         assertFailsWith<IllegalArgumentException> { s.writeFilter(8, true) }
         assertFailsWith<IllegalArgumentException> { s.writeSwitch(true, explicitUserAction = false) }
-        // the page's other rows have no write command, so no frame can be built for them: volume 93, gain A0, upsampling 80, USB mode 9B are not on the allow-list
-        for (cmd in listOf(0x80, 0x9B, 0xA4)) assertFalse(c.isAllowed(model, byteArrayOf(0x77, cmd.toByte(), 1).copyOf(63)))
+        assertTrue(c.isAllowed(model, c.payload(0x9B, 1)))
+        assertFalse(c.isAllowed(model, c.payload(0xA4, 1)))
         assertEquals(1, s.writeGain(1, explicitUserAction = true)); assertEquals(1, sim.statics.getValue(0xA1)[2].toInt())
         assertEquals(12, s.writeVolume(12, explicitUserAction = true)); assertEquals(12, sim.statics.getValue(0x94)[2].toInt())
         assertFailsWith<IllegalArgumentException> { s.writeVolume(61, true) }; assertFailsWith<IllegalArgumentException> { s.writeGain(2, true) }
         assertEquals(listOf(0x9D, 0x9D, 0xA2, 0x96, 0xA0, 0x93), cmdsOf(sim.mutations))
-        assertEquals(setOf(FamilySettings.EQ_SWITCH, FamilySettings.FILTER, FamilySettings.LIGHT, FamilySettings.GAIN, FamilySettings.VOLUME), DeviceTarget.FOSI_DS3.settings.filter { it.writeCommand != null }.map { it.id }.toSet())
+        assertEquals(setOf(FamilySettings.EQ_SWITCH, FamilySettings.FILTER, FamilySettings.LIGHT, FamilySettings.GAIN, FamilySettings.VOLUME, FamilySettings.UPSAMPLING, FamilySettings.USB_MODE), DeviceTarget.FOSI_DS3.settings.filter { it.writeCommand != null }.map { it.id }.toSet())
     }
 
     @Test fun `a restore puts the bands a read returned back bit for bit without a select or an EQ switch frame, and a select takes any slot`() {
@@ -424,7 +684,8 @@ class FosiTest {
         val m8 = model.withPeakAs(8)
         assertEquals(8, m8.typeCodes.getValue(FilterType.PEAK)); assertEquals(2, model.typeCodes.getValue(FilterType.PEAK)); assertEquals(9, m8.typeCodes.getValue(FilterType.LOW_SHELF))
         assertEquals(FilterType.PEAK, model.typeOf(2)); assertEquals(FilterType.PEAK, model.typeOf(8)); assertEquals(FilterType.PEAK, m8.typeOf(2)); assertEquals(FilterType.PEAK, m8.typeOf(8))
-        assertNull(model.typeOf(5)); assertNull(model.typeOf(7)); assertNull(model.typeOf(1))
+        assertEquals(FilterType.BAND_PASS, model.typeOf(5)); assertEquals(FilterType.BAND_STOP, model.typeOf(6))
+        assertEquals(FilterType.NOTCH, model.typeOf(7)); assertEquals(FilterType.ALL_PASS, model.typeOf(1))
         assertFailsWith<IllegalArgumentException> { model.withPeakAs(9) }
         // the frames: code 8 for the peaks, the shelves and pass filters unchanged; code 8 is not on the allow-list of the model that does not ask for it
         val p8 = c.plan(m8, 7, profile); assertEquals(listOf(4, 9, 8, 10, 3), p8.take(5).map { it.nativeType })
@@ -433,7 +694,7 @@ class FosiTest {
         val sim = SimDs3(); sendProfile8(sim, m8)
         val snap = FosiSession(model, sim).read(7)
         assertEquals(8, snap.audible.first { it.frequencyHz == 1000.0 }.nativeType)
-        assertEquals(listOf(FilterType.HIGH_PASS, FilterType.LOW_SHELF, FilterType.PEAK, FilterType.HIGH_SHELF, FilterType.LOW_PASS), FamilyState.Fosi(model, snap).importExact().bands.take(5).map { it.type })
+        assertEquals(listOf(FilterType.HIGH_PASS, FilterType.LOW_SHELF, FilterType.PEAK, FilterType.HIGH_SHELF, FilterType.LOW_PASS), assertNotNull(FamilyState.Fosi(model, snap).importExact()).bands.take(5).map { it.type })
     }
 
     private fun sendProfile8(sim: SimDs3, m: FosiCatalog.Model) = FosiSession(m, sim).write(null, profile, -4.0, explicitHold = true).also { assertTrue(it.verified, it.reason) }
@@ -551,7 +812,7 @@ class FosiTest {
         // the sim reports 44100 Hz (9F): the corners were held for that rate, the read imports them back to the profile asked for
         val snap = out.readback!!
         assertEquals(44100, snap.rateHz); assertEquals(44100, snap.reportedRateHz)
-        val back = FamilyState.Fosi(model, snap).importExact().bands.take(5)
+        val back = assertNotNull(FamilyState.Fosi(model, snap).importExact()).bands.take(5)
         assertEquals(profile.sortedBy { it.freqHz }.map { it.type }, back.map { it.type })
         for ((want, got) in profile.sortedBy { it.freqHz }.zip(back)) {
             assertEquals(want.freqHz, got.freqHz, 1e-3, "${want.type}"); assertEquals(want.gainDb, got.gainDb, 1e-3); assertEquals(want.q, got.q, 1e-3)

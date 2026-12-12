@@ -9,7 +9,7 @@ import io.github.chronosauros.contour.core.native.FiioBluetooth
  * no USB at all: [simulated] then opens its connection (given the session guard of the operation) and nothing reaches the USB host. [key] names the unit for the sessions.
  * A Bluetooth unit (the Beta, [io.github.chronosauros.contour.bt.BtDac]) has no [usb] either: [bluetooth] is its record block, and [DacClient] answers it through GAIA over RFCOMM instead of HID.
  */
-class DacHandle(val usb: UsbDevice?, val target: DeviceTarget, val key: String, val bluetooth: FiioBluetooth? = null, val simulated: ((guard: () -> Unit) -> HidIo)? = null) {
+class DacHandle(val usb: UsbDevice?, val target: DeviceTarget, val key: String, val bluetooth: FiioBluetooth? = null, val reattach: (() -> DacHandle)? = null, val simulated: ((guard: () -> Unit) -> HidIo)? = null) {
     companion object {
         /** The handle of a USB device Contour recognises ([DeviceIdentity]); null for any other device. */
         fun of(device: UsbDevice): DacHandle? = DeviceIdentity.target(device)?.let {

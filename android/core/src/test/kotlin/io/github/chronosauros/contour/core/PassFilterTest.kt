@@ -18,6 +18,7 @@ import kotlin.test.assertTrue
  */
 class PassFilterTest {
     private val pass = listOf(FilterType.LOW_PASS, FilterType.HIGH_PASS, FilterType.BAND_PASS, FilterType.ALL_PASS)
+    private val stop = listOf(FilterType.NOTCH, FilterType.BAND_STOP)
     private val codes = mapOf(FilterType.PEAK to 0, FilterType.LOW_SHELF to 1, FilterType.HIGH_SHELF to 2,
         FilterType.BAND_PASS to 3, FilterType.LOW_PASS to 4, FilterType.HIGH_PASS to 5, FilterType.ALL_PASS to 6)
     private val passDevices = listOf(FiioCatalog.K13, FiioCatalog.TINY_A)
@@ -60,8 +61,30 @@ class PassFilterTest {
         assertEquals(ap.b0, ap.a2, 1e-12); assertEquals(ap.b1, ap.a1, 1e-12) // numerator is the mirrored denominator
     }
 
-    @Test fun `gain does not change any pass filter`() {
-        for (t in pass) for (f in listOf(40.0, 1000.0, 12000.0)) {
+    @Test fun `notch and band stop use the same RBJ zeros with Q setting the width and a finite AUTO scan`() {
+        for (t in stop) {
+            for (f in listOf(20.0, 1000.0, 20000.0)) for (q in listOf(0.1, 0.707, 20.0)) {
+                val b = band(t, f = f, q = q)
+                val w = 2 * Math.PI * f / Dsp.FS
+                val alpha = sin(w) / (2 * q)
+                val shape = Dsp.biquad(b, ShelfForm.Q)
+                assertEquals(1 / (1 + alpha), shape.b0, 1e-12)
+                assertEquals(-2 * cos(w) / (1 + alpha), shape.b1, 1e-12)
+                assertEquals(shape.b0, shape.b2)
+                assertEquals(shape.b1, shape.a1)
+                assertEquals((1 - alpha) / (1 + alpha), shape.a2, 1e-12)
+                assertTrue(magDb(b, f) < -150.0)
+                assertEquals(0, Preamp.auto(listOf(b), ShelfForm.Q))
+            }
+            val wide = band(t, f = 1000.0, q = 0.5)
+            val narrow = wide.copy(q = 4.0)
+            for (f in listOf(500.0, 2000.0)) assertTrue(magDb(wide, f) < magDb(narrow, f))
+            for (f in listOf(20.0, 20000.0)) assertTrue(abs(magDb(narrow, f)) < 0.01)
+        }
+    }
+
+    @Test fun `gain does not change any pass or stop filter`() {
+        for (t in pass + stop) for (f in listOf(40.0, 1000.0, 12000.0)) {
             val flat = Dsp.bandDb(band(t, 0.0, f, 1.3), ShelfForm.SLOPE); val loud = Dsp.bandDb(band(t, 9.0, f, 1.3), ShelfForm.SLOPE)
             for (i in flat.indices) assertEquals(flat[i], loud[i], 1e-12, "$t $f")
         }
@@ -75,10 +98,35 @@ class PassFilterTest {
 
     // ---- Model helpers and text ------------------------------------------------------------------------------
 
-    @Test fun `isPass and isShelf name exactly the pass and the shelf types`() {
-        assertEquals(pass.toSet(), FilterType.entries.filter { it.isPass }.toSet())
+    @Test fun `isPass includes stop filters and isShelf names only shelves`() {
+        assertEquals((pass + stop).toSet(), FilterType.entries.filter { it.isPass }.toSet())
         assertEquals(setOf(FilterType.LOW_SHELF, FilterType.HIGH_SHELF), FilterType.entries.filter { it.isShelf }.toSet())
-        assertEquals(listOf("PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS", "BAND_PASS", "ALL_PASS"), FilterType.entries.map { it.name })
+        assertEquals(listOf("PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS", "BAND_PASS", "ALL_PASS", "NOTCH", "BAND_STOP"), FilterType.entries.map { it.name })
+    }
+
+    @Test fun `APO NO is a notch and carries the band stop response without gain`() {
+        val text = ApoText.format(stop.map { band(it, gain = 5.0, f = 1500.0, q = 2.5) }, 0.0)
+        assertEquals(2, text.lines().count { "ON NO Fc 1500 Hz Q 2.50" in it })
+        val back = ApoText.parseImport(text)
+        assertTrue(back.notes.isEmpty())
+        assertEquals(listOf(FilterType.NOTCH, FilterType.NOTCH), back.bands.map { it.type })
+        assertTrue(back.bands.all { it.gainDb == 0.0 && it.q == 2.5 && !ApoText.doesNothing(it) })
+        assertEquals(text, ApoText.format(back.bands, 0.0))
+        assertEquals(FilterType.NOTCH, ApoText.typeOf("no"))
+        val json = EqByEarJson.parse("""{"bands":[{"type":"NO","fc":100},{"type":"BS","fc":200},{"type":"BP","fc":300}]}""")
+        assertEquals(listOf(FilterType.BAND_PASS), json.bands.map { it.type })
+    }
+
+    @Test fun `stop filters are refused by every target whose record omits them`() {
+        for (t in stop) {
+            assertFailsWith<IllegalArgumentException> { WalkPlay.typeCode(t) }
+            for (config in passDevices) assertFailsWith<IllegalArgumentException> { plan(FiioCodec(config), listOf(band(t))) }
+            val profile = Profile("p", "stop", bands = listOf(band(t)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
+            for (row in DeviceTarget.usbRows()) {
+                val target = requireNotNull(DeviceTarget.ofRecord(row.recordId))
+                if (t !in target.caps.types) assertTrue(target.issues(profile).isNotEmpty(), "${row.recordId} accepted $t")
+            }
+        }
     }
 
     @Test fun `APO text writes BP and AP without gain and reads them back`() {

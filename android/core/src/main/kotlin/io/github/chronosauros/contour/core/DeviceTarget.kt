@@ -22,7 +22,7 @@ data class DeviceTarget private constructor(
     val echo: WalkPlayProfile? = null,
     /** A Moondrop gen-1 cable (DUSK-SP, MAY: report 1 over the control pipe): its own session, no preamp, nine bands. */
     val gen1: MoondropGen1Catalog.Model? = null,
-    /** The Fosi Audio DS3 (`fosi` family: report 1, 63-byte `77 CMD` frames, reply by GET_REPORT Feature): its own session, 32 bands in each of the user slots 7-9, an overall gain in whole dB. */
+    /** The Fosi Audio DS3 (`fosi` family: report 1, 63-byte `77 CMD` frames, reply by GET_REPORT Feature): its own session, 32 bands in each of the user slots 7-9 (eight in UAC 1.0), an overall gain in whole dB. */
     val fosi: FosiCatalog.Model? = null,
     /** A DAC the person added after a passed TEST EQ (marked TEST): the template of a supported relative with this identity ([forAdded]); null for every supported DAC. */
     val added: AddedDac? = null,
@@ -108,6 +108,8 @@ data class DeviceTarget private constructor(
         fiioRecord != null -> !Proven.on(fiioRecord.hardwareVerified || FiioAirLink.testerWrite(fiioRecord))
         else -> false
     }
+    /** A DS3 identity can allow settings independently of EQ writes. */
+    val eqReadOnly: Boolean get() = readOnly || fosi?.eqWrites == false
     /** The FiiO Air Link while its record is not verified ([FiioAirLink.testerWrite]): its write is open for its testers, and its DAC page shows the risk notice of an added DAC. False for every DAC since 1.9.6-test7 (the Air Link record is verified). */
     val fiioTesterWrite: Boolean get() = fiioRecord?.let { FiioAirLink.testerWrite(it) } == true
     /** Why this read-only DAC is not written: the FreeDSP Mini says so in its own words while its write switch is off (not in a shipped build); every other DAC uses [READ_ONLY_ISSUE]. */
@@ -124,7 +126,11 @@ data class DeviceTarget private constructor(
         if (isTest && (echo != null || walkplay != null) && !isUac2(audioProtocols)) withoutWrites() else this
 
     /** The target of the record itself: this one without the [usbWritesOff] a lookup under an alternate identity set. */
-    internal val ofRecordIdentity: DeviceTarget get() = if (usbWritesOff) copy(usbWritesOff = false) else this
+    internal val ofRecordIdentity: DeviceTarget get() = when {
+        fosi?.uac1 == true -> FOSI_DS3
+        usbWritesOff -> copy(usbWritesOff = false)
+        else -> this
+    }
     /** This target as found under an identity the record never writes ([readOnly] whatever the build says); see [usbWritesOff]. */
     private fun withoutWrites(): DeviceTarget = copy(usbWritesOff = true)
     /** The DAC has a preamp the app writes; the Allegro Mini has none (its Global Gain is the analog DAC gain, never written). */
@@ -311,6 +317,7 @@ data class DeviceTarget private constructor(
     /** Why [profile] cannot be sent to a 1.6 family DAC (empty = it can): the ranges of the DAC's catalog in the wording of the FiiO block, then the codec's own checks. */
     private fun familyIssues(profile: Profile): List<String> {
         if (readOnly) return listOf(readOnlyIssue)
+        if (fosi?.eqWrites == false) return listOf(FosiCodec.UAC1_EQ_READ_ONLY)
         // A writable Echo-A is planned by the Protocol Micro's planner with its own limits, exactly as the session writes it.
         echo?.let { return (ProtocolMicro.plan(profile, it.caps, it.preampMaxDb) as? DevicePlan.Rejected)?.issues.orEmpty() }
         val found = mutableListOf<String>()
@@ -465,8 +472,9 @@ data class DeviceTarget private constructor(
         val MOONDROP_DUSK = DeviceTarget(gen1 = MoondropGen1Catalog.duskSp)
         /** The Moondrop MAY (35D8:1497, found by its USB name, the DUSK-SP's protocol): read by two owners with 1.9.1, not yet written by anyone with Contour; while [MoondropGen1Catalog.MAY_TESTER_WRITE] is true every build writes it, while false no lookup finds it ([usbRows]). */
         val MOONDROP_MAY = DeviceTarget(gen1 = MoondropGen1Catalog.may)
-        /** The Fosi Audio DS3 (152A:889B, found by VID, PID and the exact USB name "Fosi Audio DS3"; the Fosi ZH3 has the same PID, Topping the same VID): read by Contour on 11.12.2026, nothing written yet. [FosiCatalog.DS3_WRITE] is the write switch; a release writes it once its record says `hardwareVerified`. */
+        /** One DS3 record, two exact-name USB identities. UAC 1.0 reads eight bands and writes USB mode and game effect only. */
         val FOSI_DS3 = DeviceTarget(fosi = FosiCatalog.ds3)
+        val FOSI_DS3_UAC1 = DeviceTarget(fosi = FosiCatalog.ds3Uac1)
         /** An Echo-A target for [profile] (tests: the writable variant, `echoA.copy(hardwareVerified = true)`). */
         internal fun forEcho(profile: WalkPlayProfile) = DeviceTarget(echo = profile)
 
@@ -503,7 +511,10 @@ data class DeviceTarget private constructor(
         fun findRecordUnfiltered(vendorId: Int, productId: Int, productName: String?): DeviceTarget? =
             find(vendorId, productId)
                 ?: USB_ROWS.firstOrNull { it.recognition == Recognition.FIND_DEVICE && it.matches(vendorId, productId, productName) }
-                    ?.let { row -> byRecord.getValue(row.recordId).let { if (row.writes) it else it.withoutWrites() } }
+                    ?.let { row ->
+                        val target = if (row in GeneratedDevices.FOSI_AUDIO_DS3_ALT_USB) FOSI_DS3_UAC1 else byRecord.getValue(row.recordId)
+                        if (row.writes) target else target.withoutWrites()
+                    }
         /** The 1.6 families whose write is proven in every build, which [find] does not know (the DUSK-SP since its phone run of 11.11.2026, run 2026-11-11-moondrop-dusk-09-phone). */
         val FAMILIES = listOf(DAWN_PRO_2, ALLEGRO_MINI, JCALLY_JM12, ECHO_A, MOONDROP_DUSK)
         fun of(protocol: DeviceProtocol) = when (protocol) {

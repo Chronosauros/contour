@@ -241,7 +241,7 @@
     { id: "nicehck-octave", name: "NiceHCK Octave", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x39C3, productName: "Octave", matchByName: true, nameAliases: [] },
     { id: "snowsky-melody", name: "SnowSky Melody", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0126, productName: "SNOWSKY Melody", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0127, productName: "SNOWSKY Melody" }] },
     { id: "snowsky-retro-nano", name: "SnowSky RETRO NANO", family: "fiio", status: "stable", bands: 10, vid: 0x0A12, pid: 0x4007, productName: "RETRO NANO", matchByName: true, nameAliases: [] },
-    { id: "snowsky-tiny-a", name: "SnowSky Tiny A", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0147, productName: "SNOWSKY TINY A", matchByName: false, nameAliases: [] },
+    { id: "snowsky-tiny-a", name: "SnowSky Tiny A", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0147, productName: "SNOWSKY TINY A", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0146, productName: "SNOWSKY TINY A" }] },
     { id: "tanchjim-space-ii", name: "TANCHJIM SPACE II", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x4381, productName: "TANCHJIM-SPACE II", matchByName: true, nameAliases: [] },
     { id: "trn-black-pearl", name: "TRN Black Pearl", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43E8, productName: "TE-C", matchByName: false, nameAliases: [] }
   ]);

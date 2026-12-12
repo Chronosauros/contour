@@ -856,4 +856,19 @@
     <string name="core_reset_no_reply">%1$s: NOT restored: no reply</string>
     <string name="core_reset_reads">%1$s: NOT restored: the DAC reads %2$s, saved %3$s</string>
     <string name="send_eq_simplified">EQ simplified</string>
+    <string name="filter_notch">NOTCH</string>
+    <string name="filter_band_stop">BAND STOP</string>
+    <string name="ds3_on_no_eq">ON · NO EQ</string>
+    <string name="ds3_upsampling">TURNS THE EQ OFF · MAY DISTORT</string>
+    <string name="ds3_enable_upsampling">Turn upsampling on? The DS3 turns its EQ off while upsampling is on. On our test unit the sound also distorted with upsampling on.</string>
+    <string name="ds3_enable_eq">Turn the EQ on? The DS3 turns upsampling off first, because it can\'t use both at once.</string>
+    <string name="ds3_turn_on">TURN ON</string>
+    <string name="ds3_uac1_eq">UAC 1.0 KEEPS ITS OWN EQ · 8 BANDS</string>
+    <string name="ds3_bandwidth">Band %1$s has no width set, so Contour can only show this slot. Send an EQ from Contour to replace it.</string>
+    <string name="ds3_centre">Band %1$s is set too high for the current sample rate, so Contour can only show this slot. Send an EQ from Contour to replace it.</string>
+    <string name="ds3_band_q">Band %1$s has a width Contour can\'t convert, so it can only show this slot. Send an EQ from Contour to replace it.</string>
+    <string name="ds3_usb_restart">Switch to %1$s? The DS3 will restart as another USB device. Unplugging and plugging it back in restores UAC 2.0.</string>
+    <string name="ds3_game_disconnect">Change the game effect to %1$s? The DS3 may disconnect from USB.</string>
+    <string name="ds3_switch">SWITCH TO %1$s</string>
+    <string name="ds3_rename_field_label">NAME, UP TO %1$d UTF-8 BYTES</string>
 </resources>

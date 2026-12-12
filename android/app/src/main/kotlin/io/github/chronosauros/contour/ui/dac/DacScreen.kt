@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.core.native.DacSetting
+import io.github.chronosauros.contour.core.native.FamilySettings
+import io.github.chronosauros.contour.ui.sheets.SheetFrame
 import io.github.chronosauros.contour.core.native.SettingKind
 import io.github.chronosauros.contour.core.native.SettingWriteOutcome
 import io.github.chronosauros.contour.core.native.VolumeTrim
@@ -139,7 +141,13 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
     // newest write - an older write of the same value answering first does not (review 18.11.2026: tap 1, tap 2, tap 1 again, the first 1 read back 0).
     val sending = remember(target) { HashMap<String, Pair<Int, Int>>() }
     val sendCount = remember(target) { intArrayOf(0) }
-    fun send(s: DacSetting, v: Int) {
+    var confirmMode by remember(target, device.link) { mutableStateOf<Pair<DacSetting, Int>?>(null) }
+    fun send(s: DacSetting, v: Int, confirmed: Boolean = false) {
+        val other = target.fosi?.switchesOff(s.id, v)
+        if (!confirmed && target.fosi != null && (s.reconnectsAfterWrite || (other != null && valueOf(other) == 1))) {
+            confirmMode = s to v
+            return
+        }
         // MAX VOLUME sends the EQ on the DAC again under the new level: a DAC holding an EQ Contour cannot open has none to send, so the slider goes back and says why
         if (s.id == VolumeTrim.ID && device.trimNeedsSend()) {
             pending.remove(s.id)
@@ -157,7 +165,7 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                 if (pending[s.id] == v) pending.remove(s.id)
             }
         }
-        device.writeSetting(s.id, v, onDropped = { settle() }) { outcome ->
+        device.writeSetting(s.id, v, confirmed = confirmed, onDropped = { settle() }) { outcome ->
             settle()
             // the DAC left the bus with this write and the page went with it: back to it once the DAC is back and read
             if (s.reconnectsAfterWrite && (outcome == SettingWriteOutcome.Verified || outcome is SettingWriteOutcome.Mismatch)) onBack()
@@ -214,7 +222,12 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                 } else {
                     val r = pending[s.id] ?: device.settingValues[s.id]?.value
                     value = r
-                    shown = if (r != null) Shown.VALUE else if (device.settingsRead) Shown.NO_REPLY else Shown.PENDING
+                    shown = when {
+                        r != null -> Shown.VALUE
+                        s.id == FamilySettings.SAMPLE_FORMAT && device.settingValues[s.id]?.note != null -> Shown.NONE // format answered, rate unknown
+                        device.settingsRead -> Shown.NO_REPLY
+                        else -> Shown.PENDING
+                    }
                 }
                 val dim = shown == Shown.NONE || (shown == Shown.PENDING && device.link != Link.CONNECTED)
                 // the slider top may follow another setting (the Tiny A volume follows VOLUME STEPS); no reply there = the setting's own max
@@ -235,6 +248,12 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                     modifier = Modifier.padding(top = if (section != null) 0.dp else groupGap),
                 ) else SettingRow(
                     s, value, shown, dim, preview || writable, levelMax,
+                    detail = when {
+                        target.fosi == null -> null
+                        s.id == FamilySettings.UPSAMPLING -> stringResource(R.string.ds3_upsampling)
+                        s.id == FamilySettings.LED_COLOUR || s.id == FamilySettings.SAMPLE_FORMAT -> device.settingValues[s.id]?.note
+                        else -> null
+                    },
                     onMove = { v -> if (preview) local[s.id] = v else pending[s.id] = v },
                     // let go on the value the DAC holds: still through the queue, so a write of this row that waits is replaced (the controller sends nothing for it)
                     onCommit = { v -> if (!preview) send(s, v) },
@@ -268,6 +287,23 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                 },
                 modifier = Modifier.padding(top = Grid.GROUP - Grid.GAP),
             )
+        }
+        confirmMode?.let { (row, value) ->
+            val choice = row.options[value]
+            SheetFrame(onDismiss = { confirmMode = null }) {
+                Text(when (row.id) {
+                    FamilySettings.UPSAMPLING -> stringResource(R.string.ds3_enable_upsampling)
+                    FamilySettings.EQ_SWITCH -> stringResource(R.string.ds3_enable_eq)
+                    FamilySettings.USB_MODE -> stringResource(R.string.ds3_usb_restart, choice)
+                    else -> stringResource(R.string.ds3_game_disconnect, choice)
+                })
+                val action = if (row.reconnectsAfterWrite) stringResource(R.string.ds3_switch, choice) else stringResource(R.string.ds3_turn_on)
+                AppButton(action, {
+                    confirmMode = null
+                    send(row, value, confirmed = true)
+                }, Modifier.fillMaxWidth(), primary = true)
+                AppButton(stringResource(R.string.action_cancel), { confirmMode = null }, Modifier.fillMaxWidth())
+            }
         }
         choosing?.let { id -> settings.firstOrNull { it.id == id } }?.let { s ->
             val current = valueOf(s.id)
@@ -339,7 +375,7 @@ private fun InlineChoice(s: DacSetting, value: Int?, live: Boolean, dim: Boolean
 /** A row in the language of TuneScreen's ParamRow: the label over the value on the left, the control in a well on the right. */
 @Composable
 private fun SettingRow(
-    s: DacSetting, value: Int?, shown: Shown, dim: Boolean, live: Boolean, max: Int,
+    s: DacSetting, value: Int?, shown: Shown, dim: Boolean, live: Boolean, max: Int, detail: String?,
     onMove: (Int) -> Unit, onCommit: (Int) -> Unit, onCancel: () -> Unit, onPick: (Int) -> Unit, onBlocked: () -> Unit, onOpen: () -> Unit, modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -354,9 +390,16 @@ private fun SettingRow(
             .testTag("dac_row_${s.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(VALUE_W - Grid.TEXT).fillMaxHeight().testTag("dac_value_${s.id}"), contentAlignment = Alignment.CenterStart) {
-            when (shown) {
-                Shown.VALUE -> StackedValue(CoreText.translate(context, s.label), format(context, s, requireNotNull(value)), if (s.kind == SettingKind.LEVEL) s.unit else "", c.text, fit = s.kind == SettingKind.CHOICE)
+        // A writable toggle already shows its state in the well. Keep the warning in the row's label column.
+        val warning = detail?.takeIf { s.id == FamilySettings.UPSAMPLING && !s.readOnly && shown == Shown.VALUE }
+        val labelWidth = if (warning != null) Modifier.fillMaxWidth(0.45f) else Modifier.width(VALUE_W - Grid.TEXT)
+        Box(labelWidth.fillMaxHeight().testTag("dac_value_${s.id}"), contentAlignment = Alignment.CenterStart) {
+            if (warning != null) Column {
+                Text(CoreText.translate(context, s.label), style = Type.paramLabel, color = c.textDim, maxLines = 1)
+                BasicText(warning, style = Type.small.copy(color = c.text), maxLines = 2,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = Type.small.fontSize, stepSize = 1.sp))
+            } else when (shown) {
+                Shown.VALUE -> StackedValue(CoreText.translate(context, s.label), format(context, s, requireNotNull(value)), if (s.kind == SettingKind.LEVEL) s.unit else "", c.text, fit = s.kind == SettingKind.CHOICE || detail != null)
                 else -> androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.Center) {
                     Text(CoreText.translate(context, s.label), style = Type.paramLabel, color = c.textDim, maxLines = 1)
                     Text(
@@ -367,7 +410,7 @@ private fun SettingRow(
             }
         }
         Box(Modifier.weight(1f).fillMaxHeight().padding(Grid.INSET).alpha(if (dim) 0.4f else 1f)) {
-            if (s.readOnly) ReadOnlyWell(s)
+            if (s.readOnly) ReadOnlyWell(s, detail)
             else when (s.kind) {
                 SettingKind.TOGGLE, SettingKind.CHOICE ->
                     if (s.longChoice) ChoiceButton(s, value, onOpen) else OptionWell(s, value, live, onPick, onBlocked)
@@ -436,11 +479,11 @@ private fun ChoiceButton(s: DacSetting, value: Int?, onOpen: () -> Unit) {
 
 /** A row no build can write (USB AUDIO: [DacSetting.readOnly]): the value stays on the left; the right side is a still well that says so, with nothing to tap and no list behind it. */
 @Composable
-private fun ReadOnlyWell(s: DacSetting) {
+private fun ReadOnlyWell(s: DacSetting, detail: String?) {
     val c = pal
     val well = RoundedCornerShape(Radii.M)
     Box(Modifier.fillMaxSize().clip(well).background(c.track).testTag("dac_readonly_${s.id}"), contentAlignment = Alignment.Center) {
-        Text(stringResource(R.string.dac_read_only), style = Type.small, color = c.textDim, maxLines = 1, softWrap = false)
+        Text(detail ?: stringResource(R.string.dac_read_only), style = Type.small, color = c.textDim, maxLines = 1, softWrap = false)
     }
 }
 
@@ -476,7 +519,12 @@ private fun OptionWell(s: DacSetting, value: Int?, live: Boolean, onPick: (Int) 
                         .testTag("dac_option_${s.id}_$i"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(CoreText.translate(context, label), style = Type.segment, color = if (i == value) c.onAccent else c.text, maxLines = 1)
+                    val color = if (i == value) c.onAccent else c.text
+                    if (s.id == FamilySettings.GAME || s.id == FamilySettings.UPSAMPLING) {
+                        val option = if (s.id == FamilySettings.UPSAMPLING && i == 1) stringResource(R.string.ds3_on_no_eq) else CoreText.translate(context, label)
+                        BasicText(option, style = Type.segment.copy(color = color), maxLines = 1,
+                            autoSize = TextAutoSize.StepBased(minFontSize = Type.small.fontSize, maxFontSize = Type.segment.fontSize, stepSize = 1.sp))
+                    } else Text(CoreText.translate(context, label), style = Type.segment, color = color, maxLines = 1)
                 }
             }
         }

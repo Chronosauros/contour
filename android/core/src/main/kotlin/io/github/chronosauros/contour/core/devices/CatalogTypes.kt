@@ -256,6 +256,13 @@ internal data class FosiData(
     val qMax: Double,
     val freqMinHz: Double,
     val freqMaxHz: Double,
+    val uac1Bands: Int,
+    val uac1EqWrites: Boolean,
+    val uac1HidInterface: Int,
+    /** Only the bench can opt into held filter codes or an unverified setting. */
+    val heldTypeCodes: Map<FilterType, Int>,
+    val verifiedSettings: Set<String>,
+    val heldProductIds: Set<Int>,
     /** `peq.types`: the types Contour offers and the code each is written as (and read from). */
     val typeCodes: Map<FilterType, Int>,
     val shelfForm: ShelfForm,
@@ -265,6 +272,8 @@ internal data class FosiData(
     /** `driver.slotLayout`: the unit must answer 91 with these totals before a slot is written. */
     val slotsTotal: Int,
     val slotsPredefined: Int,
+    val presetsVerified: Boolean,
+    val renameVerified: Boolean,
     /** `slots.user`, `slots.defaultUser` and `slots.labels` (slot number to name). */
     val userSlots: List<Int>,
     val defaultUserSlot: Int,

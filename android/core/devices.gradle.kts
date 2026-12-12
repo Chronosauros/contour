@@ -111,23 +111,24 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
             val main = Row(order, "    val ${ident(id)}_USB: UsbIdentity = UsbIdentity(${ks(id)}, ${ks(str(rec, "name", id))}, $vid, $pid, ${productName?.let { ks(it) } ?: "null"}, $matchByName, " +
                 "${if (aliases.isEmpty()) "emptyList()" else "listOf(" + aliases.joinToString(", ") { ks(it) } + ")"}, Recognition.$recognisedBy)\n",
                 "%04X:%04X".format(vid, pid), "${ident(id)}_USB", id, matchByName, listOfNotNull(productName) + aliases)
-            // `usb.altIds`: the same unit under another PID (the KA15 with USB AUDIO set to UAC 1.0 enumerates as 2972:0103). An alternate identity is always
+            // `usb.altIds`: the same unit under another VID:PID (the KA15 with USB AUDIO set to UAC 1.0 enumerates as 2972:0103). An alternate identity is always
             // found by VID, PID and its exact USB name (findDevice), whatever the main identity uses, so a PID another product may also use is never taken alone.
             val alts = if (usb.containsKey("altIds")) list(usb["altIds"], "$id.usb.altIds").mapIndexed { i, e ->
                 val at = "$id.usb.altIds[$i]"
                 val a = obj(e, at)
-                (a.keys - setOf("pid", "productName", "listOrder", "note", "writes")).takeIf { it.isNotEmpty() }?.let { fail("$at has unknown keys $it (pid | productName | listOrder | note | writes)") }
+                (a.keys - setOf("vid", "pid", "productName", "listOrder", "note", "writes")).takeIf { it.isNotEmpty() }?.let { fail("$at has unknown keys $it (vid | pid | productName | listOrder | note | writes)") }
                 noUnknown(field(a, "pid", at), "$at.pid")
+                val altVid = if ("vid" in a) usbId(a["vid"], "$at.vid") else vid
                 val altPid = usbId(field(a, "pid", at), "$at.pid")
-                if (altPid == pid) fail("$at.pid repeats usb.pid")
+                if (altVid == vid && altPid == pid) fail("$at repeats the primary USB identity")
                 val altName = str(a, "productName", at)
                 if (altName == "unknown") fail("$at.productName is \"unknown\": an alternate identity is found by its exact USB name")
                 str(a, "note", at)
                 // `writes` (optional, default true): false = the unit is recognised and read under this PID but never written (the JIEZI in UAC 1.0, test of 06.12.2026)
                 val writes = if (a.containsKey("writes")) (a["writes"] as? Boolean ?: fail("$at.writes must be true or false")) else true
-                val valName = "${ident(id)}_USB_%04X".format(altPid)
-                Row(int(a, "listOrder", at), "    val $valName: UsbIdentity = UsbIdentity(${ks(id)}, ${ks(str(rec, "name", id))}, $vid, $altPid, ${ks(altName)}, true, emptyList(), Recognition.FIND_DEVICE${if (writes) "" else ", writes = false"})\n",
-                    "%04X:%04X".format(vid, altPid), valName, id, true, listOf(altName))
+                val valName = if (altVid == vid) "${ident(id)}_USB_%04X".format(altPid) else "${ident(id)}_USB_%04X_%04X".format(altVid, altPid)
+                Row(int(a, "listOrder", at), "    val $valName: UsbIdentity = UsbIdentity(${ks(id)}, ${ks(str(rec, "name", id))}, $altVid, $altPid, ${ks(altName)}, true, emptyList(), Recognition.FIND_DEVICE${if (writes) "" else ", writes = false"})\n",
+                    "%04X:%04X".format(altVid, altPid), valName, id, true, listOf(altName))
             } else emptyList()
             listOf(main) + alts
         }.flatten()
@@ -735,8 +736,27 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         val gain = range(peq, "gainDb", "$at.peq"); val q = range(peq, "q", "$at.peq"); val freq = range(peq, "freqHz", "$at.peq")
         val types = typeMap(obj(field(peq, "types", "$at.peq"), "$at.peq.types"), "$at.peq.types")
         if (types.none { it.first == "PEAK" }) fail("$at.peq.types must offer PEAK")
-        val codes = types.map { it.second }
-        if (codes.toSet().size != codes.size || codes.any { it !in 1..10 }) fail("$at.peq.types: the codes must be different and 1-10 (0 is a band that is off)")
+        val held = typeMap(obj(field(peq, "heldTypes", "$at.peq"), "$at.peq.heldTypes"), "$at.peq.heldTypes")
+        val all = types + held
+        if (all.distinctBy { it.first }.size != all.size || all.distinctBy { it.second }.size != all.size || all.any { it.second !in 1..10 })
+            fail("$at.peq.types and heldTypes must have distinct types and distinct codes in 1-10")
+        val uac1 = obj(field(driver, "uac1", "$at.driver"), "$at.driver.uac1")
+        val uac1Bands = int(uac1, "bands", "$at.driver.uac1")
+        if (uac1Bands != 8) fail("$at.driver.uac1: expected eight bands")
+        if (list(usb["altIds"], "$at.usb.altIds").size != 1) fail("$at needs one UAC 1.0 identity")
+        // This list is for the bench inventory only. usb.altIds alone adds identities to USB_IDS and the attach filter.
+        val heldPids = list(driver["heldAltIds"] ?: emptyList<Any?>(), "$at.driver.heldAltIds").mapIndexed { i, value ->
+            val path = "$at.driver.heldAltIds[$i]"
+            usbId(field(obj(value, path), "pid", path), "$path.pid")
+        }
+        val verified = list(field(rec, "settings", at), "$at.settings").mapIndexedNotNull { i, value ->
+            val path = "$at.settings[$i]"
+            val row = obj(value, path)
+            if (bool(row, "writeVerified", path)) {
+                str(row, "write", path)
+                ks(str(row, "id", path))
+            } else null
+        }
         if (dbl(peq, "shelfQScale", "$at.peq") != 1.0 || dbl(peq, "peakQScale", "$at.peq") != 1.0) fail("$at.peq: shelfQScale and peakQScale must be 1.0 until a measurement says otherwise: the Fosi code writes the Q the person set")
         // The unit plays a shelf at a Q of its own whatever Q is typed (measured 11.12.2026): the Q the editor offers (peq.shelfQ, with peq.shelfGainDb: both keys) is one number and driver.shelfNativeQ is the Q the code writes.
         if (!peq.containsKey("shelfGainDb") || !peq.containsKey("shelfQ")) fail("$at.peq.shelfGainDb and shelfQ are required: the DS3 offers a shelf at one Q")
@@ -771,11 +791,19 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         fun p(k: String, v: String) = out.append("        $k = $v,\n")
         p("id", ks(at)); p("name", ks(str(rec, "name", at))); p("vendorId", "${name}_VENDOR_ID"); p("productId", "${name}_PRODUCT_ID"); p("productName", ks(str(usb, "productName", "$at.usb")))
         p("reportId", "1"); p("reportBytes", "64"); p("payloadBytes", "63"); p("bands", bands.toString())
+        p("uac1Bands", uac1Bands.toString())
+        p("uac1EqWrites", bool(uac1, "eqWrites", "$at.driver.uac1").toString())
+        p("uac1HidInterface", int(uac1, "hidInterface", "$at.driver.uac1").toString())
+        p("heldTypeCodes", "mapOf(" + held.joinToString(", ") { "FilterType.${it.first} to ${it.second}" } + ")")
+        p("verifiedSettings", "setOf(" + verified.joinToString(", ") + ")")
+        p("heldProductIds", "setOf(" + heldPids.joinToString(", ") + ")")
         p("gainMinDb", dl(gain.first)); p("gainMaxDb", dl(gain.second)); p("qMin", dl(q.first)); p("qMax", dl(q.second)); p("freqMinHz", dl(freq.first)); p("freqMaxHz", dl(freq.second))
         p("typeCodes", "mapOf(" + types.joinToString(", ") { "FilterType.${it.first} to ${it.second}" } + ")")
         p("shelfForm", shelfForm(peq, types.any { it.first == "LOW_SHELF" || it.first == "HIGH_SHELF" }, "$at.peq"))
         p("preampMinDb", whole(pdb.first, "$at.preamp.db").toString()); p("preampMaxDb", whole(pdb.second, "$at.preamp.db").toString())
         p("slotsTotal", total.toString()); p("slotsPredefined", predefined.toString())
+        p("presetsVerified", bool(slots, "presetsVerified", "$at.slots").toString())
+        p("renameVerified", bool(slots, "renameVerified", "$at.slots").toString())
         p("userSlots", "listOf(" + user.joinToString(", ") + ")"); p("defaultUserSlot", defaultUser.toString()); p("slotLabels", "mapOf($labelText)")
         p("minFirmware", "listOf(" + fw.joinToString(", ") + ")")
         p("bandwidth", dl(dbl(driver, "bandwidthField", "$at.driver"))); p("unusedQ", dl(dbl(unused, "q", "$at.driver.unusedBand")))
@@ -840,7 +868,7 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         return if (l.isEmpty()) "emptyList()" else "listOf(" + l.joinToString(", ") + ")"
     }
 
-    private val filterTypes = setOf("PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS", "BAND_PASS", "ALL_PASS")
+    private val filterTypes = setOf("PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS", "BAND_PASS", "ALL_PASS", "NOTCH", "BAND_STOP")
 
     private fun typeMap(m: Map<String, Any?>, at: String): List<Pair<String, Int>> =
         m.entries.map { (k, v) ->

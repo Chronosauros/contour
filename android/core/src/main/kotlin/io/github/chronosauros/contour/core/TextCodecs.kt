@@ -19,7 +19,7 @@ data class ImportedEq(val bands: List<Band>, val preampDb: Double?, val notes: L
  * Preamp: -6.1 dB
  * Filter 1: ON PK Fc 105 Hz Gain -2.5 dB Q 0.70
  * ```
- * Types PK/PEQ, LS/LSC/LSQ, HS/HSC/HSQ, LP/LPQ, HP/HPQ, BP, AP (Equalizer APO's tokens; the pass filters take no Gain); OFF = disabled. Tolerant to case, spacing,
+ * Types PK/PEQ, LS/LSC/LSQ, HS/HSC/HSQ, LP/LPQ, HP/HPQ, BP, AP, NO (Equalizer APO's tokens; the pass and stop filters take no Gain); OFF = disabled. Tolerant to case, spacing,
  * missing filter numbers, a decimal comma, a number without its leading zero (`-.5`), a typographic minus and the spaces a web page or a word processor puts in
  * (no-break, narrow, thin; see [plain]). Lines that are not a filter, a preamp or a channel are skipped. A filter or preamp line whose values cannot be read is
  * never imported as something else (a gain that is not there is not 0 dB): it is left out and named in [ImportedEq.notes].
@@ -74,6 +74,7 @@ object ApoText {
         "HP", "HPQ" -> FilterType.HIGH_PASS
         "BP" -> FilterType.BAND_PASS
         "AP" -> FilterType.ALL_PASS
+        "NO" -> FilterType.NOTCH
         else -> null
     }
 
@@ -85,6 +86,8 @@ object ApoText {
         FilterType.HIGH_PASS -> "HPQ"
         FilterType.BAND_PASS -> "BP"
         FilterType.ALL_PASS -> "AP"
+        // APO has one token for this RBJ response. Only the native profile keeps the two device types distinct.
+        FilterType.NOTCH, FilterType.BAND_STOP -> "NO"
     }
 
     private fun num(s: String): Double = s.replace(',', '.').toDouble()
@@ -278,7 +281,7 @@ object ApoText {
      * APO text. Lossless for values with up to 2 decimals (Fc, gain) and 3 (Q); gains and preamp are exact for any value.
      * The shape is squig.link's export:
      * its import regex `Filter\s*\d+:\s*(\S+)\s*(\S+)\s*Fc\s*(\S+)\s*Hz\s*Gain\s*(\S+)\s*dB(\s*Q\s*(\S+))?`
-     * matches every PK / LSC / HSC line. Low-, high-, band- and all-pass lines (LPQ / HPQ / BP / AP) have no Gain:
+     * matches every PK / LSC / HSC line. Pass and stop filters (LPQ / HPQ / BP / AP / NO) have no Gain:
      * Equalizer APO reads them, squig.link skips them.
      */
     fun format(bands: List<Band>, preampDb: Double): String = buildString {
@@ -349,6 +352,8 @@ object EqByEarJson {
         val bands = ArrayList<Band>()
         for (b in s.bands) {
             val type = ApoText.typeOf(b.type) ?: continue
+            // NO is an Equalizer APO token. Keep the existing EQ by Ear session vocabulary.
+            if (type == FilterType.NOTCH || type == FilterType.BAND_STOP) continue
             bands += Band(newId(bands.size), type, b.fc, if (type.isPass) 0.0 else b.gain, b.q, b.enabled)
         }
         return ImportedEq(bands, if (s.preampAuto) null else s.preampDb)

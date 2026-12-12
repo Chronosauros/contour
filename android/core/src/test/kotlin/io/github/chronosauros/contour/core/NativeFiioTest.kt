@@ -91,7 +91,9 @@ class NativeFiioTest {
             assertTrue(c.sourceUrl.contains(FiioCatalog.PINNED_COMMIT))
             assertEquals("beta-unverified", c.status)
             // KA15: the three types of its capture; K13 R2R: all seven (FiiO web app capture, 14.10.2026, FINDINGS.md).
-            assertEquals(if (name == "FIIO KA15") setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF) else FilterType.entries.toSet(), c.typeCodes.keys, name)
+            val three = setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF)
+            val pass = setOf(FilterType.LOW_PASS, FilterType.HIGH_PASS, FilterType.BAND_PASS, FilterType.ALL_PASS)
+            assertEquals(if (name == "FIIO KA15") three else three + pass, c.typeCodes.keys, name)
             FiioCodec(c) // Configuration invariants.
         }
         assertEquals(0, FiioCatalog.rules.count { it.codecBlockers.isNotEmpty() })

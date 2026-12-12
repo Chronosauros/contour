@@ -6,12 +6,12 @@ import io.github.chronosauros.contour.core.Band
  * Reads and writes a Fosi Audio DS3 through a [NativePort]. The port carries one request as an Output report 1 (the interrupt OUT endpoint when the interface has one, else SET_REPORT) and the reply is read with GET_REPORT Feature 1
  * ([FosiCodec]); the session never talks to the unit except through [FosiAllowListPort], which lets through [FosiCodec.isAllowed] and nothing else, whatever built the frame, whatever the build.
  *
- * A read never selects a slot: it asks for the user slots' gain and names, the active slot, and the bands of one slot by slot number. A write goes to one user slot (7, 8 or 9) and only when the unit says it has the layout and the
- * firmware the record names and its upsampling is off; it writes every one of the 32 bands (the unused ones off, at the maker's flat frequencies), each followed by its answer and a read-back of the band, then the overall gain and the
+ * A read never selects a slot: it asks for the slots' gain and names, the active slot, and the bands of one slot by slot number. A write goes to one user slot (7, 8 or 9) and only when the unit says it has the layout and the
+ * firmware the record names and its upsampling is off; it writes all bands (eight in UAC 1.0, 32 in UAC 2.0, unused ones off at the maker's flat frequencies), each followed by its answer and a read-back of the band, then the overall gain and the
  * slot's own name, selects the slot and stores the choice, switches the EQ on when it was off (a stored profile is silent while the switch is off), and reads the whole slot again: it is VERIFIED only when everything read is what was sent.
  * The answer to a write is noted and not required: the proof of a write is the read after it. A band that reads back different stops the send before the slot is selected.
  */
-class FosiSession(val model: FosiCatalog.Model, port: NativePort) {
+class FosiSession(val model: FosiCatalog.Model, port: NativePort, private val simulated: Boolean = false) {
     private val port: NativePort = FosiAllowListPort(model, port)
     private val io = NativeIo(this.port)
 
@@ -68,20 +68,23 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort) {
 
     // ---- reading -----------------------------------------------------------------------------------------------------------------------------
 
-    /**
-     * The firmware, the layout, the EQ switch, the user slots' gain and names, the active slot, the 32 bands of [slot] (null = the active slot when it is a user slot, else [FosiCatalog.Model.defaultUserSlot]; a unit below the 32-band
-     * firmware is asked for 8) and the DAC page values. The head and the bands must answer; a DAC page value that does not is left unknown.
-     */
-    fun read(slot: Int? = null): FosiCodec.Snapshot = io.guarded {
+    /** Keep the bench and write checks byte-for-byte unchanged. Without a slot they read a user slot even on a preset. */
+    fun read(slot: Int? = null): FosiCodec.Snapshot = readSlots(slot, model.userSlots)
+
+    /** Connect and slot taps read every name in the picker and the active curve when offered. */
+    fun readPicker(): FosiCodec.Snapshot = readSlots(null, model.pickerSlots(simulated))
+
+    private fun readSlots(slot: Int?, names: List<Int>): FosiCodec.Snapshot = io.guarded {
         proveDescriptor()
-        require(slot == null || slot in model.userSlots) { "Slot $slot is not one of ${model.userSlots.joinToString(", ")}" }
+        require(slot == null || slot in 0 until model.slotsTotal) { "Invalid DS3 slot $slot" }
         val firmware = FosiCodec.parseFirmware(ask(FosiCodec.firmwareQuery()))
         val layout = FosiCodec.parseLayout(ask(FosiCodec.layoutQuery()))
         val switch = FosiCodec.parseSwitch(ask(FosiCodec.switchQuery()))
         val active = askActive()
-        val slots = model.userSlots.associateWith { s -> FosiCodec.parseSlotInfo(ask(FosiCodec.slotInfoQuery(s)), s) }
-        val bandSlot = slot ?: active.slot.takeIf { it in model.userSlots } ?: model.defaultUserSlot
-        val count = if (firmware.atLeast(model.minFirmware)) model.bandCount else 8
+        val bandSlot = slot ?: active.slot.takeIf { it in names } ?: model.defaultUserSlot
+        val requested = if (bandSlot in names) names else names + bandSlot
+        val slots = requested.associateWith { s -> FosiCodec.parseSlotInfo(ask(FosiCodec.slotInfoQuery(s)), s) }
+        val count = if (bandSlot in model.userSlots && firmware.atLeast(model.minFirmware)) model.bandCount else FosiCodec.PRESET_BANDS
         val bands = List(count) { b -> FosiCodec.parseBand(ask(FosiCodec.bandQuery(bandSlot, b)), bandSlot, b) }
         val usb = askOrNull(FosiCodec.usbModeQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_USB_MODE) }
         val settings = FosiCodec.DacReads(
@@ -118,7 +121,7 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort) {
         FosiCodec.issues(model, bands).takeIf { it.isNotEmpty() }?.let { throw FosiCodec.BandRefusal(it) }
         val gain = FosiCodec.gainRegister(preampDb)
         require(preampDb.isFinite() && gain in FosiCodec.gainFloor(model)..model.preampMaxDb) { "Overall gain $preampDb dB is outside ${FosiCodec.gainFloor(model)}..${model.preampMaxDb} dB" }
-        // every frame is built and checked after the read and before the first mutating frame: the shelf corners are held for the rate the unit reports ([FosiPlay]), a band the unit cannot hold is refused there
+        // every frame is built and checked after the read and before the first mutating frame: shelf corners and octave widths are held for the rate the unit reports ([FosiPlay]), a band the unit cannot hold is refused there
         return send(slot, gain, activate = true) { target, rateHz ->
             FosiCodec.issues(model, bands, rateHz).takeIf { it.isNotEmpty() }?.let { throw FosiCodec.BandRefusal(it) }
             FosiCodec.plan(model, target, bands, rateHz)
@@ -126,7 +129,7 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort) {
     }
 
     /**
-     * Puts the 32 bands [raw] (exactly as a read returned them: type code, frequency, Q, bandwidth and gain as float32 bit patterns) and the overall gain [gainDb] back into user slot [slot], the name the slot holds kept, and reads the slot
+     * Puts the slot's bands [raw] (exactly as a read returned them: type code, frequency, Q, bandwidth and gain as float32 bit patterns) and the overall gain [gainDb] back into user slot [slot], the name the slot holds kept, and reads the slot
      * again: verified when every band, the gain and the name read back as given. It does NOT select the slot and does NOT touch the EQ switch (the restore of a test puts those back itself: [select], [writeSwitch]). The same refusals as [write]
      * (layout, firmware, upsampling) come before the first mutating frame; every frame is on the allow-list or the call throws before it.
      */
@@ -140,12 +143,26 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort) {
         return send(slot, gainDb, activate = false) { _, _ -> raw }
     }
 
+    /** Bench only. Change just the gain of the copied flat peak or put its four words back unchanged. */
+    fun probeUac1Band(backup: FosiCodec.RawBand, restore: Boolean): FosiCodec.RawBand {
+        require(model.bench && model.uac1 && backup.slot == 7 && backup.index == 0)
+        require(backup.nativeType == 2 && backup.gainDb == 0.0 && backup.bandwidth == 1.0 &&
+            backup.frequencyHz in model.minFrequencyHz..model.maxFrequencyHz && backup.q in model.minQ..model.maxQ)
+        val before = read(7)
+        require(before.settings.usbMode == 1 && before.layout == FosiCodec.Layout(model.slotsTotal, model.slotsPredefined) &&
+            before.firmware.atLeast(model.minFirmware) && before.settings.upsampling == 0)
+        if (!restore) require(before.bands.first() == backup) { "Slot 7 band 0 changed since backup" }
+        val wanted = if (restore) backup else backup.copy(gainBits = (-1f).toRawBits())
+        tell(FosiCodec.bandWrite(wanted, model.writeGapMs))
+        return FosiCodec.parseBand(ask(FosiCodec.bandQuery(7, 0)), 7, 0)
+    }
+
     private fun send(slot: Int?, gain: Int, activate: Boolean, planFor: (Int, Int) -> List<FosiCodec.RawBand>): WriteOutcome<FosiCodec.Snapshot> {
         val gap = model.writeGapMs
         val before = read(slot).also { lastBefore = it }
         refuse(before)
         val target = slot ?: before.slot
-        if (activate && before.reportedRateHz == null) port.log("DS3 sample rate unknown (9F gave none): the shelf corners are held for ${FosiPlay.DEFAULT_RATE_HZ} Hz")
+        if (activate && before.reportedRateHz == null) port.log("DS3 sample rate unknown (9F gave none): shelf corners and octave widths are held for ${FosiPlay.DEFAULT_RATE_HZ} Hz")
         val planned = planFor(target, before.rateHz)
         val bandFrames = planned.map { FosiCodec.bandWrite(it, gap) }
         bandFrames.forEach { FosiCodec.requireSendable(model, it.payload) }
@@ -213,21 +230,39 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort) {
         return io.guarded {
             proveDescriptor()
             read() // the unit has to answer before it is written to
-            tell(frame)
+            val reply = tell(frame)
+            val status = if (frame.payload[1] == FosiCodec.CMD_SELECT.toByte()) reply?.let { it[2].toInt() and 255 } else null
             var got = read()
             var tries = 1
             while (got != want && tries++ < 3) { io.pause(model.afterSwitchMs); got = read() }
+            if (status != null && status != 0) throw java.io.IOException("DS3 slot selection failed (status $status)")
             got
         }
     }
 
     /**
      * Selects slot [slot] (0 until the layout's total: a user slot, or a factory preset to put a unit back on the slot it was found on) and stores the choice (`92`) and returns the slot a read says is active after it; the caller compares it with [slot].
-     * It changes no slot's content. The app never calls it for a preset; the bench and the restore of a test do.
+     * It changes no slot's content. The picker also checks the layout and the final read in [selectAndRead].
      */
     fun select(slot: Int, explicitUserAction: Boolean): Int {
         require(slot in 0 until model.slotsTotal) { "Slot $slot is not one of 0-${model.slotsTotal - 1}" }
         return settingWrite("The slot select", explicitUserAction, { askActive().slot }, FosiCodec.selectSlot(slot, model.afterSelectMs), slot)
+    }
+
+    /** One explicit picker tap, never a scan. Save the choice once, without changing the EQ switch or any slot contents. */
+    fun selectAndRead(slot: Int, explicitUserAction: Boolean): FosiCodec.Snapshot {
+        require(explicitUserAction && slot in model.pickerSlots(simulated)) { "No DS3 picker action for slot $slot" }
+        check(!model.writesBlocked) { FosiCatalog.READ_ONLY_TEXT }
+        proveDescriptor()
+        val layout = FosiCodec.parseLayout(ask(FosiCodec.layoutQuery()))
+        if (layout != FosiCodec.Layout(model.slotsTotal, model.slotsPredefined)) throw WriteRefused("Unexpected DS3 slot layout")
+        val firmware = FosiCodec.parseFirmware(ask(FosiCodec.firmwareQuery()))
+        if (!firmware.atLeast(model.minFirmware)) throw WriteRefused("Unsupported DS3 firmware ${firmware.text}")
+        fun verify(active: Int) {
+            if (active != slot) throw java.io.IOException("Asked for slot $slot, the DAC reports slot $active")
+        }
+        verify(select(slot, explicitUserAction))
+        return readPicker().also { verify(it.active.slot) }
     }
 
     /** Switches the EQ on or off (`9D`) and returns what a read says after it; the caller compares it with [on]. The slot is not touched. */
@@ -246,7 +281,24 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort) {
     fun writeVolume(value: Int, explicitUserAction: Boolean): Int =
         settingWrite("The volume", explicitUserAction, { FosiCodec.parseByte(ask(FosiCodec.volumeQuery()), FosiCodec.CMD_VOLUME) }, FosiCodec.volumeWrite(value, model.afterSwitchMs), value)
 
-    /** The value of one DAC page row now, by its id ([FamilySettings]): the EQ switch (0/1), the digital filter, the LED (0/1), the gain, the volume; null when the unit does not answer. A read only. */
+    /** Keep the gain as read, leave the slot inactive if it was inactive and compare all 16 bytes. */
+    fun rename(slot: Int, name: String, explicitUserAction: Boolean): WriteOutcome<FosiCodec.SlotInfo> {
+        require(explicitUserAction && model.canRename(slot, simulated)) { "No DS3 rename action for slot $slot" }
+        check(!model.writesBlocked) { FosiCatalog.READ_ONLY_TEXT }
+        val bytes = FosiCodec.nameBytes(model, name)
+        val before = read(slot).also { lastBefore = it }
+        refuse(before)
+        val gain = before.slots.getValue(slot).gainDb
+        tell(FosiCodec.slotWrite(slot, gain, bytes, model.afterGainMs))
+        val back = FosiCodec.parseSlotInfo(ask(FosiCodec.slotInfoQuery(slot)), slot)
+        val ok = back == FosiCodec.SlotInfo(slot, gain, bytes)
+        return WriteOutcome(ok, false, if (ok) null else "The name or gain of slot $slot differs", back)
+    }
+
+    private fun modeValue(frame: FosiCodec.Frame, max: Int = 1): Int? =
+        askOrNull(frame)?.let { FosiCodec.parseByte(it, frame.payload[1].toInt() and 255) }?.takeIf { it in 0..max }
+
+    /** The value of a DAC page row now. Leave a missing or inapplicable mode unknown. */
     fun readSetting(id: String): Int? = io.guarded {
         proveDescriptor()
         when (id) {
@@ -255,7 +307,41 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort) {
             FamilySettings.LIGHT -> askOrNull(FosiCodec.ledQuery())?.let { if (FosiCodec.parseLed(it)) 1 else 0 }
             FamilySettings.GAIN -> askOrNull(FosiCodec.gainQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_GAIN) }
             FamilySettings.VOLUME -> askOrNull(FosiCodec.volumeQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_VOLUME) }
+            FamilySettings.USB_MODE -> modeValue(FosiCodec.usbModeQuery())
+            FamilySettings.UPSAMPLING -> {
+                if (modeValue(FosiCodec.usbModeQuery()) != 0) return@guarded null
+                val firmware = askOrNull(FosiCodec.firmwareQuery())?.let(FosiCodec::parseFirmware) ?: return@guarded null
+                if (firmware.atLeast(listOf(1, 4, 9))) modeValue(FosiCodec.upsamplingQuery()) else null
+            }
+            FamilySettings.GAME -> if (modeValue(FosiCodec.usbModeQuery()) == 1) modeValue(FosiCodec.gameQuery(), max = 2) else null
             else -> throw IllegalArgumentException("$id is not a DS3 setting this session reads and writes")
+        }
+    }
+
+    /** DAC page only. Recheck both switches after queueing. A tap without confirmation may never turn the other one off. */
+    fun enableExclusive(id: String, confirmed: Boolean, explicitUserAction: Boolean): Boolean = io.guarded {
+        require(explicitUserAction)
+        val other = requireNotNull(model.switchesOff(id, 1))
+        val eq = id == FamilySettings.EQ_SWITCH
+        val gap = model.afterSwitchMs
+        val disable = if (eq) FosiCodec.modeWrite(other, 0, gap) else FosiCodec.eqSwitch(false, gap)
+        val enable = if (eq) FosiCodec.eqSwitch(true, gap) else FosiCodec.modeWrite(id, 1, gap)
+        FosiCodec.requireSendable(model, enable.payload)
+        val upBefore = requireMode(FamilySettings.UPSAMPLING)
+        val eqBefore = requireMode(FamilySettings.EQ_SWITCH)
+        val otherOn = if (eq) upBefore == 1 else eqBefore == 1
+        if (otherOn) {
+            if (!confirmed) throw WriteRefused("Switching off $other requires confirmation")
+            tell(disable)
+        }
+        tell(enable)
+        // The panel reads the displaced switch first. Only reads may repeat.
+        fun readEq() = FosiCodec.parseSwitch(ask(FosiCodec.switchQuery())).on
+        fun readUpsampling() = modeValue(FosiCodec.upsamplingQuery())
+        confirm {
+            val off = if (eq) readUpsampling() == 0 else !readEq()
+            val on = if (eq) readEq() else readUpsampling() == 1
+            off && on
         }
     }
 
@@ -272,7 +358,29 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort) {
         }
         FamilySettings.GAIN -> writeGain(value, explicitUserAction)
         FamilySettings.VOLUME -> writeVolume(value, explicitUserAction)
+        FamilySettings.UPSAMPLING, FamilySettings.USB_MODE, FamilySettings.GAME ->
+            settingWrite(id, explicitUserAction, { requireMode(id) }, FosiCodec.modeWrite(id, value, model.afterSwitchMs), value)
         else -> throw IllegalArgumentException("$id is not a DS3 setting this session writes")
+    }
+
+    private fun requireMode(id: String): Int = readSetting(id)
+        ?: throw WriteRefused("No valid $id reading in the current USB mode and firmware")
+
+    /** For a DAC page change that can end this connection. The controller reads the returned unit and compares the row. */
+    fun sendSettingThenLeave(id: String, value: Int, explicitUserAction: Boolean) {
+        require(explicitUserAction && (id == FamilySettings.USB_MODE || id == FamilySettings.GAME))
+        val frame = FosiCodec.modeWrite(id, value, 0)
+        FosiCodec.requireSendable(model, frame.payload)
+        val before = requireMode(id)
+        if (id == FamilySettings.USB_MODE && before != (if (model.uac1) 1 else 0))
+            throw WriteRefused("The DS3 USB mode differs from the attached identity")
+        port.guard()
+        try {
+            port.send(FosiCodec.REPORT_ID, NativeHidReports.Kind.OUTPUT, frame.payload)
+        } catch (e: java.io.IOException) {
+            // Detach can race the host's transfer result. Never resend. Only the returned DAC can verify the value.
+            port.log("DS3 $id delivery unknown: ${e.message}")
+        }
     }
 
     /** Switches the LED on or off (`96`) and returns what a read says after it. */
@@ -281,7 +389,7 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort) {
 }
 
 /**
- * The port a [FosiSession] talks through: it lets through exactly [FosiCodec.isAllowed] (the reads of the DS3, and the writes of a user slot, the EQ switch, the digital filter and the LED) and throws before the real port is touched on
+ * The port a [FosiSession] talks through: it lets through exactly [FosiCodec.isAllowed] and throws before the real port is touched on
  * anything else, in [send] and in [request] alike, whatever the session, the build type or [io.github.chronosauros.contour.core.Proven] says; a frame that changes anything also needs [FosiCatalog.DS3_WRITE].
  */
 internal class FosiAllowListPort(private val model: FosiCatalog.Model, private val inner: NativePort) : NativePort by inner {

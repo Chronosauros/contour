@@ -14,6 +14,7 @@ import io.github.chronosauros.contour.core.LibraryEntry
 import io.github.chronosauros.contour.core.LibraryRead
 import io.github.chronosauros.contour.core.LibrarySaved
 import io.github.chronosauros.contour.core.isPass
+import io.github.chronosauros.contour.core.isShelf
 import io.github.chronosauros.contour.core.Preamp
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.DeviceTarget
@@ -493,7 +494,13 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
     }
 
     fun setBand(index: Int, band: Band) = update { p ->
-        if (index !in p.bands.indices) p else p.copy(bands = p.bands.toMutableList().also { it[index] = band.passGainZero().onShelfGrid() })
+        val old = p.bands.getOrNull(index) ?: return@update p
+        // Type switches and graph pinches bypass the Q slider. Leave unrelated edits alone.
+        val edited = if (band.type.isShelf && (band.type != old.type || band.q != old.q)) {
+            val range = protocol.qRange(band.type)
+            if (range.start == range.endInclusive) band.copy(q = range.start) else band
+        } else band
+        p.copy(bands = p.bands.toMutableList().also { it[index] = edited.passGainZero().onShelfGrid() })
     }
 
     /** A drag may finish after a profile switch, band deletion, or another edit. Transform only the live band. */

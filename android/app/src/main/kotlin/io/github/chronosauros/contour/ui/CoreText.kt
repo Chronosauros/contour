@@ -182,7 +182,18 @@ object CoreText {
         rule("""^(.+): NOT restored: the DAC reads (.+), saved (.+)$""", R.string.core_reset_reads),
     )
 
-    private val all = labels + sentences + firmware
+    private val ds3Import = listOf(
+        rule("""^Band (\d+): bandwidth must be finite and above 0 octaves \(read (\S+)\)$""", R.string.ds3_bandwidth),
+        rule("""^Band (\d+): centre (\S+) Hz must be above 0 and below half the sample rate \((\S+) Hz\)$""", R.string.ds3_centre),
+        rule("""^Band (\d+): cannot derive Q from (\S+) octaves at (\S+) Hz$""", R.string.ds3_band_q),
+    )
+
+    /** Release imports use these resources even when translate_core_text is off. */
+    fun ds3ImportRefusal(issue: String): UiText? = ds3Import.firstNotNullOfOrNull { rule ->
+        rule.pattern.matchEntire(issue)?.let { UiText.res(rule.id, it.groupValues[1]) }
+    }
+
+    private val all = labels + sentences + ds3Import + firmware
 
     /** [raw] of :core as the build shows it: a setting word, or a resource where the build translates [labels] and [sentences] and one matches, the raw text otherwise. */
     fun translate(context: Context, raw: String): String {

@@ -264,7 +264,7 @@ test("findKnownDevice: by name where the record says so, by VID/PID otherwise", 
   assert.equal(P.findKnownDevice(0x31b2, 0x0111, "Something else"), null);
   assert.equal(P.findKnownDevice(0x2972, 0x9999, "FIIO KA15"), null);
   // usb.altIds: a FiiO set to UAC 1.0 has another PID; found only with its exact USB name
-  for (const [pid, name, id] of [[0x0150, "JadeAudio JIEZI", "fiio-jiezi"], [0x0101, "JadeAudio JA11", "fiio-ja11"], [0x0103, "FIIO KA15", "fiio-ka15"], [0x0127, "SNOWSKY Melody", "snowsky-melody"]]) {
+  for (const [pid, name, id] of [[0x0150, "JadeAudio JIEZI", "fiio-jiezi"], [0x0101, "JadeAudio JA11", "fiio-ja11"], [0x0103, "FIIO KA15", "fiio-ka15"], [0x0127, "SNOWSKY Melody", "snowsky-melody"], [0x0146, "SNOWSKY TINY A", "snowsky-tiny-a"]]) {
     assert.equal(P.findKnownDevice(0x2972, pid, name).id, id);
     for (const other of [undefined, "", name + " ", name.toLowerCase(), "FIIO KA13"]) assert.equal(P.findKnownDevice(0x2972, pid, other), null, id + " " + other);
     assert.equal(P.findKnownDevice(0x3302, pid, name), null);

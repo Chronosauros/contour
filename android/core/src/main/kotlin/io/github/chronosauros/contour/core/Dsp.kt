@@ -17,7 +17,7 @@ import kotlin.math.sqrt
 enum class ShelfForm { SLOPE, Q }
 
 /**
- * Display DSP: RBJ Audio EQ Cookbook biquads (Q for peaks and the four pass filters, the shelf in the [ShelfForm] the DAC plays: slope S = band Q, or the Q form)
+ * Display DSP: RBJ Audio EQ Cookbook biquads (Q for peaks, pass and stop filters, the shelf in the [ShelfForm] the DAC plays: slope S = band Q, or the Q form)
  * evaluated at [FS] with the user's own values, i.e. the intended curve.
  *
  * Cheap enough for every drag frame: a [FreqGrid] precomputes cos(w) and cos(2w) once, so one band
@@ -100,6 +100,10 @@ object Dsp {
                 b0 = alpha; b1 = 0.0; b2 = -alpha
                 a0 = 1 + alpha; a1 = -2 * c; a2 = 1 - alpha
             }
+            FilterType.NOTCH, FilterType.BAND_STOP -> {
+                b0 = 1.0; b1 = -2 * c; b2 = 1.0
+                a0 = 1 + alpha; a1 = -2 * c; a2 = 1 - alpha
+            }
             // RBJ APF: magnitude 1 at every frequency, only the phase turns (around f0, sharper with Q).
             FilterType.ALL_PASS -> {
                 b0 = 1 - alpha; b1 = -2 * c; b2 = 1 + alpha
@@ -116,6 +120,19 @@ object Dsp {
     /** Adds one band's response in dB to [out] (same size as [grid]). */
     fun addBandDb(band: Band, form: ShelfForm, grid: FreqGrid, out: DoubleArray) {
         val q = biquad(band, form)
+        if (band.type == FilterType.NOTCH || band.type == FilterType.BAND_STOP) {
+            // Factor out the unit delay before squaring. Near the zero, the expanded polynomial below loses
+            // the entire numerator to cancellation. AUTO samples the exact zero too, so floor it at -300 dB.
+            val centre = cos(2.0 * Math.PI * band.freqHz / FS)
+            val alpha = (1.0 - q.a2) / (2.0 * q.b0)
+            for (i in out.indices) {
+                val c = grid.cosW[i]
+                val num = (c - centre) * (c - centre)
+                val den = num + alpha * alpha * (1.0 - c * c)
+                out[i] += 10.0 * log10((num / den).coerceAtLeast(1e-30))
+            }
+            return
+        }
         val nk = q.b0 * q.b0 + q.b1 * q.b1 + q.b2 * q.b2
         val n1 = 2 * (q.b0 * q.b1 + q.b1 * q.b2)
         val n2 = 2 * q.b0 * q.b2

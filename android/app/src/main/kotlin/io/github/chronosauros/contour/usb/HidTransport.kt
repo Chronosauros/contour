@@ -122,7 +122,10 @@ class HidTransport private constructor(
             // Moondrop gen 1 (DUSK-SP): report 1 on the Consumer page, control pipe only; opened through the descriptor that proves its 62-byte report.
             target.gen1?.let { return openNative(manager, device, hids, target, MoondropGen1Catalog.REPORT_ID, guard, gen1 = it) }
             // Fosi Audio DS3: report 1 on the vendor page 0xFF83, Output and Feature of 63 bytes; sent as an Output report, answered by GET_REPORT Feature.
-            target.fosi?.let { return openNative(manager, device, hids, target, FosiCatalog.REPORT_ID, guard, fosi = it) }
+            target.fosi?.let { model ->
+                val candidates = if (model.uac1) hids.filter { it.id == model.uac1HidInterface } else hids
+                return openNative(manager, device, candidates, target, FosiCatalog.REPORT_ID, guard, fosi = model)
+            }
             // Contour 1.6 families (Dawn Pro 2, Allegro Mini, Echo-A): report 0x4B, opened only through the report descriptor that proves its sizes.
             if (target.walkplay == null) return openNative(manager, device, hids, target, WalkPlay.REPORT_ID, guard)
             val p = requireNotNull(target.walkplay)
@@ -295,6 +298,8 @@ class HidTransport private constructor(
         val n = if (epOut != null) connection.bulkTransfer(epOut, wire, wire.size, WRITE_TIMEOUT_MS)
             else connection.controlTransfer(0x21, 0x09, (kind.controlType shl 8) or id, intf.id, wire, wire.size, WRITE_TIMEOUT_MS) // SET_REPORT; gen 1: 0x21 0x09 wValue 0x0201
         checkSession()
+        if (n != wire.size && controlReplyKind == NativeHidReports.Kind.FEATURE)
+            throw IOException("Short DS3 output report: $n/${wire.size}")
         require(n == wire.size) { "Short native output report: $n/${wire.size}" }
     }
 

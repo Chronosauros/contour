@@ -125,6 +125,8 @@ import io.github.chronosauros.contour.usb.DeviceController
 import io.github.chronosauros.contour.usb.Link
 import io.github.chronosauros.contour.core.native.FamilyState
 import io.github.chronosauros.contour.core.native.FiioCodec
+import io.github.chronosauros.contour.core.native.FosiCatalog
+import io.github.chronosauros.contour.core.native.FosiCodec
 import io.github.chronosauros.contour.core.native.MoondropCatalog
 import io.github.chronosauros.contour.core.native.NativeState
 
@@ -330,7 +332,7 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
             // KA15, K13 R2R, Melody and Tiny A: read, write and persistence confirmed on hardware (FiioConfig.hardwareVerified)
             if (Proven.channel == BuildChannel.PERF && device.protocol.fiio != null && !device.hardwareVerified) Text("Native beta recipe: not hardware tested. Readback verifies registers, not audio/persistence.", color = pal.textDim, style = Type.small)
             FamilyNotes(device)
-            if (!device.protocol.readOnly || device.protocol.usbWritesOff) device.sendIssues(p).firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
+            if (!device.protocol.eqReadOnly || device.protocol.usbWritesOff) device.sendIssues(p).firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
             if (device.protocol.native) device.error?.let { Text(it.asString(), color = pal.textDim, style = Type.small) }
         }
     }
@@ -350,6 +352,10 @@ private fun TuneFoot(model: AppModel, p: Profile, device: DeviceController, send
         // SlotRow's `numbers`), never to USER1-USER3 (owner 14.11.2026: "Tylko w K13 R2R tak miało być").
         val numbered = !device.slotNames && (device.protocol.fiio?.userSlots?.size ?: 0) > 5
         val remembered = if (slots && numbered) device.chosenSlot?.let { slot -> device.slotName(slot)?.let { slot to it } } else null
+        if (slots && device.protocol.fosi?.uac1 == true) {
+            Text(stringResource(R.string.ds3_uac1_eq), color = pal.textDim, style = Type.small,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
         remembered?.let { (slot, name) ->
             Text(
                 stringResource(R.string.tune_slot_remembered, device.protocol.fiio?.slotLabels?.get(slot) ?: stringResource(R.string.tune_slot_fallback_label, slot), name),
@@ -529,8 +535,13 @@ private fun HistoryButton(icon: androidx.compose.ui.graphics.vector.ImageVector,
 private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor: DacEditor, onDac: Boolean, modifier: Modifier = Modifier) {
     val c = pal
     val haptics = LocalHaptics.current
-    val fiio = device.protocol.fiio ?: return
-    val names = (device.snapshot?.nativeState as? io.github.chronosauros.contour.core.native.NativeState.Fiio)?.names.orEmpty()
+    val fiio = device.protocol.fiio
+    val fosi = device.protocol.fosi
+    val slots = device.pickerSlots
+    if (slots.isEmpty()) return
+    val labels = fiio?.slotLabels ?: fosi?.slotLabels.orEmpty()
+    val names = if (fosi == null) (device.snapshot?.nativeState as? NativeState.Fiio)?.names.orEmpty()
+        else remember(device.snapshot) { (device.snapshot?.familyState as? FamilyState.Fosi)?.snapshot?.slots.orEmpty().mapValues { it.value.name } }
     val target = device.chosenSlot
     // The chosen slot is a white pill (like MANUAL) when it does not hold the profile on screen (unsent edits, or another library
     // profile picked), orange when it does (ON DAC, or as last read or sent).
@@ -539,10 +550,12 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
     val ink by animateColorAsState(if (chosenHolds) c.onAccent else c.bg, tween(220), label = "slot-ink")
     // The slot playing now reads bright, the others dimmed (unknown right after a SnowSky plug-in: all bright).
     val playing = device.playingSlot
-    var renaming by remember { mutableStateOf<Int?>(null) }
-    renaming?.let { slot -> RenameSlotDialog(fiio.slotLabels[slot] ?: stringResource(R.string.tune_slot_fallback_label, slot), names[slot].orEmpty(), fiio.nameLength, { renaming = null }) { device.renameSlot(slot, it) } }
+    var renaming by remember(device.protocol) { mutableStateOf<Int?>(null) }
+    renaming?.let { slot ->
+        RenameSlotDialog(labels[slot] ?: stringResource(R.string.tune_slot_fallback_label, slot), names[slot].orEmpty(),
+            fiio?.nameLength ?: requireNotNull(fosi).nameBytes, fosi, { renaming = null }) { device.renameSlot(slot, it) }
+    }
     val named = device.slotNames
-    val slots = fiio.userSlots.sorted()
     val numbers = !named && slots.size > 5
     val well = RoundedCornerShape(Radii.L)
     val pill = RoundedCornerShape(Radii.M)
@@ -550,16 +563,11 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
     val atState = animateFloatAsState(idx.coerceAtLeast(0).toFloat(), label = "slot")
     val at by atState
     SegmentTravel(atState, idx.coerceAtLeast(0))
-    BoxWithConstraints(
-        modifier
-            .fillMaxWidth()
-            .height(ROW_H)
-            .clip(well)
-            .background(c.track)
-            .sink(well)
-            .padding(Grid.INSET),
-    ) {
-        val w = maxWidth / slots.size
+    val ds3Names = if (fosi == null) null else remember(names, slots) {
+        slots.map { slot -> names[slot]?.takeIf(String::isNotBlank) ?: fosi.slotName(slot) }
+    }
+    SlotWell(modifier.fillMaxWidth().height(ROW_H).clip(well).background(c.track).sink(well).padding(Grid.INSET),
+        slots.size, ds3Names, idx) { w ->
         if (idx >= 0) Box(
             Modifier
                 .offset(x = w * at)
@@ -571,7 +579,7 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
         Row(Modifier.fillMaxSize()) {
             slots.forEach { slot ->
                 val sel = slot == target
-                val label = fiio.slotLabels[slot] ?: stringResource(R.string.tune_slot_fallback_label, slot)
+                val label = labels[slot] ?: stringResource(R.string.tune_slot_fallback_label, slot)
                 val text = when {
                     named -> names[slot]?.takeIf { it.isNotBlank() } ?: label
                     numbers -> label.removePrefix("USER")
@@ -590,7 +598,7 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
                             // A tap puts what the slot holds on the graph (also on the chosen slot: back from another profile).
                             // a new slot: the pair starts at the press ([pressStart]); the chosen one again only reads it back
                             onClick = { if (sel) haptics.tap(); sender.leaveAb { restored -> if (restored) editor.tapSlot(slot) } },
-                            onLongClick = if (named && !device.busy) ({ haptics.longPress(); renaming = slot }) else null,
+                            onLongClick = if (device.canRenameSlot(slot) && !device.busy) ({ haptics.longPress(); renaming = slot }) else null,
                         )
                         .testTag("slot_$slot"),
                     verticalArrangement = Arrangement.Center,
@@ -606,10 +614,39 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
     }
 }
 
-/** New USER slot name: A-Z and 0-9, at most [length] (KA15 7, SnowSky 8). Only the name changes, not the EQ. */
+/** FiiO keeps its fixed row. Ten DS3 names use the scrolling well from PassTypeRow, with the same pill and touch targets. */
 @Composable
-private fun RenameSlotDialog(label: String, current: String, length: Int, onDismiss: () -> Unit, onRename: (String) -> Unit) {
+private fun SlotWell(modifier: Modifier, count: Int, ds3Names: List<String>?, idx: Int, content: @Composable (Dp) -> Unit) {
+    BoxWithConstraints(modifier) {
+        val view = maxWidth
+        if (ds3Names == null) {
+            content(view / count)
+            return@BoxWithConstraints
+        }
+        val density = LocalDensity.current
+        val measurer = rememberTextMeasurer()
+        val widest = remember(ds3Names, measurer, density) {
+            val px = ds3Names.maxOf { measurer.measure(it, Type.segment, maxLines = 1, softWrap = false).size.width }
+            with(density) { px.toDp() } + TYPE_CELL_PAD * 2
+        }
+        val w = maxOf(view / count, 48.dp, widest)
+        val scroll = rememberScrollState()
+        LaunchedEffect(idx, w, view, density) {
+            if (idx < 0) return@LaunchedEffect
+            val start = with(density) { (w * idx).roundToPx() }
+            val end = with(density) { (w * (idx + 1) - view).roundToPx() }
+            if (start < scroll.value) scroll.animateScrollTo(start)
+            else if (end > scroll.value) scroll.animateScrollTo(end)
+        }
+        Box(Modifier.horizontalScroll(scroll).width(w * count).fillMaxHeight()) { content(w) }
+    }
+}
+
+/** FiiO counts A-Z and 0-9 characters. A DS3 name has to round-trip through its UTF-8 field. */
+@Composable
+private fun RenameSlotDialog(label: String, current: String, length: Int, fosi: FosiCatalog.Model?, onDismiss: () -> Unit, onRename: (String) -> Unit) {
     var name by remember { mutableStateOf(current) }
+    val valid = name != current && if (fosi == null) name.isNotEmpty() else runCatching { FosiCodec.nameBytes(fosi, name) }.isSuccess
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(Radii.L),
@@ -620,11 +657,11 @@ private fun RenameSlotDialog(label: String, current: String, length: Int, onDism
         text = {
             androidx.compose.material3.OutlinedTextField(
                 value = name,
-                onValueChange = { name = FiioCodec.slotName(it, length) },
-                label = { Text(stringResource(R.string.tune_rename_field_label, length)) },
+                onValueChange = { name = if (fosi == null) FiioCodec.slotName(it, length) else it },
+                label = { Text(stringResource(if (fosi == null) R.string.tune_rename_field_label else R.string.ds3_rename_field_label, length)) },
                 singleLine = true,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                    capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters,
+                    capitalization = if (fosi == null) androidx.compose.ui.text.input.KeyboardCapitalization.Characters else androidx.compose.ui.text.input.KeyboardCapitalization.None,
                     imeAction = androidx.compose.ui.text.input.ImeAction.Done,
                 ),
                 shape = RoundedCornerShape(Radii.M),
@@ -633,10 +670,10 @@ private fun RenameSlotDialog(label: String, current: String, length: Int, onDism
         },
         confirmButton = {
             androidx.compose.material3.TextButton(
-                enabled = name.isNotEmpty() && name != current,
+                enabled = valid,
                 onClick = { onDismiss(); onRename(name) },
                 modifier = Modifier.testTag("slot_rename_confirm"),
-            ) { Text(stringResource(R.string.action_rename), style = Type.segment, color = if (name.isNotEmpty() && name != current) pal.accent else pal.textMute) }
+            ) { Text(stringResource(R.string.action_rename), style = Type.segment, color = if (valid) pal.accent else pal.textMute) }
         },
         dismissButton = {
             androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), style = Type.segment, color = pal.textDim) }
@@ -877,6 +914,8 @@ private val TYPE_ICON_PATHS = mapOf(
     FilterType.BAND_PASS to "M3 18 C8 18 10 4 15 4 C20 4 22 18 27 18",
     // Flat magnitude (the line) with a loop in the middle for the phase turn; it must not read as a shelf.
     FilterType.ALL_PASS to "M2 10 H10 C10 4.5 20 4.5 20 10 C20 15.5 10 15.5 10 10 M20 10 H28",
+    FilterType.NOTCH to "M2 5 H9 C13 5 13 18 15 18 C17 18 17 5 21 5 H28",
+    FilterType.BAND_STOP to "M2 5 C8 5 7 17 12 17 H18 C23 17 22 5 28 5",
 )
 
 /** The type bar of a DAC that offers pass filters: icons only, the chosen cell widens to show its name. */
@@ -884,6 +923,7 @@ private val PASS_TYPES = listOf(
     FilterType.PEAK to R.string.filter_peak, FilterType.LOW_SHELF to R.string.filter_low_shelf, FilterType.HIGH_SHELF to R.string.filter_high_shelf,
     FilterType.HIGH_PASS to R.string.filter_high_pass, FilterType.LOW_PASS to R.string.filter_low_pass,
     FilterType.BAND_PASS to R.string.filter_band_pass, FilterType.ALL_PASS to R.string.filter_all_pass,
+    FilterType.NOTCH to R.string.filter_notch, FilterType.BAND_STOP to R.string.filter_band_stop,
 )
 private val TYPE_ICON_W = 30.dp
 private val TYPE_ICON_H = 20.dp
@@ -908,7 +948,9 @@ private fun PassTypeRow(model: AppModel, type: FilterType, enabled: Boolean) {
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    val cells = PASS_TYPES.filter { it.first in model.protocol.caps.types || it.first == type }
+    val cells = PASS_TYPES.filter { it.first in model.protocol.caps.types }
+    val offered = type in model.protocol.caps.types
+    val scroll = rememberScrollState()
     val well = RoundedCornerShape(Radii.L)
     val pill = RoundedCornerShape(Radii.M)
     val idx = cells.indexOfFirst { it.first == type }.coerceAtLeast(0)
@@ -924,49 +966,61 @@ private fun PassTypeRow(model: AppModel, type: FilterType, enabled: Boolean) {
             .sink(well)
             .padding(Grid.INSET),
     ) {
-        val total = maxWidth
-        val name = cells.getOrNull(idx)?.second?.let { stringResource(it) }.orEmpty()
-        // The chosen cell must hold icon, gap, the whole name and its padding: weight so that it does, never an ellipsis.
-        val chosen = remember(name, total, density, cells.size) {
+        val view = maxWidth
+        val name = if (offered) stringResource(cells[idx].second) else ""
+        val need = remember(name, density) {
             val text = with(density) { measurer.measure(name, Type.segment, maxLines = 1, softWrap = false).size.width.toDp() }
-            val need = TYPE_ICON_W + TYPE_ICON_GAP + text + TYPE_CELL_PAD * 2
-            val room = (total - need).coerceAtLeast(1.dp)
-            maxOf(TYPE_CHOSEN_WEIGHT, (cells.size - 1) * need.value / room.value)
+            TYPE_ICON_W + TYPE_ICON_GAP + text + TYPE_CELL_PAD * 2
         }
-        val weights = cells.mapIndexed { i, _ -> animateFloatAsState(if (i == idx) chosen else 1f, label = "typeWeight$i").value }
-        val unit = total / weights.sum()
-        fun left(i: Int) = unit * weights.take(i).sum()
-        val lo = at.toInt().coerceIn(0, cells.size - 1)
-        val hi = (lo + 1).coerceAtMost(cells.size - 1)
-        val f = (at - lo).coerceIn(0f, 1f)
-        if (type in model.protocol.caps.types) Box(
-            Modifier
-                .offset(x = left(lo) + (left(hi) - left(lo)) * f)
-                .width(unit * weights[lo] + unit * (weights[hi] - weights[lo]) * f)
-                .fillMaxHeight()
-                .lift(pill, Lift.RAISED)
-                .background(c.accent, pill),
-        )
-        Row(Modifier.fillMaxSize()) {
-            cells.forEachIndexed { i, (t, label) ->
-                val sel = t == type
-                val labelAlpha by animateFloatAsState(if (sel) 1f else 0f, label = "typeLabel$i")
-                val color = if (sel && t in model.protocol.caps.types) c.onAccent else c.text
-                Box(
-                    Modifier
-                        .weight(weights[i].coerceAtLeast(0.01f))
-                        .fillMaxHeight()
-                        .clip(pill)
-                        .pressStart(enabled && t in model.protocol.caps.types) { if (!sel) haptics.segStart() }
-                        .clickable(enabled = enabled && t in model.protocol.caps.types) { if (!sel) model.setType(t) }
-                        .testTag("type_${t.name.lowercase()}"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(Modifier.wrapContentWidth(unbounded = true), verticalAlignment = Alignment.CenterVertically) {
-                        FilterIcon(t, stringResource(label), color)
-                        if (labelAlpha > 0f) {
-                            Spacer(Modifier.width(TYPE_ICON_GAP))
-                            Text(stringResource(label), style = Type.segment, color = color, maxLines = 1, softWrap = false, modifier = Modifier.alpha(labelAlpha))
+        // Keep 48 dp for each icon even when the record offers nine shapes. The pill scrolls with the cells.
+        val others = cells.size - 1
+        val minChosen = if (offered) maxOf(need, 48.dp * TYPE_CHOSEN_WEIGHT) else 48.dp
+        val total = maxOf(view, minChosen + 48.dp * others)
+        val chosen = if (offered) maxOf(TYPE_CHOSEN_WEIGHT, others * need.value / (total - need).coerceAtLeast(1.dp).value) else 1f
+        LaunchedEffect(idx, total, view, chosen) {
+            if (total <= view || !offered) return@LaunchedEffect
+            val unit = total / (others + chosen)
+            val start = with(density) { (unit * idx).toPx() }
+            val end = with(density) { (unit * (idx + chosen) - view).toPx() }
+            if (start < scroll.value) scroll.animateScrollTo(start.toInt())
+            else if (end > scroll.value) scroll.animateScrollTo(ceil(end).toInt())
+        }
+        Box(Modifier.horizontalScroll(scroll).width(total).fillMaxHeight()) {
+            val weights = cells.mapIndexed { i, _ -> animateFloatAsState(if (i == idx) chosen else 1f, label = "typeWeight$i").value }
+            val unit = total / weights.sum()
+            fun left(i: Int) = unit * weights.take(i).sum()
+            val lo = at.toInt().coerceIn(0, cells.size - 1)
+            val hi = (lo + 1).coerceAtMost(cells.size - 1)
+            val f = (at - lo).coerceIn(0f, 1f)
+            if (offered) Box(
+                Modifier
+                    .offset(x = left(lo) + (left(hi) - left(lo)) * f)
+                    .width(unit * weights[lo] + unit * (weights[hi] - weights[lo]) * f)
+                    .fillMaxHeight()
+                    .lift(pill, Lift.RAISED)
+                    .background(c.accent, pill),
+            )
+            Row(Modifier.fillMaxSize()) {
+                cells.forEachIndexed { i, (t, label) ->
+                    val sel = t == type
+                    val labelAlpha by animateFloatAsState(if (sel) 1f else 0f, label = "typeLabel$i")
+                    val color = if (sel) c.onAccent else c.text
+                    Box(
+                        Modifier
+                            .weight(weights[i].coerceAtLeast(0.01f))
+                            .fillMaxHeight()
+                            .clip(pill)
+                            .pressStart(enabled) { if (!sel) haptics.segStart() }
+                            .clickable(enabled = enabled) { if (!sel) model.setType(t) }
+                            .testTag("type_${t.name.lowercase()}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(Modifier.wrapContentWidth(unbounded = true), verticalAlignment = Alignment.CenterVertically) {
+                            FilterIcon(t, stringResource(label), color)
+                            if (labelAlpha > 0f) {
+                                Spacer(Modifier.width(TYPE_ICON_GAP))
+                                Text(stringResource(label), style = Type.segment, color = color, maxLines = 1, softWrap = false, modifier = Modifier.alpha(labelAlpha))
+                            }
                         }
                     }
                 }

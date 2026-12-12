@@ -55,7 +55,9 @@
             "2972:4033",
             "3302:4362",
             "3302:43EF",
-            "152A:889B"
+            "152A:889B",
+            "2972:0146",
+            "20B1:80D5"
         ],
         "findDevice": [
             "3302:C20F name=null -> MICRO",
@@ -171,7 +173,11 @@
             "152A:889B name=fosi audio ds3 -> null",
             "152A:889B name=null -> null",
             "152A:8750 name=Topping DX5 II -> null",
-            "152A:88DB name=Fosi Audio DS3 -> null"
+            "152A:88DB name=Fosi Audio DS3 -> null",
+            "2972:0146 name=SNOWSKY TINY A -> TINY_A",
+            "2972:0146 name=SNOWSKY Tiny A -> null",
+            "2972:0146 name=null -> null",
+            "2972:0146 name=SNOWSKY Melody -> null"
         ],
         "walkplayConstants": {
             "vendorId": 13058,
@@ -65842,7 +65848,11 @@
                     "LOW_SHELF",
                     "HIGH_SHELF",
                     "LOW_PASS",
-                    "HIGH_PASS"
+                    "HIGH_PASS",
+                    "BAND_PASS",
+                    "ALL_PASS",
+                    "NOTCH",
+                    "BAND_STOP"
                 ],
                 "vendorId": 5418
             },
@@ -65861,7 +65871,7 @@
                 "preampMax": 0.0,
                 "preampStep": 1.0,
                 "destinationSlot": null,
-                "settingsCount": 7,
+                "settingsCount": 10,
                 "infoCount": 0
             },
             "settings": [
@@ -66172,8 +66182,8 @@
                         "a6=12,a7=0 -> null",
                         "a6=255,a7=255 -> null"
                     ],
-                    "writeCommand": null,
-                    "writeVerified": false,
+                    "writeCommand": 128,
+                    "writeVerified": true,
                     "maxRule": null,
                     "longChoice": false
                 },
@@ -66222,6 +66232,153 @@
                         "a6=12,a7=0 -> null",
                         "a6=255,a7=255 -> null"
                     ],
+                    "writeCommand": 155,
+                    "writeVerified": true,
+                    "maxRule": null,
+                    "longChoice": false,
+                    "reconnectsAfterWrite": true
+                },
+                {
+                    "id": "game",
+                    "label": "GAME EFFECT",
+                    "kind": "CHOICE",
+                    "evidence": "VB",
+                    "options": [
+                        "NONE",
+                        "FPS",
+                        "VIRTUAL 7.1"
+                    ],
+                    "shortOptions": [],
+                    "min": 0,
+                    "max": 0,
+                    "step": 1,
+                    "unit": "",
+                    "group": 2,
+                    "section": null,
+                    "readCommand": null,
+                    "read": {
+                        "type": "WalkPlayGet",
+                        "command": 165
+                    },
+                    "readProbe": [
+                        "a6=0 -> null",
+                        "a6=1 -> null",
+                        "a6=2 -> null",
+                        "a6=3 -> null",
+                        "a6=4 -> null",
+                        "a6=5 -> null",
+                        "a6=6 -> null",
+                        "a6=7 -> null",
+                        "a6=59 -> null",
+                        "a6=60 -> null",
+                        "a6=61 -> null",
+                        "a6=119 -> null",
+                        "a6=120 -> null",
+                        "a6=121 -> null",
+                        "a6=200 -> null",
+                        "a6=255 -> null",
+                        "a6=0,a7=3 -> null",
+                        "a6=3,a7=0 -> null",
+                        "a6=2,a7=2 -> null",
+                        "a6=0,a7=12 -> null",
+                        "a6=12,a7=0 -> null",
+                        "a6=255,a7=255 -> null"
+                    ],
+                    "writeCommand": null,
+                    "writeVerified": false,
+                    "maxRule": null,
+                    "longChoice": false,
+                    "reconnectsAfterWrite": true
+                },
+                {
+                    "id": "led-colour",
+                    "label": "LED COLOUR",
+                    "kind": "LEVEL",
+                    "evidence": "VB",
+                    "options": [],
+                    "shortOptions": [],
+                    "min": 0,
+                    "max": 16777215,
+                    "step": 1,
+                    "unit": "",
+                    "group": 3,
+                    "section": null,
+                    "readCommand": null,
+                    "read": {
+                        "type": "WalkPlayGet",
+                        "command": 152
+                    },
+                    "readProbe": [
+                        "a6=0 -> null",
+                        "a6=1 -> null",
+                        "a6=2 -> null",
+                        "a6=3 -> null",
+                        "a6=4 -> null",
+                        "a6=5 -> null",
+                        "a6=6 -> null",
+                        "a6=7 -> null",
+                        "a6=59 -> null",
+                        "a6=60 -> null",
+                        "a6=61 -> null",
+                        "a6=119 -> null",
+                        "a6=120 -> null",
+                        "a6=121 -> null",
+                        "a6=200 -> null",
+                        "a6=255 -> null",
+                        "a6=0,a7=3 -> null",
+                        "a6=3,a7=0 -> null",
+                        "a6=2,a7=2 -> null",
+                        "a6=0,a7=12 -> null",
+                        "a6=12,a7=0 -> null",
+                        "a6=255,a7=255 -> null"
+                    ],
+                    "writeCommand": null,
+                    "writeVerified": false,
+                    "maxRule": null,
+                    "longChoice": false
+                },
+                {
+                    "id": "sample-format",
+                    "label": "SAMPLE FORMAT",
+                    "kind": "LEVEL",
+                    "evidence": "VB",
+                    "options": [],
+                    "shortOptions": [],
+                    "min": 0,
+                    "max": 768000,
+                    "step": 1,
+                    "unit": "Hz",
+                    "group": 3,
+                    "section": null,
+                    "readCommand": null,
+                    "read": {
+                        "type": "WalkPlayGet",
+                        "command": 159
+                    },
+                    "readProbe": [
+                        "a6=0 -> null",
+                        "a6=1 -> null",
+                        "a6=2 -> null",
+                        "a6=3 -> null",
+                        "a6=4 -> null",
+                        "a6=5 -> null",
+                        "a6=6 -> null",
+                        "a6=7 -> null",
+                        "a6=59 -> null",
+                        "a6=60 -> null",
+                        "a6=61 -> null",
+                        "a6=119 -> null",
+                        "a6=120 -> null",
+                        "a6=121 -> null",
+                        "a6=200 -> null",
+                        "a6=255 -> null",
+                        "a6=0,a7=3 -> null",
+                        "a6=3,a7=0 -> null",
+                        "a6=2,a7=2 -> null",
+                        "a6=0,a7=12 -> null",
+                        "a6=12,a7=0 -> null",
+                        "a6=255,a7=255 -> null"
+                    ],
                     "writeCommand": null,
                     "writeVerified": false,
                     "maxRule": null,
@@ -66235,7 +66392,9 @@
                 "LOW_PASS": "0.1..20.0",
                 "HIGH_PASS": "0.1..20.0",
                 "BAND_PASS": "0.1..20.0",
-                "ALL_PASS": "0.1..20.0"
+                "ALL_PASS": "0.1..20.0",
+                "NOTCH": "0.1..20.0",
+                "BAND_STOP": "0.1..20.0"
             },
             "profileSpec": {
                 "bands": 32,
@@ -66253,26 +66412,38 @@
             },
             "model": {
                 "config": {
+                    "bench": false,
                     "hardwareVerified": true,
+                    "includeHeldTypes": false,
                     "productIds": [
+                        32981,
                         34971
                     ],
                     "productName": "Fosi Audio DS3",
-                    "reportBytes": 64
+                    "reportBytes": 64,
+                    "uac1": false
                 },
                 "types": [
                     "PEAK",
                     "LOW_SHELF",
                     "HIGH_SHELF",
                     "LOW_PASS",
-                    "HIGH_PASS"
+                    "HIGH_PASS",
+                    "BAND_PASS",
+                    "ALL_PASS",
+                    "NOTCH",
+                    "BAND_STOP"
                 ],
                 "typeCodes": {
                     "PEAK": 2,
                     "LOW_SHELF": 9,
                     "HIGH_SHELF": 10,
                     "LOW_PASS": 3,
-                    "HIGH_PASS": 4
+                    "HIGH_PASS": 4,
+                    "BAND_PASS": 5,
+                    "ALL_PASS": 1,
+                    "NOTCH": 7,
+                    "BAND_STOP": 6
                 },
                 "bandCount": 32,
                 "limits": {
@@ -66360,14 +66531,17 @@
                     "magic": 119,
                     "writeSwitch": true,
                     "mutating": [
+                        128,
                         140,
                         141,
                         146,
                         147,
                         150,
+                        155,
                         157,
                         160,
-                        162
+                        162,
+                        164
                     ]
                 },
                 "readQueries": [
@@ -66420,8 +66594,11 @@
                     "01779f"
                 ],
                 "allowed": [
+                    "80",
                     "81",
+                    "8b",
                     "8d",
+                    "8e",
                     "91",
                     "92",
                     "93",
@@ -66429,6 +66606,7 @@
                     "96",
                     "97",
                     "98",
+                    "9b",
                     "9c",
                     "9d",
                     "9e",
@@ -67680,17 +67858,50 @@
                         ],
                         "preampDb": -3.0
                     },
-                    "issues": [
-                        "Band 1: type unsupported"
-                    ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
                     "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": true,
                     "shownPreamp": -3.0,
                     "plan": {
-                        "status": "rejected",
-                        "issues": [
-                            "Band 1: type unsupported"
+                        "status": "ready",
+                        "overallGain": -3,
+                        "steps": [
+                            "write slot 7 band 0: 01778d07000500007a440000803f0438b13f +20",
+                            "write slot 7 band 1: 01778d0701000000c841f4fd343f0000803f +20",
+                            "write slot 7 band 2: 01778d0702000000fc41f4fd343f0000803f +20",
+                            "write slot 7 band 3: 01778d07030000002042f4fd343f0000803f +20",
+                            "write slot 7 band 4: 01778d07040000004842f4fd343f0000803f +20",
+                            "write slot 7 band 5: 01778d07050000007c42f4fd343f0000803f +20",
+                            "write slot 7 band 6: 01778d0706000000a042f4fd343f0000803f +20",
+                            "write slot 7 band 7: 01778d0707000000c842f4fd343f0000803f +20",
+                            "write slot 7 band 8: 01778d0708000000fa42f4fd343f0000803f +20",
+                            "write slot 7 band 9: 01778d07090000002043f4fd343f0000803f +20",
+                            "write slot 7 band 10: 01778d070a0000004843f4fd343f0000803f +20",
+                            "write slot 7 band 11: 01778d070b0000007a43f4fd343f0000803f +20",
+                            "write slot 7 band 12: 01778d070c0000809d43f4fd343f0000803f +20",
+                            "write slot 7 band 13: 01778d070d000000c843f4fd343f0000803f +20",
+                            "write slot 7 band 14: 01778d070e000000fa43f4fd343f0000803f +20",
+                            "write slot 7 band 15: 01778d070f0000801d44f4fd343f0000803f +20",
+                            "write slot 7 band 16: 01778d07100000004844f4fd343f0000803f +20",
+                            "write slot 7 band 17: 01778d07110000007a44f4fd343f0000803f +20",
+                            "write slot 7 band 18: 01778d07120000409c44f4fd343f0000803f +20",
+                            "write slot 7 band 19: 01778d0713000000c844f4fd343f0000803f +20",
+                            "write slot 7 band 20: 01778d0714000000fa44f4fd343f0000803f +20",
+                            "write slot 7 band 21: 01778d07150000401c45f4fd343f0000803f +20",
+                            "write slot 7 band 22: 01778d07160000e04445f4fd343f0000803f +20",
+                            "write slot 7 band 23: 01778d07170000007a45f4fd343f0000803f +20",
+                            "write slot 7 band 24: 01778d07180000409c45f4fd343f0000803f +20",
+                            "write slot 7 band 25: 01778d07190000e0c445f4fd343f0000803f +20",
+                            "write slot 7 band 26: 01778d071a000000fa45f4fd343f0000803f +20",
+                            "write slot 7 band 27: 01778d071b0000401c46f4fd343f0000803f +20",
+                            "write slot 7 band 28: 01778d071c0000504346f4fd343f0000803f +20",
+                            "write slot 7 band 29: 01778d071d0000007a46f4fd343f0000803f +20",
+                            "write slot 7 band 30: 01778d071e0000409c46f4fd343f0000803f +20",
+                            "write slot 7 band 31: 01778d071f0000409c46f4fd343f0000803f +20",
+                            "write slot 7 overall gain -3 dB and name: 01778c07fdffffff437573746f6d31 +20",
+                            "select slot 7 and store the choice: 01779207 +50",
+                            "EQ switch on: 01779d01 +50"
                         ]
                     }
                 },
@@ -67702,17 +67913,50 @@
                         ],
                         "preampDb": -3.0
                     },
-                    "issues": [
-                        "Band 1: type unsupported"
-                    ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
                     "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": true,
                     "shownPreamp": -3.0,
                     "plan": {
-                        "status": "rejected",
-                        "issues": [
-                            "Band 1: type unsupported"
+                        "status": "ready",
+                        "overallGain": -3,
+                        "steps": [
+                            "write slot 7 band 0: 01778d07000100007a440000803f0000803f +20",
+                            "write slot 7 band 1: 01778d0701000000c841f4fd343f0000803f +20",
+                            "write slot 7 band 2: 01778d0702000000fc41f4fd343f0000803f +20",
+                            "write slot 7 band 3: 01778d07030000002042f4fd343f0000803f +20",
+                            "write slot 7 band 4: 01778d07040000004842f4fd343f0000803f +20",
+                            "write slot 7 band 5: 01778d07050000007c42f4fd343f0000803f +20",
+                            "write slot 7 band 6: 01778d0706000000a042f4fd343f0000803f +20",
+                            "write slot 7 band 7: 01778d0707000000c842f4fd343f0000803f +20",
+                            "write slot 7 band 8: 01778d0708000000fa42f4fd343f0000803f +20",
+                            "write slot 7 band 9: 01778d07090000002043f4fd343f0000803f +20",
+                            "write slot 7 band 10: 01778d070a0000004843f4fd343f0000803f +20",
+                            "write slot 7 band 11: 01778d070b0000007a43f4fd343f0000803f +20",
+                            "write slot 7 band 12: 01778d070c0000809d43f4fd343f0000803f +20",
+                            "write slot 7 band 13: 01778d070d000000c843f4fd343f0000803f +20",
+                            "write slot 7 band 14: 01778d070e000000fa43f4fd343f0000803f +20",
+                            "write slot 7 band 15: 01778d070f0000801d44f4fd343f0000803f +20",
+                            "write slot 7 band 16: 01778d07100000004844f4fd343f0000803f +20",
+                            "write slot 7 band 17: 01778d07110000007a44f4fd343f0000803f +20",
+                            "write slot 7 band 18: 01778d07120000409c44f4fd343f0000803f +20",
+                            "write slot 7 band 19: 01778d0713000000c844f4fd343f0000803f +20",
+                            "write slot 7 band 20: 01778d0714000000fa44f4fd343f0000803f +20",
+                            "write slot 7 band 21: 01778d07150000401c45f4fd343f0000803f +20",
+                            "write slot 7 band 22: 01778d07160000e04445f4fd343f0000803f +20",
+                            "write slot 7 band 23: 01778d07170000007a45f4fd343f0000803f +20",
+                            "write slot 7 band 24: 01778d07180000409c45f4fd343f0000803f +20",
+                            "write slot 7 band 25: 01778d07190000e0c445f4fd343f0000803f +20",
+                            "write slot 7 band 26: 01778d071a000000fa45f4fd343f0000803f +20",
+                            "write slot 7 band 27: 01778d071b0000401c46f4fd343f0000803f +20",
+                            "write slot 7 band 28: 01778d071c0000504346f4fd343f0000803f +20",
+                            "write slot 7 band 29: 01778d071d0000007a46f4fd343f0000803f +20",
+                            "write slot 7 band 30: 01778d071e0000409c46f4fd343f0000803f +20",
+                            "write slot 7 band 31: 01778d071f0000409c46f4fd343f0000803f +20",
+                            "write slot 7 overall gain -3 dB and name: 01778c07fdffffff437573746f6d31 +20",
+                            "select slot 7 and store the choice: 01779207 +50",
+                            "EQ switch on: 01779d01 +50"
                         ]
                     }
                 },
@@ -67937,17 +68181,50 @@
                         ],
                         "preampDb": 0.0
                     },
-                    "issues": [
-                        "Band 1: type unsupported"
-                    ],
-                    "blockLabel": "BAND 1: TYPE UNSUPPORTED",
+                    "issues": [],
+                    "blockLabel": "INVALID EQ - EDIT BAND",
                     "headline": "INVALID EQ - EDIT BAND",
                     "preampFits": true,
                     "shownPreamp": 0.0,
                     "plan": {
-                        "status": "rejected",
-                        "issues": [
-                            "Band 1: type unsupported"
+                        "status": "ready",
+                        "overallGain": 0,
+                        "steps": [
+                            "write slot 7 band 0: 01778d07000100007a443333333f0000803f +20",
+                            "write slot 7 band 1: 01778d0701000000c841f4fd343f0000803f +20",
+                            "write slot 7 band 2: 01778d0702000000fc41f4fd343f0000803f +20",
+                            "write slot 7 band 3: 01778d07030000002042f4fd343f0000803f +20",
+                            "write slot 7 band 4: 01778d07040000004842f4fd343f0000803f +20",
+                            "write slot 7 band 5: 01778d07050000007c42f4fd343f0000803f +20",
+                            "write slot 7 band 6: 01778d0706000000a042f4fd343f0000803f +20",
+                            "write slot 7 band 7: 01778d0707000000c842f4fd343f0000803f +20",
+                            "write slot 7 band 8: 01778d0708000000fa42f4fd343f0000803f +20",
+                            "write slot 7 band 9: 01778d07090000002043f4fd343f0000803f +20",
+                            "write slot 7 band 10: 01778d070a0000004843f4fd343f0000803f +20",
+                            "write slot 7 band 11: 01778d070b0000007a43f4fd343f0000803f +20",
+                            "write slot 7 band 12: 01778d070c0000809d43f4fd343f0000803f +20",
+                            "write slot 7 band 13: 01778d070d000000c843f4fd343f0000803f +20",
+                            "write slot 7 band 14: 01778d070e000000fa43f4fd343f0000803f +20",
+                            "write slot 7 band 15: 01778d070f0000801d44f4fd343f0000803f +20",
+                            "write slot 7 band 16: 01778d07100000004844f4fd343f0000803f +20",
+                            "write slot 7 band 17: 01778d07110000007a44f4fd343f0000803f +20",
+                            "write slot 7 band 18: 01778d07120000409c44f4fd343f0000803f +20",
+                            "write slot 7 band 19: 01778d0713000000c844f4fd343f0000803f +20",
+                            "write slot 7 band 20: 01778d0714000000fa44f4fd343f0000803f +20",
+                            "write slot 7 band 21: 01778d07150000401c45f4fd343f0000803f +20",
+                            "write slot 7 band 22: 01778d07160000e04445f4fd343f0000803f +20",
+                            "write slot 7 band 23: 01778d07170000007a45f4fd343f0000803f +20",
+                            "write slot 7 band 24: 01778d07180000409c45f4fd343f0000803f +20",
+                            "write slot 7 band 25: 01778d07190000e0c445f4fd343f0000803f +20",
+                            "write slot 7 band 26: 01778d071a000000fa45f4fd343f0000803f +20",
+                            "write slot 7 band 27: 01778d071b0000401c46f4fd343f0000803f +20",
+                            "write slot 7 band 28: 01778d071c0000504346f4fd343f0000803f +20",
+                            "write slot 7 band 29: 01778d071d0000007a46f4fd343f0000803f +20",
+                            "write slot 7 band 30: 01778d071e0000409c46f4fd343f0000803f +20",
+                            "write slot 7 band 31: 01778d071f0000409c46f4fd343f0000803f +20",
+                            "write slot 7 overall gain 0 dB and name: 01778c0700000000437573746f6d31 +20",
+                            "select slot 7 and store the choice: 01779207 +50",
+                            "EQ switch on: 01779d01 +50"
                         ]
                     }
                 },

@@ -22,6 +22,11 @@ kotlin {
     sourceSets.getByName("main").kotlin.srcDir(tasks.named("generateDeviceCatalog"))
 }
 
+// Exercise the exact perf DS3 simulator through the JVM session. Only this Android-free file belongs in the test compilation.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+    source(file("../app/src/perf/kotlin/io/github/chronosauros/contour/usb/sim/SimFosi.kt"))
+}
+
 dependencies {
     api(libs.kotlinx.serialization.json)
     testImplementation(libs.kotlin.test)

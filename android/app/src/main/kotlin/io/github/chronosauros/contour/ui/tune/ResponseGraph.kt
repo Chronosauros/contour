@@ -65,6 +65,15 @@ class PlotMap(private val w: Float, private val h: Float, private val pad: Float
     private val gainSpan = gainHi - gainLo
     fun x(f: Double): Float = (pad + (w - 2 * pad) * ln(f / 20.0) / span).toFloat()
     fun y(g: Double): Float = (pad + (h - 2 * pad) * (gainHi - g.coerceIn(gainLo, gainHi)) / gainSpan).toFloat()
+    // Interpolate the same clipped line segment the graph draws on its log-spaced frequency grid.
+    fun curveY(band: Band, curve: DoubleArray): Float {
+        if (!curve[0].isFinite()) return y(band.gainDb)
+        val index = (ln(band.freqHz / Dsp.FMIN) / span).coerceIn(0.0, 1.0) * curve.lastIndex
+        val left = index.toInt().coerceAtMost(curve.lastIndex - 1)
+        val start = y(curve[left])
+        return start + (y(curve[left + 1]) - start) * (index - left).toFloat()
+    }
+
     fun f(x: Float): Double = 20.0 * exp(((x - pad) / (w - 2 * pad)).coerceIn(0f, 1f) * span)
     fun g(y: Float): Double = gainHi - gainSpan * ((y - pad) / (h - 2 * pad)).coerceIn(0f, 1f)
 
@@ -76,6 +85,7 @@ class PlotMap(private val w: Float, private val h: Float, private val pad: Float
 
 private val PAD = 18.dp
 private val NODE_RADIUS = 12.dp
+private const val NUMBERED_BANDS = 10
 private val GRAPH_SHAPE = RoundedCornerShape(Radii.L)
 /**
  * Frequency labels. 2K and 5K between 1K and 10K (u/dla8 on Reddit, 15.11.2026: "it feels so cramped"; owner's pick 25.11.2026 of three: 1.8.0's 100 / 1K /
@@ -150,11 +160,13 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                     val freqScale = Param.FREQ.scaleFor(capsNow.value)!!
                     val gainScale = Param.GAIN.scaleFor(capsNow.value)!!
                     val bands0 = prof.value.bands
-                    val hit = bands0.indices.minByOrNull { i ->
-                        hypot(map.x(bands0[i].freqHz) - down.position.x, map.y(bands0[i].gainDb) - down.position.y)
-                    }?.takeIf { i ->
-                        hypot(map.x(bands0[i].freqHz) - down.position.x, map.y(bands0[i].gainDb) - down.position.y) <= hitR
+                    val selectedAtDown = model.selectedBand
+                    fun distance(i: Int): Float {
+                        val band = bands0[i]
+                        val y = if (bands0.size > NUMBERED_BANDS && i != selectedAtDown) map.curveY(band, curve) else map.y(band.gainDb)
+                        return hypot(map.x(band.freqHz) - down.position.x, y - down.position.y)
                     }
+                    val hit = bands0.indices.minByOrNull { distance(it) }?.takeIf { distance(it) <= hitR }
                     val slop = viewConfiguration.touchSlop
                     val longMs = viewConfiguration.longPressTimeoutMillis
                     val t0 = down.uptimeMillis
@@ -330,6 +342,7 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
             }
             drawPath(path, c.text.copy(alpha = ghostAlpha), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         } else {
+            curve[0] = Double.NaN // no curve to place dots on
             val reasons = DeviceFit.blockIssues(model.protocol, profile).ifEmpty { listOfNotNull(response.exceptionOrNull()?.message) }
             drawText(measurer, UiText.Core(model.protocol.invalidEqHeadline(profile, reasons)).resolve(context), Offset(pad, pad), Type.graph.copy(color = c.text))
         }
@@ -344,9 +357,18 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
         }
 
         val r = NODE_RADIUS.toPx()
+        // Draw the dots first so the numbered selection stays on top, at its own draggable gain.
+        val dots = bands.size > NUMBERED_BANDS
+        if (dots) bands.forEachIndexed { i, b ->
+            if (i != selected) {
+                val center = Offset(map.x(b.freqHz), map.curveY(b, curve))
+                drawCircle((if (b.enabled) c.fill else c.textMute).copy(alpha = ghostAlpha), r / 4f, center)
+            }
+        }
         // nodes stand a little above the plot: a small soft shadow under each enabled node
         val shadowA = 0.5f * c.shadowAlpha * ghostAlpha
         bands.forEachIndexed { i, b ->
+            if (dots && i != selected) return@forEachIndexed
             val o = Offset(map.x(b.freqHz), map.y(b.gainDb))
             val sel = i == selected
             val fill = (if (sel) c.accent else c.fill).copy(alpha = ghostAlpha)
