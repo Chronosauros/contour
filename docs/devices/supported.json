@@ -519,7 +519,10 @@
       "full": true,
       "rig": true,
       "community": [],
-      "sent": null,
+      "sent": {
+        "name": "Fosi Audio",
+        "url": "https://fosiaudio.com"
+      },
       "backed": null
     },
     "facts": {

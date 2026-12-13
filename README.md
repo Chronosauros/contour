@@ -120,7 +120,7 @@ The pass filters on the Micro, KA15, K13, Melody and Tiny A arrived in 1.6.0.
 | NiceHCK Octave | `3302:39C3` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: jtremblant |
 | Truthear KEYX | `3302:4362` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [andreostrovsky](https://github.com/andreostrovsky) |
 | LETSHUOER LC01 | `3302:43EF` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [andreostrovsky](https://github.com/andreostrovsky) |
-| Fosi Audio DS3 | `152A:889B` | Fosi Audio | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
+| Fosi Audio DS3 | `152A:889B` | Fosi Audio | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig, <img src="docs/images/marks/sent.webp" width="20" alt=""> sent by [Fosi Audio](https://fosiaudio.com) |
 | TTGK Technology Hi-MAX | `3302:12CA` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: jtremblant |
 | Moondrop Dawn Pro 2 | `35D8:011D` | Moondrop | PEQ bank | read-only | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 | Moondrop Echo-A | `3302:12C5` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |

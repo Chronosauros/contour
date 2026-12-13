@@ -138,5 +138,8 @@
       "run:2026-12-12-fosi-audio-ds3-31-mac-s2-full", "run:2026-12-12-fosi-audio-ds3-33-eq-max", "run:2026-12-12-fosi-audio-ds3-34-eq-ab", "run:2026-12-12-fosi-audio-ds3-37-mac-uac", "run:2026-12-12-fosi-audio-ds3-38-mac-after-replug", "run:2026-12-12-fosi-audio-ds3-39-mac-name-restored", "run:2026-12-12-fosi-audio-ds3-40-mac-replug2",
       "run:2026-12-12-fosi-audio-ds3-41-mac-uac1-gesture", "run:2026-12-12-fosi-audio-ds3-42-mac-volume-restore", "run:2026-12-12-fosi-audio-ds3-43-eq-bw", "run:2026-12-12-fosi-audio-ds3-45-mac-uac-9b", "run:2026-12-12-fosi-audio-ds3-46-mac-name-select", "run:2026-12-12-fosi-audio-ds3-47-mac-uac-reboot-name",
       "run:2026-12-12-fosi-audio-ds3-60-mac-preset-curves", "run:2026-12-12-fosi-audio-ds3-64-mac-eq-modes", "run:2026-12-12-fosi-audio-ds3-65-mac-ups-only", "run:2026-12-12-fosi-audio-ds3-66-mac-uac1-eq", "run:2026-12-12-fosi-audio-ds3-70-mac-uac1-restore", "run:2026-12-12-fosi-audio-ds3-71-mac-uac1-band", "run:2026-12-12-fosi-audio-ds3-72-mac-uac1-switch", "run:2026-12-12-fosi-audio-ds3-73-mac-uac1-send"]
+  },
+  "badges": {
+    "sent": { "name": "Fosi Audio", "url": "https://fosiaudio.com" }
   }
 }
