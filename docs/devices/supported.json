@@ -452,7 +452,7 @@
     "id": "truthear-keyx",
     "name": "Truthear KEYX",
     "url": "https://contoureq.app/devices/truthear-keyx/",
-    "soundbloomsSlug": null,
+    "soundbloomsSlug": "truthear-keyx",
     "since": "1.9.8",
     "dongle": true,
     "badges": {
@@ -482,7 +482,7 @@
     "id": "letshuoer-lc01",
     "name": "LETSHUOER LC01",
     "url": "https://contoureq.app/devices/letshuoer-lc01/",
-    "soundbloomsSlug": null,
+    "soundbloomsSlug": "letshuoer-lc01",
     "since": "1.9.8",
     "dongle": true,
     "badges": {
@@ -512,7 +512,7 @@
     "id": "fosi-audio-ds3",
     "name": "Fosi Audio DS3",
     "url": "https://contoureq.app/devices/fosi-audio-ds3/",
-    "soundbloomsSlug": null,
+    "soundbloomsSlug": "fosi-audio-ds3",
     "since": "1.9.8",
     "dongle": true,
     "badges": {
@@ -549,7 +549,7 @@
     "id": "hi-max",
     "name": "TTGK Technology Hi-MAX",
     "url": "https://contoureq.app/devices/hi-max/",
-    "soundbloomsSlug": null,
+    "soundbloomsSlug": "hi-max",
     "since": "1.9.4",
     "dongle": true,
     "badges": {

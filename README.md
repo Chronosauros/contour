@@ -18,7 +18,7 @@ Free Android EQ for your USB DAC on the go. Choose a new profile in about 10 sec
 <!-- facts:end -->
 
 <p align="center">
-  <img src="docs/images/eq-1.9.4.png" width="260" alt="EQ page on a FiiO KA15: WARM profile with three bands, seven filter types, AUTO preamp, WARM/BASS/VOCALS slots and ON DAC status">
+  <img src="docs/images/eq-1.9.8.png" width="260" alt="EQ page on a FiiO KA15: WARM profile with three bands, seven filter types, AUTO preamp, WARM/BASS/VOCALS slots and ON DAC status">
   &nbsp;&nbsp;
   <img src="docs/images/library-1.9.4.png" width="260" alt="Library: nine general profiles with icons and curves, WARM active on FiiO KA15">
   &nbsp;&nbsp;
