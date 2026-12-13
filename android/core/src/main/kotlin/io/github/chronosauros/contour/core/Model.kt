@@ -9,12 +9,13 @@ import kotlinx.serialization.Serializable
  * new shapes are only ever appended.
  */
 @Serializable
-enum class FilterType { PEAK, LOW_SHELF, HIGH_SHELF, LOW_PASS, HIGH_PASS, BAND_PASS, ALL_PASS }
+enum class FilterType { PEAK, LOW_SHELF, HIGH_SHELF, LOW_PASS, HIGH_PASS, BAND_PASS, ALL_PASS, NOTCH, BAND_STOP }
 
-/** LOW PASS, HIGH PASS, BAND PASS, ALL PASS: shapes with no gain of their own (Contour keeps their [Band.gainDb] at 0). */
+/** Pass and stop filters have no gain of their own (Contour keeps their [Band.gainDb] at 0). */
 val FilterType.isPass: Boolean
     get() = this == FilterType.LOW_PASS || this == FilterType.HIGH_PASS ||
-        this == FilterType.BAND_PASS || this == FilterType.ALL_PASS
+        this == FilterType.BAND_PASS || this == FilterType.ALL_PASS ||
+        this == FilterType.NOTCH || this == FilterType.BAND_STOP
 
 /** LOW SHELF and HIGH SHELF: the shapes whose Q is a slope and, on some DACs, is scaled or compensated. */
 val FilterType.isShelf: Boolean
@@ -22,7 +23,7 @@ val FilterType.isShelf: Boolean
 
 /**
  * One EQ band as the user means it (the intended filter, before any device compensation).
- * [gainDb] is ignored by the pass filters (low, high, band and all pass; Contour stores 0 for them).
+ * [gainDb] is ignored by pass and stop filters (Contour stores 0 for them).
  */
 @Serializable
 data class Band(

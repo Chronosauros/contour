@@ -646,7 +646,7 @@ test('dedupe by VID:PID + exact USB product name across v1 and v2 (including 31B
     {
       number: 8,
       title: 'Device report: KT02H20 HIFI Audio',
-      body: '### Summary\n\n- **USB product name:** `"KT02H20 HIFI Audio"`\n\n### USB product name, exactly as shown\n\n`"KT02H20 HIFI Audio"`\n',
+      body: '### Summary\n\n- **USB ID:** `31B2:0111`\n- **USB product name:** `"KT02H20 HIFI Audio"`\n\n### USB product name, exactly as shown\n\n`"KT02H20 HIFI Audio"`\n',
     },
   ];
 
@@ -747,13 +747,18 @@ test('the app\'s REPORT link after a replug passes the page decoder and the API 
     assert.equal(sent.verify.replugTested, true, c.name);
     assert.equal(sent.verify.persistedAfterReplug, c.persisted, c.name);
     assert.ok(sent.probe.notes.includes(c.note), c.name + ': the TestWatch line stays in probe.notes');
+    if (c.name === 'known-under-test-kept') {
+      assert.ok(res.json.body.includes('- **Chip family:** not checked\n'));
+      assert.doesNotMatch(res.json.body, /unrecognised chip|chip family unknown/);
+    }
     if (decoded.report.replug) {
       // a link with an unplug check: it survives the page decoder and the API unchanged and the body shows it
       // the fixture holds the app's raw numbers (float noise included): the page rounds them, so compare after validation
       if (c.replug) assert.deepEqual(decoded.report.replug, probeMod.validateReport({ ...decoded.report, replug: c.replug }).report.replug, c.name + ': replug survives the page decoder unchanged');
       assert.deepEqual(sent.replug, decoded.report.replug, c.name + ': replug survives the API unchanged');
       assert.equal(sent.replug.kept, c.persisted, c.name + ': persistedAfterReplug is replug.kept');
-      assert.match(res.json.body, new RegExp('- \\*\\*Unplug check:\\*\\* ' + (sent.replug.kept ? 'EQ stayed after unplugging' : 'EQ lost after unplugging')), c.name);
+      const verdict = !sent.replug.after ? 'EQ state unknown after unplugging' : sent.replug.kept ? 'EQ stayed after unplugging' : 'EQ lost after unplugging';
+      assert.match(res.json.body, new RegExp('- \\*\\*Unplug check:\\*\\* ' + verdict), c.name);
       assert.doesNotMatch(res.json.body.split('<details>')[0], /persisted after replug|volatile across replug|replug tested/, c.name);
     } else {
       assert.match(res.json.body, c.persisted ? /persisted after replug/ : /volatile across replug/, c.name);
@@ -777,6 +782,39 @@ test('the app\'s REPORT link after a replug passes the page decoder and the API 
       assert.equal(lineOf('Maker app with EQ (tester):'), null, c.name);
       assert.equal(lineOf('Tone check:'), null, c.name);
     }
+  }
+});
+
+test('KT probes keep raw frames and reject impossible gains', async () => {
+  resetEnv();
+  const { buildReport } = require('../shared/webhid-probe.js');
+  for (const [vid, pid, name, bytes, g] of [
+    ['31B2', '3016', 'Kiwi Ears S-Link', '30 39 33 35', 1464],
+    ['3302', '232D', 'Tangzu HE-ZBSM', '32 36 30 35', 1387.4],
+  ]) {
+    const frames = [{ op: 'REG_26', tx: '26 00 00 00 52 00 00 00 00 00', rx: '26 00 00 00 52 00 ' + bytes }];
+    const probe = { family: 'KT Micro', frames };
+    const usb = { vid, pid, name, eqControl: 'HID · 10-byte reports' };
+    const report = buildReport({ usb, probe }, { env: v2Web.env });
+    const accepted = await call({ body: { report } });
+    assert.equal(accepted.status, 200);
+    assert.deepEqual(extractV2Json(accepted.json.body).probe, probe);
+    report.probe.bands = [{ ...v2Web.probe.bands[0], g }];
+    const refused = await call({ body: { report } });
+    assert.equal(refused.status, 400);
+    assert.deepEqual(refused.json, { error: 'bad_probe', reason: 'probe.bands[0].g must be a number from -1000 to 1000' });
+  }
+});
+
+test('probe refusals identify the field and range', async () => {
+  resetEnv();
+  for (const [field, value, range] of [['preampDb', 45, '-128 to 32'], ['preampDb', -129, '-128 to 32'], ['bandCount', 200, '0 to 32']]) {
+    const probe = { ...v2Web.probe, [field]: value };
+    const refused = await call({ body: { report: { ...v2Web, probe } } });
+    assert.equal(refused.status, 400);
+    assert.equal(refused.json.error, 'bad_probe');
+    assert.ok(refused.json.reason.startsWith('probe.' + field + ' '));
+    assert.ok(refused.json.reason.endsWith(range));
   }
 });
 
@@ -933,6 +971,16 @@ test('replug: the Summary line, the band table, the Read EQ label, the Safe writ
   assert.deepEqual(Object.keys(parsed), ['v', 'src', 'usb', 'probe', 'verify', 'replug', 'env']);
 });
 
+test('a silent web replug is unknown', async () => {
+  resetEnv();
+  const verify = { ...v2Web.verify, replugTested: true, persistedAfterReplug: null };
+  const res = await call({ body: { report: { ...v2Web, verify } } });
+  assert.equal(res.status, 200);
+  assert.deepEqual(extractV2Json(res.json.body).verify, verify);
+  assert.match(res.json.body, /replug result unknown/);
+  assert.doesNotMatch(res.json.body, /volatile across replug|persisted after replug/);
+});
+
 test('replug: kept false, sent null with a note, after null with a note, rows for bands present on one side only', async () => {
   resetEnv();
   const lost = await call({ body: { report: v2Replug({ ...replugFull(), kept: false }), website: '' } });
@@ -946,7 +994,7 @@ test('replug: kept false, sent null with a note, after null with a note, rows fo
 
   const afterNull = await call({ body: { report: v2Replug({ kept: false, sent: { preampDb: null, bands: replugBands().slice(0, 2) }, after: null, note: 'after: not an EQ Contour can open (band 4 type)' }), website: '' } });
   assert.equal(afterNull.status, 200);
-  assert.ok(afterNull.json.body.includes('- **Unplug check:** EQ lost after unplugging · sent: 2 bands · after: not read · `after: not an EQ Contour can open (band 4 type)`\n'));
+  assert.ok(afterNull.json.body.includes('- **Unplug check:** EQ state unknown after unplugging · sent: 2 bands · after: not read · `after: not an EQ Contour can open (band 4 type)`\n'));
   assert.equal(tableRows(afterNull.json.body)[1], '| 1 | `PEAK 62 Hz 0 dB Q 1.41` | - |');
 
   // different index sets: one row per index present in either list, ascending
@@ -960,7 +1008,7 @@ test('replug: kept false, sent null with a note, after null with a note, rows fo
 
   // nothing to tabulate: the Summary line only
   const empty = await call({ body: { report: v2Replug({ kept: false, sent: null, after: null }), website: '' } });
-  assert.ok(empty.json.body.includes('- **Unplug check:** EQ lost after unplugging · sent: not kept · after: not read\n'));
+  assert.ok(empty.json.body.includes('- **Unplug check:** EQ state unknown after unplugging · sent: not kept · after: not read\n'));
   assert.doesNotMatch(empty.json.body, /### Unplug check/);
 });
 
@@ -1026,7 +1074,7 @@ async function commentOf(report) {
   let comment = null;
   globalThis.fetch = async (url, init) => {
     if (String(url).includes('/search/issues')) {
-      return { ok: true, status: 200, json: async () => ({ items: [{ number: 7, title: 'Device report: Truthear KEYX', body: '### USB product name, exactly as shown\n\n`"Truthear KEYX"`\n' }] }) };
+      return { ok: true, status: 200, json: async () => ({ items: [dupItem(7, 'Truthear KEYX')] }) };
     }
     comment = JSON.parse(init.body).body;
     return { ok: true, status: 201, json: async () => ({ html_url: 'https://github.com/Chronosauros/contour/issues/7#issuecomment-1' }) };
@@ -1467,13 +1515,18 @@ const dupItem = (number, name, extra = {}) => ({
   ...extra,
 });
 
+function searchPage(url, items) {
+  const page = Number(new URL(url).searchParams.get('page') || 1);
+  return { total_count: items.length, items: items.slice((page - 1) * 30, page * 30) };
+}
+
 async function fileWithSearch(items, report = v2App) {
   process.env.CONTOUR_REPORT_TOKEN = 'pub-token';
   const realFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), method: (init && init.method) || 'GET', body: init && init.body ? JSON.parse(init.body) : null });
-    if (String(url).includes('/search/issues')) return { ok: true, status: 200, json: async () => ({ items }) };
+    if (String(url).includes('/search/issues')) return { ok: true, status: 200, json: async () => searchPage(url, items) };
     if (String(url).includes('/comments')) return { ok: true, status: 201, json: async () => ({ html_url: String(url).replace('api.github.com/repos/', 'github.com/').replace('/comments', '#issuecomment-1') }) };
     return { ok: true, status: 201, json: async () => ({ number: 99, html_url: 'https://github.com/Chronosauros/contour/issues/99' }) };
   };
@@ -1590,7 +1643,7 @@ async function lookupWith(items, { usb = '3302:4362', name = 'Truthear KEYX', ip
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), method: (init && init.method) || 'GET' });
-    return { ok: status === 200, status, json: async () => ({ items }) };
+    return { ok: status === 200, status, json: async () => searchPage(url, items) };
   };
   try {
     const res = await call({ method: 'GET', url: lookupUrl(usb, name), type: null, ip });
@@ -1600,6 +1653,49 @@ async function lookupWith(items, { usb = '3302:4362', name = 'Truthear KEYX', ip
     resetEnv();
   }
 }
+
+test('duplicates require the primary USB ID', async () => {
+  resetEnv();
+  const name = 'Shared name DAC';
+  const wrong = dupItem(1, name);
+  wrong.body = wrong.body.replace('3302:4362', '3302:1111') + 'Another device:\n- **USB ID:** `3302:4362`\n';
+  const mention = dupItem(2, name, { body: 'Similar to 3302:4362.' });
+  const right = dupItem(3, name, { state: 'closed', state_reason: 'completed' });
+  const items = [wrong, mention, right];
+  assert.equal((await lookupWith(items, { name })).res.json.match.number, 3);
+  const report = { ...v2App, usb: { ...v2App.usb, name } };
+  const { calls } = await fileWithSearch(items, report);
+  assert.deepEqual(calls.filter((c) => c.method === 'POST').map((c) => new URL(c.url).pathname), ['/repos/Chronosauros/contour/issues/3/comments']);
+  assert.equal((await fileWithSearch([wrong, mention], report)).res.json.duplicate, false);
+});
+
+test('duplicate search checks up to three pages', async () => {
+  resetEnv();
+  const name = 'Page two DAC';
+  const items = Array.from({ length: 91 }, (_, i) => dupItem(i + 1, 'Other DAC ' + i));
+  items[30] = dupItem(31, name);
+  const lookup = await lookupWith(items.slice(0, 31), { name });
+  assert.equal(lookup.res.json.match.number, 31);
+  assert.equal(lookup.calls.length, 2);
+  items[0] = dupItem(1, name, { state: 'closed' });
+  items[90] = dupItem(91, name, { updated_at: '2026-12-01T10:00:00Z' });
+  const { calls } = await fileWithSearch(items, { ...v2App, usb: { ...v2App.usb, name } });
+  assert.equal(calls.filter((c) => c.method === 'GET').length, 3);
+  assert.ok(calls.find((c) => c.method === 'POST').url.endsWith('/issues/31/comments'));
+});
+
+test('issue creation clears a cached miss', async () => {
+  resetEnv();
+  const name = 'New no-HID DAC';
+  assert.deepEqual((await lookupWith([], { name })).res.json, { match: null });
+  const report = nohidReport();
+  report.usb.name = name;
+  const { res } = await fileLive(report, { number: 333 });
+  assert.equal(res.json.duplicate, false);
+  const found = await lookupWith([dupItem(333, name, { state: 'closed', state_reason: 'not_planned' })], { name });
+  assert.equal(found.calls.length, 1);
+  assert.deepEqual(found.res.json.match, { number: 333, state: 'closed', reason: 'not_planned' });
+});
 
 test('lookup: GET ?usb=&name= answers the matching issue (open, closed as completed, closed as not planned) or null, and files nothing', async () => {
   resetEnv();

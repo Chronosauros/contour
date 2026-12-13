@@ -37,7 +37,7 @@ object UnknownDacSimulation {
             audio(2, 3, 2, UsbEndpointInfo(0x07, ISO, false, 776), UsbEndpointInfo(0x83, ISO, true, 4)),
             audio(2, 4, 2, UsbEndpointInfo(0x07, ISO, false, 776), UsbEndpointInfo(0x83, ISO, true, 4)),
             UsbInterfaceInfo(3, 0, 3, 0, 0, listOf(UsbEndpointInfo(0x86, INT, true, 64), UsbEndpointInfo(0x05, INT, false, 64))),
-        ),
+        ).map { if (it.cls == 1) it.copy(pro = 0x20) else it },
     )
 
     /** The simulated list for [name], or null for a name that is not an unknown device (the caller then treats it as a DAC name or `off`). */
@@ -52,6 +52,18 @@ object UnknownDacSimulation {
                     audio(1, 1, 2, UsbEndpointInfo(0x81, ISO, true, 96)),
                     UsbInterfaceInfo(2, 0, 3, 0, 0, listOf(UsbEndpointInfo(0x84, INT, true, 32), UsbEndpointInfo(0x03, INT, false, 32))),
                 ),
+            ),
+        )
+        // on the shared list of rejected DACs (Hidizs S9Pro Plus, 2FC6:F093, issue 15): its card and sheet show the reason and the issue link instead of ADD and SEND REPORT
+        "rejected" -> listOf(
+            UnknownDac(
+                "simulated:rejected", 0x2FC6, 0xF093, "S9Pro Plus", "Hidizs", "1.00",
+                listOf(
+                    audio(0, 0, 1),
+                    audio(1, 0, 2),
+                    audio(1, 1, 2, UsbEndpointInfo(0x01, ISO, false, 200)),
+                    UsbInterfaceInfo(3, 0, 3, 0, 0, listOf(UsbEndpointInfo(0x83, INT, true, 64), UsbEndpointInfo(0x04, INT, false, 64))),
+                ).map { if (it.cls == 1) it.copy(pro = 0x20) else it },
             ),
         )
         "plain" -> listOf(
@@ -162,7 +174,7 @@ object UnknownDacSimulation {
             dac.key == "simulated:plain" -> PLAIN_DESCRIPTOR
             else -> return null
         })
-        return hid to UnknownProbe.plan(dac.vid, listOf(hid), false, dac.pid)
+        return hid to UnknownProbe.plan(dac.vid, listOf(hid), false, dac.pid, audioProtocols = dac.interfaces.filter { it.cls == 1 }.map { it.pro })
     }
 
     /** What the chip check finds on the simulated [dac]: its descriptor goes through the real gate, and the full read of the real [UnknownRead] runs on it. Null for a device that is not simulated. */

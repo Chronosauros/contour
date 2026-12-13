@@ -58,8 +58,7 @@ private val KNOB_EASE = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
 /**
  * The width of ONE option of every well of the library's foot (owner 26.11.2026: the ON knob as wide as the MEDIUM knob): the widest of OFF, ON, LOW, MEDIUM and HIGH in
- * [Type.segment] (so MEDIUM fits without shrinking, whatever the font scale) and [Grid.INSET] on each side. The OFF | ON well and the HAPTIC FEEDBACK menu well are two
- * of them and a well's [Grid.INSET] each side, so both end in the same short control.
+ * [Type.segment] (so MEDIUM fits without shrinking, whatever the font scale) and [Grid.INSET] on each side.
  */
 @Composable
 internal fun rememberOptionWidth(): Dp {
@@ -127,7 +126,13 @@ fun HapticsRow(optionW: Dp, modifier: Modifier = Modifier) {
         if (i != Haptics.OFF) haptics.segTap()
     }
     val shown = names.getOrElse(level) { "--" }
-    SettingRow(stringResource(R.string.haptics_label), wellWidth(optionW, 2), modifier.testTag("haptics")) {
+    // Keep the OFF | ON width in English. In cn the single-character options leave no room for the arrow.
+    val wellW = wellWidth(optionW, 2)
+    val menuWidth = if (LocalContext.current.resources.getBoolean(R.bool.translate_core_text)) with(LocalDensity.current) {
+        val text = (optionW - Grid.INSET * 2).roundToPx()
+        maxOf(wellW, (text + Grid.TEXT.roundToPx() * 2 + Icons.Outlined.ExpandMore.defaultWidth.roundToPx()).toDp())
+    } else wellW
+    SettingRow(stringResource(R.string.haptics_label), menuWidth, modifier.testTag("haptics")) {
         ChoiceWell(shown) { choosing = true }
     }
     if (choosing) ChoiceSheet(stringResource(R.string.haptics_label), names, level, onPick = pick, onDone = { choosing = false })

@@ -2,7 +2,7 @@
 
 # Contour
 
-**An on-the-go EQ manager for USB DACs from CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL and NiceHCK.** Keep all your EQ profiles on your phone, plug the
+**An on-the-go EQ manager for USB DACs from CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, NiceHCK, Truthear, LETSHUOER and Fosi Audio.** Keep all your EQ profiles on your phone, plug the
 DAC in, pick one and send it. Plug in, send, unplug - that is the whole routine. On DACs with their own settings, a DAC page changes those from the phone too.
 
 **Website: [contoureq.app](https://contoureq.app/)** - a 1.5-minute demo film, the full guide film and the install page.
@@ -12,9 +12,9 @@ DAC in, pick one and send it. Plug in, send, unplug - that is the whole routine.
 品牌方：我很乐意测试你的解码器能否适配 Contour，或在 Soundblooms 上评测你的耳机。欢迎来信：chronosaur@soundblooms.com
 
 <!-- facts:start -->
-**Contour 1.9.7, released 10 Dec 2026.** Supported DACs, each with its own page: [CrinEar Protocol Micro](https://contoureq.app/devices/crinear-protocol-micro/), [CrinEar Protocol Max](https://contoureq.app/devices/crinear-protocol-max/), [FiiO KA15](https://contoureq.app/devices/fiio-ka15/), [FiiO K13 R2R](https://contoureq.app/devices/fiio-k13-r2r/), [FiiO JadeAudio JA11](https://contoureq.app/devices/fiio-ja11/), [FiiO JadeAudio JIEZI](https://contoureq.app/devices/fiio-jiezi/), [FiiO Air Link](https://contoureq.app/devices/fiio-air-link/), [SnowSky Melody](https://contoureq.app/devices/snowsky-melody/), [SnowSky Tiny A](https://contoureq.app/devices/snowsky-tiny-a/), [SnowSky RETRO NANO](https://contoureq.app/devices/snowsky-retro-nano/), [TRN Black Pearl](https://contoureq.app/devices/trn-black-pearl/), [TANCHJIM SPACE II](https://contoureq.app/devices/tanchjim-space-ii/), [EPZ TP65](https://contoureq.app/devices/epz-tp65/), [AFUL EMBER-01](https://contoureq.app/devices/aful-ember-01/), [NiceHCK Octave](https://contoureq.app/devices/nicehck-octave/), [TTGK Technology Hi-MAX](https://contoureq.app/devices/hi-max/), [Moondrop Dawn Pro 2](https://contoureq.app/devices/moondrop-dawn-pro-2/), [Moondrop Echo-A](https://contoureq.app/devices/moondrop-echo-a/), [Moondrop DUSK-SP](https://contoureq.app/devices/moondrop-dusk/), [Moondrop FreeDSP Mini](https://contoureq.app/devices/moondrop-freedsp-mini/), [Moondrop CHU II DSP](https://contoureq.app/devices/moondrop-chu-ii-dsp/), [Kiwi Ears Allegro Mini](https://contoureq.app/devices/kiwi-ears-allegro-mini/), [Kiwi Ears AD1](https://contoureq.app/devices/kiwi-ears-ad1/), [Kiwi Ears AD1 Pro](https://contoureq.app/devices/kiwi-ears-ad1-pro/) and [JCally JM12](https://contoureq.app/devices/jcally-jm12/).
+**Contour 1.9.8, released 13 Dec 2026.** Supported DACs, each with its own page: [CrinEar Protocol Micro](https://contoureq.app/devices/crinear-protocol-micro/), [CrinEar Protocol Max](https://contoureq.app/devices/crinear-protocol-max/), [FiiO KA15](https://contoureq.app/devices/fiio-ka15/), [FiiO K13 R2R](https://contoureq.app/devices/fiio-k13-r2r/), [FiiO JadeAudio JA11](https://contoureq.app/devices/fiio-ja11/), [FiiO JadeAudio JIEZI](https://contoureq.app/devices/fiio-jiezi/), [FiiO Air Link](https://contoureq.app/devices/fiio-air-link/), [SnowSky Melody](https://contoureq.app/devices/snowsky-melody/), [SnowSky Tiny A](https://contoureq.app/devices/snowsky-tiny-a/), [SnowSky RETRO NANO](https://contoureq.app/devices/snowsky-retro-nano/), [TRN Black Pearl](https://contoureq.app/devices/trn-black-pearl/), [TANCHJIM SPACE II](https://contoureq.app/devices/tanchjim-space-ii/), [EPZ TP65](https://contoureq.app/devices/epz-tp65/), [AFUL EMBER-01](https://contoureq.app/devices/aful-ember-01/), [NiceHCK Octave](https://contoureq.app/devices/nicehck-octave/), [Truthear KEYX](https://contoureq.app/devices/truthear-keyx/), [LETSHUOER LC01](https://contoureq.app/devices/letshuoer-lc01/), [Fosi Audio DS3](https://contoureq.app/devices/fosi-audio-ds3/), [TTGK Technology Hi-MAX](https://contoureq.app/devices/hi-max/), [Moondrop Dawn Pro 2](https://contoureq.app/devices/moondrop-dawn-pro-2/), [Moondrop Echo-A](https://contoureq.app/devices/moondrop-echo-a/), [Moondrop DUSK-SP](https://contoureq.app/devices/moondrop-dusk/), [Moondrop FreeDSP Mini](https://contoureq.app/devices/moondrop-freedsp-mini/), [Moondrop CHU II DSP](https://contoureq.app/devices/moondrop-chu-ii-dsp/), [Kiwi Ears Allegro Mini](https://contoureq.app/devices/kiwi-ears-allegro-mini/), [Kiwi Ears AD1](https://contoureq.app/devices/kiwi-ears-ad1/), [Kiwi Ears AD1 Pro](https://contoureq.app/devices/kiwi-ears-ad1-pro/) and [JCally JM12](https://contoureq.app/devices/jcally-jm12/).
 
-The EQ is written into the DAC itself: it stays there after unplugging and works in every app and on every device you plug the DAC into. Contour does not update firmware. An EQ app on the phone, such as Wavelet or Poweramp, is a different thing: it changes the sound on that phone only.
+Free Android EQ for your USB DAC on the go. Choose a new profile in about 10 seconds after plugging in. No account or internet required. The DAC applies your EQ across music apps. Contour does not update firmware.
 <!-- facts:end -->
 
 <p align="center">
@@ -32,7 +32,7 @@ you plug in, along with that DAC's own settings where supported - all from your 
 
 It started smaller: in September 2026 it was a phone stand-in for
 [CrinEar's desktop browser tool](https://eq.hangout.audio/), for the Protocol Micro alone. A month later it works
-with twenty-five DACs from twelve makers.
+with twenty-eight DACs from fifteen makers.
 
 Every one of them keeps its parametric EQ inside the DAC itself, so the EQ works with every app and every device
 you plug the DAC into - no system equaliser, no app running in the background.
@@ -54,7 +54,7 @@ Contour does not process audio, does not need the internet and has no accounts. 
 
 ## Supported hardware
 
-Twenty-five DACs from twelve makers. Every one of them was tested on real hardware before Contour enabled it.
+Twenty-eight DACs from fifteen makers. Every one of them was tested on real hardware before Contour enabled it.
 
 ### EQ limits
 
@@ -77,6 +77,9 @@ Twenty-five DACs from twelve makers. Every one of them was tested on real hardwa
 | EPZ TP65 | 10 | PK, LS, HS | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | Read only: stays at the DAC's 0 dB |
 | AFUL EMBER-01 | 10 | PK, LS, HS, LP, HP | -12 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
 | NiceHCK Octave | 10 | PK | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
+| Truthear KEYX | 8 | PK, LS, HS | -10 to +10 dB | 0.1 to 10 (shelves up to 7.07) | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
+| LETSHUOER LC01 | 10 | PK, LS, HS | -10 to +10 dB | 0.1 to 10 (shelves up to 7.07) | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
+| Fosi Audio DS3 | 32 | PK, LS, HS, LP, HP, BP, AP, NO, BS | -30 to +30 dB | 0.1 to 20 (peak limit depends on gain, shelves fixed at 0.71) | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
 | TTGK Technology Hi-MAX | 8 | PK, LS, HS | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
 | Moondrop Dawn Pro 2 | 8 | PK, LS, HS, LP, HP | -18 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | pre-gain, stored with the profile |
 | Moondrop Echo-A | 8 | PK, LS, HS, LP, HP | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | up to 0 dB |
@@ -90,7 +93,8 @@ Twenty-five DACs from twelve makers. Every one of them was tested on real hardwa
 
 <!-- hw-limits:end -->
 
-PK = PEAK, LS = LOW SHELF, HS = HIGH SHELF, LP = LOW PASS, HP = HIGH PASS, BP = BAND PASS, AP = ALL PASS.
+PK = PEAK, LS = LOW SHELF, HS = HIGH SHELF, LP = LOW PASS, HP = HIGH PASS, BP = BAND PASS, AP = ALL PASS,
+NO = NOTCH, BS = BAND STOP.
 The pass filters on the Micro, KA15, K13, Melody and Tiny A arrived in 1.6.0.
 
 ### Slots, settings and testing
@@ -114,6 +118,9 @@ The pass filters on the Micro, KA15, K13, Melody and Tiny A arrived in 1.6.0.
 | EPZ TP65 | `3302:4325` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [jrequiroso](https://github.com/jrequiroso) |
 | AFUL EMBER-01 | `3302:44D9` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 | NiceHCK Octave | `3302:39C3` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: jtremblant |
+| Truthear KEYX | `3302:4362` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [andreostrovsky](https://github.com/andreostrovsky) |
+| LETSHUOER LC01 | `3302:43EF` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [andreostrovsky](https://github.com/andreostrovsky) |
+| Fosi Audio DS3 | `152A:889B` | Fosi Audio | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 | TTGK Technology Hi-MAX | `3302:12CA` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: jtremblant |
 | Moondrop Dawn Pro 2 | `35D8:011D` | Moondrop | PEQ bank | read-only | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
 | Moondrop Echo-A | `3302:12C5` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
@@ -141,6 +148,7 @@ What the DAC pages hold:
 - **Black Pearl:** Since 1.6.4: FILTER (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC, NON-OS), OUTPUT (CLASS H, CLASS AB), GAIN (LOW, HIGH) and BALANCE, up to 15 steps to either side. Each change is read back and stays after unplugging.
 - **SPACE II:** Since 1.8.0: FILTER (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC, NON-OS), OUTPUT (CLASS AB, CLASS H), GAIN (LOW, HIGH), BALANCE, up to 15 steps to either side, and MIC GAIN, -15 to +15 dB. Since 1.8.1: DRE (OFF, ON) and VOLUME, the DAC's own volume from 0 to 60. Each change is read back and stays after unplugging.
 - **EMBER-01:** Since 1.9.2: FILTER (since 1.9.5 with AKM's six AK4493SEQ names: SHORT DELAY SHARP ROLL-OFF, SHORT DELAY SLOW ROLL-OFF, SHARP ROLL-OFF, SLOW ROLL-OFF, SUPER SLOW ROLL-OFF, LOW DISPERSION SHORT DELAY), BALANCE, up to 15 steps to either side, VOLUME, from -80 to 0 dB in 0.5 dB steps, and MIC GAIN, -15 to +15 dB. Each change is checked on the DAC. FILTER, BALANCE and MIC GAIN stay after unplugging. If you turn the volume down with VOLUME in Contour, it goes back to full every time you unplug the DAC. If you turn it down with the buttons on the DAC, it stays where you set it.
+- **DS3:** Since 1.9.8: EQ (OFF / ON), FILTER (eight digital filters), LIGHT (OFF / ON), GAIN (LOW / HIGH), VOLUME (0 to 60), UPSAMPLING and USB MODE (UAC 2.0 / UAC 1.0); in UAC 1.0 also GAME EFFECT (NONE, FPS, VIRTUAL 7.1). LED COLOUR and SAMPLE FORMAT are shown, read-only. The DS3 can't use its EQ and UPSAMPLING at once, so Contour asks before it turns one off to turn the other on. In UAC 1.0 only EQ, USB MODE and GAME EFFECT can be changed. Each change is read back.
 - **Dawn Pro 2:** EQ INDEX, GLOBAL GAIN and PRE GAIN, read-only. The DAC ignores a GLOBAL GAIN write.
 - **DUSK-SP:** Since 1.7.0: PRESET, six buttons for CUSTOM EQ and the cable's five presets (DUSK-DEFAULT, DUSK-V, DUSK-HARMAN, DUSK-BASS+, DUSK-DIFFUSE-TILTED). A tap switches the cable at once and is read back, and the EQ page shows the curve of the preset you picked, from the values Crinacle, who co-tuned the DUSK, published. The choice lasts until the cable is unplugged.
 - **FreeDSP Mini:** Since 1.9.0: EQ INDEX (the active slot and its name) and PRE GAIN, read-only, with the firmware and the eight bands the DAC holds.
@@ -272,7 +280,10 @@ shelves play as set (Q written x 1.41, like on the KA15).
 <summary><b>SnowSky Tiny A</b></summary>
 
 The same as the Melody: USER1, USER2 or USER3, ten bands, shelves with Q x 1.41. It has no factory reset in
-Contour: the DAC (firmware 1.2.0) ignores the command.
+Contour: the DAC (firmware 1.2.0) ignores the command. Since 1.9.8 it also works with USB AUDIO set to UAC 1.0,
+where it shows up as `2972:0146` instead of `2972:0147`: Contour shows the USER slots, the preamp and the DAC page
+and sends to the slot you pick. USB AUDIO is only shown; switch it in FiiO Control. On firmware 1.30 a profile sent
+to USER3 in UAC 1.0 was read back after unplugging (12 December 2026).
 </details>
 
 <details>
@@ -343,6 +354,54 @@ volume, so Contour mutes the music for about 3 seconds and changes FILTER over a
 phone's alarms on (alarm volume up, not silenced by Do Not Disturb). If another player has the DAC for itself, such as
 USB Audio Player PRO, or the alarms are off, Contour changes nothing and says so. With any other tool, unplug your
 headphones before you change the filter. A UAC 1.0 / 2.0 switch and a reset are not supported.
+</details>
+
+<details>
+<summary><b>Truthear KEYX</b></summary>
+
+Since 1.9.8, Contour recognises USB `3302:4362` with the name `Truthear KEYX` (WalkPlay SchemeNo15).
+It writes 8 bands of PEAK, LOW SHELF and HIGH SHELF from 20 Hz to 20 kHz, -10 to +10 dB, Q 0.1 to 10
+(shelves up to 7.07), and a preamp from -30 to 0 dB in whole dB. Contour uses the slot byte the KEYX
+reports (23 on the tested unit) and reads back every band, the preamp and the slot byte after each send.
+One EQ, no slot selector, DAC page, A/B or reset. An owner confirmed that the EQ stayed after unplugging
+on firmware 0.8 ([issue #23](https://github.com/Chronosauros/contour/issues/23), 9 December 2026).
+The limits come from the WalkPlay template. The developer has no KEYX for measurements on a test rig.
+</details>
+
+<details>
+<summary><b>LETSHUOER LC01</b></summary>
+
+Since 1.9.8, Contour recognises USB `3302:43EF` with the name `LC01` (WalkPlay SchemeNo16).
+It writes 10 bands of PEAK, LOW SHELF and HIGH SHELF from 20 Hz to 20 kHz, -10 to +10 dB, Q 0.1 to 10
+(shelves up to 7.07), and a preamp from -30 to 0 dB in whole dB. Contour uses the slot byte the LC01
+reports (101 on the tested unit) and reads back every band, the preamp and the slot byte after each send.
+One EQ, no slot selector, DAC page, A/B or reset. An owner confirmed that the EQ stayed after unplugging
+on firmware 0.5 ([issue #49](https://github.com/Chronosauros/contour/issues/49), 9 December 2026).
+The limits come from the WalkPlay template. The developer has no LC01 for measurements on a test rig.
+</details>
+
+<details>
+<summary><b>Fosi Audio DS3</b></summary>
+
+Since 1.9.8, Contour recognises USB `152A:889B` with the exact name `Fosi Audio DS3`, and `20B1:80D5` with
+the same name in UAC 1.0. A send needs firmware 1.4.15 or later. Pick Custom1, Custom2 or Custom3 above
+HOLD TO SEND: each holds 32 bands and a preamp from -30 to 0 dB in whole dB, and the slot you send to becomes
+the active one with EQ on. The slot then shows the name of the profile you sent, which Contour keeps on the
+phone, because a name written to the DS3 did not survive a power cycle. The seven factory presets (JAZZ, POP,
+ROCK, CLASSIC, R&B, 3A GAME and FPS) show their curves and can be selected; Contour never writes over them.
+
+Nine filter types: PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, NOTCH, BAND STOP, BAND PASS and ALL PASS.
+Contour adjusts peak Q and shelf corner frequencies so the DAC plays the curve on the graph; shelf Q is fixed
+at 0.71. For BAND PASS and BAND STOP it converts Q to the octave width the DS3 takes, at the stream rate.
+Contour flags any band the DS3 cannot hold before sending, then checks every band, the preamp, the active slot
+and the EQ switch on read-back.
+
+The DS3 can't use its EQ and hardware upsampling at once: Contour does not send while UPSAMPLING is on, and on
+the DAC page it asks before it turns one off to turn the other on. USB MODE switches to UAC 1.0, where every
+Custom slot keeps its own 8-band EQ, separate from UAC 2.0, and GAME EFFECT (NONE, FPS, VIRTUAL 7.1) appears
+on the DAC page. A plain replug returns the DS3 to UAC 2.0. The developer measured the DS3 on a test rig in
+both USB modes and confirmed on an Android phone that the EQ stayed after unplugging in UAC 2.0 and in UAC 1.0
+(firmware 1.6.10, 11 and 12 December 2026).
 </details>
 
 <details>
@@ -447,7 +506,7 @@ the Allegro Mini, it works out its filters as if the stream ran at 24 kHz, so Co
 converted for the usual 48 kHz stream.
 </details>
 
-Contour is unofficial and not affiliated with CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ or AFUL. Other WalkPlay, FiiO,
+Contour is unofficial and not affiliated with CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, Truthear, LETSHUOER or Fosi Audio. Other WalkPlay, FiiO,
 Moondrop and KT Micro DACs are possible later (see `ROADMAP.md`); they are not enabled until someone confirms one
 on real hardware.
 
@@ -459,7 +518,7 @@ Two pages, switched with the bar at the bottom or by swiping: **EQ** and **LIBRA
 gets a third page, **DAC**, in front of them.
 
 - **EQ** edits the current profile: drag, tap, double-tap and pinch band nodes on the graph; PEAK, LOW
-  SHELF and HIGH SHELF filters, plus HIGH PASS, LOW PASS, BAND PASS and ALL PASS on the DACs that have them (Contour
+  SHELF and HIGH SHELF filters, plus HIGH PASS, LOW PASS, BAND PASS, ALL PASS, NOTCH and BAND STOP on the DACs that have them (Contour
   shows only the types your DAC takes); FREQ, GAIN and Q sliders that are fine when you drag slowly and cover the
   whole range when you drag fast; tap any number to type it; tap the selected band chip again to bypass or
   delete the band, or delete it with the minus chip; PREAMP as a slider with an AUTO anti-clipping chip; A/B to hear the curve off and on at the same volume (the preamp stays; Protocol Micro only for now).
@@ -467,13 +526,14 @@ gets a third page, **DAC**, in front of them.
   only then saves it to the DAC's memory. The button then shows ON DAC, and the profile is saved. HOLD TO SEND,
   its caption and the slot picker sit in a fixed footer, and messages appear under the header, so they never
   cover the button. A send that is interrupted leaves SEND INTERRUPTED, and the DAC is read again when you plug it back in.
-- **DAC** (Protocol Micro, Protocol Max, KA15, JadeAudio JA11, JadeAudio JIEZI, Melody, Tiny A, Black Pearl, SPACE II, EMBER-01, Dawn Pro 2, DUSK-SP, FreeDSP Mini, CHU II DSP, Allegro Mini, AD1, AD1 Pro, JM12): the DAC's own settings, only the ones that DAC has
-  (VOLUME, BALANCE, FILTER and the rest); USB AUDIO (UAC) is only shown, except on the KA15, where it can be switched. The header shows the sample rate and
+- **DAC** (Protocol Micro, Protocol Max, KA15, JadeAudio JA11, JadeAudio JIEZI, Melody, Tiny A, Black Pearl, SPACE II, EMBER-01, DS3, Dawn Pro 2, DUSK-SP, FreeDSP Mini, CHU II DSP, Allegro Mini, AD1, AD1 Pro, JM12): the DAC's own settings, only the ones that DAC has
+  (VOLUME, BALANCE, FILTER and the rest); USB AUDIO (UAC) is only shown, except on the KA15, where it can be switched, and the DS3 switches with USB MODE. The header shows the sample rate and
   the firmware. **FACTORY RESET** (KA15, Melody) first reads the USER slots, their names and the settings and
   saves them on the phone, then resets the DAC, shows what changed and offers WRITE THE SAVED COPY BACK.
-- **USER slots** (KA15, K13 R2R, JadeAudio JIEZI, Melody, Tiny A, RETRO NANO): tap a slot to switch the DAC to it and see the EQ it holds. If
-  that EQ is already in the Library, Contour opens that profile; if not, it adds it as a new one. After you plug the
-  DAC in, Contour reads every USER slot and goes back to the one that was playing. **FROM DAC** (the + card in the
+- **USER slots** (KA15, K13 R2R, JadeAudio JIEZI, Melody, Tiny A, RETRO NANO, DS3): on the DS3 they are Custom1, Custom2 and Custom3, and its picker also lists the seven factory presets, which Contour switches to but never writes over.
+  On models with a slot picker, tap a slot to switch the DAC to it and see the EQ it holds. If
+  that EQ is already in the Library, Contour opens that profile; if not, it adds it as a new one. On these models,
+  Contour reads every USER slot at plug-in and goes back to the one that was playing. **FROM DAC** (the + card in the
   Library) saves what the DAC holds right now as a new profile.
 - **Undo and redo** work like Ctrl+Z: one touch is one step, up to 100 steps per profile, kept after closing
   the app. **CLEAR EQ** leaves one flat band and is an undo step too.
@@ -543,7 +603,7 @@ cd android
 `android/app/build.gradle.kts`.
 
 Code layout:
-- `android/core` - pure Kotlin/JVM: profile model, DSP, text codecs, the WalkPlay (Protocol Micro, Protocol Max, TRN Black Pearl, TANCHJIM SPACE II, EPZ TP65, AFUL EMBER-01, Moondrop Echo-A), FiiO (KA15, K13 R2R, JadeAudio JA11 and JIEZI, SnowSky Melody, Tiny A and RETRO NANO), Moondrop (Dawn Pro 2, FreeDSP Mini), Moondrop gen 1 (DUSK-SP) and KT Micro (Kiwi Ears Allegro Mini and AD1, JCally JM12, Moondrop CHU II DSP) device protocols, and the device catalog generated from the records in `devices/`;
+- `android/core` - pure Kotlin/JVM: profile model, DSP, text codecs, the WalkPlay (Protocol Micro, Protocol Max, TRN Black Pearl, TANCHJIM SPACE II, EPZ TP65, AFUL EMBER-01, Truthear KEYX, LETSHUOER LC01, Moondrop Echo-A), FiiO (KA15, K13 R2R, JadeAudio JA11 and JIEZI, SnowSky Melody, Tiny A and RETRO NANO), Moondrop (Dawn Pro 2, FreeDSP Mini), Moondrop gen 1 (DUSK-SP), Fosi Audio (DS3) and KT Micro (Kiwi Ears Allegro Mini and AD1, JCally JM12, Moondrop CHU II DSP) device protocols, and the device catalog generated from the records in `devices/`;
 - `android/app` - the Jetpack Compose app, USB HID transport, storage;
 - `research/protocol` - protocol notes, Python reference tools and the device captures the parity test
   checks against.
@@ -569,6 +629,6 @@ The WalkPlay and FiiO protocols and the biquad coefficient maths are ported from
 component and its licence is listed in `THIRD_PARTY_NOTICES.md`; attributions are in `NOTICE`. In the app,
 all of this is under **ABOUT & LICENCES** at the bottom of the Library.
 
-Contour is an unofficial project, not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, NiceHCK or any other brand. CrinEar,
-Protocol Micro, Protocol Max, FiiO, JadeAudio, KA15, K13, JA11, JIEZI, Air Link, SnowSky, Melody, Tiny A, RETRO NANO, TRN, Black Pearl, Tanchjim, SPACE II, EPZ, TP65, AFUL, EMBER-01, Moondrop, Dawn Pro 2, Echo-A, DUSK-SP, FreeDSP Mini, CHU II DSP, Kiwi Ears, Allegro Mini, AD1, AD1 Pro, JCally, JM12, KT Micro, WalkPlay and other product names belong to their owners
+Contour is an unofficial project, not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, NiceHCK, Truthear, LETSHUOER, Fosi Audio or any other brand. CrinEar,
+Protocol Micro, Protocol Max, FiiO, JadeAudio, KA15, K13, JA11, JIEZI, Air Link, SnowSky, Melody, Tiny A, RETRO NANO, TRN, Black Pearl, Tanchjim, SPACE II, EPZ, TP65, AFUL, EMBER-01, Moondrop, Dawn Pro 2, Echo-A, DUSK-SP, FreeDSP Mini, CHU II DSP, Kiwi Ears, Allegro Mini, AD1, AD1 Pro, JCally, JM12, KT Micro, WalkPlay, Truthear, KEYX, LETSHUOER, LC01, Fosi Audio, DS3 and other product names belong to their owners
 and are used only to say what Contour works with. Google Play and the Google Play logo are trademarks of Google LLC.

@@ -783,5 +783,6 @@ private object ApoType {
         FilterType.HIGH_PASS -> "HP"
         FilterType.BAND_PASS -> "BP"
         FilterType.ALL_PASS -> "AP"
+        FilterType.NOTCH, FilterType.BAND_STOP -> error("WalkPlay has no $t register")
     }
 }

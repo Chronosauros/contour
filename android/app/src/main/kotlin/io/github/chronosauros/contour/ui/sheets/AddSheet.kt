@@ -61,12 +61,12 @@ import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.UiText
+import io.github.chronosauros.contour.ui.kit.GRID_LIMIT_DB
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.ui.sink
 import io.github.chronosauros.contour.ui.tune.DacCurve
-import io.github.chronosauros.contour.usb.AddedStore
 import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.TestWatch
 import io.github.chronosauros.contour.usb.DacCheck
@@ -82,7 +82,8 @@ private val WELL_HEIGHT = 184.dp
 /** The bands a read found, as the editor's [Band]: a type the app has no name for is left out of the curve (it stays in the report). */
 private fun curveBands(read: UnknownRead.Result?): List<Band> = read?.bands.orEmpty().mapNotNull { b ->
     val type = runCatching { FilterType.valueOf(b.type) }.getOrNull() ?: return@mapNotNull null
-    if (!b.enabled) null else Band("b${b.i}", type, b.f.toDouble(), b.g, b.q.coerceAtLeast(0.01))
+    if (!b.enabled || b.f !in 1L..24000L || b.g !in -GRID_LIMIT_DB..GRID_LIMIT_DB || b.q !in 0.01..20.0) null
+    else Band("b${b.i}", type, b.f.toDouble(), b.g, b.q)
 }
 
 /**
@@ -93,7 +94,7 @@ private fun curveBands(read: UnknownRead.Result?): List<Band> = read?.bands.orEm
  * of the test does not stop it.
  */
 @Composable
-fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onAdded: (AddedDac) -> Unit = {}) {
+fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onAdded: (AddedDac) -> Unit = {}, restoreOnly: Boolean = false) {
     val c = pal
     val context = LocalContext.current
     val haptics = LocalHaptics.current
@@ -116,19 +117,17 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
         is DacCheck.State.Testing -> state.outcome
         is DacCheck.State.Finished -> state.outcome
         else -> null
-    }.let { o ->
-        // a SnowSky row: the slot the test found by reading the banks is the report's `slot` (the slot query is stale on a USER slot and the read left it out)
-        val found = (state as? DacCheck.State.Finished)?.test?.foundSlot
-        val r = o?.read
-        if (o != null && r != null && found != null) UnknownProbe.Outcome(o.hids, o.plan, r.withSlot(found)) else o
     }
     // a read that answered but may not be tested (a KT chip with another register layout, bands that do not look like bands, ...): the report says why no write was made
-    val notOffered = (state as? DacCheck.State.Read)?.takeIf { it.outcome.read?.answered == true && !it.restoreOwed }?.let { UnknownTest.offer(it.outcome.read, it.outcome.plan, dac.name, dac.pid) }
+    val notOffered = (state as? DacCheck.State.Read)?.takeUnless { it.restoreOwed }?.let { stateRead ->
+        val o = stateRead.outcome
+        o.plan?.writeRefusal ?: o.read?.takeIf { it.answered }?.let { UnknownTest.offer(it, o.plan, dac.name, dac.pid) }
+    }
     val test = (state as? DacCheck.State.Finished)?.test ?: notOffered?.let { UnknownTest.Outcome(UnknownTest.Status.SKIPPED, null, null, it, false) }
     // after a passed test, a DAC whose chip Contour knows can be added at once (marked TEST); the others send the report only
     val finished = state as? DacCheck.State.Finished
     // a KT Micro report says which design rate was used and whether it is measured on this product id, taken from the chip name or assumed for the tone probe, or why it is report only (KtDesignRates)
-    val rateNote = if (outcome?.plan?.family == UnknownProbe.Family.KT_MICRO) KtDesignRates.note(dac.vid, dac.pid, dac.name, outcome?.read?.bands.orEmpty().map { it.f.toInt() }) else null
+    val rateNote = if (outcome?.plan?.family == UnknownProbe.Family.KT_MICRO) KtDesignRates.note(dac.vid, dac.pid, dac.name, outcome.read?.bands.orEmpty().map { it.f.toInt() }) else null
     val template: AddedDac? = finished?.takeIf { it.test.passed }?.let { f ->
         val plan = f.outcome.plan; val read = f.outcome.read
         if (plan != null && read != null) AddedDacs.templateFor(read, plan, dac.name, dac.pid) else null
@@ -152,6 +151,14 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
                 .sink(shape)
                 .testTag("add_well"),
         ) { WellContent(state, dac) }
+        if (restoreOnly) {
+            when (state) {
+                is DacCheck.State.Refused, is DacCheck.State.Failed -> LightButton(stringResource(R.string.add_read_dac), "add_read") { DacChecks.read(context.applicationContext, dac) }
+                is DacCheck.State.Read -> LightButton(stringResource(R.string.add_restore), "add_read") { DacChecks.read(context.applicationContext, dac) }
+                else -> Spacer(Modifier.height(Grid.ROW))
+            }
+            return@SheetFrame
+        }
         // the two fields stand above every SEND REPORT, not above ADD TO CONTOUR
         val sendShown = when (state) {
             is DacCheck.State.Read -> !state.restoreOwed && UnknownTest.offer(state.outcome.read, state.outcome.plan, dac.name, dac.pid) != null
@@ -171,9 +178,11 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
             is DacCheck.State.Finished -> when {
                 state.test.backupKept -> LightButton(stringResource(R.string.add_restore), "add_read") { DacChecks.read(context.applicationContext, dac) }
                 template != null -> LightButton(stringResource(R.string.add_to_contour), "add_to_contour") {
-                    AddedStore.add(context.applicationContext, template)
                     // the report as it would be sent, kept for the sheet and the card after the unplug (owner 07.12.2026: nothing opens now; the report goes once, with the result of the replug)
-                    TestWatch.onAdded(context.applicationContext, template, DeviceReport.payloadJson(dac, env, outcome, test, rateNote))
+                    if (!TestWatch.addWithReport(context.applicationContext, template, DeviceReport.payloadJson(dac, env, outcome, test, rateNote))) {
+                        onToast(UiText.res(R.string.app_not_saved))
+                        return@LightButton
+                    }
                     onAdded(template)
                     onDone()
                 }
@@ -266,6 +275,7 @@ private fun WellContent(state: DacCheck.State, dac: UnknownDac) {
             val t = state.test
             when {
 
+                t.backupKept && t.reason == UnknownTest.FIIO_SLOT_UNKNOWN -> Centered(stringResource(R.string.failure_slot), "add_line")
                 t.backupKept -> Centered(stringResource(R.string.add_not_back), "add_line")
                 t.passed -> Works(state.outcome)
                 t.status == UnknownTest.Status.SKIPPED -> ReadView(state.outcome)

@@ -1,5 +1,8 @@
 package io.github.chronosauros.contour.model
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import io.github.chronosauros.contour.core.DacImport
 import io.github.chronosauros.contour.core.Profile
@@ -31,11 +34,11 @@ class DacEditor(private val model: AppModel, private val device: DeviceControlle
      * The library profile for [c], in this order: the slot's link (the profile last opened from or verified-sent to it, while
      * the slot still reads as it did then and the profile exists; otherwise the link is dropped); a profile that is not archived
      * and whose curve the slot holds (working copy or saved version), the one named like the slot first, then the most recently
-     * updated; otherwise null. [savedToo] false (a DUSK-SP firmware preset, which plays its table whatever the library holds): only a working copy that equals it counts, not one that was edited since its saved version.
+     * updated. For a DUSK-SP or DS3 preset [savedToo] is false. Only a working copy with that curve counts.
      */
     private fun find(c: SlotContent, savedToo: Boolean = true): String? {
         val slot = c.slot
-        if (slot != null) device.linkOf(slot)?.let { (id, fingerprint) ->
+        if (slot != null && savedToo) device.linkOf(slot)?.let { (id, fingerprint) ->
             if (fingerprint == c.fingerprint && model.byId(id) != null) return id
             device.dropLink(slot)
         }
@@ -68,12 +71,25 @@ class DacEditor(private val model: AppModel, private val device: DeviceControlle
         }
     }
 
+    // Two DS3 slots can open the same profile even with EQ off. Keep the slot title until a pick or edit.
+    private var openedSlot by mutableStateOf<Pair<Int, Int>?>(null)
+    val openedSlotName: String? get() = openedSlot?.let { (slot, touches) ->
+        if (slot == device.chosenSlot && touches == model.touches) device.fosiUserSlotName else null
+    }
+
     /** Puts [c] on the graph: the profile [find] gives (or a new one made from [s]) becomes current and is linked to its slot. */
     private fun open(c: SlotContent, s: DacSnapshot?, navigate: Boolean): Boolean {
-        val id = find(c, savedToo = (s?.familyState as? FamilyState.Dusk)?.onCustom != false) ?: create(c, s, navigate) ?: return false
+        // A factory preset must show the unit's curve even if its library copy has unsent edits.
+        val editable = when (val state = s?.familyState) {
+            is FamilyState.Dusk -> state.onCustom
+            is FamilyState.Fosi -> state.onUserSlot
+            else -> true
+        }
+        val id = find(c, savedToo = editable) ?: create(c, s, navigate) ?: return false
         nameAfterSlot(id, c)
         model.choose(id, navigate)
-        c.slot?.let { device.setLink(it, id, c.fingerprint) }
+        openedSlot = if (device.protocol.fosi != null) c.slot?.let { it to model.touches } else null
+        if (editable) c.slot?.let { device.setLink(it, id, c.fingerprint) }
         return true
     }
 
@@ -122,9 +138,9 @@ class DacEditor(private val model: AppModel, private val device: DeviceControlle
     }
 
     /**
-     * A tap on a USER slot, never refused or delayed by DAC traffic. A slot Contour has a record of opens at once from it; the DAC
-     * follows in the background ([DeviceController.switchToSlot]): it only switches (no read). Only when that switch is not
-     * confirmed, or the slot has no record, is the slot read, and when that read differs from the record the lookup runs again on it.
+     * A known user slot opens at once from its record. The DAC follows in the background ([DeviceController.switchToSlot]).
+     * A DS3 switch always reads the selected slot. A FiiO switch reads only an unknown or unconfirmed slot.
+     * When that read differs from the record the lookup runs again on it.
      */
     fun tapSlot(slot: Int) {
         val record = device.contentOfRecord(slot)

@@ -2,8 +2,6 @@ package io.github.chronosauros.contour.ui.sheets
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -52,6 +50,7 @@ import io.github.chronosauros.contour.core.native.TesterAnswers
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.usb.ChipCheck
 import io.github.chronosauros.contour.usb.ChipResult
+import io.github.chronosauros.contour.usb.DacChecks
 import io.github.chronosauros.contour.usb.DeviceReport
 import io.github.chronosauros.contour.usb.EqControl
 import io.github.chronosauros.contour.usb.ReportLink
@@ -71,7 +70,30 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun ReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onAdded: (io.github.chronosauros.contour.core.AddedDac) -> Unit = {}) {
-    if (dac.likelyEq) AddSheet(dac, onDone, onToast, onAdded) else PlainReportSheet(dac, onDone, onToast)
+    val context = LocalContext.current
+    val rejection = dac.rejection(context)
+    if (rejection == null) {
+        if (dac.likelyEq) AddSheet(dac, onDone, onToast, onAdded) else PlainReportSheet(dac, onDone, onToast)
+        return
+    }
+    // A previous test's backup still takes priority. Recheck when the restore finishes.
+    if (DacChecks.of(dac).restoreOwed) {
+        AddSheet(dac, onDone, onToast, restoreOnly = true)
+        return
+    }
+    val haptics = LocalHaptics.current
+    val url = stringResource(R.string.rejected_url).format(java.util.Locale.ROOT, rejection.issue)
+    SheetFrame(onDone, doneHandle = true) {
+        Text(stringResource(R.string.rejected_title), style = Type.rowName, color = pal.text)
+        Text(rejection.reason, style = Type.segment, color = pal.text)
+        Text(stringResource(R.string.rejected_prompt), style = Type.small, color = pal.textDim)
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
+            haptics.tap()
+            ReportLink.message(ReportLink.open(context, url), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
+        }, contentAlignment = Alignment.CenterStart) {
+            Text(stringResource(R.string.rejected_link, rejection.issue), style = Type.small, color = pal.accent)
+        }
+    }
 }
 
 @Composable
@@ -130,12 +152,15 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
             ReportRow(stringResource(R.string.report_row_eq_control), eq, "report_eq")
             ReportRow(stringResource(R.string.report_row_chip), chipText, "report_chip") {
                 CheckButton(enabled = !checking) {
+                    if (checking) return@CheckButton
                     checking = true
+                    chip = null
                     scope.launch {
-                        val r = chipCheck.run(dac)
-                        // refused or failed: the row stays as it was (Not checked) and nothing goes into the report
-                        if (r is ChipResult.Done) chip = r.outcome
-                        checking = false
+                        try {
+                            chip = (chipCheck.run(dac) as? ChipResult.Done)?.outcome
+                        } finally {
+                            checking = false
+                        }
                     }
                 }
             }
@@ -153,7 +178,8 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
                 .lift(button, Lift.RAISED)
                 .clip(button)
                 .background(c.text)
-                .clickable(role = Role.Button) {
+                .clickable(enabled = !checking, role = Role.Button) {
+                    if (checking) return@clickable
                     haptics.tap()
                     val url = DeviceReport.link(baseUrl, dac, env, chip, answers = TesterAnswers(model, makerApp))
                     if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
@@ -172,6 +198,7 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
                 onToast(UiText.res(R.string.report_copied))
             },
             modifier = Modifier.fillMaxWidth().testTag("report_copy"),
+            enabled = !checking,
         )
     }
 }

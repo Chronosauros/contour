@@ -36,7 +36,7 @@
       "name": "FiiO and SnowSky PEQ on Android: Contour EQ or FiiO Control",
       "description": "Contour EQ or FiiO Control for the FiiO KA15, K13 R2R, SnowSky Melody and Tiny A: what each app does, and where FiiO's own tools do more.",
       "inLanguage": "en",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-11",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       }
@@ -64,11 +64,11 @@
       "name": "Contour",
       "alternateName": "Contour EQ",
       "url": "https://contoureq.app/",
-      "description": "Free, open-source Android EQ manager for USB DACs: send profiles from your phone to CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL and NiceHCK dongles.",
+      "description": "Free Android EQ for your USB DAC on the go. Choose a new profile in about 10 seconds after plugging in. No account or internet required.",
       "operatingSystem": "Android",
       "applicationCategory": "MultimediaApplication",
-      "softwareVersion": "1.9.7",
-      "dateModified": "2026-12-10",
+      "softwareVersion": "1.9.8",
+      "dateModified": "2026-12-13",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -265,9 +265,9 @@ footer.fv p{margin:0}
 <header class="hero">
   <img class="icon" src="/images/icon-512.png" width="88" height="88" alt="Contour app icon">
   <h1>FiiO and SnowSky: PEQ on Android with Contour EQ or FiiO Control</h1>
-  <p class="lede">Contour EQ is a free, open-source Android app that puts your parametric EQ directly into DACs that use the FiiO protocol. This page covers four of them: the FiiO KA15, the FiiO K13 R2R, the SnowSky Melody and the SnowSky Tiny A. The FiiO JadeAudio JA11 (supported since Contour 1.7.0), the FiiO JadeAudio JIEZI and SnowSky RETRO NANO (since Contour 1.8.0) and the FiiO Air Link (since Contour 1.9.6) use the same protocol; their limits and notes are on their device pages: <a href="/devices/fiio-ja11/">JA11</a>, <a href="/devices/fiio-jiezi/">JIEZI</a>, <a href="/devices/snowsky-retro-nano/">RETRO NANO</a> and <a href="/devices/fiio-air-link/">Air Link</a>.</p>
-  <p class="lede">FiiO's own tools for all four are the FiiO Control app and FiiO's web app. This page sets out what Contour does on each DAC, where FiiO's tools do more, and how the two get along on one phone.</p>
-  <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.9.7</span></p>
+  <p class="lede">Contour is a free, open-source Android app for tuning the 10-band parametric EQ on the FiiO KA15, FiiO K13 R2R, SnowSky Melody and SnowSky Tiny A. FiiO's own tools for these models are FiiO Control and FiiO's web app.</p>
+  <p class="lede">Other DACs using the FiiO protocol include the <a href="/devices/fiio-ja11/">FiiO JadeAudio JA11</a> (supported since Contour 1.7.0), <a href="/devices/fiio-jiezi/">FiiO JadeAudio JIEZI</a> and <a href="/devices/snowsky-retro-nano/">SnowSky RETRO NANO</a> (since 1.8.0) and <a href="/devices/fiio-air-link/">FiiO Air Link</a> (since 1.9.6).</p>
+  <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.9.8</span></p>
   <div class="cta">
     <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">Install Contour</a>
   </div>
@@ -283,7 +283,7 @@ footer.fv p{margin:0}
         <tbody>
           <tr><td><a href="/devices/fiio-ka15/">FiiO KA15</a></td><td>USER1 to USER3, named after the profile</td><td>10 bands, -12 to +12 dB, preamp -24 to 0 dB</td><td>Yes, with FACTORY RESET</td><td>Developer, hardware and test rig, October 2026, firmware 1.1.6</td></tr>
           <tr><td><a href="/devices/fiio-k13-r2r/">FiiO K13 R2R</a></td><td>USER1 to USER10</td><td>10 bands, -24 to +12 dB, preamp -24 to +12 dB</td><td>Not yet</td><td>Developer, hardware and test rig, October 2026, firmware 1.15</td></tr>
-          <tr><td><a href="/devices/snowsky-melody/">SnowSky Melody</a></td><td>USER1 to USER3</td><td>10 bands, -12 to +12 dB, preamp -12 to +12 dB</td><td>Yes, with FACTORY RESET</td><td>Developer, hardware and test rig, October 2026, firmware 1.2.0</td></tr>
+          <tr><td><a href="/devices/snowsky-melody/">SnowSky Melody</a></td><td>USER1 to USER3</td><td>10 bands, -12 to +12 dB, preamp -24 to 0 dB in whole dB</td><td>Yes, with FACTORY RESET</td><td>Developer, hardware and test rig, October 2026, firmware 1.2.0</td></tr>
           <tr><td><a href="/devices/snowsky-tiny-a/">SnowSky Tiny A</a></td><td>USER1 to USER3</td><td>10 bands, -12 to +12 dB, preamp -12 to +12 dB</td><td>Yes, no factory reset</td><td>Developer, hardware and test rig, October 2026</td></tr>
         </tbody>
       </table>
@@ -312,7 +312,7 @@ footer.fv p{margin:0}
 <section class="plain" id="where-contour-fits">
   <h2>Where Contour fits</h2>
   <ul class="plain-list">
-    <li>Your profiles live in a library on the phone, ready for any of the twenty-five supported DACs, with no internet and no account.</li>
+    <li>Your profiles live in a library on the phone, ready for any of the twenty-eight supported DACs, with no internet and no account.</li>
     <li>AutoEQ and squig.link profiles go in with PASTE or OPEN FILE: <a href="/autoeq-to-dongle/">load an AutoEQ or squig.link profile into your dongle</a>.</li>
     <li>On the KA15, FiiO's app shows the values the KA15 stores, so its shelf Q and preamp look higher than what the KA15 plays. Contour compensates both, so the curve and the preamp it shows are what the KA15 plays.</li>
     <li>FiiO's tools offer no factory reset for the KA15. Contour's DAC page has FACTORY RESET, which saves a copy of your slots and settings first.</li>

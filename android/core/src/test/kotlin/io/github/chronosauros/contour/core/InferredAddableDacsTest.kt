@@ -12,8 +12,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The two tester switches of the ADD offer for WalkPlay DACs (Contour 1.9.3): the inferred product ids of issues #41, #42, #51 and #53 ([InferredAddableDacs]) and SchemeNo15
- * ([AddedDacs.SCHEME15_TESTER]). On: added with the template of their scheme and its band count only. Off (what a release sets for a DAC nobody confirmed): report only, as in 1.9.2.
+ * The two tester switches of the ADD offer for WalkPlay DACs (Contour 1.9.3): the inferred product ids of issues #41, #42, #51, #53 and #83 ([InferredAddableDacs]) and SchemeNo15
+ * ([AddedDacs.SCHEME15_TESTER]). On: added with the template of their scheme and its band count only. Off: report only, as in 1.9.2.
  */
 class InferredAddableDacsTest {
     @AfterTest fun clear() { AddedDacs.set(emptyList()) }
@@ -23,15 +23,19 @@ class InferredAddableDacsTest {
     private val descriptor = ("05 0C 09 01 A1 01 85 03 15 00 25 03 75 01 95 02 09 E9 09 EA 81 02 75 01 95 02 09 CD 09 CF 81 02 75 01 95 04 81 01 " +
         "06 01 FF 85 4B 75 08 95 3F 09 01 81 03 95 3F 09 02 91 02 85 54 75 08 95 3F 09 03 81 03 95 3F 09 04 91 02 C0")
         .split(" ").map { it.toInt(16).toByte() }.toByteArray()
-    private fun plan() = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, descriptor)), false))
+    private fun plan() = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, descriptor)), false, audioProtocols = listOf(0x20)))
     private fun read(bands: Int) = UnknownRead.Result(UnknownProbe.Family.WALKPLAY, vid, true, null, 0, "Custom", 0.0, bands,
         List(bands) { UnknownRead.Band(it, "PEAK", 100L * (it + 1), 0.0, 1.0, true) }, true, null, emptyList(), emptyList())
 
     @Test fun `the inferred ids are added with their scheme's template and band count while the switch is on, and are report only when it is off`() {
+        assertEquals(setOf(0x129E, 0xC200, 0xC233), InferredAddableDacs.SCHEME_11)
+        val uac1 = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, descriptor)), false, audioProtocols = listOf(0)))
+        assertNull(AddedDacs.templateFor(read(8), uac1, "KEYSION HiFi Turbo S2", 0xC233, inferred = true))
         for (pid in InferredAddableDacs.SCHEME_11) {
-            assertEquals(AddedDac.Kind.WALKPLAY_ECHO, AddedDacs.templateFor(read(8), plan(), "YUANDAO", pid, inferred = true)?.kind, "%04X".format(pid))
-            assertNull(AddedDacs.templateFor(read(10), plan(), "YUANDAO", pid, inferred = true), "10 bands on an inferred SchemeNo11 id")
-            assertNull(AddedDacs.templateFor(read(8), plan(), "YUANDAO", pid, inferred = false), "switch off")
+            val name = if (pid == 0xC233) "KEYSION HiFi Turbo S2" else "YUANDAO"
+            assertEquals(AddedDac.Kind.WALKPLAY_ECHO, AddedDacs.templateFor(read(8), plan(), name, pid, inferred = true)?.kind, "%04X".format(pid))
+            assertNull(AddedDacs.templateFor(read(10), plan(), name, pid, inferred = true), "10 bands on an inferred SchemeNo11 id")
+            assertNull(AddedDacs.templateFor(read(8), plan(), name, pid, inferred = false), "switch off")
         }
         for (pid in InferredAddableDacs.SCHEME_16) {
             val a = assertNotNull(AddedDacs.templateFor(read(10), plan(), "Kart Aura Pro", pid, inferred = true))
@@ -60,7 +64,7 @@ class InferredAddableDacsTest {
     }
 
     @Test fun `SchemeNo15 is added only while its switch is on`() {
-        assertEquals(AddedDac.Kind.WALKPLAY_SCHEME15, AddedDacs.templateFor(read(8), plan(), "Truthear KEYX", 0x4362, scheme15 = true)?.kind)
-        assertNull(AddedDacs.templateFor(read(8), plan(), "Truthear KEYX", 0x4362, scheme15 = false), "switch off: report only")
+        assertEquals(AddedDac.Kind.WALKPLAY_SCHEME15, AddedDacs.templateFor(read(8), plan(), "Another SchemeNo15", 0x4362, scheme15 = true)?.kind)
+        assertNull(AddedDacs.templateFor(read(8), plan(), "Another SchemeNo15", 0x4362, scheme15 = false), "switch off: report only")
     }
 }

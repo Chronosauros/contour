@@ -8,6 +8,7 @@ import io.github.chronosauros.contour.core.native.FiioUserSlotsLookup
 import io.github.chronosauros.contour.core.native.FiioCaptureIdentity
 import io.github.chronosauros.contour.core.native.InferredAddableDacs
 import io.github.chronosauros.contour.core.native.KtDesignRates
+import io.github.chronosauros.contour.core.native.KtMicroCatalog
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownRead
 import io.github.chronosauros.contour.core.native.UnknownTest
@@ -68,11 +69,10 @@ internal object AddedTemplates {
 
 object AddedDacs {
     /**
-     * TESTER SWITCH (Contour 1.9.3): true lets a SchemeNo15 WalkPlay ([AddableDacs.SCHEME_15], the Truthear KEYX of issue #23 first) be added after a passed TEST EQ, on
-     * [AddedTemplates.SCHEME_15]. Nobody has sent an EQ to a SchemeNo15 unit with Contour yet; the KEYX owner of issue #23 confirms ADD TO CONTOUR, a BASS BOOST send and a
-     * replug (gh-23/RESULT.md, "Tester"). A release sets it false unless that happened: SchemeNo15 is then report only again, as in 1.9.2.
+     * SchemeNo15 uses [AddedTemplates.SCHEME_15] after a passed TEST EQ. Stays true in stable 1.9.8.
+     * The UAC 1.0 block protects both the test and every write of an added WalkPlay DAC.
      */
-    const val SCHEME15_TESTER = false
+    const val SCHEME15_TESTER = true
 
     /**
      * TESTER SWITCH (Contour 1.9.3): true lets an added NiceHCK Octave ([OCTAVE_PID], WalkPlay SchemeNo18) offer LOW and HIGH SHELF besides PEAK, with the gain register of a shelf at half of the intended gain
@@ -128,7 +128,7 @@ object AddedDacs {
         scheme15: Boolean = SCHEME15_TESTER, inferred: Boolean = InferredAddableDacs.WALKPLAY_INFERRED_TESTER,
     ): AddedDac? {
         val name = productName?.takeIf { it.isNotBlank() } ?: return null
-        if (plan.positionRead) return null // the MOONDROP Position (issue 66) is read only, whatever any switch says
+        if (plan.writeRefusal != null) return null
         if (supportedByRecord(plan.vid, pid, name)) return null
         val scheme11 = pid in AddableDacs.SCHEME_11 || (inferred && pid in InferredAddableDacs.SCHEME_11)
         val maxPath = pid in AddableDacs.SCHEME_16 || pid in AddableDacs.SCHEME_18 || (inferred && (pid in InferredAddableDacs.SCHEME_16 || pid in InferredAddableDacs.SCHEME_18))
@@ -142,14 +142,20 @@ object AddedDacs {
             }
             UnknownProbe.Family.FIIO -> if (FiioUserSlotsLookup.has(name) && read.bands.size == GeneratedDevices.SNOWSKY_TINY_A.maxFilters) AddedDac(AddedDac.Kind.FIIO_TINY, plan.vid, pid, name, read.bands.size) else null
             // a KT chip whose bands are not at 0x26 (KT_1132L, KT_3016L) is report only: the test and the template write register 0x26 and up (the S-Link, KT_3016L, while its plan has the map of its own: [UnknownProbe.Plan.kt3016]); the rate is [KtDesignRates.rateFor]'s (null = report only)
-            UnknownProbe.Family.KT_MICRO -> if (UnknownTest.ktLayoutRefused(plan, pid) || ktGainUnknown(read) || !read.complete) null // a read without its five bands (a unit whose registers hold text) is never a template
+            UnknownProbe.Family.KT_MICRO -> if (UnknownTest.ktLayoutRefused(plan, pid) || !read.complete || !ktCanAdd(read, plan)) null
                 else KtDesignRates.rateFor(plan.vid, pid, name, read.bands.map { b -> b.f.toInt() }, ktRateTester, u3Tester, plan.kt3016)?.let { AddedDac(AddedDac.Kind.KT_MICRO, plan.vid, pid, name, read.bands.size, it.hz) }
             UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE, UnknownProbe.Family.MOONDROP_GEN2_READ -> null
         }
     }
 
-    /** A KT unit whose digital DAC gain is not known (no channel flags, 0x66 not zero): every send would be refused, so it is not added; SEND REPORT, with the reason in the notes of the read. */
-    private fun ktGainUnknown(read: UnknownRead.Result): Boolean = (read.backup as? UnknownRead.KtBackup)?.registers?.toMap()?.let { UnknownRead.ktGainUnknown(it) } == true
+    /** Ordinary KT units need the switch and gain the normal session reads. The S-Link has its own TEST EQ gate. */
+    private fun ktCanAdd(read: UnknownRead.Result, plan: UnknownProbe.Plan): Boolean {
+        val regs = (read.backup as? UnknownRead.KtBackup)?.registers?.toMap() ?: return false
+        if (UnknownRead.ktGainUnknown(regs)) return false
+        if (plan.kt3016) return true
+        val map = KtMicroCatalog.kt0211
+        return (regs[map.enableRegister]?.firstOrNull() ?: -1) in 0..3 && map.digitalGainRegister in regs
+    }
 
     internal fun tinyConfig(a: AddedDac) = GeneratedDevices.SNOWSKY_TINY_A.copy(
         productName = a.name,

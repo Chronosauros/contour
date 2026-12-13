@@ -264,7 +264,14 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
         val jobs: List<() -> SettingReading> =
             readable.sortedBy(::readRank).map { s -> val r = s.read as SettingRead.FiioGet; { readOne(c, s.id, r.command, r.replyData, r.decode, false, log) } } +
                 target.info.map { i -> { readOne(c, i.id, i.command, i.replyData, i.decode, true, log) } }
-        jobs.mapIndexed { n, job -> if (n > 0) pause(gap); job() }
+        val readings = jobs.mapIndexed { n, job -> if (n > 0) pause(gap); job() }
+        // VOLUME STEPS arrives after VOLUME. Check the scale before publishing or backing up the reading.
+        val volume = readable.firstOrNull { it.id == "volume" } ?: return@guarded readings
+        val top = volume.maxFor { id -> readings.firstOrNull { it.id == id }?.value }
+        readings.map { r ->
+            if (r.id == volume.id && r.value != null && r.value > top) r.copy(value = null, note = "unparsable reply")
+            else r
+        }
     }
     private fun hex(b: ByteArray) = b.joinToString(" ") { "%02x".format(it.toInt() and 255) }
     private fun readOne(c: FiioCodec, id: String, cmd: Int, replyData: Int, decode: (ByteArray) -> Int?, crcOptional: Boolean, log: (String) -> Unit): SettingReading {
@@ -601,7 +608,7 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
         val slots = c.config.userSlots.sorted().map { slot ->
             log("reset backup: reading slot $slot")
             val state = readSlot(slot, explicitUserAction = true)
-            FiioSlotBackup(slot, state.names[slot], state.raw.copy(activeSlot = slot))
+            FiioSlotBackup(slot, state.names[slot], state.raw)
         }
         val known = target.settings.map { it.id }.toSet()
         val readings = readSettings(log).filter { it.id in known }
@@ -665,9 +672,21 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
                 val eq = c.importExact(sb.snapshot)
                 val profile = Profile("restore-${sb.slot}", sb.name.orEmpty(), bands = eq.bands, preampDb = eq.preampDb, createdAt = 0, updatedAt = 0)
                 val r = write(profile, explicitHold = true, targetSlot = sb.slot)
-                log("reset restore: $label ${if (r.verified) "VERIFIED" else "NOT VERIFIED"}${r.reason?.let { ": $it" }.orEmpty()}")
-                lines += if (r.verified) "$label: restored" + (r.reason?.let { " ($it)" } ?: "") else "$label: NOT restored: ${r.reason}"
-                if (!r.verified) ok = false
+                val back = r.readback as? NativeState.Fiio
+                // A normal send verifies the planned (whole-dB on KA15) preamp and treats a failed rename as a note.
+                // A restore must also match the saved register and name.
+                val problems = buildList {
+                    if (!r.verified || back == null) add("$label: NOT restored: ${r.reason ?: "no reply"}")
+                    else {
+                        val name = back.names[sb.slot]
+                        if (r.reason != null) add("$label: NOT restored: ${r.reason}")
+                        else if (c.config.userSlotNames && name != sb.name) add("$label name: NOT restored: the DAC reads $name, saved ${sb.name}")
+                        if (back.raw.preampTenths != sb.snapshot.preampTenths)
+                            add("$label PREAMP: NOT restored: the DAC reads ${back.preamp} dB, saved ${eq.preampDb} dB")
+                    }
+                }
+                log("reset restore: $label " + if (problems.isEmpty()) "VERIFIED" else "NOT VERIFIED: ${problems.joinToString("; ")}")
+                if (problems.isEmpty()) lines += "$label: restored" else { lines += problems; ok = false }
             } catch (e: java.io.IOException) {
                 lines += "$label: NOT restored: ${e.message}"; ok = false; lost = true
             } catch (e: IllegalArgumentException) {
@@ -675,6 +694,7 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
             }
         }
         val byId = target.settings.associateBy { it.id }
+        var confirmedSteps: Int? = null
         for ((id, value) in backup.settings.entries.sortedBy { FiioReset.restoreRank(it.key) }) {
             val s = byId[id] ?: continue
             val label = s.label
@@ -682,7 +702,15 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
             if (!s.writeEnabled) continue // read-only on this DAC: nothing to write back
             try {
                 val now = readValue(c, s, log)
-                if (now == value) { lines += "$label: unchanged"; continue }
+                // Even the same volume number can be louder on a different scale.
+                if (id == "volume" && (confirmedSteps == null || value !in s.min..s.maxFor { confirmedSteps })) {
+                    lines += "$label: NOT restored: ${byId.getValue("volume-steps").label}"
+                    ok = false; continue
+                }
+                if (now == value) {
+                    if (id == "volume-steps") confirmedSteps = value
+                    lines += "$label: unchanged"; continue
+                }
                 // A row whose write takes the DAC off the bus (the KA15's USB AUDIO) is not written here: the slot select and the rows after it would go with
                 // the session. The restore says what the DAC holds instead; the DAC page switches it (DacSetting.reconnectsAfterWrite).
                 if (s.reconnectsAfterWrite) {
@@ -690,7 +718,10 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
                     ok = false; continue
                 }
                 when (val o = writeOne(c, s, value, log)) {
-                    SettingWriteOutcome.Verified -> lines += "$label: restored"
+                    SettingWriteOutcome.Verified -> {
+                        if (id == "volume-steps") confirmedSteps = value
+                        lines += "$label: restored"
+                    }
                     is SettingWriteOutcome.Mismatch -> { lines += "$label: NOT restored: the DAC reads ${o.read}, saved $value"; ok = false }
                     SettingWriteOutcome.NoReply, SettingWriteOutcome.NotQuiet -> { lines += "$label: NOT restored: no reply"; ok = false }
                 }
@@ -705,8 +736,11 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
             try {
                 val now = selectSlot(slot, explicitUserAction = true)
                 lines += if (now == slot) "The DAC is back on ${c.config.slotLabels[slot] ?: "slot $slot"}" else "The DAC reports slot $now, not ${c.config.slotLabels[slot] ?: "slot $slot"}"
-            } catch (e: java.io.IOException) {
+                if (now != slot) ok = false
+            } catch (e: Exception) {
+                if (e !is java.io.IOException && e !is IllegalArgumentException) throw e
                 lines += "The DAC did not confirm the return to slot $slot: ${e.message}"
+                ok = false
             }
         } else if (slot != null && slot !in c.config.userSlots) lines += "The DAC was on a stock preset or Close EQ before the reset: choose it on the DAC"
         FiioRestoreResult(lines, ok)

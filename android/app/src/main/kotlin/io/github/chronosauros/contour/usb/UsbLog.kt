@@ -2,6 +2,8 @@ package io.github.chronosauros.contour.usb
 
 import android.os.SystemClock
 import android.util.Log
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -11,8 +13,15 @@ object UsbLog {
     private const val CAPACITY = 500
     private val t0 = SystemClock.elapsedRealtime()
     private val ring = ArrayDeque<String>(CAPACITY)
-    private val _lines = MutableStateFlow<List<String>>(emptyList())
-    val lines: StateFlow<List<String>> = _lines
+    // Signal changes cheaply. Only a snapshot request or a live collector copies the ring.
+    private val revision = MutableStateFlow(0L)
+    @OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+    val lines: StateFlow<List<String>> = object : StateFlow<List<String>> {
+        override val value: List<String> get() = synchronized(ring) { ring.toList() }
+        override val replayCache: List<List<String>> get() = listOf(value)
+        override suspend fun collect(collector: FlowCollector<List<String>>): Nothing =
+            revision.collect { collector.emit(value) }
+    }
 
     fun hex(b: ByteArray, n: Int = b.size): String = buildString(n * 3) {
         for (i in 0 until n) {
@@ -31,7 +40,7 @@ object UsbLog {
         synchronized(ring) {
             if (ring.size == CAPACITY) ring.removeFirst()
             ring.addLast(stamped)
-            _lines.value = ring.toList()
+            revision.value++
         }
     }
 }

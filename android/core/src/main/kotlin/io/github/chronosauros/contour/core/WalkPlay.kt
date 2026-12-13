@@ -57,8 +57,8 @@ object WalkPlay {
         FilterType.HIGH_SHELF -> TYPE_HSQ
         FilterType.LOW_PASS -> TYPE_LP
         FilterType.HIGH_PASS -> TYPE_HP
-        // WalkPlay has no band-pass or all-pass code: refuse by name, never fall back to a peak.
-        FilterType.BAND_PASS, FilterType.ALL_PASS ->
+        // No WalkPlay code for these shapes. Refuse by name, never fall back to a peak.
+        FilterType.BAND_PASS, FilterType.ALL_PASS, FilterType.NOTCH, FilterType.BAND_STOP ->
             throw IllegalArgumentException("${type.name} is not supported by WalkPlay DACs")
     }
 

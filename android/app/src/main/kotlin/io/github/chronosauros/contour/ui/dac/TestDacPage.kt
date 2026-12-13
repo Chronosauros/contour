@@ -5,7 +5,8 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -99,7 +101,7 @@ fun TestDacPage(added: AddedDac, top: Dp, bottom: Dp, onToast: (UiText) -> Unit,
                 ReportLink.message(TestWatch.open(context, base, added.vid, added.pid, added.name), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
             }
         }
-        HoldRemove(stringResource(R.string.test_dac_remove), onRemove)
+        HoldRemove(added, stringResource(R.string.test_dac_remove), onRemove)
     }
 }
 
@@ -124,7 +126,7 @@ private fun PageButton(text: String, tag: String, onClick: () -> Unit) {
 
 /** A button that works only when held for [REMOVE_HOLD_MS]: the accent fills it from the left while it is held; let go early and nothing happens. */
 @Composable
-private fun HoldRemove(text: String, onDone: () -> Unit) {
+private fun HoldRemove(added: AddedDac, text: String, onDone: () -> Unit) {
     val c = pal
     val haptics = LocalHaptics.current
     val scope = rememberCoroutineScope()
@@ -139,23 +141,34 @@ private fun HoldRemove(text: String, onDone: () -> Unit) {
             .background(c.surface2)
             .drawBehind { drawRect(c.accent, size = Size(size.width * fill.value, size.height)) }
             .testTag("test_dac_remove")
-            .pointerInput(Unit) {
-                detectTapGestures(onPress = {
+            .pointerInput(added) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
                     haptics.holdStart(REMOVE_HOLD_MS)
                     val job = scope.launch {
                         fill.snapTo(0f)
                         fill.animateTo(1f, tween(REMOVE_HOLD_MS, easing = LinearEasing))
-                        haptics.release()
-                        onDone()
                     }
-                    val released = tryAwaitRelease()
-                    if (fill.value < 1f) {
+                    var held = false
+                    try {
+                        // Only the pointer timeout authorizes removal, regardless of the animator duration scale.
+                        held = withTimeoutOrNull(REMOVE_HOLD_MS.toLong()) {
+                            while (true) {
+                                val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (!ch.pressed || ch.isConsumed || ch.position.x < 0f || ch.position.x >= size.width ||
+                                    ch.position.y < 0f || ch.position.y >= size.height) break
+                                awaitPointerEvent(PointerEventPass.Final)
+                                if (ch.isConsumed) break
+                            }
+                        } == null
+                    } finally {
                         job.cancel()
-                        haptics.holdCancel(fill.value)
+                        if (!held) haptics.holdCancel(fill.value)
                         scope.launch { fill.snapTo(0f) }
                     }
-                    released
-                })
+                    if (held) { haptics.release(); onDone() }
+                }
             },
         contentAlignment = Alignment.Center,
     ) { Text(text, style = Type.segment, color = c.text, maxLines = 1) }

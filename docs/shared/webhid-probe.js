@@ -10,7 +10,7 @@
     2. isDeviceBlocked, matchFamilyGate, isPlainAdapter: which device gets NO frame at all, and which one passes the gate of a family
        (VID AND the shape of the WebHID report descriptor: report id, Output/Input size in one collection, usage page).
     3. validateFrame: the runtime check that runs on EVERY frame right before device.sendReport() - never a report id other than the family's,
-       never 0x54, in "read" mode only the listed read opcodes, in "write-test" mode only the one band-0 test write (and its RAM apply).
+       never 0x54, in "read" mode only the listed read opcodes, in "write-test" mode only band 0 on KT Micro and FiiO.
     4. probeDevice (Step 1, read only): firmware / slot / preamp / bands / frames and a full immutable backupSnapshot.
     5. createVerifySession / runSafeWriteTest (Step 2, optional, only when canVerifyWrite): backup -> write ONE band (PEAK -1.0 dB, 1000 Hz,
        Q 1.0 on band 0) -> read back -> optional replug -> restore the exact backup (also in finally, also by restoreOriginalEq()).
@@ -18,8 +18,8 @@
        The URL never carries personal data (credit, contact, email, serial, serialNumber, profiles are removed before encoding and on decoding).
 
   Never, whatever a caller asks: report id 0x54, FiiO command 0x21, a device with an interface of class 0xFE (DFU), VID 0x0A12 (a Bluetooth chip
-  vendor shared by many brands; descriptor only), a write without the complete backup of Step 1, a write to a factory preset (slots 0..6 on a
-  FiiO / 0..4 on a Moondrop VID 0x35D8) or to a bypass slot, any write to a Moondrop gen-1 cable (its biquads cannot be read back) or to a
+  vendor shared by many brands; descriptor only), a write without the complete backup of Step 1, a write to a factory preset or a bypass slot,
+  any write to a WalkPlay DAC (including Moondrop VID 0x35D8), a Moondrop gen-1 cable (its biquads cannot be read back) or a
   Synaptics CAPE device (the seven (VID, PID) pairs of CAPE_PAIRS only, report only).
   Every value from a device or from a link goes to the page with textContent only.
 */
@@ -223,6 +223,7 @@
     { id: "crinear-protocol-max", name: "CrinEar Protocol Max", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43CC, productName: "Protocol Max", matchByName: false, nameAliases: [] },
     { id: "crinear-protocol-micro", name: "CrinEar Protocol Micro", family: "walkplay", status: "stable", bands: 8, vid: 0x3302, pid: 0xC20F, productName: "unknown", matchByName: false, nameAliases: [] },
     { id: "epz-tp65", name: "EPZ TP65", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x4325, productName: "TP65", matchByName: true, nameAliases: [] },
+    { id: "fosi-audio-ds3", name: "Fosi Audio DS3", family: "fosi", status: "stable", bands: 32, vid: 0x152A, pid: 0x889B, productName: "Fosi Audio DS3", matchByName: true, nameAliases: [], altIds: [{ vid: 0x20B1, pid: 0x80D5, productName: "Fosi Audio DS3" }] },
     { id: "fiio-air-link", name: "FiiO Air Link", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0158, productName: "FIIO Air Link", matchByName: true, nameAliases: [], altIds: [{ pid: 0x4033, productName: "FIIO Air Link" }] },
     { id: "fiio-ja11", name: "FiiO JadeAudio JA11", family: "fiio", status: "stable", bands: 5, vid: 0x2972, pid: 0x0102, productName: "JadeAudio JA11", matchByName: true, nameAliases: [], altIds: [{ pid: 0x0101, productName: "JadeAudio JA11" }] },
     { id: "fiio-jiezi", name: "FiiO JadeAudio JIEZI", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0151, productName: "JadeAudio JIEZI", matchByName: true, nameAliases: [], altIds: [{ pid: 0x0150, productName: "JadeAudio JIEZI" }] },
@@ -233,6 +234,7 @@
     { id: "kiwi-ears-ad1", name: "Kiwi Ears AD1", family: "ktmicro", status: "stable", bands: 5, vid: 0x3302, pid: 0x20E3, productName: "AD1", matchByName: true, nameAliases: [] },
     { id: "kiwi-ears-ad1-pro", name: "Kiwi Ears AD1 Pro", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0113, productName: "Kiwi Ears AD1 Pro", matchByName: true, nameAliases: [] },
     { id: "kiwi-ears-allegro-mini", name: "Kiwi Ears Allegro Mini", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0111, productName: "Kiwi Ears-Allegro Mini", matchByName: true, nameAliases: ["Kiwi Ears Allegro Mini"] },
+    { id: "letshuoer-lc01", name: "LETSHUOER LC01", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43EF, productName: "LC01", matchByName: true, nameAliases: [] },
     { id: "moondrop-chu-ii-dsp", name: "Moondrop CHU II DSP", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0113, productName: "Chu2 DSP", matchByName: true, nameAliases: [] },
     { id: "moondrop-dawn-pro-2", name: "Moondrop Dawn Pro 2", family: "moondrop", status: "stable", bands: 8, vid: 0x35D8, pid: 0x011D, productName: "DAWN PRO2", matchByName: true, nameAliases: [] },
     { id: "moondrop-dusk", name: "Moondrop DUSK-SP", family: "moondrop-gen1", status: "stable", bands: 9, vid: 0x35D8, pid: 0x1499, productName: "DUSK-SP", matchByName: true, nameAliases: [] },
@@ -241,15 +243,16 @@
     { id: "nicehck-octave", name: "NiceHCK Octave", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x39C3, productName: "Octave", matchByName: true, nameAliases: [] },
     { id: "snowsky-melody", name: "SnowSky Melody", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0126, productName: "SNOWSKY Melody", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0127, productName: "SNOWSKY Melody" }] },
     { id: "snowsky-retro-nano", name: "SnowSky RETRO NANO", family: "fiio", status: "stable", bands: 10, vid: 0x0A12, pid: 0x4007, productName: "RETRO NANO", matchByName: true, nameAliases: [] },
-    { id: "snowsky-tiny-a", name: "SnowSky Tiny A", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0147, productName: "SNOWSKY TINY A", matchByName: false, nameAliases: [] },
+    { id: "snowsky-tiny-a", name: "SnowSky Tiny A", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0147, productName: "SNOWSKY TINY A", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0146, productName: "SNOWSKY TINY A" }] },
     { id: "tanchjim-space-ii", name: "TANCHJIM SPACE II", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x4381, productName: "TANCHJIM-SPACE II", matchByName: true, nameAliases: [] },
-    { id: "trn-black-pearl", name: "TRN Black Pearl", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43E8, productName: "TE-C", matchByName: false, nameAliases: [] }
+    { id: "trn-black-pearl", name: "TRN Black Pearl", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43E8, productName: "TE-C", matchByName: false, nameAliases: [] },
+    { id: "truthear-keyx", name: "Truthear KEYX", family: "walkplay", status: "stable", bands: 8, vid: 0x3302, pid: 0x4362, productName: "Truthear KEYX", matchByName: true, nameAliases: [] }
   ]);
 
   /**
    * The record of a device Contour already supports, or null. matchByName: VID and PID and the exact USB product name (the record's productName or one
    * of its nameAliases, compared with ===); otherwise VID and PID alone. altIds (the record's usb.altIds: the same unit under another PID, a FiiO set to
-   * UAC 1.0) always need the exact USB product name. [vid] and [pid] are numbers (or "0x3302" / "3302").
+   * UAC 1.0, or under another VID and PID when the entry has its own vid, the Fosi Audio DS3 in UAC 1.0) always need the exact USB product name. [vid] and [pid] are numbers (or "0x3302" / "3302").
    */
   function findKnownDevice(vid, pid, productName) {
     var v = parseId(vid);
@@ -257,8 +260,8 @@
     if (!(v >= 0) || !(p >= 0)) return null;
     for (var i = 0; i < KNOWN_DEVICES.length; i++) {
       var k = KNOWN_DEVICES[i];
+      if (k.altIds && k.altIds.some(function (a) { return (a.vid === undefined ? k.vid : a.vid) === v && a.pid === p && a.productName === productName; })) return k;
       if (k.vid !== v) continue;
-      if (k.altIds && k.altIds.some(function (a) { return a.pid === p && a.productName === productName; })) return k;
       if (k.pid !== p) continue;
       if (!k.matchByName) return k;
       if (typeof productName === "string" && (productName === k.productName || k.nameAliases.indexOf(productName) >= 0)) return k;
@@ -283,7 +286,8 @@
   var CAPE_PAIRS = [[0x06CB, 0x1594], [0x06CB, 0x1595], [0x3302, 0x33B4], [0x3302, 0x3395], [0x3302, 0x3366], [0x3302, 0x3365], [0x3302, 0x33A7]];
 
   var FAMILIES = deepFreeze({
-    walkplay: { key: "walkplay", label: "WalkPlay", vids: [0x3302, 0x35D8], reportId: 0x4B, outputBytes: [63], inputBytes: [63], pageRule: "vendor-ff01", canWriteTest: true },
+    // WebHID cannot confirm UAC 2.0 or exclude DFU for any WalkPlay scheme, including Moondrop.
+    walkplay: { key: "walkplay", label: "WalkPlay", vids: [0x3302, 0x35D8], reportId: 0x4B, outputBytes: [63], inputBytes: [63], pageRule: "vendor-ff01", canWriteTest: false },
     ktmicro: { key: "ktmicro", label: "KT Micro", vids: [0x31B2, 0x3302], reportId: 0x4B, outputBytes: [10], inputBytes: [10], pageRule: "vendor-ff01", canWriteTest: true },
     fiio: { key: "fiio", label: "FiiO", vids: [0x2972], reportId: 0x07, outputBytes: [63, 65], inputBytes: [63, 65], pageRule: "fiio", canWriteTest: true },
     moondropGen1: { key: "moondrop-gen1", label: "Moondrop gen 1", vids: [0x35D8], reportId: 0x01, outputBytes: [61], inputBytes: [61], pageRule: "consumer", canWriteTest: false },
@@ -628,6 +632,7 @@
     if (f.cmd !== 0x15) refuse("forbidden-opcode", "FiiO: command " + hex2(f.cmd) + " is not the band write (0x15)");
     if (f.len !== 8) refuse("bad-size", "FiiO band write: LEN 8");
     if (g(d, 6) !== 0) refuse("not-band-0", "FiiO: the test writes band 0 only");
+    if (u16be(d, 11) === 0) refuse("unrestorable-backup");
     if (g(d, 13) > 6) refuse("bad-type", "FiiO: filter type byte " + g(d, 13));
     if (!ctx || !Number.isInteger(ctx.slot)) refuse("no-context", "FiiO write test needs the active slot");
     if (!fiioSlotWritable(ctx.slot)) refuse("factory-slot", "FiiO: slot " + ctx.slot + " is a factory preset or the bypass, never written");
@@ -666,7 +671,9 @@
     var d;
     try { d = toBytes(payload); } catch (e) { refuse("bad-payload", "payload is not bytes"); }
     if (d.length === 0 || d.length > Math.max.apply(null, fam.outputBytes)) refuse("bad-size", fam.label + ": payload size " + d.length);
-    if (mode === "write-test" && !fam.canWriteTest) refuse("write-forbidden", fam.label + ": no write is ever sent (its coefficients cannot be read back)");
+    if (mode === "write-test" && !fam.canWriteTest) {
+      refuse("write-forbidden", fam.label + (fam.key === "walkplay" ? ": no write test" : ": no write is ever sent (its coefficients cannot be read back)"));
+    }
     if (fam.key === "walkplay") (mode === "read" ? checkWalkPlayRead(d) : checkWalkPlayWrite(d, ctx));
     else if (fam.key === "ktmicro") (mode === "read" ? checkKtRead(d) : checkKtWrite(d));
     else if (fam.key === "fiio") (mode === "read" ? checkFiioRead(d) : checkFiioWrite(d, ctx));
@@ -687,7 +694,10 @@
   }
 
   /** Waits for one input report that [match] accepts; the listener is removed in finally, the timer cleared in finally. */
-  async function sendAndWait(device, reportId, padded, match, timeoutMs) {
+  async function sendAndWait(link, reportId, padded, match, timeoutMs) {
+    var device = link.device;
+    // WebHID cannot cancel a pending send. Do not start a retry or restore on top of it.
+    if (link.sending) throw new ProbeSafetyError("send-timeout");
     var listener = null, timer = null, resolveReply;
     var reply = new Promise(function (resolve) { resolveReply = resolve; });
     if (match) {
@@ -701,10 +711,19 @@
       device.addEventListener("inputreport", listener);
     }
     try {
-      await device.sendReport(reportId, padded);
-      if (!match) return null;
-      timer = setTimeout(function () { resolveReply(null); }, timeoutMs);
-      return await reply;
+      var deadline = new Promise(function (resolve, reject) {
+        timer = setTimeout(function () {
+          if (link.sending) reject(new ProbeSafetyError("send-timeout"));
+          else resolve(null);
+        }, timeoutMs);
+      });
+      link.sending = true;
+      var exchange = (async function () {
+        try { await device.sendReport(reportId, padded); }
+        finally { link.sending = false; }
+        return match ? reply : null;
+      })();
+      return await Promise.race([exchange, deadline]);
     } finally {
       if (listener) device.removeEventListener("inputreport", listener);
       if (timer) clearTimeout(timer);
@@ -741,7 +760,7 @@
       for (var attempt = 0; attempt < attempts; attempt++) {
         validateFrame(fam, fam.reportId, padded, "read", link.ctx);
         link.sentCount++;
-        var rx = await sendAndWait(device, fam.reportId, padded, accept, timeoutMs);
+        var rx = await sendAndWait(link, fam.reportId, padded, accept, timeoutMs);
         if (rx) { record(op, data, rx); return rx; }
       }
       record(op, data, other);
@@ -754,7 +773,7 @@
       var padded = pad(data);
       validateFrame(fam, fam.reportId, padded, "write-test", Object.assign({}, link.ctx, ctx || {}));
       link.sentCount++;
-      var rx = await sendAndWait(device, fam.reportId, padded, ackMatch || null, timeoutMs);
+      var rx = await sendAndWait(link, fam.reportId, padded, ackMatch || null, timeoutMs);
       record(op, data, rx);
       await sleep(settleScale !== null ? settleScale : settleMs || 0);
       return rx;
@@ -821,9 +840,9 @@
         for (var m = 0; m < 10; m++) {
           var md = await link.ask("BAND" + m, wpBandRequest(m, true), wpBandReply(m));
           if (!md) break;
-          if (m === 0 && res.slot === undefined) res.slot = md[35];
           var mp = wpParseBand(md);
           if (!mp.real) break;
+          if (md[35] !== res.slot) slotConsistent = false;
           res.bands.push(mp.band);
           raws.push({ i: m, raw: Array.from(md.subarray(0, 37)) });
         }
@@ -832,7 +851,7 @@
         if (preGain) { preRaw = jsRound(i16le(preGain, 3) / 256 * 100) / 100; res.preampDb = preRaw; }
         if (idx) {
           var closingIdx = await link.ask("SLOT", [WP.READ, WP.CMD_EQ_ACTIVE, 0x00], wpSlotReply);
-          slotConsistent = !!closingIdx && closingIdx[3] === res.slot;
+          slotConsistent = slotConsistent && !!closingIdx && closingIdx[3] === res.slot;
         }
       } else {
         if (!v) return res;
@@ -868,7 +887,7 @@
     async currentSlot(link) {
       if (link.device.vendorId === 0x35D8) {
         var idx = await link.ask("SLOT", [WP.READ, WP.CMD_EQ_ACTIVE, 0x00], wpSlotReply);
-        if (idx) return idx[3];
+        return idx ? idx[3] : null;
       }
       var b0 = await walkplay.readBand0(link);
       return b0 ? b0.raw[35] : null;
@@ -904,6 +923,21 @@
   function ktWrite(reg, v) { return [reg, 0, 0, 0, 0x57, 0, v[0], v[1], v[2], v[3]]; }
   function ktReply(reg, cmd) { return function (d) { return d.length >= 10 && d[0] === reg && d[4] === (cmd || 0x52); }; }
 
+  // Same test as UnknownRead.ktRegistersAreText: the switch and band registers hold a name/date.
+  function ktRegistersAreText(regs) {
+    var chars = 0;
+    for (var r = 0x24; r <= 0x2F; r++) {
+      if (!regs[r]) continue;
+      for (var i = 0; i < regs[r].length; i++) {
+        var b = regs[r][i];
+        if (!b) continue;
+        if (b < 0x20 || b > 0x7E) return false;
+        chars++;
+      }
+    }
+    return chars >= 4;
+  }
+
   var kt = {
     async readEq(link) {
       var res = { answered: false, bands: [], complete: false };
@@ -926,13 +960,14 @@
       var fl = await link.ask("REG_01", ktRead(0x01), ktReply(0x01));
       if (fl) regs[0x01] = Array.from(fl.subarray(6, 10));
       else if (dg && (regs[0x66][0] !== 0 || regs[0x66][1] !== 0)) { res.notes = (res.notes || []).concat(["channel flags (0x01) not answered and 0x66 is not zero: the digital DAC gain is not known"]); }
-      for (var i = 0; i < 5; i++) {
+      res.otherLayout = KT_OTHER_LAYOUT_PIDS.indexOf(link.device.productId) >= 0 || ktRegistersAreText(regs);
+      for (var i = 0; !res.otherLayout && i < 5; i++) {
         var gf = regs[0x26 + 2 * i], qt = regs[0x27 + 2 * i];
         if (!gf || !qt) break;
         var freq = u16le(gf, 2), q = u16le(qt, 0) / 1000;
         res.bands.push({ i: i, type: typeName(KT_TYPES, qt[2]), f: freq, g: i16le(gf, 0) / 10, q: q, enabled: freq > 0 && q > 0 });
       }
-      res.bandCount = res.bands.length;
+      if (!res.otherLayout) res.bandCount = res.bands.length;
       res.complete = all && res.bands.length === 5;
       res.backup = { family: FAMILIES.ktmicro.label, vid: link.device.vendorId, firmware: res.firmware || null,
         registers: Object.keys(regs).map(function (k) { return { reg: Number(k), value: regs[k] }; }).sort(function (a, b) { return a.reg - b.reg; }) };
@@ -1009,7 +1044,8 @@
         raws.push({ i: i, gainTenths: p.gainTenths, freq: p.f, qHundredths: p.qHundredths, type: p.type });
       }
       var closing = await link.ask("SLOT", fiioBuild(link, false, 0x16, []), fiioReply(0x16, 1));
-      res.bandCount = count >= 0 ? count : undefined;
+      // COUNT remains in the raw frames and backup even if a band timed out.
+      res.bandCount = count < 0 ? undefined : ok ? count : res.bands.length;
       res.complete = ok && preTenths !== null && !!closing && closing[6] === res.slot;
       res.backup = { family: FAMILIES.fiio.label, vid: link.device.vendorId, slot: res.slot, count: count, preampTenths: preTenths, bands: raws };
       return res;
@@ -1155,9 +1191,9 @@
     });
   }
 
-  function verifyDecision(fam, vid, read, outputBytes, pid) {
+  function verifyDecision(fam, vid, read, outputBytes) {
     if (!read || !read.answered) return { ok: false, reason: "no-answer" };
-    if (fam.key === "ktmicro" && KT_OTHER_LAYOUT_PIDS.indexOf(pid) >= 0) return { ok: false, reason: "kt-other-register-layout" };
+    if (fam.key === "ktmicro" && read.otherLayout) return { ok: false, reason: "kt-other-register-layout" };
     if (!fam.canWriteTest) return { ok: false, reason: "not-restorable" };
     if (!read.complete || !read.backup) return { ok: false, reason: "incomplete-backup" };
     if (fam.key === "ktmicro" && !ktBandsPlausible(read)) return { ok: false, reason: "kt-bands-not-plausible" };
@@ -1165,6 +1201,7 @@
     if (fam.key === "fiio") {
       if (read.slot === 10 || read.slot === 11 || read.slot === 240) return { ok: false, reason: "bypass-slot" };
       if (!fiioSlotWritable(read.slot)) return { ok: false, reason: "factory-slot" };
+      if (read.backup.bands[0].qHundredths === 0) return { ok: false, reason: "unrestorable-backup" };
     }
     var driver = DRIVERS[fam.key];
     if (!driver || !driver.restorePlan) return { ok: false, reason: "not-restorable" };
@@ -1172,6 +1209,9 @@
       var outLen = outputBytes || fam.outputBytes[0];
       var plan = driver.restorePlan(read.backup, { seq: 0 });
       if (!plan || !Array.isArray(plan.writes) || !plan.writes.length) return { ok: false, reason: "unrestorable-backup" };
+      var original = fam.key === "ktmicro" ? plan.expected : read.backup.bands[0];
+      var test = driver.testPlan(read.backup, { seq: 0 });
+      if (driver.matches(original, test.expected, fam.key === "fiio")) return { ok: false, reason: "test-band-unchanged" };
       for (var i = 0; i < plan.writes.length; i++) {
         var raw = toBytes(plan.writes[i].bytes);
         if (raw.length > outLen) return { ok: false, reason: "unrestorable-backup" };
@@ -1246,7 +1286,7 @@
       if (typeof read.slot === "number") {
         probe.slot = { index: read.slot, label: read.slotLabel !== undefined ? read.slotLabel : slotLabelFor(fam && fam.key, vid, read.slot) };
       }
-      if (typeof read.preampDb === "number") probe.preampDb = read.preampDb;
+      if (typeof read.preampDb === "number" && read.preampDb >= -128 && read.preampDb <= 32) probe.preampDb = read.preampDb;
       if (typeof read.bandCount === "number") probe.bandCount = read.bandCount;
       if (read.bands && read.bands.length) probe.bands = read.bands;
       if (Array.isArray(read.notes) && read.notes.length) probe.notes = read.notes.slice(0, 8);
@@ -1307,7 +1347,7 @@
       var snapshot = clone(read.backup);
       snapshot.complete = read.complete === true;
       out.backupSnapshot = deepFreeze(snapshot);
-      var decision = verifyDecision(gate.family, device.vendorId, read, gate.outputBytes, device.productId);
+      var decision = verifyDecision(gate.family, device.vendorId, read, gate.outputBytes);
       out.canVerifyWrite = decision.ok;
       out.verifyBlockedReason = decision.reason;
       return out;
@@ -1328,7 +1368,7 @@
   /* ================================================================================================================================ */
 
   /**
-   * One band, one change, always put back: 1) backup (a fresh read, immutable), 2) write PEAK -1.0 dB @ 1000 Hz, Q 1.0 on band 0 (WalkPlay: plus the RAM apply),
+   * One band, one change, always put back: 1) backup (a fresh read, immutable), 2) write PEAK -1.0 dB @ 1000 Hz, Q 1.0 on band 0,
    * 3) read it back, 4) optional replug, 5) restore the exact backup of band 0. restore() is also what runSafeWriteTest calls in finally; restoreOriginalEq()
    * is the public emergency button. Throws ProbeSafetyError when Step 1 did not unlock the test.
    * opts: { consent (must be true before writeTestBand), timeoutMs, maxAttempts, settleMs }.
@@ -1338,15 +1378,16 @@
     if (!probeResult || probeResult.canVerifyWrite !== true || !probeResult.gate || !probeResult.backupSnapshot || probeResult.backupSnapshot.complete !== true) {
       throw new ProbeSafetyError("verify-blocked", "the write test needs a Step 1 that unlocked it (" + (probeResult && probeResult.verifyBlockedReason || "no probe result") + ")");
     }
-    var gate = probeResult.gate;
-    var fam = resolveFamily(gate.key);
+    var fam = resolveFamily(probeResult.gate.key);
     if (!fam) throw new ProbeSafetyError("verify-blocked", "unknown family");
     var driver = DRIVERS[fam.key];
     if (!fam.canWriteTest || !driver.testPlan) throw new ProbeSafetyError("verify-blocked", fam.label + ": no write test");
     var initialDevice = Array.isArray(deviceOrList)
       ? selectHidDevice(deviceOrList, { vid: probeResult.vid, pid: probeResult.pid, family: fam.key, meta: opts.meta })
       : (deviceOrList || probeResult.device);
-    if (!initialDevice) throw new ProbeSafetyError("verify-blocked", "no HIDDevice for the write test");
+    // A caller can supply a different device from Step 1. WalkPlay and KT Micro even share a VID and report ID.
+    var gate = matchFamilyGate(initialDevice, opts.meta);
+    if (!gate || gate.key !== fam.key) throw new ProbeSafetyError("verify-blocked", "no HIDDevice for the write test");
 
     var s = { device: initialDevice, link: null, openedHere: false, consent: opts.consent === true, backup: null, liveSlot: undefined,
               wroteStarted: false, restoreDone: false, plan: null, error: null, phase: "idle",
@@ -1396,6 +1437,7 @@
       family: fam.label,
       get phase() { return s.phase; },
       get backupSnapshot() { return s.backup; },
+      get backupProbe() { return s.backupProbe; },
       get testBand() { return clone(TEST_BAND); },
       grantConsent: function () { s.consent = true; },
 
@@ -1403,11 +1445,14 @@
       async backup() {
         var link = await ensure();
         var read = await driver.readEq(link);
-        var decision = verifyDecision(fam, s.device.vendorId, read, gate.outputBytes, s.device.productId);
+        if (read.slot !== undefined && read.slot !== probeResult.backupSnapshot.slot) throw new ProbeSafetyError("slot-drift");
+        var decision = verifyDecision(fam, s.device.vendorId, read, gate.outputBytes);
         if (!decision.ok) throw new ProbeSafetyError(decision.reason, "no write: " + decision.reason);
+        if (read.bandCount !== probeResult.probe.bandCount) throw new ProbeSafetyError("incomplete-backup");
         var snapshot = clone(read.backup);
         snapshot.complete = true;
         s.backup = deepFreeze(snapshot);
+        s.backupProbe = deepFreeze(compactProbe(fam, read, link.frames.slice(), s.device.vendorId));
         s.liveSlot = s.backup.slot;
         s.phase = "backedUp";
         return s.backup;
@@ -1462,7 +1507,7 @@
         await verifyLiveSlot(link);
         var read = await driver.readBand0(link);
         s.r.replugTested = true;
-        s.r.persistedAfterReplug = fam.key === "fiio" ? driver.matches(read, s.plan.expected, true) : driver.matches(read, s.plan.expected);
+        s.r.persistedAfterReplug = read ? driver.matches(read, s.plan.expected, fam.key === "fiio") : null;
         s.phase = "replugged";
         return s.r.persistedAfterReplug;
       },
@@ -1502,22 +1547,18 @@
     };
 
     async function restoreNow(write) {
+      s.r.restoredMatch = false;
       var link = await ensure();
-      if (write) {
-        try {
-          await verifyLiveSlot(link);
-        } catch (e) {
-          s.r.restoredMatch = false;
-          throw e;
-        }
-      }
+      if (write) await verifyLiveSlot(link);
       var plan = driver.restorePlan ? driver.restorePlan(s.backup, link) : null;
       var match = false;
       for (var attempt = 0; attempt < (write ? 2 : 1) && !match; attempt++) {
+        if (attempt > 0) await verifyLiveSlot(link);
         if (write) await sendPlan(driver.restorePlan(s.backup, link));
         var read = await driver.readBand0(link);
         match = driver.matches(read, plan.expected, fam.key === "fiio");
         if (write && match && fam.key === "fiio" && read.qHundredths !== plan.expected.qHundredths) {
+          await verifyLiveSlot(link);
           await sendPlan(driver.restorePlan(s.backup, link, plan.expected.qHundredths - read.qHundredths));
           match = driver.matches(await driver.readBand0(link), plan.expected, true);
         }
@@ -1549,8 +1590,8 @@
         step("write");
         await session.writeTestBand();
         step("readback");
-        await session.readBack();
-        if (typeof hooks.waitForReplug === "function") { step("replug"); await session.replug(hooks.waitForReplug); }
+        var matched = await session.readBack();
+        if (matched && typeof hooks.waitForReplug === "function") { step("replug"); await session.replug(hooks.waitForReplug); }
         else session.skipReplug();
       } else {
         session.markSkipped();
@@ -1682,7 +1723,7 @@
         bad(path + ".slot");
       }
     }
-    if (!absent(p.preampDb)) out.preampDb = num(p.preampDb, -100, 100, path + ".preampDb");
+    if (!absent(p.preampDb)) out.preampDb = num(p.preampDb, -128, 32, path + ".preampDb");
     if (!absent(p.bandCount)) out.bandCount = int(p.bandCount, 0, 32, path + ".bandCount");
     if (!absent(p.bands)) {
       if (!Array.isArray(p.bands) || p.bands.length > 32) bad(path + ".bands");

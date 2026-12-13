@@ -67,7 +67,7 @@ internal class QuietMusic(private val context: Context) {
             UsbLog.line("quiet write: music muted, noise of %.0f dBFS on %s (alarm volume %d = %.1f dB)".format(level, out.productName, index, down))
             // to its end even when the screen goes away: a noise cut short would leave the jump for the music
             return withContext(NonCancellable) {
-                write().also {
+                try { write() } finally {
                     var after = 0L
                     while (after < AFTER_MS && !gone(am)) { delay(STEP_MS); after += STEP_MS }
                 }
@@ -116,7 +116,7 @@ internal class QuietMusic(private val context: Context) {
             }
             UsbLog.line("closed write: nothing played for $quiet ms ($waited ms in all), writing")
             // to its end even when the screen goes away: the focus must not come back to the players before the write is out
-            return withContext(NonCancellable) { write().also { delay(AFTER_CLOSED_MS) } }
+            return withContext(NonCancellable) { try { write() } finally { delay(AFTER_CLOSED_MS) } }
         } finally {
             am.abandonAudioFocusRequest(focus)
         }
@@ -153,9 +153,8 @@ internal class QuietMusic(private val context: Context) {
         try {
             val peak = 10f.pow(level / 20f)
             val random = Random(1)
-            track.write(FloatArray(frames * 2) { (random.nextFloat() * 2 - 1) * peak }, 0, frames * 2, AudioTrack.WRITE_BLOCKING)
-            track.setLoopPoints(0, frames, -1)
-            check(track.setPreferredDevice(out)) { "the DAC is not taken as the output" } // never on the speaker
+            val written = track.write(FloatArray(frames * 2) { (random.nextFloat() * 2 - 1) * peak }, 0, frames * 2, AudioTrack.WRITE_BLOCKING)
+            check(track.configureUsbLoop(out, frames, written)) { "the DAC is not taken as the output" } // never on the speaker
             track.play()
             return track
         } catch (e: Exception) {

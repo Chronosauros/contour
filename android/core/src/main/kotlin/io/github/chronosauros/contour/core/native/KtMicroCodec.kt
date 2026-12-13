@@ -354,6 +354,7 @@ object KtMicroCodec {
         return out
     }
     private fun validateBand(model: KtMicroCatalog.Model, b: Band, n: Int) {
+        if (!b.enabled) return // compile writes the neutral filler at this position
         require(b.type in model.nativeTypes) { "Band $n: ${model.productName} takes ${typeList(model)} only" }
         require(b.freqHz.isFinite() && b.freqHz in model.minFrequencyHz..model.maxFrequencyHz) { "Band $n: freq ${b.freqHz} Hz outside ${model.minFrequencyHz}-${model.maxFrequencyHz} Hz" }
         // a shelf may have narrower limits than a peak (record peq.shelfGainDb, peq.shelfQ: what the unit was measured to play)

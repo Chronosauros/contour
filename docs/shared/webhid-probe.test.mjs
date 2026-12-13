@@ -137,7 +137,7 @@ function fiioReplyFrame(seq, cmd, data) {
 }
 
 function fiio({ slot = 7, count = 10, preamp = -30, answerPreamp = true, pid = 0x0999, qDrift = false } = {}) {
-  const st = { violations: [], slot, writes: [], bands: [] };
+  const st = { violations: [], slot, count, preamp, writes: [], bands: [] };
   for (let i = 0; i < count; i++) st.bands.push({ gain: 0, freq: 100 * (i + 1), q: 100, type: 0 });
   const w16 = (v) => [(v >> 8) & 255, v & 255];
   const dev = new MockHid({
@@ -149,8 +149,8 @@ function fiio({ slot = 7, count = 10, preamp = -30, answerPreamp = true, pid = 0
       if (d[0] === 0xbb) {
         if (self.failNextRead > 0 && cmd === 0x15) { self.failNextRead--; throw new Error("usb error"); }
         if (cmd === 0x16) return fiioReplyFrame(seq, 0x16, [st.slot]);
-        if (cmd === 0x18) return fiioReplyFrame(seq, 0x18, [count]);
-        if (cmd === 0x17) return answerPreamp ? fiioReplyFrame(seq, 0x17, w16(preamp & 0xffff)) : null;
+        if (cmd === 0x18) return fiioReplyFrame(seq, 0x18, [st.count]);
+        if (cmd === 0x17) return answerPreamp ? fiioReplyFrame(seq, 0x17, w16(st.preamp & 0xffff)) : null;
         if (cmd === 0x15) { const b = st.bands[d[6]]; return fiioReplyFrame(seq, 0x15, [d[6], ...w16(b.gain & 0xffff), ...w16(b.freq), ...w16(b.q), b.type]); }
         st.violations.push("get " + cmd.toString(16));
         return null;
@@ -237,7 +237,7 @@ test("KNOWN_DEVICES lists exactly the records of devices/*.json except TESTER_ON
     assert.ok(k, "missing " + d.id);
     assert.deepEqual(
       { id: k.id, name: k.name, family: k.family, status: k.status, bands: k.bands, vid: k.vid, pid: k.pid, productName: k.productName, matchByName: k.matchByName, nameAliases: [...k.nameAliases], altIds: (k.altIds || []).map((a) => ({ ...a })) },
-      { id: d.id, name: d.name, family: d.family, status: d.status, bands: d.peq.bands, vid: parseInt(d.usb.vid, 16), pid: parseInt(d.usb.pid, 16), productName: d.usb.productName, matchByName: !!d.usb.matchByName, nameAliases: d.usb.nameAliases || [], altIds: (d.usb.altIds || []).map((a) => ({ pid: parseInt(a.pid, 16), productName: a.productName })) },
+      { id: d.id, name: d.name, family: d.family, status: d.status, bands: d.peq.bands, vid: parseInt(d.usb.vid, 16), pid: parseInt(d.usb.pid, 16), productName: d.usb.productName, matchByName: !!d.usb.matchByName, nameAliases: d.usb.nameAliases || [], altIds: (d.usb.altIds || []).map((a) => ({ ...(a.vid ? { vid: parseInt(a.vid, 16) } : {}), pid: parseInt(a.pid, 16), productName: a.productName })) },
       d.id
     );
     // every record is found by its own identity
@@ -264,7 +264,7 @@ test("findKnownDevice: by name where the record says so, by VID/PID otherwise", 
   assert.equal(P.findKnownDevice(0x31b2, 0x0111, "Something else"), null);
   assert.equal(P.findKnownDevice(0x2972, 0x9999, "FIIO KA15"), null);
   // usb.altIds: a FiiO set to UAC 1.0 has another PID; found only with its exact USB name
-  for (const [pid, name, id] of [[0x0150, "JadeAudio JIEZI", "fiio-jiezi"], [0x0101, "JadeAudio JA11", "fiio-ja11"], [0x0103, "FIIO KA15", "fiio-ka15"], [0x0127, "SNOWSKY Melody", "snowsky-melody"]]) {
+  for (const [pid, name, id] of [[0x0150, "JadeAudio JIEZI", "fiio-jiezi"], [0x0101, "JadeAudio JA11", "fiio-ja11"], [0x0103, "FIIO KA15", "fiio-ka15"], [0x0127, "SNOWSKY Melody", "snowsky-melody"], [0x0146, "SNOWSKY TINY A", "snowsky-tiny-a"]]) {
     assert.equal(P.findKnownDevice(0x2972, pid, name).id, id);
     for (const other of [undefined, "", name + " ", name.toLowerCase(), "FIIO KA13"]) assert.equal(P.findKnownDevice(0x2972, pid, other), null, id + " " + other);
     assert.equal(P.findKnownDevice(0x3302, pid, name), null);
@@ -402,23 +402,21 @@ test("validateFrame: WalkPlay read opcodes are listed, every write opcode throws
   refused(() => ok(new Array(64).fill(0)), "bad-size");
 });
 
-test("validateFrame: WalkPlay write test - only the band-0 write and the RAM apply", () => {
-  const ok = (a, ctx = WPCTX) => P.validateFrame(F.walkplay, 0x4b, a, "write-test", ctx);
-  ok(wpWrite(0)); ok(pad(wpWrite(0), 63)); ok([0x01, 0x0a, 0x04, 0, 0, 0xff, 0xff, 0]);
-  for (const cmd of [0x05, 0x17, 0x01, 0x04, 0x03, 0xff, 0x1b, 0x60, 0x22, 0xd3, 0x24]) refused(() => ok([0x01, cmd, 0, 0]), "forbidden-opcode");
-  refused(() => ok([0x01, 0x05, 0x01, 0, 0xff]), "forbidden-opcode");
-  refused(() => ok([0x01, 0x42, 0]), "unknown-opcode");
-  refused(() => ok([0x80, 0x0c, 0]), "not-a-write-test-frame");
-  refused(() => ok(wpWrite(0, 2, 1)), "not-band-0");
-  refused(() => ok(wpWrite(0, 9)), "bad-type");
-  refused(() => ok([0x01, 0x0a, 0x04, 0, 0, 0xff, 0xff, 1]), "bad-apply");
-  refused(() => ok(wpWrite(0), null), "no-context");
-  refused(() => ok(wpWrite(5), { vid: 0x3302, slot: 0 }), "slot-drift");
-  // Moondrop VID: factory slots 0..4 (and 5, 6) never, 7 and up fine
-  for (const s of [0, 1, 2, 3, 4, 5, 6]) refused(() => ok(wpWrite(s, 2, 0, true), { vid: 0x35d8, slot: s }), "factory-slot");
-  ok(wpWrite(7, 2, 0, true), { vid: 0x35d8, slot: 7 });
-  ok(wpWrite(9, 2, 0, true), { vid: 0x35d8, slot: 9 });
-  refused(() => ok(wpWrite(7, 2, 0, false), { vid: 0x35d8, slot: 7 }), "bad-size");
+test("validateFrame: WalkPlay rejects every write test, including band 0 and RAM apply", () => {
+  const blocked = (a, ctx = WPCTX) => refused(() => P.validateFrame(F.walkplay, 0x4b, a, "write-test", ctx), "write-forbidden");
+  assert.equal(F.walkplay.canWriteTest, false);
+  blocked(wpWrite(0)); blocked(pad(wpWrite(0), 63)); blocked([0x01, 0x0a, 0x04, 0, 0, 0xff, 0xff, 0]);
+  for (const cmd of [0x05, 0x17, 0x01, 0x04, 0x03, 0xff, 0x1b, 0x60, 0x22, 0xd3, 0x24]) blocked([0x01, cmd, 0, 0]);
+  blocked([0x01, 0x05, 0x01, 0, 0xff]);
+  blocked([0x01, 0x42, 0]);
+  blocked([0x80, 0x0c, 0]);
+  blocked(wpWrite(0, 2, 1));
+  blocked(wpWrite(0, 9));
+  blocked([0x01, 0x0a, 0x04, 0, 0, 0xff, 0xff, 1]);
+  blocked(wpWrite(0), null);
+  blocked(wpWrite(5), { vid: 0x3302, slot: 0 });
+  for (const s of [0, 1, 2, 3, 4, 5, 6, 7, 9]) blocked(wpWrite(s, 2, 0, true), { vid: 0x35d8, slot: s });
+  blocked(wpWrite(7, 2, 0, false), { vid: 0x35d8, slot: 7 });
 });
 
 test("validateFrame: KT Micro - reads 0x52 of the listed registers, write test only 0x57 on 0x26/0x27", () => {
@@ -460,6 +458,7 @@ test("validateFrame: FiiO - reads 16/18/17/15 with a good CRC, write test only t
   refused(() => wr(fiioFrame(true, 0x19, [1, 7]), 7), "forbidden-opcode");
   refused(() => wr(fiioFrame(true, 0x16, [7]), 7), "forbidden-opcode");
   refused(() => wr(fiioFrame(true, 0x15, [1, 0xff, 0xf6, 3, 0xe8, 0, 100, 0]), 7), "not-band-0");
+  refused(() => wr(fiioFrame(true, 0x15, [0, 0xff, 0xf6, 3, 0xe8, 0, 0, 0]), 7), "unrestorable-backup");
   refused(() => wr(fiioFrame(false, 0x15, [0]), 7), "not-a-write-test-frame");
 });
 
@@ -500,8 +499,8 @@ test("Step 1 WalkPlay 10 bands: read only, full result and immutable backup", as
   assert.equal(r.probe.bandCount, 10);
   assert.equal(r.probe.bands.length, 10);
   assert.deepEqual(r.probe.bands[2], { i: 2, type: "PEAK", f: 300, g: 0, q: 0.75, enabled: true });
-  assert.equal(r.canVerifyWrite, true);
-  assert.equal(r.verifyBlockedReason, null);
+  assert.equal(r.canVerifyWrite, false);
+  assert.equal(r.verifyBlockedReason, "not-restorable");
   assert.equal(r.backupSnapshot.complete, true);
   assert.equal(r.backupSnapshot.bands.length, 10);
   assert.ok(Object.isFrozen(r.backupSnapshot) && Object.isFrozen(r.backupSnapshot.bands[0]) && Object.isFrozen(r.backupSnapshot.bands[0].raw));
@@ -524,7 +523,8 @@ test("Step 1 WalkPlay: a unit that answers past its table (the Echo-A, bands 8 a
   assert.equal(r.probe.bandCount, 8);
   assert.equal(r.probe.bands.length, 8);
   assert.equal(r.backupSnapshot.bands.length, 8);
-  assert.equal(r.canVerifyWrite, true);
+  assert.equal(r.backupSnapshot.complete, true);
+  assert.equal(r.canVerifyWrite, false);
   // the same rule on a type code outside 1-5, a Q of 0 and a frequency of 0 or above 24000 in the middle of a table: the read stops there
   for (const patch of [(x) => { x[33] = 0; }, (x) => { x[29] = 0; x[30] = 0; }, (x) => { x[27] = 0; x[28] = 0; }, (x) => { x[27] = 0xc1; x[28] = 0x5d; }]) {
     const d2 = walkPlay({ bands: 10 }); patch(d2.st.records[6]);
@@ -538,19 +538,22 @@ test("Step 1 WalkPlay 8 bands: silence or uninitialised records after the last b
     const dev = walkPlay({ bands: 8, beyond });
     const r = await P.probeDevice(dev, FAST);
     assert.equal(r.probe.bandCount, 8, beyond);
-    assert.equal(r.canVerifyWrite, true, beyond);
+    assert.equal(r.canVerifyWrite, false, beyond);
+    assert.equal(r.backupSnapshot.complete, true, beyond);
     assert.equal(r.backupSnapshot.bands.length, 8);
     assert.equal(dev.active.size, 0);
   }
 });
 
-test("Step 1 WalkPlay on Moondrop VID 0x35D8: factory slots never unlock the write test", async () => {
+test("Step 1 WalkPlay on Moondrop VID 0x35D8: factory and editable slots are read only", async () => {
   const factory = await P.probeDevice(walkPlay({ vid: 0x35d8, slot: 3 }), FAST);
   assert.equal(factory.outcome, "ok");
   assert.equal(factory.canVerifyWrite, false);
-  assert.equal(factory.verifyBlockedReason, "factory-slot");
+  assert.equal(factory.verifyBlockedReason, "not-restorable");
+  assert.equal(factory.probe.slot.index, 3);
   const editable = await P.probeDevice(walkPlay({ vid: 0x35d8, slot: 7 }), FAST);
-  assert.equal(editable.canVerifyWrite, true);
+  assert.equal(editable.canVerifyWrite, false);
+  assert.equal(editable.verifyBlockedReason, "not-restorable");
 });
 
 test("Step 1 WalkPlay: no preamp answer means an incomplete backup and no write test", async () => {
@@ -558,7 +561,7 @@ test("Step 1 WalkPlay: no preamp answer means an incomplete backup and no write 
   const r = await P.probeDevice(dev, FAST);
   assert.equal(r.outcome, "ok");
   assert.equal(r.canVerifyWrite, false);
-  assert.equal(r.verifyBlockedReason, "incomplete-backup");
+  assert.equal(r.verifyBlockedReason, "not-restorable");
   assert.equal(r.backupSnapshot.complete, false);
   assert.equal(frameWritesOnly(dev).length, 0);
   assert.throws(() => P.createVerifySession(dev, r, { consent: true }), (e) => e.code === "verify-blocked");
@@ -604,6 +607,7 @@ test("Step 1 KT Micro: the chips with another register layout and bands that do 
     const r = await P.probeDevice(dev, FAST);
     assert.equal(r.canVerifyWrite, false, "pid " + pid.toString(16));
     assert.equal(r.verifyBlockedReason, "kt-other-register-layout");
+    assert.equal(r.probe.bands, undefined);
     assert.equal(frameWritesOnly(dev).length, 0);
     assert.throws(() => P.createVerifySession(dev, r, { consent: true }), (e) => e.code === "verify-blocked");
   }
@@ -802,10 +806,186 @@ test("Step 1: a send error is a result and the listener is removed", async () =>
   assert.equal(dev.opened, false);
 });
 
+test("A stalled send times out without leaking a listener or repeating a write", { timeout: 1000 }, async () => {
+  const dev = fiio();
+  const send = dev.sendReport.bind(dev);
+  dev.sendReport = () => new Promise(() => {});
+  assert.equal((await P.probeDevice(dev, FAST)).outcome, "error");
+  assert.equal(dev.active.size, 0);
+  assert.equal(dev.opened, false);
+
+  dev.sendReport = send;
+  const probe = await P.probeDevice(dev, FAST);
+  dev.sendReport = (id, d) => {
+    const sent = send(id, d);
+    return d[0] === 0xaa ? new Promise(() => {}) : sent;
+  };
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: () => true });
+  assert.equal(out.error.code, "send-timeout");
+  assert.equal(dev.active.size, 0);
+  assert.equal(dev.st.writes.length, 1);
+  assert.notEqual(out.verify.restoredMatch, true);
+});
+
+test("KT text layouts keep raw replies without inventing EQ bands", async () => {
+  for (const [vid, pid, date, time] of [[0x31b2, 0x3016, "2026", "0935"], [0x3302, 0x232d, "3302", "2605"]]) {
+    const dev = ktMicro({ vid, pid });
+    dev.st.regs.set(0x24, [...Buffer.from(date)]);
+    dev.st.regs.set(0x26, [...Buffer.from(time)]);
+    for (let r = 0x27; r <= 0x2f; r++) dev.st.regs.set(r, [0, 0, 0, 0]);
+    const probe = await P.probeDevice(dev, FAST);
+    assert.equal(probe.canVerifyWrite, false);
+    assert.equal(probe.probe.bands, undefined);
+    assert.equal(probe.probe.bandCount, undefined);
+    assert.ok(P.buildReport(probe, { env: { browser: "Chrome" } }).probe.frames.some(f => f.op === "REG_26" && f.rx));
+  }
+});
+
+test("Probe preamp validation matches the API limits", () => {
+  for (const db of [-129, -128, 32, 33]) {
+    const r = bareReport();
+    r.probe.preampDb = db;
+    assert.equal(P.validateReport(r).ok, db >= -128 && db <= 32);
+  }
+});
+
+test("FiiO counts only bands actually read on timeout", async () => {
+  for (const missing of [0, 3]) {
+    const dev = fiio(), orig = dev.handler;
+    dev.handler = (id, d, self) => d[4] === 0x15 && d[6] === missing ? null : orig(id, d, self);
+    const probe = await P.probeDevice(dev, FAST);
+    assert.equal(probe.canVerifyWrite, false);
+    assert.equal(probe.probe.bandCount, missing);
+    assert.equal(probe.backupSnapshot.count, 10);
+  }
+});
+
+test("Moondrop needs a live index matching the band bank", async () => {
+  for (const index of [null, 9]) {
+    const dev = walkPlay({ vid: 0x35d8, slot: 7 }), orig = dev.handler;
+    dev.handler = (id, d, self) => d[1] === 0x0f ? (index && pad([0x80, 0x0f, 0, index], 63)) : orig(id, d, self);
+    const probe = await P.probeDevice(dev, FAST);
+    assert.equal(probe.canVerifyWrite, false);
+    assert.equal(probe.probe.slot?.index, index ?? undefined);
+    assert.equal(probe.backupSnapshot.complete, false);
+    assert.equal(frameWritesOnly(dev).length, 0);
+  }
+  const dev = walkPlay({ vid: 0x35d8, slot: 7 }), orig = dev.handler;
+  let slotReads = 0;
+  dev.handler = (id, d, self) => d[1] === 0x0f && ++slotReads > 1 ? null : orig(id, d, self);
+  const probe = await P.probeDevice(dev, FAST);
+  assert.equal(probe.probe.slot.index, 7);
+  assert.equal(probe.backupSnapshot.complete, false);
+  refused(() => P.createVerifySession(dev, probe, { consent: true }), "verify-blocked");
+  assert.equal(frameWritesOnly(dev).length, 0);
+});
+
+test("A changed slot or band count blocks the fresh backup", async () => {
+  const dev = fiio({ slot: 161 });
+  const probe = await P.probeDevice(dev, FAST);
+  dev.st.slot = 162;
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: () => true });
+  assert.equal(out.error.code, "slot-drift");
+  assert.equal(dev.st.writes.length, 0);
+  dev.st.slot = 161;
+  dev.st.count = 1;
+  const short = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: () => true });
+  assert.equal(short.error.code, "incomplete-backup");
+  assert.equal(frameWritesOnly(dev).length, 0);
+});
+
+test("Fresh backup supplies the tested EQ and only its read frames", async () => {
+  const dev = fiio({ count: 8 });
+  const probe = await P.probeDevice(dev, FAST);
+  dev.st.preamp = -60;
+  const s = P.createVerifySession(dev, probe, { ...FAST, consent: true });
+  await s.backup();
+  await s.writeTestBand();
+  await s.readBack();
+  assert.equal(await s.restore(), true);
+  assert.equal(s.backupProbe.preampDb, -6);
+  assert.equal(s.backupProbe.bands.length, 8);
+  assert.match(s.backupProbe.frames.find(f => f.op === "PREAMP").rx, /17 02 FF C4 .. EE$/);
+  assert.ok(s.backupProbe.frames.every(f => f.tx.startsWith("BB ")));
+  assert.equal(probe.probe.preampDb, -3);
+  await s.close();
+});
+
+test("Zero Q on FiiO band 0 is unrestorable", async () => {
+  for (const freq of [0, 100]) {
+    const dev = fiio(), probe = await P.probeDevice(dev, FAST);
+    Object.assign(dev.st.bands[0], { q: 0, freq });
+    assert.equal((await P.probeDevice(dev, FAST)).verifyBlockedReason, "unrestorable-backup");
+    const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: () => true });
+    assert.equal(out.verify.status, "skipped");
+    assert.equal(dev.st.writes.length, 0);
+  }
+});
+
+test("An indistinguishable test band is skipped without writing", async () => {
+  for (const dev of [ktMicro(), fiio(), walkPlay()]) {
+    const probe = await P.probeDevice(dev, FAST);
+    if (dev.st.regs) {
+      dev.st.regs.set(0x26, [246, 255, 232, 3]);
+      dev.st.regs.set(0x27, [232, 3, 0, 0]);
+    } else if (dev.st.records) {
+      dev.st.records[0].set(P.computeIir(1000, -1, 1, 2, 96000), 7);
+      dev.st.records[0].set([232, 3, 0, 1, 0, 255, 2], 27);
+    } else Object.assign(dev.st.bands[0], { gain: -10, freq: 1000, q: 101 });
+    assert.equal((await P.probeDevice(dev, FAST)).canVerifyWrite, false);
+    const run = P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: () => true });
+    if (dev.st.records) await assert.rejects(run, { code: "verify-blocked" });
+    else assert.equal((await run).verify.status, "skipped");
+    assert.equal(frameWritesOnly(dev).length, 0);
+    if (dev.st.regs) assert.ok(dev.sent.every(({ bytes }) => bytes[4] !== 0x57));
+  }
+});
+
+test("FiiO rechecks the slot before retry and Q correction", async () => {
+  for (const qDrift of [false, true]) {
+    const dev = fiio({ qDrift }), orig = dev.handler;
+    dev.handler = (id, d, self) => {
+      if (dev.st.writes.length === 2 && d[0] === 0xbb && d[4] === 0x15) {
+        dev.st.slot = 3;
+        if (!qDrift) return null;
+      }
+      return orig(id, d, self);
+    };
+    const out = await P.runSafeWriteTest(dev, await P.probeDevice(dev, FAST), { options: FAST, confirmWrite: () => true });
+    assert.equal(out.error.code, "slot-drift");
+    assert.equal(out.verify.restoredMatch, false);
+    assert.equal(dev.st.writes.length, 2);
+  }
+});
+
+test("Silent first read-back restores immediately and skips replug", async () => {
+  const dev = fiio(), orig = dev.handler, before = bandOf(dev);
+  dev.handler = (id, d, self) => dev.st.writes.length === 1 && d[0] === 0xbb && d[4] === 0x15 ? null : orig(id, d, self);
+  const out = await P.runSafeWriteTest(dev, await P.probeDevice(dev, FAST), {
+    options: FAST, confirmWrite: () => true, waitForReplug: () => assert.fail("unexpected replug")
+  });
+  assert.equal(out.error, null);
+  assert.equal(out.verify.status, "readback-mismatch");
+  assert.equal(out.verify.restoredMatch, true);
+  assert.equal(bandOf(dev), before);
+});
+
+test("Silence after replug leaves persistence unknown", async () => {
+  const dev = fiio(), orig = dev.handler;
+  const out = await P.runSafeWriteTest(dev, await P.probeDevice(dev, FAST), {
+    options: FAST, confirmWrite: () => true, waitForReplug: () => {
+      dev.handler = (id, d, self) => dev.st.writes.length === 1 && d[0] === 0xbb && d[4] === 0x15 ? null : orig(id, d, self);
+      return dev;
+    }
+  });
+  assert.equal(out.verify.replugTested, true);
+  assert.equal(out.verify.persistedAfterReplug, null);
+  assert.equal(out.verify.restoredMatch, true);
+});
+
 /* ------------------------------------------------------------------ Step 2 ------------------------------------------------------------------ */
 
-const bandOf = (dev) => hex(dev.st.records[0].subarray(7, 36));
-const NEVER_BYTES = [[0x01, 0x05], [0x01, 0x17], [0x01, 0x01], [0x01, 0x04], [0x01, 0x03], [0x01, 0xff], [0x01, 0x1b]];
+const bandOf = (dev) => JSON.stringify(dev.st.bands[0]);
 
 test("Step 2 FiiO: a DAC that raises the stored Q by 0.01 on every write (the Tiny) - the restore is written once more with it taken off and ends equal to the backup", async () => {
   const dev = fiio({ slot: 7, qDrift: true });
@@ -817,33 +997,42 @@ test("Step 2 FiiO: a DAC that raises the stored Q by 0.01 on every write (the Ti
   assert.equal(dev.st.writes.length, 3, "the test band, the restore, one corrective restore write");
 });
 
-test("Step 2 WalkPlay: backup, one band-0 write + RAM apply, read-back, restore", async () => {
-  const dev = walkPlay({ slot: 0 });
-  const before = bandOf(dev);
-  const probe = await P.probeDevice(dev, FAST);
-  const steps = [];
-  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true, onStep: (n) => steps.push(n) });
-  assert.equal(out.error, null);
-  assert.deepEqual(out.verify, { status: "passed", testBand: { i: 0, type: "PEAK", f: 1000, g: -1, q: 1 }, readbackMatch: true, replugTested: false, persistedAfterReplug: null, restoredMatch: true });
-  assert.deepEqual(steps, ["backup", "write", "readback", "restore"]);
-  assert.equal(bandOf(dev), before);
-  const writes = frameWritesOnly(dev);
-  assert.equal(writes.length, 4); // test write, apply, restore write, apply
-  assert.equal(hex(writes[0].subarray(0, 7)), "01 09 18 00 00 00 00");
-  assert.equal(hex(writes[1].subarray(0, 8)), "01 0A 04 00 00 FF FF 00");
-  assert.equal(hex(writes[2].subarray(0, 7)), "01 09 18 00 00 00 00");
-  assert.equal(hex(writes[0].subarray(7, 27)), "16 59 C4 3F 24 DE 8C 84 1D 98 F2 3B DC 21 73 7B CD 0E 49 C4");
-  assert.equal(writes[0][33], 2);
-  assert.equal(dev.st.applied, 2);
-  assert.deepEqual(dev.st.violations, []);
-  for (const w of dev.sent) for (const n of NEVER_BYTES) assert.ok(!(w.bytes[0] === n[0] && w.bytes[1] === n[1]));
-  assert.ok(dev.sent.every((s) => s.id !== 0x54));
-  assert.equal(dev.active.size, 0);
-  assert.equal(dev.opened, false);
+test("WalkPlay and Moondrop refuse Step 2 before any OUT report, even with consent", async () => {
+  for (const [vid, slot, protocols] of [[0x3302, 0], [0x3302, 0, [0]], [0x3302, 0, [0, 0x20]], [0x3302, 0, [0x20]], [0x35d8, 7], [0x35d8, 9]]) {
+    const dev = walkPlay({ vid, slot });
+    const before = hex(dev.st.records[0]);
+    const options = { ...FAST, meta: protocols && { ifaces: protocols.map(pro => ({ cls: 1, pro })) } };
+    const probe = await P.probeDevice(dev, options);
+    assert.equal(probe.outcome, "ok");
+    assert.equal(probe.canVerifyWrite, false);
+    assert.equal(probe.backupSnapshot.complete, true);
+    const reads = dev.sent.length;
+    assert.ok(reads > 0);
+    const stale = { ...probe, canVerifyWrite: true, verifyBlockedReason: null };
+    await assert.rejects(P.runSafeWriteTest(dev, stale, { options, confirmWrite: () => true }), { code: "verify-blocked" });
+    refused(() => P.createVerifySession([dev], stale, { ...options, consent: true }), "verify-blocked");
+    assert.equal(dev.sent.length, reads);
+    assert.ok(dev.sent.every(({ id, bytes }) => id === 0x4b && bytes[0] === 0x80));
+    assert.equal(frameWritesOnly(dev).length, 0);
+    assert.equal(dev.st.applied, 0);
+    assert.equal(hex(dev.st.records[0]), before);
+    assert.deepEqual(dev.st.violations, []);
+    assert.equal(dev.active.size, 0);
+    assert.equal(dev.opened, false);
+  }
+});
+
+test("A writable KT Micro probe cannot start a test on a WalkPlay DAC with the same IDs", async () => {
+  const dev = walkPlay();
+  const kt = ktMicro({ vid: dev.vendorId, pid: dev.productId });
+  const probe = await P.probeDevice(kt, FAST);
+  assert.equal(probe.canVerifyWrite, true);
+  await assert.rejects(P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: () => true }), { code: "verify-blocked" });
+  assert.equal(dev.sent.length, 0);
 });
 
 test("Step 2: no consent, no write", async () => {
-  const dev = walkPlay();
+  const dev = fiio();
   const probe = await P.probeDevice(dev, FAST);
   const a = await P.runSafeWriteTest(dev, probe, { options: FAST });
   assert.equal(a.verify.status, "skipped");
@@ -858,7 +1047,7 @@ test("Step 2: no consent, no write", async () => {
 });
 
 test("Step 2: no write before this session's backup, none for an incomplete backup", async () => {
-  const dev = walkPlay();
+  const dev = fiio();
   const probe = await P.probeDevice(dev, FAST);
   const sentBefore = dev.sent.length;
   const s = P.createVerifySession(dev, probe, { ...FAST, consent: true });
@@ -872,7 +1061,7 @@ test("Step 2: no write before this session's backup, none for an incomplete back
   assert.throws(() => P.createVerifySession(dev, { ...probe, canVerifyWrite: false }, { consent: true }), (e) => e.code === "verify-blocked");
   assert.throws(() => P.createVerifySession(dev, { ...probe, backupSnapshot: null }, { consent: true }), (e) => e.code === "verify-blocked");
   // the device lost the preamp since Step 1: the fresh backup of the session is incomplete, so nothing is written
-  const quiet = walkPlay({ answerPreamp: false });
+  const quiet = fiio({ answerPreamp: false });
   const s2 = P.createVerifySession(quiet, probe, { ...FAST, consent: true });
   await assert.rejects(s2.backup(), (e) => e.code === "incomplete-backup");
   assert.equal(frameWritesOnly(quiet).length, 0);
@@ -880,7 +1069,7 @@ test("Step 2: no write before this session's backup, none for an incomplete back
 });
 
 test("Step 2: an error after the write restores the original EQ in finally", async () => {
-  const dev = walkPlay({ slot: 0 });
+  const dev = fiio();
   const before = bandOf(dev);
   const probe = await P.probeDevice(dev, FAST);
   const out = await P.runSafeWriteTest(dev, probe, {
@@ -892,25 +1081,25 @@ test("Step 2: an error after the write restores the original EQ in finally", asy
   assert.equal(out.verify.status, "error");
   assert.equal(out.verify.restoredMatch, true);
   assert.equal(bandOf(dev), before);
-  assert.equal(dev.st.applied, 2);
+  assert.deepEqual(dev.st.writes, [0, 0]);
   assert.equal(dev.active.size, 0);
 });
 
 test("Step 2: a failure in the middle of the write also restores", async () => {
-  const dev = walkPlay({ slot: 0 });
-  const before = bandOf(dev);
+  const dev = ktMicro();
+  const before = JSON.stringify([...dev.st.regs]);
   const probe = await P.probeDevice(dev, FAST);
   const orig = dev.handler;
   let boom = true;
-  dev.handler = (id, d, self) => { if (d[0] === 0x01 && d[1] === 0x0a && boom) { boom = false; throw new Error("apply failed"); } return orig(id, d, self); };
+  dev.handler = (id, d, self) => { if (d[0] === 0x27 && d[4] === 0x57 && boom) { boom = false; throw new Error("second write failed"); } return orig(id, d, self); };
   const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true });
-  assert.equal(out.error.message, "apply failed");
+  assert.equal(out.error.message, "second write failed");
   assert.equal(out.verify.restoredMatch, true);
-  assert.equal(bandOf(dev), before);
+  assert.equal(JSON.stringify([...dev.st.regs]), before);
 });
 
 test("Step 2: restoreOriginalEq is the emergency button; replug re-opens the device and checks persistence", async () => {
-  const dev = walkPlay({ slot: 0 });
+  const dev = fiio();
   const before = bandOf(dev);
   const probe = await P.probeDevice(dev, FAST);
   const s = P.createVerifySession(dev, probe, { ...FAST, consent: true });
@@ -920,8 +1109,8 @@ test("Step 2: restoreOriginalEq is the emergency button; replug re-opens the dev
   assert.equal(await s.readBack(), true);
   assert.equal(s.needsRestore(), true);
   // the person plugged the DAC again: a fresh object of the same device is handed over
-  const again = walkPlay({ slot: 0 });
-  again.st.records = dev.st.records; // the unit keeps its state
+  const again = fiio();
+  again.st.bands = dev.st.bands; // the unit keeps its state
   assert.equal(await s.replug(async () => again), true); // RAM write survived in this mock: persisted
   assert.equal(dev.opened, false);
   assert.equal(await s.restoreOriginalEq(), true);
@@ -951,7 +1140,7 @@ test("Step 2: restoreOriginalEq is the emergency button; replug re-opens the dev
 });
 
 test("Step 2: runSafeWriteTest with waitForReplug", async () => {
-  const dev = walkPlay({ slot: 0 });
+  const dev = fiio();
   const before = bandOf(dev);
   const probe = await P.probeDevice(dev, FAST);
   const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true, waitForReplug: async () => dev });
@@ -982,11 +1171,11 @@ test("Step 2 FiiO: band 0 on a USER slot with CRC, no save, no 0x21, original ba
   const dev = fiio({ slot: 7 });
   const before = JSON.stringify(dev.st.bands);
   const probe = await P.probeDevice(dev, FAST);
-  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true });
+  const steps = [];
+  const out = await P.runSafeWriteTest(dev, probe, { options: FAST, confirmWrite: async () => true, onStep: (n) => steps.push(n) });
   assert.equal(out.error, null);
-  assert.equal(out.verify.status, "passed");
-  assert.equal(out.verify.readbackMatch, true);
-  assert.equal(out.verify.restoredMatch, true);
+  assert.deepEqual(out.verify, { status: "passed", testBand: { i: 0, type: "PEAK", f: 1000, g: -1, q: 1 }, readbackMatch: true, replugTested: false, persistedAfterReplug: null, restoredMatch: true });
+  assert.deepEqual(steps, ["backup", "write", "readback", "restore"]);
   assert.equal(JSON.stringify(dev.st.bands), before);
   const writes = frameWritesOnly(dev);
   assert.equal(writes.length, 2);
@@ -1177,7 +1366,7 @@ test("validateFrame: WalkPlay reset/probe candidates are refused in read and wri
   ];
   for (const c of candidates) {
     refused(() => P.validateFrame(F.walkplay, 0x4b, pad(c, 63), "read"), "forbidden-opcode");
-    refused(() => P.validateFrame(F.walkplay, 0x4b, pad(c, 63), "write-test", WPCTX), "forbidden-opcode");
+    refused(() => P.validateFrame(F.walkplay, 0x4b, pad(c, 63), "write-test", WPCTX), "write-forbidden");
   }
 });
 
@@ -1206,7 +1395,9 @@ test("Step 1 safety: band 0 bad-type or disabled blocks Step 2 as unrestorable-b
   devWp.st.records[0] = raw0;
   const probeWp = await P.probeDevice(devWp, FAST);
   assert.equal(probeWp.canVerifyWrite, false);
-  assert.equal(probeWp.verifyBlockedReason, "incomplete-backup"); // a band 0 of type 0 is not a band: the read has no bands, which blocks the test all the same
+  assert.equal(probeWp.verifyBlockedReason, "not-restorable");
+  assert.equal(probeWp.backupSnapshot.complete, false);
+  assert.equal(probeWp.probe.bandCount, 0);
   assert.throws(() => P.createVerifySession(devWp, probeWp, { consent: true }), (e) => e.code === "verify-blocked");
 
   // FiiO with band 0 type = 7 (bad type > 6)
@@ -1218,22 +1409,22 @@ test("Step 1 safety: band 0 bad-type or disabled blocks Step 2 as unrestorable-b
 });
 
 test("Step 2 replug: rejects mismatched VID, PID, productName, or live slot drift", async () => {
-  const dev = walkPlay({ slot: 0 });
+  const dev = ktMicro();
   const probe = await P.probeDevice(dev, FAST);
   const s = P.createVerifySession(dev, probe, { ...FAST, consent: true });
   await s.backup();
   await s.writeTestBand();
 
   // Mismatched PID
-  const wrongPid = walkPlay({ pid: 0x9999, slot: 0 });
+  const wrongPid = ktMicro({ pid: 0x9999 });
   await assert.rejects(s.replug(async () => wrongPid), (e) => e.code === "replug-mismatch");
 
   // Mismatched VID
-  const wrongVid = walkPlay({ vid: 0x35d8, slot: 7 });
+  const wrongVid = ktMicro({ vid: 0x3302 });
   await assert.rejects(s.replug(async () => wrongVid), (e) => e.code === "replug-mismatch");
 
   // Mismatched productName
-  const wrongName = walkPlay({ slot: 0 });
+  const wrongName = ktMicro();
   wrongName.productName = "Completely Different DAC";
   await assert.rejects(s.replug(async () => wrongName), (e) => e.code === "replug-mismatch");
 
@@ -1279,11 +1470,11 @@ test("selectHidDevice: prioritizes vendor usage pages, filters blocked interface
   assert.equal(r.family, "WalkPlay");
 });
 
-test("Step 1 & 2 Moondrop 0x35D8: slot read 80 0F, length 0x18 read / 0x21 write, Q8.8 preamp read", async () => {
+test("Step 1 Moondrop 0x35D8: slot read 80 0F, length 0x18 read, Q8.8 preamp read, no write", async () => {
   const dev = walkPlay({ vid: 0x35d8, slot: 7, preamp: -2.5 });
   const r = await P.probeDevice(dev, FAST);
   assert.equal(r.outcome, "ok");
-  assert.equal(r.canVerifyWrite, true);
+  assert.equal(r.canVerifyWrite, false);
   assert.deepEqual(r.probe.slot, { index: 7, label: "PEQ" });
   assert.equal(r.probe.preampDb, -2.5);
   const slotFrame = r.probe.frames.find((f) => f.tx === "80 0F");
@@ -1291,14 +1482,8 @@ test("Step 1 & 2 Moondrop 0x35D8: slot read 80 0F, length 0x18 read / 0x21 write
   const band0Frame = r.probe.frames.find((f) => f.tx === "80 09 18");
   assert.ok(band0Frame, "expected 80 09 18 band read frame");
 
-  // Step 2 write on Moondrop uses 0x21 length byte
-  const session = P.createVerifySession(dev, r, { ...FAST, consent: true });
-  await session.backup();
-  await session.writeTestBand();
-  const writes = frameWritesOnly(dev);
-  assert.equal(hex(writes[0].subarray(0, 3)), "01 09 21");
-  await session.restoreOriginalEq();
-  await session.close();
+  refused(() => P.createVerifySession(dev, r, { ...FAST, consent: true }), "verify-blocked");
+  assert.equal(frameWritesOnly(dev).length, 0);
 });
 
 test("codec v1: Android DeviceReport shape with probe.hid, no frame op, ver bcd mapping, notes", async () => {

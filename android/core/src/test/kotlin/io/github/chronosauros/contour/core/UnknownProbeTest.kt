@@ -2,6 +2,8 @@ package io.github.chronosauros.contour.core
 
 import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import io.github.chronosauros.contour.core.native.FiioCodec
+import io.github.chronosauros.contour.core.native.KtDesignRates
+import io.github.chronosauros.contour.core.native.KtMicroCatalog
 import io.github.chronosauros.contour.core.native.KtMicroCodec
 import io.github.chronosauros.contour.core.native.MoondropGen1Codec
 import io.github.chronosauros.contour.core.native.ProbePlan
@@ -49,12 +51,16 @@ class UnknownProbeTest {
         return crc
     }
 
-    @Test fun `the table is the five rows and the Echo-BP's, and nothing else`() {
-        // the Echo-BP's row (35D8:0F05, read only, EchoBpReadTest) is the one more; the five before it are what they were
-        assertEquals(listOf(Family.WALKPLAY, Family.KT_MICRO, Family.FIIO, Family.MOONDROP_GEN1, Family.MOONDROP_GEN2_READ, Family.SYNAPTICS_CAPE), UnknownProbe.TABLE.map { it.family })
+    @Test fun onlyTwoAdditionalKtPairsCanBeEnabled() {
+        val named = UnknownProbe.TABLE.filter { it.family == Family.KT_MICRO && it.products != null }
+        val expected = buildSet<Pair<Int, Int>> {
+            if (KtDesignRates.KT_RATE_TESTER) add(0x0BDA to 0x0023)
+            if (KtMicroCatalog.CM991_READ_TESTER) add(0x2B89 to 0x7565)
+        }
+        assertEquals(expected, named.flatMap { it.products.orEmpty() }.toSet())
         assertEquals(setOf(UnknownProbe.VID_MOONDROP), UnknownProbe.TABLE.single { it.family == Family.MOONDROP_GEN2_READ }.vids)
         assertEquals(UnknownProbe.ECHO_BP_PRODUCTS, UnknownProbe.TABLE.single { it.family == Family.MOONDROP_GEN2_READ }.products)
-        val table = UnknownProbe.TABLE.filter { it.family != Family.MOONDROP_GEN2_READ }
+        val table = (UnknownProbe.TABLE - named.toSet()).filter { it.family != Family.MOONDROP_GEN2_READ }
         assertEquals(listOf(Family.WALKPLAY, Family.KT_MICRO, Family.FIIO, Family.MOONDROP_GEN1, Family.SYNAPTICS_CAPE), table.map { it.family })
         assertEquals(setOf(0x3302, 0x35D8), table[0].vids)
         assertEquals(setOf(0x31B2, 0x3302), table[1].vids)

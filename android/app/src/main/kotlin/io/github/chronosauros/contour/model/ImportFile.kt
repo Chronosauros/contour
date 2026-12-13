@@ -111,23 +111,27 @@ object ImportFile {
         }
     }
 
-    /**
-     * What an intent from outside asks for: a text file opened with Contour (VIEW) or shared to it (SEND with a
-     * stream or with text); null for any other intent. Blocking: call off the main thread.
-     */
-    fun fromIntent(resolver: ContentResolver, intent: Intent?): Incoming? {
-        when (intent?.action) {
-            Intent.ACTION_VIEW -> return intent.data?.let { fromUri(resolver, it) }
-            Intent.ACTION_SEND -> {
-                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { return fromUri(resolver, it) }
-                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: return null
-                if (text.length > MAX_BYTES) return Incoming(null, null, TOO_BIG)
-                // Contour's own SHARE puts the profile name in the subject.
-                return fromText(text, intent.getStringExtra(Intent.EXTRA_SUBJECT))
-            }
-            else -> return null
+    /** Capture only the source before starting I/O. A share over the limit keeps just its refusal. */
+    internal class Source(val uri: String?, val text: String? = null, val subject: String? = null) {
+        fun read(resolver: ContentResolver): Incoming = when {
+            uri != null -> fromUri(resolver, Uri.parse(uri))
+            text != null -> fromText(text, subject)
+            else -> Incoming(null, null, TOO_BIG)
         }
     }
+
+    internal fun sourceOf(intent: Intent?): Source? {
+        intent ?: return null
+        if (intent.action == Intent.ACTION_VIEW) return intent.data?.let { Source(it.toString()) }
+        if (intent.action != Intent.ACTION_SEND) return null
+        IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { return Source(it.toString()) }
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT) ?: return null
+        return if (text.length > MAX_BYTES) Source(null)
+            else Source(null, text.toString(), intent.getStringExtra(Intent.EXTRA_SUBJECT))
+    }
+
+    /** VIEW or SEND, or null for any other intent. Blocking: call off the main thread. */
+    fun fromIntent(resolver: ContentResolver, intent: Intent?): Incoming? = sourceOf(intent)?.read(resolver)
 
     /**
      * Creates the profile from [incoming] for the device the app is on now (the same fitting as PASTE) and opens it in

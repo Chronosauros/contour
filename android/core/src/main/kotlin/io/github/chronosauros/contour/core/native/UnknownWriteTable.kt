@@ -83,6 +83,7 @@ object UnknownWriteTable {
             FiioCodec.BAND -> when {
                 len != 8 -> "FiiO band write: LEN 8"
                 g(d, 6) != 0 -> "FiiO: the test writes band 0 only"
+                g(d, 11) == 0 && g(d, 12) == 0 -> "FiiO: zero Q"
                 g(d, 13) > 6 -> "FiiO: filter type byte ${g(d, 13)}"
                 !fiioSlotWritable(ctx.slot) -> "FiiO: slot ${ctx.slot} is a factory preset or the bypass, never written"
                 else -> null
@@ -102,7 +103,8 @@ object UnknownWriteTable {
      * [IllegalArgumentException] otherwise. [wire] is the whole report with its ID.
      */
     fun validate(row: UnknownProbe.Row, wire: ByteArray, ctx: Context): ByteArray {
-        require(row in UnknownProbe.TABLE) { "Not a row of the allow-list" }
+        require(UnknownProbe.isProbeRow(row)) { "Not a row of the allow-list" }
+        require(row !== UnknownProbe.cm991) { "UGREEN CM991 is read only" }
         require(row.family != UnknownProbe.Family.MOONDROP_GEN1) { "Moondrop gen 1: no write is ever sent (its coefficients cannot be read back)" }
         require(row.family != UnknownProbe.Family.SYNAPTICS_CAPE) { "Synaptics CAPE: no write is ever sent (nobody knows yet whether the DAC has an EQ)" }
         require(row.family != UnknownProbe.Family.MOONDROP_GEN2_READ) { "Moondrop Echo-BP: no write is ever sent (its write frames are not decoded: the read is the whole of it)" }

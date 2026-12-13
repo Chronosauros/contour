@@ -330,15 +330,17 @@ class WalkPlaySession(val profile: WalkPlayProfile, private val port: NativePort
     }
 
     /** One row's value, or null when the DAC stays silent (the Micro does not answer 0x11/0x16/0x19/0x1B/0x1D). The reads are the plan's, one report (the balance: two). */
-    private fun readValue(s: DacSetting): Int? = try {
+    private fun readValue(s: DacSetting, expected: Int? = null): Int? = try {
         val uac = s.read as? SettingRead.UacVolume
         if (uac != null) {
-            // the two channels are always written alike; where another program set them apart, the louder one is shown
-            UAC_CHANNELS.map { ch ->
+            val channels = UAC_CHANNELS.map { ch ->
                 val b = ByteArray(2)
                 if (classRequest(false, ch, uac, b) != b.size) return null
-                ((b[0].toInt() and 255) or (b[1].toInt() shl 8)) / 128 // 1/256 dB -> half dB
-            }.max().takeIf { it in s.min..s.max }
+                (b[0].toInt() and 255) or (b[1].toInt() shl 8)
+            }
+            // Show the louder channel on a read. After a SET, report either channel that missed the exact raw value.
+            val raw = if (expected == null) channels.max() else channels.firstOrNull { it != expected * 128 } ?: channels.first()
+            (raw / 128).takeIf { it in s.min..s.max && (expected == null || raw % 128 == 0) }
         } else if (s.id == WalkPlaySettings.BALANCE) {
             val asks = WalkPlaySettings.readRequests(s)
             val c0 = request(asks[0], "${s.label} channel 0") { WalkPlaySettings.isReply(s, it, 0) }
@@ -393,13 +395,13 @@ class WalkPlaySession(val profile: WalkPlayProfile, private val port: NativePort
             }
         }
         write()
-        var back = readValue(s)
+        var back = readValue(s, value)
         if (back != value && (p == DeviceProtocol.SPACE_2 || p == DeviceProtocol.EMBER_01)) {
             // The Space II drops an output frame now and then (a band frame in 3 of 16 A/B switches on a phone, 16.11.2026), so a SET that did not land is sent once
             // more, with its save, and the row read again; what it reads then is the verdict. Only the Space II and the EMBER-01 (it left a read unanswered once, 04.12.2026): the other DACs' proven frames stay as they are.
             port.log("setting ${s.id}: the DAC reads ${back ?: "nothing"}, wrote $value: sent once more")
             write()
-            back = readValue(s)
+            back = readValue(s, value)
         }
         WriteOutcome(back == value, false, if (back == value) null else "the DAC reads ${back ?: "nothing"}, wrote $value", back)
     }

@@ -35,13 +35,16 @@ import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.DeviceFit
 import io.github.chronosauros.contour.core.DeviceCapabilities
 import io.github.chronosauros.contour.core.Dsp
+import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.Profile
+import io.github.chronosauros.contour.core.isPass
 import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.ui.kit.GRID_F
+import io.github.chronosauros.contour.ui.kit.GRID_LIMIT_DB
 import io.github.chronosauros.contour.ui.kit.LiftGuard
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.kit.LocalPagerLock
@@ -54,7 +57,6 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.ln
-import io.github.chronosauros.contour.core.isShelf
 
 /**
  * Plot mapping: log frequency 20 Hz - 20 kHz across, [gainLo]..[gainHi] dB down (-12..+12 unless the DAC's own gain range is wider: the K13 R2R takes -24..+12), inside [PAD] on every side
@@ -63,8 +65,17 @@ import io.github.chronosauros.contour.core.isShelf
 class PlotMap(private val w: Float, private val h: Float, private val pad: Float, private val gainLo: Double = -12.0, private val gainHi: Double = 12.0) {
     private val span = ln(1000.0)
     private val gainSpan = gainHi - gainLo
-    fun x(f: Double): Float = (pad + (w - 2 * pad) * ln(f / 20.0) / span).toFloat()
+    fun x(f: Double): Float = (pad + (w - 2 * pad) * ln(f.coerceAtLeast(Dsp.FMIN) / Dsp.FMIN) / span).toFloat()
     fun y(g: Double): Float = (pad + (h - 2 * pad) * (gainHi - g.coerceIn(gainLo, gainHi)) / gainSpan).toFloat()
+    // Interpolate the same clipped line segment the graph draws on its log-spaced frequency grid.
+    fun curveY(band: Band, curve: DoubleArray): Float {
+        if (!curve[0].isFinite()) return y(band.gainDb)
+        val index = (ln(band.freqHz / Dsp.FMIN) / span).coerceIn(0.0, 1.0) * curve.lastIndex
+        val left = index.toInt().coerceAtMost(curve.lastIndex - 1)
+        val start = y(curve[left])
+        return start + (y(curve[left + 1]) - start) * (index - left).toFloat()
+    }
+
     fun f(x: Float): Double = 20.0 * exp(((x - pad) / (w - 2 * pad)).coerceIn(0f, 1f) * span)
     fun g(y: Float): Double = gainHi - gainSpan * ((y - pad) / (h - 2 * pad)).coerceIn(0f, 1f)
 
@@ -76,6 +87,7 @@ class PlotMap(private val w: Float, private val h: Float, private val pad: Float
 
 private val PAD = 18.dp
 private val NODE_RADIUS = 12.dp
+private const val NUMBERED_BANDS = 10
 private val GRAPH_SHAPE = RoundedCornerShape(Radii.L)
 /**
  * Frequency labels. 2K and 5K between 1K and 10K (u/dla8 on Reddit, 15.11.2026: "it feels so cramped"; owner's pick 25.11.2026 of three: 1.8.0's 100 / 1K /
@@ -112,17 +124,16 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
     val dacPath = remember { Path() }
     val prof = rememberUpdatedState(profile)
     // the DAC's own gain bounds (device record) for the plot, the nodes and a new band
-    val caps = model.protocol.caps
+    val protocol = model.protocol
+    val caps = protocol.caps
     // the curve is drawn the way the attached DAC builds its shelves (no DAC: the Protocol Micro's, as before)
     val shelfForm = model.protocol.shelfForm
-    val capsNow = rememberUpdatedState(caps)
     val (gainLo, gainHi) = PlotMap.range(caps)
     val gridLines = remember(gainLo, gainHi) { gridDb(gainLo, gainHi) }
     val gridLabels = remember(gridLines) { gridLines.filter { it != 0.0 }.map { g -> g to (if (g > 0) "+${g.toInt()}" else "${g.toInt()}") } }
     val selected = model.selectedBand
     val labelStyle = Type.graph.copy(color = c.textMute)
     val numberStyle = Type.node
-    val lastTap = remember { longArrayOf(0L, -1L) } // time, band index
 
     Canvas(
         modifier
@@ -133,10 +144,13 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
             // a node drag that starts near a screen edge must not become the system back gesture
             .systemGestureExclusion()
             .then(if (enabled) Modifier.holdsPager(pagerLock) else Modifier)
-            .pointerInput(enabled) {
+            .pointerInput(enabled, profile.id, protocol) {
                 if (!enabled) return@pointerInput
                 val pad = PAD.toPx()
                 val hitR = 24.dp.toPx()
+                val axisSlop = 1.dp.toPx()
+                var lastTapTime = 0L
+                var lastTapBand: String? = null
                 val nodeGuard = LiftGuard<Pair<Double, Double>>(density, "NODE")
                 val pinchGuard = LiftGuard<Double>(density, "PINCH")
                 awaitEachGesture {
@@ -144,37 +158,57 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                     down.consume()
                     // The plot as it is when the finger comes down. Taken before the wait, it was the plot of the moment the previous touch ended: after the graph
                     // changed height (the slot row appears with a DAC) or range (another DAC), the first touch then looked for the nodes where they used to be.
-                    val (lo, hi) = PlotMap.range(capsNow.value)
+                    val (lo, hi) = PlotMap.range(caps)
                     val map = PlotMap(size.width.toFloat(), size.height.toFloat(), pad, lo, hi)
                     // the DAC's own ranges for a dragged node, as on the sliders
-                    val freqScale = Param.FREQ.scaleFor(capsNow.value)!!
-                    val gainScale = Param.GAIN.scaleFor(capsNow.value)!!
-                    val bands0 = prof.value.bands
-                    val hit = bands0.indices.minByOrNull { i ->
-                        hypot(map.x(bands0[i].freqHz) - down.position.x, map.y(bands0[i].gainDb) - down.position.y)
-                    }?.takeIf { i ->
-                        hypot(map.x(bands0[i].freqHz) - down.position.x, map.y(bands0[i].gainDb) - down.position.y) <= hitR
+                    val freqScale = Param.FREQ.scaleFor(caps)!!
+                    val held = prof.value
+                    val bands0 = held.bands
+                    fun Profile.liveBand(i: Int): Band? {
+                        val original = bands0.getOrNull(i) ?: return null
+                        return bands.getOrNull(i)?.takeIf { it.id == original.id && it.type == original.type }
                     }
+                    val selectedAtDown = model.selectedBand
+                    fun distance(i: Int): Float {
+                        val band = bands0[i]
+                        val y = if (bands0.size > NUMBERED_BANDS && i != selectedAtDown) map.curveY(band, curve) else map.y(band.gainDb)
+                        return hypot(map.x(band.freqHz) - down.position.x, y - down.position.y)
+                    }
+                    val hit = bands0.indices.minByOrNull { distance(it) }?.takeIf { distance(it) <= hitR }
                     val slop = viewConfiguration.touchSlop
                     val longMs = viewConfiguration.longPressTimeoutMillis
                     val t0 = down.uptimeMillis
                     var mode = 0 // 0 = undecided, 1 = node drag, 2 = pinch, 3 = moved on empty space / done
                     var grab = Offset.Zero
+                    var dragStart = Offset.Zero
+                    var movedF = false
+                    var movedG = false
                     var pinchD0 = 0f
                     var pinchQ0 = 1.0
                     var total = Offset.Zero
                     var lastUptime = t0
                     var pinching = false
-                    val qFeel = QFeel(haptics, Scale.Q) // the pinch feels Q like the slider, without the grab
+                    var pinchIndex = selectedAtDown
+                    lateinit var qScale: Scale
+                    lateinit var qFeel: QFeel
                     var pinchSpeed = 0f
                     var pinchD = 0f
                     // a node's gain scale: a shelf of a DAC measured narrower has its own range, as on the sliders
-                    val nodeType = hit?.let { bands0[it].type }
-                    val gScale = if (nodeType != null && nodeType.isShelf && capsNow.value.shelfLimits != null) Param.GAIN.scaleFor(capsNow.value, nodeType)!! else gainScale
+                    val hitBand = hit?.let { bands0.getOrNull(it) }
+                    val gScale = Param.GAIN.scaleFor(caps, hitBand?.type)!!
+                    val gainStep = if (hitBand?.type == FilterType.HIGH_SHELF) protocol.highShelfStepDb else null
                     val nodeFeel = NodeFeel(haptics, freqScale, gScale, lo, hi, size.width.toFloat(), density)
-                    if (hit != null) {
-                        val b = bands0[hit]
-                        nodeGuard.start(t0, down.position, b.freqHz to b.gainDb)
+                    if (hitBand != null) nodeGuard.start(t0, down.position, hitBand.freqHz to hitBand.gainDb)
+                    fun moveNode(f: Double, g: Double) {
+                        val i = hit ?: return
+                        // transformBandIfCurrent rounds even an untouched imported shelf gain. Only snap a moved axis.
+                        model.update(held.id) { p ->
+                            val b = p.liveBand(i)
+                            if (model.currentId != held.id || b == null) p else {
+                                val next = b.copy(freqHz = if (movedF) f else b.freqHz, gainDb = if (movedG) g else b.gainDb)
+                                p.copy(bands = p.bands.toMutableList().also { it[i] = next })
+                            }
+                        }
                     }
                     while (true) {
                         val waitLong = mode == 0 && hit == null
@@ -184,72 +218,72 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                         } else {
                             awaitPointerEvent()
                         }
+                        val p = model.current ?: break
+                        if (p.id != held.id || model.protocol != protocol) break
+                        val node = if (hit == null) null else p.liveBand(hit) ?: break
                         if (ev == null) { // long press on an empty spot
                             mode = 3
-                            val p = prof.value
                             if (p.bands.size >= model.maxBands) haptics.reject()
                             else {
                                 haptics.longPress()
-                                model.addBand(map.f(down.position.x), map.g(down.position.y).coerceIn(capsNow.value.gainMinDb, capsNow.value.gainMaxDb))
+                                model.addBand(map.f(down.position.x), map.g(down.position.y).coerceIn(caps.gainMinDb, caps.gainMaxDb))
                             }
                             continue
                         }
                         ev.changes.forEach { it.consume() } // the graph owns every gesture (moves read with IgnoreConsumed)
                         lastUptime = ev.changes.first().uptimeMillis
                         val pressed = ev.changes.filter { it.pressed }
-                        if (pinching && pressed.size < 2) { // a pinch ends when a finger lifts
+                        val pinchBand = if (pinching || pressed.size >= 2) {
+                            if (model.selectedBand != pinchIndex) break
+                            p.liveBand(pinchIndex) ?: break
+                        } else null
+                        if (pinching && pinchBand != null && pressed.size < 2) { // a pinch ends when a finger lifts
                             pinching = false
-                            val i = model.selectedBand
                             pinchGuard.release(lastUptime)?.let { q ->
-                                prof.value.bands.getOrNull(i)?.let { model.setBand(i, it.copy(q = q)) }
+                                model.transformBandIfCurrent(held.id, pinchIndex, pinchBand.id) { it.copy(q = q) }
                             }
                         }
                         if (pressed.isEmpty()) {
                             if (mode == 1) {
-                                nodeGuard.release(lastUptime)?.let { (f, g) ->
-                                    prof.value.bands.getOrNull(hit!!)?.let { model.setBand(hit, it.copy(freqHz = f, gainDb = g)) }
-                                }
+                                nodeGuard.release(lastUptime)?.let { (f, g) -> moveNode(f, g) }
                             }
-                            if (mode == 0 && hit != null) {
+                            if (mode == 0 && hit != null && node != null) {
                                 val now = ev.changes.first().uptimeMillis
-                                if (lastTap[1] == hit.toLong() && now - lastTap[0] < viewConfiguration.doubleTapTimeoutMillis) {
-                                    val b = prof.value.bands.getOrNull(hit)
-                                    if (b != null) {
-                                        haptics.centre()
-                                        model.setBand(hit, b.copy(gainDb = 0.0))
-                                    }
-                                    lastTap[1] = -1
+                                if (lastTapBand == node.id && now - lastTapTime < viewConfiguration.doubleTapTimeoutMillis) {
+                                    haptics.centre()
+                                    model.transformBandIfCurrent(held.id, hit, node.id) { it.copy(gainDb = 0.0) }
+                                    lastTapBand = null
                                 } else {
                                     haptics.tap()
                                     model.selectBand(hit)
-                                    lastTap[0] = now
-                                    lastTap[1] = hit.toLong()
+                                    lastTapTime = now
+                                    lastTapBand = node.id
                                 }
                             }
                             break
                         }
-                        if (pressed.size >= 2) {
+                        if (pressed.size >= 2 && pinchBand != null) {
                             val d = (pressed[0].position - pressed[1].position).getDistance()
                             if (!pinching) { // a new pinch, also when a second finger comes back
                                 mode = 2
                                 pinching = true
                                 pinchD0 = d.coerceAtLeast(1f)
-                                pinchQ0 = prof.value.bands.getOrNull(model.selectedBand)?.q ?: 1.0
+                                qScale = Param.Q.scaleFor(caps, pinchBand.type)!!
+                                pinchQ0 = pinchBand.q.coerceIn(qScale.min, qScale.max)
+                                qFeel = QFeel(haptics, qScale)
                                 qFeel.start(pinchQ0)
                                 pinchSpeed = 0f
                                 pinchD = d
                                 pinchGuard.start(lastUptime, Offset(d, 0f), pinchQ0)
                             } else {
-                                val i = model.selectedBand
-                                val b = prof.value.bands.getOrNull(i) ?: continue
                                 val rawQ = pinchQ0 * pinchD0 / d.coerceAtLeast(1f)
-                                val q = Scale.Q.quantize(rawQ)
-                                if (q != b.q) model.setBand(i, b.copy(q = q))
+                                val q = qScale.quantize(rawQ)
+                                if (q != pinchBand.q) model.transformBandIfCurrent(held.id, pinchIndex, pinchBand.id) { it.copy(q = q) }
                                 pinchGuard.move(lastUptime, Offset(d, 0f), q)
                                 // the rate of change of the distance between the fingers, dp/ms, smoothed like BandDrag
                                 pinchSpeed = 0.6f * pinchSpeed + 0.4f * (abs(d - pinchD) / density / (lastUptime - ev.changes.first().previousUptimeMillis).coerceAtLeast(1L))
                                 pinchD = d
-                                if (!pinchGuard.settling(lastUptime)) qFeel.move(q, rawQ < Scale.Q.min || rawQ > Scale.Q.max, pinchSpeed.coerceAtMost(1f))
+                                if (qScale.min != qScale.max && !pinchGuard.settling(lastUptime)) qFeel.move(q, rawQ < qScale.min || rawQ > qScale.max, pinchSpeed.coerceAtMost(1f))
                             }
                             continue
                         }
@@ -258,13 +292,14 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                             0 -> {
                                 total += ch.positionChangeIgnoreConsumed()
                                 if (total.getDistance() > slop) {
-                                    if (hit != null) {
+                                    if (hit != null && node != null) {
                                         mode = 1
                                         model.selectBand(hit)
-                                        val b = prof.value.bands[hit]
-                                        grab = Offset(map.x(b.freqHz), map.y(b.gainDb)) - ch.position
-                                        nodeGuard.move(ch.uptimeMillis, ch.position, b.freqHz to b.gainDb)
-                                        nodeFeel.start(b.freqHz, b.gainDb)
+                                        pinchIndex = hit
+                                        dragStart = ch.position
+                                        grab = Offset(map.x(node.freqHz), map.y(node.gainDb)) - dragStart
+                                        nodeGuard.move(ch.uptimeMillis, ch.position, node.freqHz to node.gainDb)
+                                        nodeFeel.start(node.freqHz, node.gainDb)
                                         haptics.grab()
                                     } else {
                                         mode = 3
@@ -272,22 +307,25 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                                 }
                             }
                             1 -> {
-                                val b = prof.value.bands.getOrNull(hit!!) ?: continue
+                                val b = node ?: break
+                                // Keep each original axis exact until the finger actually moves it.
+                                movedF = movedF || abs(ch.position.x - dragStart.x) > axisSlop
+                                movedG = movedG || (!b.type.isPass && abs(ch.position.y - dragStart.y) > axisSlop)
                                 val pos = ch.position + grab
                                 val rawF = map.f(pos.x)
                                 val rawG = map.g(pos.y)
-                                val f = freqScale.quantize(rawF)
-                                val g = gScale.quantize(rawG)
-                                if (f != b.freqHz || g != b.gainDb) model.setBand(hit, b.copy(freqHz = f, gainDb = g))
+                                val f = if (movedF) freqScale.quantize(rawF) else b.freqHz
+                                val g = if (movedG) gScale.quantize(rawG).onGainGrid(gainStep) else b.gainDb
+                                if (f != b.freqHz || g != b.gainDb) moveNode(f, g)
                                 nodeGuard.move(ch.uptimeMillis, ch.position, f to g)
                                 // the plot's or the range's edge pushed past: the edge click plays once even when the node cannot move on
                                 val fx = (pos.x - pad) / (size.width - 2 * pad)
                                 val gy = (pos.y - pad) / (size.height - 2 * pad)
                                 nodeFeel.step(
                                     f, g,
-                                    pushedF = fx < 0f || fx > 1f || rawF < freqScale.min || rawF > freqScale.max,
-                                    pushedG = gy < 0f || gy > 1f || rawG < gScale.min - 1e-9 || rawG > gScale.max + 1e-9,
-                                    movePx = ch.positionChangeIgnoreConsumed().getDistance(),
+                                    pushedF = movedF && (fx < 0f || fx > 1f || rawF < freqScale.min || rawF > freqScale.max),
+                                    pushedG = movedG && (gy < 0f || gy > 1f || rawG < gScale.min - 1e-9 || rawG > gScale.max + 1e-9),
+                                    movePx = if (b.type.isPass) abs(ch.positionChangeIgnoreConsumed().x) else ch.positionChangeIgnoreConsumed().getDistance(),
                                     dtMs = ch.uptimeMillis - ch.previousUptimeMillis,
                                     silent = nodeGuard.settling(ch.uptimeMillis),
                                 )
@@ -330,6 +368,7 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
             }
             drawPath(path, c.text.copy(alpha = ghostAlpha), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         } else {
+            curve[0] = Double.NaN // no curve to place dots on
             val reasons = DeviceFit.blockIssues(model.protocol, profile).ifEmpty { listOfNotNull(response.exceptionOrNull()?.message) }
             drawText(measurer, UiText.Core(model.protocol.invalidEqHeadline(profile, reasons)).resolve(context), Offset(pad, pad), Type.graph.copy(color = c.text))
         }
@@ -344,9 +383,18 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
         }
 
         val r = NODE_RADIUS.toPx()
+        // Draw the dots first so the numbered selection stays on top, at its own draggable gain.
+        val dots = bands.size > NUMBERED_BANDS
+        if (dots) bands.forEachIndexed { i, b ->
+            if (i != selected) {
+                val center = Offset(map.x(b.freqHz), map.curveY(b, curve))
+                drawCircle((if (b.enabled) c.fill else c.textMute).copy(alpha = ghostAlpha), r / 4f, center)
+            }
+        }
         // nodes stand a little above the plot: a small soft shadow under each enabled node
         val shadowA = 0.5f * c.shadowAlpha * ghostAlpha
         bands.forEachIndexed { i, b ->
+            if (dots && i != selected) return@forEachIndexed
             val o = Offset(map.x(b.freqHz), map.y(b.gainDb))
             val sel = i == selected
             val fill = (if (sel) c.accent else c.fill).copy(alpha = ghostAlpha)
@@ -376,8 +424,9 @@ fun DacCurve(bands: List<Band>, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer(cacheSize = TEXT_CACHE)
     val curve = remember { DoubleArray(Dsp.DISPLAY_POINTS) }
     val path = remember { Path() }
-    val lo = minOf(-12.0, (bands.minOfOrNull { it.gainDb } ?: 0.0).let { kotlin.math.floor(it / 6) * 6 })
-    val hi = maxOf(12.0, (bands.maxOfOrNull { it.gainDb } ?: 0.0).let { kotlin.math.ceil(it / 6) * 6 })
+    fun displayGain(b: Band) = if (abs(b.gainDb) <= GRID_LIMIT_DB) b.gainDb else 0.0
+    val lo = minOf(-12.0, (bands.minOfOrNull(::displayGain) ?: 0.0).let { kotlin.math.floor(it / 6) * 6 })
+    val hi = maxOf(12.0, (bands.maxOfOrNull(::displayGain) ?: 0.0).let { kotlin.math.ceil(it / 6) * 6 })
     val gridLines = remember(lo, hi) { gridDb(lo, hi) }
     val gridLabels = remember(gridLines) { gridLines.filter { it != 0.0 }.map { g -> g to (if (g > 0) "+${g.toInt()}" else "${g.toInt()}") } }
     val labelStyle = Type.graph.copy(color = c.textMute)

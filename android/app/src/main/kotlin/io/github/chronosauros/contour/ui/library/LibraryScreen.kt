@@ -194,7 +194,7 @@ interface LibraryActions {
 }
 
 /** A row of the index: one quiet block of 64 dp rows, the lines between them across its full width (owner 25.11.2026). */
-private val ROW_H = 64.dp
+private val ROW_H = Reorder.ROW_DP.dp
 private val ACTION_WIDTH = 96.dp
 /** The pills behind a row stand this far inside its top and bottom edge. */
 private val PILL_INSET = 6.dp
@@ -287,7 +287,12 @@ fun LibraryScreen(
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
     val view = LocalView.current
-    val reorderCtl = remember(model) { Reorder { id, to -> model.moveActive(id, to) } }
+    val reorderCtl = remember(model) {
+        Reorder { id, neighbour, after ->
+            val at = model.active.filterNot { it.id == id }.indexOfFirst { it.id == neighbour }
+            if (at >= 0) model.moveActive(id, if (after) at + 1 else at)
+        }
+    }
     // a card dropped just before the app went to the background (or the library left the screen) is saved in its new place now, not when frames come back
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { reorderCtl.landNow() }
     DisposableEffect(reorderCtl) { onDispose { reorderCtl.landNow() } }
@@ -339,15 +344,21 @@ fun LibraryScreen(
                     if (early != null) return@awaitEachGesture
                     val r = rowCoords[id] ?: return@awaitEachGesture
                     if (!reorderCtl.lift(id, w.x, w.y, r.left, r.width)) return@awaitEachGesture
-                    while (true) {
-                        val ev = awaitPointerEvent(PointerEventPass.Initial)
-                        val ch = ev.changes.firstOrNull { it.id == down.id }
-                        ev.changes.forEach { it.consume() }
-                        if (ch == null || !ch.pressed) break
-                        val p = ch.position + rootOrigin
-                        reorderCtl.move(p.x, p.y)
+                    var released = false
+                    try {
+                        while (true) {
+                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            if (ch.isConsumed) break
+                            released = ch.changedToUp()
+                            ev.changes.forEach { it.consume() }
+                            if (!ch.pressed) break
+                            val p = ch.position + rootOrigin
+                            reorderCtl.move(p.x, p.y)
+                        }
+                    } finally {
+                        if (released) reorderCtl.drop() else reorderCtl.cancel()
                     }
-                    reorderCtl.drop()
                 }
             }
             // One open row at a time: a touch anywhere outside it closes it and is used up by that.
@@ -383,9 +394,7 @@ fun LibraryScreen(
             if (!reorder) unknown.filter { it.likelyEq }.forEach { d ->
                 item(key = "report-${d.key}") {
                     // a test that was interrupted left its band on the DAC: the card says so (the state of the check changes when the restore ends)
-                    val ctx = androidx.compose.ui.platform.LocalContext.current
-                    val checkState = io.github.chronosauros.contour.usb.DacChecks.of(d).state
-                    val owed = remember(d.key, checkState) { io.github.chronosauros.contour.usb.DacChecks.restoreOwed(ctx, d) }
+                    val owed = io.github.chronosauros.contour.usb.DacChecks.of(d).restoreOwed
                     ReportCard(d, owed) { actions.report(d) }
                 }
             }
@@ -807,7 +816,8 @@ private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<
     } else if (connected) {
         val dac = device.protocol.caps.name.uppercase()
         // twins (the same EQ under two names) are all ON DAC: the current one when it is among them, else the first in the library
-        val profile = (model.current?.takeIf { it.id in onDac } ?: model.profiles.firstOrNull { it.id in onDac })?.name
+        val profile = if (onDac.isEmpty()) null else device.fosiUserSlotName
+            ?: (model.current?.takeIf { it.id in onDac } ?: model.profiles.firstOrNull { it.id in onDac })?.name
         val onDacWord = stringResource(R.string.library_on_dac)
         val profilePart = profile?.let { stringResource(R.string.library_header_on_dac, it, onDacWord) }
         val line = buildAnnotatedString {
@@ -837,6 +847,7 @@ private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<
 private fun ReportCard(d: UnknownDac, owed: Boolean, onClick: () -> Unit) {
     val c = pal
     val haptics = LocalHaptics.current
+    val rejected = !owed && d.rejection(androidx.compose.ui.platform.LocalContext.current) != null
     val title = (d.name?.takeIf { it.isNotBlank() } ?: DeviceReport.fallbackName(d)).uppercase()
     val edge = with(LocalDensity.current) { 4.dp.toPx() }
     val rtl = layoutSign() < 0f
@@ -860,10 +871,12 @@ private fun ReportCard(d: UnknownDac, owed: Boolean, onClick: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             Text(title, style = ROW_NAME, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
-            Text(stringResource(if (owed) R.string.report_card_owed else R.string.report_card_status), style = Type.sub, color = c.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(if (owed) R.string.report_card_owed else if (rejected) R.string.rejected_title else R.string.report_card_status), style = Type.sub, color = c.textDim, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.width(10.dp))
-        Text(stringResource(if (owed) R.string.report_card_restore else R.string.report_card_action), style = Type.sub, color = c.accent, maxLines = 1)
+        if (!rejected) {
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(if (owed) R.string.report_card_restore else R.string.report_card_action), style = Type.sub, color = c.accent, maxLines = 1)
+        }
     }
 }
 
@@ -998,18 +1011,18 @@ private fun SwipeRow(
         anim = scope.launch { animate(offset, target) { v, _ -> offset = v } }
     }
 
-    LaunchedEffect(open) {
-        val target = when (open) {
-            Side.NONE -> 0f
-            Side.RIGHT -> -reveal
-            Side.LEFT -> revealLeft
-        }
-        if (offset != target) animateTo(target)
+    val resting = rememberUpdatedState(when (open) {
+        Side.NONE -> 0f
+        Side.RIGHT -> -reveal
+        Side.LEFT -> revealLeft
+    })
+    LaunchedEffect(open, reveal, revealLeft) {
+        if (offset != resting.value || anim?.isActive == true) animateTo(resting.value)
     }
 
     // Arming the full swipe is a threshold the finger crosses (owner 14.11.2026): the snap of the bowstring when it arms ([SwipeFeel] draws the tension on
     // the way), a soft tick when the finger takes it back while still dragging (not when the drag ends, which also disarms).
-    LaunchedEffect(Unit) {
+    LaunchedEffect(fullMargin) {
         var was = false
         snapshotFlow { fullSwipeArmed(-offset, fullAt(revealNow.value), fullSwipeStart) }.distinctUntilChanged().collectLatest { armed ->
             if (armed) haptics.swipeSnap() else if (was && fullSwipeStart != null) haptics.threshold(false)
@@ -1017,7 +1030,7 @@ private fun SwipeRow(
             arm.animateTo(if (armed) 1f else 0f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium))
         }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(fullMargin) {
         var was = false
         snapshotFlow { fullSwipeArmed(offset, fullAt(revealLeftNow.value), fullSwipeStart) }.distinctUntilChanged().collectLatest { armed ->
             if (armed) haptics.swipeSnap() else if (was && fullSwipeStart != null) haptics.threshold(false)
@@ -1117,7 +1130,7 @@ private fun SwipeRow(
             }
             // the block under the row: the revealed strips show it around their pills
             .background(under)
-            .pointerInput(rowId, sign, reorder) {
+            .pointerInput(rowId, sign, reorder, reveal, revealLeft) {
                 if (reorder) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -1183,13 +1196,15 @@ private fun SwipeRow(
                                 tension.move(shownNow, fullPx, fullSwipeArmed(shownNow, fullPx, fullSwipeStart))
                             }
                             tension.start(abs(offset))
+                            var released = false
                             val fireFull = try {
                                 offset = x.coerceIn(lo, hi)
                                 feelTension()
                                 while (true) {
                                     val ev = awaitPointerEvent()
-                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (!ch.pressed) break
+                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                                    if (ch.changedToUp()) { released = true; break }
+                                    if (!ch.pressed || ch.isConsumed) return@awaitEachGesture
                                     x += ch.positionChange().x * sign
                                     ch.consume()
                                     offset = x.coerceIn(lo, hi)
@@ -1199,6 +1214,7 @@ private fun SwipeRow(
                                     fullAt(if (dragSide == Side.RIGHT) revealNow.value else revealLeftNow.value), fullSwipeStart)
                             } finally {
                                 fullSwipeStart = null
+                                if (!released) offset = resting.value
                             }
                             val shown = if (dragSide == Side.RIGHT) -offset else offset
                             val strip = if (dragSide == Side.RIGHT) revealNow.value else revealLeftNow.value

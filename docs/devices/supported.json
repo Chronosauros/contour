@@ -449,6 +449,100 @@
     }
   },
   {
+    "id": "truthear-keyx",
+    "name": "Truthear KEYX",
+    "url": "https://contoureq.app/devices/truthear-keyx/",
+    "soundbloomsSlug": null,
+    "since": "1.9.8",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "community": [
+        {
+          "name": "andreostrovsky",
+          "url": "https://github.com/andreostrovsky"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": []
+    }
+  },
+  {
+    "id": "letshuoer-lc01",
+    "name": "LETSHUOER LC01",
+    "url": "https://contoureq.app/devices/letshuoer-lc01/",
+    "soundbloomsSlug": null,
+    "since": "1.9.8",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "community": [
+        {
+          "name": "andreostrovsky",
+          "url": "https://github.com/andreostrovsky"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": []
+    }
+  },
+  {
+    "id": "fosi-audio-ds3",
+    "name": "Fosi Audio DS3",
+    "url": "https://contoureq.app/devices/fosi-audio-ds3/",
+    "soundbloomsSlug": null,
+    "since": "1.9.8",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "community": [],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "32",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, NOTCH, ALL PASS, BAND PASS, BAND STOP",
+      "gain": "-30 to +30 dB",
+      "q": "0.1 to 20 (peak limit depends on gain, shelves fixed at 0.71)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "3 slots",
+      "dacSettings": [
+        "EQ",
+        "FILTER",
+        "LIGHT",
+        "GAIN",
+        "VOLUME",
+        "UPSAMPLING",
+        "USB MODE",
+        "GAME EFFECT"
+      ]
+    }
+  },
+  {
     "id": "hi-max",
     "name": "TTGK Technology Hi-MAX",
     "url": "https://contoureq.app/devices/hi-max/",

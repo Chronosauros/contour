@@ -3,6 +3,7 @@ package io.github.chronosauros.contour.model
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import io.github.chronosauros.contour.core.Band
@@ -70,9 +71,10 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
         private set
     /** The failed send ended at SAVE and could not be proven in time ([SendOutcome.notConfirmed]). */
     private var failureNotConfirmed = false
-    /** When it failed (epoch ms): a profile edited later shows HOLD TO SEND again. */
-    var failedAt = 0L
-        private set
+    private var failedProfile by mutableStateOf<Profile?>(null, referentialEqualityPolicy())
+    /** A failed return to A needs a warning even off Tune or after another profile is selected. */
+    val abRestoreFailure: UiText? get() = model.abRestoreFailure
+    fun dismissAbRestoreFailure() { model.abRestoreFailure = null }
 
     private val cache = HashMap<String, Pair<Profile, Boolean>>()
     private var cacheSnapshot: Any? = null
@@ -99,8 +101,22 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
         return dusk.footLabel
     }
 
-    /** Id of the library profile the DAC holds right now, or null. */
-    val onDacId: String? by derivedStateOf {
+    /** MAX VOLUME needs the linked profile: distinct preamps can both read back at the register floor. */
+    val onDacId: String? get() {
+        val s = device.snapshot ?: return null
+        val content = device.contentOf(s) ?: return null
+        content.slot?.let(device::linkOf)?.let { (id, fingerprint) ->
+            val p = if (fingerprint == content.fingerprint) model.byId(id) else null
+            if (p != null) {
+                // An unsent edit must not redirect a trim resend to a matching twin.
+                return id.takeIf { matchesSnapshot(p) || matchesSnapshot(model.savedProfile(p)) }
+            }
+        }
+        return model.profiles.singleOrNull { matchesSnapshot(it) }?.id
+    }
+
+    /** A/B keeps its existing first-match eligibility, independently of the trim resend. */
+    private val abMatchId: String? by derivedStateOf {
         val s = device.snapshot ?: return@derivedStateOf null
         val records = device.simplifiedRecords
         if (cacheSnapshot !== s || cacheRecords != records) {
@@ -114,11 +130,13 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
         }?.id
     }
 
-    /** The chosen destination holds [p]. Not [onDacId] == p.id: the library can have twins with the same
+    /** The chosen destination holds [p]. Not [abMatchId] == p.id: the library can have twins with the same
      * registers, and the first of them would take ON DAC from the profile on screen. */
-    fun isOnDac(p: Profile): Boolean {
+    fun isOnDac(p: Profile): Boolean = device.destinationActive && matchesSnapshot(p)
+
+    /** MAX VOLUME follows the slot read from the DAC even when another destination is selected. */
+    internal fun matchesSnapshot(p: Profile): Boolean {
         val s = device.snapshot ?: return false
-        if (!device.destinationActive) return false
         val records = device.simplifiedRecords
         if (cacheSnapshot !== s || cacheRecords != records) {
             cache.clear()
@@ -174,23 +192,25 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
     private var abJob by mutableStateOf<Job?>(null)
     var abBusy by mutableStateOf(false)
         private set
-    private var abProfileId: String? = null
+    private var abProfile: Profile? = null
     private var foreground = true
     val bypassed: Boolean get() = device.abBypassed
 
     val busy: Boolean get() = device.busy || sendingId != null || abBusy
 
-    fun canAb(p: Profile): Boolean = device.protocol.supportsAb && device.link == Link.CONNECTED && onDacId == p.id
+    fun canAb(p: Profile): Boolean = device.protocol.supportsAb && device.link == Link.CONNECTED && abMatchId == p.id
 
     fun toggleAb(p: Profile) {
         if (!foreground || busy || !canAb(p)) return
-        abProfileId = p.id
+        abProfile = p
         failedId = null
         abBusy = true
         abJob = abScope.launch(start = CoroutineStart.LAZY) {
             try {
-                val r = device.switchAb(!bypassed)
-                if (!r.verified) fail(p.id, r)
+                if (bypassed) restoreAb() else {
+                    val r = device.switchAb(true)
+                    if (!r.verified) fail(p, r)
+                }
             } finally {
                 if (abJob === currentCoroutineContext()[Job]) abBusy = false
             }
@@ -201,7 +221,8 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
     private suspend fun restoreAb(): Boolean {
         if (!bypassed) return true // detach resets B without writing to a replacement device
         val r = device.switchAb(false)
-        if (!r.verified) abProfileId?.let { fail(it, r) }
+        model.abRestoreFailure = if (r.verified) null else r.reason ?: UiText.res(R.string.send_reason_unknown)
+        if (!r.verified) abProfile?.let { fail(it, r) }
         return r.verified
     }
 
@@ -228,15 +249,25 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
 
     /** HOLD TO SEND: writes a snapshot of [p], reads it back and compares. */
     fun send(p: Profile) {
-        if (busy) return fail(p.id, refused(R.string.reason_dac_busy, "DAC BUSY"))
+        if (busy) return fail(p, refused(R.string.reason_dac_busy, "DAC BUSY"))
+        val epoch = device.connectionEpoch
         sendingId = p.id
         sendProgress = 0f
         failedId = null
         leaveAb { restored ->
-            if (!restored) sendingId = null else scope.launch {
+            scope.launch {
+                if (epoch != device.connectionEpoch) {
+                    sendingId = null
+                    return@launch fail(p, refused(R.string.reason_dac_detached, "DAC DETACHED"))
+                }
+                if (!restored) {
+                    sendingId = null
+                    return@launch
+                }
                 // The write reports from the USB thread; the state is only touched on the main one.
                 val r: SendOutcome = device.send(p) { f -> scope.launch { sendProgress = maxOf(sendProgress, f.coerceIn(0f, 1f)) } }
                 if (r.verified) {
+                    dismissAbRestoreFailure()
                     sendProgress = 1f
                     footTouches = model.touches // the DUSK-SP foot names the cable's preset again (CUSTOM EQ) until the EQ is touched
                     model.markSent(p)
@@ -245,15 +276,15 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
                     sendingId = null
                 } else {
                     sendingId = null
-                    fail(p.id, r)
+                    fail(p, r)
                 }
             }
         }
     }
 
-    private fun fail(id: String, outcome: SendOutcome) {
-        failedAt = System.currentTimeMillis()
-        failedId = id
+    private fun fail(p: Profile, outcome: SendOutcome) {
+        failedProfile = p
+        failedId = p.id
         failure = outcome.reason ?: UiText.res(R.string.send_reason_unknown)
         failureNotConfirmed = outcome.notConfirmed
         UsbLog.line("HOLD TO SEND failed: ${outcome.log ?: "UNKNOWN"}")
@@ -263,7 +294,7 @@ class Sender(private val model: AppModel, private val device: DeviceController, 
      * FAILED - HOLD TO RETRY applies to [p] until it is edited. A send that ended NOT VERIFIED (the DAC took longer to come back than the wait, e.g. while the system's
      * USB permission dialog was open) stops failing once a read of the DAC shows exactly [p]; a read-back that does not match leaves it failed.
      */
-    fun failedFor(p: Profile): Boolean = failedId == p.id && p.updatedAt <= failedAt && !(failureNotConfirmed && isOnDac(p))
+    fun failedFor(p: Profile): Boolean = failedId == p.id && failedProfile === p && !(failureNotConfirmed && isOnDac(p))
 
     private companion object {
         const val PROGRESS_SETTLE_MS = 250L

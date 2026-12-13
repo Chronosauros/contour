@@ -53,6 +53,7 @@ object CoreText {
         rule("""^Read the DAC first$""", R.string.core_issue_read_dac_first),
         rule("""^(.+) is read only in Contour$""", R.string.core_issue_read_only),
         rule("""^(.+) takes an EQ only in UAC 2\.0: set UAC version to UAC 2\.0 in FiiO Control$""", R.string.core_issue_uac2_only),
+        rule("""^(.+) takes an EQ from Contour only in UAC 2\.0$""", R.string.core_issue_added_uac2_only),
         rule("""^Band (\d+): type unsupported$""", R.string.core_issue_band_type_unsupported),
         rule("""^Band (\d+): freq (.+) Hz outside (.+)-(.+) Hz$""", R.string.core_issue_band_freq_outside),
         rule("""^Band (\d+): gain (.+) dB outside (.+)\.\.(.+) dB$""", R.string.core_issue_band_gain_outside),
@@ -142,6 +143,11 @@ object CoreText {
         "LINEAR PHASE FAST" to R.string.core_setting_lin_phase_fast,
         "MINIMUM PHASE SLOW" to R.string.core_setting_min_phase_slow,
         "LINEAR PHASE SLOW" to R.string.core_setting_lin_phase_slow,
+        // The DS3 spells out the roll-off already named by these translations.
+        "MINIMUM PHASE FAST ROLL-OFF" to R.string.core_setting_min_phase_fast,
+        "LINEAR PHASE FAST ROLL-OFF" to R.string.core_setting_lin_phase_fast,
+        "MINIMUM PHASE SLOW ROLL-OFF" to R.string.core_setting_min_phase_slow,
+        "LINEAR PHASE SLOW ROLL-OFF" to R.string.core_setting_lin_phase_slow,
         "NON OVER-SAMPLING" to R.string.core_setting_non_oversampling,
         "MIN F" to R.string.core_setting_min_f,
         "LIN F" to R.string.core_setting_lin_f,
@@ -165,6 +171,33 @@ object CoreText {
         "no reply" to R.string.core_setting_no_reply,
     )
 
+    // The Fosi DS3 words (FamilySettings.fosiRows): row labels, options, the eight filters and their short forms. Direct R.string references, so release
+    // resource shrinking keeps them (a lookup by name with getIdentifier lost all 20 in the 1.9.8 candidate build).
+    private val ds3Words = mapOf(
+        "UPSAMPLING" to R.string.core_setting_upsampling,
+        "USB MODE" to R.string.core_setting_usb_mode,
+        "GAME EFFECT" to R.string.core_setting_game_effect,
+        "LED COLOUR" to R.string.core_setting_led_colour,
+        "SAMPLE FORMAT" to R.string.core_setting_sample_format,
+        "NONE" to R.string.core_setting_none,
+        "FPS" to R.string.core_setting_fps,
+        "VIRTUAL 7.1" to R.string.core_setting_virtual_7_1,
+        "MINIMUM PHASE" to R.string.core_setting_min_phase,
+        "LINEAR PHASE APODIZING FAST ROLL-OFF" to R.string.core_setting_lin_phase_apodizing_fast,
+        "LINEAR PHASE FAST ROLL-OFF LOW RIPPLE" to R.string.core_setting_lin_phase_fast_low_ripple,
+        "MINIMUM PHASE FAST ROLL-OFF LOW DISPERSION" to R.string.core_setting_min_phase_fast_low_dispersion,
+        "MIN" to R.string.core_setting_min,
+        "LIN APOD" to R.string.core_setting_lin_apod,
+        "LIN FAST" to R.string.core_setting_lin_fast,
+        "LIN FAST LR" to R.string.core_setting_lin_fast_lr,
+        "LIN SLOW" to R.string.core_setting_lin_slow,
+        "MIN FAST" to R.string.core_setting_min_fast,
+        "MIN SLOW" to R.string.core_setting_min_slow,
+        "MIN FAST LD" to R.string.core_setting_min_fast_ld,
+    )
+
+    private fun settingWord(context: Context, text: String): Int? = words[text] ?: ds3Words[text]
+
     /** The line of the DAC Settings page header for the firmware of the DAC ("FW 1.2.0"; "FW 2.20" on a DAC whose version has two parts). */
     private val firmware = rule("""^FW (\d+\.\d+(?:\.\d+)?)$""", R.string.core_setting_firmware)
 
@@ -182,13 +215,24 @@ object CoreText {
         rule("""^(.+): NOT restored: the DAC reads (.+), saved (.+)$""", R.string.core_reset_reads),
     )
 
-    private val all = labels + sentences + firmware
+    private val ds3Import = listOf(
+        rule("""^Band (\d+): bandwidth must be finite and above 0 octaves \(read (\S+)\)$""", R.string.ds3_bandwidth),
+        rule("""^Band (\d+): centre (\S+) Hz must be above 0 and below half the sample rate \((\S+) Hz\)$""", R.string.ds3_centre),
+        rule("""^Band (\d+): cannot derive Q from (\S+) octaves at (\S+) Hz$""", R.string.ds3_band_q),
+    )
+
+    /** Release imports use these resources even when translate_core_text is off. */
+    fun ds3ImportRefusal(issue: String): UiText? = ds3Import.firstNotNullOfOrNull { rule ->
+        rule.pattern.matchEntire(issue)?.let { UiText.res(rule.id, it.groupValues[1]) }
+    }
+
+    private val all = labels + sentences + ds3Import + firmware
 
     /** [raw] of :core as the build shows it: a setting word, or a resource where the build translates [labels] and [sentences] and one matches, the raw text otherwise. */
     fun translate(context: Context, raw: String): String {
         if (!context.resources.getBoolean(R.bool.translate_core_text)) return raw
         val text = raw.trim()
-        words[text]?.let { return context.getString(it) }
+        settingWord(context, text)?.let { return context.getString(it) }
         for (rule in all) {
             val m = rule.pattern.find(text) ?: continue
             val args = m.groupValues.drop(1)
@@ -204,8 +248,9 @@ object CoreText {
             val m = rule.pattern.find(raw.trim()) ?: continue
             val args = m.groupValues.drop(1)
             // only a line about a setting is rewritten: its name or one of its values is a known word
-            if (args.none { words.containsKey(it.trim()) }) return raw
-            return context.getString(rule.id, *args.map { a -> words[a.trim()]?.let { context.getString(it) } ?: a }.toTypedArray())
+            val ids = args.map { settingWord(context, it.trim()) }
+            if (ids.all { it == null }) return raw
+            return context.getString(rule.id, *args.mapIndexed { i, a -> ids[i]?.let { context.getString(it) } ?: a }.toTypedArray())
         }
         return raw
     }

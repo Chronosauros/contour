@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import android.os.SystemClock
 import io.github.chronosauros.contour.core.Profile
+import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.model.Sender
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.ui.UiText
@@ -155,7 +158,7 @@ internal class BandDrag(private val param: Param, initial: Double, private val s
  * (the band): when it changes under a finger - another finger picked another band - the drag in progress ends instead of writing into the new one.
  */
 @Composable
-fun RelSlider(param: Param, value: Double, onChange: (Double) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, scale: Scale = param.scale!!, owner: Any? = null) {
+fun RelSlider(param: Param, value: Double, onChange: (Double) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, scale: Scale = param.scale!!, owner: Any? = null, gainStep: Double? = null) {
     val haptics = LocalHaptics.current
     val pagerLock = LocalPagerLock.current
     val p = pal
@@ -181,7 +184,7 @@ fun RelSlider(param: Param, value: Double, onChange: (Double) -> Unit, modifier:
                 }
             }
             .then(if (enabled) Modifier.holdsPager(pagerLock) else Modifier)
-            .pointerInput(param, enabled, scale.min, scale.max, owner, sign) {
+            .pointerInput(param, enabled, scale.min, scale.max, owner, sign, gainStep) {
                 if (!enabled) return@pointerInput
                 val guard = LiftGuard<Double>(density, param.name)
                 var drag = BandDrag(param, v.value, scale)
@@ -201,8 +204,8 @@ fun RelSlider(param: Param, value: Double, onChange: (Double) -> Unit, modifier:
                     onEnd = { up -> if (up != null) guard.release(up)?.let { change.value(it) } },
                 ) { ch, dx ->
                     ch.consume()
-                    val next = drag.move(sign * dx / density, ch.uptimeMillis - ch.previousUptimeMillis)
-                    if (next != v.value) change.value(next)
+                    val next = drag.move(sign * dx / density, ch.uptimeMillis - ch.previousUptimeMillis).onGainGrid(gainStep)
+                    if (next != guard.lastValue) change.value(next)
                     guard.move(ch.uptimeMillis, ch.position, next)
                     // no haptics while the finger lifts ([LiftGuard.settling])
                     if (!guard.settling(ch.uptimeMillis)) {
@@ -244,7 +247,7 @@ data class HoldView(
     val onDac: Boolean = false,
 )
 
-fun holdView(p: Profile, device: DeviceController, sender: Sender): HoldView {
+fun holdView(p: Profile, device: DeviceController, sender: Sender, issues: List<String>): HoldView {
     // A write that ended at SAVE (Allegro Mini) is not proven until the DAC is back and read: saving, or TAP TO CONNECT when the system needs a tap to let it in again.
     if (device.verifyingSave) return if (device.tapToConnect) HoldView(HoldKind.TAP_TO_CONNECT, UiText.res(R.string.hold_tap_to_connect)) else HoldView(HoldKind.SAVING, UiText.res(R.string.hold_saving))
     // A send, the DAC following a slot tap, the connect read, a rename: every DAC transfer the user can see (not the background scan alone).
@@ -253,13 +256,12 @@ fun holdView(p: Profile, device: DeviceController, sender: Sender): HoldView {
     // Something to connect -> TAP TO CONNECT; nothing attached -> NO DAC (owner, 14.10.2026).
     if (device.tapToConnect) return HoldView(HoldKind.TAP_TO_CONNECT, UiText.res(R.string.hold_tap_to_connect))
     if (device.link == Link.NO_DAC) return HoldView(HoldKind.NO_DAC, UiText.res(R.string.hold_no_dac))
-    // A read-only DAC (the Echo-A until its write flag is set) is read, never written: no hold, no send.
-    if (device.protocol.readOnly) return HoldView(HoldKind.READ_ONLY, UiText.Core(FamilyDevices.readOnlyLabel(device.protocol)), eqBlocked = true, issues = device.sendIssues(p))
+    // Read-only EQ has no hold or send, even when some DAC settings are writable.
+    if (device.protocol.eqReadOnly) return HoldView(HoldKind.READ_ONLY, UiText.Core(FamilyDevices.readOnlyLabel(device.protocol)), eqBlocked = true, issues = issues)
     // A slot DAC with no slot chosen yet (a SnowSky right after plug-in, a stock preset): a tap on a slot chooses where HOLD TO SEND writes.
-    if (device.slotPicker && device.chosenSlot == null) return HoldView(HoldKind.CHOOSE_SLOT, UiText.res(R.string.hold_choose_slot), eqBlocked = true)
+    if (device.slotPicker && (device.chosenSlot == null || device.destinationSlot() == null)) return HoldView(HoldKind.CHOOSE_SLOT, UiText.res(R.string.hold_choose_slot), eqBlocked = true)
     // DUSK-SP: until a profile is picked, imported or edited after the last read or send, the foot names the cable's preset instead of offering a send (this is the foot label logic of that cable)
     sender.presetFoot(p)?.let { return HoldView(HoldKind.PRESET, UiText.Plain(it), onDac = sender.isOnDac(p)) } // the preset's own name (CUSTOM EQ, DUSK-DEFAULT): the maker's words
-    val issues = device.sendIssues(p)
     // A FiiO DAC whose state is not read yet: a tap reads it, not a dead READ THE DAC FIRST (owner, 14.10.2026).
     if (issues.singleOrNull() == FamilyDevices.READ_FIRST) return HoldView(HoldKind.TAP_TO_READ, UiText.res(R.string.hold_tap_to_read))
     if (issues.isNotEmpty()) {
@@ -270,7 +272,7 @@ fun holdView(p: Profile, device: DeviceController, sender: Sender): HoldView {
     return when {
         sender.failedFor(p) -> HoldView(HoldKind.FAILED, UiText.res(R.string.hold_failed))
         // Answers "can I unplug now?" (owner, 14.10.2026): only once nothing runs on the DAC. Still holdable to send again.
-        !device.busy && !device.scanning && playsOnDac(device, sender, p) -> HoldView(HoldKind.ON_DAC, UiText.res(R.string.hold_on_dac))
+        !device.busy && !device.scanning && playsOnDac(device, sender, p) -> HoldView(HoldKind.ON_DAC, UiText.res(if (device.viaBluetooth) R.string.tune_on_dac_marker else R.string.hold_on_dac)) // no cable to pull over Bluetooth
         else -> HoldView(HoldKind.SEND, UiText.res(R.string.hold_send))
     }
 }
@@ -289,12 +291,12 @@ private const val TRANSFER_RAMP_TO = 0.85f
  * flat grey (no shadow) for NO DAC.
  */
 @Composable
-fun HoldToSend(p: Profile, device: DeviceController, sender: Sender, onDetails: () -> Unit, onPresets: () -> Unit = {}, modifier: Modifier = Modifier) {
+fun HoldToSend(model: AppModel, p: Profile, device: DeviceController, sender: Sender, issues: List<String>, onDetails: () -> Unit, onPresets: () -> Unit = {}, modifier: Modifier = Modifier) {
     val haptics = LocalHaptics.current
     val c = pal
     val scope = rememberCoroutineScope()
     val fill = remember { Animatable(0f) }
-    val view = holdView(p, device, sender)
+    val view = holdView(p, device, sender, issues)
     val label = view.label.asString()
     val kindNow = rememberUpdatedState(view.kind)
     val eqBlockedNow = rememberUpdatedState(view.eqBlocked)
@@ -314,8 +316,8 @@ fun HoldToSend(p: Profile, device: DeviceController, sender: Sender, onDetails: 
     val sending = sender.sendingId == p.id
     LaunchedEffect(saving) { if (!saving) shown.snapTo(0f) }
     // The end of a send this button started (owner 14.11.2026): the thud when the DAC confirmed it, the failure pattern when it did not - once per send.
-    var sendAwaited by remember { mutableStateOf(false) }
-    LaunchedEffect(sending, sendAwaited) {
+    var sendAwaited by remember(p.id) { mutableStateOf(false) }
+    LaunchedEffect(p.id, sending, sendAwaited) {
         if (sendAwaited && !sending) {
             sendAwaited = false
             if (sender.failedId == p.id) haptics.fail() else haptics.land()
@@ -353,16 +355,19 @@ fun HoldToSend(p: Profile, device: DeviceController, sender: Sender, onDetails: 
             .clip(shape)
             .background(if (orange) c.accent else if (white) c.fill else c.surface2)
             .testTag("hold_to_send")
-            .pointerInput(Unit) {
+            .pointerInput(Unit) { // reads the live profile, touches, slot and epoch at touch-down: no restart per drag step
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    // A slot tapped with another finger during the hold cancels the send instead of redirecting it.
+                    // Only this EQ on this connection and slot can be sent by this hold.
+                    val held = profile.value
+                    val heldTouches = model.touches // also catches an edit and undo before the next composition
                     val heldSlot = device.destinationSlot()
+                    val heldEpoch = device.connectionEpoch
                     down.consume()
                     if (eqBlockedNow.value) { haptics.reject(); return@awaitEachGesture }
                     // the DUSK-SP preset foot sends nothing: a tap (hold or not) opens the DAC page, where the presets are
                     if (presetNow.value) {
-                        if (waitUp()) { haptics.tap(); presets.value() }
+                        if (waitUp(down)) { haptics.tap(); presets.value() }
                         return@awaitEachGesture
                     }
                     // A slot tap is reading the DAC: no send until it is done.
@@ -370,11 +375,11 @@ fun HoldToSend(p: Profile, device: DeviceController, sender: Sender, onDetails: 
                     when (kindNow.value) {
                         HoldKind.SAVING -> return@awaitEachGesture
                         HoldKind.NO_DAC -> {
-                            if (waitUp() && !device.connect()) haptics.reject()
+                            if (waitUp(down) && !device.connect()) haptics.reject()
                             return@awaitEachGesture
                         }
                         HoldKind.TAP_TO_CONNECT, HoldKind.TAP_TO_READ -> {
-                            if (waitUp() && !device.connect()) haptics.reject()
+                            if (waitUp(down) && !device.connect()) haptics.reject()
                             return@awaitEachGesture
                         }
                         else -> Unit
@@ -389,40 +394,31 @@ fun HoldToSend(p: Profile, device: DeviceController, sender: Sender, onDetails: 
                     var finished = false
                     var holdLive = true // the build-up still plays: a cancelled gesture must stop it, a finished one must not cut the release
                     try {
+                        var quick = false
                         val done = withTimeoutOrNull(HOLD_MS.toLong() + 20) {
-                            while (true) {
-                                val ev = awaitPointerEvent()
-                                val ch = ev.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
-                                val inside = ch.position.x >= 0f && ch.position.x < size.width &&
-                                    ch.position.y >= 0f && ch.position.y < size.height
-                                if (ch.isConsumed || !inside) return@withTimeoutOrNull false
-                                val released = ch.changedToUp()
-                                ch.consume()
-                                if (released) return@withTimeoutOrNull true
-                                if (!ch.pressed) return@withTimeoutOrNull false
-                            }
-                            @Suppress("UNREACHABLE_CODE")
-                            false
+                            waitUp(down) { quick = it < 210L }
                         }
                         if (done == null) {
                             job.cancel()
                             holdLive = false
                             // Decide first, then one haptic (the old click was cut by the reject that followed it): the shot when the send goes, the failure pattern when it cannot.
-                            val goes = heldSlot == device.destinationSlot()
+                            val current = model.current
+                            val goes = heldSlot == device.destinationSlot() && heldEpoch == device.connectionEpoch &&
+                                heldTouches == model.touches && current != null && current.id == held.id &&
+                                current.bands == held.bands && current.preampDb == held.preampDb
                             if (goes && !sender.busy) {
                                 haptics.release()
-                                sender.send(profile.value)
+                                sender.send(held)
                                 // the end of this send (verified or failed) is felt once the Sender says so, below
-                                if (sender.sendingId == profile.value.id) sendAwaited = true
+                                if (sender.sendingId == held.id) sendAwaited = true
                             } else {
-                                if (goes) sender.send(profile.value) // busy: records the failure the label shows
+                                if (goes) sender.send(held) // busy: records the failure the label shows
                                 sendAwaited = false // this gesture has had its failure haptic: the failedId it just set must not play a second one
                                 haptics.fail()
                             }
                             scope.launch { fill.animateTo(0f, tween(250)) }
-                            waitUp()
+                            waitUp(down)
                         } else {
-                            val quick = (fill.value < 0.3f)
                             job.cancel()
                             holdLive = false
                             haptics.holdCancel(fill.value)
@@ -462,11 +458,18 @@ fun HoldToSend(p: Profile, device: DeviceController, sender: Sender, onDetails: 
     }
 }
 
-/** Consumes everything until the pointer is up; true if it went up normally. */
-private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.waitUp(): Boolean {
+/** Only the initiating finger can finish a tap or hold. Leaving the button cancels it. */
+private suspend fun AwaitPointerEventScope.waitUp(down: PointerInputChange, onUp: (Long) -> Unit = {}): Boolean {
     while (true) {
-        val ev = awaitPointerEvent()
-        ev.changes.forEach { it.consume() }
-        if (ev.changes.none { it.pressed }) return true
+        val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return false
+        if (ch.isConsumed || ch.position.x < 0f || ch.position.x >= size.width ||
+            ch.position.y < 0f || ch.position.y >= size.height) return false
+        val released = ch.changedToUp()
+        ch.consume()
+        if (released) {
+            onUp(ch.uptimeMillis - down.uptimeMillis)
+            return true
+        }
+        if (!ch.pressed) return false
     }
 }

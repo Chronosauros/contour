@@ -39,6 +39,7 @@
   /* UI strings (English only)                                                                                    */
   /* ============================================================================================================ */
 
+  var SLOT_CHANGED = "The active EQ slot changed";
   var I18N = {
     en: {
       hero: {
@@ -155,7 +156,7 @@
           bandsCount: "{count} bands",
           preampNone: "None",
           step2Title: "Optional Step 2 · Safe write test (30 sec)",
-          step2Desc: "Helps unlock write support faster. Saves a copy of your EQ first, writes a gentle -1 dB cut at 1000 Hz (PEAK, Q 1.0) on band 0 — never louder, keep headphones on — checks read-back, then restores your exact original EQ.",
+          step2Desc: "Helps unlock write support faster. Saves a copy of your EQ first, writes a -1 dB cut at 1000 Hz (PEAK, Q 1.0) over band 0, checks read-back, then restores your exact original EQ. If band 0 held a deeper cut, the sound is a little louder until the restore, so keep the volume moderate.",
           step2ConsentLabel: "I understand and agree: temporarily write PEAK -1 dB @ 1000 Hz (Q 1.0) to band 0, check read-back, and restore my original EQ backup. I do this at my own risk and, as far as the law allows, the developer is not liable for any damage.",
           step2ConsentRequired: "Please tick the confirmation box first to run the safe write test.",
           fiioSwitchUser1Title: "Switch to USER1 to run the write test",
@@ -196,7 +197,7 @@
           title: "Unplug and plug this DAC back in",
           desc: "Unplug this DAC, plug it back in, and press Replug now to check whether EQ settings survive power off — or press Skip replug to restore your original EQ right away.",
           wrongDevice: "The selected device does not match the DAC being tested. Plug the same DAC back in, or press Skip replug.",
-          slotChanged: "The active EQ slot changed after replugging. Automatic write-back stopped for safety — please check your DAC's active slot."
+          slotChanged: SLOT_CHANGED + " after replugging. Automatic write-back stopped for safety — please check your DAC's active slot."
         },
         verified: {
           title: "Write verified · Original EQ restored",
@@ -218,6 +219,7 @@
           unplugTitle: "Unplug check: {result}",
           unplugKept: "EQ stayed after unplugging",
           unplugLost: "EQ lost after unplugging",
+          unplugUnknown: "EQ state unknown after unplugging",
           unplugSent: "sent: {what}",
           unplugSentNone: "sent: not kept",
           unplugAfter: "after: {what}",
@@ -375,7 +377,8 @@
       replug.after ? fmt(F.unplugAfter, { what: side(replug.after) }) : F.unplugAfterNone
     ];
     if (replug.note) out.push(replug.note);
-    return { kept: replug.kept === true, title: fmt(F.unplugTitle, { result: replug.kept ? F.unplugKept : F.unplugLost }), text: out.join(" · ") };
+    var result = !replug.after ? F.unplugUnknown : replug.kept ? F.unplugKept : F.unplugLost;
+    return { kept: replug.kept === true, title: fmt(F.unplugTitle, { result: result }), text: out.join(" · ") };
   }
 
   /**
@@ -507,18 +510,8 @@
   }
 
   function collectSiblingDevices(pickedDevices, allGrantedDevices) {
-    var picked = Array.isArray(pickedDevices) ? pickedDevices.filter(Boolean) : (pickedDevices ? [pickedDevices] : []);
-    if (!picked.length) return [];
-    var first = picked[0];
-    var out = picked.slice();
-    var granted = Array.isArray(allGrantedDevices) ? allGrantedDevices.filter(Boolean) : [];
-    for (var i = 0; i < granted.length; i++) {
-      var d = granted[i];
-      if (d.vendorId === first.vendorId && d.productId === first.productId && out.indexOf(d) < 0) {
-        out.push(d);
-      }
-    }
-    return out;
+    // Only the chooser groups interfaces of one physical device. Prior grants may be identical DACs.
+    return Array.isArray(pickedDevices) ? pickedDevices.filter(Boolean) : (pickedDevices ? [pickedDevices] : []);
   }
 
   function classifyProbeState(probeResult) {
@@ -536,10 +529,13 @@
       return { phase: "noAnswer", step2Mode: "none", blockedReason: "no-answer", moondropGen1Pipe: isGen1Pipe };
     }
     if (outcome === "ok") {
+      var fam = familyDisplayName((probeResult.probe && probeResult.probe.family) || probeResult.family);
+      if (fam === "WalkPlay" || fam === "Moondrop" || (probeResult.gate && probeResult.gate.key === "walkplay")) {
+        return { phase: "read", step2Mode: "unavailable", blockedReason: "not-restorable" };
+      }
       if (probeResult.canVerifyWrite === true) {
         return { phase: "read", step2Mode: "ready", blockedReason: null };
       }
-      var fam = (probeResult.probe && probeResult.probe.family) || probeResult.family || "";
       var reason = probeResult.verifyBlockedReason || "unavailable";
       if (fam === "FiiO" && (reason === "factory-slot" || reason === "bypass-slot")) {
         return { phase: "read", step2Mode: "fiio-switch-user1", blockedReason: reason };
@@ -646,6 +642,11 @@
       sum += bandResponseDb(bands[i], freq);
     }
     return sum;
+  }
+
+  function isPassFilter(b) {
+    var t = String(b.type || "").toUpperCase();
+    return t === "LOW_PASS" || t === "HIGH_PASS" || t === "BAND_PASS";
   }
 
   function drawEqGraph(canvas, opts, win) {
@@ -822,8 +823,7 @@
       if (!opts.hideNodes) {
         var nodeBands = activeBands.filter(function (b) {
           if (b.isTest) return true;
-          var t = String(b.type || "PEAK").toUpperCase();
-          if (t === "LOW_PASS" || t === "HIGH_PASS" || t === "BAND_PASS") return true;
+          if (isPassFilter(b)) return true;
           return Math.abs(Number(b.g) || 0) > 0.01 || activeBands.length <= 5;
         });
         for (var ni = 0; ni < nodeBands.length; ni++) {
@@ -935,13 +935,20 @@
     };
     if (p.firmware) probeOut.firmware = String(p.firmware).slice(0, 32);
     if (p.slot !== undefined && p.slot !== null) probeOut.slot = JSON.parse(JSON.stringify(p.slot));
-    if (typeof p.preampDb === "number" && isFinite(p.preampDb)) probeOut.preampDb = p.preampDb;
-    if (typeof p.bandCount === "number" && isFinite(p.bandCount)) probeOut.bandCount = p.bandCount;
+    if (typeof p.preampDb === "number" && p.preampDb >= -128 && p.preampDb <= 32) probeOut.preampDb = p.preampDb;
+    if (Number.isInteger(p.bandCount) && p.bandCount >= 0 && p.bandCount <= 32) probeOut.bandCount = p.bandCount;
     if (Array.isArray(p.bands) && p.bands.length) probeOut.bands = JSON.parse(JSON.stringify(p.bands.slice(0, 32)));
 
     var out = { v: 2, src: "web", usb: usbOut, probe: probeOut };
     if (verifyObj) out.verify = JSON.parse(JSON.stringify(verifyObj));
     out.env = env;
+    if (probeOut.bands && probeApi && typeof probeApi.validateReport === "function") {
+      var checked = probeApi.validateReport(out);
+      if (!checked.ok && /^schema:probe\.bands/.test(checked.reason)) {
+        delete probeOut.bands;
+        delete probeOut.bandCount;
+      }
+    }
     if (probeApi && typeof probeApi.stripPii === "function") return probeApi.stripPii(out);
     return out;
   }
@@ -1109,7 +1116,7 @@
       consentError: "",
       replugError: "",
       restoreNotice: "",
-      restoringBusy: false,
+      sessionBusy: false,
       idleNotice: "",
       networkError: "",
       sending: false,
@@ -1171,14 +1178,31 @@
       return Boolean(v && (v.status === "passed" || v.status === "ok"));
     }
 
+    function failedTestLabel() {
+      var v = state.verifyResult || (state.report && state.report.verify);
+      if (!v || isVerifiedPass() || v.status === "skipped") return "";
+      return v.status === "error" ? T.rows.writeTest + " · " + T.pills.error : T.states.verified.partialTitle;
+    }
+
+    // The ADD-time scan stays in the raw report. Only the post-unplug read describes the active EQ.
+    function activeProbe(report) {
+      var p = (report && report.probe) || (state.probeResult && state.probeResult.probe) || {};
+      if (!report || !report.replug) return p;
+      return Object.assign({ family: p.family, firmware: p.firmware }, report.replug.after);
+    }
+
+    function bandsRead(p) {
+      return Array.isArray(p.bands) ? p.bands.length : (p.bandCount || 0);
+    }
+
     function currentBandsForGraph() {
-      var p = (state.report && state.report.probe) || (state.probeResult && state.probeResult.probe) || null;
+      var p = activeProbe(state.report);
       return (p && Array.isArray(p.bands)) ? p.bands : [];
     }
 
     function hasKnownLiveCurve() {
-      var p = (state.report && state.report.probe) || (state.probeResult && state.probeResult.probe) || null;
-      return Boolean(p && p.family && p.family !== "none" && Array.isArray(p.bands) && p.bands.length > 0);
+      var p = activeProbe(state.report);
+      return Boolean(((p.family && p.family !== "none") || (state.report && state.report.replug)) && Array.isArray(p.bands) && p.bands.length > 0);
     }
 
     function redrawCanvas() {
@@ -1193,7 +1217,7 @@
         dimCurve: state.phase === "idle" || !knownCurve,
         hideNodes: state.phase === "idle" || !knownCurve,
         testMix: state.testMix,
-        testVerified: state.phase === "verifying" && state.verifyStep >= 3,
+        testVerified: state.phase === "replug",
         testBand: probeApi && probeApi.TEST_BAND ? probeApi.TEST_BAND : undefined
       }, win);
     }
@@ -1227,7 +1251,7 @@
     }
 
     function renderGraphBox(compact) {
-      var p = (state.report && state.report.probe) || (state.probeResult && state.probeResult.probe) || null;
+      var p = activeProbe(state.report);
       var knownCurve = hasKnownLiveCurve();
       var showOverlay = state.phase === "idle";
       var chipParts = [];
@@ -1268,10 +1292,12 @@
     }
 
     function renderKnownFacts(reportObj) {
-      var p = (reportObj && reportObj.probe) || (state.probeResult && state.probeResult.probe) || {};
+      var p = activeProbe(reportObj);
       var bands = Array.isArray(p.bands) ? p.bands : [];
-      var activeCount = bands.filter(function (b) { return b && b.enabled !== false && Math.abs(Number(b.g) || 0) > 0.001; }).length;
-      var totalCount = typeof p.bandCount === "number" ? p.bandCount : bands.length;
+      var activeCount = bands.filter(function (b) {
+        return b && b.enabled !== false && (Math.abs(Number(b.g) || 0) > 0.001 || (b.f > 0 && isPassFilter(b)));
+      }).length;
+      var totalCount = bandsRead(p);
       var bandsText = totalCount > 0
         ? fmt(T.states.read.bandsActive, { active: activeCount, total: totalCount })
         : T.states.read.preampNone;
@@ -1289,11 +1315,11 @@
     function renderReplugVerdict(reportObj) {
       if (!reportObj || !reportObj.replug) return null;
       var sum = formatReplugSummary(reportObj.replug);
-      return renderVerdict(sum.kept ? "ok" : "warn", sum.title, sum.text);
+      return renderVerdict(reportObj.replug.after && sum.kept ? "ok" : "warn", sum.title, sum.text);
     }
 
     function renderEmergencyRestoreBox() {
-      if (!state.verifySession || typeof state.verifySession.needsRestore !== "function" || !state.verifySession.needsRestore()) {
+      if (!needsRestore()) {
         return state.restoreNotice
           ? renderVerdict(state.restoreNotice === T.states.verifying.restoreDone ? "ok" : "warn", state.restoreNotice, "")
           : null;
@@ -1304,9 +1330,9 @@
           type: "button",
           id: "btn-emergency-restore",
           className: "c-btn c-btn-secondary c-btn-compact",
-          disabled: state.restoringBusy,
+          disabled: state.sessionBusy,
           onclick: handleEmergencyRestore,
-          text: state.restoringBusy ? T.buttons.restoringEq : T.buttons.restoreOriginalEq
+          text: state.sessionBusy && state.verifyStep === 5 ? T.buttons.restoringEq : T.buttons.restoreOriginalEq
         })
       ]);
     }
@@ -1314,7 +1340,7 @@
     function renderTechDetails(reportObj) {
       if (!reportObj || !reportObj.usb) return null;
       var u = reportObj.usb;
-      var p = reportObj.probe || {};
+      var p = activeProbe(reportObj);
       var env = reportObj.env || {};
       var kvPairs = [];
       kvPairs.push([T.rows.usbId, u.vid + ":" + u.pid + (u.bcd ? " · bcd " + u.bcd : "")]);
@@ -1358,10 +1384,12 @@
               id: "btn-copy-json",
               className: "c-btn c-btn-secondary c-btn-compact",
               style: { alignSelf: "flex-start" },
-              onclick: function () {
-                if (nav && nav.clipboard && typeof nav.clipboard.writeText === "function") {
-                  nav.clipboard.writeText(jsonStr).catch(function () {});
-                }
+              onclick: async function () {
+                try {
+                  if (!nav || !nav.clipboard || typeof nav.clipboard.writeText !== "function") return;
+                  await nav.clipboard.writeText(jsonStr);
+                } catch (e) { return; }
+                if (state.report !== reportObj) return;
                 state.copiedJson = true;
                 render();
                 if (win && typeof win.setTimeout === "function") {
@@ -1694,6 +1722,7 @@
         return renderVerdict("warn", T.states.errors.incompleteBandsTitle, T.states.errors.incompleteBandsDesc);
       }
 
+      if (reasonKey === "test-band-unchanged") return renderVerdict("mute", T.states.read.writeUnavailableTitle, "");
       var localizedReason = (T.states.read.blockedReasons && T.states.read.blockedReasons[reasonKey]) || reasonKey;
       return renderVerdict(
         "mute",
@@ -1709,7 +1738,7 @@
         renderHead(
           u.maker || T.hero.eyebrowDiagnostic,
           u.name || (u.vid + ":" + u.pid),
-          fmt(T.states.read.subKnown, { family: p.family }),
+          bandsRead(p) && state.classification.step2Mode !== "incomplete-bands" ? fmt(T.states.read.subKnown, { family: p.family }) : "",
           T.pills.readOk,
           "live"
         ),
@@ -1740,6 +1769,7 @@
       var pillLabel = isReplug ? T.pills.replug : T.pills.testing;
       var pillState = isReplug ? "accent" : "busy";
       var stepLabels = T.states.verifying.steps;
+      var progress = state.verifyStep >= 4 && state.verifySession ? state.verifySession.result() : {};
 
       return [
         renderHead(
@@ -1756,8 +1786,10 @@
           isReplug ? h("div", { className: "verify-sub", text: T.states.replug.desc }) : null,
           h("div", { className: "step-list" }, stepLabels.map(function (lbl, idx) {
             var n = idx + 1;
-            var cls = n < state.verifyStep ? "done" : (n === state.verifyStep ? "active" : "");
-            var sym = n < state.verifyStep ? "✓" : String(n);
+            var done = n < state.verifyStep && (n !== 3 || progress.readbackMatch === true) &&
+              (n !== 4 || (progress.replugTested && progress.persistedAfterReplug !== null));
+            var cls = done ? "done" : (n === state.verifyStep ? "active" : "");
+            var sym = done ? "✓" : String(n);
             return h("div", { className: "step-item" + (cls ? " " + cls : "") }, [
               h("span", { className: "step-icon", text: sym }),
               h("span", { text: lbl })
@@ -1768,6 +1800,7 @@
             h("button", {
               type: "button",
               id: "btn-replug-now",
+              disabled: state.sessionBusy,
               className: "c-btn c-btn-primary c-btn-compact",
               style: { flex: "1" },
               onclick: handleReplugNow,
@@ -1776,6 +1809,7 @@
             h("button", {
               type: "button",
               id: "btn-skip-replug",
+              disabled: state.sessionBusy,
               className: "c-btn c-btn-secondary c-btn-compact",
               onclick: handleSkipReplug,
               text: T.buttons.skipReplug
@@ -1791,27 +1825,33 @@
       var p = (state.probeResult && state.probeResult.probe) || { family: "HID" };
       var vr = state.verifyResult || {};
       var passed = vr.status === "passed" || vr.status === "ok";
+      var skipped = vr.status === "skipped";
       var vTitle, vDesc, tone;
       if (passed) {
         tone = "ok";
         vTitle = T.states.verified.title;
         if (vr.replugTested && vr.persistedAfterReplug === true) vDesc = T.states.verified.descPersisted;
         else if (vr.replugTested && vr.persistedAfterReplug === false) vDesc = T.states.verified.descNotPersisted;
+        else if (vr.replugTested) vDesc = fmt(T.states.finish.unplugTitle, { result: T.states.finish.unplugUnknown }) + " · " + T.states.verifying.restoreDone;
         else vDesc = T.states.verified.descSkippedReplug;
+      } else if (skipped) {
+        tone = "mute";
+        vTitle = T.states.read.writeUnavailableTitle;
+        vDesc = state.replugError;
       } else {
         tone = "warn";
-        vTitle = T.states.verified.partialTitle;
-        vDesc = vr.status === "restore-mismatch"
+        vTitle = failedTestLabel();
+        vDesc = vr.status === "restore-mismatch" || needsRestore()
           ? T.states.verified.restoreMismatchDesc
-          : (state.replugError || T.states.verified.readbackMismatchDesc);
+          : (state.replugError || (vr.readbackMatch === false ? T.states.verified.readbackMismatchDesc : ""));
       }
 
       return [
         renderHead(
           u.maker || T.hero.eyebrowDiagnostic,
           u.name || (u.vid + ":" + u.pid),
-          fmt(T.states.read.subKnown, { family: p.family }),
-          passed ? T.pills.verified : T.pills.captured,
+          skipped ? "" : fmt(T.states.read.subKnown, { family: p.family }),
+          passed ? T.pills.verified : skipped ? T.pills.blocked : T.pills.captured,
           passed ? "live" : "accent"
         ),
         renderGraphBox(false),
@@ -1823,6 +1863,7 @@
           type: "button",
           id: "btn-continue-send",
           className: "c-btn c-btn-primary",
+          disabled: state.sessionBusy,
           onclick: goToFinish
         }, [
           h("span", { text: passed ? T.buttons.sendVerifiedReport : T.buttons.continueToSend }),
@@ -1832,8 +1873,9 @@
           type: "button",
           id: "btn-reset",
           className: "c-btn c-btn-ghost",
-          onclick: resetToIdle,
-          text: T.buttons.checkAnotherDac
+          disabled: state.sessionBusy || needsRestore(),
+          onclick: skipped ? handleCheckDac : resetToIdle,
+          text: skipped ? T.buttons.checkDac : T.buttons.checkAnotherDac
         })
       ];
     }
@@ -1939,10 +1981,10 @@
       if (state.lookup && state.lookup.rejected) return renderRejection(state.lookup.rejected);
       var r = state.report || { usb: { vid: "0000", pid: "0000", name: "", eqControl: "HID" }, probe: { family: "none", frames: [] }, env: {} };
       var u = r.usb;
-      var p = r.probe || { family: "none" };
+      var p = activeProbe(r);
       var verified = isVerifiedPass();
       var known = Boolean(p.family && p.family !== "none");
-      var bandCount = typeof p.bandCount === "number" ? p.bandCount : (Array.isArray(p.bands) ? p.bands.length : 0);
+      var bandCount = bandsRead(p);
 
       var subtitle = known
         ? fmt(verified ? T.states.finish.subKnownVerified : T.states.finish.subKnownReadOnly, {
@@ -1950,6 +1992,8 @@
             bandCount: bandCount
           })
         : fmt(T.states.finish.subUnknown, { vid: u.vid, pid: u.pid, eqControl: u.eqControl || "HID" });
+      subtitle = failedTestLabel() || subtitle;
+      if (r.replug && !r.replug.after) subtitle = T.states.finish.unplugAfterNone;
 
       var submitLabel = state.sending
         ? T.buttons.sending
@@ -2076,7 +2120,7 @@
               type: "submit",
               id: "btn-submit-report",
               className: supportedNotice ? "c-btn c-btn-secondary" : "c-btn c-btn-primary",
-              disabled: state.sending
+              disabled: state.sending || state.sessionBusy
             }, supportedNotice
               ? [h("span", { text: state.sending ? T.buttons.sending : T.states.finish.noticeSendAnyway })]
               : [h("span", { text: submitLabel }), dom.iconArrow()]),
@@ -2084,7 +2128,7 @@
               type: "button",
               id: "btn-back-scan",
               className: "c-btn c-btn-ghost",
-              disabled: state.sending,
+              disabled: state.sending || state.sessionBusy,
               onclick: function () {
                 state.networkError = "";
                 if (state.verifyResult) state.phase = "verified";
@@ -2139,6 +2183,7 @@
             type: "button",
             id: "btn-reset",
             className: "c-btn c-btn-secondary",
+            disabled: state.sessionBusy || needsRestore(),
             onclick: resetToIdle,
             text: T.buttons.checkAnotherDac
           }));
@@ -2168,7 +2213,7 @@
         ]),
         h("div", null, [
           h("h1", { className: "inst-title", text: T.states.sent.head }),
-          h("p", { className: "inst-sub", text: isVerifiedPass() ? T.states.sent.subVerified : T.states.sent.subReadOnly })
+          h("p", { className: "inst-sub", text: failedTestLabel() || (isVerifiedPass() ? T.states.sent.subVerified : T.states.sent.subReadOnly) })
         ]),
         h("div", { className: "sent-issue-group" }, [
           h("div", { className: "sent-issue-lead", text: res.duplicate ? T.states.sent.duplicate : T.states.sent.yourReport }),
@@ -2199,6 +2244,7 @@
           type: "button",
           id: "btn-reset",
           className: "c-btn c-btn-secondary",
+          disabled: state.sessionBusy || needsRestore(),
           onclick: resetToIdle,
           text: T.buttons.checkAnotherDac
         }));
@@ -2227,6 +2273,7 @@
       else if (state.phase === "sent") nodes = renderSent();
       else nodes = renderIdle();
 
+      if (needsRestore() && (state.phase === "finish" || state.phase === "sent")) nodes.unshift(renderEmergencyRestoreBox());
       for (var i = 0; i < nodes.length; i++) {
         if (nodes[i]) card.appendChild(nodes[i]);
       }
@@ -2235,8 +2282,40 @@
 
     /* ---------- Async Action Handlers ---------- */
 
+    var hashRequest = 0;
+    var reportGeneration = 0;
+
+    function needsRestore() {
+      var session = state.verifySession;
+      return Boolean(session && session.needsRestore());
+    }
+
+    function warnBeforeUnload(ev) {
+      if (!needsRestore()) return;
+      ev.preventDefault();
+      ev.returnValue = true;
+    }
+
+    // Take the lock before the first await, including the chooser. Only recovery actions may
+    // enter with a pending backup, and the result is published before the lock is released.
+    function sessionOperation(action, recovery) {
+      return async function () {
+        if (state.sessionBusy || needsRestore() !== Boolean(recovery)) return;
+        hashRequest++;
+        state.sessionBusy = true;
+        try {
+          await action();
+        } finally {
+          state.sessionBusy = false;
+          if (state.phase === "replug" || state.phase === "verified" || state.phase === "finish" || state.phase === "sent") render();
+        }
+      };
+    }
+
     async function closeActiveSessionSafely() {
+      if (needsRestore()) return;
       if (state.verifySession) {
+        if (win && win.removeEventListener) win.removeEventListener("beforeunload", warnBeforeUnload);
         try {
           if (typeof state.verifySession.close === "function") await state.verifySession.close();
         } catch (e) { /* ignore */ }
@@ -2244,7 +2323,16 @@
       }
     }
 
-    async function resetToIdle() {
+    function clearSubmission() {
+      reportGeneration++;
+      state.networkError = "";
+      state.sending = false;
+      state.sentResponse = null;
+      state.lookup = null;
+      state.copiedJson = false;
+    }
+
+    var resetToIdle = sessionOperation(async function () {
       await closeActiveSessionSafely();
       if (win && win.history && typeof win.history.replaceState === "function" && win.location && win.location.hash) {
         try { win.history.replaceState(null, "", win.location.pathname + win.location.search); } catch (e) { /* ignore */ }
@@ -2262,27 +2350,23 @@
       state.consentError = "";
       state.replugError = "";
       state.restoreNotice = "";
-      state.restoringBusy = false;
       state.idleNotice = "";
-      state.networkError = "";
-      state.sending = false;
-      state.sentResponse = null;
-      state.lookup = null;
+      clearSubmission();
       state.answerModel = "";
       state.answerMaker = "";
-      state.copiedJson = false;
       state.techOpen = false;
       state.phase = hasWebHid() ? "idle" : "noWebHid";
       render();
-    }
+    });
 
     function goToFinish() {
+      if (state.sessionBusy) return;
       state.networkError = "";
       state.phase = "finish";
       render();
     }
 
-    async function handleCheckDac() {
+    var handleCheckDac = sessionOperation(async function () {
       if (!hasWebHid() || !probeApi || typeof probeApi.probeDevice !== "function") {
         state.phase = "noWebHid";
         render();
@@ -2311,13 +2395,14 @@
         return;
       }
 
-      var allGranted = [];
-      if (typeof nav.hid.getDevices === "function") {
-        try { allGranted = await nav.hid.getDevices(); } catch (e) { allGranted = []; }
-      }
-      var siblings = collectSiblingDevices(picked, allGranted);
+      var siblings = collectSiblingDevices(picked);
       state.siblings = siblings;
       var chosenPreview = (typeof probeApi.selectHidDevice === "function" ? probeApi.selectHidDevice(siblings) : siblings[0]) || siblings[0];
+      if (!state.probeResult || state.probeResult.device !== chosenPreview) {
+        state.answerModel = "";
+        state.answerMaker = "";
+      }
+      state.report = null;
       state.probeResult = { usb: { name: String((chosenPreview && chosenPreview.productName) || "") } };
       state.phase = "reading";
       render();
@@ -2339,9 +2424,11 @@
         };
       }
       loadProbeResult(result);
-    }
+    });
 
     function loadProbeResult(result) {
+      if (needsRestore()) return;
+      clearSubmission();
       state.fromApp = false;
       state.probeResult = result;
       state.verifyResult = null;
@@ -2356,7 +2443,8 @@
       render();
     }
 
-    async function handleStartVerify() {
+    var handleStartVerify = sessionOperation(async function () {
+      if (state.phase !== "read" || state.classification.step2Mode !== "ready") return;
       if (!state.consentChecked) {
         state.consentError = T.states.read.step2ConsentRequired;
         render();
@@ -2368,7 +2456,7 @@
       state.consentError = "";
       state.replugError = "";
       state.restoreNotice = "";
-      var devicesInput = state.siblings && state.siblings.length ? state.siblings : state.probeResult.device;
+      var devicesInput = state.probeResult.device || state.siblings;
       var session;
       try {
         session = probeApi.createVerifySession(devicesInput, state.probeResult, { consent: true });
@@ -2385,64 +2473,68 @@
       render();
 
       try {
-        await session.backup();
+        var backup = await session.backup();
+        if (session.backupProbe) {
+          state.probeResult = Object.assign({}, state.probeResult, { probe: session.backupProbe, backupSnapshot: backup });
+          state.report = buildSafeReportFromProbe(state.probeResult, state.browserStr, null, probeApi);
+        }
         state.verifyStep = 2;
         state.testMix = 1;
         render();
 
+        if (win && win.addEventListener) win.addEventListener("beforeunload", warnBeforeUnload);
         await session.writeTestBand();
         state.verifyStep = 3;
         render();
 
-        await session.readBack();
+        if (!await session.readBack()) return finishRestoreAndVerify(session);
         state.phase = "replug";
         state.verifyStep = 4;
-        render();
       } catch (err) {
         session.setError(err);
+        if (err && err.code === "slot-drift" && !needsRestore()) state.replugError = SLOT_CHANGED + ".";
         await finishRestoreAndVerify(session);
       }
-    }
+    });
 
-    async function finishRestoreAndVerify(session) {
-      state.phase = "verifying";
-      state.verifyStep = 5;
+    function publishVerification(session) {
       state.testMix = 0;
-      render();
-
-      try {
-        if (session.needsRestore()) {
-          var ok = await session.restore();
-          state.restoreNotice = ok ? "" : T.states.verifying.restoreFailed;
-        }
-      } catch (e) {
-        session.setError(e);
-        if (e && e.code === "slot-drift") state.replugError = T.states.replug.slotChanged;
-        state.restoreNotice = T.states.verifying.restoreFailed;
-      } finally {
-        if (!session.needsRestore()) {
-          try { await session.close(); } catch (e2) { /* ignore */ }
-        }
-      }
-
       state.verifyResult = session.result();
       state.report = buildSafeReportFromProbe(state.probeResult, state.browserStr, state.verifyResult, probeApi);
-      state.phase = "verified";
-      render();
+      if (state.phase === "replug" && needsRestore()) state.verifyStep = 4;
+      else if (state.phase !== "finish" && state.phase !== "sent") state.phase = "verified";
     }
 
-    async function handleSkipReplug() {
+    async function finishRestoreAndVerify(session, emergency) {
+      if (needsRestore()) {
+        if (!emergency) state.phase = "verifying";
+        state.verifyStep = 5;
+        state.testMix = 0;
+        render();
+        try {
+          var ok = emergency ? await session.restoreOriginalEq() : await session.restore();
+          state.restoreNotice = ok ? (emergency ? T.states.verifying.restoreDone : "") : T.states.verifying.restoreFailed;
+        } catch (e) {
+          state.restoreNotice = e && e.code === "slot-drift" ? T.states.replug.slotChanged : T.states.verifying.restoreFailed;
+        }
+      }
+      await closeActiveSessionSafely();
+      publishVerification(session);
+    }
+
+    var handleSkipReplug = sessionOperation(async function () {
       var session = state.verifySession;
-      if (!session) return;
+      if (state.phase !== "replug") return;
       state.replugError = "";
       session.skipReplug();
       await finishRestoreAndVerify(session);
-    }
+    }, true);
 
-    async function handleReplugNow() {
+    var handleReplugNow = sessionOperation(async function () {
       var session = state.verifySession;
-      if (!session || !hasWebHid()) return;
+      if (state.phase !== "replug" || !hasWebHid()) return;
       state.replugError = "";
+      render();
       var filters = [];
       if (state.probeResult && state.probeResult.vid && state.probeResult.pid) {
         filters.push({ vendorId: state.probeResult.vid, productId: state.probeResult.pid });
@@ -2454,61 +2546,36 @@
         return;
       }
       if (!picked || !picked.length) return;
-      var granted = [];
-      if (typeof nav.hid.getDevices === "function") {
-        try { granted = await nav.hid.getDevices(); } catch (e) { granted = []; }
-      }
-      var replugSiblings = collectSiblingDevices(picked, granted);
+      var replugSiblings = collectSiblingDevices(picked);
 
       try {
         await session.replug(function () { return replugSiblings; });
       } catch (err) {
         if (err && err.code === "replug-mismatch") {
           state.replugError = T.states.replug.wrongDevice;
-          render();
           return;
         }
         if (err && err.code === "slot-drift") {
           state.replugError = T.states.replug.slotChanged;
-          session.setError(err);
-          state.verifyResult = session.result();
-          state.report = buildSafeReportFromProbe(state.probeResult, state.browserStr, state.verifyResult, probeApi);
+          state.restoreNotice = state.replugError;
           state.phase = "verified";
-          render();
+          session.setError(err);
+          publishVerification(session);
           return;
         }
         session.setError(err);
       }
       await finishRestoreAndVerify(session);
-    }
+    }, true);
 
-    async function handleEmergencyRestore() {
+    var handleEmergencyRestore = sessionOperation(async function () {
       var session = state.verifySession;
-      if (!session || typeof session.restoreOriginalEq !== "function") return;
-      state.restoringBusy = true;
-      render();
-      try {
-        var restored = await session.restoreOriginalEq();
-        state.restoreNotice = restored ? T.states.verifying.restoreDone : T.states.verifying.restoreFailed;
-        if (restored) {
-          try { await session.close(); } catch (e) { /* ignore */ }
-          if (state.phase === "verifying" || state.phase === "replug") {
-            state.testMix = 0;
-            state.verifyResult = session.result();
-            state.report = buildSafeReportFromProbe(state.probeResult, state.browserStr, state.verifyResult, probeApi);
-            state.phase = "verified";
-          }
-        }
-      } catch (err) {
-        state.restoreNotice = (err && err.code === "slot-drift") ? T.states.replug.slotChanged : T.states.verifying.restoreFailed;
-      } finally {
-        state.restoringBusy = false;
-        render();
-      }
-    }
+      if (typeof session.restoreOriginalEq === "function") await finishRestoreAndVerify(session, true);
+    }, true);
 
     async function handleSubmitReport() {
-      if (!state.report || state.sending || !fetchFn || (state.lookup && state.lookup.rejected)) return;
+      if (!state.report || state.sessionBusy || state.sending || !fetchFn || (state.lookup && state.lookup.rejected)) return;
+      var submittedGeneration = reportGeneration;
       state.sending = true;
       state.networkError = "";
       render();
@@ -2543,6 +2610,7 @@
         });
         var data = null;
         try { data = await res.json(); } catch (eJson) { data = null; }
+        if (reportGeneration !== submittedGeneration) return;
 
         if (!res.ok || !data) {
           var errCode = data && typeof data.error === "string" ? data.error : "";
@@ -2590,6 +2658,7 @@
         state.sending = false;
         render();
       } catch (netErr) {
+        if (reportGeneration !== submittedGeneration) return;
         state.networkError = T.states.networkErrors.offline;
         state.sending = false;
         render();
@@ -2599,29 +2668,30 @@
     /* ---------- Initialization & Hash Handoff ---------- */
 
     async function startFromHashOrBrowser(explicitHash) {
+      if (state.sessionBusy || needsRestore()) return state;
+      var request = ++hashRequest;
       syncThemeButton();
       var hash = explicitHash !== undefined ? String(explicitHash) : String((win && win.location && win.location.hash) || "");
 
-      if (hash.length >= 2 && probeApi && typeof probeApi.decodeFragment === "function") {
-        var decoded = await probeApi.decodeFragment(hash);
-        if (decoded !== null) {
-          if (!decoded.ok || !decoded.report) {
-            state.phase = "incomplete";
-            render();
-            return state;
-          }
-          state.fromApp = true;
-          state.fromVersion = decoded.fromVersion || 2;
-          state.report = decoded.report;
-          state.verifyResult = decoded.report.verify || null;
-          if (decoded.credit && !state.credit) state.credit = String(decoded.credit).slice(0, 40);
-          state.phase = "finish";
-          render();
-          return state;
-        }
+      var decoded = hash.length >= 2 && probeApi && typeof probeApi.decodeFragment === "function"
+        ? await probeApi.decodeFragment(hash) : null;
+      if (request !== hashRequest || state.sessionBusy || needsRestore()) return state;
+      clearSubmission();
+      state.report = null;
+      state.verifyResult = null;
+      state.probeResult = null;
+      if (decoded === null) {
+        state.phase = hasWebHid() ? "idle" : "noWebHid";
+      } else if (!decoded.ok || !decoded.report) {
+        state.phase = "incomplete";
+      } else {
+        state.fromApp = true;
+        state.fromVersion = decoded.fromVersion || 2;
+        state.report = decoded.report;
+        state.verifyResult = decoded.report.verify || null;
+        if (decoded.credit && !state.credit) state.credit = String(decoded.credit).slice(0, 40);
+        state.phase = "finish";
       }
-
-      state.phase = hasWebHid() ? "idle" : "noWebHid";
       render();
       return state;
     }
@@ -2644,7 +2714,11 @@
       ready: readyPromise,
       start: startFromHashOrBrowser,
       render: render,
-      loadProbeResult: loadProbeResult,
+      loadProbeResult: function (result) {
+        if (state.sessionBusy || needsRestore()) return;
+        hashRequest++;
+        loadProbeResult(result);
+      },
       checkDac: handleCheckDac,
       startVerify: handleStartVerify,
       replugNow: handleReplugNow,

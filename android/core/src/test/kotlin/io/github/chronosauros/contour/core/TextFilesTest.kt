@@ -249,7 +249,7 @@ class TextFilesTest {
                 "Filter 2: ON PK Fc 200 Hz Gain abc dB Q 1\n" + // gain not a number
                 "Filter 3: ON PK Fc 300 Hz Q 1\n" + // a peak with no gain
                 "Filter 4: ON PK Fc 400 Hz Gain 3 dB Q 1\n" +
-                "Filter 5: ON NO Fc 500 Hz Q 2\n" + // a type Contour does not know (notch)
+                "Filter 5: ON XYZ Fc 500 Hz Q 2\n" + // a type Contour does not know
                 "Filter 6: ON PK Fc x Hz Gain 1 dB Q 1\n" + // no frequency
                 "Filter 7: ON PK Fc 700 Hz Gain 1 dB BW Oct 1.0\n" + // a bandwidth, not a Q
                 "Filter 8: ON PK Fc 800 Hz Gain 1 dB Q -\n" + // a Q that is not a number

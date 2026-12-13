@@ -3,6 +3,7 @@ package io.github.chronosauros.contour.core
 import io.github.chronosauros.contour.core.native.ProbePort
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownRead
+import io.github.chronosauros.contour.core.native.UnknownReport
 import io.github.chronosauros.contour.core.native.UnknownTest
 import io.github.chronosauros.contour.core.native.UnknownWriteTable
 import kotlinx.serialization.json.Json
@@ -51,7 +52,7 @@ class ProbeWriteTest {
         for (sc in sessions) {
             val name = sc.getValue("name").jsonPrimitive.content
             val vid = sc.getValue("vid").jsonPrimitive.int
-            val plan = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, unhex(sc.getValue("descriptor").jsonPrimitive.content))), false), name)
+            val plan = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, unhex(sc.getValue("descriptor").jsonPrimitive.content))), false, audioProtocols = listOf(0x20)), name)
             families += plan.family.label
             val exchanges = sc.getValue("exchanges").jsonArray.map { e -> unhex(e.jsonObject.getValue("tx").jsonPrimitive.content) to e.jsonObject.getValue("rx").takeIf { it !is JsonNull }?.jsonPrimitive?.content?.let(::unhex) }
             var next = 0
@@ -134,7 +135,7 @@ class ProbeWriteTest {
         fun bandsEqualOriginal() = bands.indices.all { bands[it].contentEquals(original[it]) }
     }
 
-    private fun walkPlayPlan() = assertNotNull(UnknownProbe.plan(0x3302, listOf(UnknownProbe.Hid(3, walkPlayDescriptor)), false))
+    private fun walkPlayPlan() = assertNotNull(UnknownProbe.plan(0x3302, listOf(UnknownProbe.Hid(3, walkPlayDescriptor)), false, audioProtocols = listOf(0x20)))
 
     @Test fun `a lost reply after the test write and the port going away both end in a restore or in a saved backup that the next attach restores`() {
         val plan = walkPlayPlan()
@@ -151,6 +152,24 @@ class ProbeWriteTest {
         assertEquals(listOf(UnknownTest.Step.BACKUP_SAVED, UnknownTest.Step.TEST_SENT), steps, "YOUR EQ IS BACK is not claimed")
         // the DAC is attached again and answers: the restore runs first, the backup is deleted, band 0 is the original
         lost.dead = false; lost.lostAfterWrite = false
+        // UAC 1.0 or no class-1 interface: a read is still possible, neither test nor restore may send a frame.
+        for (protocols in listOf(listOf(0), emptyList())) {
+            val blocked = assertNotNull(UnknownProbe.plan(0x3302, listOf(UnknownProbe.Hid(3, walkPlayDescriptor)), false, audioProtocols = protocols))
+            val read = UnknownRead.read(blocked, lost)
+            assertTrue(read.answered)
+            assertEquals("WalkPlay requires UAC 2.0", UnknownTest.offer(read, blocked, "Test WalkPlay", 0x4362))
+            val before = lost.sent.size
+            val skipped = UnknownTest.run(tap, blocked, lost, store, "Test WalkPlay", 0x4362)
+            assertEquals(UnknownTest.Status.SKIPPED, skipped.status)
+            val usb = UnknownReport.Usb(0x3302, 0x4362, "Test WalkPlay", null, null, "HID", emptyList())
+            val report = UnknownReport.payload(usb, UnknownReport.Env("Phone", "16", 36, "1.9.8", "beta"),
+                UnknownProbe.Outcome(emptyList(), blocked, read), test = skipped)
+            val notes = report.getValue("probe").jsonObject.getValue("notes").jsonArray
+            assertEquals(1, notes.count { it.jsonPrimitive.content.contains("UAC 2.0") })
+            assertFalse(UnknownTest.restorePending(blocked, lost, store, "Test WalkPlay", 0x4362))
+            assertEquals(before, lost.sent.size)
+            assertEquals(1, store.files.size)
+        }
         assertTrue(UnknownTest.restorePending(plan, lost, store, "Test WalkPlay", 0x4362))
         assertTrue(store.files.isEmpty())
         assertTrue(lost.bandsEqualOriginal())
@@ -200,7 +219,7 @@ class ProbeWriteTest {
 
         // WalkPlay and Moondrop: only the band-0 write (the slot of the backup, the right length byte, a type 1-5) and the RAM apply
         for (vid in listOf(0x3302, 0x35D8)) {
-            val p = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, walkPlayDescriptor)), false))
+            val p = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, walkPlayDescriptor)), false, audioProtocols = listOf(0x20)))
             val moondrop = vid == 0x35D8
             val ctx = UnknownWriteTable.Context(vid, 7)
             fun band(index: Int = 0, len: Int = if (moondrop) 0x21 else 0x18, type: Int = 2, slot: Int = 7): ByteArray = ByteArray(37).also { it[0] = 1; it[1] = 9; it[2] = len.toByte(); it[4] = index.toByte(); it[33] = type.toByte(); it[35] = slot.toByte() }

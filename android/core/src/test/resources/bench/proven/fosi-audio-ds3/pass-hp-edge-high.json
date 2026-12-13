@@ -1,0 +1,11 @@
+{
+  "bands": [
+    {
+      "type": "HIGH_PASS",
+      "freq": 20000.0,
+      "gain": 0.0,
+      "q": 20.0
+    }
+  ],
+  "preamp": 0.0
+}

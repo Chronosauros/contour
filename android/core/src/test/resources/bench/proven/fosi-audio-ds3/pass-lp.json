@@ -1,0 +1,11 @@
+{
+  "bands": [
+    {
+      "type": "LOW_PASS",
+      "freq": 1000.0,
+      "gain": 0.0,
+      "q": 0.71
+    }
+  ],
+  "preamp": 0.0
+}

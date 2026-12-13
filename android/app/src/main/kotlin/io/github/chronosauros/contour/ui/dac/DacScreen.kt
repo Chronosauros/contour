@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +59,10 @@ import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.core.native.DacSetting
+import io.github.chronosauros.contour.core.native.FamilySettings
+import io.github.chronosauros.contour.ui.sheets.SheetFrame
 import io.github.chronosauros.contour.core.native.SettingKind
+import io.github.chronosauros.contour.core.native.SettingReading
 import io.github.chronosauros.contour.core.native.SettingWriteOutcome
 import io.github.chronosauros.contour.core.native.VolumeTrim
 import io.github.chronosauros.contour.ui.Grid
@@ -95,6 +99,17 @@ private val CARD = RoundedCornerShape(Radii.L)
 /** Height of the footer line's slot above the page bar. */
 private val FOOTER_H = 22.dp
 
+/** A queued write can outlive the pager's DAC page. Keep its controls and retries with the connection. */
+internal class DacEdits {
+    val pending = mutableStateMapOf<String, Int>()
+    val sending = HashMap<String, Pair<Int, Int>>()
+    var sendCount = 0
+    val noReply = HashMap<String, SettingReading>()
+    var scaleChange by mutableIntStateOf(0)
+    var stepsBeforeWrite: Int? = null
+    var volumeHeldThroughPass = -1
+}
+
 /**
  * DAC Settings: the settings of the connected DAC, left of EQ. The rows come from the device's own list
  * ([DeviceController.dacSettings]), so the page shows exactly what this DAC can do. Round 1 only READS: a tap or a drag on a real
@@ -103,7 +118,7 @@ private val FOOTER_H = 22.dp
  */
 @Composable
 /** [onBack]: a row whose write takes the DAC off the bus (KA15 USB AUDIO, JA11 IN-LINE MIC) removes this page until the DAC is back; called when it is back and read, so the app can return here. */
-fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText) -> Unit, onBack: () -> Unit = {}) {
+internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, bottom: Dp, onNotSent: (UiText) -> Unit, onBack: () -> Unit = {}) {
     val context = LocalContext.current
     val target = device.dacTarget ?: return // the DAC went away while the page was leaving
     // the target's own settings, and MAX VOLUME first on the Protocol Micro (DeviceController.pageRows)
@@ -133,13 +148,18 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
     // A real DAC and a setting that is writeVerified: the value the user just set stays on the control until its write is answered
     // (the DAC's read-back then replaces it, or the control goes back to the value read). Taps made during a write wait their turn in the
     // controller's queue, the last choice per row wins (owner 16.11.2026: they used to be dropped); a drag sends only on release.
-    val pending = remember(target) { mutableStateMapOf<String, Int>() }
+    val pending = edits.pending
     fun valueOf(id: String): Int? = if (preview) local[id] else pending[id] ?: device.settingValues[id]?.value
     // The newest write asked for each row that has no answer yet: its number and value. An answer settles the control only when it is the answer of that
     // newest write - an older write of the same value answering first does not (review 18.11.2026: tap 1, tap 2, tap 1 again, the first 1 read back 0).
-    val sending = remember(target) { HashMap<String, Pair<Int, Int>>() }
-    val sendCount = remember(target) { intArrayOf(0) }
-    fun send(s: DacSetting, v: Int) {
+    val sending = edits.sending
+    var confirmMode by remember(target, device.link) { mutableStateOf<Pair<DacSetting, Int>?>(null) }
+    fun send(s: DacSetting, v: Int, confirmed: Boolean = false) {
+        val other = target.fosi?.switchesOff(s.id, v)
+        if (!confirmed && target.fosi != null && (s.reconnectsAfterWrite || (other != null && valueOf(other) == 1))) {
+            confirmMode = s to v
+            return
+        }
         // MAX VOLUME sends the EQ on the DAC again under the new level: a DAC holding an EQ Contour cannot open has none to send, so the slider goes back and says why
         if (s.id == VolumeTrim.ID && device.trimNeedsSend()) {
             pending.remove(s.id)
@@ -147,7 +167,12 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
             onNotSent(UiText.res(R.string.dac_max_volume_send_first, name))
             return
         }
-        val n = ++sendCount[0]
+        val n = ++edits.sendCount
+        val changesScale = s.id == "volume-steps"
+        if (changesScale) {
+            if (s.id !in sending) edits.stepsBeforeWrite = device.settingValues[s.id]?.value
+            edits.scaleChange++
+        }
         sending[s.id] = n to v
         pending[s.id] = v
         // a newer choice for the row keeps the control; an answer for an older one only reports a problem
@@ -157,7 +182,19 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                 if (pending[s.id] == v) pending.remove(s.id)
             }
         }
-        device.writeSetting(s.id, v, onDropped = { settle() }) { outcome ->
+        device.writeSetting(s.id, v, confirmed = confirmed, onDropped = { settle() }) { outcome ->
+            if (outcome == SettingWriteOutcome.NoReply) {
+                // Remember only the readings still shown. The controller decides whether a retry actually needs a SET.
+                device.settingValues[s.id]?.let { edits.noReply[s.id] = it }
+                if (other != null) device.settingValues[other]?.let { edits.noReply[other] = it }
+            } else if (outcome != null) edits.noReply -= s.id
+            // A changed scale needs its coupled reread, even if the volume comes back identical. A queued
+            // choice matching the previous answer is also Verified, but the queue skips the write and reread.
+            if (changesScale) {
+                if (outcome != SettingWriteOutcome.Verified) edits.volumeHeldThroughPass = -1
+                else if (edits.stepsBeforeWrite != v) edits.volumeHeldThroughPass = device.settingsPasses
+                edits.stepsBeforeWrite = device.settingValues[s.id]?.value
+            }
             settle()
             // the DAC left the bus with this write and the page went with it: back to it once the DAC is back and read
             if (s.reconnectsAfterWrite && (outcome == SettingWriteOutcome.Verified || outcome is SettingWriteOutcome.Mismatch)) onBack()
@@ -169,6 +206,10 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                 null -> onNotSent(UiText.res(R.string.dac_not_set_busy, name))
             }
         }
+    }
+    fun pick(s: DacSetting, v: Int) {
+        if (preview) local[s.id] = v
+        else if (v != valueOf(s.id) || (s.id !in sending && edits.noReply[s.id]?.let { it === device.settingValues[s.id] } == true)) send(s, v)
     }
     // The scroll area starts under the status bar (rows never draw behind the clock) and ends above the footer strip; a new DAC starts at the top.
     val scroll = remember(target) { ScrollState(0) }
@@ -201,6 +242,8 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
             if (target.moondrop?.freedspMini == true) Text(UiText.Core(io.github.chronosauros.contour.core.native.MoondropCatalog.FREEDSP_MINI_NOTICE).asString(), style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
             // a cable nobody has written yet (the MAY while MoondropGen1Catalog.MAY_TESTER_WRITE), and the FiiO Air Link while its record was unverified (FiioAirLink.testerWrite; the Kiwi Ears AD1 Pro was confirmed in 1.9.6-test4 and the Air Link in 1.9.6-test7, neither has the notice now): the risk notice of an added DAC (TestDacPage), gone with the switch or with the first confirmed send
             if (target.gen1?.testerWrite == true || target.ktMicro?.testerWrite == true || target.fiioTesterWrite) OwnRiskNotice(Modifier.padding(start = 6.dp), align = TextAlign.Start)
+            // Capture the pass with the displayed value so a drag cannot use the old volume before recomposition.
+            val settingsPass = device.settingsPasses
             settings.forEachIndexed { i, s ->
                 val shown: Shown
                 val value: Int?
@@ -214,11 +257,18 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                 } else {
                     val r = pending[s.id] ?: device.settingValues[s.id]?.value
                     value = r
-                    shown = if (r != null) Shown.VALUE else if (device.settingsRead) Shown.NO_REPLY else Shown.PENDING
+                    shown = when {
+                        r != null -> Shown.VALUE
+                        s.id == FamilySettings.SAMPLE_FORMAT && device.settingValues[s.id]?.note != null -> Shown.NONE // format answered, rate unknown
+                        device.settingsRead -> Shown.NO_REPLY
+                        else -> Shown.PENDING
+                    }
                 }
                 val dim = shown == Shown.NONE || (shown == Shown.PENDING && device.link != Link.CONNECTED)
                 // the slider top may follow another setting (the Tiny A volume follows VOLUME STEPS); no reply there = the setting's own max
                 val levelMax = s.maxFor { id -> valueOf(id) }
+                val epoch = device.connectionEpoch
+                val scaleChange = edits.scaleChange
                 // preview: the controls move locally; real DAC: only a setting that passed the write self-test (writeVerified) or, in a review build, any row with a write frame is sent
                 val writable = !preview && s.writeEnabled && s.read != null && device.link == Link.CONNECTED
                 val groupGap = if (i > 0 && s.group != settings[i - 1].group) Grid.GROUP - Grid.GAP else 0.dp
@@ -230,17 +280,35 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                 )
                 if (s.kind == SettingKind.CHOICE && s.inlineChoice) InlineChoice(
                     s, value, preview || writable, dim,
-                    onPick = { v -> if (preview) local[s.id] = v else send(s, v) },
+                    onPick = { v -> pick(s, v) },
                     onBlocked = { onNotSent(blocked(s.label)) },
                     modifier = Modifier.padding(top = if (section != null) 0.dp else groupGap),
                 ) else SettingRow(
                     s, value, shown, dim, preview || writable, levelMax,
+                    detail = when {
+                        target.fosi == null -> null
+                        s.id == FamilySettings.UPSAMPLING -> stringResource(R.string.ds3_upsampling)
+                        s.id == FamilySettings.LED_COLOUR || s.id == FamilySettings.SAMPLE_FORMAT -> device.settingValues[s.id]?.note
+                        else -> null
+                    },
+                    // This predicate is retained from touch-down and checked again at lift, even before recomposition.
+                    canDrag = check@{
+                        if (device.connectionEpoch != epoch || device.dacIsPreview != preview || device.dacTarget != target) return@check false
+                        if (preview) return@check true
+                        if (device.link != Link.CONNECTED) return@check false
+                        val reading = device.settingValues[s.id] ?: return@check false
+                        val read = reading.value ?: return@check false
+                        val rule = s.maxRule ?: return@check true
+                        val steps = device.settingValues[rule.settingId]?.value ?: return@check false
+                        scaleChange == edits.scaleChange && rule.settingId !in pending && !device.settingsReading &&
+                            settingsPass > edits.volumeHeldThroughPass && rule.maxima.getOrNull(steps) == levelMax && read in s.min..levelMax
+                    },
                     onMove = { v -> if (preview) local[s.id] = v else pending[s.id] = v },
                     // let go on the value the DAC holds: still through the queue, so a write of this row that waits is replaced (the controller sends nothing for it)
                     onCommit = { v -> if (!preview) send(s, v) },
                     // a drag the system took away (no lift) sends nothing: the control goes back to the write still waiting for this row, else to what the DAC holds
                     onCancel = { if (!preview) { pending.remove(s.id); sending[s.id]?.let { pending[s.id] = it.second } } },
-                    onPick = { v -> if (preview) local[s.id] = v else send(s, v) },
+                    onPick = { v -> pick(s, v) },
                     onBlocked = { onNotSent(blocked(s.label)) },
                     onOpen = { choosing = s.id },
                     modifier = Modifier.padding(top = if (section != null) 0.dp else groupGap),
@@ -269,13 +337,30 @@ fun DacScreen(device: DeviceController, top: Dp, bottom: Dp, onNotSent: (UiText)
                 modifier = Modifier.padding(top = Grid.GROUP - Grid.GAP),
             )
         }
+        confirmMode?.let { (row, value) ->
+            val choice = CoreText.translate(context, row.options[value])
+            SheetFrame(onDismiss = { confirmMode = null }) {
+                Text(when (row.id) {
+                    FamilySettings.UPSAMPLING -> stringResource(R.string.ds3_enable_upsampling)
+                    FamilySettings.EQ_SWITCH -> stringResource(R.string.ds3_enable_eq)
+                    FamilySettings.USB_MODE -> stringResource(R.string.ds3_usb_restart, choice)
+                    else -> stringResource(R.string.ds3_game_disconnect, choice)
+                })
+                val action = if (row.reconnectsAfterWrite) stringResource(R.string.ds3_switch, choice) else stringResource(R.string.ds3_turn_on)
+                AppButton(action, {
+                    confirmMode = null
+                    send(row, value, confirmed = true)
+                }, Modifier.fillMaxWidth(), primary = true)
+                AppButton(stringResource(R.string.action_cancel), { confirmMode = null }, Modifier.fillMaxWidth())
+            }
+        }
         choosing?.let { id -> settings.firstOrNull { it.id == id } }?.let { s ->
             val current = valueOf(s.id)
             ChoiceSheet(
                 CoreText.translate(context, s.label), s.options.map { CoreText.translate(context, it) }, current,
                 onPick = { i ->
                     if (preview) local[s.id] = i
-                    else if (s.writeEnabled && device.link == Link.CONNECTED) { if (i != current) send(s, i) }
+                    else if (s.writeEnabled && device.link == Link.CONNECTED) pick(s, i)
                     else if (i != current) onNotSent(blocked(s.label))
                 },
                 onDone = { choosing = null },
@@ -328,7 +413,7 @@ private fun InlineChoice(s: DacSetting, value: Int?, live: Boolean, dim: Boolean
         s.options.forEachIndexed { i, label ->
             AppButton(
                 label,
-                { if (i != value) { if (live) onPick(i) else onBlocked() } },
+                { if (live) onPick(i) else if (i != value) onBlocked() },
                 Modifier.fillMaxWidth().testTag("dac_inline_${s.id}_$i"),
                 primary = i == value,
             )
@@ -339,7 +424,7 @@ private fun InlineChoice(s: DacSetting, value: Int?, live: Boolean, dim: Boolean
 /** A row in the language of TuneScreen's ParamRow: the label over the value on the left, the control in a well on the right. */
 @Composable
 private fun SettingRow(
-    s: DacSetting, value: Int?, shown: Shown, dim: Boolean, live: Boolean, max: Int,
+    s: DacSetting, value: Int?, shown: Shown, dim: Boolean, live: Boolean, max: Int, detail: String?, canDrag: () -> Boolean,
     onMove: (Int) -> Unit, onCommit: (Int) -> Unit, onCancel: () -> Unit, onPick: (Int) -> Unit, onBlocked: () -> Unit, onOpen: () -> Unit, modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -354,9 +439,16 @@ private fun SettingRow(
             .testTag("dac_row_${s.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(VALUE_W - Grid.TEXT).fillMaxHeight().testTag("dac_value_${s.id}"), contentAlignment = Alignment.CenterStart) {
-            when (shown) {
-                Shown.VALUE -> StackedValue(CoreText.translate(context, s.label), format(context, s, requireNotNull(value)), if (s.kind == SettingKind.LEVEL) s.unit else "", c.text, fit = s.kind == SettingKind.CHOICE)
+        // A writable toggle already shows its state in the well. Keep the warning in the row's label column.
+        val warning = detail?.takeIf { s.id == FamilySettings.UPSAMPLING && !s.readOnly && shown == Shown.VALUE }
+        val labelWidth = if (warning != null) Modifier.fillMaxWidth(0.45f) else Modifier.width(VALUE_W - Grid.TEXT)
+        Box(labelWidth.fillMaxHeight().testTag("dac_value_${s.id}"), contentAlignment = Alignment.CenterStart) {
+            if (warning != null) Column {
+                Text(CoreText.translate(context, s.label), style = Type.paramLabel, color = c.textDim, maxLines = 1)
+                BasicText(warning, style = Type.small.copy(color = c.text), maxLines = 2,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = Type.small.fontSize, stepSize = 1.sp))
+            } else when (shown) {
+                Shown.VALUE -> StackedValue(CoreText.translate(context, s.label), format(context, s, requireNotNull(value)), if (s.kind == SettingKind.LEVEL) s.unit else "", c.text, fit = s.kind == SettingKind.CHOICE || detail != null)
                 else -> androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.Center) {
                     Text(CoreText.translate(context, s.label), style = Type.paramLabel, color = c.textDim, maxLines = 1)
                     Text(
@@ -367,12 +459,12 @@ private fun SettingRow(
             }
         }
         Box(Modifier.weight(1f).fillMaxHeight().padding(Grid.INSET).alpha(if (dim) 0.4f else 1f)) {
-            if (s.readOnly) ReadOnlyWell(s)
+            if (s.readOnly) ReadOnlyWell(s, detail)
             else when (s.kind) {
                 SettingKind.TOGGLE, SettingKind.CHOICE ->
                     if (s.longChoice) ChoiceButton(s, value, onOpen) else OptionWell(s, value, live, onPick, onBlocked)
-                SettingKind.LEVEL -> DacSlider(s, value, s.min, max, false, live, onMove, onCommit, onCancel, onBlocked)
-                SettingKind.BALANCE -> DacSlider(s, value, -s.max, s.max, true, live, onMove, onCommit, onCancel, onBlocked)
+                SettingKind.LEVEL -> DacSlider(s, value, s.min, max, false, live, canDrag, onMove, onCommit, onCancel, onBlocked)
+                SettingKind.BALANCE -> DacSlider(s, value, -s.max, s.max, true, live, canDrag, onMove, onCommit, onCancel, onBlocked)
             }
         }
     }
@@ -436,11 +528,11 @@ private fun ChoiceButton(s: DacSetting, value: Int?, onOpen: () -> Unit) {
 
 /** A row no build can write (USB AUDIO: [DacSetting.readOnly]): the value stays on the left; the right side is a still well that says so, with nothing to tap and no list behind it. */
 @Composable
-private fun ReadOnlyWell(s: DacSetting) {
+private fun ReadOnlyWell(s: DacSetting, detail: String?) {
     val c = pal
     val well = RoundedCornerShape(Radii.M)
     Box(Modifier.fillMaxSize().clip(well).background(c.track).testTag("dac_readonly_${s.id}"), contentAlignment = Alignment.Center) {
-        Text(stringResource(R.string.dac_read_only), style = Type.small, color = c.textDim, maxLines = 1, softWrap = false)
+        Text(detail ?: stringResource(R.string.dac_read_only), style = Type.small, color = c.textDim, maxLines = 1, softWrap = false)
     }
 }
 
@@ -470,13 +562,18 @@ private fun OptionWell(s: DacSetting, value: Int?, live: Boolean, onPick: (Int) 
                         // the pair: the start at the press, the end 120 ms later (the pick may reach the well late or not at all)
                         .pressStart(live) { if (i != value) haptics.segTap() }
                         .clickable {
-                            if (live) { if (i != value) onPick(i) }
+                            if (live) onPick(i)
                             else if (i != value) { haptics.reject(); onBlocked() }
                         }
                         .testTag("dac_option_${s.id}_$i"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(CoreText.translate(context, label), style = Type.segment, color = if (i == value) c.onAccent else c.text, maxLines = 1)
+                    val color = if (i == value) c.onAccent else c.text
+                    if (s.id == FamilySettings.GAME || s.id == FamilySettings.UPSAMPLING) {
+                        val option = if (s.id == FamilySettings.UPSAMPLING && i == 1) stringResource(R.string.ds3_on_no_eq) else CoreText.translate(context, label)
+                        BasicText(option, style = Type.segment.copy(color = color), maxLines = 1,
+                            autoSize = TextAutoSize.StepBased(minFontSize = Type.small.fontSize, maxFontSize = Type.segment.fontSize, stepSize = 1.sp))
+                    } else Text(CoreText.translate(context, label), style = Type.segment, color = color, maxLines = 1)
                 }
             }
         }
@@ -491,7 +588,8 @@ private fun OptionWell(s: DacSetting, value: Int?, live: Boolean, onPick: (Int) 
  */
 @Composable
 private fun DacSlider(
-    s: DacSetting, value: Int?, min: Int, max: Int, centered: Boolean, live: Boolean, onMove: (Int) -> Unit, onCommit: (Int) -> Unit, onCancel: () -> Unit, onBlocked: () -> Unit,
+    s: DacSetting, value: Int?, min: Int, max: Int, centered: Boolean, live: Boolean, canDrag: () -> Boolean,
+    onMove: (Int) -> Unit, onCommit: (Int) -> Unit, onCancel: () -> Unit, onBlocked: () -> Unit,
 ) {
     val p = pal
     val haptics = LocalHaptics.current
@@ -503,7 +601,7 @@ private fun DacSlider(
     val cancel = rememberUpdatedState(onCancel)
     val blocked = rememberUpdatedState(onBlocked)
     val applies = rememberUpdatedState(live)
-    val start = if (centered) 0 else (min + max) / 2
+    val eligible = rememberUpdatedState(canDrag)
     val pos = if (value == null) 0f else ((value - min).toFloat() / (max - min)).coerceIn(0f, 1f)
     val signed = if (value == null) 0f else (value.toFloat() / max).coerceIn(-1f, 1f)
     val description = stringResource(R.string.slider_description, CoreText.translate(LocalContext.current, s.label))
@@ -519,7 +617,7 @@ private fun DacSlider(
             .systemGestureExclusion()
             .holdsPager(pagerLock)
             .pointerInput(Unit) { detectTapGestures(onTap = { if (!applies.value) blocked.value() }) }
-            .pointerInput(min, max, sign) {
+            .pointerInput(s.id, min, max, sign) {
                 val guard = LiftGuard<Int>(density, s.label)
                 var raw = 0.0
                 val feel = DacFeel(haptics, min, max, centered)
@@ -527,33 +625,48 @@ private fun DacSlider(
                 // A drag that ends without a lift - cancelled by the system, or this gesture restarted under the finger when a VOLUME STEPS write moved the
                 // slider's top - sends nothing, and the value it showed goes back ([onCancel]); before 1.8.1 it stayed on the control (review 18.11.2026).
                 var dragging = false
+                var start: Int? = null
+                var valid = eligible.value
                 try {
                 detectHorizontalDragWithEnds(
-                    onDown = { if (applies.value) haptics.grab() },
+                    onDown = {
+                        valid = eligible.value
+                        start = v.value?.takeIf { applies.value && valid() && it in min..max }
+                        if (start != null) haptics.grab()
+                    },
                     onStart = { down ->
-                        raw = (v.value ?: start).toDouble()
+                        if (!applies.value) blocked.value()
+                        val initial = start
+                        if (initial == null || !valid()) return@detectHorizontalDragWithEnds
+                        raw = initial.toDouble()
                         speed = 0f
                         dragging = true
                         feel.start(raw.roundToInt())
                         guard.start(down.uptimeMillis, down.position, raw.roundToInt())
-                        if (!applies.value) blocked.value()
                     },
                     // lifting the finger is the one moment a value is sent (a real DAC); the LiftGuard may take the last jitter back first
                     onEnd = { up ->
+                        if (!dragging) return@detectHorizontalDragWithEnds
                         dragging = false
-                        if (up != null && applies.value) {
+                        if (up != null && applies.value && valid()) {
+                            val last = guard.lastValue
                             val settled = guard.release(up)?.also { move.value(it) }
-                            (settled ?: v.value)?.let { commit.value(it) }
-                        } else if (up == null) cancel.value()
+                            (settled ?: last)?.let { commit.value(it) }
+                        } else cancel.value()
                     },
                 ) { ch, dx ->
                     ch.consume()
-                    if (!applies.value) return@detectHorizontalDragWithEnds
+                    if (!dragging) return@detectHorizontalDragWithEnds
+                    if (!applies.value || !valid()) {
+                        dragging = false
+                        cancel.value()
+                        return@detectHorizontalDragWithEnds
+                    }
                     raw += sign * dx.toDouble() * (max - min) / size.width.coerceAtLeast(1)
                     val pastEnd = raw < min || raw > max
                     raw = raw.coerceIn(min.toDouble(), max.toDouble())
                     val next = raw.roundToInt()
-                    if (next != v.value) move.value(next)
+                    if (next != guard.lastValue) move.value(next)
                     guard.move(ch.uptimeMillis, ch.position, next)
                     speed = 0.6f * speed + 0.4f * (abs(dx) / density / (ch.uptimeMillis - ch.previousUptimeMillis).coerceAtLeast(1L))
                     if (!guard.settling(ch.uptimeMillis)) feel.move(next, pastEnd, speed.coerceAtMost(1f))

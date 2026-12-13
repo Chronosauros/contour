@@ -1,0 +1,142 @@
+{
+  "id": "fosi-audio-ds3",
+  "name": "Fosi Audio DS3",
+  "shortName": "DS3",
+  "productName": "Fosi Audio DS3",
+  "vendor": "Fosi Audio",
+  "status": "stable",
+  "usb": {
+    "vid": "0x152A",
+    "pid": "0x889B",
+    "productName": "Fosi Audio DS3",
+    "hidInterface": 3,
+    "matchByName": true,
+    "filterByProductName": true,
+    "nameAliases": [],
+    "recognisedBy": "findDevice",
+    "listOrder": 39,
+    "altIds": [
+      { "vid": "0x20B1", "pid": "0x80D5", "productName": "Fosi Audio DS3", "listOrder": 41, "note": "UAC 1.0, measured on firmware 1.6.10. XMOS VID requires the exact name. HID interface 2, page 0xFF83, same reports. Eight bands per user slot, separate names and bands. Active slot and EQ switch shared." }
+    ],
+    "notes": [
+      "found by VID, PID and the exact USB product string: the maker's web app (https://cc.fosiaudio.com) lists 152A:889B for the Fosi ZH3 as well, and VID 152A is Topping's too (the Topping DX5 II is 152A:8750), so the PID alone is never enough. Contour's earlier read-only start for this DAC used 152A:88DB, a typo in a comment of devicePEQ (its own capture holds the product id 34971 = 0x889B); that id is nowhere in this record",
+      "read on a unit 11.12.2026 (run:2026-12-11-fosi-audio-ds3-01-mac, reads only, firmware 1.6.10, UAC 2.0): USB product string \"Fosi Audio DS3\", bcdDevice 0x016A, HID interface 3 on the vendor page 0xFF83 (usage 1), report 1 Input, Output and Feature of 63 bytes each (64 with the ID), report 2 the volume keys on the Consumer page (read only, nothing sent); the 83-byte report descriptor is in research/protocol/PROTOCOL.md",
+      "transport (the maker's web app and devicePEQ, confirmed by the reads of 11.12.2026): a command goes out as an Output report 1 (the interrupt OUT endpoint when the interface has one, else HID SET_REPORT) and the reply is read with GET_REPORT Feature 1, 64 bytes with the ID, `01 77 CMD ...`; no Input report came during the reads. The reply buffer is a mailbox: it can still hold the previous answer, so every reply is checked for 0x77, the command and the echoed slot and band, and an empty or stale one is asked for again",
+      "frame: report ID 1 and 63 bytes `77 CMD ...`, zero padded, little endian, IEEE 754 float32; no checksum. Band write 8D and read 8E (slot, band, type, frequency, Q, bandwidth, gain), slot layout 91, slot name and overall gain 8B and 8C, active slot 8B FF, slot select and store 92, EQ switch 9E and 9D, firmware A6, digital filter A3 and A2, LED 97 and 96",
+      "the sources are the maker's web app (bundle read 03.12 and 11.12.2026), devicePEQ (https://github.com/jeromeof/devicePEQ, fosiAudioUsbHidHandler.js, 0BSD, and its capture of a DS3, commit f4630d2e), the DS3 manual (https://support.fosiaudio.com/products/ds3) and the reads of a unit; no code of the maker is used, only byte layouts and formulas",
+      "In UAC 2.0, 32 bands per user slot from firmware 1.4.15 (the web app's own rule; 8 bands below, which this record does not drive: Contour reads such a unit and does not write it). The unit of 11.12.2026 (firmware 1.6.10) answered an 8E read for every band 0-31 of each user slot with the slot and band echoed; its three user slots held, at the factory state, eight peaks at 32 64 125 250 500 1000 2000 4000 Hz, Q 0.71, 0 dB, and 24 bands of type 0 at 1000 Hz, Q 0.707",
+      "slots (the web app and the unit): 0-6 are the factory presets (Jazz, Pop, Rock, Classic, R&B, 3A Game, FPS), 7, 8 and 9 are Custom 1-3, the only slots Contour writes. The layout is asked with 91 (the unit answered total 10, predefined 7) and a write needs that answer. There is no bypass slot: the EQ is switched on and off with 9D, and the switch bypasses the bands and overall gain when off. EQ and the DAC's hardware upsampling exclude each other (81 = 1): HOLD TO SEND refuses while upsampling is on",
+      "peq ranges are the web app's limits (gain -30..+30 dB, Q 0.1-20, 20-20000 Hz); what the firmware accepts and plays is stated nowhere; the unit of 11.12.2026 took every edge with its read-back (run 2026-12-11-fosi-audio-ds3-17-mac-full, T06) and plays them as the measured note below says. The filter type codes are the web app's and devicePEQ's: 0 off, 1 all-pass, 2 peak, 3 low-pass, 4 high-pass, 5 band-pass, 6 band-stop, 7 notch, 8 constant Q, 9 low shelf, 10 high shelf. Contour offers PEAK 2, LOW_SHELF 9, HIGH_SHELF 10, LOW_PASS 3, HIGH_PASS 4, NOTCH 7, ALL_PASS 1, BAND_PASS 5 and BAND_STOP 6",
+      "the bandwidth field of a band is written as 1.0 except for BAND_PASS and BAND_STOP. For those two, Contour converts Q to an octave width at the stream rate (9F, else 48000 Hz) and reads Q back from that width. The Q field itself stays unchanged. An unused band is type 0, Q 0.707, bandwidth 1, gain 0 and a frequency from the web app's own flat set (20 25 31.5 40 50 63 80 100 125 160 200 250 315 400 500 630 800 1000 1250 1600 2000 2500 3150 4000 5000 6300 8000 10000 12500 16000 20000 20000), never all at 1000 Hz",
+      "overall gain: 8C holds a whole-dB int32 and the slot's name (16 bytes UTF-8); the web app overwrites the names of the three user slots with Custom1-3, Contour keeps the name it reads. The register goes to -50 dB; Contour offers -30 to 0 dB (core Preamp.FLOOR_DB). See the measured UAC 1.0 level below",
+      "a write (run on a unit 11.12.2026: Mac run 2026-12-11-fosi-audio-ds3-17-mac-full, Pixel 9 Pro run 2026-12-11-fosi-audio-ds3-22-phone): the read first (firmware, layout, EQ switch, upsampling, the slot, never a slot select), 8D for every band sorted by frequency (0-31 in UAC 2.0), each with its reply and an 8E read-back, at least 20 ms apart, 8C and a read of 8B, 92 (select the slot and store the choice), 9E and 9D 1 when the switch reads off, and a last read of the whole slot compared with what was sent. Everything that is not on the allow-list of the code (the reads above, 8D and 8C for slots 7-9, 92 for any slot 0-9, 9D, A2, 96, A0, 93, 80, 9B and A4) is refused before it reaches the port. In UAC 1.0 use the same sequence for bands 0-7 only. Other writes there are limited to 9B and A4",
+      "UAC 1.0 (12 Dec, -69, -70): bands 8-31 answered zeros. Slot 7 band 0 stayed at -1 dB over two 9B reboots while UAC 2.0 kept 0 dB. The modes also keep separate names. After 92 7 and 9D 1 in UAC 2.0, 9B 1 kept slot 7 and EQ on. Verified writes in UAC 1.0 include 8D for slot 7 band 0, A4 and 9B. Run -72 verified 92 (7 then 0) and 9D (on and off). Run -73 (Contour's eight-band send on 20B1:80D5: 8D for bands 0-7, 8C, 92) read back as sent, and the slot played the requested filters as RBJ biquads at the 48 kHz stream within 0.17 dB, a NOTCH at 12 kHz Q 4 included. A send from a Pixel 9 Pro in UAC 1.0 was kept over two 9B restarts and a real unplug (first read after it, run -75).",
+      "UAC 1.0 (-66, -71): JAZZ played at its -6 dB, within 0.06 dB of FosiPlay and 0.03 dB of UAC 2.0. Slot 7 band 0 written at -1 dB matched within 0.03 dB. With flat bands and gain 0 a user slot played 3.00 dB below EQ off (-3.01 to -2.90 dB, 20 Hz to 20 kHz). UAC 2.0 user slots played at their gain. No compensation.",
+      "Upsampling (-64, -65, 48 kHz, -12 dBFS stepped tones, volume 33): with 80 1 the tones were about 6 dB louder with odd harmonics to Nyquist, EQ switch on or off. At 64 and 796 Hz the third was 7-8 dB below the tone and the fifth 11-13 dB below. With upsampling off the residue was about 37 dB down. Distortion prevented measuring whether EQ played with upsampling on.",
+    "measured 11.12.2026 on a unit (firmware 1.6.10, UAC 2.0, 48 kHz stream; runs 2026-12-11-fosi-ds3 eq-quick, eq-pk8, eq-diag; stepped tones against the flat unit): a PEAK of native code 2 and of code 8 play the same filter, an RBJ peak with Q played = Q sent / A, A = 10^(|gain|/40), at every frequency tried (1 kHz +9 and -12 dB, 8 kHz +9, 10 kHz -12, a mix at 100, 1000 and 6000 Hz: largest error 0.01-0.17 dB; the plain RBJ peak at the Q sent is 1.1-1.7 dB off); devicePEQ measured the same (peaks at Q/A). The Q typed for a shelf does nothing (0.4, 0.71 and 1.4 sound identical): the DSP plays an RBJ shelf with Q 0.7071 whose corner is shifted, tan(pi f_played / fs) = tan(pi f_sent / fs) x sqrt(A) for a low shelf and / sqrt(A) for a high shelf (fs the stream rate, read with 9F; LS 105 Hz -6 dB, LS 100 Hz +5, HS 8000 -6, HS 10000 -6 at 48 kHz: largest error 0.06-0.23 dB). So Contour sends Q x A for a peak and the corner moved by the inverse for a shelf (sent at Q 0.7071, offered at a fixed Q 0.71), reads them back by the forward maps, and refuses a band whose sent value would leave the record's ranges (Q 0.1-20, 20-20000 Hz): a peak needs Q at most 20 / A (3.55 at +-30 dB, 10.0 at +-12 dB), a low shelf a corner of about 20 x sqrt(A) Hz or more (47 Hz at +-30 dB, 28 Hz at +-12 dB), a high shelf a corner that sent x sqrt(A) keeps at or below 20 kHz. The overall gain was measured exact from 0 to -10 dB (-30 dB read back, not measurable at hardware volume 30).",
+      "after power-up (11.12.2026, Mac run 2026-12-11-fosi-audio-ds3-23-mac-boot): for about 0.8 s from its appearance on USB the unit answers 8B FF with preset 0 JAZZ and 9E with EQ off, then with the slot and the EQ switch it stored; on the Pixel 9 Pro a read 0.11-0.16 s after the attach broadcast saw the defaults. Contour's first HID session waits 1.5 s after a plug-in. A profile sent from the phone was kept after one unplug 0.85 s after its last frame (2.3 s after its last write frame): the 32 bands, the overall gain, the slot choice (92) and the EQ switch (9D) (Pixel run 2026-12-11-fosi-audio-ds3-22-phone). On an idle Android phone (no stream open) 9F gave no usable rate (bytes 00 00 77 01 02 where a Mac stream gave 80 BB 00 00 for 48 kHz): Contour then holds the shelf corners for 48 kHz and logs it; at a 96 kHz stream on the Mac 9F said 96000 and the corners held for it played within 0.09 dB (run 2026-12-11-fosi-audio-ds3-18-eq-shelf-96k). In one of three full s2 runs at the Mac the unit left USB during the overall-gain test (-30 -> -29 dB) and came back by itself; the repeat and the next full run passed"
+    ]
+  },
+  "family": "fosi",
+  "driver": {
+    "uac1": { "bands": 8, "eqWrites": true, "hidInterface": 2 },
+    "reportId": 1,
+    "reportBytes": 64,
+    "payloadBytes": 63,
+    "transport": "output-report-feature-reply",
+    "replyCommandByte": "0x77",
+    "minFirmware": [1, 4, 15],
+    "slotLayout": { "total": 10, "predefined": 7 },
+    "bandwidthField": 1.0,
+    "shelfNativeQ": 0.7071,
+    "unusedBand": { "type": 0, "q": 0.707, "bandwidth": 1.0, "gainDb": 0.0 },
+    "flatFrequenciesHz": [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000, 20000],
+    "nameBytes": 16,
+    "hardwareVerified": true
+  },
+  "peq": {
+    "bands": 32,
+    "fixedBandCount": true,
+    "freqHz": [20, 20000],
+    "gainDb": [-30, 30],
+    "q": [0.1, 20],
+    "shelfGainDb": [-30, 30],
+    "shelfQ": [0.71, 0.71],
+    "types": { "PEAK": 2, "LOW_SHELF": 9, "HIGH_SHELF": 10, "LOW_PASS": 3, "HIGH_PASS": 4, "NOTCH": 7, "ALL_PASS": 1, "BAND_PASS": 5, "BAND_STOP": 6 },
+    "heldTypes": {},
+    "shelfQScale": 1.0,
+    "peakQScale": 1.0,
+    "shelfForm": "q",
+    "emulation": null
+  },
+  "preamp": {
+    "present": true,
+    "db": [-50, 0],
+    "step": 1,
+    "wholeDb": true,
+    "registerOffsetDb": 0,
+    "globalGain": null
+  },
+  "slots": {
+    "user": [7, 8, 9],
+    "declaredWritable": [7, 8, 9],
+    "defaultUser": 7,
+    "stock": [0, 1, 2, 3, 4, 5, 6],
+    "bypass": null,
+    "labels": { "0": "Jazz", "1": "Pop", "2": "Rock", "3": "Classic", "4": "R&B", "5": "3A Game", "6": "FPS", "7": "Custom1", "8": "Custom2", "9": "Custom3" },
+    "picker": true,
+    "presetsVerified": true,
+    "renameVerified": false,
+    "renameNote": "An 8C name write reads back with 8B but can be lost on power cycling. Slot 7 kept DacLab despite three writes of user 1 (12 Dec runs -31 T10, -38 and -40). Run -46 renamed it to user 1, stored slot 7 then slot 0 with 92, and the 9B round trip in -47 still reloaded DacLab. The test unit keeps DacLab there. Rename stays held.",
+    "names": "device"
+  },
+  "pacing": {
+    "replyWaitMs": 20,
+    "replyAttempts": 6,
+    "writeGapMs": 20,
+    "afterSelectMs": 50,
+    "afterSwitchMs": 50,
+    "afterGainMs": 20
+  },
+  "readback": { "compares": "every band of the slot (type, frequency, Q, bandwidth and gain as float32 bit patterns), the overall gain and the name, the active slot and the EQ switch" },
+  "settings": [
+    { "id": "filter", "label": "FILTER", "read": "A3", "write": "A2", "values": "0-7 (Minimum phase, Linear phase apodizing fast roll-off, Linear phase fast roll-off, Linear phase fast roll-off low ripple, Linear phase slow roll-off, Minimum phase fast roll-off, Minimum phase slow roll-off, Minimum phase fast roll-off low dispersion; the DS3 manual, which counts them 1-8)", "writeVerified": true },
+    { "id": "light", "label": "LIGHT", "read": "97", "write": "96", "values": "LED 0 off or on", "writeVerified": true },
+    { "id": "eq-switch", "label": "EQ", "read": "9E", "write": "9D", "values": "off or on, stored by the unit; off bypasses the bands and overall gain (run 2026-12-12-fosi-audio-ds3-34-eq-ab)", "writeVerified": true },
+    { "id": "gain", "label": "GAIN", "read": "A1", "write": "A0", "values": "0 low, 1 high; it raises the output level: written and read back on a unit 11.12.2026 on the measurement load (Mac run 2026-12-11-fosi-audio-ds3-17-mac-full, T14)", "writeVerified": true },
+    { "id": "volume", "label": "VOLUME", "read": "94", "write": "93", "values": "0-60, one hardware volume shared by both modes; it raises the output level: written and read back on a unit 11.12.2026 on the measurement load (Mac run 2026-12-11-fosi-audio-ds3-17-mac-full, T14)", "writeVerified": true },
+    { "id": "upsampling", "label": "UPSAMPLING", "read": "81", "write": "80", "values": "off or on, from firmware 1.4.9, UAC 2.0 only. Like the maker's panel, Contour confirms before switching the other feature off (9D 0 then 80 1, or 80 0 then 9D 1). Written and read back 0 to 1 to 0 in run 2026-12-12-fosi-audio-ds3-31-mac-s2-full T14", "writeVerified": true },
+    { "id": "usb-mode", "label": "USB MODE", "read": "9C", "write": "9B", "values": "0 UAC 2.0 or 1 UAC 1.0. Restarts under the other identity. A plain replug returns to UAC 2.0. Verified by 9C after reconnect in runs -41, -45 and -47", "writeVerified": true },
+    { "id": "game", "label": "GAME EFFECT", "read": "A5", "write": "A4", "values": "0 none, 1 FPS, 2 virtual 7.1, UAC 1.0 only. Written 1, 2, 0 with A5 read-back in runs -41, -45 and -47. Effect not measured.", "writeVerified": true },
+    { "id": "led-colour", "label": "LED COLOUR", "read": "98", "write": null, "values": "LED 0 RGB and state, yellow (ffff00) in UAC 1.0, red (ff0000) in UAC 2.0 on the rig", "writeVerified": false },
+    { "id": "sample-format", "label": "SAMPLE FORMAT", "read": "9F", "write": null, "values": "rate in Hz and PCM, DoP or DSD", "writeVerified": false }
+  ],
+  "info": [],
+  "preview": {},
+  "reset": { "offered": false, "src": "no reset is sent: Contour sends only the frames of its allow-list, and to flatten a user slot it writes flat bands" },
+  "hwVolume": { "inScope": "unknown", "src": "the shared hardware volume (94, 93, unchanged at 30 across USB mode changes) is a row of the DAC page with a write (0-60), written and read back on a unit 11.12.2026" },
+  "upstream": {
+    "sourceUrl": "https://github.com/jeromeof/devicePEQ",
+    "source": "devicePEQ fosiAudioUsbHidHandler.js (0BSD) and its capture of a DS3 (fosi_audio_ds3.json), commit f4630d2e; the maker's web app https://cc.fosiaudio.com; the DS3 manual https://support.fosiaudio.com/products/ds3",
+    "status": "beta-unverified",
+    "experimental": false,
+    "evidenceCaveats": [
+      "One DS3 on firmware 1.6.10. Run -43 verified BAND_STOP and the measurable BAND_PASS response. The deep pass-filter stop band fell below the noise floor.",
+      "Run -37 looked only under VID 152A and missed 20B1:80D5. A UAC 1.0 send from the phone and other firmware remain unverified. Slot names did not reliably survive reboot, even with 92 (runs -46 and -47)."
+    ]
+  },
+  "tested": {
+    "date": "2026-12-12",
+    "firmware": "1.6.10",
+    "contour": "Mac runs -12, -17 and -18: contour-bench of 9cd0abce (jar a43fb1e0, the frames 2ebde736 still sends); Pixel 9 Pro: 1.9.7-perf from wip/fosi-ds3, 2ebde736 for the send and the first unplug, bb2d2448 for the last replug. Mac run -31 on 12 Dec used contour-bench jar 65623790. Run -43 used 30f7048e, -47 used 65623790",
+    "rangesAccepted": { "result": "pass", "note": "Mac, run 2026-12-11-fosi-audio-ds3-17-mac-full (s2 pass 8, partial 1: the cold plug is the phone's): eight edge writes read back (PK 20 Hz +30 dB Q 0.1 and 20000 Hz -30 dB Q 3.55, LS 20000 Hz -30 dB and HS 20 Hz +30 dB, HP and LP at 20 Hz Q 0.1 and 20000 Hz Q 20) and six values the unit cannot hold refused before any frame (T06); PK, LS, HS, LP and HP each read back as its own type (T07); overall gain -30, -29 and 0 dB (T08). The frames are the 19 cells of android/core/src/test/resources/bench/proven/fosi-audio-ds3. Run 2026-12-12-fosi-audio-ds3-31-mac-s2-full verified selection of preset 1 and back (T03), 16 edges (T06), all nine types by read-back with bandwidth 1 (T07) and overall gain -30, -29 and 0 dB (T08)." },
+    "acoustic": { "result": "pass", "note": "Run 2026-12-11-fosi-audio-ds3-12-eq-quick-comp (48 kHz, stepped tones): PK within 0.16 dB, shelves 0.12 dB, overall gain -6 dB 0.09 dB, LP pass; HP 0.51 dB only at 50 Hz in its stop band at -80 dBFS (0.10 dB in the multitone run). Run -18-eq-shelf-96k: shelves at a 96 kHz stream within 0.09 dB. Overall gain 0 to -10 dB exact (run -09). The unit holds a peak at Q x A and plays a shelf at Q 0.7071 with its corner moved by sqrt(A); Contour sends the inverse. Run 2026-12-12-fosi-audio-ds3-33-eq-max at 48 kHz measured NOTCH at 1 kHz within 0.16 dB (Q 2) and 0.13 dB (Q 8), NOTCH with PEAK within 0.03 dB and ALL_PASS flat within 0.016 dB. BAND_PASS and BAND_STOP both played one octave with bandwidth 1.0. BP Q 1 and Q 4 were identical, and BAND_STOP at 2 kHz Q 2 missed by 2.67 dB (-3 dB at 1416 and 2825 Hz). Run 2026-12-12-fosi-audio-ds3-43-eq-bw with calculated octave widths measured BAND_STOP within 0.15 dB at 2 kHz Q 2 and 0.055 dB at 8 kHz Q 3. BAND_PASS at 1 kHz Q 1 and Q 4 and 8 kHz Q 2 matched within 0.016, 0.013 and 0.009 dB respectively down to -12 dB. The rig marked it UNCLEAR because the deeper stop band was below noise. Run -34-eq-ab measured 0 dB relative to flat with EQ off despite -6 dB overall gain." },
+    "persistence": { "result": "pass", "note": "Pixel 9 Pro, run 2026-12-11-fosi-audio-ds3-22-phone: 32 bands (the five types offered on 11 Dec, range edges, overall gain -30 dB) to Custom1, VERIFIED in 5.8 s; unplugged once, 0.85 s after the last frame and 2.3 s after the last write frame (9D), and plugged back: bands, gain, slot choice and EQ switch kept. Three more replugs: reads 0.11-0.16 s after the attach saw the power-up defaults (JAZZ, EQ off) while the stored state came later, a read at 0.19 s saw the stored state, and with the 1.5 s wait (bb2d2448) the first read showed Custom1, EQ on, 32/32 bands and the DAC page values unchanged. This check covers the profile and switch only. In run -31 T10, slot 7 read back DacLab and then user 1. Runs -38 and -40 found DacLab after power cycling despite three writes of user 1, including a wait of over 75 s before the last replug. Run -46 stored the slot choice after rename with 92. The 9B reboot in -47 still lost the name. Rename stays held." },
+    "settings": { "result": "pass", "note": "Mac T14 (run -17): EQ switch, digital filter, light, output gain and hardware volume each written to another value, read back and written back (0.65-0.72 s a write). Phone: LIGHT off and on from the DAC page, VERIFIED by the read-back and the final read; upsampling and USB mode were read only on that build. Mac run -31 T14 verified all five writes again and upsampling 0 to 1 to 0. Run -41 entered 20B1:80D5 by gesture. Runs -45 and -47 reached it with 9B 1 in about 1.5 s. All three verified game 1, 2, 0 and 9B 0 back to 152A:889B in about 0.33 s. Slot 7 returned eight real bands and 24 empty replies in UAC 1.0. Volume stayed at 30 on both round trips." },
+    "beyondVendor": "Fosi's tool for the DS3 is the web app https://cc.fosiaudio.com. Contour sends the peak Q and the shelf corner the DSP needs to play the curve it draws (the web app's own curve is 0.6-1.3 dB off for peaks at 8-10 kHz, and the Q it offers for a shelf does nothing), refuses a band the unit cannot hold instead of sending it, and keeps the names the unit holds for the user slots.",
+    "runs": ["run:2026-12-11-fosi-audio-ds3-01-mac", "run:2026-12-11-fosi-audio-ds3-12-eq-quick-comp", "run:2026-12-11-fosi-audio-ds3-17-mac-full", "run:2026-12-11-fosi-audio-ds3-18-eq-shelf-96k", "run:2026-12-11-fosi-audio-ds3-22-phone", "run:2026-12-11-fosi-audio-ds3-23-mac-boot",
+      "run:2026-12-12-fosi-audio-ds3-31-mac-s2-full", "run:2026-12-12-fosi-audio-ds3-33-eq-max", "run:2026-12-12-fosi-audio-ds3-34-eq-ab", "run:2026-12-12-fosi-audio-ds3-37-mac-uac", "run:2026-12-12-fosi-audio-ds3-38-mac-after-replug", "run:2026-12-12-fosi-audio-ds3-39-mac-name-restored", "run:2026-12-12-fosi-audio-ds3-40-mac-replug2",
+      "run:2026-12-12-fosi-audio-ds3-41-mac-uac1-gesture", "run:2026-12-12-fosi-audio-ds3-42-mac-volume-restore", "run:2026-12-12-fosi-audio-ds3-43-eq-bw", "run:2026-12-12-fosi-audio-ds3-45-mac-uac-9b", "run:2026-12-12-fosi-audio-ds3-46-mac-name-select", "run:2026-12-12-fosi-audio-ds3-47-mac-uac-reboot-name",
+      "run:2026-12-12-fosi-audio-ds3-60-mac-preset-curves", "run:2026-12-12-fosi-audio-ds3-64-mac-eq-modes", "run:2026-12-12-fosi-audio-ds3-65-mac-ups-only", "run:2026-12-12-fosi-audio-ds3-66-mac-uac1-eq", "run:2026-12-12-fosi-audio-ds3-70-mac-uac1-restore", "run:2026-12-12-fosi-audio-ds3-71-mac-uac1-band", "run:2026-12-12-fosi-audio-ds3-72-mac-uac1-switch", "run:2026-12-12-fosi-audio-ds3-73-mac-uac1-send"]
+  }
+}

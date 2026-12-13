@@ -145,6 +145,10 @@
     <string name="status_new_dac">NEW DAC</string>
     <string name="status_usb_audio">USB AUDIO</string>
     <!-- Report a DAC Contour does not support: the card of the Library (title = the USB name of the device), the sheet and its snackbars. The report is a link to contoureq.app/add/; the app itself stays offline -->
+    <string name="rejected_title">CONTOUR CAN\'T ADD THIS DAC</string>
+    <string name="rejected_prompt">Found an app that changes its EQ? Write its name in the issue:</string>
+    <string name="rejected_link" translatable="false">github.com/Chronosauros/contour/issues/%1$d</string>
+    <string name="rejected_url" translatable="false">https://github.com/Chronosauros/contour/issues/%1$d</string>
     <string name="report_card_status">NOT SUPPORTED BY CONTOUR YET</string>
     <string name="report_card_action">ADD</string>
     <!-- The same card when a test left its band on the DAC and the backup is owed: the tap opens the sheet, which puts the EQ back first -->
@@ -287,6 +291,8 @@
     <!-- A send that did not finish stays on the page until a send is verified or it is tapped away. %1$s = the reason -->
     <string name="tune_send_interrupted_read_again">SEND INTERRUPTED - the DAC was read again and shows what it holds now; it may hold a partial EQ. Tap to dismiss. (%1$s)</string>
     <string name="tune_send_interrupted">SEND INTERRUPTED - the DAC may hold a partial EQ. Plug it back in; it will be read again. Tap to dismiss. (%1$s)</string>
+    <!-- The RETRO NANO over Bluetooth refused control (BtDac.refused): the unit ended the channel before any reply, which is also what Contour gets while FiiO Control holds it (run 2026-12-11-snowsky-retro-nano-bt-ondemand, F); switching the unit off clears both. Shown with TAP TO CONNECT. %1$s = the DAC name. Draft, owner approves before the Beta. -->
+    <string name="bt_refused">%1$s is not accepting control over Bluetooth: FiiO Control may be connected to it, or it is stuck. Turn it off, wait a minute and turn it on again - Contour connects by itself.</string>
     <!-- Under the controls when HOLD TO SEND is blocked. %1$s = the first problem of the EQ -->
     <string name="tune_send_blocked">SEND BLOCKED: %1$s (saved values unchanged)</string>
 
@@ -689,6 +695,8 @@
     <string name="core_issue_read_only">%1$s is read only in Contour</string>
     <!-- %1$s = the DAC\'s name -->
     <string name="core_issue_uac2_only">%1$s takes an EQ only in UAC 2.0: set UAC version to UAC 2.0 in FiiO Control</string>
+    <!-- %s = the name of the added DAC -->
+    <string name="core_issue_added_uac2_only">%1$s takes an EQ from Contour only in UAC 2.0</string>
     <!-- %1$s = the band number, %2$s = the value, %3$s - %4$s = the range the DAC takes -->
     <string name="core_issue_band_type_unsupported">Band %1$s: type unsupported</string>
     <string name="core_issue_band_freq_outside">Band %1$s: freq %2$s Hz outside %3$s-%4$s Hz</string>
@@ -841,6 +849,27 @@
     <string name="core_setting_no_reply">no reply</string>
     <!-- Firmware line of the page header. %1$s = the version (1.2.0, or 2.20 on a DAC with a two-part version) -->
     <string name="core_setting_firmware">FW %1$s</string>
+    <!-- Fosi DS3 words (CoreText.ds3Words; FamilySettings.fosiRows): row labels, options, the eight filters and their short forms -->
+    <string name="core_setting_upsampling">UPSAMPLING</string>
+    <string name="core_setting_usb_mode">USB MODE</string>
+    <string name="core_setting_game_effect">GAME EFFECT</string>
+    <string name="core_setting_led_colour">LED COLOUR</string>
+    <string name="core_setting_sample_format">SAMPLE FORMAT</string>
+    <string name="core_setting_none">NONE</string>
+    <string name="core_setting_fps">FPS</string>
+    <string name="core_setting_virtual_7_1">VIRTUAL 7.1</string>
+    <string name="core_setting_min_phase">MINIMUM PHASE</string>
+    <string name="core_setting_lin_phase_apodizing_fast">LINEAR PHASE APODIZING FAST ROLL-OFF</string>
+    <string name="core_setting_lin_phase_fast_low_ripple">LINEAR PHASE FAST ROLL-OFF LOW RIPPLE</string>
+    <string name="core_setting_min_phase_fast_low_dispersion">MINIMUM PHASE FAST ROLL-OFF LOW DISPERSION</string>
+    <string name="core_setting_min">MIN</string>
+    <string name="core_setting_lin_apod">LIN APOD</string>
+    <string name="core_setting_lin_fast">LIN FAST</string>
+    <string name="core_setting_lin_fast_lr">LIN FAST LR</string>
+    <string name="core_setting_lin_slow">LIN SLOW</string>
+    <string name="core_setting_min_fast">MIN FAST</string>
+    <string name="core_setting_min_slow">MIN SLOW</string>
+    <string name="core_setting_min_fast_ld">MIN FAST LD</string>
     <!-- Lines of the factory reset result and of the write-back list. %1$s = a setting\'s name, %2$s and %3$s = values -->
     <string name="core_reset_diff_line">%1$s: %2$s -> %3$s</string>
     <string name="core_reset_restored">%1$s: restored</string>
@@ -850,4 +879,18 @@
     <string name="core_reset_no_reply">%1$s: NOT restored: no reply</string>
     <string name="core_reset_reads">%1$s: NOT restored: the DAC reads %2$s, saved %3$s</string>
     <string name="send_eq_simplified">EQ simplified</string>
+    <string name="filter_notch">NOTCH</string>
+    <string name="filter_band_stop">BAND STOP</string>
+    <string name="ds3_on_no_eq">ON · NO EQ</string>
+    <string name="ds3_upsampling">TURNS THE EQ OFF · MAY DISTORT</string>
+    <string name="ds3_enable_upsampling">Turn upsampling on? The DS3 turns its EQ off while upsampling is on. On our test unit the sound also distorted with upsampling on.</string>
+    <string name="ds3_enable_eq">Turn the EQ on? The DS3 turns upsampling off first, because it can\'t use both at once.</string>
+    <string name="ds3_turn_on">TURN ON</string>
+    <string name="ds3_uac1_eq">UAC 1.0 KEEPS ITS OWN EQ · 8 BANDS</string>
+    <string name="ds3_bandwidth">Band %1$s has no width set, so Contour can only show this slot. Send an EQ from Contour to replace it.</string>
+    <string name="ds3_centre">Band %1$s is set too high for the current sample rate, so Contour can only show this slot. Send an EQ from Contour to replace it.</string>
+    <string name="ds3_band_q">Band %1$s has a width Contour can\'t convert, so it can only show this slot. Send an EQ from Contour to replace it.</string>
+    <string name="ds3_usb_restart">Switch to %1$s? The DS3 will restart as another USB device. Unplugging and plugging it back in restores UAC 2.0.</string>
+    <string name="ds3_game_disconnect">Change the game effect to %1$s? The DS3 may disconnect from USB.</string>
+    <string name="ds3_switch">SWITCH TO %1$s</string>
 </resources>

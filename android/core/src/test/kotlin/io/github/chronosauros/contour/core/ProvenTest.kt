@@ -96,13 +96,14 @@ class ProvenTest {
     @Test fun `the KA15's pass filters are proven on the phone, so every build has them`() {
         // Nothing Phone 25.10.2026 (run 2026-10-25-contour16-r7-phone-nothing): LP, HP, BP, AP written as 4, 5, 3, 6 and read back VERIFIED
         assertTrue(io.github.chronosauros.contour.core.native.FiioKa15.PASS_FILTERS_VERIFIED)
+        val seven = setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS, FilterType.BAND_PASS, FilterType.ALL_PASS)
         for (ch in listOf(BuildChannel.RELEASE, BuildChannel.PERF)) Proven.asChannel(ch) {
             assertTrue(io.github.chronosauros.contour.core.native.FiioKa15.passFiltersOn, "$ch")
-            assertEquals(FilterType.entries.toSet(), DeviceTarget.KA15.caps.types, "$ch")
-            assertEquals(FilterType.entries.toSet(), DeviceTarget.find(DeviceTarget.KA15.fiio!!.capture!!.vendorId, DeviceTarget.KA15.fiio!!.capture!!.productId)!!.caps.types, "$ch")
+            assertEquals(seven, DeviceTarget.KA15.caps.types, "$ch")
+            assertEquals(seven, DeviceTarget.find(DeviceTarget.KA15.fiio!!.capture!!.vendorId, DeviceTarget.KA15.fiio!!.capture!!.productId)!!.caps.types, "$ch")
         }
         // the bench target has them whatever the flag and the build say
-        assertEquals(FilterType.entries.toSet(), DeviceTarget.ka15(true).caps.types)
+        assertEquals(seven, DeviceTarget.ka15(true).caps.types)
         assertEquals(DeviceTarget.KA15, DeviceTarget.ka15(false))
     }
 

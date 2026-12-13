@@ -1,6 +1,8 @@
 package io.github.chronosauros.contour.core
 
 import io.github.chronosauros.contour.core.devices.GeneratedDevices
+import io.github.chronosauros.contour.core.native.MoondropGen1Catalog
+import io.github.chronosauros.contour.core.native.MoondropGen1Codec
 
 /** What a DAC accepts. The editor greys out everything outside it; [ProtocolMicro.plan] refuses it. */
 data class DeviceCapabilities(
@@ -62,10 +64,33 @@ data class DeviceCapabilities(
     fun qRange(type: FilterType): ClosedFloatingPointRange<Double> = qScale(type).let { qMin / it..qMax / it }.let { r ->
         if (type.isShelf && shelfLimits != null) maxOf(r.start, shelfLimits.qMin)..minOf(r.endInclusive, shelfLimits.qMax) else r
     }
+
+    /** The one Q a shelf has where [shelfLimits] narrow it to a single value (the Fosi DS3: 0.71, the unit plays its own shelf Q whatever is sent); null where a shelf's Q is a range. */
+    fun fixedShelfQ(type: FilterType): Double? =
+        if (type.isShelf && shelfLimits != null) qRange(type).takeIf { it.start == it.endInclusive }?.start else null
+
+    /**
+     * Whether a band of [type] with [q] can be sent: [q] inside [qRange], or a shelf within [FIXED_SHELF_Q_SLACK] of a [fixedShelfQ] - the 0.70 the built-in and most imported
+     * profiles give a Butterworth shelf is the DS3's 0.71, sent as that Q (owner 12.12.2026: "niech Contour sam przestawia Q 0,70 na 0,71"). A shelf further off is still refused.
+     * Moondrop gen 1 also accepts its minimum Q exactly as the cable stores it (51/256).
+     */
+    fun acceptsQ(type: FilterType, q: Double): Boolean =
+        q.isFinite() && (q in qRange(type) || fixedShelfQ(type)?.let { kotlin.math.abs(q - it) <= FIXED_SHELF_Q_SLACK } == true ||
+            vendorId == MoondropGen1Catalog.VENDOR_ID && MoondropGen1Catalog.models.any { productId in it.productIds && MoondropGen1Codec.acceptsQ(it, q) })
+
+    companion object {
+        /** How far a shelf's Q may be from a DAC's single shelf Q and still be that Q: 0.70, 0.707 and 0.72 are 0.71. */
+        const val FIXED_SHELF_Q_SLACK = 0.011
+    }
 }
 
 /** Shelf limits narrower than the device's own: gain in dB and the INTENDED Q (not the register Q). */
 data class ShelfLimits(val gainMinDb: Double, val gainMaxDb: Double, val qMin: Double, val qMax: Double)
+
+/** A slope shelf can still have finite coefficients just beyond the bench's two-decimal ceiling,
+ * but its narrow resonance can fall between AUTO's sample points. Q-form shelves have no such limit. */
+internal fun Band.exceedsShelfCeiling(form: ShelfForm): Boolean =
+    form == ShelfForm.SLOPE && type.isShelf && q > 1.0 && WalkPlay.shelfQCeiling(gainDb)?.let { q > it } == true
 
 /** A profile translated for the device: 8 band writes plus the preamp, or the reasons it does not fit. */
 sealed interface DevicePlan {
@@ -75,7 +100,7 @@ sealed interface DevicePlan {
 
 /** Register-matching reconstruction; original coefficient bytes are not guaranteed, or an import error. */
 sealed interface DacImport {
-    /** [warning]: the DAC holds something Contour would refuse to send; the profile loads, sending it stays blocked. */
+    /** [warning]: e.g. the DAC holds a band that needs fitting or editing before it can be sent back. */
     data class Ready(val eq: ImportedEq, val warning: String? = null) : DacImport
     data class Rejected(val issues: List<String>) : DacImport
 }
@@ -367,7 +392,8 @@ object ProtocolMicro {
             // The emulated LOW SHELF of a HIGH SHELF is what goes out, so that is what is checked (original and
             // quantised values); a band that does not fit is refused, never wrapped.
             when (val failure = runCatching { WalkPlay.bandWriteReport(write, 0) }.exceptionOrNull()) {
-                null -> {}
+                null -> if (slot < active.size && active[slot].exceedsShelfCeiling(COEFFICIENT_SHELF_FORM))
+                    issues += SendBlocked.band(caps.name, rows[slot] + 1, active[slot].type)
                 is WalkPlay.Q30Overflow ->
                     issues += SendBlocked.band(caps.name, (rows.getOrNull(slot) ?: slot) + 1, active.getOrNull(slot)?.type ?: FilterType.PEAK)
                 else -> issues += "Band ${slot + 1}: non-finite biquad coefficients; cannot send to ${caps.name}"

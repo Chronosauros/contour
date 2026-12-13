@@ -39,6 +39,7 @@ import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.pal
+import io.github.chronosauros.contour.usb.TestWatch
 import io.github.chronosauros.contour.usb.TonePlayer
 
 /**
@@ -50,7 +51,7 @@ internal fun AnswerFields(model: String, makerApp: String, onModel: (String) -> 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Grid.GAP)) {
         OutlinedTextField(
             value = model,
-            onValueChange = { onModel(it.take(TesterAnswers.ANSWER_MAX)) },
+            onValueChange = { onModel(TesterAnswers.truncateAnswer(it)) },
             label = { Text(stringResource(R.string.answer_model_label)) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -59,7 +60,7 @@ internal fun AnswerFields(model: String, makerApp: String, onModel: (String) -> 
         )
         OutlinedTextField(
             value = makerApp,
-            onValueChange = { onMakerApp(it.take(TesterAnswers.ANSWER_MAX)) },
+            onValueChange = { onMakerApp(TesterAnswers.truncateAnswer(it)) },
             label = { Text(stringResource(R.string.answer_maker_label)) },
             placeholder = { Text(stringResource(R.string.answer_maker_placeholder)) },
             singleLine = true,
@@ -75,14 +76,14 @@ internal fun AnswerFields(model: String, makerApp: String, onModel: (String) -> 
  * later than its HID interface; a value read once would then hide the tone check for good.
  */
 @Composable
-internal fun rememberUsbOutput(): Boolean {
+internal fun rememberUsbOutput(guide: TestWatch.Guide): Boolean {
     val context = LocalContext.current
     val audio = remember { context.applicationContext.getSystemService(android.media.AudioManager::class.java) }
-    var has by remember { androidx.compose.runtime.mutableStateOf(TonePlayer.hasUsbOutput(context)) }
-    DisposableEffect(audio) {
+    var has by remember(guide) { androidx.compose.runtime.mutableStateOf(TonePlayer.hasUsbOutput(context, guide)) }
+    DisposableEffect(audio, guide) {
         val callback = object : android.media.AudioDeviceCallback() {
-            override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>?) { has = TonePlayer.hasUsbOutput(context) }
-            override fun onAudioDevicesRemoved(removedDevices: Array<out android.media.AudioDeviceInfo>?) { has = TonePlayer.hasUsbOutput(context) }
+            override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>?) { has = TonePlayer.hasUsbOutput(context, guide) }
+            override fun onAudioDevicesRemoved(removedDevices: Array<out android.media.AudioDeviceInfo>?) { has = TonePlayer.hasUsbOutput(context, guide) }
         }
         audio?.registerAudioDeviceCallback(callback, android.os.Handler(android.os.Looper.getMainLooper()))
         onDispose { audio?.unregisterAudioDeviceCallback(callback) }
@@ -95,9 +96,9 @@ internal fun rememberUsbOutput(): Boolean {
  * chosen at first; a tap on the chosen one clears it. [anyOutput]: the review hook of the perf channel, the tones play to the default output.
  */
 @Composable
-internal fun ToneCheckSection(tone: String?, onTone: (String?) -> Unit, anyOutput: Boolean) {
+internal fun ToneCheckSection(guide: TestWatch.Guide, tone: String?, onTone: (String?) -> Unit, anyOutput: Boolean) {
     val context = LocalContext.current
-    val player = remember { TonePlayer(context) }
+    val player = remember(guide) { TonePlayer(context, guide) }
     // the tone stops with the sheet and with the composable
     DisposableEffect(player) { onDispose { player.release() } }
     Text(stringResource(R.string.tone_text), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().testTag("tone_text"))

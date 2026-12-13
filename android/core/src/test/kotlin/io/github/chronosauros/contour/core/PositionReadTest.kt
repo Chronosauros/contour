@@ -120,8 +120,8 @@ class PositionReadTest {
         }
         // and with the switch off, not even the Position itself
         assertNull(UnknownProbe.plan(0x35D8, hids, false, 0x0123, capeRead = true, echoBpRead = true, positionReadTester = false))
-        // the table is what it was: no row was added for the Position
-        assertEquals(listOf(Family.WALKPLAY, Family.KT_MICRO, Family.FIIO, Family.MOONDROP_GEN1, Family.MOONDROP_GEN2_READ, Family.SYNAPTICS_CAPE), UnknownProbe.TABLE.map { it.family })
+        // The Position uses the existing WalkPlay row.
+        assertEquals(1, UnknownProbe.TABLE.count { it.family == Family.WALKPLAY })
     }
 
     // ---- the frames ---------------------------------------------------------------------------------------------------------------------------------------------

@@ -31,6 +31,8 @@ class RecordTemplateTest {
     private val cases = listOf(
         Case("nicehck-octave", DeviceTarget.NICEHCK_OCTAVE, GeneratedDevices.NICEHCK_OCTAVE, AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39C3, "Octave", 10), 32, GeneratedDevices.NICEHCK_OCTAVE_USB),
         Case("hi-max", DeviceTarget.HI_MAX, GeneratedDevices.HI_MAX, AddedDac(AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x12CA, "Hi-MAX", 8), 101, GeneratedDevices.HI_MAX_USB),
+        Case("truthear-keyx", DeviceTarget.TRUTHEAR_KEYX, GeneratedDevices.TRUTHEAR_KEYX, AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, 0x3302, 0x4362, "Truthear KEYX", 8), 23, GeneratedDevices.TRUTHEAR_KEYX_USB),
+        Case("letshuoer-lc01", DeviceTarget.LETSHUOER_LC01, GeneratedDevices.LETSHUOER_LC01, AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x43EF, "LC01", 10), 101, GeneratedDevices.LETSHUOER_LC01_USB),
     )
 
     private fun profile(name: String, vararg bands: Band, preamp: Double? = null) = Profile(name, name, bands = bands.toList(), preampDb = preamp, createdAt = 0, updatedAt = 0)
@@ -55,6 +57,7 @@ class RecordTemplateTest {
             assertNull(DeviceTarget.findDevice(c.added.vid, c.added.pid + 1, c.added.name), c.id)
             assertNull(DeviceTarget.find(c.added.vid, c.added.pid), "not in the 1.5 list: ${c.id}")
             assertEquals(c.id, DeviceTarget.recordIdOf(t)); assertSame(t, DeviceTarget.ofRecord(c.id))
+            assertEquals(c.id == "nicehck-octave", t.isUnderTest(octaveShelf = true))
             assertTrue(t.recordTemplate); assertFalse(t.isTest, c.id); assertNotNull(t.added)
             for (ch in BuildChannel.entries) assertFalse(Proven.asChannel(ch) { t.readOnly }, "${c.id} writes in $ch")
             assertTrue(t.settings.isEmpty(), "no DAC settings rows: ${c.id}")
@@ -71,7 +74,7 @@ class RecordTemplateTest {
             for (sw in switches) {
                 val t = c.record(sw); val ref = c.add(sw)
                 // the target of the record has the caps of the target ADD builds, the name of the USB product (the key of the per-DAC links of the app) included
-                assertEquals(ref.caps, t.caps, "${c.id} switch $sw"); assertEquals("Octave".takeIf { c.id == "nicehck-octave" } ?: "Hi-MAX", t.caps.name)
+                assertEquals(ref.caps, t.caps, "${c.id} switch $sw"); assertEquals(c.added.name, t.caps.name)
                 assertEquals(ref.preampMin, t.preampMin, c.id); assertEquals(ref.preampMax, t.preampMax, c.id); assertEquals(ref.preampStep, t.preampStep, c.id)
             }
             // the numbers of the record (devices/<id>.json) describe the release (switch false): the page, the golden and the probe say what a release does
@@ -137,7 +140,7 @@ class RecordTemplateTest {
         List(bands) { UnknownRead.Band(it, "PEAK", 100L * (it + 1), 0.0, 1.0, true) }, true, null, emptyList(), emptyList())
 
     @Test fun `a DAC added with version 1 9 3 keeps one entry - the record wins, the added entry goes at start, the name of the per-DAC keys stays, ADD no longer offers it`() {
-        val plan = requireNotNull(UnknownProbe.plan(0x3302, listOf(UnknownProbe.Hid(3, walkPlayDescriptor)), false))
+        val plan = requireNotNull(UnknownProbe.plan(0x3302, listOf(UnknownProbe.Hid(3, walkPlayDescriptor)), false, audioProtocols = listOf(0x20)))
         val other = AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4321, "Test Max Path", 10) // an added DAC with no record keeps its entry
         val stored = cases.map { it.added } + other
         // what AddedStore.init does at start: keep what no record supports (and TestWatch.prune drops the watch record and the card of every entry that is gone)

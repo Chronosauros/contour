@@ -69,7 +69,7 @@ class FiioCodec(val config: FiioConfig) {
                 .uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.take(length)
         /** [text] can name a USER slot: every letter is Latin (accents are dropped by [slotName]). A name in another script
          * (Chinese, Cyrillic...) would lose its letters - "配置 4" would become "4" over the slot's own name - so it is not written. */
-        fun nameFitsSlot(text: String): Boolean = text.none { it.isLetter() && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN }
+        fun nameFitsSlot(text: String): Boolean = text.codePoints().noneMatch { Character.isLetter(it) && Character.UnicodeScript.of(it) != Character.UnicodeScript.LATIN }
         /** SnowSky name reply ([FiioConfig.nameBySlotId]): LEN says 9, the frame carries the slot id plus a 9-byte field
          * (8 name bytes, then one stale byte), like the KA15's LEN 8 with IDX + 9 bytes. */
         private const val SLOT_NAME_REPLY_LEN = 9
@@ -377,7 +377,7 @@ class FiioCodec(val config: FiioConfig) {
         // A pass filter has no gain: register 0 whatever the band stores, and its stored gain is not range-checked.
         if (!band.type.isPass) range(band.gainDb, config.minGainDb, config.maxGainDb, "Gain")
         require(band.q.isFinite() && band.q > 0) { "Invalid Q" }
-        // Disabled filters retain shape/frequency/Q but write exactly zero gain. Validate all input.
+        // Disabled peaks and shelves retain shape/frequency/Q but write exactly zero gain.
         // Source splitUnsignedValue and fiioGainBytesFromValue use JS bitwise truncation;
         // Gains and pregain round DOWN here (tenthsDown), never toward zero or nearest; only Q uses Math.round. Compensation uses the realised native gain.
         val gain = if (band.enabled && !band.type.isPass) tenthsDown(band.gainDb) else 0 // was JS truncation toward zero: a cut got shallower
@@ -392,6 +392,8 @@ class FiioCodec(val config: FiioConfig) {
                 "Peak Q outside %.2f..%.2f: %.2f".format(java.util.Locale.ROOT, config.peakQMin, config.peakQMax, band.q)
             else "Compensated native Q out of range: $q"
         }
+        // A pass filter still filters at zero gain. Use the same neutral PEAK as an unused slot, including its native Q scale.
+        if (!band.enabled && band.type.isPass) return compileBand(paddingBand(index), index)
         return FiioRegisters(index, band.freqHz.toInt(), gain, quantize(q, 100), code).also { validateRegisters(it) }
     }
     /**
@@ -446,11 +448,13 @@ class FiioCodec(val config: FiioConfig) {
         require(destinationBackup.activeSlot == plan.targetSlot) { "Backup is not the selected destination" }
         return plan.writes
     }
+    private fun paddingBand(index: Int) = Band("pad-$index", FilterType.PEAK, 100.0, 0.0, 1.0, enabled = true)
+
     /** Devices that always keep [FiioConfig.maxFilters] filters get a neutral peaking tail (0 dB, 100 Hz, Q 1.00,
      * the padding the upstream web tool captured on the KA15). Zero gain makes the tail inaudible. */
     fun padToDeviceCount(bands: List<Band>): List<Band> {
         if (!config.fixedBandCount || bands.size >= config.maxFilters) return bands
-        return bands + List(config.maxFilters - bands.size) { Band("pad-${bands.size + it}", FilterType.PEAK, 100.0, 0.0, 1.0, enabled = true) }
+        return bands + List(config.maxFilters - bands.size) { paddingBand(bands.size + it) }
     }
 
     /** Raw native-register comparison; no float tolerance hiding loss or mismatched count/slot.

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>CrinEar Protocol Micro EQ app for Android - Contour EQ</title>
-<meta name="description" content="Free, open-source Android app that reads and writes the CrinEar Protocol Micro's 8-band EQ and preamp, with A/B to compare and MAX VOLUME to make it quieter.">
+<title>CrinEar Protocol Micro app - 8-band EQ on Android</title>
+<meta name="description" content="Compare EQ on and off with A/B, adjust eight bands and lower maximum volume on your Protocol Micro. Free on Android.">
 <link rel="canonical" href="https://contoureq.app/devices/crinear-protocol-micro/">
 <link rel="alternate" hreflang="en" href="https://contoureq.app/devices/crinear-protocol-micro/">
 <link rel="alternate" hreflang="x-default" href="https://contoureq.app/devices/crinear-protocol-micro/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://contoureq.app/devices/crinear-protocol-micro/">
-<meta property="og:title" content="CrinEar Protocol Micro EQ app for Android - Contour EQ">
-<meta property="og:description" content="Free, open-source Android app that reads and writes the CrinEar Protocol Micro's 8-band EQ and preamp, with A/B to compare and MAX VOLUME to make it quieter.">
+<meta property="og:title" content="CrinEar Protocol Micro app - 8-band EQ on Android">
+<meta property="og:description" content="Compare EQ on and off with A/B, adjust eight bands and lower maximum volume on your Protocol Micro. Free on Android.">
 <meta property="og:image" content="https://contoureq.app/images/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -32,10 +32,10 @@
       "@type": "WebPage",
       "@id": "https://contoureq.app/devices/crinear-protocol-micro/#webpage",
       "url": "https://contoureq.app/devices/crinear-protocol-micro/",
-      "name": "CrinEar Protocol Micro EQ app for Android - Contour EQ",
-      "description": "Free, open-source Android app that reads and writes the CrinEar Protocol Micro's 8-band EQ and preamp, with A/B to compare and MAX VOLUME to make it quieter.",
+      "name": "CrinEar Protocol Micro app - 8-band EQ on Android",
+      "description": "Compare EQ on and off with A/B, adjust eight bands and lower maximum volume on your Protocol Micro. Free on Android.",
       "inLanguage": "en",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-11",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -83,11 +83,11 @@
       "name": "Contour",
       "alternateName": "Contour EQ",
       "url": "https://contoureq.app/",
-      "description": "Free, open-source Android EQ manager for USB DACs: send profiles from your phone to CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL and NiceHCK dongles.",
+      "description": "Free Android EQ for your USB DAC on the go. Choose a new profile in about 10 seconds after plugging in. No account or internet required.",
       "operatingSystem": "Android",
       "applicationCategory": "MultimediaApplication",
-      "softwareVersion": "1.9.7",
-      "dateModified": "2026-12-10",
+      "softwareVersion": "1.9.8",
+      "dateModified": "2026-12-13",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -250,6 +250,7 @@ footer.fv p{margin:0}
 .dv .dv-bars{display:flex;align-items:center;gap:3px}
 .dv .dv-bars i{display:block;width:4px;height:20px;border-radius:2px;background:var(--dv-off)}
 .dv .dv-bars i.on{background:var(--dv-ink)}
+.dv .dv-bars:where(.dense){width:67px;gap:1px}
 .dv .dv-n{font-size:17px;font-weight:600;font-feature-settings:"tnum";min-width:1.3em}
 .dv .dv-w{display:none}
 .dv .dv-filt{display:flex;align-items:center;gap:4px}
@@ -403,6 +404,15 @@ footer.fv p{margin:0}
 <script defer src="/shared/dac-badges.js"></script>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script id="download-click">
+document.addEventListener('click', function (event) {
+  var link = event.target.closest && event.target.closest('a[data-download]');
+  if (!link) return;
+  var dest = link.getAttribute('data-download');
+  if (dest !== 'play' && dest !== 'apk' && dest !== 'fdroid') return;
+  window.va && window.va('event', {name: 'contour_download_click', data: {source: 'crinear-protocol-micro', dest: dest}});
+});
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -416,11 +426,11 @@ footer.fv p{margin:0}
   <img class="dv-icon" src="/images/icon-512.png" width="64" height="64" alt="Contour app icon">
   <div class="dv-title">
     <h1>CrinEar Protocol Micro EQ app for Android</h1>
-    <p class="dv-lede">Contour EQ is a free, open-source Android app that reads and writes the parametric EQ stored inside the CrinEar Protocol Micro. The EQ stays in the dongle, so it works in every app and on every device you plug it into.</p>
+    <p class="dv-lede">Tap A/B in Contour on Android to hear your Protocol Micro with EQ off and on. If the lowest phone volume is still too loud, lower MAX VOLUME. The Micro keeps one 8-band profile after you unplug it. Save more in your phone's Library.</p>
   </div>
   <div class="dv-side">
-    <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.9.7</span></p>
-    <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">Install Contour</a>
+    <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.9.8</span></p>
+    <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour" data-download="play">Install Contour</a>
     <a class="btn btn-tonal dv-learn" href="/">Learn more about Contour</a>
   </div>
 </header>
@@ -457,7 +467,7 @@ footer.fv p{margin:0}
           <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.0</td></tr>
           <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">3302:C20F</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">WalkPlay</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">EQ</th><td role="cell">Read, import and write; every send is read back from the DAC. A/B compares the EQ off and on.</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">EQ</th><td role="cell">Import the current EQ or tune a new profile. Contour verifies the saved settings. A/B leaves the saved profile intact.</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">8</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-10 to +10 dB</td></tr>
@@ -493,17 +503,18 @@ footer.fv p{margin:0}
 <section id="steps">
   <h2 class="dv-h2">Using Contour with the Protocol Micro</h2>
   <ul class="dv-list dv-steps">
-    <li>Send a profile with HOLD TO SEND. Contour reads every band back from the DAC, and the EQ stays in the Micro after unplugging.</li>
-    <li>HIGH SHELF works too. The Micro has no real high shelf, so Contour sends a mirrored LOW SHELF plus preamp, which gives the same curve.</li>
-    <li>Tap A/B while the profile is ON DAC to hear the curve off and on at the same volume. A/B never saves anything to the dongle: its temporary change is gone after unplugging.</li>
-    <li>If the Micro is too loud even at a low phone volume, lower MAX VOLUME on the DAC page. Contour sends the profile that is ON DAC again with the cut under it, so send a profile first.</li>
+    <li>Choose a profile in the Library and use HOLD TO SEND on the EQ page. Contour checks all eight bands against the settings on the Micro.</li>
+    <li>For a HIGH SHELF, Contour combines a mirrored LOW SHELF with a preamp adjustment to give you the same curve.</li>
+    <li>When the profile shows ON DAC, tap A/B to compare EQ off and on. Unplugging ends the comparison and restores the saved settings.</li>
+    <li>To listen more quietly, lower MAX VOLUME on the DAC page. Apply a profile first so Contour can adjust its level.</li>
   </ul>
   <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
 </section>
 
 <section id="vendor-app" class="dv-text">
   <h2 class="dv-h2">Contour EQ and CrinEar's EQ.Hangout.Audio tool</h2>
-  <p>CrinEar's own tool for the Protocol Micro is EQ.Hangout.Audio, a desktop browser tool. Contour started in September 2026 as a phone stand-in for it. EQ.Hangout.Audio runs on a computer, which Contour does not: Contour runs on the Android phone the dongle is plugged into. Both work with the Micro's 8 bands, and neither has a reset. Contour adds MAX VOLUME on its DAC page, a fixed cut under every profile. It keeps your profiles in a library on the phone and needs no internet or account.</p>
+  <p>CrinEar's EQ.Hangout.Audio tool runs in a desktop browser. Both it and Contour let you tune eight bands on the Protocol Micro.</p>
+  <p>Contour works offline on Android without an account. Use MAX VOLUME to set the same volume cut for all your profiles on this phone.</p>
 </section>
 </div>
 
@@ -512,15 +523,19 @@ footer.fv p{margin:0}
   <div class="dv-qs">
     <div class="qa">
       <h3>Is there an EQ app for the CrinEar Protocol Micro on Android?</h3>
-      <p>Yes. Contour EQ reads and writes the Protocol Micro's 8-band EQ and preamp from an Android phone. It is free and open source (Apache 2.0). CrinEar's own tool for this DAC is EQ.Hangout.Audio, a desktop browser tool.</p>
+      <p>Yes. Contour is a free, open-source Android app for the Micro's eight EQ bands and preamp. You can compare the saved curve with EQ off using A/B.</p>
     </div>
     <div class="qa">
       <h3>Can I read the PEQ that is already on the Protocol Micro?</h3>
-      <p>Yes. Contour reads the Micro's 8 bands and preamp, and FROM DAC (the + card in the Library) saves what the DAC holds right now as a new profile. Nothing on the DAC changes until you hold HOLD TO SEND.</p>
+      <p>Yes. In the Library, open the + card and choose FROM DAC to save the Micro's current bands and preamp as a new profile. Importing leaves the settings on the Micro unchanged.</p>
     </div>
     <div class="qa">
       <h3>The Protocol Micro is too loud. Can I make it quieter?</h3>
       <p>Yes. Since Contour 1.8.1 the DAC page has MAX VOLUME, from -30 to 0 dB. It lowers everything the Micro plays by that much, and the preamp and the cut together stop at -30 dB. On a test rig a cut of -10, -20 and -30 dB lowered the level by exactly that much. The Micro keeps the cut after unplugging, so it plays quieter on every device.</p>
+    </div>
+    <div class="qa">
+      <h3>How does EQ on the Protocol Micro differ from the Protocol Max?</h3>
+      <p>The Micro has eight bands and the Max has ten. Of the two, only the Micro offers A/B and MAX VOLUME in Contour.</p>
     </div>
   </div>
 </section>
@@ -535,6 +550,8 @@ footer.fv p{margin:0}
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/epz-tp65/"><span class="dv-brand">EPZ</span> <span class="dv-model"><span class="dv-mn">TP65</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-epz-tp65" data-id="epz-tp65" aria-expanded="false" aria-controls="c-epz-tp65" popovertarget="c-epz-tp65" aria-label="EPZ TP65: community tested by jrequiroso"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-epz-tp65" popover="manual" role="group" aria-label="EPZ TP65"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n"><a href="https://github.com/jrequiroso" target="_blank" rel="noopener">jrequiroso</a></p><p class="mc-s">Tested on their own EPZ TP65, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/aful-ember-01/"><span class="dv-brand">AFUL</span> <span class="dv-model"><span class="dv-mn">EMBER-01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-aful-ember-01" data-id="aful-ember-01" aria-expanded="false" aria-controls="c-aful-ember-01" popovertarget="c-aful-ember-01" aria-label="AFUL EMBER-01: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-aful-ember-01" popover="manual" role="group" aria-label="AFUL EMBER-01"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/nicehck-octave/"><span class="dv-brand">NiceHCK</span> <span class="dv-model"><span class="dv-mn">Octave</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-nicehck-octave" data-id="nicehck-octave" aria-expanded="false" aria-controls="c-nicehck-octave" popovertarget="c-nicehck-octave" aria-label="NiceHCK Octave: community tested by jtremblant"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-nicehck-octave" popover="manual" role="group" aria-label="NiceHCK Octave"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n">jtremblant</p><p class="mc-s">Tested on their own NiceHCK Octave, not by the developer. It works, with some limits.</p></div></div></div></li>
+    <li class="dv-dev"><a class="dv-dev-a" href="/devices/truthear-keyx/"><span class="dv-brand">Truthear</span> <span class="dv-model"><span class="dv-mn">KEYX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
+    <li class="dv-dev"><a class="dv-dev-a" href="/devices/letshuoer-lc01/"><span class="dv-brand">LETSHUOER</span> <span class="dv-model"><span class="dv-mn">LC01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own LETSHUOER LC01, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/hi-max/"><span class="dv-brand">TTGK Technology</span> <span class="dv-model"><span class="dv-mn">Hi-MAX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-hi-max" data-id="hi-max" aria-expanded="false" aria-controls="c-hi-max" popovertarget="c-hi-max" aria-label="TTGK Technology Hi-MAX: community tested by jtremblant"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-hi-max" popover="manual" role="group" aria-label="TTGK Technology Hi-MAX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n">jtremblant</p><p class="mc-s">Tested on their own TTGK Technology Hi-MAX, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-echo-a/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">Echo-A</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-moondrop-echo-a" data-id="moondrop-echo-a" aria-expanded="false" aria-controls="c-moondrop-echo-a" popovertarget="c-moondrop-echo-a" aria-label="Moondrop Echo-A: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-echo-a" popover="manual" role="group" aria-label="Moondrop Echo-A"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
   </ul>
@@ -548,6 +565,7 @@ footer.fv p{margin:0}
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/snowsky-melody/"><span class="dv-brand">SnowSky</span> <span class="dv-model"><span class="dv-mn">Melody</span></span></a><span class="dv-meta">10 bands, FiiO</span><button class="mkb" type="button" id="b-snowsky-melody" data-id="snowsky-melody" aria-expanded="false" aria-controls="c-snowsky-melody" popovertarget="c-snowsky-melody" aria-label="SnowSky Melody: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-snowsky-melody" popover="manual" role="group" aria-label="SnowSky Melody"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/snowsky-tiny-a/"><span class="dv-brand">SnowSky</span> <span class="dv-model"><span class="dv-mn">Tiny A</span></span></a><span class="dv-meta">10 bands, FiiO</span><button class="mkb" type="button" id="b-snowsky-tiny-a" data-id="snowsky-tiny-a" aria-expanded="false" aria-controls="c-snowsky-tiny-a" popovertarget="c-snowsky-tiny-a" aria-label="SnowSky Tiny A: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-snowsky-tiny-a" popover="manual" role="group" aria-label="SnowSky Tiny A"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/snowsky-retro-nano/"><span class="dv-brand">SnowSky</span> <span class="dv-model"><span class="dv-mn">RETRO NANO</span></span></a><span class="dv-meta">10 bands, FiiO</span><button class="mkb" type="button" id="b-snowsky-retro-nano" data-id="snowsky-retro-nano" aria-expanded="false" aria-controls="c-snowsky-retro-nano" popovertarget="c-snowsky-retro-nano" aria-label="SnowSky RETRO NANO: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-snowsky-retro-nano" popover="manual" role="group" aria-label="SnowSky RETRO NANO"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
+    <li class="dv-dev"><a class="dv-dev-a" href="/devices/fosi-audio-ds3/"><span class="dv-brand">Fosi Audio</span> <span class="dv-model"><span class="dv-mn">DS3</span></span></a><span class="dv-meta">32 bands, Fosi Audio</span><button class="mkb" type="button" id="b-fosi-audio-ds3" data-id="fosi-audio-ds3" aria-expanded="false" aria-controls="c-fosi-audio-ds3" popovertarget="c-fosi-audio-ds3" aria-label="Fosi Audio DS3: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-fosi-audio-ds3" popover="manual" role="group" aria-label="Fosi Audio DS3"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-dawn-pro-2/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">Dawn Pro 2</span></span></a><span class="dv-meta">8 bands, Moondrop</span><button class="mkb" type="button" id="b-moondrop-dawn-pro-2" data-id="moondrop-dawn-pro-2" aria-expanded="false" aria-controls="c-moondrop-dawn-pro-2" popovertarget="c-moondrop-dawn-pro-2" aria-label="Moondrop Dawn Pro 2: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-dawn-pro-2" popover="manual" role="group" aria-label="Moondrop Dawn Pro 2"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-dusk/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">DUSK-SP</span></span></a><span class="dv-meta">9 bands, Moondrop FreeDSP (gen 1)</span><button class="mkb" type="button" id="b-moondrop-dusk" data-id="moondrop-dusk" aria-expanded="false" aria-controls="c-moondrop-dusk" popovertarget="c-moondrop-dusk" aria-label="Moondrop DUSK-SP: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-dusk" popover="manual" role="group" aria-label="Moondrop DUSK-SP"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-freedsp-mini/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">FreeDSP Mini</span></span></a><span class="dv-meta">8 bands, Moondrop</span><button class="mkb" type="button" id="b-moondrop-freedsp-mini" data-id="moondrop-freedsp-mini" aria-expanded="false" aria-controls="c-moondrop-freedsp-mini" popovertarget="c-moondrop-freedsp-mini" aria-label="Moondrop FreeDSP Mini: community tested by ajmalabdulla93-sudo and riedel"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-moondrop-freedsp-mini" popover="manual" role="group" aria-label="Moondrop FreeDSP Mini"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n"><a href="https://github.com/ajmalabdulla93-sudo" target="_blank" rel="noopener">ajmalabdulla93-sudo</a></p><p class="mc-n"><a href="https://github.com/riedel" target="_blank" rel="noopener">riedel</a></p><p class="mc-s">Tested on their own Moondrop FreeDSP Mini, not by the developer. It works, with some limits.</p></div></div></div></li>

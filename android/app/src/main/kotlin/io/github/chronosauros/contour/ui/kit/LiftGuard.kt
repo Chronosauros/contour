@@ -62,7 +62,10 @@ class LiftGuard<T : Any>(private val density: Float, private val label: String) 
             (trace.last().p - trace[r.index].p).getDistance() <= liftSlop
     }
 
-    /** At the up (time [now]): the value to put back, or null to keep the one on screen. */
+    /** Latest drag sample, even before recomposition. Capture before [release] for a commit on lift. */
+    val lastValue: T? get() = trace.lastOrNull()?.v
+
+    /** At the up (time [now]): the value to put back, or null to keep the last sample. */
     fun release(now: Long): T? {
         val last = trace.lastOrNull() ?: return null
         val r = rest(now)

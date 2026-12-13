@@ -3,7 +3,10 @@ package io.github.chronosauros.contour.ui
 import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.Proven
 import android.content.Context
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +18,7 @@ import kotlin.math.roundToInt
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +40,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,7 +48,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -67,6 +71,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -79,6 +85,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.model.AppModel
@@ -96,6 +103,7 @@ import io.github.chronosauros.contour.ui.kit.pressStart
 import io.github.chronosauros.contour.ui.kit.rememberGatedHapticFeedback
 import io.github.chronosauros.contour.ui.kit.rememberHaptics
 import io.github.chronosauros.contour.ui.dac.DacScreen
+import io.github.chronosauros.contour.ui.dac.DacEdits
 import io.github.chronosauros.contour.ui.library.LibraryActions
 import io.github.chronosauros.contour.ui.library.LibraryScreen
 import io.github.chronosauros.contour.ui.sheets.BandSheet
@@ -127,7 +135,7 @@ import kotlinx.coroutines.launch
 private val BAR_H = Grid.ROW
 private val BAR_EDGE = Grid.SIDE
 
-private class UndoVisuals(override val message: String, override val actionLabel: String) : SnackbarVisuals {
+private class UndoVisuals(override val message: String, override val actionLabel: String, val deletedId: String? = null) : SnackbarVisuals {
     override val withDismissAction = false
     override val duration = SnackbarDuration.Indefinite
 }
@@ -165,6 +173,13 @@ fun ContourApp(
         model.importTarget = if (attached) device.protocol else lastDac.target ?: device.protocol
     }
     val haptics = rememberHaptics()
+    // Keep the launcher registered through recreation, even while the library loads. Only the URI needs saving during the read.
+    var pickedFile by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var sheet by remember { mutableStateOf<Sheet?>(if (pickedFile != null) Sheet.New else null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        pickedFile = uri
+        sheet = Sheet.New
+    }
     if (model.loading || model.loadError) {
         Box(Modifier.fillMaxSize().background(pal.bg).padding(24.dp), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -186,12 +201,16 @@ fun ContourApp(
         // DAC | EQ | LIBRARY while the DAC has a settings list, EQ | LIBRARY otherwise. Pages are logical ids ([Page]); the pager keys its
         // pages by id, so a DAC page appearing or going away moves no one: EQ stays EQ.
         val hasDac = device.dacTarget != null
+        val dacEdits = remember(device, device.link, device.protocol, device.connectionEpoch) { DacEdits() }
         val pages = remember(hasDac) { if (hasDac) listOf(Page.DAC, Page.TUNE, Page.LIBRARY) else listOf(Page.TUNE, Page.LIBRARY) }
         val pagesNow = rememberUpdatedState(pages)
-        val pager = rememberPagerState(initialPage = pages.indexOf(initialPage).coerceAtLeast(0)) { pagesNow.value.size }
+        fun pagerAt(page: Int) = PagerState(pages.indexOf(page).takeIf { it >= 0 } ?: pages.indexOf(Page.TUNE)) { pagesNow.value.size }
+        val pager = rememberSaveable(saver = Saver<PagerState, Int>(
+            save = { pagesNow.value.getOrNull(it.currentPage) ?: Page.TUNE },
+            restore = ::pagerAt,
+        )) { pagerAt(initialPage) }
         val logicalPage = { index: Int -> pagesNow.value.getOrNull(index) }
         val scope = rememberCoroutineScope()
-        var sheet by remember { mutableStateOf<Sheet?>(null) }
         var service by remember { mutableStateOf(false) }
         var licences by remember { mutableStateOf(false) }
         var confirmSync by remember { mutableStateOf(false) }
@@ -309,9 +328,12 @@ fun ContourApp(
 
         val recentlyDeleted = model.recentlyDeleted
         LaunchedEffect(recentlyDeleted?.id) {
-            if (recentlyDeleted != null) undoable(UiText.res(R.string.library_deleted, recentlyDeleted.name),
-                onUndo = { model.undoDelete(recentlyDeleted.id) },
-                onGone = { model.finishDelete(recentlyDeleted.id) })
+            if (recentlyDeleted == null) return@LaunchedEffect
+            // The model owns this deadline. Cancelling this effect removes just this snackbar, even if still queued.
+            snackbar.currentSnackbarData?.dismiss()
+            val v = UndoVisuals(context.getString(R.string.library_deleted, recentlyDeleted.name), context.getString(R.string.action_undo), recentlyDeleted.id)
+            if (snackbar.showSnackbar(v) == SnackbarResult.ActionPerformed) model.undoDelete(recentlyDeleted.id)
+            else model.finishDelete(recentlyDeleted.id)
         }
         val libraryActions = remember(model) {
             object : LibraryActions {
@@ -370,17 +392,22 @@ fun ContourApp(
             ) { page ->
                 val logical = pagesNow.value.getOrNull(page)
                 if (logical == Page.DAC) {
-                    Box(Modifier.fillMaxSize().testTag("page_dac")) {
+                    Column(Modifier.fillMaxSize().testTag("page_dac")) {
+                        val pageTop = abRestoreWarning(sender, top)
                         val testDac = device.protocol.added?.takeIf { device.dacIsTest }
                         if (testDac != null) {
                             // an added (TEST) DAC has no settings: SEND REPORT and REMOVE FROM CONTOUR (held), which forgets it and touches nothing on it
-                            TestDacPage(testDac, top, bottom, onToast = ::toast) {
-                                io.github.chronosauros.contour.usb.AddedStore.remove(context.applicationContext, testDac)
+                            TestDacPage(testDac, pageTop, bottom, onToast = ::toast) {
+                                if (device.protocol.added != testDac || !device.dacIsTest) return@TestDacPage
+                                if (!io.github.chronosauros.contour.usb.AddedStore.tryRemove(context.applicationContext, testDac)) {
+                                    toast(UiText.res(R.string.app_not_saved))
+                                    return@TestDacPage
+                                }
                                 io.github.chronosauros.contour.usb.TestWatch.forget(context.applicationContext, testDac)
                                 if (device.isSimulated) { device.simulate(null) } else { unknownDacs?.refresh(); device.refresh(read = true) }
                             }
                         } else {
-                            DacScreen(device, top, bottom, onNotSent = ::toast, onBack = { model.pageRequest = Page.DAC })
+                            DacScreen(device, dacEdits, pageTop, bottom, onNotSent = ::toast, onBack = { model.pageRequest = Page.DAC })
                         }
                     }
                 } else if (logical == Page.TUNE) {
@@ -388,12 +415,13 @@ fun ContourApp(
                         TuneScreen(model, device, sender, editor, tuneActions, top, bottom)
                     }
                 } else {
-                    Box(Modifier.fillMaxSize().testTag("page_library")) {
+                    Column(Modifier.fillMaxSize().testTag("page_library")) {
+                        val pageTop = abRestoreWarning(sender, top)
                         LibraryScreen(
                             model, device, sender, libraryActions,
                             archiveOpen = archiveOpen,
                             onArchiveOpen = { archiveOpen = it; prefs.edit().putBoolean("archiveOpen", it).apply() },
-                            top = top, bottom = bottom,
+                            top = pageTop, bottom = bottom,
                             visible = pager.settledPage == page,
                             reorder = reorder,
                             onReorder = { reorder = it },
@@ -428,6 +456,9 @@ fun ContourApp(
                 snackbar,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = top + Grid.ROW),
             ) { data ->
+                // SnackbarHost keeps the outgoing content composed during its fade.
+                val deletedId = (data.visuals as? UndoVisuals)?.deletedId
+                if (deletedId != null && deletedId != model.recentlyDeleted?.id) return@SnackbarHost
                 val shape = RoundedCornerShape(Radii.L)
                 val actionLabel = data.visuals.actionLabel
                 Snackbar(
@@ -497,10 +528,12 @@ fun ContourApp(
             if (import) sender.leaveAb { ImportFile.create(model, incoming) }
         }
 
-        val close = { sheet = null }
+        val close = { pickedFile = null; sheet = null }
         when (val s = sheet) {
             is Sheet.Edit -> EditSheet(model, s.id, close, onSaveTxt)
-            Sheet.New -> NewProfileSheet(model, device, editor, close, onRestoreBackup = { close(); onRestoreBackup() })
+            Sheet.New -> NewProfileSheet(model, device, editor, close, onRestoreBackup = { close(); onRestoreBackup() },
+                pickedFile = pickedFile, onFileRead = { pickedFile = null },
+                onPickFile = { picker.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) })
             is Sheet.Value -> ValueSheet(model, s.param, close)
             is Sheet.BandActions -> BandSheet(model, s.index, close)
             is Sheet.SendFailure -> SendFailureSheet(s.reason, close)
@@ -530,6 +563,19 @@ fun ContourApp(
             sender.leaveAb { scope.launch { pagesNow.value.indexOf(to).takeIf { it >= 0 }?.let { pager.animateScrollToPage(it) } } }
         }
     }
+}
+
+/** The interrupted-send line takes the status bar inset when visible. Otherwise the page takes it as usual. */
+@Composable
+private fun abRestoreWarning(sender: Sender, top: Dp): Dp {
+    val why = sender.abRestoreFailure ?: return top
+    Text(
+        stringResource(R.string.tune_send_interrupted, why.asString()),
+        color = pal.text, style = Type.small,
+        modifier = Modifier.fillMaxWidth().padding(top = top).clickable { sender.dismissAbRestoreFailure() }
+            .heightIn(min = 48.dp).padding(horizontal = Grid.SIDE, vertical = 8.dp).testTag("send_interrupted"),
+    )
+    return 0.dp
 }
 
 /** IMPORT? for a .txt opened with or shared to Contour: what it holds for the device in use, then IMPORT / CANCEL. */

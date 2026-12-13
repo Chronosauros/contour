@@ -3,6 +3,7 @@ package io.github.chronosauros.contour.core.native
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.Profile
+import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -49,12 +50,10 @@ data class TesterAnswers(val model: String? = null, val makerApp: String? = null
 
         private val LINK_LIKE = Regex("://|www\\.", RegexOption.IGNORE_CASE)
 
-        /** [s] cut to [max] UTF-16 units; a pair cut in half goes whole (JavaScript's `slice` would send half of it). */
-        private fun cut(s: String, max: Int): String {
-            if (s.length <= max) return s
-            val t = s.substring(0, max)
-            return if (t.last().isHighSurrogate()) t.dropLast(1) else t
-        }
+        /** Bound raw field input without cleaning it while typing. A previous cut may already have split a pair. */
+        fun truncateAnswer(s: String): String = cut(s, ANSWER_MAX)
+
+        private fun cut(s: String, max: Int): String = s.take(max).dropLastWhile { it.isHighSurrogate() }
 
         /**
          * One answer, the steps of the site in the site's order: the text cut to 1000 characters; tab, line feed and carriage return become spaces; the stripped characters go ([STRIP]); whitespace is collapsed and trimmed; every
@@ -64,7 +63,7 @@ data class TesterAnswers(val model: String? = null, val makerApp: String? = null
             if (x == null) return null
             val text = cut(x, RAW_MAX).replace(Regex("[\\t\\n\\r]"), " ").replace(STRIP, "").replace(SPACE_RUN, " ").trim(' ')
             val kept = text.split(' ').filter { it.isNotEmpty() && !LINK_LIKE.containsMatchIn(it) }.joinToString(" ")
-            return cut(kept, ANSWER_MAX).trim(' ').ifEmpty { null }
+            return truncateAnswer(kept).trim(' ').ifEmpty { null }
         }
 
         /** [a] as the site keeps it: [cleanAnswer] of the two texts, the tone only when it is one of [TONES]; null when nothing is left (empty = absent). */
@@ -94,10 +93,15 @@ object ToneCheck {
     private const val GAIN_HIGH_DB = -9.4
     private const val Q_TOLERANCE = 0.15
 
-    /** True when [bands] hold exactly one enabled band and it is the tone-check band: PEAK, 1000 Hz +-3 %, -12.6..-9.4 dB (-12 dB, or -10 dB on a DAC that stops there), Q 3 +-0.15. The preamp does not count (the DACs set their own). */
+    /** True when the tone-check band is the only enabled band apart from fixed-count padding. The preamp does not count. */
     fun isToneBand(bands: List<Band>): Boolean {
         val on = bands.filter { it.enabled }
-        val b = on.singleOrNull() ?: return false
+        val b = on.firstOrNull() ?: return false
+        // Tiny read-backs keep FiioCodec.padToDeviceCount's enabled tail, including the one-hundredth Q drift.
+        if (on.size > 1) {
+            if (on.size != GeneratedDevices.SNOWSKY_TINY_A.maxFilters) return false
+            if (on.drop(1).any { it.type != FilterType.PEAK || it.freqHz != 100.0 || it.gainDb != 0.0 || it.q !in 0.99..1.01 }) return false
+        }
         return b.type == FilterType.PEAK &&
             Math.abs(b.freqHz - FREQ_HZ) <= FREQ_HZ * FREQ_TOLERANCE + 1e-9 &&
             b.gainDb >= GAIN_LOW_DB - 1e-9 && b.gainDb <= GAIN_HIGH_DB + 1e-9 &&

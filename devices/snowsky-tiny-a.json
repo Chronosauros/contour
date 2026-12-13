@@ -13,6 +13,14 @@
     "matchByName": false,
     "recognisedBy": "find",
     "listOrder": 7,
+    "altIds": [
+      {
+        "pid": "0x0146",
+        "productName": "SNOWSKY TINY A",
+        "listOrder": 40,
+        "note": "the same unit with USB AUDIO set to UAC 1.0 (FiiO Control, setting 0x20 = 0): read on our unit from a Pixel on 06.12.2026 and again on 12.12.2026 (bcdDevice 0x0130, firmware 1.30): UAC 1.0 audio interfaces (bInterfaceProtocol 0x00; UAC 2.0 has 0x20), the same USB name, HID on interface 0 with OUT 0x05 and IN 0x86, 64-byte reports, as in UAC 2.0. On 12.12.2026 a Pixel 9 Pro (perf with this record) read it under 0146 (USER slots, preamp, DAC page with USB AUDIO = UAC 1.0), wrote a 4-band profile to USER3 (VERIFIED in 3.6 s), wrote LIGHT off and on with read-back, and after an unplug and replug read the same profile back (ON DAC); the owner's USER3 and EQ off were then restored and the unit put back in UAC 2.0 (run:2026-12-12-snowsky-tiny-a-uac1-01-phone)"
+      }
+    ],
     "notes": [
       "USB product id measured on the unit 13.10.2026 (core/native/FiioCatalog.kt:126-128)",
       "no capture fixture: routed by the product id alone (core/native/FiioCatalog.kt:287, core/DeviceTarget.kt:158); DeviceCapabilities therefore carry vid/pid 0 today (core/DeviceTarget.kt:28-32)",
@@ -89,13 +97,16 @@
   },
   "tested": {
     "date": "2026-10-24",
-    "firmware": "bcdDevice 1.10 (FiiO Control reads V1.2.0; the current firmware is not confirmed)",
+    "firmware": "bcdDevice 1.10 (FiiO Control reads V1.2.0) for the ranges, acoustic and settings results; the unit is on 1.30 since 06.12.2026, where only the UAC 1.0 run of 12.12.2026 (persistence) was done",
     "contour": null,
     "rangesAccepted": { "result": "pass", "note": "Ten bands on every slot (a count of 5 or 2 reads back as 10 with the old bands still active), USER1-3 and all seven filter types written and read back; preamp -12, 0 and +12 dB hold, whole dB only (-11.9 dB reads back -11.0)." },
     "acoustic": { "result": "partial", "note": "PK within 0.008 dB with the register as Q; LS 100 Hz and HS 8000 Hz within 0.025 dB with shelf Q = register / sqrt2 (7 of 7 cases fit). BP, LP, HP and AP (a pass filter is kept at 0 dB) and the preamp level were not measured." },
-    "persistence": { "result": "not-run", "note": "Only a slot switch and back and two cold plugs were checked; a power cycle after a save was not tested." },
+    "persistence": {
+      "result": "pass",
+      "note": "Firmware 1.30 in UAC 1.0 (2972:0146), Pixel 9 Pro, 12.12.2026: a 4-band profile sent to USER3 read back the same after an unplug and replug. Before that only a slot switch and back and two cold plugs were checked."
+    },
     "settings": { "result": "pass", "note": "Volume, volume steps, balance, mic and light written, read back and restored on a Pixel; the USB audio row is never written. FiiO Control has no filter, DRE or gain item for the Tiny A." },
     "beyondVendor": "The FiiO web app wrote PK, LS, HS, BP, LP, HP and AP on the Tiny A and every write echoed; Contour offers all seven (devicePEQ lists five bands, the unit has ten). Names of up to 8 characters (A-Z, 0-9) work as in the web app.",
-    "runs": ["run:2026-10-22-snowsky-tiny-a-01-phone", "run:2026-10-22-snowsky-tiny-a-02", "run:2026-10-24-snowsky-tiny-a-05-mac-eqtest", "run:2026-11-13-snowsky-tiny-a-08-mac-eqoff"]
+    "runs": ["run:2026-10-22-snowsky-tiny-a-01-phone", "run:2026-10-22-snowsky-tiny-a-02", "run:2026-10-24-snowsky-tiny-a-05-mac-eqtest", "run:2026-11-13-snowsky-tiny-a-08-mac-eqoff", "run:2026-12-12-snowsky-tiny-a-uac1-01-phone"]
   }
 }

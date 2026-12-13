@@ -5,6 +5,7 @@ import io.github.chronosauros.contour.core.native.KtMicroCatalog
 import io.github.chronosauros.contour.core.native.FiioAirLink
 import io.github.chronosauros.contour.core.native.FiioCatalog
 import io.github.chronosauros.contour.core.native.NativeHidReports
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,7 +37,8 @@ class DeviceRecognitionTest {
         for (pid in listOf(0xC20F, 0x43CC, 0x43E8, 0x0104, 0x0F2C, 0xCC43, 0x0401, k13.second, melody.second, tinyA.second)) for (vid in 0..0xFFFF)
             if (DeviceTarget.find(vid, pid) != null) found += vid to pid
         assertEquals(expected.keys, found)
-        // Near misses: the PID next to the TRN Black Pearl, other FiiO captures, KT Micro, Fosi DS3, Qudelix, swapped bytes.
+        // Near misses: the PID next to the TRN Black Pearl, other FiiO captures, KT Micro, Qudelix, swapped bytes; the Fosi DS3 (152A:889B, which the Fosi ZH3 shares) is found by its USB name only, through findDevice (FosiTest),
+        // so this VID:PID list does not know it; 152A:88DB was the id of an earlier read-only start and is nobody's.
         for ((vid, pid) in listOf(0x3302 to 0x43E9, 0x2972 to 0x0128, 0x2972 to 0x0105, 0x2972 to 0x0127,
                 0x31B2 to 0x0111, 0x152A to 0x88DB, 0x152A to 0x889B, 0x0A12 to 0x4005, 0x0233 to 0x0F2C, 0x7229 to 0x0401).filter { it != k13 && it != melody && it != tinyA })
             assertNull(DeviceTarget.find(vid, pid), "%04X:%04X".format(vid, pid))
@@ -63,10 +65,10 @@ class DeviceRecognitionTest {
     }
 
     /**
-     * The JIEZI, the JA11 and the SnowSky Melody with USB AUDIO set to UAC 1.0 enumerate as 2972:0150, 2972:0101 and 2972:0127: the same targets, found by VID, PID and the exact USB name only.
-     * The HID report descriptors are the ones the device reports carry (GitHub issues #21, #24 and #38); the app opens the interface only when its descriptor passes [NativeHidReports.Shape.qualify].
+     * The JIEZI, the JA11, the SnowSky Melody and the SnowSky Tiny A with USB AUDIO set to UAC 1.0 enumerate as 2972:0150, 2972:0101, 2972:0127 and 2972:0146: the same targets, found by VID, PID and the exact USB name only.
+     * The HID report descriptors are the ones the device reports carry (GitHub issues #21, #24 and #38) and, for the Tiny A, the one our unit gave a Pixel in UAC 1.0 (12.12.2026); the app opens the interface only when its descriptor passes [NativeHidReports.Shape.qualify].
      */
-    @Test fun `JIEZI, JA11 and Melody in UAC1 mode are their records found by the USB name, and the reported HID descriptors pass`() {
+    @Test fun `JIEZI, JA11, Melody and Tiny A in UAC1 mode are their records found by the USB name, and the reported HID descriptors pass`() {
         data class Reported(val pid: Int, val mainPid: Int, val name: String, val target: DeviceTarget, val recordId: String, val rawBytes: Int, val descriptor: String)
         val reported = listOf(
             Reported(0x0150, 0x0151, "JadeAudio JIEZI", DeviceTarget.FIIO_JIEZI, "fiio-jiezi", 64,
@@ -74,6 +76,8 @@ class DeviceRecognitionTest {
             Reported(0x0101, 0x0102, "JadeAudio JA11", DeviceTarget.FIIO_JA11, "fiio-ja11", 21,
                 "05 0C 09 01 A1 01 85 01 15 00 25 01 75 01 95 02 09 E9 09 EA 81 02 95 02 09 CD 09 CF 81 02 95 04 81 01 06 01 FF 85 4B 75 08 95 0A 09 01 81 03 95 0A 09 02 91 02 85 54 75 08 95 0A 09 03 81 03 95 0A 09 04 91 02 85 02 75 08 95 14 09 01 81 03 95 14 09 02 91 02 C0"),
             Reported(0x0127, 0x0126, "SNOWSKY Melody", DeviceTarget.MELODY, "snowsky-melody", 64,
+                "05 0C 09 01 A1 01 85 03 15 00 25 03 75 01 95 02 09 E9 09 EA 81 02 95 04 09 CD 09 CF 09 B5 09 B6 81 02 95 02 81 01 06 01 FF 85 4B 75 08 95 3F 09 01 81 03 95 3F 09 02 91 02 85 07 75 08 95 3F 09 03 81 03 95 3F 09 04 91 02 C0"),
+            Reported(0x0146, 0x0147, "SNOWSKY TINY A", DeviceTarget.TINY_A, "snowsky-tiny-a", 64,
                 "05 0C 09 01 A1 01 85 03 15 00 25 03 75 01 95 02 09 E9 09 EA 81 02 95 04 09 CD 09 CF 09 B5 09 B6 81 02 95 02 81 01 06 01 FF 85 4B 75 08 95 3F 09 01 81 03 95 3F 09 02 91 02 85 07 75 08 95 3F 09 03 81 03 95 3F 09 04 91 02 C0"),
         )
         for (r in reported) {
@@ -122,10 +126,17 @@ class DeviceRecognitionTest {
      * the list is the same as `GeneratedDevices.USB_IDS`, and every one of those identities is a DeviceTarget.
      */
     @Test fun `device filter lists exactly the recognised identities`() {
-        val xml = java.io.File(requireNotNull(System.getProperty("contour.usbFilterXml"))).readText()
-        val listed = Regex("""<usb-device\s+vendor-id="(\d+)"\s+product-id="(\d+)"""").findAll(xml)
-            .map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }.toList()
-        val added = listOf(0x35D8 to 0x011D, 0x31B2 to 0x0111, 0x3302 to 0x12C5, 0x2972 to 0x0102, 0x35D8 to 0x1499, 0x0A12 to 0x4007, 0x2972 to 0x0151, 0x3302 to 0x20E3, 0x3302 to 0x4381, 0x3302 to 0x4325, 0x31B2 to 0x0113, 0x35D8 to 0x98D4, 0x2972 to 0x0103, 0x2972 to 0x0150, 0x2972 to 0x0101, 0x35D8 to 0x1497, 0x3302 to 0x44D9, 0x2972 to 0x0127, 0x2972 to 0x0158, 0x3302 to 0x39C3, 0x3302 to 0x12CA, 0x2972 to 0x4033) // Dawn Pro 2, Allegro Mini, Echo-A, FiiO JA11, Moondrop DUSK-SP, SnowSky RETRO NANO, FiiO JIEZI, Kiwi Ears AD1, Tanchjim Space II, EPZ TP65 (experimental tester entry), Moondrop CHU II DSP, Moondrop FreeDSP Mini (tested entry, PEAK to Custom EQ), FiiO KA15, JIEZI and JA11 in UAC 1.0 mode, the Moondrop MAY, the AFUL EMBER-01, the SnowSky Melody in UAC 1.0 mode, the FiiO Air Link (a beta record: its attach line is generated whatever FiioAirLink.AIRLINK_TESTER says), the NiceHCK Octave and the Hi-MAX (1.9.4, records that run on an ADD template), the FiiO Air Link on firmware 2.3.0 (same beta record)
+        val xml = java.io.File(requireNotNull(System.getProperty("contour.usbFilterXml")))
+        val rows = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml).getElementsByTagName("usb-device")
+        val named = mutableMapOf<Pair<Int, Int>, String>()
+        val listed = List(rows.length) { i ->
+            val attrs = rows.item(i).attributes
+            val id = attrs.getNamedItem("vendor-id").nodeValue.toInt() to attrs.getNamedItem("product-id").nodeValue.toInt()
+            attrs.getNamedItem("product-name")?.let { named[id] = it.nodeValue }
+            id
+        }
+        assertEquals(mapOf((0x152A to 0x889B) to "Fosi Audio DS3", (0x20B1 to 0x80D5) to "Fosi Audio DS3"), named)
+        val added = listOf(0x35D8 to 0x011D, 0x31B2 to 0x0111, 0x3302 to 0x12C5, 0x2972 to 0x0102, 0x35D8 to 0x1499, 0x0A12 to 0x4007, 0x2972 to 0x0151, 0x3302 to 0x20E3, 0x3302 to 0x4381, 0x3302 to 0x4325, 0x31B2 to 0x0113, 0x35D8 to 0x98D4, 0x2972 to 0x0103, 0x2972 to 0x0150, 0x2972 to 0x0101, 0x35D8 to 0x1497, 0x3302 to 0x44D9, 0x2972 to 0x0127, 0x2972 to 0x0158, 0x3302 to 0x39C3, 0x3302 to 0x12CA, 0x2972 to 0x4033, 0x3302 to 0x4362, 0x3302 to 0x43EF, 0x152A to 0x889B, 0x2972 to 0x0146, 0x20B1 to 0x80D5) // Dawn Pro 2, Allegro Mini, Echo-A, FiiO JA11, Moondrop DUSK-SP, SnowSky RETRO NANO, FiiO JIEZI, Kiwi Ears AD1, Tanchjim Space II, EPZ TP65 (experimental tester entry), Moondrop CHU II DSP, Moondrop FreeDSP Mini (tested entry, PEAK to Custom EQ), FiiO KA15, JIEZI and JA11 in UAC 1.0 mode, the Moondrop MAY, the AFUL EMBER-01, the SnowSky Melody in UAC 1.0 mode, the FiiO Air Link (a beta record: its attach line is generated whatever FiioAirLink.AIRLINK_TESTER says), the NiceHCK Octave and the Hi-MAX (1.9.4, records that run on an ADD template), the FiiO Air Link on firmware 2.3.0 (same beta record), KEYX and LC01, the Fosi Audio DS3 (found by VID, PID and its exact USB name: the Fosi ZH3 shares the PID), the SnowSky Tiny A in UAC 1.0 mode, the Fosi Audio DS3 in UAC 1.0 mode (XMOS VID 20B1, also found by its exact USB name)
         assertEquals(expected.keys.toList() + added, listed)
         assertEquals(GeneratedDevices.USB_IDS.map { it.vendorId to it.productId }.distinct(), listed) // one line per VID:PID: the JM12 shares the Allegro Mini's
         for ((vid, pid) in added) assertNull(DeviceTarget.find(vid, pid), "%04X:%04X is not in the 1.5 list".format(vid, pid))

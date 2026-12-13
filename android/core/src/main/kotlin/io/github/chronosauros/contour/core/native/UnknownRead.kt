@@ -245,6 +245,7 @@ object UnknownRead {
                 if (m == 0 && acc.slot == null) acc.slot = u(md[35])
                 val p = wpParseBand(md)
                 if (!p.real) break
+                if (u(md[35]) != acc.slot) slotConsistent = false
                 acc.bands += p.band
                 raws += m to md.copyOfRange(0, minOf(md.size, 37))
             }
@@ -255,7 +256,7 @@ object UnknownRead {
             if (link.plan.positionRead && preGain != null && link.frames.none { it.op == "PREAMP" }) link.ask("GLOBAL_GAIN", wp(WalkPlay.READ, WalkPlay.CMD_GLOBAL_GAIN, 0), wpSimpleReply(WalkPlay.CMD_GLOBAL_GAIN, 5))
             if (idx != null) {
                 val closing = link.ask("SLOT", slotFrame, slotReply)
-                slotConsistent = closing != null && u(closing[3]) == acc.slot
+                slotConsistent = slotConsistent && closing != null && u(closing[3]) == acc.slot
             }
         } else {
             if (v == null) return
@@ -320,6 +321,7 @@ object UnknownRead {
         val plan = link.plan
         val regs = LinkedHashMap<Int, List<Int>>()
         fun value(d: ByteArray) = (6..9).map { u(d[it]) }
+        if (plan.row === UnknownProbe.cm991) link.note("The KT read has no slot or preamp register. 0x66 is digital DAC gain.")
         val sw = link.ask(regName(0x24), ktRead(0x24), ktReply(0x24)) ?: return
         acc.answered = true
         regs[0x24] = value(sw)

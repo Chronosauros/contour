@@ -70,11 +70,28 @@ notes, and the devices and ideas for later; nothing new is enabled until it is c
 - DAC page: FILTER (since 1.9.5 the six filters of the AKM AK4493SEQ with the datasheet names: SHORT DELAY SHARP ROLL-OFF, SHORT DELAY SLOW ROLL-OFF, SHARP ROLL-OFF, SLOW ROLL-OFF, SUPER SLOW ROLL-OFF, LOW DISPERSION SHORT DELAY), BALANCE (15 steps each side) and MIC GAIN (-15 to +15), each read back and kept after unplugging, and VOLUME (the USB Audio volume, -80..0 dB in 0.5 dB), which goes back to 0 dB after unplugging. FILTER is written with the music muted, because the DAC plays a moment at full volume after a change. No GAIN, the switch on the case wins at every plug-in; no CLASS H / AB in this DAC.
 - Not yet: a UAC 1.0 / 2.0 switch and reset.
 
+## Truthear KEYX (WalkPlay SchemeNo15)
+- Supported since Contour 1.9.8. An owner ran TEST EQ, sent a profile and confirmed that the EQ stayed after unplugging ([issue #23](https://github.com/Chronosauros/contour/issues/23), 09.12.2026, firmware 0.8). No test rig measurements or tests at the range endpoints.
+- Contour matches USB `3302:4362` and the exact name `Truthear KEYX`. It writes 8 bands of PEAK, LOW SHELF and HIGH SHELF at 20 Hz to 20 kHz, -10 to +10 dB, Q 0.1 to 10 (shelves up to 7.07), and a preamp from -30 to 0 dB in whole dB.
+- One EQ. Contour echoes the slot byte read from the unit (23 in the report) and checks it along with every band and the preamp after the write. No slot selector, DAC page, A/B or reset.
+
+## LETSHUOER LC01 (WalkPlay SchemeNo16)
+- Supported since Contour 1.9.8. An owner ran TEST EQ, sent a profile and confirmed that the EQ stayed after unplugging ([issue #49](https://github.com/Chronosauros/contour/issues/49), 09.12.2026, firmware 0.5). No test rig measurements or tests at the range endpoints.
+- Contour matches USB `3302:43EF` and the exact name `LC01`. It writes 10 bands of PEAK, LOW SHELF and HIGH SHELF at 20 Hz to 20 kHz, -10 to +10 dB, Q 0.1 to 10 (shelves up to 7.07), and a preamp from -30 to 0 dB in whole dB.
+- One EQ. Contour echoes the slot byte read from the unit (101 in the report) and checks it along with every band and the preamp after the write. No slot selector, DAC page, A/B or reset.
+
+## Fosi Audio DS3
+- Supported since Contour 1.9.8. The developer tested firmware 1.6.10 on a test rig and an Android phone on 11 and 12.12.2026, in UAC 2.0 and UAC 1.0. All 32 bands, the preamp, the active slot and the EQ switch stayed after unplugging, and so did an 8-band send in UAC 1.0.
+- The Fosi driver matches USB `152A:889B` and the exact name `Fosi Audio DS3` because Fosi also lists the ZH3 under that ID; in UAC 1.0 the DS3 is `20B1:80D5` with the same name. A send requires firmware 1.4.15 or later and UPSAMPLING off.
+- Each of Custom1, Custom2 and Custom3 holds 32 bands at 20 Hz to 20 kHz, -30 to +30 dB and Q 0.1 to 20, with a preamp from -30 to 0 dB in whole dB, and in UAC 1.0 its own 8-band EQ. Nine filter types: PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, NOTCH, BAND STOP, BAND PASS and ALL PASS. Contour adjusts peak Q and shelf corners to match the measured response, fixes shelf Q at 0.71 and refuses values the DAC cannot hold before sending.
+- The slot row above HOLD TO SEND picks Custom1, Custom2 or Custom3 or one of the seven factory presets (switched to and shown, never written). A send goes to the picked Custom slot, makes it active, turns EQ on and checks the whole slot on read-back; the slot shows the sent profile's name, kept on the phone, because a name written to the DS3 did not survive a power cycle. The DAC page controls EQ, FILTER, LIGHT, GAIN, VOLUME, UPSAMPLING (which turns the EQ off, after Contour asks) and USB MODE, and in UAC 1.0 GAME EFFECT; LED COLOUR and SAMPLE FORMAT are read-only.
+
 ## High pass, low pass, band pass, all pass
 - Done in 1.6.0: HIGH PASS, LOW PASS, BAND PASS and ALL PASS on the FiiO KA15, FiiO K13 R2R, SnowSky Melody and Tiny A (FiiO type bytes PK 0, LS 1, HS 2, BP 3, LP 4, HP 5, AP 6, captured from FiiO's web app on 14.10.2026); LOW PASS and HIGH PASS on the CrinEar Protocol Micro, Moondrop Dawn Pro 2 and Echo-A. Contour keeps the gain of a pass filter at 0 dB and refuses to import one that the DAC holds with a gain. Evidence table: research/filter-support-2026-10-14/FINDINGS.md.
 - Done in 1.7.0: LOW PASS and HIGH PASS on the CrinEar Protocol Max and the FiiO JadeAudio JA11, each measured on a test rig.
 - Done in 1.8.0: LOW PASS and HIGH PASS on the SnowSky RETRO NANO and the TANCHJIM SPACE II, and all four on the FiiO JadeAudio JIEZI, each measured on a test rig (ALL PASS as on the other DACs: flat in amplitude).
-- Not offered: the TRN Black Pearl (the firmware stores LOW PASS and HIGH PASS, but they are not offered yet), the Kiwi Ears Allegro Mini (PEAK only), the JCally JM12, the Kiwi Ears AD1, the Moondrop CHU II DSP, the Moondrop DUSK-SP and the Moondrop FreeDSP Mini (PEAK and shelves only), and BAND PASS and ALL PASS on the JA11 and the RETRO NANO (BAND PASS plays flat).
+- Contour 1.9.8 offers all nine DS3 types: PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, NOTCH, BAND STOP, BAND PASS and ALL PASS, each measured on a test rig (BAND PASS down to -12 dB, ALL PASS flat in amplitude).
+- Not offered: the TRN Black Pearl (the firmware stores LOW PASS and HIGH PASS, but they are not offered yet), the Kiwi Ears Allegro Mini (PEAK only), the JCally JM12, the Kiwi Ears AD1, the Moondrop CHU II DSP, the Moondrop DUSK-SP, the Moondrop FreeDSP Mini, the Truthear KEYX and the LETSHUOER LC01 (PEAK and shelves only), and BAND PASS and ALL PASS on the JA11 and the RETRO NANO (BAND PASS plays flat).
 - Open: a test rig measures amplitude, and ALL PASS changes only the phase, so for ALL PASS the evidence is that it leaves the amplitude alone.
 
 ## CrinEar Protocol Max (WalkPlay SchemeNo16)
@@ -123,14 +140,13 @@ notes, and the devices and ideas for later; nothing new is enabled until it is c
 ## Other brands, grouped by driver
 Source: devicePEQ `usbDeviceConfig.js` (26.09.2026). One driver unlocks the whole group, but each device still needs its own confirmation. devicePEQ marks some devices `experimental` - treat those as unconfirmed even there.
 
-- **WalkPlay (the driver Contour already has)** - only IDs and capability profiles to add: Tanchjim (Space Pro, Ola II DSP, Stargate II; the SPACE II is supported, above), NiceHCK Octave, Truthear KeyX, ddHiFi DSP Cable, Moondrop Dawn Pro 2 under the WalkPlay name `DAWN PRO 2` (not the supported `DAWN PRO2`), generic CS43131 / CS43198 / ES9039 dongles. Experimental there: BGVP MX1, Letshuoer DT04, Moondrop MD-QT-042 / HiFi with PD. Band layouts vary per scheme: 5, 6, 8 or 10 bands, +-10 dB, some peaking only.
+- **WalkPlay (the driver Contour already has)** - only IDs and capability profiles to add: Tanchjim (Space Pro, Ola II DSP, Stargate II; the SPACE II is supported, above), NiceHCK Octave, ddHiFi DSP Cable, Moondrop Dawn Pro 2 under the WalkPlay name `DAWN PRO 2` (not the supported `DAWN PRO2`), generic CS43131 / CS43198 / ES9039 dongles. Experimental there: BGVP MX1, Letshuoer DT04, Moondrop MD-QT-042 / HiFi with PD. Band layouts vary per scheme: 5, 6, 8 or 10 bands, +-10 dB, some peaking only.
 - **KT Micro (the driver above)** - besides both Allegros, the JCally JM12, the Kiwi Ears AD1 and AD1 Pro and the Moondrop CHU II DSP: Kiwi Ears Chorus and other KT_* chips (matched by PID, registers laid out differently per chip), Tanchjim One DSP / Bunny DSP / Fission, Moondrop CDSP. All 5 bands, +-12 dB, no pregain.
 - **FiiO / JadeAudio** - the largest group, framed HID protocol (`fiioUsbHidHandler.js` is already in our copy): KA15, KA17, K13 R2R, K15, K17, K19, BTR13, BTR17, BT11, QX11, QX13, FX17, Oak Nano, Air Amp, FP3, FG3, BR15 R2R, Snowsky Tiny B. 5 to 31 bands, user slots differ per model (see FiiO KA15, supported since 1.3.2, K13 R2R, JadeAudio JA11, JIEZI and Air Link, and SnowSky Melody, Tiny A and RETRO NANO above).
 - **Moondrop (own protocol)** - Rays, AG Rays, Marigold, FreeDSP Pro, Moonriver 3, Dawn Pro 2 (supported since 1.6.0) and FreeDSP Mini (supported since 1.9.0), DHA15, Deco, ddHiFi DSP IEM. Mostly 8 bands, +-12 dB. Old Fashioned uses an older, separate Moondrop protocol (5 bands, max +3 dB).
 - **Conexant** - Moondrop FreeDSP and Echo-B (9 bands, +-12 dB). The Moondrop DUSK-SP, the same protocol (FreeDSP-Studio calls it gen 1), is supported since Contour 1.7.0 as a family of its own (`moondrop-gen1`); MAY, FreeDSP and Echo-B would join it as records.
-- **Fosi Audio / Topping** (VID `0x152A`, shared with Topping) - Fosi DS3: 8 bands, +-12 dB, all filter types, no pregain. The driver is experimental in devicePEQ.
 
-Suggested order after 1.8.4: more FiiO models (the handler is already in our copy, largest group), then other Moondrop, KT Micro and Conexant devices as testers confirm them. Leave Fosi until someone asks for it.
+Suggested order after 1.8.4: more FiiO models (the handler is already in our copy, largest group), then other Moondrop, KT Micro and Conexant devices as testers confirm them.
 
 ## Live preview on the DAC - dropped (owner, 29.09.2026)
 - Ear test 29.09 confirmed that band writes + TEMP_WRITE (0x0A) apply live from RAM (`research/protocol/PROTOCOL.md`, "Ear test, 2026-09-29"). Owner decided not to build live preview; only A/B uses this path.

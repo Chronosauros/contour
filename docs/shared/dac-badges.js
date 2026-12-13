@@ -11,10 +11,9 @@
 
   /* a long name shrinks to fit its line instead of breaking; one block = one size, so two names under each other stay equal */
   function fitNames(c) {
-    if (c._fit) return;
-    c._fit = 1;
     [].forEach.call(c.querySelectorAll(".mc-t"), function (t) {
       var ns = t.querySelectorAll(".mc-n"), k = 1;
+      [].forEach.call(ns, function (n) { n.style.fontSize = ""; });
       [].forEach.call(ns, function (n) { if (n.scrollWidth > n.clientWidth + 0.5) k = Math.min(k, n.clientWidth / n.scrollWidth); });
       for (var i = 0; i < 6 && k < 1; i++) {
         [].forEach.call(ns, function (n) { n.style.fontSize = Math.max(14, Math.floor(parseFloat(getComputedStyle(n).fontSize) * k * 10) / 10) + "px"; });
@@ -138,7 +137,6 @@
       if (r.bottom < 0 || r.top > window.innerHeight) close(false); else place(cur, curBtn);
     });
   }, { passive: true, capture: true });
-  window.addEventListener("resize", function () { if (cur) place(cur, curBtn); });
 
   /* the tiles of the home page: a tile whose model and marks do not fit on one line puts the marks on the brand line */
   function fitTiles() {
@@ -152,7 +150,7 @@
     });
   }
 
-  function layout() { fitTiles(); if (cur) place(cur, curBtn); }
+  function layout() { fitTiles(); if (cur) { fitNames(cur); place(cur, curBtn); } }
   window.addEventListener("resize", layout);
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", layout); else layout();
   window.addEventListener("load", layout);

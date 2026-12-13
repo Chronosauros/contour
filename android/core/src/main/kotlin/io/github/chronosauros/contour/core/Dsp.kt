@@ -17,7 +17,7 @@ import kotlin.math.sqrt
 enum class ShelfForm { SLOPE, Q }
 
 /**
- * Display DSP: RBJ Audio EQ Cookbook biquads (Q for peaks and the four pass filters, the shelf in the [ShelfForm] the DAC plays: slope S = band Q, or the Q form)
+ * Display DSP: RBJ Audio EQ Cookbook biquads (Q for peaks, pass and stop filters, the shelf in the [ShelfForm] the DAC plays: slope S = band Q, or the Q form)
  * evaluated at [FS] with the user's own values, i.e. the intended curve.
  *
  * Cheap enough for every drag frame: a [FreqGrid] precomputes cos(w) and cos(2w) once, so one band
@@ -100,6 +100,10 @@ object Dsp {
                 b0 = alpha; b1 = 0.0; b2 = -alpha
                 a0 = 1 + alpha; a1 = -2 * c; a2 = 1 - alpha
             }
+            FilterType.NOTCH, FilterType.BAND_STOP -> {
+                b0 = 1.0; b1 = -2 * c; b2 = 1.0
+                a0 = 1 + alpha; a1 = -2 * c; a2 = 1 - alpha
+            }
             // RBJ APF: magnitude 1 at every frequency, only the phase turns (around f0, sharper with Q).
             FilterType.ALL_PASS -> {
                 b0 = 1 - alpha; b1 = -2 * c; b2 = 1 + alpha
@@ -116,6 +120,19 @@ object Dsp {
     /** Adds one band's response in dB to [out] (same size as [grid]). */
     fun addBandDb(band: Band, form: ShelfForm, grid: FreqGrid, out: DoubleArray) {
         val q = biquad(band, form)
+        if (band.type == FilterType.NOTCH || band.type == FilterType.BAND_STOP) {
+            // Factor out the unit delay before squaring. Near the zero, the expanded polynomial below loses
+            // the entire numerator to cancellation. AUTO samples the exact zero too, so floor it at -300 dB.
+            val centre = cos(2.0 * Math.PI * band.freqHz / FS)
+            val alpha = (1.0 - q.a2) / (2.0 * q.b0)
+            for (i in out.indices) {
+                val c = grid.cosW[i]
+                val num = (c - centre) * (c - centre)
+                val den = num + alpha * alpha * (1.0 - c * c)
+                out[i] += 10.0 * log10((num / den).coerceAtLeast(1e-30))
+            }
+            return
+        }
         val nk = q.b0 * q.b0 + q.b1 * q.b1 + q.b2 * q.b2
         val n1 = 2 * (q.b0 * q.b1 + q.b1 * q.b2)
         val n2 = 2 * q.b0 * q.b2
@@ -170,9 +187,33 @@ object Preamp {
     private const val SCAN_POINTS = 1024
     private val SCAN_GRID: Dsp.FreqGrid by lazy { Dsp.FreqGrid(Dsp.logFreqs(SCAN_POINTS)) }
 
+    /** Keep the extra precision local to AUTO. Changing the fitter's evaluation can change its chosen bands. */
+    private fun peakDb(active: List<Band>, form: ShelfForm, grid: Dsp.FreqGrid): Double {
+        val out = DoubleArray(grid.size)
+        for (band in active) {
+            if (band.type != FilterType.PEAK || band.freqHz >= 100.0 || band.q <= 1.0) {
+                Dsp.addBandDb(band, form, grid, out)
+                continue
+            }
+            // Narrow bass peaks lose precision when the squared magnitude is expanded near DC.
+            // Remove the unit delay first. A PEAK has b1 = a1 and b0 + b2 = 1 + a2, so the real parts agree.
+            val q = Dsp.biquad(band, form)
+            val b = q.b0 - q.b2
+            val a = 1.0 - q.a2
+            for (i in out.indices) {
+                val c = grid.cosW[i]
+                val real = q.a1 + (1.0 + q.a2) * c
+                val sin2 = 1.0 - c * c
+                out[i] += 10.0 * log10((real * real + b * b * sin2) / (real * real + a * a * sin2))
+            }
+        }
+        require(out.all { it.isFinite() }) { "Profile has no finite response" }
+        return out.max()
+    }
+
     /**
      * Max of the total response over 1 024 log points plus every enabled band's centre frequency;
-     * `-ceil(max - 1e-6)` whole dB when max > 0, else 0. The Protocol Micro stores whole dB only, and
+     * `-ceil(max - tolerance)` whole dB when max > 0, else 0. The Protocol Micro stores whole dB only, and
      * rounding up leaves a little extra headroom (owner's preference). The shelves are those of [form], the one the DAC plays ([ShelfForm]); the answer cache is keyed by the bands and the form.
      */
     fun auto(bands: List<Band>, form: ShelfForm): Int {
@@ -180,9 +221,13 @@ object Preamp {
         if (active.isEmpty()) return 0
         answers.firstOrNull { it.form == form && it.bands == active }?.let { return it.db }
         val centres = Dsp.FreqGrid(DoubleArray(active.size) { active[it].freqHz })
-        val max = maxOf(Dsp.responseDb(active, form, SCAN_GRID).max(), Dsp.responseDb(active, form, centres).max())
+        val max = maxOf(peakDb(active, form, SCAN_GRID), peakDb(active, form, centres))
         require(max.isFinite()) { "AUTO preamp needs a finite response" }
-        val db = if (max > 0) -kotlin.math.ceil(max - 1e-6).toInt() else 0
+        // The DS3 offers Q 0.71 but plays 0.7071. At +30 dB the rounded Q adds a 0.00027 dB ripple.
+        val tolerance = if (form == ShelfForm.Q && active.any {
+            it.type.isShelf && it.q == 0.71 && it.gainDb > 0.0 && it.gainDb % 1.0 == 0.0
+        }) 0.0005 else 1e-6
+        val db = if (max > 0) -kotlin.math.ceil(max - tolerance).toInt() else 0
         answers = (listOf(Answer(active, form, db)) + answers).take(KEPT)
         return db
     }
