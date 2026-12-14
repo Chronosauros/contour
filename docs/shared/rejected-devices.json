@@ -20,5 +20,6 @@
   { "usb": "12D1:3A06", "name": "EarPods", "reason": "These earphones only have media and volume buttons on USB, so there is no way to change their EQ.", "issues": [98], "decided": "2026-12-13" },
   { "usb": "05AC:110B", "name": null, "reason": "Apple's USB-C EarPods have no EQ inside that an app can change.", "issues": [102], "decided": "2026-12-13" },
   { "usb": "3302:332B", "name": "Spark Pro", "reason": "No known app or tool can change the EQ on this CX31993 DAC.", "issues": [101], "decided": "2026-12-13" },
-  { "usb": "2F6E:4BA0", "name": "Realtek USB2.0 Audio", "reason": "No known app or tool can change the EQ on this DAC.", "issues": [99], "decided": "2026-12-13" }
+  { "usb": "2F6E:4BA0", "name": "Realtek USB2.0 Audio", "reason": "No known app or tool can change the EQ on this DAC.", "issues": [99], "decided": "2026-12-13" },
+  { "usb": "2FC6:F121", "name": "iBasso DC-Tonfa", "reason": "iBasso has no app or tool that changes the EQ on the DC-Tonfa (its iBasso UAC app sets only the filter, gain and balance).", "issues": [97], "decided": "2026-12-14" }
 ]
