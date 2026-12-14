@@ -216,6 +216,12 @@ class KtMicroSession(val model: KtMicroCatalog.Model, private val port: NativePo
             } else io.send(f.reportId, f.payload)
             io.pause(f.delayAfterMs.toLong())
         }
+        if (p.frames.none { (it.payload[4].toInt() and 255) == KtMicroCodec.SAVE }) {
+            // a plan without SAVE (an added PJ3 while KT1132_SAVE is false): the writes are in RAM, the DAC stays on the bus and the read in this very session is the proof; nothing of it survives an unplug
+            val back = read()
+            val problems = KtMicroCodec.mismatches(p, back)
+            return WriteOutcome(problems.isEmpty(), false, problems.joinToString("; ").ifEmpty { null }, back)
+        }
         return WriteOutcome(false, true, if (Proven.channel == BuildChannel.PERF) "Save sent; the DAC reconnects: read it again after it is back and compare (not verified)" else "Saved. The DAC restarts - Contour reads it again when it is back.", null)
     }
 }

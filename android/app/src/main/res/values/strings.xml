@@ -695,6 +695,8 @@
     <string name="core_issue_read_only">%1$s is read only in Contour</string>
     <!-- %1$s = the DAC\'s name -->
     <string name="core_issue_uac2_only">%1$s takes an EQ only in UAC 2.0: set UAC version to UAC 2.0 in FiiO Control</string>
+    <!-- %s = the name of the added DAC -->
+    <string name="core_issue_added_uac2_only">%1$s takes an EQ from Contour only in UAC 2.0</string>
     <!-- %1$s = the band number, %2$s = the value, %3$s - %4$s = the range the DAC takes -->
     <string name="core_issue_band_type_unsupported">Band %1$s: type unsupported</string>
     <string name="core_issue_band_freq_outside">Band %1$s: freq %2$s Hz outside %3$s-%4$s Hz</string>
@@ -847,6 +849,27 @@
     <string name="core_setting_no_reply">no reply</string>
     <!-- Firmware line of the page header. %1$s = the version (1.2.0, or 2.20 on a DAC with a two-part version) -->
     <string name="core_setting_firmware">FW %1$s</string>
+    <!-- Fosi DS3 words (CoreText.ds3Words; FamilySettings.fosiRows): row labels, options, the eight filters and their short forms -->
+    <string name="core_setting_upsampling">UPSAMPLING</string>
+    <string name="core_setting_usb_mode">USB MODE</string>
+    <string name="core_setting_game_effect">GAME EFFECT</string>
+    <string name="core_setting_led_colour">LED COLOUR</string>
+    <string name="core_setting_sample_format">SAMPLE FORMAT</string>
+    <string name="core_setting_none">NONE</string>
+    <string name="core_setting_fps">FPS</string>
+    <string name="core_setting_virtual_7_1">VIRTUAL 7.1</string>
+    <string name="core_setting_min_phase">MINIMUM PHASE</string>
+    <string name="core_setting_lin_phase_apodizing_fast">LINEAR PHASE APODIZING FAST ROLL-OFF</string>
+    <string name="core_setting_lin_phase_fast_low_ripple">LINEAR PHASE FAST ROLL-OFF LOW RIPPLE</string>
+    <string name="core_setting_min_phase_fast_low_dispersion">MINIMUM PHASE FAST ROLL-OFF LOW DISPERSION</string>
+    <string name="core_setting_min">MIN</string>
+    <string name="core_setting_lin_apod">LIN APOD</string>
+    <string name="core_setting_lin_fast">LIN FAST</string>
+    <string name="core_setting_lin_fast_lr">LIN FAST LR</string>
+    <string name="core_setting_lin_slow">LIN SLOW</string>
+    <string name="core_setting_min_fast">MIN FAST</string>
+    <string name="core_setting_min_slow">MIN SLOW</string>
+    <string name="core_setting_min_fast_ld">MIN FAST LD</string>
     <!-- Lines of the factory reset result and of the write-back list. %1$s = a setting\'s name, %2$s and %3$s = values -->
     <string name="core_reset_diff_line">%1$s: %2$s -> %3$s</string>
     <string name="core_reset_restored">%1$s: restored</string>

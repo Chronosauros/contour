@@ -152,7 +152,7 @@ object FamilySettings {
         target.gen1 != null -> gen1Rows.getValue(target.gen1)
         target.fosi != null -> if (target.fosi.uac1) fosiUac1 else fosi
         target.ktMicro != null -> when {
-            // the EQ switch of the model's own map: 0x24, or the S-Link's 0x34 ([KtMicroCatalog.kt3016Map]); the row of a unit nobody has verified stays off in a release
+            // the EQ switch of the model's own map: 0x24, or 0x34 of the S-Link ([KtMicroCatalog.kt3016Map]) and the PJ3 ([KtMicroCatalog.kt1132Map]); the row of a unit nobody has verified stays off in a release
             target.ktMicro.globalGainUserSteps == null -> if (target.ktMicro.registers.enableRegister == KtMicroCodec.EQ_ENABLE_REGISTER) ktSwitchOnly else listOf(ktSwitch(writeVerified = false, register = target.ktMicro.registers.enableRegister))
             target.ktMicro in KtMicroCatalog.jm12Models -> jm12
             target.ktMicro in KtMicroCatalog.ad1Models -> ad1

@@ -2,7 +2,9 @@ package io.github.chronosauros.contour.bt
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioDeviceCallback
@@ -58,6 +60,9 @@ class BtDac(private val context: Context, private val scope: CoroutineScope, pri
     val lock = Mutex()
 
     @Volatile private var port: BtGaiaPort? = null
+    private var portKey: String? = null
+    private var connecting: BluetoothSocket? = null
+    @Volatile private var stopped = false
     /** A failed channel: TAP TO CONNECT until a tap, the unit appearing again or the next ON_START (not while [refused]). */
     @Volatile private var down = false
     /** The unit ended the last channel before any reply ([BtGaiaPort.endedBeforeReply]): it refuses control until it is switched off. Cleared by a tap ([retry]) or the output going away. */
@@ -65,17 +70,26 @@ class BtDac(private val context: Context, private val scope: CoroutineScope, pri
         private set
     /** The close [releaseSoon] asked for, cancelled by the next operation ([ensureConnected]). */
     @Volatile private var idleClose: Job? = null
-    private var present = false
+    private var present: String? = null
 
     private val callback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = check()
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = check()
         private fun check() {
-            val now = outputPresent()
-            if (now == present) return
+            val now = outputKey()
+            if (stopped || now == present) return
+            if (present != null) {
+                closeNow("output gone")
+                refused = false
+                // A direct A -> B change must also clear the controller's snapshot of A.
+                if (now != null && !present.orEmpty().startsWith(PENDING)) {
+                    down = true
+                    onPresence()
+                }
+            }
             present = now
-            UsbLog.line("bt: ${record?.name} A2DP output ${if (now) "appeared" else "gone"}")
-            if (now) down = false else { closeNow("output gone"); refused = false } // switched off: what refused control is gone with it
+            UsbLog.line("bt: ${record?.name} A2DP output ${if (now != null) "appeared" else "gone"}")
+            if (now != null) down = false
             onPresence()
         }
     }
@@ -89,27 +103,53 @@ class BtDac(private val context: Context, private val scope: CoroutineScope, pri
 
     fun start() {
         if (!offered) return
-        present = outputPresent()
+        present = outputKey()
         audio.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
     }
 
     fun stop() {
-        if (!offered) return
+        synchronized(this) {
+            if (!offered || stopped) return
+            stopped = true
+            foreground = false
+            idleClose?.cancel()
+            closeNow("stopped")
+        }
         runCatching { audio.unregisterAudioDeviceCallback(callback) }
-        closeNow("stopped")
     }
 
     /** The unit is an A2DP output right now (no permission needed). */
-    fun outputPresent(): Boolean {
-        val name = record?.name ?: return false
-        return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && it.productName?.toString() == name }
+    fun outputPresent(): Boolean = outputKey() != null
+
+    /** Prefer the A2DP address. If Android hides it or no bond matches it, the name must identify a single bond. */
+    @SuppressLint("MissingPermission") // checked first: hasPermission()
+    private fun outputKey(): String? {
+        val name = record?.name ?: return null
+        val out = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).singleOrNull {
+            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && it.productName?.toString() == name
+        } ?: return null
+        if (!hasPermission()) return "$PENDING${out.id}"
+        val address = out.address.orEmpty().uppercase().takeIf {
+            BluetoothAdapter.checkBluetoothAddress(it) && it != "02:00:00:00:00:00" && it != "00:00:00:00:00:00"
+        }
+        return runCatching {
+            val bonded = context.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices ?: return null
+            val device = bonded.singleOrNull { it.address.equals(address, ignoreCase = true) && it.name == name }
+                ?: bonded.singleOrNull { it.name == name } ?: return null
+            "bt:${device.address.uppercase()}"
+        }.getOrNull()
     }
+
+    internal fun current(key: String) = !stopped && !key.startsWith(PENDING) && outputKey() == key
 
     /** The handle the controller works on while the unit is there and Contour wants it (on screen, or an operation still running), else null. */
     fun handle(): DacHandle? {
         val r = record ?: return null
-        if (!offered || !(foreground || lock.isLocked) || !outputPresent()) return null
-        return DacHandle(null, DeviceTarget.RETRO_NANO, "bt:${r.name}", bluetooth = r)
+        if (!offered || stopped || !(foreground || lock.isLocked)) return null
+        val key = outputKey() ?: return null
+        if (present.orEmpty().startsWith(PENDING)) present = key // permission granted
+        if (present != key) return null
+        return DacHandle(null, DeviceTarget.RETRO_NANO, key, bluetooth = r)
     }
 
     /** BLUETOOTH_CONNECT is granted and the last channel did not fail: the pill says CONNECTED instead of TAP TO CONNECT. */
@@ -148,37 +188,66 @@ class BtDac(private val context: Context, private val scope: CoroutineScope, pri
         }
     }
 
+    @Synchronized
     fun closeNow(why: String) {
+        connecting?.let { runCatching { it.close() } }
+        connecting = null
         val p = port ?: return
         port = null
+        portKey = null
         UsbLog.line("bt: close ($why), held ${SystemClock.elapsedRealtime() - p.openedAt} ms")
         p.close()
     }
 
     /**
-     * The open channel, or a new one: the bonded device with the record's name, an RFCOMM socket by the record's service UUID, `connect()` (blocking: the caller is the Bluetooth thread). The unit moves its
+     * The open channel, or a new one: the bonded device identified by [key], an RFCOMM socket by the record's service UUID, `connect()` (blocking: the caller is the Bluetooth thread). The unit moves its
      * control channel between RFCOMM 1 and 2 after every close while its cached SDP record still says 1, so a failed connect is tried again twice, 3 s apart. [guard] is the session guard of the operation.
      */
     @SuppressLint("MissingPermission") // checked first: hasPermission()
-    fun ensureConnected(guard: () -> Unit): BtGaiaPort {
+    fun ensureConnected(key: String, guard: () -> Unit): BtGaiaPort {
         idleClose?.cancel()
-        port?.takeIf { it.isOpen }?.let { return it }
-        closeNow("stale")
+        fun checkOutput() {
+            if (!current(key)) throw IOException("DAC SESSION CHANGED; reconnect and retry")
+        }
+        checkOutput()
+        synchronized(this) {
+            port?.takeIf { it.isOpen && portKey == key }?.let { return it }
+            closeNow("stale")
+        }
         val r = requireNotNull(record)
         if (!hasPermission()) throw IOException("Bluetooth permission not granted")
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: throw IOException("No Bluetooth adapter")
-        val device = adapter.bondedDevices.firstOrNull { it.name == r.name } ?: throw IOException("${r.name} is not paired")
+        val device = adapter.bondedDevices.singleOrNull { "bt:${it.address}".equals(key, ignoreCase = true) && it.name == r.name }
+            ?: throw IOException("${r.name} is not paired")
         var last: IOException? = null
         for (attempt in 1..CONNECT_ATTEMPTS) {
             guard()
+            if (attempt > 1) checkOutput()
             val socket = device.createRfcommSocketToServiceRecord(UUID.fromString(r.sdpUuid))
             try {
+                synchronized(this) {
+                    if (stopped) throw IOException("Bluetooth stopped")
+                    connecting = socket
+                }
                 UsbLog.line("bt: connect ${r.name} (attempt $attempt of $CONNECT_ATTEMPTS)")
                 socket.connect()
-                UsbLog.line("bt: connected ${r.name}")
-                return BtGaiaPort(socket).also { port = it }
-            } catch (e: IOException) {
+                guard()
+                checkOutput()
+                synchronized(this) {
+                    if (stopped || connecting !== socket) throw IOException("Bluetooth channel closed")
+                    UsbLog.line("bt: connected ${r.name}")
+                    val opened = BtGaiaPort(socket)
+                    connecting = null
+                    portKey = key
+                    port = opened
+                    return opened
+                }
+            } catch (e: Exception) {
+                val cancelled = synchronized(this) {
+                    if (connecting !== socket) true else { connecting = null; false }
+                }
                 runCatching { socket.close() }
+                if (e !is IOException || cancelled || !current(key)) throw e
                 last = e
                 UsbLog.line("bt: connect failed: ${e.message}")
                 if (attempt < CONNECT_ATTEMPTS) { Thread.sleep(RETRY_GAP_MS); guard() }
@@ -188,6 +257,7 @@ class BtDac(private val context: Context, private val scope: CoroutineScope, pri
     }
 
     private companion object {
+        const val PENDING = "bt:output:"
         const val CONNECT_ATTEMPTS = 3
         const val RETRY_GAP_MS = 3000L
         /** How long the channel stays open after the last operation: long enough for the next step of the same action (the scan after the connect read: about 1 ms), short of the 1-2 s the owner allowed. */

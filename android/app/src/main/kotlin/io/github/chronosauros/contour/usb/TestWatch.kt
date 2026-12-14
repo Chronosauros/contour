@@ -23,6 +23,13 @@ import io.github.chronosauros.contour.core.native.WatchNote
 import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.DacImport
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.json.JSONArray
 import org.json.JSONObject
@@ -69,6 +76,9 @@ object TestWatch {
     data class Card(val vid: Int, val pid: Int, val name: String, val kept: Boolean)
 
     private val records = ArrayList<Record>()
+    private val answerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var answerSave: Job? = null
+    private var pendingAnswers: Context? = null
     var cards: List<Card> by mutableStateOf(emptyList())
         private set
 
@@ -86,6 +96,10 @@ object TestWatch {
 
     /** The app is on screen (set by the activity): a verdict opens the result sheet only then, or when the waiting sheet is still open. */
     @Volatile var appOnTop = false
+        set(value) {
+            field = value
+            if (!value) flushAnswers()
+        }
 
     /** A send runs on the DAC (set by the controller): a detach in it is the DAC's own SAVE and restart (KT Micro, Moondrop cables), never the owner's unplug. */
     @Volatile var sending = false
@@ -97,6 +111,8 @@ object TestWatch {
 
     @Synchronized
     fun init(context: Context) {
+        // An Activity recreation must not reload the older file over answers still being saved.
+        if (ready && pendingAnswers != null) return
         ready = true
         records.clear()
         var reopened = 0
@@ -154,20 +170,18 @@ object TestWatch {
         pages = records.associate { Id(it.vid, it.pid, it.name) to Page(it.payload.isNotBlank(), sendOf(it) == WatchNote.Send.Saved, it.w.verdict != null, it.reported) }
     }
 
-    private fun save(context: Context) {
+    private fun save(context: Context, entries: List<Record> = records): Boolean = runCatching {
         val arr = JSONArray()
-        records.forEach { r ->
+        entries.forEach { r ->
             arr.put(JSONObject().put("vid", r.vid).put("pid", r.pid).put("name", r.name).put("payload", r.payload).put("sentKey", r.w.key ?: "").put("sent", r.w.reference ?: "")
                 .also { o -> r.w.verdict?.let { o.put("kept", it) }; r.w.after?.let { o.put("after", it) }; r.w.afterNote?.let { o.put("afterNote", it) } }.put("cardOpen", r.cardOpen).put("sendState", r.sendState ?: "").put("known", r.known).put(REPORT_FIXED, true)
                 .also { o -> r.answers.takeUnless { it.isEmpty }?.let { a -> o.put("answers", JSONObject().also { j -> a.model?.let { j.put("model", it) }; a.makerApp?.let { j.put("makerApp", it) }; a.tone?.let { j.put("tone", it) } }) }; if (r.reported) o.put("reported", true) })
         }
         val f = file(context)
-        runCatching {
-            val tmp = File(f.parentFile, "$FILE.tmp")
-            tmp.writeText(arr.toString())
-            tmp.renameTo(f)
-        }
-    }
+        val tmp = File(f.parentFile, "$FILE.tmp")
+        tmp.writeText(arr.toString())
+        tmp.renameTo(f)
+    }.getOrDefault(false).also { if (!it) log("watch: save failed") }
 
     private fun find(vid: Int, pid: Int, name: String?) = records.firstOrNull { it.vid == vid && it.pid == pid && it.name == name }
 
@@ -206,11 +220,31 @@ object TestWatch {
     /** ADD TO CONTOUR: keeps the report that was sent, for the card that may follow. */
     @Synchronized
     fun onAdded(context: Context, a: AddedDac, payload: String) {
-        records.removeAll { it.vid == a.vid && it.pid == a.pid && it.name == a.name }
-        records += Record(a.vid, a.pid, a.name, payload)
+        if (storeReport(context, a, payload) { true }) return
+        // Keep any previous watch. A newly added DAC still needs an in-memory watch for its first send.
+        if (find(a.vid, a.pid, a.name) == null) {
+            records += Record(a.vid, a.pid, a.name, payload)
+            publish()
+        }
+    }
+
+    /** Persist the report first. An interruption between files can leave only an orphan watch, pruned at startup. */
+    @Synchronized
+    fun addWithReport(context: Context, a: AddedDac, payload: String): Boolean =
+        storeReport(context, a, payload) { AddedStore.tryAdd(context, a) }
+
+    private fun storeReport(context: Context, a: AddedDac, payload: String, commit: () -> Boolean): Boolean {
+        val next = records.filterNot { it.vid == a.vid && it.pid == a.pid && it.name == a.name } + Record(a.vid, a.pid, a.name, payload)
+        if (payload.isBlank() || !save(context, next)) return false
+        if (!commit()) {
+            save(context) // put the previous records back
+            return false
+        }
+        records.clear()
+        records.addAll(next)
         log("watch ${id(a.vid, a.pid)} ${a.name}: added, nothing sent yet")
-        save(context)
         publish()
+        return true
     }
 
     /**
@@ -230,6 +264,7 @@ object TestWatch {
     /** Start: what is no longer an added DAC (a Contour record now supports it, or the review hook went off) or a known one under test (its tester switch is off) has no watch record and no card. */
     @Synchronized
     fun prune(context: Context, keep: List<AddedDac>) {
+        if (!AddedStore.canPrune) return
         val gone = records.removeAll { r ->
             if (r.known) DeviceTarget.findRecord(r.vid, r.pid, r.name)?.underTest != true && !(Proven.channel == BuildChannel.PERF && reviewIds == (r.vid to r.pid))
             else keep.none { it.vid == r.vid && it.pid == r.pid && it.name == r.name }
@@ -291,14 +326,17 @@ object TestWatch {
         publish()
     }
 
-    /** A send to a DAC under test ended without a verified read-back: nothing is kept to compare with, and the report says so. A send that did save is not undone by a later one. */
+    /** A later failed send invalidates the pending comparison. A completed verdict keeps its evidence. */
     @Synchronized
     fun onSendUnverified(context: Context, who: Id) {
         val r = find(who.vid, who.pid, who.name) ?: return
-        if (r.w.reference != null || r.w.verdict != null) return
+        if (r.w.verdict != null) return
+        r.w.onUnusableSend()
+        if (guide == Guide(r.vid, r.pid, r.name, null)) guide = null
         r.sendState = UNVERIFIED
         log("${label(r)}: send not verified, nothing kept")
         save(context)
+        publish()
     }
 
     /**
@@ -342,7 +380,7 @@ object TestWatch {
 
     /** The sheet was closed (STOP WAITING, a swipe, or REPORT): the card of a verdict stays in the Library until its own X or REPORT. */
     @Synchronized
-    fun closeGuide() { guide = null }
+    fun closeGuide() { guide = null; flushAnswers() }
 
     /** The card was closed (its X, or REPORT): it is gone for good. */
     @Synchronized
@@ -408,11 +446,28 @@ object TestWatch {
     @Synchronized
     fun setAnswers(context: Context, vid: Int, pid: Int, name: String, answers: TesterAnswers) {
         val r = find(vid, pid, name) ?: return
-        val a = answers.copy(model = answers.model?.take(TesterAnswers.ANSWER_MAX), makerApp = answers.makerApp?.take(TesterAnswers.ANSWER_MAX))
+        val a = answers.copy(model = answers.model?.let { TesterAnswers.truncateAnswer(it) }, makerApp = answers.makerApp?.let { TesterAnswers.truncateAnswer(it) })
         if (r.answers == a) return
         r.answers = a
         log("${label(r)}: answers: model=${if (a.model.isNullOrEmpty()) "no" else "yes"} makerApp=${if (a.makerApp.isNullOrEmpty()) "no" else "yes"} tone=${a.tone ?: "no"}")
-        save(context)
+        scheduleAnswers(context.applicationContext, 300L)
+    }
+
+    @Synchronized
+    fun flushAnswers() {
+        pendingAnswers?.let { scheduleAnswers(it, 0L) }
+    }
+
+    private fun scheduleAnswers(app: Context, waitMs: Long) {
+        pendingAnswers = app
+        answerSave?.cancel()
+        answerSave = answerScope.launch {
+            delay(waitMs)
+            // Use the same lock as sends and deletions. A delayed save always serializes the latest records.
+            synchronized(TestWatch) {
+                if (isActive && save(app)) pendingAnswers = null
+            }
+        }
     }
 
     /** The tone check is asked for [vid]:[pid] [name]: its verdict is "kept" and the profile that was sent is the tone-check band ([ToneCheck.isToneReference] on the read-back). */
@@ -420,8 +475,8 @@ object TestWatch {
     fun toneCheckAsked(vid: Int, pid: Int, name: String): Boolean = find(vid, pid, name)?.let { it.w.verdict == true && ToneCheck.isToneReference(it.w.reference) } == true
 
     /** Review hook only (`--es testsheet kept-tone`): the tone section is shown although no USB output is there, and the tones play to the default output. */
-    @Volatile var reviewTone = false
-        private set
+    @Volatile private var reviewToneGuide: Guide? = null
+    val reviewTone: Boolean get() = reviewToneGuide != null && guide === reviewToneGuide
 
     /** REPORT, of the card and of the sheet alike: [open]s the report page for [c]; only when the page opened are the card and the sheet closed (a link in the share menu keeps both: nothing says it was sent). */
     fun report(context: Context, base: String, c: Card): ReportLink.Opened {
@@ -464,7 +519,6 @@ object TestWatch {
      */
     @Synchronized
     fun simulateGuide(context: Context, a: AddedDac, payload: String, kept: Boolean?, tone: Boolean = false) {
-        if (Proven.channel == BuildChannel.PERF) reviewTone = tone
         if (kept != null) simulateCard(context, a, payload, kept, if (tone) ToneCheck.referenceText() else "{}")
         else {
             records.removeAll { it.vid == a.vid && it.pid == a.pid && it.name == a.name }
@@ -473,5 +527,6 @@ object TestWatch {
             publish()
         }
         guide = Guide(a.vid, a.pid, a.name, kept)
+        reviewToneGuide = guide.takeIf { Proven.channel == BuildChannel.PERF && tone }
     }
 }

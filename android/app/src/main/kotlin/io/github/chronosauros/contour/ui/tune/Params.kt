@@ -66,7 +66,7 @@ enum class Param(@StringRes val labelRes: Int, val unit: String, val scale: Scal
         FREQ -> Scale.FREQ.bounded(caps.freqMinHz, caps.freqMaxHz)
         // a shelf of a DAC that was measured narrower (caps.shelfLimits) gets its own range; every other band and DAC keeps the device range
         GAIN -> if (type != null && type.isShelf && caps.shelfLimits != null) caps.gainRange(type).let { Scale.GAIN.bounded(it.start, it.endInclusive) } else Scale.GAIN.bounded(caps.gainMinDb, caps.gainMaxDb)
-        Q -> if (type != null && type.isShelf && caps.shelfLimits != null) caps.qRange(type).let { Scale.Q.bounded(it.start, it.endInclusive) } else Scale.Q.bounded(caps.qMin, caps.qMax)
+        Q -> if (type != null) caps.qRange(type).let { Scale.Q.bounded(it.start, it.endInclusive) } else Scale.Q.bounded(caps.qMin, caps.qMax)
         PREAMP -> null
     }
 
@@ -88,6 +88,10 @@ enum class Param(@StringRes val labelRes: Int, val unit: String, val scale: Scal
     /** Preserve the scale's strong marks (including [home]) instead of downgrading them to a step. */
     fun crossing(a: Double, b: Double): Int = scale?.crossing(a, b) ?: 0
 }
+
+/** Match AppModel's emulated HIGH SHELF grid after the normal tenths quantization. */
+internal fun Double.onGainGrid(step: Double?): Double =
+    if (step != null && isFinite()) Math.round(this / step) * step else this
 
 /** A stored preamp that is not on a 0.1 dB step (a preserved import) in full, so the row, the editor and a refusal show one number; null otherwise. */
 private fun fullDb(v: Double): String? =

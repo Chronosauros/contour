@@ -1,55 +1,53 @@
 <p>Contour to darmowa aplikacja open source do parametrycznego korektora (EQ, PEQ) zapisanego w przetworniku USB. Trzymasz profile EQ w telefonie, wpinasz przetwornik, wybierasz profil i przytrzymujesz, żeby wysłać. Contour zapisuje EQ w przetworniku i odczytuje go z powrotem, żeby sprawdzić każdą wartość.</p>
-<p>EQ zostaje w donglu. Jest zapisany w samym przetworniku, więc działa w każdej aplikacji, nie tylko w jednej. W przetwornikach, w których Contour to potwierdził, zostaje po odłączeniu i gra na każdym urządzeniu, do którego podłączysz przetwornik: w innym telefonie, laptopie, komputerze czy iPhonie. Bez korektora systemowego i bez aplikacji działającej w tle.</p>
+<p>EQ zostaje w donglu, więc działa w każdej aplikacji, nie tylko w jednej. W przetwornikach, w których Contour to potwierdził, zostaje po odłączeniu i gra na każdym urządzeniu: w innym telefonie, laptopie, komputerze czy iPhonie.</p>
 <p><b>Obsługiwane przetworniki, każdy sprawdzony na prawdziwym sprzęcie</b></p>
 <ul>
-<li>CrinEar Protocol Micro</li>
-<li>CrinEar Protocol Max</li>
-<li>FiiO KA15</li>
-<li>FiiO K13 R2R</li>
-<li>FiiO JadeAudio JA11</li>
-<li>FiiO JadeAudio JIEZI</li>
-<li>SnowSky Melody</li>
-<li>SnowSky Tiny A</li>
-<li>SnowSky Retro Nano</li>
-<li>TRN Black Pearl</li>
+<li>CrinEar Protocol Micro i Protocol Max</li>
+<li>FiiO KA15, K13 R2R, Air Link, JadeAudio JA11 i JadeAudio JIEZI</li>
+<li>SnowSky Melody, Tiny A i Retro Nano</li>
 <li>Moondrop Dawn Pro 2, Echo-A, DUSK-SP, FreeDSP Mini i CHU II DSP</li>
-<li>Kiwi Ears Allegro Mini</li>
-<li>Kiwi Ears AD1</li>
+<li>Kiwi Ears Allegro Mini, AD1 i AD1 Pro</li>
+<li>Fosi Audio DS3</li>
+<li>TRN Black Pearl</li>
 <li>Tanchjim Space 2 (Space II)</li>
 <li>EPZ TP65</li>
 <li>AFUL EMBER-01</li>
 <li>JCally JM12</li>
+<li>NiceHCK Octave</li>
+<li>TTGK Technology Hi-MAX</li>
+<li>Truthear KEYX</li>
+<li>LETSHUOER LC01</li>
 </ul>
 <p><b>Dopasowany do przetwornika</b></p>
-<p>Contour pokazuje tylko to, co potrafi Twój przetwornik: jego pasma, typy filtrów i zakres wzmocnienia. Jeśli ma kilka slotów USER, przed wysłaniem wybierasz jeden: USER1, USER2 albo USER3, a w FiiO K13 R2R jeden z dziesięciu.</p>
+<p>Contour pokazuje tylko to, co potrafi Twój przetwornik: jego pasma, typy filtrów i zakres wzmocnienia. Jeśli Contour pokazuje wybór slotów, przed wysłaniem wybierasz slot: USER1, USER2 albo USER3, w Fosi Audio DS3 Custom1, Custom2 albo Custom3, a w FiiO K13 R2R jeden z dziesięciu.</p>
 <p><b>Strojenie w drodze</b></p>
 <ul>
 <li>Przeciągaj pasma na wykresie albo dodaj nowe przyciskiem +.</li>
 <li>Dostrajaj częstotliwość, wzmocnienie i Q suwakami albo stuknij liczbę, żeby ją wpisać.</li>
-<li>Zostaw preamp na AUTO albo wyłącz AUTO i ustaw go ręcznie suwakiem.</li>
-<li>PEAK w każdym przetworniku, a do tego LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, BAND PASS i ALL PASS tam, gdzie przetwornik je ma.</li>
+<li>Zostaw preamp na AUTO albo ustaw go ręcznie suwakiem.</li>
+<li>PEAK w każdym przetworniku, a do tego LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, BAND PASS, ALL PASS, NOTCH i BAND STOP tam, gdzie przetwornik je ma.</li>
 <li>Cofanie i ponawianie, do 100 kroków na profil.</li>
 </ul>
 <p><b>Biblioteka profili</b></p>
 <ul>
 <li>Każdy profil ma zapisaną wersję: zapisz zmiany albo przywróć zapisaną.</li>
-<li>Wklej albo otwórz profil parametryczny AutoEQ, squig.link lub Equalizer APO (schowek albo plik .txt) albo odczytaj EQ, które jest teraz w przetworniku.</li>
+<li>Wklej albo otwórz profil parametryczny AutoEQ, squig.link lub Equalizer APO (schowek albo plik .txt) albo odczytaj EQ z przetwornika.</li>
 <li>Udostępnij profil jako tekst Equalizer APO albo zapisz go jako plik .txt.</li>
 <li>Zapisz kopię całej biblioteki w jednym pliku.</li>
 <li>Trzy profile na start: BASS BOOST, SOFTER VOCALS i TREBLE BOOST.</li>
 </ul>
 <p><b>Ustawienia przetwornika w tej samej aplikacji</b></p>
-<p>Większość tych przetworników ma stronę DAC, która pokazuje ich ustawienia, na przykład głośność, balans, filtr, wyjście czy presety.</p>
+<p>Większość tych przetworników ma stronę DAC z ich ustawieniami, na przykład głośność, balans, filtr, wyjście czy presety.</p>
 <p><b>Prywatność</b></p>
 <p>Bez konta, bez reklam, bez analityki. Aplikacja nie ma dostępu do internetu i rozmawia tylko z przetwornikiem, który podłączysz.</p>
 <p><b>Dobrze wiedzieć</b></p>
 <ul>
 <li>Wymaga Androida 9 lub nowszego i telefonu z obsługą USB host (OTG).</li>
 <li>Contour zapisuje do przetwornika tylko po HOLD TO SEND, TEST EQ albo zmianie na stronie DAC.</li>
-<li>Moondrop Dawn Pro 2: własny EQ musi być włączony. Według Moondrop po każdym podłączeniu jest wyłączony; przełącza go przytrzymanie obu przycisków głośności przez 2 sekundy.</li>
-<li>Moondrop DUSK-SP: po każdym podłączeniu gra swój preset DUSK-DEFAULT. Żeby usłyszeć wysłany profil, stuknij CUSTOM EQ na stronie DAC.</li>
+<li>Moondrop Dawn Pro 2: po każdym podłączeniu włącz własny EQ, przytrzymując oba przyciski głośności przez 2 sekundy.</li>
+<li>Moondrop DUSK-SP: po każdym podłączeniu gra preset DUSK-DEFAULT; wysłany profil włącza CUSTOM EQ na stronie DAC.</li>
 <li>TRN Black Pearl: najpierw podłącz słuchawki. Bez nich przetwornik nie pojawia się na USB.</li>
 </ul>
-<p>Każdy obsługiwany przetwornik ma swoją stronę z limitami i uwagami (po angielsku): contoureq.app/install</p>
+<p>Limity i uwagi dla każdego przetwornika (po angielsku): contoureq.app/install</p>
 <p>Contour jest darmowy i open source (Apache-2.0) i należy do Soundblooms, małej marki audio, którą prowadzi Chronosaur.</p>
-<p>Aplikacja nieoficjalna, niezwiązana z CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ ani AFUL. AutoEQ, squig.link i Equalizer APO są wymienione tylko jako formaty profili, które Contour potrafi odczytać.</p>
+<p>Aplikacja nieoficjalna, niezwiązana z CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER ani Fosi Audio. AutoEQ, squig.link i Equalizer APO są wymienione tylko jako formaty profili, które Contour potrafi odczytać.</p>

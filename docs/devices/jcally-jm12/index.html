@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>JCally JM12 EQ app for Android - Contour EQ</title>
-<meta name="description" content="Free, open-source Android app that reads and writes the JCally JM12's 5-band EQ with shelves, plus the EQ switch and GLOBAL GAIN. Tested on hardware.">
+<title>JCally JM12 EQ app for Android - 5 bands and shelves</title>
+<meta name="description" content="Your JCally JM12 may appear as KT02H20 HIFI Audio. Adjust five EQ bands, shelf filters and global gain on Android with Contour.">
 <link rel="canonical" href="https://contoureq.app/devices/jcally-jm12/">
 <link rel="alternate" hreflang="en" href="https://contoureq.app/devices/jcally-jm12/">
 <link rel="alternate" hreflang="x-default" href="https://contoureq.app/devices/jcally-jm12/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://contoureq.app/devices/jcally-jm12/">
-<meta property="og:title" content="JCally JM12 EQ app for Android - Contour EQ">
-<meta property="og:description" content="Free, open-source Android app that reads and writes the JCally JM12's 5-band EQ with shelves, plus the EQ switch and GLOBAL GAIN. Tested on hardware.">
+<meta property="og:title" content="JCally JM12 EQ app for Android - 5 bands and shelves">
+<meta property="og:description" content="Your JCally JM12 may appear as KT02H20 HIFI Audio. Adjust five EQ bands, shelf filters and global gain on Android with Contour.">
 <meta property="og:image" content="https://contoureq.app/images/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -32,10 +32,10 @@
       "@type": "WebPage",
       "@id": "https://contoureq.app/devices/jcally-jm12/#webpage",
       "url": "https://contoureq.app/devices/jcally-jm12/",
-      "name": "JCally JM12 EQ app for Android - Contour EQ",
-      "description": "Free, open-source Android app that reads and writes the JCally JM12's 5-band EQ with shelves, plus the EQ switch and GLOBAL GAIN. Tested on hardware.",
+      "name": "JCally JM12 EQ app for Android - 5 bands and shelves",
+      "description": "Your JCally JM12 may appear as KT02H20 HIFI Audio. Adjust five EQ bands, shelf filters and global gain on Android with Contour.",
       "inLanguage": "en",
-      "dateModified": "2026-11-11",
+      "dateModified": "2026-12-11",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -83,11 +83,11 @@
       "name": "Contour",
       "alternateName": "Contour EQ",
       "url": "https://contoureq.app/",
-      "description": "Free, open-source Android EQ manager for USB DACs: send profiles from your phone to CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL and NiceHCK dongles.",
+      "description": "Free Android EQ for your USB DAC on the go. Choose a new profile in about 10 seconds after plugging in. No account or internet required.",
       "operatingSystem": "Android",
       "applicationCategory": "MultimediaApplication",
-      "softwareVersion": "1.9.7",
-      "dateModified": "2026-12-10",
+      "softwareVersion": "1.9.8",
+      "dateModified": "2026-12-13",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -195,6 +195,8 @@ code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);p
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:58px;padding:12px 22px;border-radius:var(--r-btn);border:0;font:inherit;font-size:17px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:box-shadow .12s}
 .btn-primary{background:var(--accent);color:var(--on-accent);box-shadow:var(--lift-hero)}
 .btn-primary:active{box-shadow:var(--lift-hero-held)}
+.btn-tonal{background:var(--surface2);color:var(--text);box-shadow:var(--lift-raised)}
+.btn-tonal:active{box-shadow:var(--lift-raised-held)}
 
 footer.fv{display:block;padding:clamp(56px,9vw,88px) 6px 72px;color:var(--text-dim);font-size:14px;line-height:1.5}
 footer.fv p{margin:0}
@@ -227,7 +229,9 @@ footer.fv p{margin:0}
 .dv .dv-icon{display:block;width:64px;height:64px;border-radius:16px;box-shadow:var(--lift-card)}
 .dv .dv-head h1{font-size:34px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
 .dv .dv-lede{color:var(--text-dim);margin:6px 0 0;max-width:46em;font-size:16px;line-height:1.45}
-.dv .dv-side{display:flex;align-items:center;gap:16px}
+/* the side: version pill and Install Contour in one row, Learn more about Contour under both */
+.dv .dv-side{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:12px 16px}
+.dv .dv-side .dv-learn{grid-column:1 / -1}
 .dv .dv-side .ver{margin:0;white-space:nowrap}
 .dv .dv-side .btn{flex:none;min-height:52px;padding:10px 24px}
 
@@ -246,6 +250,7 @@ footer.fv p{margin:0}
 .dv .dv-bars{display:flex;align-items:center;gap:3px}
 .dv .dv-bars i{display:block;width:4px;height:20px;border-radius:2px;background:var(--dv-off)}
 .dv .dv-bars i.on{background:var(--dv-ink)}
+.dv .dv-bars:where(.dense){width:67px;gap:1px}
 .dv .dv-n{font-size:17px;font-weight:600;font-feature-settings:"tnum";min-width:1.3em}
 .dv .dv-w{display:none}
 .dv .dv-filt{display:flex;align-items:center;gap:4px}
@@ -378,8 +383,9 @@ footer.fv p{margin:0}
   .dv .dv-head h1{font-size:26px}
   .dv .dv-title{display:contents}
   .dv .dv-lede{grid-column:1 / -1;margin-top:12px;font-size:16px}
-  .dv .dv-side{margin-top:14px;gap:12px;flex-wrap:wrap}
+  .dv .dv-side{display:flex;margin-top:14px;gap:12px;flex-wrap:wrap}
   .dv .dv-side .btn{flex:1 1 220px;white-space:nowrap}
+  .dv .dv-side .dv-learn{flex-basis:100%;white-space:normal;padding-inline:16px}
   .dv .dv-well{padding:4px}
   .dv .dv-block{margin-top:40px}
   .dv .dv-h2{font-size:20px}
@@ -398,6 +404,15 @@ footer.fv p{margin:0}
 <script defer src="/shared/dac-badges.js"></script>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script id="download-click">
+document.addEventListener('click', function (event) {
+  var link = event.target.closest && event.target.closest('a[data-download]');
+  if (!link) return;
+  var dest = link.getAttribute('data-download');
+  if (dest !== 'play' && dest !== 'apk' && dest !== 'fdroid') return;
+  window.va && window.va('event', {name: 'contour_download_click', data: {source: 'jcally-jm12', dest: dest}});
+});
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -411,11 +426,12 @@ footer.fv p{margin:0}
   <img class="dv-icon" src="/images/icon-512.png" width="64" height="64" alt="Contour app icon">
   <div class="dv-title">
     <h1>JCally JM12 EQ app for Android</h1>
-    <p class="dv-lede">Contour EQ is a free, open-source Android app that reads and writes the parametric EQ stored inside the JCally JM12. The EQ is written into the dongle itself, so it works in every app and on every device you plug it into.</p>
+    <p class="dv-lede">KT02H20 HIFI Audio is the USB name of the JCally JM12. Use Contour on Android to tune five EQ bands, including low and high shelves. The JM12 briefly disconnects when it saves your EQ. Leave it plugged in while it reconnects so Contour can check the settings.</p>
   </div>
   <div class="dv-side">
-    <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.9.7</span></p>
-    <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">Install Contour</a>
+    <p class="ver"><span class="dot" aria-hidden="true"></span><span>Stable 1.9.8</span></p>
+    <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour" data-download="play">Install Contour</a>
+    <a class="btn btn-tonal dv-learn" href="/">Learn more about Contour</a>
   </div>
 </header>
 
@@ -451,14 +467,14 @@ footer.fv p{margin:0}
           <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.7.0</td></tr>
           <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">31B2:0111</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">KT Micro</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">EQ</th><td role="cell">Read and write; every send is read back from the DAC once it is back on USB</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">EQ</th><td role="cell">Contour switches EQ on when you apply a profile and checks each band after the JM12 reconnects.</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">5</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB (shelves -6 to +6 dB)</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.2 to 10 (shelves 0.7 to 1.0)</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">none</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Where the EQ is kept</th><td role="cell">In the DAC's memory: one EQ, no slots. Contour saves it after each send, and the JM12 then drops off USB for about one to three seconds. It stays after unplugging.</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Where the EQ is kept</th><td role="cell">The JM12 keeps one EQ after unplugging. In the phone test, all five bands matched after reconnecting.</td></tr>
           <tr role="row"><th scope="row" role="rowheader">DAC page</th><td role="cell">Since 1.7.0: the EQ switch (OFF / ON) and GLOBAL GAIN from -18 to +3 dB in 1.5 dB steps. Each change is saved and read back once the JM12 is back on USB. A send turns the EQ switch ON if it is OFF.</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Tested</th><td role="cell">By the developer on hardware and on a test rig, November 2026, firmware 1.0.1.</td></tr>
         </tbody>
@@ -488,17 +504,18 @@ footer.fv p{margin:0}
 <section id="steps">
   <h2 class="dv-h2">Using Contour with the JM12</h2>
   <ul class="dv-list dv-steps">
-    <li>Keep the profile to 5 bands of PEAK, LOW SHELF or HIGH SHELF, with no preamp. A profile that does not fit can't be sent until you change it; the red line under HOLD TO SEND says what to change.</li>
-    <li>Send it with HOLD TO SEND. A new JM12 ships with its EQ switched off, so the first send also switches it ON. After each send the JM12 drops off USB for a moment and comes back on its own; Contour waits for it and then reads every band back.</li>
-    <li>If the JM12 does not come back after a send, or comes back but does not answer, unplug it and plug it back in; Contour marks that send as not confirmed and asks you to. On the test bench this happened twice in about 45 saves.</li>
-    <li>Play at 48 kHz, the usual USB rate on Android. The JM12 works out its filters as if the stream ran at 24 kHz, so Contour writes each frequency converted for a 48 kHz stream; a player that forces 44.1 kHz shifts every band about 8% down.</li>
+    <li>Use up to five PEAK, LOW SHELF or HIGH SHELF bands. Turn AUTO off and set PREAMP to 0 dB. Check any message under HOLD TO SEND.</li>
+    <li>Use HOLD TO SEND on the EQ page. If EQ is off, Contour turns it on. The JM12 usually reconnects on its own in about a second.</li>
+    <li>If the JM12 fails to reconnect or respond, Contour cannot confirm the save. Unplug it and plug it back in when prompted. This happened twice in about 45 saves on the test bench.</li>
+    <li>Use 48 kHz playback. Contour adjusts the frequencies for a 48 kHz stream because the JM12 calculates its filters at 24 kHz. At 44.1 kHz the bands shift about 8% lower.</li>
   </ul>
   <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
 </section>
 
 <section id="vendor-app" class="dv-text">
   <h2 class="dv-h2">Contour EQ and devicePEQ</h2>
-  <p>JCally publishes no EQ tool for the JM12. The open-source devicePEQ web tool lists it, under its USB name KT02H20 HIFI Audio, with five PEAK bands and no shelves. Contour adds LOW SHELF and HIGH SHELF up to -6 and +6 dB, PEAK bands up to Q 10, and GLOBAL GAIN, the dongle's output level. Contour runs on the Android phone the dongle is plugged into, keeps your profiles in a library on the phone and needs no internet or account.</p>
+  <p>The open-source devicePEQ web tool lists the JM12 under KT02H20 HIFI Audio with five PEAK bands. In Contour you can also use LOW SHELF and HIGH SHELF from -6 to +6 dB.</p>
+  <p>Contour keeps profiles on your Android phone and works offline without an account. GLOBAL GAIN sets the DAC's output level. The JM12 has no profile preamp.</p>
 </section>
 </div>
 
@@ -507,11 +524,11 @@ footer.fv p{margin:0}
   <div class="dv-qs">
     <div class="qa">
       <h3>Is there an EQ app for the JCally JM12 on Android?</h3>
-      <p>Yes. Contour EQ reads and writes the JM12's 5-band EQ from an Android phone, with PEAK, LOW SHELF and HIGH SHELF filters, and its DAC page sets the EQ switch and GLOBAL GAIN. It is free and open source (Apache 2.0). JCally publishes no EQ tool of its own.</p>
+      <p>Yes. Contour is a free, open-source Android app for the JM12's 5-band parametric EQ. You can adjust bass and treble with shelf filters and switch EQ on or off on the DAC page.</p>
     </div>
     <div class="qa">
       <h3>Can Contour update the JM12's firmware?</h3>
-      <p>No. Contour does not update firmware. It reads and writes the EQ, the EQ switch and GLOBAL GAIN. It was tested on a JM12 with firmware 1.0.1.</p>
+      <p>No. Contour does not update firmware. The JM12 tests used firmware 1.0.1.</p>
     </div>
     <div class="qa">
       <h3>Why does my JM12 show up as KT02H20 HIFI Audio?</h3>
@@ -519,7 +536,7 @@ footer.fv p{margin:0}
     </div>
     <div class="qa">
       <h3>Can I make the JM12 louder?</h3>
-      <p>Yes, with GLOBAL GAIN on the DAC page, from -18 to +3 dB in 1.5 dB steps. The JM12 ships at about -6 dB, so it can play up to 9 dB louder than it came.</p>
+      <p>Yes. Adjust GLOBAL GAIN on the DAC page from -18 to +3 dB in 1.5 dB steps. The tested JM12 arrived at about -6 dB, so its highest setting was 9 dB louder.</p>
     </div>
   </div>
 </section>
@@ -550,6 +567,9 @@ footer.fv p{margin:0}
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/epz-tp65/"><span class="dv-brand">EPZ</span> <span class="dv-model"><span class="dv-mn">TP65</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-epz-tp65" data-id="epz-tp65" aria-expanded="false" aria-controls="c-epz-tp65" popovertarget="c-epz-tp65" aria-label="EPZ TP65: community tested by jrequiroso"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-epz-tp65" popover="manual" role="group" aria-label="EPZ TP65"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n"><a href="https://github.com/jrequiroso" target="_blank" rel="noopener">jrequiroso</a></p><p class="mc-s">Tested on their own EPZ TP65, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/aful-ember-01/"><span class="dv-brand">AFUL</span> <span class="dv-model"><span class="dv-mn">EMBER-01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-aful-ember-01" data-id="aful-ember-01" aria-expanded="false" aria-controls="c-aful-ember-01" popovertarget="c-aful-ember-01" aria-label="AFUL EMBER-01: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-aful-ember-01" popover="manual" role="group" aria-label="AFUL EMBER-01"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/nicehck-octave/"><span class="dv-brand">NiceHCK</span> <span class="dv-model"><span class="dv-mn">Octave</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-nicehck-octave" data-id="nicehck-octave" aria-expanded="false" aria-controls="c-nicehck-octave" popovertarget="c-nicehck-octave" aria-label="NiceHCK Octave: community tested by jtremblant"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-nicehck-octave" popover="manual" role="group" aria-label="NiceHCK Octave"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n">jtremblant</p><p class="mc-s">Tested on their own NiceHCK Octave, not by the developer. It works, with some limits.</p></div></div></div></li>
+    <li class="dv-dev"><a class="dv-dev-a" href="/devices/truthear-keyx/"><span class="dv-brand">Truthear</span> <span class="dv-model"><span class="dv-mn">KEYX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
+    <li class="dv-dev"><a class="dv-dev-a" href="/devices/letshuoer-lc01/"><span class="dv-brand">LETSHUOER</span> <span class="dv-model"><span class="dv-mn">LC01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own LETSHUOER LC01, not by the developer. It works, with some limits.</p></div></div></div></li>
+    <li class="dv-dev"><a class="dv-dev-a" href="/devices/fosi-audio-ds3/"><span class="dv-brand">Fosi Audio</span> <span class="dv-model"><span class="dv-mn">DS3</span></span></a><span class="dv-meta">32 bands, Fosi Audio</span><button class="mkb" type="button" id="b-fosi-audio-ds3" data-id="fosi-audio-ds3" aria-expanded="false" aria-controls="c-fosi-audio-ds3" popovertarget="c-fosi-audio-ds3" aria-label="Fosi Audio DS3: full support, sent by Fosi Audio"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-fosi-audio-ds3" popover="manual" role="group" aria-label="Fosi Audio DS3"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div><div class="mc-b"><span class="dmk m-sent mc-m" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Sent by</p><p class="mc-n"><a href="https://fosiaudio.com" target="_blank" rel="noopener">Fosi Audio</a></p><p class="mc-s">Fosi Audio sent this DAC so Contour can support it. Thank you!</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/hi-max/"><span class="dv-brand">TTGK Technology</span> <span class="dv-model"><span class="dv-mn">Hi-MAX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-hi-max" data-id="hi-max" aria-expanded="false" aria-controls="c-hi-max" popovertarget="c-hi-max" aria-label="TTGK Technology Hi-MAX: community tested by jtremblant"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-hi-max" popover="manual" role="group" aria-label="TTGK Technology Hi-MAX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n">jtremblant</p><p class="mc-s">Tested on their own TTGK Technology Hi-MAX, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-dawn-pro-2/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">Dawn Pro 2</span></span></a><span class="dv-meta">8 bands, Moondrop</span><button class="mkb" type="button" id="b-moondrop-dawn-pro-2" data-id="moondrop-dawn-pro-2" aria-expanded="false" aria-controls="c-moondrop-dawn-pro-2" popovertarget="c-moondrop-dawn-pro-2" aria-label="Moondrop Dawn Pro 2: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-dawn-pro-2" popover="manual" role="group" aria-label="Moondrop Dawn Pro 2"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/moondrop-echo-a/"><span class="dv-brand">Moondrop</span> <span class="dv-model"><span class="dv-mn">Echo-A</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-moondrop-echo-a" data-id="moondrop-echo-a" aria-expanded="false" aria-controls="c-moondrop-echo-a" popovertarget="c-moondrop-echo-a" aria-label="Moondrop Echo-A: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-echo-a" popover="manual" role="group" aria-label="Moondrop Echo-A"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>

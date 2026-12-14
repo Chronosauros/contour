@@ -57,7 +57,8 @@ class Scale(
         return if (log) min * exp(c * ln(max / min)) else min + c * (max - min)
     }
 
-    fun quantize(v: Double): Double = if (min == max) min else ((v / quantum).roundToLong() * quantum).coerceIn(min, max).let { roundTo(it) }
+    // Scaled Q limits need not be multiples of 0.01. Clamp after rounding to keep those endpoints legal.
+    fun quantize(v: Double): Double = if (min == max) min else roundTo((v / quantum).roundToLong() * quantum).coerceIn(min, max)
 
     private fun roundTo(v: Double): Double {
         val digits = when {

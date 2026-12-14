@@ -25,6 +25,7 @@ class ProfileStore(filesDir: File) {
     private val dir = File(root, "profiles")
     private val stateFile = File(root, "state.json")
     private val historyFile = File(root, "history.json")
+    private var historyWritable = false
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = false; encodeDefaults = true }
     private val safeId = Regex("[A-Za-z0-9_-]{1,64}")
 
@@ -101,16 +102,31 @@ class ProfileStore(filesDir: File) {
      * are then read one by one: an entry this build does not understand (a filter type from a newer version) costs that profile its history, not all of them.
      */
     fun loadHistory(): Map<String, ProfileHistory> = try {
+        historyWritable = false
         val file = confined(historyFile, root)
-        if (!file.exists()) emptyMap()
-        else {
-            val text = file.readText()
+        // A failed read or directory lookup is not evidence that there is no history.
+        val files = root.list() ?: throw IOException("Cannot inspect app storage")
+        if (file.name !in files) {
+            historyWritable = true
+            emptyMap()
+        } else {
+            val bytes = file.readBytes()
             try {
-                json.decodeFromString(HistoryFile.serializer(), text).profiles.filterKeys { safeId.matches(it) }
+                val text = bytes.decodeToString(throwOnInvalidSequence = true)
+                val profiles = json.decodeFromString(HistoryFile.serializer(), text).profiles
+                historyWritable = true
+                profiles.filterKeys { safeId.matches(it) }
             } catch (e: Exception) {
                 android.util.Log.w(TAG, "Edit history not readable as a whole; keeping a copy and reading it profile by profile", e)
-                runCatching { file.copyTo(confined(File(root, "history.unreadable.json"), root), overwrite = true) }
-                val entries = (json.parseToJsonElement(text) as? JsonObject)?.get("profiles") as? JsonObject ?: throw e
+                val name = if ("history.unreadable.json" !in files) "history.unreadable.json"
+                    else "history.unreadable-${java.util.UUID.randomUUID()}.json"
+                try {
+                    atomicWrite(confined(File(root, name), root), bytes)
+                    historyWritable = true
+                } catch (copy: IOException) {
+                    android.util.Log.w(TAG, "Could not preserve history; keeping the original", copy)
+                }
+                val entries = (json.parseToJsonElement(bytes.decodeToString()) as? JsonObject)?.get("profiles") as? JsonObject ?: throw e
                 entries.mapNotNull { (id, entry) ->
                     if (!safeId.matches(id)) null
                     else runCatching { id to json.decodeFromJsonElement(ProfileHistory.serializer(), entry) }.getOrNull()
@@ -123,17 +139,21 @@ class ProfileStore(filesDir: File) {
     }
 
     fun saveHistory(h: Map<String, ProfileHistory>) {
+        // Keep the original history untouched while the writer finishes profiles, state and deletes.
+        if (!historyWritable) return
         h.keys.forEach(::validate)
         atomicWrite(confined(historyFile, root), json.encodeToString(HistoryFile.serializer(), HistoryFile(h)))
     }
 
+    private fun atomicWrite(target: File, text: String) = atomicWrite(target, text.toByteArray(Charsets.UTF_8))
+
     /** fsync temp then rename without removing the previous target. Directory rename metadata is not fsynced. */
-    private fun atomicWrite(target: File, text: String) {
+    private fun atomicWrite(target: File, bytes: ByteArray) {
         if (target.parentFile?.isDirectory != true && target.parentFile?.mkdirs() != true)
             throw IOException("Cannot create storage directory")
         val tmp = confined(File(target.parentFile, ".${target.name}.tmp"), target.parentFile!!)
         FileOutputStream(tmp).use { out ->
-            out.write(text.toByteArray(Charsets.UTF_8))
+            out.write(bytes)
             out.fd.sync()
         }
         if (!tmp.renameTo(target)) {

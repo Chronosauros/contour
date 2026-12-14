@@ -8,6 +8,16 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 
+/** Both static tracks are stereo. Log setup failures and leave the routing decision to the caller. */
+internal fun AudioTrack.configureUsbLoop(out: AudioDeviceInfo, frames: Int, written: Int): Boolean {
+    if (written != frames * 2) UsbLog.line("USB audio: write returned $written of ${frames * 2} samples")
+    val loop = setLoopPoints(0, frames, -1)
+    if (loop != AudioTrack.SUCCESS) UsbLog.line("USB audio: setLoopPoints failed ($loop)")
+    val preferred = setPreferredDevice(out)
+    if (!preferred) UsbLog.line("USB audio: setPreferredDevice failed for ${out.productName}")
+    return preferred
+}
+
 /** A looping silent track routed to one USB DAC. Some DACs (KA15) answer HID only while their audio stream runs.
  * No audio focus is requested, so playback in other apps keeps going; zeros add nothing to the mix. */
 class UsbAudioKeepAlive private constructor(private val track: AudioTrack) : AutoCloseable {
@@ -33,9 +43,8 @@ class UsbAudioKeepAlive private constructor(private val track: AudioTrack) : Aut
                 .setBufferSizeInBytes(frames * 4)
                 .build()
             return runCatching {
-                track.write(ShortArray(frames * 2), 0, frames * 2)
-                track.setLoopPoints(0, frames, -1)
-                track.setPreferredDevice(out)
+                val written = track.write(ShortArray(frames * 2), 0, frames * 2)
+                track.configureUsbLoop(out, frames, written)
                 track.play()
                 UsbLog.line("audio keep-alive: silent track on ${out.productName} (id ${out.id})")
                 Thread.sleep(SETTLE_MS)

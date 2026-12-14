@@ -12,6 +12,7 @@ import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.core.ProtocolMicro
 import io.github.chronosauros.contour.core.WalkPlay
 import io.github.chronosauros.contour.core.isPass
+import io.github.chronosauros.contour.core.isShelf
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -35,7 +36,7 @@ sealed interface FamilyState {
     fun matches(profile: Profile): Boolean
     /** A known reason a read cannot be opened, shown by FROM DAC. */
     val importIssue: String? get() = null
-    /** Null for a read with an [importIssue], never a partial set of bands. */
+    /** A read with an [importIssue] returns null or throws IllegalArgumentException, never a partial set of bands. */
     fun importExact(): ImportedEq?
     /** The DAC Settings page rows ([FamilySettings]) with what this read says. */
     fun readings(): List<SettingReading>
@@ -47,7 +48,10 @@ sealed interface FamilyState {
         override val preampDb: Double? get() = snapshot.preGain?.db
         /** The DAC is on a bank Contour writes (EQ index 7 or 9, the record's set: the manufacturer's PEQ mode). On any other index the bands read are the unit's own preset. */
         val onWritableBank: Boolean get() = snapshot.peqMode
-        override val importable: Boolean get() = onWritableBank
+        override val importIssue: String? = snapshot.bands.firstNotNullOfOrNull { r ->
+            if (r.nativeType == 0) null else bandImportIssue(r.index + 1, model.productName, r.frequencyHz.toDouble(), r.gainDb, MoondropCodec.intendedQ(model, r.type, r.q))
+        }
+        override val importable: Boolean get() = onWritableBank && importIssue == null
         /** Said before a send while the DAC is on another index; null when it is on one of Contour's banks. */
         val bankNotice: String? get() = if (onWritableBank) null
             else "The DAC is on EQ index ${snapshot.activeIndex}, one of its own presets. Switch the DAC to its PEQ mode (EQ index ${model.writableIndexes.sorted().joinToString(" or ")}): HOLD TO SEND writes the EQ the DAC is on."
@@ -68,6 +72,7 @@ sealed interface FamilyState {
 
         override fun importExact(): ImportedEq {
             require(onWritableBank) { "${model.productName} is on EQ index ${snapshot.activeIndex}, not one of Contour's banks (${model.writableIndexes.sorted().joinToString(", ")}): nothing to open" }
+            requireValidBands()
             val raw = snapshot.bands.sortedBy { it.index }
             // Every band the DAC holds comes in, 0 dB ones included: a band at 0 dB still has its own frequency and Q, and a send writes those back. Only the trailing bands a send would
             // write for a missing band anyway (a disabled one, or exactly the neutral filler) are left out.
@@ -88,8 +93,8 @@ sealed interface FamilyState {
         /** The two gains in tenths of a dB (the rows' [DacSetting.scale] is 10); the pre-gain only when the DAC answered. */
         override fun readings(): List<SettingReading> = listOfNotNull(
             SettingReading(FamilySettings.EQ_INDEX, snapshot.activeIndex, null),
-            SettingReading(FamilySettings.GLOBAL_GAIN, (snapshot.globalGain.db * 10).roundToInt(), null),
-            snapshot.preGain?.let { SettingReading(FamilySettings.PRE_GAIN, (it.db * 10).roundToInt(), null) },
+            snapshot.globalGain.takeIf { it.db in model.globalGainMinDb..model.globalGainMaxDb }?.let { SettingReading(FamilySettings.GLOBAL_GAIN, (it.db * 10).roundToInt(), null) },
+            snapshot.preGain?.takeIf { it.db in model.preGainMinDb..model.preGainMaxDb }?.let { SettingReading(FamilySettings.PRE_GAIN, (it.db * 10).roundToInt(), null) },
         )
         override fun describe(): String =
             "${model.productName}: EQ index ${snapshot.activeIndex}" + (if (onWritableBank) " (Contour's bank)" else " (the unit's own; Contour writes index ${model.writableIndexes.sorted().joinToString(" or ")})") +
@@ -109,7 +114,10 @@ sealed interface FamilyState {
         /** All eight bands came back and every one names slot 7 (Custom EQ). */
         val onCustomEq: Boolean get() = read.bands.size == model.bandCount && read.bands.all { it != null && it.slot == FreeDspMiniCodec.SLOT_CUSTOM }
         /** Custom EQ with every band of an offered type (PEAK, and the shelves while [MoondropCatalog.FREEDSP_MINI_SHELVES]): what a send can write back unchanged. Any other type code on slot 7 is shown, not opened. */
-        override val importable: Boolean get() = onCustomEq && read.bands.all { it?.type?.let { t -> t in MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES } == true }
+        override val importIssue: String? = if (!onCustomEq) null else read.bands.firstNotNullOfOrNull { b ->
+            b?.let { bandImportIssue(it.index + 1, model.productName, it.frequencyHz.toDouble(), it.gainDb, it.q) }
+        }
+        override val importable: Boolean get() = onCustomEq && importIssue == null && read.bands.all { it?.type?.let { t -> t in MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES } == true }
         override fun holds(profile: Profile): Boolean = runCatching {
             importable && FreeDspMiniCodec.plan(model, profile.bands, read.bands).let { planned ->
                 planned.indices.all { i -> val b = requireNotNull(read.bands[i]); val e = planned[i]
@@ -121,6 +129,7 @@ sealed interface FamilyState {
             holds(profile) && read.preGain?.rawQ8 == preGainQ8(profile.effectivePreampDb(model.shelfForm))
         }.getOrDefault(false)
         override fun importExact(): ImportedEq {
+            requireValidBands()
             require(importable) { "${model.productName} does not show eight bands of a type Contour writes on Custom EQ (slot ${FreeDspMiniCodec.SLOT_CUSTOM}): nothing to open" }
             // each band keeps its own type and its register Q (a shelf's Q register is the Q, unscaled: shelfQScale is the placeholder 1.0)
             val bands = read.bands.map { b -> val r = requireNotNull(b); Band("dac${r.index}", requireNotNull(r.type), r.frequencyHz.toDouble(), r.gainDb, r.q) }
@@ -129,7 +138,7 @@ sealed interface FamilyState {
         /** The two rows of the DAC page: the active slot when a band reply named it, the pre-gain in tenths of a dB when it answered ([FamilySettings]). */
         override fun readings(): List<SettingReading> = listOfNotNull(
             read.slot?.let { SettingReading(FamilySettings.EQ_INDEX, it, null) },
-            read.preGain?.let { SettingReading(FamilySettings.PRE_GAIN, (it.db * 10).roundToInt(), null) },
+            read.preGain?.takeIf { it.db in model.preGainMinDb..model.preGainMaxDb }?.let { SettingReading(FamilySettings.PRE_GAIN, (it.db * 10).roundToInt(), null) },
         )
         /** The short names of the types the Mini's bands carry; a code Contour has no name for is shown as `code N`. */
         private fun typeText(b: FreeDspMiniCodec.Band): String = when (b.type) {
@@ -160,10 +169,14 @@ sealed interface FamilyState {
     data class Allegro(val model: KtMicroCatalog.Model, val snapshot: KtMicroCodec.Snapshot, val globalGain: KtMicroCodec.RegisterValue? = null) : FamilyState {
         override val slot: Int get() = 0
         override val preampDb: Double? get() = null
-        override val importable: Boolean get() = true
+        override val importIssue: String? = snapshot.bands.firstNotNullOfOrNull { r ->
+            bandImportIssue(r.index + 1, model.productName, model.intendedFrequency(r.storedFrequencyHz), r.gainTenths / 10.0, intendedQ(r))
+        }
+        override val importable: Boolean get() = importIssue == null
+        private fun intendedQ(r: KtMicroCodec.RawBand) = r.qMilli / 1000.0 / (if (KtMicroCodec.type(r.nativeType) == FilterType.PEAK) 1.0 else model.shelfQScale)
         val eqEnabled: Boolean get() = snapshot.eqEnabled
-        /** The vendor tool's Global Gain steps are the record's `preamp.globalGain.userSteps`; the layout of register 0x3B is not proven, so only a first byte inside that range counts. */
-        val globalGainStep: Int? get() = model.globalGainUserSteps?.let { steps -> globalGain?.value?.firstOrNull()?.takeIf { it in steps } }
+        /** Only a plain step in the model's range is a known Global Gain. */
+        val globalGainStep: Int? get() = model.globalGainUserSteps?.let { steps -> globalGain?.let(KtMicroCodec::globalGainStep)?.takeIf { it in steps } }
 
         private fun planned(profile: Profile) = KtMicroCodec.compile(profile.copy(preampDb = 0.0), snapshot, snapshot.eqEnabled).expectedBands
         override fun holds(profile: Profile): Boolean = runCatching {
@@ -173,6 +186,7 @@ sealed interface FamilyState {
         override fun matches(profile: Profile): Boolean = snapshot.eqEnabled && holds(profile)
 
         override fun importExact(): ImportedEq {
+            requireValidBands()
             // Every PEAK band the DAC holds comes in, 0 dB ones included (each has its own frequency and Q, which a send writes back). Left out: the trailing bands a send would write for a missing band
             // anyway (exactly the filler of [KtMicroCodec.compile]), and a trailing shelf at 0 dB, which does nothing and which Contour does not write.
             val last = maxOf(0, snapshot.bands.indexOfLast { if (it.nativeType == 0) !isFiller(it) else it.gainTenths != 0 })
@@ -181,7 +195,7 @@ sealed interface FamilyState {
                 // a type the model does not offer (a shelf another tool stored on the Allegro Mini) is not opened as something else
                 require(type in model.readTypes) { if (type == FilterType.PEAK) "Band ${r.index + 1}: the DAC holds a type Contour does not write to the ${model.productName}" else
                     "Band ${r.index + 1}: the DAC holds a shelf; Contour writes ${if (model.nativeTypes.size == 1) "PEAK bands to the ${model.productName} only" else "only ${model.nativeTypes.joinToString { it.name }} to the ${model.productName}"}" }
-                Band("dac${r.index}", type, model.intendedFrequency(r.storedFrequencyHz), r.gainTenths / 10.0, r.qMilli / 1000.0 / (if (type == FilterType.PEAK) 1.0 else model.shelfQScale))
+                Band("dac${r.index}", type, model.intendedFrequency(r.storedFrequencyHz), r.gainTenths / 10.0, intendedQ(r))
             }
             return ImportedEq(bands, 0.0)
         }
@@ -209,7 +223,10 @@ sealed interface FamilyState {
         val onCustom: Boolean get() = snapshot.onCustom
         /** What plays on a firmware preset: its table bands; null on the Custom EQ (the bank read is what plays) and for a preset the record lists no bands for. */
         val presetBands: List<Band>? get() = if (onCustom) null else model.presetBands(snapshot.activeIndex)
-        override val importable: Boolean get() = onCustom || presetBands != null
+        override val importIssue: String? = if (onCustom) snapshot.bands.firstNotNullOfOrNull { r ->
+            bandImportIssue(r.index, model.productName, r.freqHz.toDouble(), r.gainDb.toDouble(), r.q)
+        } else presetBands?.withIndex()?.firstNotNullOfOrNull { (i, b) -> bandImportIssue(i + 1, model.productName, b.freqHz, b.gainDb, b.q) }
+        override val importable: Boolean get() = (onCustom || presetBands != null) && importIssue == null
         /** The name of a profile made from what plays: the firmware preset's name ("DUSK-V"); null on the Custom EQ (the app's usual FROM DAC name). */
         val importName: String? get() = if (onCustom || presetBands == null) null else model.presetName(snapshot.activeIndex)
         /** What the foot button of the Tune screen reads while the cable is idle and nothing was picked or edited since the last read or send: the cable's active preset in capitals ("CUSTOM EQ", "DUSK-DEFAULT", ...). */
@@ -225,6 +242,7 @@ sealed interface FamilyState {
         override fun matches(profile: Profile): Boolean = holds(profile)
 
         override fun importExact(): ImportedEq {
+            requireValidBands()
             presetBands?.let { table -> return ImportedEq(table.mapIndexed { i, b -> b.copy(id = "dac$i") }, 0.0) }
             require(onCustom) { "${model.productName} plays its ${model.presetName(snapshot.activeIndex)} preset, which the record lists no bands for, so nothing is opened" }
             val raw = snapshot.bands.sortedBy { it.index }
@@ -247,12 +265,12 @@ sealed interface FamilyState {
     /** Picker reads follow the active DS3 slot. The bench and send checks can read another slot, which must never open as the one playing. */
     data class Fosi(val model: FosiCatalog.Model, val snapshot: FosiCodec.Snapshot, val sentNames: Map<Int, String> = emptyMap()) : FamilyState {
         override val slot: Int get() = snapshot.active.slot
-        override val preampDb: Double? get() = snapshot.slotInfo?.gainDb?.toDouble()
+        override val preampDb: Double? get() = snapshot.slotInfo?.gainDb?.takeIf { it in model.preampMinDb..model.preampMaxDb }?.toDouble()
         val onUserSlot: Boolean get() = snapshot.onUserSlot
         val eqOn: Boolean get() = snapshot.eqSwitch.on
         private val count: Int get() = if (onUserSlot) model.bandCount else FosiCodec.PRESET_BANDS
         override val importIssue: String? = when {
-            snapshot.slot != slot || snapshot.bandsRead != count -> "No complete read of active slot $slot"
+            snapshot.slot != slot || snapshot.bandsRead != count || preampDb == null -> "No complete read of active slot $slot"
             else -> snapshot.bands.firstNotNullOfOrNull { FosiCodec.importIssue(model, it, snapshot.rateHz) }
         }
         override val importable: Boolean get() = importIssue == null
@@ -266,6 +284,21 @@ sealed interface FamilyState {
         }
         val footLabel: String get() = slotName(slot).uppercase(java.util.Locale.ROOT)
 
+        private val caps = model.caps()
+        private val importedBands by lazy { snapshot.bands.mapNotNull { FosiCodec.toBand(model, it, snapshot.rateHz) } }
+        private val importedSound by lazy { importedBands.groupingBy { it.copy(id = "") }.eachCount() }
+
+        private fun holdsUserBands(bands: List<Band>): Boolean {
+            if (bands.count { it.enabled } != importedBands.size) return false
+            if (bands.any { it.enabled && it.type.isShelf && !caps.acceptsQ(it.type, it.q) }) return false
+            if (!FosiCodec.canMatch(model, bands, snapshot.rateHz)) return false
+            // An imported Q or corner keeps three decimals, which need not re-encode to the same float bits.
+            val sound = bands.asSequence().filter { it.enabled }.groupingBy { b ->
+                b.copy(id = "", q = if (b.type.isShelf) model.shelfWantedQ else b.q, gainDb = if (b.type.isPass) 0.0 else b.gainDb)
+            }.eachCount()
+            return sound == importedSound || FosiCodec.sameSound(model, FosiCodec.plan(model, slot, bands, snapshot.rateHz), snapshot.bands)
+        }
+
         override fun holds(profile: Profile): Boolean = runCatching {
             if (!importable) false
             else if (!onUserSlot) {
@@ -274,7 +307,7 @@ sealed interface FamilyState {
                 val preset = importExact() ?: return false
                 preset.preampDb == profile.preampDb && bands.size == preset.bands.size &&
                     bands.zip(preset.bands).all { (b, read) -> b.copy(id = read.id) == read }
-            } else FosiCodec.issues(model, profile.bands, snapshot.rateHz).isEmpty() && FosiCodec.sameSound(model, FosiCodec.plan(model, slot, profile.bands, snapshot.rateHz), snapshot.bands)
+            } else holdsUserBands(profile.bands)
         }.getOrDefault(false)
         /** ON DAC: the bands read are the profile's, the slot's overall gain is its effective preamp (whole dB, rounded down) and the EQ is switched on. */
         override fun matches(profile: Profile): Boolean = runCatching {
@@ -283,8 +316,7 @@ sealed interface FamilyState {
 
         override fun importExact(): ImportedEq? {
             if (!importable) return null
-            val bands = snapshot.bands.mapNotNull { FosiCodec.toBand(model, it, snapshot.rateHz) }
-            return ImportedEq(bands, snapshot.slotInfo?.gainDb?.toDouble()?.takeIf { it in FosiCodec.gainFloor(model).toDouble()..model.preampMaxDb.toDouble() })
+            return ImportedEq(importedBands, preampDb)
         }
 
         /** The DAC page rows with what the read says; a value the unit did not answer for has no row value. */
@@ -321,7 +353,11 @@ sealed interface FamilyState {
     data class EchoA(val profile: WalkPlayProfile, val snapshot: WalkPlaySnapshot) : FamilyState {
         override val slot: Int get() = snapshot.slot
         override val preampDb: Double get() = snapshot.preampDb.toDouble()
-        override val importable: Boolean get() = profile.writeOn
+        override val importIssue: String? = snapshot.bands.firstNotNullOfOrNull { b ->
+            val r = b.registers
+            bandImportIssue(r.index + 1, profile.name, r.freq.toDouble(), r.gain256 / 256.0, WalkPlay.intendedQ(r.q256, b.type, profile.caps))
+        }
+        override val importable: Boolean get() = profile.writeOn && importIssue == null
 
         private val registers get() = snapshot.bands.map { it.registers }
         private fun planned(eq: Profile): DevicePlan.Ready? = ProtocolMicro.plan(eq, profile.caps) as? DevicePlan.Ready
@@ -334,6 +370,7 @@ sealed interface FamilyState {
 
         override fun importExact(): ImportedEq {
             check(profile.writeOn) { "${profile.name} is read only in Contour 1.6" }
+            requireValidBands()
             return when (val r = ProtocolMicro.importExact(snapshot.bands, snapshot.preampDb, profile.caps)) {
                 is DacImport.Ready -> r.eq
                 is DacImport.Rejected -> throw IllegalStateException(r.issues.joinToString("; "))
@@ -351,6 +388,17 @@ sealed interface FamilyState {
 
 }
 
+/** LibraryFile requires finite values and positive frequency and Q, even for a band outside the editor's range. */
+internal fun bandImportIssue(n: Int, name: String, hz: Double, gain: Double, q: Double): String? = when {
+    !hz.isFinite() || !gain.isFinite() || !q.isFinite() -> "Band $n: non-finite values"
+    hz <= 0.0 || q <= 0.0 -> "Band $n: outside $name supported types/ranges"
+    else -> null
+}
+
+private fun FamilyState.requireValidBands() {
+    importIssue?.let { throw IllegalArgumentException(it) }
+}
+
 private fun preGainQ8(db: Double) = WalkPlay.toInt32(WalkPlay.jsRound(db * 256))
 /** A band that does nothing: disabled (type 0) or a peak at 0 dB. */
 private fun silent(type: Int, gainQ8: Int) = type == 0 || (type == 2 && gainQ8 == 0)
@@ -363,10 +411,10 @@ private fun isFiller(r: KtMicroCodec.RawBand): Boolean = r.gainTenths == 0 && r.
 /** A Moondrop gen-1 band that is exactly the factory band of its position (what a send writes for a missing band, [MoondropGen1Codec.neutralBand]). */
 private fun isFiller(model: MoondropGen1Catalog.Model, r: MoondropGen1Codec.RawBand): Boolean =
     MoondropGen1Codec.meta(MoondropGen1Codec.neutralBand(model, r.index - 1)) == r.meta
-/** A profile's audible bands (enabled, not at 0 dB) are exactly the firmware preset's table, in any order: same type, frequency, gain and Q (to what the table prints: 0.5 Hz, 0.01 dB, 0.01 Q). */
+/** A profile's audible bands (including pass and stop filters) are exactly the firmware preset's table, in any order: same type, frequency, gain and Q (to what the table prints: 0.5 Hz, 0.01 dB, 0.01 Q). */
 private fun samePreset(table: List<Band>, bands: List<Band>): Boolean {
     val order = compareBy<Band>({ it.freqHz }, { it.gainDb }, { it.q })
-    val mine = bands.filter { it.enabled && it.gainDb != 0.0 }.sortedWith(order)
+    val mine = bands.filter { it.enabled && (it.type.isPass || it.gainDb != 0.0) }.sortedWith(order)
     return table.size == mine.size && table.sortedWith(order).zip(mine).all { (t, b) ->
         t.type == b.type && abs(t.freqHz - b.freqHz) <= 0.5 && abs(t.gainDb - b.gainDb) <= 0.01 && abs(t.q - b.q) <= 0.01
     }

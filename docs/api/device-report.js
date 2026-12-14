@@ -34,6 +34,8 @@ const LOOKUP_RATE_MAX = 30;
 const LOOKUP_CACHE_MS = 10 * 60 * 1000;
 const LOOKUP_CACHE_MAX = 500;
 const SAME_ID_MAX = 3;
+const SEARCH_PAGE_SIZE = 30;
+const SEARCH_PAGES_MAX = 3;
 const ANSWER_MAX = 80;
 const TONES = ['500', '1000', '2000', 'none'];
 const GITHUB_TIMEOUT_MS = 8000;
@@ -58,10 +60,11 @@ const ORIGIN_OK = [
 ];
 
 class Reject extends Error {
-  constructor(status, code) {
+  constructor(status, code, reason) {
     super(code);
     this.status = status;
     this.code = code;
+    this.reason = reason;
   }
 }
 const bad = (code, status) => { throw new Reject(status || 400, code); };
@@ -193,15 +196,23 @@ function validateHidV2(list) {
   });
 }
 
-function validateBand(b, errCode, allowEnabled) {
+// Describe the failed probe limit without echoing any submitted value.
+function checkRange(check, value, min, max, field, errCode = 'bad_probe') {
+  if (check(value, min, max)) return;
+  if (errCode !== 'bad_probe' || typeof value !== 'number') bad(errCode);
+  const type = check === isInt ? 'an integer' : 'a number';
+  throw new Reject(400, errCode, `${field} must be ${type} from ${min} to ${max}`);
+}
+
+function validateBand(b, errCode, allowEnabled, path = '') {
   if (!isPlainObj(b)) bad(errCode);
-  if (!isInt(b.i, 0, 31)) bad(errCode);
+  checkRange(isInt, b.i, 0, 31, path + '.i', errCode);
   if (typeof b.type !== 'string' || b.type.length < 1 || b.type.length > 24) bad(errCode);
   const type = clean(b.type).trim();
   if (!type || !/^[A-Za-z0-9_-]{1,24}$/.test(type)) bad(errCode);
-  if (!isNum(b.f, 0, 4294967295)) bad(errCode);
-  if (!isNum(b.g, -1000, 1000)) bad(errCode);
-  if (!isNum(b.q, 0, 100000)) bad(errCode);
+  checkRange(isNum, b.f, 0, 4294967295, path + '.f', errCode);
+  checkRange(isNum, b.g, -1000, 1000, path + '.g', errCode);
+  checkRange(isNum, b.q, 0, 100000, path + '.q', errCode);
   const out = {
     i: b.i,
     type,
@@ -235,9 +246,11 @@ function validateProbeV2(p) {
   if (p.slot === null) {
     out.slot = null;
   } else if (p.slot !== undefined) {
-    if (isInt(p.slot, 0, 255)) {
+    if (typeof p.slot === 'number') {
+      checkRange(isInt, p.slot, 0, 255, 'probe.slot');
       out.slot = p.slot;
-    } else if (isPlainObj(p.slot) && isInt(p.slot.index, 0, 255)) {
+    } else if (isPlainObj(p.slot)) {
+      checkRange(isInt, p.slot.index, 0, 255, 'probe.slot.index');
       const slotObj = { index: p.slot.index };
       if (p.slot.label === null) {
         slotObj.label = null;
@@ -254,20 +267,21 @@ function validateProbeV2(p) {
   if (p.preampDb === null) {
     out.preampDb = null;
   } else if (p.preampDb !== undefined) {
-    if (!isNum(p.preampDb, -128, 32)) bad('bad_probe');
+    checkRange(isNum, p.preampDb, -128, 32, 'probe.preampDb');
     out.preampDb = roundNum(p.preampDb, 3);
   }
 
   if (p.bandCount === null) {
     out.bandCount = null;
   } else if (p.bandCount !== undefined) {
-    if (!isInt(p.bandCount, 0, 32)) bad('bad_probe');
+    checkRange(isInt, p.bandCount, 0, 32, 'probe.bandCount');
     out.bandCount = p.bandCount;
   }
 
   if (!absent(p.bands)) {
-    if (!Array.isArray(p.bands) || p.bands.length > 32) bad('bad_probe');
-    out.bands = p.bands.map((b) => validateBand(b, 'bad_probe', true));
+    if (!Array.isArray(p.bands)) bad('bad_probe');
+    checkRange(isInt, p.bands.length, 0, 32, 'probe.bands.length');
+    out.bands = p.bands.map((b, i) => validateBand(b, 'bad_probe', true, `probe.bands[${i}]`));
   }
 
   if (!Array.isArray(p.frames) || p.frames.length > 64) bad('bad_probe');
@@ -566,7 +580,10 @@ function buildCommentV1(n) {
 }
 
 // v2 formatting
+const chipCheckNotRun = (probe) => Array.isArray(probe.notes) && probe.notes.includes('chip check not run in the app');
+
 function formatChipSummary(probe) {
+  if (probe && probe.family === 'none' && chipCheckNotRun(probe)) return 'not checked';
   if (!probe || probe.family === 'none') return code('none') + ' (new or unrecognised chip)';
   let s = code(probe.family);
   if (probe.firmware) s += ' · firmware ' + code(probe.firmware);
@@ -601,7 +618,7 @@ function formatVerifySummary(verify, hideReplug) {
   } else if (verify.replugTested) {
     if (verify.persistedAfterReplug === true) details.push('persisted after replug');
     else if (verify.persistedAfterReplug === false) details.push('volatile across replug');
-    else details.push('replug tested');
+    else details.push('replug result unknown');
   } else {
     details.push('replug skipped');
   }
@@ -624,7 +641,7 @@ function formatReplugSide(side) {
 
 function formatReplugSummary(replug) {
   const parts = [
-    replug.kept ? 'EQ stayed after unplugging' : 'EQ lost after unplugging',
+    !replug.after ? 'EQ state unknown after unplugging' : replug.kept ? 'EQ stayed after unplugging' : 'EQ lost after unplugging',
     replug.sent ? 'sent: ' + formatReplugSide(replug.sent) : 'sent: not kept',
     replug.after ? 'after: ' + formatReplugSide(replug.after) : 'after: not read',
   ];
@@ -674,7 +691,7 @@ function notReadReason(r) {
   // a DAC under test (a known record, or one added with ADD TO CONTOUR) sends its unplug check, not a chip read: no reason applies
   if (r.replug) return null;
   // the app never ran the chip check (a known DAC under test keeps only its USB identity): the chip is not unknown, it was not asked
-  if (Array.isArray(r.probe.notes) && r.probe.notes.includes('chip check not run in the app')) return null;
+  if (chipCheckNotRun(r.probe)) return null;
   const family = r.probe.family;
   const eq = r.usb && r.usb.eqControl;
   if (eq === 'Buttons only') return { code: 'buttons' };
@@ -851,8 +868,8 @@ function sameDevice(item, usbName, title) {
 // True when the issue says it is about this USB ID (the Summary line or the VID:PID section the report writes), not merely mentions it.
 function hasUsbId(item, vid, pid) {
   const body = typeof item.body === 'string' ? item.body.replace(/\r\n/g, '\n') : '';
-  const id = code(vid + ':' + pid);
-  return body.includes('- **USB ID:** ' + id) || body.includes('### VID:PID\n\n' + id);
+  const primary = /^(?:- \*\*USB ID:\*\* |### VID:PID\n\n)`([0-9A-Fa-f]{4}:[0-9A-Fa-f]{4})`/m.exec(body);
+  return Boolean(primary) && primary[1].toUpperCase() === vid + ':' + pid;
 }
 
 const stamp = (item) => (typeof item.updated_at === 'string' ? Date.parse(item.updated_at) || 0 : 0);
@@ -861,19 +878,26 @@ const byRecent = (list) => list.map((item, n) => ({ item, n })).sort((a, b) => (
 
 // Open AND closed issues of this USB ID (a "duplicate" closure is skipped): { items } or null when the search failed.
 async function searchIssues(token, repo, vid, pid) {
-  try {
-    const q = `"${vid}:${pid}" repo:${repo} is:issue`;
-    const data = await gh(token, '/search/issues?per_page=30&q=' + encodeURIComponent(q));
-    const items = data && Array.isArray(data.items) ? data.items : [];
-    return { items: items.filter((i) => i && Number.isInteger(i.number) && !(i.state === 'closed' && i.state_reason === 'duplicate')) };
-  } catch (e) {
-    return null; // dedupe is best effort: when the search fails, file a new issue
+  const q = encodeURIComponent(`"${vid}:${pid}" repo:${repo} is:issue`);
+  const items = [];
+  for (let page = 1; page <= SEARCH_PAGES_MAX; page++) {
+    let data;
+    try {
+      data = await gh(token, `/search/issues?per_page=${SEARCH_PAGE_SIZE}&page=${page}&q=${q}`);
+    } catch (e) {
+      // Keep matches already found, but do not cache an incomplete search.
+      return page === 1 ? null : { items, incomplete: true };
+    }
+    const batch = data && Array.isArray(data.items) ? data.items : [];
+    items.push(...batch.filter((i) => i && Number.isInteger(i.number) && !(i.state === 'closed' && i.state_reason === 'duplicate')));
+    if (batch.length < SEARCH_PAGE_SIZE || page * SEARCH_PAGE_SIZE >= data.total_count) break;
   }
+  return { items };
 }
 
 // The issue to comment on: an open match, else the most recently updated closed one. Never reopens, never relabels.
-function pickMatch(items, usbName, title) {
-  const same = byRecent(items.filter((i) => sameDevice(i, usbName, title)));
+function pickMatch(items, vid, pid, usbName, title) {
+  const same = byRecent(items.filter((i) => hasUsbId(i, vid, pid) && sameDevice(i, usbName, title)));
   return same.find((i) => i.state !== 'closed') || same[0] || null;
 }
 
@@ -944,7 +968,7 @@ async function file(token, parsed) {
   const repo = repoName();
   const title = buildPublicIssue(parsed).title;
   const found = await searchIssues(token, repo, parsed.vid, parsed.pid);
-  const existing = found ? pickMatch(found.items, parsed.usbName, title) : null;
+  const existing = found ? pickMatch(found.items, parsed.vid, parsed.pid, parsed.usbName, title) : null;
   let url;
   let duplicate;
   let issueNumber;
@@ -986,6 +1010,7 @@ async function file(token, parsed) {
     out.contactSaved = await savePrivateContact(repo, issueNumber, parsed);
   }
   if (!existing && shouldCloseNohid(parsed)) await closeNohid(token, repo, issueNumber);
+  if (!existing) lookupCache.delete(lookupKey(parsed.vid, parsed.pid, parsed.usbName));
   return out;
 }
 
@@ -1024,6 +1049,7 @@ function lookupLimited(ip) {
 }
 
 const lookupCache = new Map(); // "VID:PID|name" -> { at, value }
+const lookupKey = (vid, pid, usbName) => vid + ':' + pid + '|' + usbName;
 function cacheGet(key) {
   const hit = lookupCache.get(key);
   if (!hit) return undefined;
@@ -1055,15 +1081,15 @@ async function lookup(url) {
   const token = process.env.CONTOUR_REPORT_TOKEN;
   if (!token) return { match: null, test: true };
 
-  const key = vid + ':' + pid + '|' + usbName;
+  const key = lookupKey(vid, pid, usbName);
   const cached = cacheGet(key);
   if (cached) return cached;
 
   const found = await searchIssues(token, repoName(), vid, pid);
   if (!found) return { match: null }; // a GitHub failure is not cached and never an error for the page
-  const hit = pickMatch(found.items, usbName, 'Device report: ' + titleNameFrom(usbName, vid, pid));
+  const hit = pickMatch(found.items, vid, pid, usbName, 'Device report: ' + titleNameFrom(usbName, vid, pid));
   const value = { match: hit ? { number: hit.number, state: hit.state === 'closed' ? 'closed' : 'open', reason: matchReason(hit) } : null };
-  cacheSet(key, value);
+  if (!found.incomplete) cacheSet(key, value);
   return value;
 }
 
@@ -1216,7 +1242,7 @@ async function handler(req, res) {
   } catch (e) {
     if (e instanceof Reject) {
       if (e.status >= 400 && e.status < 500) console.warn(refusedLine(e.status, e.code, body));
-      send(res, e.status, { error: e.code });
+      send(res, e.status, { error: e.code, reason: e.reason });
     } else {
       console.error('device-report: unexpected', e && e.name);
       send(res, 500, { error: 'server' });

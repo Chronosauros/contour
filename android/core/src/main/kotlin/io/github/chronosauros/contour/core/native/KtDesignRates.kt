@@ -75,16 +75,16 @@ object KtDesignRates {
     /**
      * The rate Contour designs an added KT unit's bands for, or null (report only), with where it comes from. [name] is the USB product name, [registersHz] the band registers as read. In this order: a row of the table gives its rate (an id whose [Row.names] do not include [name] has no row
      * for this unit; the MUSE U3 has none unless [u3Tester]) unless a band is above half of it ([contradiction]: then report only); a unit without a row is report only unless [ktRateTester], which gives it 24 000 Hz, or 48 000 Hz when its bands contradict 24 000 Hz (issue 32: a band at register 15655),
-     * and none when they contradict both. A chip of another register layout ([UnknownTest.ktOtherLayout]) is given no assumed rate, but the S-Link (31B2:3016) while [kt3016Tester] ([KtMicroCatalog.KT3016_TESTER]) and [ktRateTester] are both on; the other gates of the test ([UnknownTest.ktBandsPlausible]) and of the gain stay with the callers.
+     * and none when they contradict both. A chip of another register layout ([UnknownTest.ktOtherLayout]) is given no assumed rate, but the S-Link (31B2:3016) while [kt3016Tester] ([KtMicroCatalog.KT3016_TESTER]) and the PJ3 (31B2:1132) while [kt1132Tester] ([KtMicroCatalog.KT1132_TESTER]), each with [ktRateTester] on; the other gates of the test ([UnknownTest.ktBandsPlausible]) and of the gain stay with the callers.
      */
-    fun rateFor(vid: Int, pid: Int, name: String?, registersHz: List<Int> = emptyList(), ktRateTester: Boolean = KT_RATE_TESTER, u3Tester: Boolean = U3_TESTER, kt3016Tester: Boolean = KtMicroCatalog.KT3016_TESTER): Rate? = verdict(vid, pid, name, registersHz, ktRateTester, u3Tester, kt3016Tester).rate
+    fun rateFor(vid: Int, pid: Int, name: String?, registersHz: List<Int> = emptyList(), ktRateTester: Boolean = KT_RATE_TESTER, u3Tester: Boolean = U3_TESTER, kt3016Tester: Boolean = KtMicroCatalog.KT3016_TESTER, kt1132Tester: Boolean = KtMicroCatalog.KT1132_TESTER): Rate? = verdict(vid, pid, name, registersHz, ktRateTester, u3Tester, kt3016Tester, kt1132Tester).rate
 
     /** The line of the report's notes: which rate was used and where it comes from (measured on this product id, taken from the chip name, or assumed for the tone probe); for a unit without a rate, why it is report only ([rateFor] decides, this says). */
-    fun note(vid: Int, pid: Int, name: String?, registersHz: List<Int> = emptyList(), ktRateTester: Boolean = KT_RATE_TESTER, u3Tester: Boolean = U3_TESTER, kt3016Tester: Boolean = KtMicroCatalog.KT3016_TESTER): String = verdict(vid, pid, name, registersHz, ktRateTester, u3Tester, kt3016Tester).note
+    fun note(vid: Int, pid: Int, name: String?, registersHz: List<Int> = emptyList(), ktRateTester: Boolean = KT_RATE_TESTER, u3Tester: Boolean = U3_TESTER, kt3016Tester: Boolean = KtMicroCatalog.KT3016_TESTER, kt1132Tester: Boolean = KtMicroCatalog.KT1132_TESTER): String = verdict(vid, pid, name, registersHz, ktRateTester, u3Tester, kt3016Tester, kt1132Tester).note
 
     private class Verdict(val rate: Rate?, val note: String)
 
-    private fun verdict(vid: Int, pid: Int, name: String?, registersHz: List<Int>, ktRateTester: Boolean, u3Tester: Boolean, kt3016Tester: Boolean): Verdict {
+    private fun verdict(vid: Int, pid: Int, name: String?, registersHz: List<Int>, ktRateTester: Boolean, u3Tester: Boolean, kt3016Tester: Boolean, kt1132Tester: Boolean): Verdict {
         val listed = find(vid, pid, ktRateTester)?.takeIf { it.vid != 0x3302 || it.pid != 0x2043 || u3Tester }
         val row = listed?.takeIf { it.names == null || name in it.names }
         if (row != null) {
@@ -94,8 +94,8 @@ object KtDesignRates {
         }
         // The two exact-name probes never fall through to an assumed rate.
         if (vid == allegroBal.vid || vid == KtMicroCatalog.CM991_VID) return Verdict(null, "design rate unknown for this product id: report only")
-        // a chip with another register layout is never offered a write, so no rate is assumed for it (the note says what a report-only unit is: unknown); the S-Link has a map of its own ([KtMicroCatalog.kt3016Map]) while [KtMicroCatalog.KT3016_TESTER]
-        if (ktRateTester && (!UnknownTest.ktOtherLayout(pid) || (kt3016Tester && KtMicroCatalog.is3016(vid, pid)))) {
+        // a chip with another register layout is never offered a write, so no rate is assumed for it (the note says what a report-only unit is: unknown); the S-Link and the PJ3 have a map of their own ([KtMicroCatalog.kt3016Map], [KtMicroCatalog.kt1132Map]) while [KtMicroCatalog.KT3016_TESTER], [KtMicroCatalog.KT1132_TESTER]
+        if (ktRateTester && (!UnknownTest.ktOtherLayout(pid) || KtMicroCatalog.layoutMap(vid, pid, kt3016Tester, kt1132Tester) != null)) {
             for (hz in listOf(24000, 48000)) if (contradiction(hz, registersHz) == null) return Verdict(Rate(hz, Basis.ASSUMED), "design rate $hz Hz assumed for the tone probe: not known for this product")
         }
         val byName = listed?.takeIf { it.names != null }

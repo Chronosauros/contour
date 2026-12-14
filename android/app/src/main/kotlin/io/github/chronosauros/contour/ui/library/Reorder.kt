@@ -89,7 +89,7 @@ internal class RowFx {
  * [tick] runs every frame while [running]. [onMove] commits a drop to the library (the model's order); it is called inside a frame, in the same
  * frame as the room made for the card is taken back, so nothing jumps when the rows take their new places.
  */
-internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
+internal class Reorder(private val onMove: (id: String, neighbour: String, after: Boolean) -> Unit) {
     /** px per dp. */
     var density = 1f
     /** The active profiles in the block's order (set by the composition on every pass). */
@@ -153,7 +153,7 @@ internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
     private var landTickAt = -1L
 
     private fun dp(v: Float) = v * density
-    private val pitch get() = dp(ROW_DP + GAP_DP)
+    private val pitch get() = (dp(ROW_DP).roundToInt() + dp(GAP_DP).roundToInt()).toFloat()
 
     fun enter() {
         enterPending = true
@@ -263,7 +263,8 @@ internal class Reorder(private val onMove: (id: String, to: Int) -> Unit) {
     private fun land() {
         val arrived = dragId ?: return
         if (flyCommit && target != from) {
-            onMove(arrived, target)
+            // ids is frozen from lift through landing. UNDO may already have inserted another row in the model.
+            onMove(arrived, ids[target], target > from)
             ids = ids.toMutableList().apply { add(target, removeAt(from)) }
         }
         ids.forEach { val o = fx(it); o.dispFrom = 0f; o.dispTo = 0f; o.dispStart = 0L }

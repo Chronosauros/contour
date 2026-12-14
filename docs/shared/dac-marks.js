@@ -85,10 +85,11 @@ function draw(cv,kind,px,tx,ty){
 }
 
 /* ---- life: every .dmk leans to the pointer, the tilt of the phone and the scroll; it spins like a coin when its card opens or when it is pressed ---- */
-var L=[],raf=0,last=0,still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+var motion=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)");
+var L=[],raf=0,last=0,still=motion&&motion.matches;
 var P={x:0,y:0,on:false},O={x:0,y:0,bx:null,by:null,on:false},io=null;
 function clamp(v,a){return v<-a?-a:v>a?a:v;}
-function kick(){if(!raf)raf=requestAnimationFrame(tick);}
+function kick(){if(!still&&!raf)raf=requestAnimationFrame(tick);}
 function paint(m,tx,ty){
   var s=m.el.offsetWidth;if(!s)return false;
   var px=Math.min(900,Math.ceil(s*OVER*Math.min(3,window.devicePixelRatio||1)));
@@ -99,6 +100,7 @@ function paint(m,tx,ty){
   return true;
 }
 function tick(t){
+  if(still)return;
   raf=0;var dt=Math.min(.034,(t-last)/1000||.016);last=t;var busy=false;
   for(var i=0;i<L.length;i++){var m=L[i];if(!m.vis)continue;
     var tx=0,ty=0,r=null;
@@ -135,13 +137,28 @@ function start(){
   if(!ready){onready.push(start);return;}
   if("IntersectionObserver" in window)io=new IntersectionObserver(function(es){es.forEach(function(e){var m=e.target._m;if(!m)return;m.vis=e.isIntersecting;if(m.vis){if(still)paint(m,-.04,.05);else kick();}});},{rootMargin:"40px"});
   scan();
-  if(still)return;
-  addEventListener("pointermove",function(e){if(e.pointerType==="mouse"){P.x=e.clientX;P.y=e.clientY;P.on=true;kick();}},{passive:true});
+  function applyMotion(){
+    still=motion.matches;
+    if(raf)cancelAnimationFrame(raf);
+    clearTimeout(napT);raf=last=0;
+    P.on=O.on=false;O.bx=O.by=null;
+    L.forEach(function(m){
+      m.x=m.y=m.vx=m.vy=m.turn=0;m.dirty=1;
+      if(still&&m.vis)paint(m,-.04,.05);
+    });
+    if(!still)kick();
+  }
+  if(motion){
+    if(motion.addEventListener)motion.addEventListener("change",applyMotion);
+    else if(motion.addListener)motion.addListener(applyMotion);
+    if(still||motion.matches)applyMotion();
+  }
+  addEventListener("pointermove",function(e){if(!still&&e.pointerType==="mouse"){P.x=e.clientX;P.y=e.clientY;P.on=true;kick();}},{passive:true});
   document.addEventListener("pointerleave",function(){P.on=false;kick();});
   var sy=window.scrollY;
-  addEventListener("scroll",function(){var d=window.scrollY-sy;sy=window.scrollY;if(!matchMedia("(hover:none)").matches)return;L.forEach(function(m){if(m.vis){m.vx+=clamp(d*.035,1.6);m.vy+=clamp(d*.022,1.1);}});kick();},{passive:true});
+  addEventListener("scroll",function(){var d=window.scrollY-sy;sy=window.scrollY;if(still||!matchMedia("(hover:none)").matches)return;L.forEach(function(m){if(m.vis){m.vx+=clamp(d*.035,1.6);m.vy+=clamp(d*.022,1.1);}});kick();},{passive:true});
   addEventListener("deviceorientation",function(e){
-    if(e.gamma==null||e.beta==null)return;
+    if(still||e.gamma==null||e.beta==null)return;
     if(O.bx==null){O.bx=e.gamma;O.by=e.beta;}
     /* the way the phone is held is the rest position, and it follows slowly */
     O.bx+=(e.gamma-O.bx)*.006;O.by+=(e.beta-O.by)*.006;

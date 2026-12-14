@@ -10,7 +10,7 @@ import io.github.chronosauros.contour.core.WalkPlay
  * "Unknown-device check (report flow)", has the same table in words.
  *
  * Never: a WalkPlay frame other than the band-0 write and the apply (no `01 05`, `01 17`, `01 01`, `01 04`, `01 03`, `01 FF`, no preamp, no flash), a Moondrop (VID 0x35D8) write to a slot below 7 (factory
- * presets), a KT write other than op 0x57 on the two registers of band 0 ([Context.ktBand0]: 0x26 and 0x27, the S-Link's 0x37 and 0x38) (no `0x53` save, no `0x43` clear, no 0x24 switch, no 0x66 or 0x3B gain), a FiiO command other than the band-0 write 0x15 and the slot
+ * presets), a KT write other than op 0x57 on the two registers of band 0 ([Context.ktBand0]: 0x26 and 0x27, the S-Link's 0x37 and 0x38, the PJ3's 0x35 and 0x36) (no `0x53` save, no `0x43` clear, no 0x24 switch, no 0x66 or 0x3B gain), a FiiO command other than the band-0 write 0x15 and the slot
  * select 0x16, FiiO 0x21 (factory reset), a FiiO write to a stock preset or to Close EQ, report 0x54, anything on a row without a write test.
  */
 object UnknownWriteTable {
@@ -83,6 +83,7 @@ object UnknownWriteTable {
             FiioCodec.BAND -> when {
                 len != 8 -> "FiiO band write: LEN 8"
                 g(d, 6) != 0 -> "FiiO: the test writes band 0 only"
+                g(d, 11) == 0 && g(d, 12) == 0 -> "FiiO: zero Q"
                 g(d, 13) > 6 -> "FiiO: filter type byte ${g(d, 13)}"
                 !fiioSlotWritable(ctx.slot) -> "FiiO: slot ${ctx.slot} is a factory preset or the bypass, never written"
                 else -> null

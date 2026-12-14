@@ -30,7 +30,7 @@ object DeviceFit {
 
     /** A band that is not a pass filter with a frequency the DAC does not take: it is moved into the range ([EqSimplify]); gain and Q outside the limits are not fixed that way. */
     private fun freqOut(b: Band, caps: DeviceCapabilities): Boolean =
-        b.enabled && !b.type.isPass && b.freqHz.isFinite() && b.freqHz > 0.0 && b.freqHz !in caps.freqMinHz..caps.freqMaxHz
+        b.enabled && !b.type.isPass && EqSimplify.validFrequency(b.freqHz) && b.freqHz !in caps.freqMinHz..caps.freqMaxHz
 
     /** What the fit changes about [b] on its own: a shelf that becomes a PEAK, a frequency moved into the range. */
     private fun adjustable(b: Band, caps: DeviceCapabilities): Boolean = swappable(b, caps) || freqOut(b, caps)
@@ -41,6 +41,9 @@ object DeviceFit {
     private fun reasons(target: DeviceTarget, profile: Profile): Reasons {
         val all = target.issues(profile)
         val caps = target.caps
+        // Pass filters are immutable. If they use every slot there is nowhere to fit the remaining bands.
+        if (all.any { DeviceTarget.isBandCountReason(it) } && profile.bands.count { it.enabled } > caps.bands &&
+            profile.bands.count { it.enabled && it.type.isPass } >= caps.bands) return Reasons(all, all)
         // a reason about a band is the fit's to fix when that band, looked at itself, breaks nothing but the frequency and/or is a shelf to play as a PEAK (the wording of the planner's text does not matter)
         val others = all.filterNot { issue ->
             DeviceTarget.isBandCountReason(issue) ||
@@ -58,7 +61,7 @@ object DeviceFit {
         if (!b.enabled) return found
         val swapped = swappable(b, caps)
         if (b.type !in caps.types && !swapped) found += "Band $n: type unsupported"
-        if (!b.freqHz.isFinite() || !(b.freqHz > 0.0) || (b.type.isPass && b.freqHz !in caps.freqMinHz..caps.freqMaxHz))
+        if (!EqSimplify.validFrequency(b.freqHz) || (b.type.isPass && b.freqHz !in caps.freqMinHz..caps.freqMaxHz))
             found += "Band $n: freq ${DeviceTarget.num(b.freqHz)} Hz outside ${DeviceTarget.num(caps.freqMinHz)}-${DeviceTarget.num(caps.freqMaxHz)} Hz"
         val played = if (swapped) FilterType.PEAK else b.type
         val gr = caps.gainRange(played)
@@ -67,6 +70,7 @@ object DeviceFit {
         val qr = caps.qRange(b.type)
         if (!swapped && !caps.acceptsQ(b.type, b.q))
             found += "Band $n: ${if (caps.qScale(b.type) != 1.0) (if (b.type.isShelf) "shelf " else "peak ") else ""}Q %.2f outside %.2f-%.2f".format(java.util.Locale.ROOT, b.q, qr.start, qr.endInclusive)
+        else if (b.exceedsShelfCeiling(caps.shelfForm)) found += SendBlocked.band(caps.name, n, b.type)
         return found
     }
 

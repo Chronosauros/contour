@@ -15,5 +15,10 @@
   { "usb": "001F:0B21", "name": "AB13X USB Audio", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [90], "decided": "2026-12-11" },
   { "usb": "0020:0B21", "name": "GHW-123P", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [14], "decided": "2026-12-11" },
   { "usb": "1024:3D0D", "name": "AB13X USB Audio", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [60], "decided": "2026-12-11" },
-  { "usb": "321F:0B23", "name": "AB17X USB Audio", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [89], "decided": "2026-12-11" }
+  { "usb": "321F:0B23", "name": "AB17X USB Audio", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [89], "decided": "2026-12-11" },
+  { "usb": "001F:0B21", "name": "USB Audio", "reason": "This adapter only has media and volume buttons on USB, so there is no way to change its EQ.", "issues": [90, 94], "decided": "2026-12-13" },
+  { "usb": "12D1:3A06", "name": "EarPods", "reason": "These earphones only have media and volume buttons on USB, so there is no way to change their EQ.", "issues": [98], "decided": "2026-12-13" },
+  { "usb": "05AC:110B", "name": null, "reason": "Apple's USB-C EarPods have no EQ inside that an app can change.", "issues": [102], "decided": "2026-12-13" },
+  { "usb": "3302:332B", "name": "Spark Pro", "reason": "No known app or tool can change the EQ on this CX31993 DAC.", "issues": [101], "decided": "2026-12-13" },
+  { "usb": "2F6E:4BA0", "name": "Realtek USB2.0 Audio", "reason": "No known app or tool can change the EQ on this DAC.", "issues": [99], "decided": "2026-12-13" }
 ]

@@ -252,7 +252,7 @@ enum class DeviceProtocol private constructor(internal val data: WalkPlayData, v
     /**
      * FROM DAC on the TRN Black Pearl and the Protocol Max (the same register-format tolerance): what the DAC holds, with the stored values as they are. A band outside the editor
      * caps (the TRN's own tool stores e.g. -10.4 dB against +-10) comes in with its real value and a warning; the plan
-     * stays Rejected, so sending it back stays blocked until the band is changed. A disabled slot (freq or Q 0, or
+     * stays Rejected, but the TRN can fit an out-of-range frequency on send. A disabled slot (freq or Q 0, or
      * erased) is an empty spare and is left out wherever it stands. Anything else the planner refuses, or that cannot
      * be re-encoded to the same registers, is rejected. A band of a type this build does not offer (a LOW PASS or HIGH
      * PASS from the TRN's tool) is rejected too, but the read itself succeeded, so a send can still replace it.
@@ -289,9 +289,14 @@ enum class DeviceProtocol private constructor(internal val data: WalkPlayData, v
         val refused = (candidate as DevicePlan.Rejected).issues
         if (refused.all { SendBlocked.isBandRefusal(it) || it.endsWith(": outside ${caps.name} supported types/ranges") }) {
             val writes = List(caps.bands) { i -> if (i < reconstructed.size) WalkPlay.bandWrite(i, reconstructed[i], caps) else flatBand(i) }
-            if (matches(DevicePlan.Ready(writes, preampDb), held10, preampDb))
-                return DacImport.Ready(eq, refused.joinToString(" ") { if (it.endsWith(".")) it else "$it." } +
-                    " Sending it back stays blocked until you change the band.$note")
+            if (matches(DevicePlan.Ready(writes, preampDb), held10, preampDb)) {
+                val fitsOnSend = this == TRN && DeviceFit.block(DeviceTarget.TRN,
+                    Profile("dac", caps.name, bands = eq.bands, preampDb = eq.preampDb, createdAt = 0, updatedAt = 0)
+                ).let { it.simplifies && it.issues.isEmpty() }
+                val action = if (fitsOnSend) "Out-of-range frequencies will be fitted when you send this EQ."
+                    else "Sending it back stays blocked until you change the band."
+                return DacImport.Ready(eq, refused.joinToString(" ") { if (it.endsWith(".")) it else "$it." } + " $action$note")
+            }
         }
         return DacImport.Rejected(listOf("DAC state cannot be re-encoded exactly"))
     }

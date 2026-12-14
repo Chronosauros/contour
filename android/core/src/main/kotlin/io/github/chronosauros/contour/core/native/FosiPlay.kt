@@ -94,26 +94,30 @@ object FosiPlay {
     private fun f2(x: Double) = "%.2f".format(Locale.ROOT, x)
 
     /** Check rate-dependent limits once the stream rate is known. [n] is the band's number for the message. */
-    fun refusal(model: FosiCatalog.Model, n: Int, type: FilterType, freqHz: Double, q: Double, gainDb: Double, rateHz: Int?): String? {
+    fun refusal(model: FosiCatalog.Model, n: Int, type: FilterType, freqHz: Double, q: Double, gainDb: Double, rateHz: Int?): String? =
+        refusalReason(model, n, type, freqHz, q, gainDb, rateHz)?.invoke()
+
+    /** Library matching only needs to know whether there is a refusal. */
+    internal fun refusalReason(model: FosiCatalog.Model, n: Int, type: FilterType, freqHz: Double, q: Double, gainDb: Double, rateHz: Int?): (() -> String)? {
         val a = levelFactor(gainDb)
-        val gain = "%+.1f".format(Locale.ROOT, gainDb)
+        fun gain() = "%+.1f".format(Locale.ROOT, gainDb)
         when (type) {
             FilterType.PEAK -> {
                 val h = q * a
-                if (h > model.maxQ + model.maxQ * READ_BACK_TOLERANCE) return "Band $n: a peak of $gain dB is held at Q x ${f2(a)} on the DS3, so Q ${f2(q)} would need Q ${f2(h)} (the unit takes up to ${f(model.maxQ)}): use Q ${f2(floor2(model.maxQ / a))} or less"
+                if (h > model.maxQ + model.maxQ * READ_BACK_TOLERANCE) return { "Band $n: a peak of ${gain()} dB is held at Q x ${f2(a)} on the DS3, so Q ${f2(q)} would need Q ${f2(h)} (the unit takes up to ${f(model.maxQ)}): use Q ${f2(floor2(model.maxQ / a))} or less" }
             }
             FilterType.BAND_PASS, FilterType.BAND_STOP -> {
                 if (rateHz == null) return null
                 val width = held(model, type, freqHz, q, gainDb, rateHz)?.bandwidth
-                    ?: return "Band $n: ${f(freqHz)} Hz is not below half the sample rate (${rateHz / 2} Hz)"
-                if (width !in octaveRange) return "Band $n: Q ${f2(q)} at ${f(freqHz)} Hz needs a bandwidth outside $octaveRange octaves at $rateHz Hz: lower the frequency or Q"
+                    ?: return { "Band $n: ${f(freqHz)} Hz is not below half the sample rate (${rateHz / 2} Hz)" }
+                if (width !in octaveRange) return { "Band $n: Q ${f2(q)} at ${f(freqHz)} Hz needs a bandwidth outside $octaveRange octaves at $rateHz Hz: lower the frequency or Q" }
             }
             FilterType.LOW_SHELF, FilterType.HIGH_SHELF -> {
                 if (rateHz == null) return null
                 val h = held(model, type, freqHz, q, gainDb, rateHz)?.freqHz
-                    ?: return "Band $n: ${f(freqHz)} Hz is not below half the sample rate (${rateHz / 2} Hz)"
-                if (h < model.minFrequencyHz - model.minFrequencyHz * READ_BACK_TOLERANCE) return "Band $n: a low shelf of $gain dB plays its corner ${f2(sqrt(a))} times higher than it is set, so ${f(freqHz)} Hz would be set at ${f(h)} Hz (the unit takes ${f(model.minFrequencyHz)} Hz and up): use ${f(ceil1(wanted(model, type, model.minFrequencyHz, q, gainDb, rateHz).freqHz))} Hz or more"
-                if (h > model.maxFrequencyHz + model.maxFrequencyHz * READ_BACK_TOLERANCE) return "Band $n: a high shelf of $gain dB plays its corner ${f2(sqrt(a))} times lower than it is set, so ${f(freqHz)} Hz would be set at ${f(h)} Hz (the unit takes up to ${f(model.maxFrequencyHz)} Hz): use ${f(floor1(wanted(model, type, model.maxFrequencyHz, q, gainDb, rateHz).freqHz))} Hz or less"
+                    ?: return { "Band $n: ${f(freqHz)} Hz is not below half the sample rate (${rateHz / 2} Hz)" }
+                if (h < model.minFrequencyHz - model.minFrequencyHz * READ_BACK_TOLERANCE) return { "Band $n: a low shelf of ${gain()} dB plays its corner ${f2(sqrt(a))} times higher than it is set, so ${f(freqHz)} Hz would be set at ${f(h)} Hz (the unit takes ${f(model.minFrequencyHz)} Hz and up): use ${f(ceil1(wanted(model, type, model.minFrequencyHz, q, gainDb, rateHz).freqHz))} Hz or more" }
+                if (h > model.maxFrequencyHz + model.maxFrequencyHz * READ_BACK_TOLERANCE) return { "Band $n: a high shelf of ${gain()} dB plays its corner ${f2(sqrt(a))} times lower than it is set, so ${f(freqHz)} Hz would be set at ${f(h)} Hz (the unit takes up to ${f(model.maxFrequencyHz)} Hz): use ${f(floor1(wanted(model, type, model.maxFrequencyHz, q, gainDb, rateHz).freqHz))} Hz or less" }
             }
             else -> {}
         }

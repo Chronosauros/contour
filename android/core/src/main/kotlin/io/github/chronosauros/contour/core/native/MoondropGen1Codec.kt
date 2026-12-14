@@ -15,7 +15,7 @@ import kotlin.math.truncate
  * A frame is 62 bytes with the report ID: `01 00 0d 00 CMD FLAG 00 23 2d b3`, then int32 little-endian dwords from byte 10, zero padding. [Frame.payload] is the 61 bytes after the ID
  * (what [NativePort] carries); every offset below is of the WIRE report, ID first, as the protocol notes count them ([at] and [dword] take such an offset into a payload).
  *
- *  - read the active preset: CMD 0x5a FLAG 1 [0x5a]; the reply has byte 4 = 0x5a, byte 5 bit 7 set and the index at dword 14;
+ *  - read the active preset: CMD 0x5a FLAG 1 [0x5a]; the reply has byte 4 = 0x5a, byte 5 = 0x81 and the index at dword 14;
  *  - read band n (1-9): CMD 0xdd FLAG 1 [n]; the reply has byte 4 = 0xdd, byte 5 bit 7 set, n at dword 14, freq (Hz, int32) at 18, Q x 256 at 22, type at 26 (0 PK, 1 low shelf, 2 high shelf)
  *    and the gain as a signed int24 in WHOLE dB at 30..32; nothing after byte 33, so the coefficients cannot be read back;
  *  - select preset idx: CMD 0x5a FLAG 0 [0x5a, idx], then CMD 0xdc FLAG 0 [0xff], then read the preset;
@@ -135,6 +135,10 @@ object MoondropGen1Codec {
         }
     }
 
+    /** The cable returns Q 0.20 as 51/256. Accept that encoded endpoint without admitting raw 50. */
+    internal fun acceptsQ(model: MoondropGen1Catalog.Model, q: Double): Boolean =
+        q.isFinite() && (q in model.minQ..model.maxQ || q == roundAway(model.minQ * 256.0) / 256.0)
+
     /** Why [bands] cannot be sent to [model] (empty = they can): the ranges of the record, and a shelf whose gain and Q have no real response (the RBJ slope form has a ceiling on Q). */
     fun issues(model: MoondropGen1Catalog.Model, bands: List<Band>): List<String> {
         if (bands.size > model.bandCount) return listOf("${bands.size} bands; ${model.name} accepts ${model.bandCount}; no truncation")
@@ -145,7 +149,7 @@ object MoondropGen1Codec {
             if (b.type !in model.types) { found += "Band $n: type unsupported"; return@forEachIndexed }
             if (!b.freqHz.isFinite() || b.freqHz !in model.minFrequencyHz..model.maxFrequencyHz) found += "Band $n: freq ${num(b.freqHz)} Hz outside ${num(model.minFrequencyHz)}-${num(model.maxFrequencyHz)} Hz"
             if (!b.gainDb.isFinite() || b.gainDb !in model.minGainDb..model.maxGainDb) found += "Band $n: gain ${num(b.gainDb)} dB outside ${num(model.minGainDb)}..${num(model.maxGainDb)} dB"
-            if (!b.q.isFinite() || b.q !in model.minQ..model.maxQ) found += "Band $n: Q %.2f outside %.2f-%.2f".format(java.util.Locale.ROOT, b.q, model.minQ, model.maxQ)
+            if (!acceptsQ(model, b.q)) found += "Band $n: Q %.2f outside %.2f-%.2f".format(java.util.Locale.ROOT, b.q, model.minQ, model.maxQ)
         }
         if (found.isNotEmpty()) return found
         // the filters themselves: no real response (a shelf with a Q above its gain's ceiling), or coefficients that do not fit 32 bits
@@ -192,8 +196,8 @@ object MoondropGen1Codec {
     /** The reply of a request is accepted when it is a whole report; that is all a write acknowledgement is checked for (whether the cable echoes the command is not known). */
     fun isWholeReply(payload: ByteArray): Boolean = payload.size == PAYLOAD_BYTES
 
-    /** The reply to the active-preset read: byte 4 = 0x5a, byte 5 bit 7 set. */
-    fun isPresetReply(payload: ByteArray): Boolean = isWholeReply(payload) && at(payload, 4) == CMD_PRESET && at(payload, 5) and 0x80 != 0
+    /** The active-preset read answers 5a 81. A pending 5a 80 is the select echo. */
+    fun isPresetReply(payload: ByteArray): Boolean = isWholeReply(payload) && at(payload, 4) == CMD_PRESET && at(payload, 5) == 0x81
 
     /** The reply to the read of band [n]: byte 4 = 0xdd, byte 5 bit 7 set, and the band number at dword 14 is [n] (a stale reply of another band is not the answer). */
     fun isBandReply(payload: ByteArray, n: Int): Boolean = isWholeReply(payload) && at(payload, 4) == CMD_BAND_READ && at(payload, 5) and 0x80 != 0 && dword(payload, 14) == n

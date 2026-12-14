@@ -30,8 +30,10 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Lifecycle
+import io.github.chronosauros.contour.core.AddedDac
 import io.github.chronosauros.contour.core.ApoText
 import io.github.chronosauros.contour.core.BuildChannel
+import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.core.LibraryFile
 import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.model.AppModel
@@ -63,6 +65,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.util.UUID
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -70,9 +73,13 @@ class MainActivity : ComponentActivity() {
         private var processModel: AppModel? = null
         private var pendingAbCleanup: Job? = null
         private const val KEY_SAVE_ID = "saveTxt.profileId"
+        private const val KEY_SAVE_TARGET = "saveTxt.target"
+        private const val KEY_IN_ID = "incoming.id"
         private const val KEY_IN_URI = "incoming.uri"
         private const val KEY_IN_TEXT = "incoming.text"
         private const val KEY_IN_SUBJECT = "incoming.subject"
+        private const val KEY_IN_LARGE = "incoming.large"
+        private var pendingIncoming by mutableStateOf<IncomingRequest?>(null)
     }
     private lateinit var model: AppModel
     private lateinit var device: DeviceController
@@ -84,34 +91,66 @@ class MainActivity : ComponentActivity() {
     /** Theme override from the launch intent (debug and perf builds only): null = follow the system. */
     private var forcedDark by mutableStateOf<Boolean?>(null)
     private var sheetRequest by mutableStateOf<Sheet?>(null)
-    /** A .txt opened with or shared to Contour: parsed and waiting for the user's yes (the shell shows the dialog). */
-    private var incoming by mutableStateOf<Incoming?>(null)
+    /** SingleTask delivers one current request. Its read and the unanswered dialog survive Activity recreation. */
+    private class IncomingRequest(val id: String, val source: ImportFile.Source) {
+        var result by mutableStateOf<Incoming?>(null)
+        var job: Job? = null
+        val large = (source.text?.length ?: 0) + (source.subject?.length ?: 0) > 100_000
+    }
     /** Screen emulation from the launch intent (perf and debug only): width in dp and font scale, null = the real screen. */
     private var emulate by mutableStateOf<Pair<Float, Float>?>(null)
     private var initialPage = Page.LIBRARY
 
     /**
      * SAVE .TXT. The system file dialog's answer must reach code that is always there: after Android kills the process
-     * while the dialog is open, no sheet is restored, but the Activity is, and with it this callback and the profile id.
+     * while the dialog is open, no sheet is restored, but the Activity is, and with it this callback, profile id and export target.
      */
     private var pendingSaveId: String? = null
+    private var pendingSaveTarget: DeviceTarget? = null
     private val saveTxt = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri -> finishSaveTxt(uri) }
 
     private fun startSaveTxt(profileId: String, fileName: String) {
         pendingSaveId = profileId
+        pendingSaveTarget = model.protocol
         saveTxt.launch(fileName)
+    }
+
+    /** A catalog id covers supported DACs. An added DAC has only its template and USB identity. */
+    private fun saveTarget(target: DeviceTarget) = Bundle().apply {
+        putString("record", DeviceTarget.recordIdOf(target))
+        putBoolean("ds3Uac1", target == DeviceTarget.FOSI_DS3_UAC1)
+        target.added?.let { a ->
+            putString("kind", a.kind.name)
+            putInt("vid", a.vid)
+            putInt("pid", a.pid)
+            putString("name", a.name)
+            putInt("bands", a.bands)
+            a.designRateHz?.let { putInt("rate", it) }
+        }
+    }
+
+    private fun restoreTarget(state: Bundle): DeviceTarget? {
+        if (state.getBoolean("ds3Uac1")) return DeviceTarget.FOSI_DS3_UAC1
+        state.getString("record")?.let(DeviceTarget::ofRecord)?.let { return it }
+        val kind = AddedDac.Kind.entries.firstOrNull { it.name == state.getString("kind") } ?: return null
+        return DeviceTarget.forAdded(AddedDac(kind, state.getInt("vid"), state.getInt("pid"),
+            state.getString("name") ?: return null, state.getInt("bands"), state.getInt("rate").takeIf { state.containsKey("rate") }))
     }
 
     private fun finishSaveTxt(uri: Uri?) {
         val id = pendingSaveId
+        val capturedTarget = pendingSaveTarget
         pendingSaveId = null
+        pendingSaveTarget = null
         if (uri == null) return
         val resolver = contentResolver
         val app = applicationContext
         persistenceScope.launch {
             // after process death the library is still loading: wait for it, "not loaded yet" is not "gone"
             snapshotFlow { model.loading }.first { !it }
-            val text = id?.let(model::byId)?.let { runCatching { ApoText.fileText(it, model.protocol.shelfForm) }.getOrNull() }
+            val text = id?.let(model::byId)?.let {
+                runCatching { ApoText.fileText(it, capturedTarget ?: model.protocol) }.getOrNull()
+            }
             var opened = false
             val ok = text != null && withContext(Dispatchers.IO) {
                 runCatching {
@@ -227,6 +266,13 @@ class MainActivity : ComponentActivity() {
         latinDigitLocales(newBase.resources.configuration)?.let { applyOverrideConfiguration(Configuration().apply { setLocales(it) }) }
     }
 
+    /** A failed refresh must not prune unplug reports against an incomplete list. */
+    private fun loadAddedDacs(context: Context): Boolean {
+        val loaded = io.github.chronosauros.contour.usb.AddedStore.tryInit(context)
+        if (!loaded) Toast.makeText(context, R.string.app_not_saved, Toast.LENGTH_LONG).show()
+        return loaded
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // First of all: what the build may do depends on the channel, and the core reads it as it runs.
@@ -235,9 +281,9 @@ class MainActivity : ComponentActivity() {
         val appContext = applicationContext
         // the DACs added after a passed TEST EQ (ADD TO CONTOUR): known before the first look at the bus. Not in the cn edition (device_report false): there is no ADD there, so nothing is loaded and no added DAC can exist
         if (resources.getBoolean(R.bool.device_report)) {
-            io.github.chronosauros.contour.usb.AddedStore.init(appContext)
+            val loaded = loadAddedDacs(appContext)
             io.github.chronosauros.contour.usb.TestWatch.init(appContext)
-            io.github.chronosauros.contour.usb.TestWatch.prune(appContext, io.github.chronosauros.contour.core.AddedDacs.list())
+            if (loaded) io.github.chronosauros.contour.usb.TestWatch.prune(appContext, io.github.chronosauros.contour.core.AddedDacs.list())
         }
         // The names the model makes (PROFILE 4) are kept in the library: Latin digits there too, as on the screens (see [attachBaseContext]).
         val nameContext = latinDigitLocales(appContext.resources.configuration)
@@ -255,7 +301,9 @@ class MainActivity : ComponentActivity() {
         // A/B restoration must survive ON_STOP and Activity destruction long enough to release HID.
         sender = Sender(model, device, lifecycleScope, persistenceScope)
         // MAX VOLUME sends the library profile ON DAC again under its new value (DeviceController.runTrimWrite)
-        device.onDacProfile = { sender.onDacId?.let { id -> model.profiles.firstOrNull { it.id == id } } }
+        device.onDacProfile = {
+            sender.onDacId?.let(model::byId)?.let { p -> if (sender.matchesSnapshot(p)) p else model.savedProfile(p) }
+        }
         editor = DacEditor(model, device, lifecycleScope)
         device.start()
         unknownDacs = if (resources.getBoolean(R.bool.device_report)) UnknownDacs(this).also { it.start() } else null
@@ -264,7 +312,11 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) runProbe(intent)
         // Not again when the system recreates the Activity and hands it the launch intent a second time.
         pendingSaveId = savedInstanceState?.getString(KEY_SAVE_ID)
-        if (savedInstanceState == null) readIncoming(intent) else restoreIncoming(savedInstanceState)
+        pendingSaveTarget = savedInstanceState?.getBundle(KEY_SAVE_TARGET)?.let(::restoreTarget)
+        if (savedInstanceState == null) {
+            clearIncoming(pendingIncoming)
+            readIncoming(intent)
+        } else restoreIncoming(savedInstanceState)
         // Edge to edge before the first frame: on Android 14 and older a call from the composition came after the first frame, which was
         // then laid out once more with the bars' insets; the call here also stays visible to Google Play's edge-to-edge check (proguard-rules.pro).
         applySystemBars(forcedDark ?: systemDark())
@@ -280,9 +332,10 @@ class MainActivity : ComponentActivity() {
             val screen = emulate?.let { (widthDp, fontScale) -> Density(widthPx / widthDp, fontScale) } ?: LocalDensity.current
             CompositionLocalProvider(LocalDensity provides fitDensity(screen, widthPx)) {
                 ContourTheme(dark) {
+                    val request = pendingIncoming
                     ContourApp(
                         model, device, sender, editor, initialPage, sheetRequest, onSheetRequestTaken = { sheetRequest = null },
-                        incoming = incoming, onIncomingDone = { incoming = null },
+                        incoming = request?.result, onIncomingDone = { clearIncoming(request) },
                         onSaveTxt = ::startSaveTxt,
                         onBackup = ::startBackup,
                         onRestoreBackup = ::startRestore,
@@ -336,8 +389,7 @@ class MainActivity : ComponentActivity() {
             // `unknown-real` turns the device records off (perf builds only: the release and beta stub does nothing); turning it off brings them back and drops what was added meanwhile
             val wasReal = io.github.chronosauros.contour.core.AddedDacs.recordsIgnored
             UnknownDacSimulation.applyRealHardware(real)
-            if (wasReal && !real) {
-                io.github.chronosauros.contour.usb.AddedStore.init(applicationContext)
+            if (wasReal && !real && loadAddedDacs(applicationContext)) {
                 io.github.chronosauros.contour.usb.TestWatch.prune(applicationContext, io.github.chronosauros.contour.core.AddedDacs.list())
             }
             unknownDacs?.simulate(unknown)
@@ -468,38 +520,58 @@ class MainActivity : ComponentActivity() {
         // Reopened from Recents, a task that began with "Open with Contour" or a share is started with that same intent again: the file was answered
         // the first time, and asking again made a second copy of the profile (or CANNOT IMPORT once the read grant was gone).
         if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val resolver = contentResolver
-        lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) { ImportFile.fromIntent(resolver, i) }
-            if (result != null) incoming = result
+        val source = ImportFile.sourceOf(i) ?: return
+        clearIncoming(pendingIncoming)
+        startIncoming(IncomingRequest(UUID.randomUUID().toString(), source))
+    }
+
+    private fun startIncoming(request: IncomingRequest, restored: Boolean = false) {
+        pendingIncoming = request
+        val resolver = applicationContext.contentResolver
+        request.job = persistenceScope.launch {
+            val result = withContext(Dispatchers.IO) { request.source.read(resolver) }
+            if (pendingIncoming?.id != request.id) return@launch
+            // After process death the read grant may be gone. Only restore a dialog for a readable EQ.
+            if (restored && result.eq == null) clearIncoming(request) else request.result = result
         }
     }
 
-    /** The dialog was open when the Activity was recreated: read the same source again (never one the user already answered). */
+    private fun clearIncoming(request: IncomingRequest?) {
+        if (request == null || request !== pendingIncoming) return
+        pendingIncoming = null
+        request.job?.cancel()
+        if (request.large) getSharedPreferences(KEY_IN_LARGE, MODE_PRIVATE).edit().clear().apply()
+    }
+
+    /** Reuse the in-process read. After process death read the saved source, even if the first read never finished. */
     private fun restoreIncoming(state: Bundle) {
+        val id = state.getString(KEY_IN_ID) ?: return
+        if (pendingIncoming != null) return
         val uri = state.getString(KEY_IN_URI)
-        val text = state.getString(KEY_IN_TEXT)
-        if (uri == null && text == null) return
-        val resolver = contentResolver
-        val subject = state.getString(KEY_IN_SUBJECT)
-        lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                if (uri != null) ImportFile.fromUri(resolver, Uri.parse(uri)) else ImportFile.fromText(text, subject)
-            }
-            // after process death the read grant may be gone: then there is nothing to ask about
-            if (result.eq != null) incoming = result
-        }
+        val source = if (state.getBoolean(KEY_IN_LARGE)) {
+            val prefs = getSharedPreferences(KEY_IN_LARGE, MODE_PRIVATE)
+            if (prefs.getString(KEY_IN_ID, null) != id) return
+            ImportFile.Source(null, prefs.getString(KEY_IN_TEXT, null), prefs.getString(KEY_IN_SUBJECT, null))
+        } else ImportFile.Source(uri, state.getString(KEY_IN_TEXT), state.getString(KEY_IN_SUBJECT))
+        startIncoming(IncomingRequest(id, source), restored = true)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         pendingSaveId?.let { outState.putString(KEY_SAVE_ID, it) }
-        incoming?.takeIf { it.eq != null }?.let {
-            outState.putString(KEY_IN_URI, it.uri)
-            // a Bundle is small; an unusually long shared text is simply dropped
-            if (it.uri == null && (it.text?.length ?: 0) <= 100_000) {
-                outState.putString(KEY_IN_TEXT, it.text)
-                outState.putString(KEY_IN_SUBJECT, it.subject)
+        pendingSaveTarget?.let { outState.putBundle(KEY_SAVE_TARGET, saveTarget(it)) }
+        pendingIncoming?.let { request ->
+            outState.putString(KEY_IN_ID, request.id)
+            val source = request.source
+            outState.putString(KEY_IN_URI, source.uri)
+            if (request.large) {
+                // Keep one large share outside the saved-state transaction, only until answered or superseded.
+                outState.putBoolean(KEY_IN_LARGE, true)
+                getSharedPreferences(KEY_IN_LARGE, MODE_PRIVATE).edit().putString(KEY_IN_ID, request.id)
+                    .putString(KEY_IN_TEXT, source.text).putString(KEY_IN_SUBJECT, source.subject).apply()
+            } else {
+                outState.putString(KEY_IN_TEXT, source.text)
+                outState.putString(KEY_IN_SUBJECT, source.subject)
             }
         }
     }
@@ -550,6 +622,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing) clearIncoming(pendingIncoming)
         unknownDacs?.stop()
         val previous = pendingAbCleanup
         pendingAbCleanup = sender.leaveAb { device.stop() } ?: previous?.takeIf { it.isActive }

@@ -8,12 +8,21 @@ import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import io.github.chronosauros.contour.ContourApplication
+import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.AddedDacs
+import io.github.chronosauros.contour.core.native.UnknownTest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** One endpoint as Android lists it: [address] is the raw endpoint address (direction bit included), [type] a `USB_ENDPOINT_XFER_*`. */
 data class UsbEndpointInfo(val address: Int, val type: Int, val inbound: Boolean, val maxPacket: Int)
@@ -97,6 +106,8 @@ data class UnknownDac(
  */
 class UnknownDacs(private val context: Context) {
     private val manager = context.getSystemService(UsbManager::class.java)
+    private val notices = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var supported = emptySet<String>()
 
     var devices by mutableStateOf<List<UnknownDac>>(emptyList())
         private set
@@ -117,6 +128,7 @@ class UnknownDacs(private val context: Context) {
                 (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
                 else @Suppress("DEPRECATION") intent.getParcelableExtra<UsbDevice>(UsbManager.EXTRA_DEVICE))?.deviceName
             } else null
+            if (gone != null) DacChecks.detached(gone)
             refresh(except = gone)
         }
     }
@@ -134,13 +146,38 @@ class UnknownDacs(private val context: Context) {
 
     fun stop() {
         AirLinkFallback.onChange = null
+        notices.cancel()
         runCatching { context.unregisterReceiver(receiver) }
     }
 
     /** Lists the bus again; [except] is a device path that has just been detached and may still be listed. */
     fun refresh(except: String? = null) {
-        val next = simulated ?: runCatching { manager.deviceList.values.filter { it.deviceName != except }.mapNotNull { UnknownDac.of(it, realAsUnknown) } }.getOrDefault(emptyList())
+        val next = simulated ?: runCatching {
+            val live = manager.deviceList.values.filter { it.deviceName != except }
+            val unknown = live.mapNotNull { UnknownDac.of(it, realAsUnknown) }
+            checkSupported(live.filter { d -> unknown.none { it.key == d.deviceName } && AddedDacs.supportedByRecord(d.vendorId, d.productId, d.productName) })
+            unknown
+        }.getOrDefault(emptyList())
+        next.filterNot { it in devices }.forEach { DacChecks.loadBackup(context, it) }
         if (next != devices) devices = next
+    }
+
+    /** A catalog update can retire an ADD card while its TEST EQ backup is still owed. Warn once per attachment, without opening a restore path. */
+    private fun checkSupported(live: List<UsbDevice>) {
+        val previous = supported
+        supported = live.map { it.deviceName }.toSet()
+        for (d in live) {
+            val path = d.deviceName
+            if (path in previous) continue
+            notices.launch {
+                val state = withContext(Dispatchers.IO) {
+                    UnknownTest.backupState(FileBackupStore(context), UnknownTest.keyOf(d.vendorId, d.productId, d.productName))
+                }
+                if (state == UnknownTest.BackupState.Missing || path !in supported) return@launch
+                if (state is UnknownTest.BackupState.Valid && state.saved.name != d.productName.orEmpty()) return@launch
+                Toast.makeText(context, R.string.add_not_back, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     /** Review hook only: [list] is the simulated bus, null = the real one again. */

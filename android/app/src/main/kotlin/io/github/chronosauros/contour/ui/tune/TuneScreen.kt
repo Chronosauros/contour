@@ -205,6 +205,10 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
     }
     val bandsEnabled = !sender.bypassed && !sender.abBusy
     val slots = device.slotPicker && device.link == Link.CONNECTED
+    // The block message and the button share one preflight. The controller checks again at send time.
+    val issues = if (device.link == Link.CONNECTED && (!slots || device.destinationSlot() != null || device.protocol.eqReadOnly)) {
+        remember(p, device.protocol, device.snapshot, device.destinationSlot()) { device.sendIssues(p) }
+    } else emptyList()
     // Header, band strip, type, parameters and preamp. The graph adds one more item, so there are as many gaps as rows.
     val rows = 4 + BAND_PARAMS.size
     // The page is two parts: the scrolling one (header, graph, controls) and the foot (slot caption and row, HOLD TO SEND), which sits right above the page bar whatever the caption says
@@ -238,7 +242,7 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
                                     }
                                 }
                             },
-                            { TuneControls(model, p, device, sender, editor, actions, bandsEnabled, spacing) },
+                            { TuneControls(model, p, device, sender, editor, actions, bandsEnabled, spacing, issues) },
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -261,7 +265,7 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
                     }
                 }
             },
-            { Box(Modifier.padding(horizontal = SIDE).padding(top = GAP, bottom = bottom)) { TuneFoot(model, p, device, sender, editor, actions, slots) } },
+            { Box(Modifier.padding(horizontal = SIDE).padding(top = GAP, bottom = bottom)) { TuneFoot(model, p, device, sender, editor, actions, slots, issues) } },
         ),
         modifier = gestures,
     ) { (scrolling, foot), cs ->
@@ -292,7 +296,7 @@ internal fun playsOnDac(device: DeviceController, sender: Sender, p: Profile?): 
 
 /** Everything under the graph: bands, the selected band's values, preamp, HOLD TO SEND. */
 @Composable
-private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, bandsEnabled: Boolean, spacing: Dp) {
+private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, bandsEnabled: Boolean, spacing: Dp, issues: List<String>) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
         Column(Modifier.alpha(if (sender.bypassed) 0.4f else 1f), verticalArrangement = Arrangement.spacedBy(spacing)) {
             BandStrip(model, BandFlags(p.bands.map { it.enabled }), actions, bandsEnabled)
@@ -309,6 +313,7 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
                 val bandId = b.id
                 BAND_PARAMS.forEachIndexed { k, param ->
                     ParamRow(param, param.of(b), enabled = bandsEnabled, scale = scales[k], onTap = { actions.value(param) },
+                        gainStep = if (param == Param.GAIN && b.type == FilterType.HIGH_SHELF) model.protocol.highShelfStepDb else null,
                         locked = b.type.isPass && param == Param.GAIN, bandId = bandId) { v ->
                         if (!sender.bypassed && !sender.abBusy)
                             model.transformBandIfCurrent(profileId, i, bandId) { current -> param.set(current, v) }
@@ -350,7 +355,7 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
             FamilyNotes(device)
             // CHOOSE A SLOT already covers a factory preset. Show send problems once there is a destination.
             if ((!device.slotPicker || device.destinationSlot() != null) && (!device.protocol.eqReadOnly || device.protocol.usbWritesOff)) {
-                device.sendIssues(p).firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
+                issues.firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
             }
             if (device.protocol.native) device.error?.let { Text(it.asString(), color = pal.textDim, style = Type.small) }
         }
@@ -362,7 +367,7 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
  * (a long "USER10: <name>" is cut to one line; it never pushes the button down), the graph and the controls above it give way instead.
  */
 @Composable
-private fun TuneFoot(model: AppModel, p: Profile, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, slots: Boolean) {
+private fun TuneFoot(model: AppModel, p: Profile, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, slots: Boolean, issues: List<String>) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GAP)) {
         // The slot row says which slot is chosen (white) and whether this profile is on it (orange, as ON DAC) - no slot text.
         // K13 R2R: its ten slots show numbers and the DAC stores no names; the chosen slot's last verified profile is
@@ -387,7 +392,7 @@ private fun TuneFoot(model: AppModel, p: Profile, device: DeviceController, send
             )
         }
         if (slots) SlotRow(device, p, sender, editor, sender.isOnDac(p))
-        HoldToSend(p, device, sender, actions::sendDetails, onPresets = { model.pageRequest = Page.DAC },
+        HoldToSend(model, p, device, sender, issues, actions::sendDetails, onPresets = { model.pageRequest = Page.DAC },
             modifier = Modifier.fillMaxWidth().height(ROW_H))
     }
 }
@@ -594,7 +599,7 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
                 .background(fill, pill),
         )
         Row(Modifier.fillMaxSize()) {
-            slots.forEach { slot ->
+            slots.forEachIndexed { i, slot ->
                 val sel = slot == target
                 val label = labels[slot] ?: stringResource(R.string.tune_slot_fallback_label, slot)
                 val text = when {
@@ -607,14 +612,22 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(pill)
-                        .pressStart(enabled = sender.sendingId == null && !sender.abBusy && !device.connecting && !device.renaming) { if (!sel) haptics.segStart() }
+                        .pressStart(enabled = sender.sendingId == null && !sender.abBusy && !device.connecting && !device.renaming) { if (!sel) haptics.segPress(atState, i) }
                         .combinedClickable(
                             // DAC traffic never refuses a tap: the editor shows the slot at once and the DAC follows. Refused only while a send runs,
                             // during A/B, during the connect read and during a rename.
                             enabled = sender.sendingId == null && !sender.abBusy && !device.connecting && !device.renaming,
                             // A tap puts what the slot holds on the graph (also on the chosen slot: back from another profile).
                             // a new slot: the pair starts at the press ([pressStart]); the chosen one again only reads it back
-                            onClick = { if (sel) haptics.tap(); sender.leaveAb { restored -> if (restored) editor.tapSlot(slot) } },
+                            onClick = {
+                                if (sel) haptics.tap()
+                                sender.leaveAb { restored ->
+                                    if (restored) {
+                                        if (!sel) haptics.segCommit(atState, i)
+                                        editor.tapSlot(slot)
+                                    }
+                                }
+                            },
                             onLongClick = if (device.canRenameSlot(slot) && !device.busy) ({ haptics.longPress(); renaming = slot }) else null,
                         )
                         .testTag("slot_$slot"),
@@ -823,12 +836,12 @@ private fun BandNumbers(model: AppModel, bands: BandFlags, actions: TuneActions,
                         .fillMaxHeight()
                         .clip(pill)
                         .let { if (on) it else it.border(2.dp, if (sel) c.accent else c.textMute, pill) }
-                        .pressStart(enabled) { if (!sel) haptics.segStart() }
+                        .pressStart(enabled) { if (!sel) haptics.segPress(atState, i) }
                         .combinedClickable(
                             enabled = enabled,
                             // a first tap selects (the pair starts at the press, [pressStart]); a tap on the band that is already selected opens its sheet
-                            onClick = { if (sel) { haptics.tap(); actions.band(i) } else model.selectBand(i) },
-                            onLongClick = { haptics.longPress(); model.selectBand(i); actions.band(i) },
+                            onClick = { if (sel) { haptics.tap(); actions.band(i) } else { haptics.segCommit(atState, i); model.selectBand(i) } },
+                            onLongClick = { haptics.longPress(); if (!sel) haptics.segCommit(atState, i); model.selectBand(i); actions.band(i) },
                         )
                         .testTag("chip_${i + 1}"),
                     contentAlignment = Alignment.Center,
@@ -901,15 +914,15 @@ private fun TypeRow(model: AppModel, type: FilterType, enabled: Boolean) {
                 .background(c.accent, pill),
         )
         Row(Modifier.fillMaxSize()) {
-            types.forEach { (t, label) ->
+            types.forEachIndexed { i, (t, label) ->
                 val sel = t == type
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(pill)
-                        .pressStart(enabled) { if (!sel) haptics.segStart() }
-                        .clickable(enabled = enabled) { if (!sel) model.setType(t) }
+                        .pressStart(enabled) { if (!sel) haptics.segPress(atState, i) }
+                        .clickable(enabled = enabled) { if (!sel) { haptics.segCommit(atState, i); model.setType(t) } }
                         .testTag("type_${t.name.lowercase()}"),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1027,8 +1040,8 @@ private fun PassTypeRow(model: AppModel, type: FilterType, enabled: Boolean) {
                             .weight(weights[i].coerceAtLeast(0.01f))
                             .fillMaxHeight()
                             .clip(pill)
-                            .pressStart(enabled) { if (!sel) haptics.segStart() }
-                            .clickable(enabled = enabled) { if (!sel) model.setType(t) }
+                            .pressStart(enabled) { if (!sel) haptics.segPress(atState, i) }
+                            .clickable(enabled = enabled) { if (!sel) { haptics.segCommit(atState, i); model.setType(t) } }
                             .testTag("type_${t.name.lowercase()}"),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -1070,7 +1083,7 @@ internal val VALUE_W = 108.dp
 
 /** One value row: the label over the value (tap = type it), and the slider as tall as the card allows. */
 @Composable
-private fun ParamRow(param: Param, value: Double, enabled: Boolean, scale: io.github.chronosauros.contour.ui.kit.Scale, onTap: () -> Unit, locked: Boolean = false, bandId: String? = null, onChange: (Double) -> Unit) {
+private fun ParamRow(param: Param, value: Double, enabled: Boolean, scale: io.github.chronosauros.contour.ui.kit.Scale, onTap: () -> Unit, gainStep: Double?, locked: Boolean = false, bandId: String? = null, onChange: (Double) -> Unit) {
     val c = pal
     val live = enabled && !locked // a locked row (GAIN of a pass filter) is dimmed, not draggable, not tappable
     Row(
@@ -1094,7 +1107,7 @@ private fun ParamRow(param: Param, value: Double, enabled: Boolean, scale: io.gi
         ) {
             StackedValue(param.label.asString(), param.number(value), param.unit, c.text)
         }
-        RelSlider(param, value, onChange, Modifier.weight(1f).fillMaxHeight().padding(Grid.INSET), enabled = live, scale = scale, owner = bandId)
+        RelSlider(param, value, onChange, Modifier.weight(1f).fillMaxHeight().padding(Grid.INSET), enabled = live, scale = scale, owner = bandId, gainStep = gainStep)
     }
 }
 
@@ -1113,7 +1126,13 @@ private fun PreampRow(model: AppModel, p: Profile, sender: Sender, actions: Tune
     val c = pal
     val auto = p.preampDb == null
     val autoDb = runCatching { model.shownPreamp(p.copy(preampDb = null)) }.getOrNull()
-    val db = if (auto) autoDb else p.preampDb?.let { model.protocol.heldPreamp(it) } // the value the DAC holds (a whole dB on the Melody and Tiny A)
+    val db = if (auto) autoDb else p.preampDb?.let { stored ->
+        when {
+            !model.protocol.preampFits(p.bands, stored) -> stored
+            model.protocol.usesWalkPlayRules -> model.shownPreamp(p) // register rounding includes emulated HIGH SHELF gains
+            else -> model.protocol.heldPreamp(stored)
+        }
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -1168,6 +1187,7 @@ private fun PreampBar(model: AppModel, p: Profile, db: Double?, auto: Boolean, v
     val hi = model.protocol.preampMax - hs
     val pos = if (db == null || hi <= lo) 0f else ((db - lo) / (hi - lo)).toFloat().coerceIn(0f, 1f)
     // AUTO sits at the right of the bar: switching to it moves right, back to MANUAL left (no sliding indicator: the pair is played on the tap)
+    val autoPress = remember { Any() }
     val switchTo = { toAuto: Boolean -> sender.leaveAb { model.setPreampAuto(toAuto) } }
     // -1 on a right-to-left phone: the slider is mirrored there, a finger moving left raises the preamp ([io.github.chronosauros.contour.ui.kit.MIRROR_VALUE_SLIDERS])
     val sign = sliderSign()
@@ -1196,8 +1216,7 @@ private fun PreampBar(model: AppModel, p: Profile, db: Double?, auto: Boolean, v
                         onEnd = { up -> if (up != null && !blocked) guard.release(up)?.let { model.setPreamp(it) } },
                     ) { ch, dx ->
                         ch.consume()
-                        if (blocked) return@detectHorizontalDragWithEnds
-                        val now = prof.value.preampDb ?: return@detectHorizontalDragWithEnds
+                        if (blocked || prof.value.preampDb == null) return@detectHorizontalDragWithEnds
                         val hs = model.protocol.shelfOffset(prof.value.bands)
                         val lo = model.protocol.preampMin - hs
                         val hi = model.protocol.preampMax - hs
@@ -1207,7 +1226,7 @@ private fun PreampBar(model: AppModel, p: Profile, db: Double?, auto: Boolean, v
                         val raw = acc + (sign * dx).toDp().value * rate
                         acc = raw.coerceIn(lo, hi)
                         val next = io.github.chronosauros.contour.core.Preamp.floorTo(acc, model.protocol.preampStep) // down: never louder than the finger
-                        if (next != now) model.setPreamp(next)
+                        if (next != guard.lastValue) model.setPreamp(next)
                         guard.move(ch.uptimeMillis, ch.position, next)
                         if (!guard.settling(ch.uptimeMillis)) feel.move(next, lo, hi, raw < lo || raw > hi, speed)
                     }
@@ -1240,8 +1259,8 @@ private fun PreampBar(model: AppModel, p: Profile, db: Double?, auto: Boolean, v
                     if (auto) Modifier.lift(shape, Lift.RAISED).background(c.accent, shape).clip(shape)
                     else Modifier.clip(shape).background(c.track).sink(shape),
                 )
-                .pressStart(valid) { haptics.segTap() }
-                .clickable(enabled = valid) { switchTo(!auto) }
+                .pressStart(valid) { haptics.segPress(autoPress) }
+                .clickable(enabled = valid) { haptics.segCommit(autoPress); switchTo(!auto) }
                 .testTag("preamp_auto"),
             contentAlignment = Alignment.Center,
         ) { Text(stringResource(R.string.tune_preamp_auto), style = Type.segment, color = if (auto) c.onAccent else c.textDim, maxLines = 1) }
@@ -1256,12 +1275,12 @@ private fun AbButton(sender: Sender, p: Profile, modifier: Modifier) {
     val shape = RoundedCornerShape(Radii.M)
     val enabled = !sender.busy
     val bypassed = sender.bypassed
+    val abPress = remember { Any() }
     Box(
         modifier.height(48.dp).widthIn(min = 72.dp)
             .clip(shape)
-            // A | B: no sliding indicator: the pair starts at the press and ends 120 ms later
-            .pressStart(enabled) { haptics.segTap() }
-            .clickable(enabled = enabled) { sender.toggleAb(p) }
+            .pressStart(enabled) { haptics.segPress(abPress) }
+            .clickable(enabled = enabled) { haptics.segCommit(abPress); sender.toggleAb(p) }
             .padding(4.dp)
             .testTag("ab_toggle"),
         contentAlignment = Alignment.Center,

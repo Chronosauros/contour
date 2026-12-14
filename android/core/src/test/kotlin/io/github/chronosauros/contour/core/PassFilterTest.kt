@@ -312,8 +312,12 @@ class PassFilterTest {
             val eq = c.importExact(expected)
             assertEquals(codes.keys.toList(), eq.bands.take(codes.size).map { it.type }, config.productName)
             assertEquals(expected, c.planOnExplicitSend(eq.bands, eq.preampDb, expected.activeSlot, true).expected, config.productName)
-            // Disabled pass band: written as gain 0, type kept.
-            assertEquals(5, plan(c, listOf(band(FilterType.HIGH_PASS).copy(enabled = false))).expected.bands[0].typeCode)
+            // A disabled pass band must compile exactly like a neutral peak, including the K13's peak Q scale.
+            val neutral = plan(c, listOf(band(FilterType.PEAK))).expected.bands[0]
+            for (type in pass) {
+                val bypassed = band(type, f = 1000.0, q = 0.71).copy(enabled = false)
+                assertEquals(neutral, plan(c, listOf(bypassed)).expected.bands[0], "$type on ${config.productName}")
+            }
         }
     }
 }

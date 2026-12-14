@@ -125,7 +125,7 @@ object DacSettings {
     /** A choice of [count] options: the data byte a[6] when it is one of them. */
     private fun choice(count: Int): (ByteArray) -> Int? = { a -> u(a[6]).takeIf { it in 0 until count } }
 
-    /** Volume and brightness: the raw byte a[6]. */
+    /** Volume and brightness are range-checked in [forModel], once the model's volume limits are known. */
     private val rawByte: (ByteArray) -> Int? = { a -> u(a[6]) }
 
     /**
@@ -200,7 +200,14 @@ object DacSettings {
         // A slider whose top follows another row (the volume follows VOLUME STEPS) keeps that rule only when the model has the row: without it the top is the template's own max
         // (the JA11 has no VOLUME STEPS row and its volume is 0-60, so DacWrite.hardMax must not allow 120).
         val rule = template.maxRule?.takeIf { r -> placements.any { it.id == r.settingId } }
-        template.copy(section = p.section, group = p.group, writeVerified = p.writeVerified, maxRule = rule, reconnectsAfterWrite = p.reconnectsAfterWrite)
+        val row = template.copy(section = p.section, group = p.group, writeVerified = p.writeVerified, maxRule = rule, reconnectsAfterWrite = p.reconnectsAfterWrite)
+        val range = when (row.kind) {
+            SettingKind.LEVEL -> row.min..DacWrite.hardMax(row)
+            SettingKind.BALANCE -> -row.max..row.max
+            else -> return@map row
+        }
+        val read = row.read as SettingRead.FiioGet
+        row.copy(read = read.copy(decode = { bytes -> read.decode(bytes)?.takeIf { it in range } }))
     }
 
     // ---- header info: read with the settings, shown after the DAC's name -------------------------------------------------------

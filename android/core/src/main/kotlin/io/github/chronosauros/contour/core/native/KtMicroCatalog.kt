@@ -45,9 +45,25 @@ object KtMicroCatalog {
      * reads it with that map (plus 0x24-0x2F as frames of the report), runs TEST EQ on band 0 at its own registers, adds it as TEST (ADD TO CONTOUR) and writes a send with SAVE, at the design rate [KtDesignRates.rateFor] gives it (an assumed one, while
      * [KtDesignRates.KT_RATE_TESTER]; without one it is read only, with the map). false = as 1.9.2: refused for the test ([UnknownTest.KT_OTHER_LAYOUT]), report only, and an entry stored earlier is no target at all ([io.github.chronosauros.contour.core.DeviceTarget.forAdded] null:
      * it would read the text as bands). The Beta is built with true and the release switches it to false when nobody has confirmed: the reporter of issue 28 compares the read with https://equalizer.kiwiears.com and makes a tone probe. The other product ids of that layout
-     * group (0x1132, 0x3006, 0x3001, 0x3030) stay report only whatever this says.
+     * group (0x3006, 0x3001, 0x3030) stay report only whatever this says; 0x1132 has its own switch, [KT1132_TESTER].
      */
     const val KT3016_TESTER = true
+
+    /**
+     * THE switch of the JCALLY PJ3 (31B2:1132, USB name "KT0231H HIFI Audio", https://github.com/Chronosauros/contour/issues/96), whose chip KT0231H keeps its EQ switch at 0x34 and six bands as consecutive pairs from 0x35 to 0x40 ([kt1132Map]), while 0x24-0x2F hold text
+     * and the write acknowledgement is 0x4F, not 0x03. true = the Beta reads it with that map (plus 0x24-0x2F as frames of the report), runs TEST EQ on band 0 at 0x35 and 0x36, adds it as TEST (ADD TO CONTOUR) and writes a send ([KT1132_SAVE]), at the design rate
+     * [KtDesignRates.rateFor] gives it (an assumed one, while [KtDesignRates.KT_RATE_TESTER]; without one it is read only, with the map). Only when all six bands and the switch read plausibly: a unit of the Kiwi Ears Chorus layout (devicePEQ's KT_1132L, the same product id,
+     * Q of the sixth band at 0x3F) fails that and stays a report. false = as 1.9.8: refused for the test ([UnknownTest.KT_OTHER_LAYOUT]), report only, and an entry stored earlier is no target at all ([io.github.chronosauros.contour.core.DeviceTarget.forAdded] null).
+     * The Beta is built with true and the release switches it to false when nobody has confirmed: the reporter of issue 96 confirms ADD, a send, a tone probe and what an unplug keeps. The other product ids of that layout group (0x3006, 0x3001, 0x3030) stay report only whatever this says.
+     */
+    const val KT1132_TESTER = true
+
+    /**
+     * Whether the send to an added KT0231H ([kt1132Map]) ends with SAVE (0x53). Nobody has sent SAVE to this chip: eyad-elghareeb/kt0231h marks it "unverified", devicePEQ sends it to this product id and the maker's tool takes the reply 0x4F as success; the reporter's own write
+     * without SAVE was gone after an unplug. true = a send is the EQ switch (when it reads OFF), the six pairs and SAVE; the unit may leave the USB bus and the read after it is back proves the send, like every KT unit. false = a send is the same frames without SAVE, in RAM, read
+     * back in the same session ([KtMicroCodec.compile], [KtMicroSession.write], like [KtMicroSession.writeGlobalGain] with save false): nothing of it survives an unplug. The owner chooses; the Beta is built with true.
+     */
+    const val KT1132_SAVE = true
 
     /**
      * THE switch of the extra read of a KT unit whose registers 0x24-0x2F hold text (the Tangzu HE-ZBSM, 3302:232D, https://github.com/Chronosauros/contour/issues/30; [UnknownRead.ktRegistersAreText]) and that is not an S-Link: true = the read also asks 0x34-0x3F (the read
@@ -72,6 +88,20 @@ object KtMicroCatalog {
 
     /** The S-Link: VID 0x31B2, PID 0x3016. */
     fun is3016(vid: Int, pid: Int): Boolean = vid == 0x31B2 && pid == 0x3016
+
+    /** The JCALLY PJ3: VID 0x31B2, PID 0x1132 (the chip KT0231H; the Kiwi Ears Chorus has the same product id and another layout). */
+    fun is1132(vid: Int, pid: Int): Boolean = vid == 0x31B2 && pid == 0x1132
+
+    /** The register map of a product id that has one of its own ([kt3016Map], [kt1132Map]), whatever the switches say; null = the layout from 0x26. */
+    fun mapOfProduct(vid: Int, pid: Int): RegisterMap? = when {
+        is3016(vid, pid) -> kt3016Map
+        is1132(vid, pid) -> kt1132Map
+        else -> null
+    }
+
+    /** [mapOfProduct] while the switch of that product ([KT3016_TESTER], [KT1132_TESTER]; the tests give them) is on: the map a unit is read, tested and added with; null = refused or the layout from 0x26. */
+    fun layoutMap(vid: Int, pid: Int, kt3016Tester: Boolean = KT3016_TESTER, kt1132Tester: Boolean = KT1132_TESTER): RegisterMap? =
+        mapOfProduct(vid, pid)?.takeIf { if (is1132(vid, pid)) kt1132Tester else kt3016Tester }
 
     /** The AD1 Pro's record data; its register 0x24 is read by bit 0 like every KT record's (`driver.eqSwitchBit`): both reports of issue 12 read it as 01. */
     private val ad1ProData = GeneratedDevices.KIWI_EARS_AD1_PRO
@@ -129,6 +159,8 @@ object KtMicroCatalog {
         val sendTurnsEqOn: Boolean get() = data.sendTurnsEqOn
         /** What the app's send passes as `eqEnabled` to [KtMicroSession.write]: true (a write only when the switch reads OFF) or null (never touch register 0x24). */
         val sendEqEnabled: Boolean? get() = if (sendTurnsEqOn) true else null
+        /** A send and a switch write end with SAVE: every model but an added PJ3 built with [KT1132_SAVE] false ([addedModel]); false = the same frames without it, read back in the same session. */
+        val saveOnSend: Boolean get() = productName !in addedWithoutSave
         /** A shelf's own limits (record `peq.shelfGainDb`, `peq.shelfQ`), narrower than the model's, or null. */
         val shelfLimits: ShelfLimits? get() = data.shelfLimits
         /** The gain a band of [type] may have (the model's, narrowed for a shelf by [shelfLimits]) and its intended Q range (the register range divided by the type's Q scale, narrowed the same way). */
@@ -177,6 +209,15 @@ object KtMicroCatalog {
     val kt3016Map = RegisterMap("KT_3016L", listOf(RegisterPair(0x37, 0x38), RegisterPair(0x3B, 0x3C), RegisterPair(0x3D, 0x3F), RegisterPair(0x39, 0x3A), RegisterPair(0x35, 0x36)),
         enableRegister = 0x34, writeAck = 3, digitalGainRegister = 0x66)
 
+    /**
+     * The register map of the JCALLY PJ3's chip KT0231H (31B2:1132, issue 96): the EQ switch at 0x34 and six bands as consecutive pairs of gain-and-frequency and Q-and-type registers, 0x35-0x36 to 0x3F-0x40, in the order of their frequencies; the write acknowledgement is 0x4F (not 0x03).
+     * Sources: the reporter's read of the unit (issue 96, comment of 14.12.2026: 0x34 = 1, six pairs 61, 122, 184, 248, 316 and 392 Hz, 0 dB, Q 0.7, and a write of 0x003DFFC4 to 0x35 that read back), https://github.com/eyad-elghareeb/kt0231h (register map, "Support matrix": ACK 0x4F on the chip,
+     * its factory bands) and the maker's own table of register maps by product id (research/protocol/PROTOCOL.md). NOT devicePEQ's "Kiwi Ears KT_1132L" (the Chorus, the same product id): it has five bands and the Q of band 4 at 0x3F, so it would write a Q into this unit's frequency register.
+     * Never written to this unit: 0x43 (CLEAR: it hangs the HID pipe of this chip), 0x41-0x4D (the microphone's ADC EQ bank), 0x24 and everything below 0x34, 0x3A and 0x3B as a Global Gain (here they are band registers), anything above 0x40.
+     */
+    val kt1132Map = RegisterMap("KT0231H", List(6) { RegisterPair(0x35 + 2 * it, 0x36 + 2 * it) },
+        enableRegister = 0x34, writeAck = 0x4F, digitalGainRegister = 0x66)
+
     private fun modelsOf(d: KtMicroData, map: RegisterMap, verified: Boolean): List<Model> =
         (listOf(d.productName) + d.nameAliases).map { Model(it, setOf(d.productId), map, d.reconnectAfterSave ?: PendingRecords.ALLEGRO_RECONNECT_AFTER_SAVE, hardwareVerified = verified) }
 
@@ -218,27 +259,30 @@ object KtMicroCatalog {
     /** The data of the added DACs ([addedModel]), by USB product name: only what a TEST DAC needs, built at runtime from the Allegro Mini's record. */
     private val addedData = java.util.concurrent.ConcurrentHashMap<String, KtMicroData>()
     private val addedModels = java.util.concurrent.ConcurrentHashMap<String, Model>()
+    /** The USB names of the added PJ3s whose send has no SAVE ([addedModel] with [KT1132_SAVE] false): [Model.saveOnSend]. */
+    private val addedWithoutSave = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     /**
-     * The model of a KT Micro DAC the person added after TEST EQ ([io.github.chronosauros.contour.core.AddedDac], kind KT_MICRO): the register layout of the test (base 0x26, two registers per band),
+     * The model of a KT Micro DAC the person added after TEST EQ ([io.github.chronosauros.contour.core.AddedDac], kind KT_MICRO): the register layout of the test (base 0x26, two registers per band; the S-Link's and the PJ3's own map, [mapOfProduct]; [kt1132Save] is [KT1132_SAVE], the tests give it),
      * PEAK, LOW SHELF and HIGH SHELF (the shelves as the JM12, AD1 and CHU II DSP take them: type codes 3 and 4, shelf Q = the register, within +-6 dB and Q 0.7-1.0; not measured on the unit itself), peaks -12..+12 dB, Q 0.2-10, no preamp, the DAC leaves the bus after SAVE; [io.github.chronosauros.contour.core.AddedDac.designRateHz] comes from [KtDesignRates] (24 000 or 48 000 Hz) and decides the register
      * of every band. Everything else is the Allegro Mini's record, which never reaches a setting of this DAC (no Global Gain, no reset).
      */
-    fun addedModel(a: io.github.chronosauros.contour.core.AddedDac): Model {
+    fun addedModel(a: io.github.chronosauros.contour.core.AddedDac, kt1132Save: Boolean = KT1132_SAVE): Model {
         require(a.kind == io.github.chronosauros.contour.core.AddedDac.Kind.KT_MICRO) { "not a KT Micro" }
         val rate = requireNotNull(a.designRateHz) { "the design rate is not known" }
         require(rate == 24000 || rate == 48000) { "the design rate is 24000 or 48000 Hz" }
         val data = allegroData.copy(
             name = a.name, vendorId = a.vid, productId = a.pid, productName = a.name, nameAliases = emptyList(), bands = a.bands, types = io.github.chronosauros.contour.core.AddedDac.OFFERED_TYPES,
             gainMinDb = -12.0, gainMaxDb = 12.0, qMin = 0.2, qMax = 10.0, globalGainUserSteps = null, designRateHz = rate.toDouble(), assumedStreamHz = 48000.0,
-            enableRegister = if (is3016(a.vid, a.pid)) kt3016Map.enableRegister else allegroData.enableRegister,
+            enableRegister = mapOfProduct(a.vid, a.pid)?.enableRegister ?: allegroData.enableRegister,
             // the shelves are the JM12's, AD1's and CHU II DSP's (their three records agree): type codes 3 and 4, the register Q is the shelf Q, within +-6 dB and Q 0.7 to 1.0
             shelfForm = jm12Data.shelfForm, shelfQScale = jm12Data.shelfQScale, shelfLimits = jm12Data.shelfLimits,
             reconnectAfterSave = true, resetOffered = false, eqEnableStatusBytes = true, sendTurnsEqOn = true, eqSwitchBit = true, digitalGainAsFound = true, readTypes = null,
         )
         addedData[a.name] = data
-        // the S-Link's chip keeps its bands elsewhere ([kt3016Map]); every other added unit has the layout from 0x26 ([UnknownTest.ktOtherLayout] keeps the other chips away)
-        val map = if (is3016(a.vid, a.pid)) kt3016Map.copy(name = "ADDED") else registerMap("ADDED", data)
+        // the S-Link's chip ([kt3016Map]) and the PJ3's ([kt1132Map]) keep their bands elsewhere; every other added unit has the layout from 0x26 ([UnknownTest.ktOtherLayout] keeps the other chips away)
+        val map = mapOfProduct(a.vid, a.pid)?.copy(name = "ADDED") ?: registerMap("ADDED", data)
+        if (is1132(a.vid, a.pid) && !kt1132Save) addedWithoutSave += a.name else addedWithoutSave -= a.name
         return Model(a.name, setOf(a.pid), map, true, hardwareVerified = true).also { addedModels[a.name] = it }
     }
 

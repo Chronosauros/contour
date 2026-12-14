@@ -90,6 +90,9 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
     /** A one-line message for the snackbar (what an import from a file did); the shell shows it once and clears it. */
     var notice by mutableStateOf<Notice?>(null)
 
+    /** A return to A can finish after the Activity and its Sender have been replaced. */
+    internal var abRestoreFailure by mutableStateOf<UiText?>(null)
+
     /** A short line shown on the Tune graph for a moment, then faded (a profile made from the DAC); a new line restarts it. */
     var graphNotice by mutableStateOf<Pair<UiText, Long>?>(null)
     fun showOnGraph(text: UiText) { graphNotice = text to System.nanoTime() }
@@ -106,7 +109,7 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         private set
     private var stateJob: Job? = null
     private val dirty = HashMap<String, Profile?>() // null = delete the file
-    private data class WriteRequest(val state: SavedState, val changes: Map<String, Profile?>, val history: Map<String, ProfileHistory>)
+    private data class WriteRequest(val state: SavedState, val changes: Map<String, Profile?>, val history: Map<String, ProfileHistory>, val restore: Boolean)
     private val writes = Channel<WriteRequest>(Channel.UNLIMITED)
     private val pendingDeletes = HashMap<String, () -> Unit>()
     var recentlyDeleted by mutableStateOf<Profile?>(null)
@@ -126,16 +129,24 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         scope.launch(Dispatchers.IO) {
             val outstanding = HashMap<String, Profile?>()
             var writtenHistory: Map<String, ProfileHistory>? = null
+            var restorePending = false
             for (request in writes) {
                 outstanding.putAll(request.changes)
+                restorePending = restorePending || request.restore
                 var failed = false
                 try {
+                    // A restart finds even profiles absent from state.order. Stage their SAVED curves first, also on retries.
+                    if (restorePending && request.history != writtenHistory) {
+                        store.saveHistory(request.history)
+                        writtenHistory = request.history
+                    }
                     // A state.order entry is never published before its profile file exists.
                     outstanding.filterValues { it != null }.toMap().forEach { (id, p) ->
                         store.save(p!!)
                         outstanding.remove(id)
                     }
                     store.saveState(request.state)
+                    restorePending = false
                     if (request.history != writtenHistory) {
                         store.saveHistory(request.history)
                         writtenHistory = request.history
@@ -244,8 +255,8 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         currentId?.takeUnless { it in pendingDeletes }, selectedBand, lastSentId, seeded,
         deletedIds + pendingDeletes.keys)
 
-    private fun enqueueWrite() {
-        if (!loading && !loadError) writes.trySend(WriteRequest(savedState(), dirty.toMap(), history.toMap()))
+    private fun enqueueWrite(restore: Boolean = false) {
+        if (!loading && !loadError) writes.trySend(WriteRequest(savedState(), dirty.toMap(), history.toMap(), restore))
     }
 
     private fun scheduleSave(p: Profile?, id: String) {
@@ -311,8 +322,9 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         val t = transform(old)
         if (t == old) return
         if (!restoring && (t.bands != old.bands || t.preampDb != old.preampDb) && old.id !in gestureRecorded) {
-            record(old.id, EqState(old))
-            if (gestureOpen) gestureRecorded.add(old.id)
+            val before = EqState(old)
+            if (gestureOpen) gestureRecorded[old.id] = before to (history[old.id] ?: ProfileHistory())
+            record(old.id, before)
         }
         if (t.bands != old.bands || t.preampDb != old.preampDb) touches++
         val next = t.copy(updatedAt = System.currentTimeMillis())
@@ -326,7 +338,7 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
     private var loadedHistory: Map<String, ProfileHistory> = emptyMap()
     private var restoring = false
     private var gestureOpen = false
-    private val gestureRecorded = HashSet<String>()
+    private val gestureRecorded = HashMap<String, Pair<EqState, ProfileHistory>>()
 
     /** A new step: [before] goes on top of UNDO and REDO is gone. */
     private fun record(id: String, before: EqState) {
@@ -345,10 +357,13 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
     fun endGesture() {
         if (!gestureOpen) return
         gestureOpen = false
-        for (id in gestureRecorded) {
+        for ((id, start) in gestureRecorded) {
             val h = history[id] ?: continue
             val p = byId(id) ?: continue
-            if (h.undo.lastOrNull() == EqState(p)) history[id] = h.copy(undo = h.undo.dropLast(1))
+            if (start.first == EqState(p)) {
+                history[id] = start.second.copy(sent = h.sent)
+                scheduleState()
+            }
         }
         gestureRecorded.clear()
     }
@@ -516,8 +531,9 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
     fun addBand(freq: Double? = null, gain: Double = 0.0): Boolean {
         val p = current ?: return false
         if (p.bands.size >= maxBands) return false
-        val f = freq ?: widestGapMiddle(p.bands.map { it.freqHz })
-        val band = Band(bandId(), FilterType.PEAK, Math.round(f.coerceIn(20.0, 20_000.0)).toDouble(), round1(gain.coerceIn(protocol.caps.gainMinDb, protocol.caps.gainMaxDb)), 0.71)
+        val caps = protocol.caps
+        val f = freq ?: widestGapMiddle(p.bands.map { it.freqHz }, caps.freqMinHz, caps.freqMaxHz)
+        val band = Band(bandId(), FilterType.PEAK, Math.round(f).toDouble().coerceIn(caps.freqMinHz, caps.freqMaxHz), round1(gain.coerceIn(caps.gainMinDb, caps.gainMaxDb)), 0.71)
         update { it.copy(bands = it.bands + band) }
         selectBand(p.bands.size)
         return true
@@ -565,44 +581,50 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         }
     }
 
-    /** Manual preamp in the curve domain, in 0.1 dB steps. Out-of-range input is rejected, never clamped: a clamp would
+    /** Manual preamp in the curve domain, on the DAC's grid. Out-of-range input is rejected, never clamped: a clamp would
      * turn a preserved (refused) preamp into an accepted one. Micro/Max ask the planner's own rule for the rounded value. */
     fun setPreamp(db: Double): Boolean {
         var applied = false
         update {
-            applied = preampAccepted(it.bands, db)
+            val stored = Preamp.floorTo(db, protocol.preampStep)
+            applied = acceptsStoredPreamp(it.bands, stored, db)
             if (!applied) it
-            else it.copy(preampDb = Preamp.floorTo(db, protocol.preampStep)) // rounded down: never louder than typed
+            else it.copy(preampDb = stored)
         }
         return applied
     }
 
     /** Would [setPreamp] take [db] for these [bands]? The numeric editor asks before it closes. */
-    fun preampAccepted(bands: List<Band>, db: Double): Boolean {
-        val hs = protocol.shelfOffset(bands)
-        if (!db.isFinite()) return false
-        // Micro/Max: accepted iff the value that will be stored (the typed number rounded DOWN to 0.1 dB) passes the planner rule.
-        return if (protocol.usesWalkPlayRules)
-            protocol.preampFits(bands, Preamp.floorTo(db))
-            else db in (protocol.preampMin - hs)..(protocol.preampMax - hs)
+    fun preampAccepted(bands: List<Band>, db: Double): Boolean =
+        acceptsStoredPreamp(bands, Preamp.floorTo(db, protocol.preampStep), db)
+
+    private fun acceptsStoredPreamp(bands: List<Band>, stored: Double, typed: Double = stored): Boolean {
+        if (!stored.isFinite()) return false
+        if (protocol.usesWalkPlayRules) return protocol.preampFits(bands, stored)
+        // Keep the native field's range check even when flooring would hide an out-of-range entry.
+        val range = protocol.preampMin..protocol.preampMax
+        return typed in range && stored in range
     }
 
     /** Why [preampAccepted] says no for [db] (the planner's own refusal text where it has one), or null when it takes it. */
     fun preampRefusal(bands: List<Band>, db: Double): UiText? {
-        if (preampAccepted(bands, db)) return null
         if (!db.isFinite()) return UiText.res(R.string.preamp_enter_number)
+        val stored = Preamp.floorTo(db, protocol.preampStep)
+        if (acceptsStoredPreamp(bands, stored, db)) return null
         val wp = protocol.usesWalkPlayRules
-        val reason = if (wp) protocol.preampRefusal(bands, db) ?: protocol.preampRefusal(bands, Preamp.floorTo(db)) else null
+        val reason = if (wp) protocol.preampRefusal(bands, stored) else null
         val base: UiText = reason?.let { UiText.Core(it) } ?: UiText.res(R.string.preamp_enter_in_range)
-        val near = if (!wp) null else nearestAcceptedPreamp(bands, db)
+        val near = if (!wp) null else nearestAcceptedPreamp(bands, stored)
         return if (near == null) base else UiText.res(R.string.preamp_refusal_nearest, base, if (near == Math.rint(near)) near.toLong().toString() else near.toString())
     }
 
-    /** The 0.1 dB step closest to [db] that [preampAccepted] takes, or null within 40 dB. */
+    /** The closest accepted step on the storage grid, within 40 dB. */
     private fun nearestAcceptedPreamp(bands: List<Band>, db: Double): Double? {
-        if (!db.isFinite()) return null
-        val c = Preamp.floorTo(db)
-        for (k in 0..400) for (s in intArrayOf(1, -1)) Preamp.floorTo(c + s * k / 10.0).let { if (preampAccepted(bands, it)) return it }
+        val step = protocol.preampStep
+        for (k in 1..(40 / step).toInt()) for (s in intArrayOf(1, -1)) {
+            val candidate = Preamp.floorTo(db + s * k * step, step)
+            if (acceptsStoredPreamp(bands, candidate)) return candidate
+        }
         return null
     }
 
@@ -693,13 +715,15 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
     }
 
     /** A profile as RESTORE FROM BACKUP compares it: everything the person sees of it, the band ids left out. */
-    private data class ProfileShape(val name: String, val subtitle: String, val icon: String, val archived: Boolean, val preampDb: Double?, val bands: List<Band>)
+    private data class ProfileShape(val name: String, val subtitle: String, val icon: String, val archived: Boolean, val working: EqState, val saved: EqState)
 
-    private fun shapeOf(p: Profile) = ProfileShape(p.name, p.subtitle, p.icon, p.archived, p.preampDb, p.bands.map { it.copy(id = "") })
+    private fun shapeOf(p: Profile, saved: EqState = history[p.id]?.sent ?: EqState(p)) =
+        ProfileShape(p.name, p.subtitle, p.icon, p.archived, EqState(p.bands.map { it.copy(id = "") }, p.preampDb),
+            EqState(saved.bands.map { it.copy(id = "") }, saved.preampDb))
 
     /**
      * RESTORE FROM BACKUP: adds the profiles of a library file after the existing ones, in the file's order, and says what it did in [notice]. Nothing is removed or replaced: a profile that is
-     * already in the library (same name, headphones line, icon, archived flag, preamp and bands, band ids aside) is skipped, so restoring the same backup twice adds nothing. Every added
+     * already in the library (same name, headphones line, icon, archived flag, working and SAVED EQ, band ids aside) is skipped, so restoring the same backup twice adds nothing. Every added
      * profile and band gets a new id (a reused profile id could be a deleted one, which the next start would delete again), the SAVED version comes with it with the same band ids as the working
      * copy (so EDITED shows as it did), an archived profile comes back archived. The page, the selected band, ON DAC and the touches stay as they are - only a library with no active
      * profile makes the first added active one current. Nothing here goes near the DAC.
@@ -717,8 +741,8 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
             val bands = src.bands.map { it.copy(id = ids.getValue(it.id)) }
             val name = src.name.trim().take(NAME_MAX).ifEmpty { nextDefaultName() }
             val p = Profile(newId(), name, src.subtitle.take(40), src.icon, bands, src.preampDb, src.createdAt, src.updatedAt, src.archived)
-            if (!known.add(shapeOf(p))) { already++; continue }
             val saved = e.saved?.let { s -> EqState(s.bands.map { it.copy(id = ids[it.id] ?: bandId()) }, s.preampDb) } ?: EqState(p)
+            if (!known.add(shapeOf(p, saved))) { already++; continue }
             profiles.add(p)
             history[p.id] = ProfileHistory(sent = saved)
             scheduleSave(p, p.id)
@@ -726,7 +750,7 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
             if (firstActive == null && !p.archived) firstActive = p
         }
         if (noActive) firstActive?.let { currentId = it.id; selectedBand = 0; clampSelection() }
-        if (added > 0) saveStateNow()
+        if (added > 0) saveStateNow(restore = true)
         notice = restoreNotice(added, already, read.skipped, read.entries.size)
     }
 
@@ -759,9 +783,9 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         val i = profiles.indexOfFirst { it.id == id }
         if (i < 0) return
         val p = profiles.removeAt(i)
-        recentlyDeleted = p
         val wasCurrent = currentId == id
         deleted[id] = Triple(p, i, wasCurrent)
+        recentlyDeleted = p
         deletedIds.add(id)
         if (wasCurrent) {
             val after = profiles.drop(i).firstOrNull { it.archived == p.archived }
@@ -780,9 +804,10 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
     }
 
     fun undoDelete(id: String) {
+        if (recentlyDeleted?.id != id) return
         deleteTimers.remove(id)?.cancel()
         val (p, i, wasCurrent) = deleted.remove(id) ?: return
-        if (recentlyDeleted?.id == id) recentlyDeleted = null
+        recentlyDeleted = null
         deletedIds.remove(id)
         profiles.add(i.coerceAtMost(profiles.size), p)
         // A file might have been removed by a completed delete; restore it before un-tombstoning.
@@ -809,9 +834,9 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         enqueueWrite()
     }
 
-    private fun saveStateNow() {
+    private fun saveStateNow(restore: Boolean = false) {
         stateJob?.cancel()
-        enqueueWrite()
+        enqueueWrite(restore)
     }
 
     companion object {
@@ -831,9 +856,11 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
 }
 
 /** Widest gap between existing band frequencies in 20 Hz - 20 kHz (log), its geometric middle; 1 kHz if none. */
-fun widestGapMiddle(freqs: List<Double>): Double {
+fun widestGapMiddle(freqs: List<Double>): Double = widestGapMiddle(freqs, 20.0, 20_000.0)
+
+private fun widestGapMiddle(freqs: List<Double>, minHz: Double, maxHz: Double): Double {
     if (freqs.isEmpty()) return 1000.0
-    val pts = (listOf(20.0, 20_000.0) + freqs.map { it.coerceIn(20.0, 20_000.0) }).sorted()
+    val pts = (listOf(minHz, maxHz) + freqs.map { it.coerceIn(minHz, maxHz) }).sorted()
     var best = 0.0
     var mid = 1000.0
     for (i in 0 until pts.lastIndex) {

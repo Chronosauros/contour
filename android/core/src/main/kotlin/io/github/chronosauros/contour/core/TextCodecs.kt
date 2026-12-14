@@ -33,16 +33,13 @@ object ApoText {
         """^\s*filter\s*\d*\s*:\s*(on|off)\s+([a-z]+)\s*(.*)$""",
         RegexOption.IGNORE_CASE,
     )
-    /**
-     * After a value: the number ends there - no more digits or separators leading to a digit, no exponent. Without it `Gain 2e-1 dB` read as 2 dB,
-     * `Gain -2..5` as -2 and `Fc 1,200.5` as 1.2 Hz, silently; now such a filter is unreadable and named (review 18.11.2026).
-     */
-    private const val END = """(?![\d.,]*\d)(?![eE][-+]?\d)"""
-    private val FC = Regex("""\bfc\s*($NUM)$END\s*(?:hz)?""", RegexOption.IGNORE_CASE)
-    private val GAIN = Regex("""\bgain\s*($NUM)$END\s*(?:db)?""", RegexOption.IGNORE_CASE)
+    /** After the complete value and optional unit, require the next field, a comment or the end of the line. */
+    private const val END = """(?=[.,]?\s*(?:$|[#;]|\b(?:fc|gain|q|bw)(?![a-z])))"""
+    private val FC = Regex("""\bfc\s*($NUM)(?:\s*hz)?$END""", RegexOption.IGNORE_CASE)
+    private val GAIN = Regex("""\bgain\s*($NUM)(?:\s*db)?$END""", RegexOption.IGNORE_CASE)
     private val Q = Regex("""\bq\s*($NUM)$END""", RegexOption.IGNORE_CASE)
     /** A Q or a bandwidth (`BW Oct 1.0`) the line names but [Q] cannot read: the filter is not read, rather than given [DEFAULT_Q]. */
-    private val Q_WORD = Regex("""\b(?:q|bw)\b""", RegexOption.IGNORE_CASE)
+    private val Q_WORD = Regex("""\b(?:q|bw)(?![a-z])""", RegexOption.IGNORE_CASE)
     private val CHANNEL = Regex("""^\s*channel\s*:\s*(.*)$""", RegexOption.IGNORE_CASE)
 
     /**
@@ -90,7 +87,7 @@ object ApoText {
         FilterType.NOTCH, FilterType.BAND_STOP -> "NO"
     }
 
-    private fun num(s: String): Double = s.replace(',', '.').toDouble()
+    private fun num(s: String): Double? = s.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
 
     private enum class Side { BOTH, LEFT, RIGHT, OTHER }
 
@@ -116,6 +113,8 @@ object ApoText {
         val type = typeOf(m.groupValues[2]) ?: return null
         val rest = m.groupValues[3]
         val fc = FC.find(rest)?.groupValues?.get(1)?.let(::num) ?: return null
+        // WalkPlay moves pass filters into range on import, before the fit can refuse an aliased frequency.
+        if (type.isPass && fc > EqSimplify.MAX_REFERENCE_HZ) return null
         // A pass filter has no gain: a stray "Gain" on its line is ignored, so it never reaches a band.
         val gain = if (type.isPass) 0.0 else GAIN.find(rest)?.groupValues?.get(1)?.let(::num) ?: return null
         // No Q at all is APO's default (a shelf or pass filter written without one); a Q or a bandwidth that is there but not read is not.
@@ -156,8 +155,9 @@ object ApoText {
                 continue
             }
             if (PREAMP_LINE.containsMatchIn(line)) {
-                val p = PREAMP.matchEntire(line)
-                if (p != null) { block.preamp = num(p.groupValues[1]); block.preampUnread = false } else block.preampUnread = true
+                val p = PREAMP.matchEntire(line)?.groupValues?.get(1)?.let(::num)
+                if (p != null) block.preamp = p
+                block.preampUnread = p == null
                 continue
             }
             val head = FILTER_LINE.find(line) ?: continue
@@ -171,17 +171,20 @@ object ApoText {
         val notes = ArrayList<String>()
         val global = blocks.first()
         val both = blocks.filter { it.side == Side.BOTH }
-        val left = blocks.filter { it.side == Side.LEFT && it.filters.isNotEmpty() }
-        val right = blocks.filter { it.side == Side.RIGHT && it.filters.isNotEmpty() }
+        val sharedPreamp = preampOf(both, null)
+        val left = blocks.filter { it.side == Side.LEFT }
+        val right = blocks.filter { it.side == Side.RIGHT }
+        val hasLeft = left.any { it.filters.isNotEmpty() }
+        val hasRight = right.any { it.filters.isNotEmpty() }
         val other = blocks.filter { it.side == Side.OTHER && it.filters.isNotEmpty() }
         val chosen: List<Block>
         if (both.any { it.filters.isNotEmpty() }) {
             chosen = both
-            if (left.isNotEmpty() || right.isNotEmpty()) notes += "left/right filters skipped (the file also has filters for both channels)"
-        } else if (left.isNotEmpty()) {
+            if (hasLeft || hasRight) notes += "left/right filters skipped (the file also has filters for both channels)"
+        } else if (hasLeft) {
             chosen = left
-            if (right.isNotEmpty() && !sameEq(left, right, global.preamp)) notes += "left channel imported (file has separate L/R)"
-        } else if (right.isNotEmpty()) {
+            if (hasRight && !sameEq(left, right, sharedPreamp)) notes += "left channel imported (file has separate L/R)"
+        } else if (hasRight) {
             chosen = right
         } else if (other.isNotEmpty()) {
             // only blocks for other channels (C, SL, LFE ...): better than nothing, taken as both
@@ -191,16 +194,16 @@ object ApoText {
             // no block has a filter that was read: the first one with unreadable lines is named in the notes
             chosen = listOf(blocks.firstOrNull { it.unread.isNotEmpty() } ?: global)
         }
-        val preamp = chosen.lastOrNull { it.preamp != null }?.preamp ?: global.preamp
+        val preamp = preampOf(chosen, sharedPreamp)
         val bands = chosen.flatMap { it.filters }.mapIndexed { i, r -> Band(newId(i), r.type, r.freqHz, r.gainDb, r.q, r.enabled) }
         // What could not be read is said, in the blocks that were taken (a right block left out keeps its own lines to itself).
         val unread = chosen.flatMap { it.unread }
         if (unread.size == 1) notes += "filter ${unread[0]} unreadable, skipped"
         else if (unread.size > 1) notes += "filters ${unread.joinToString(", ")} unreadable, skipped"
-        // Said when the block whose Preamp lines decide (the last taken block that has one, else the lines before any Channel) ends on one that could not be
+        // Said when the block whose Preamp lines decide (the last taken block that has one, else the last shared one) ends on one that could not be
         // read - also after a readable one, whose value stays. A global line that a channel block's own preamp overrides is not named (review 18.11.2026).
-        val preampBlock = chosen.lastOrNull { it.preamp != null || it.preampUnread } ?: global
-        if (preampBlock.preampUnread) notes += "preamp unreadable, skipped"
+        val preampBlock = chosen.lastOrNull { it.preamp != null || it.preampUnread } ?: both.lastOrNull { it.preamp != null || it.preampUnread }
+        if (preampBlock?.preampUnread == true) notes += "preamp unreadable, skipped"
         return ImportedEq(bands, preamp, notes)
     }
 
@@ -267,32 +270,28 @@ object ApoText {
         return d.toPlainString()
     }
 
-    /**
-     * A gain or preamp as written to a file: a value with at most two decimals exactly as before, any other value with
-     * the shortest decimal that parses back to the same Double - never a rounded string (rounding up could make it
-     * louder, and could change what the planner decides about it).
-     */
-    private fun fmtGain(x: Double): String {
+    /** Keep every significant decimal of a gain, preamp or shelf Q. Rounding can change the planner's verdict. */
+    private fun fmtExact(x: Double, minDecimals: Int = 1): String {
         val d = BigDecimal.valueOf(x).stripTrailingZeros()
-        return if (d.scale() <= 2) fmt(x, 1, 2) else d.toPlainString()
+        return d.setScale(maxOf(minDecimals, d.scale())).toPlainString()
     }
 
     /**
-     * APO text. Lossless for values with up to 2 decimals (Fc, gain) and 3 (Q); gains and preamp are exact for any value.
+     * APO text. Lossless for values with up to 2 decimals (Fc) and 3 (Q). Gains, preamp and shelf Q are exact.
      * The shape is squig.link's export:
      * its import regex `Filter\s*\d+:\s*(\S+)\s*(\S+)\s*Fc\s*(\S+)\s*Hz\s*Gain\s*(\S+)\s*dB(\s*Q\s*(\S+))?`
      * matches every PK / LSC / HSC line. Pass and stop filters (LPQ / HPQ / BP / AP / NO) have no Gain:
      * Equalizer APO reads them, squig.link skips them.
      */
     fun format(bands: List<Band>, preampDb: Double): String = buildString {
-        append("Preamp: ").append(fmtGain(preampDb)).append(" dB\n")
+        append("Preamp: ").append(fmtExact(preampDb)).append(" dB\n")
         bands.forEachIndexed { i, b ->
             append("Filter ").append(i + 1).append(": ").append(if (b.enabled) "ON" else "OFF")
             append(' ').append(codeOf(b.type)).append(" Fc ").append(fmt(b.freqHz, 0, 2)).append(" Hz")
             if (!b.type.isPass) {
-                append(" Gain ").append(fmtGain(b.gainDb)).append(" dB")
+                append(" Gain ").append(fmtExact(b.gainDb)).append(" dB")
             }
-            append(" Q ").append(fmt(b.q, 2, 3)).append('\n')
+            append(" Q ").append(if (b.type.isShelf) fmtExact(b.q, 2) else fmt(b.q, 2, 3)).append('\n')
         }
     }
 
@@ -304,8 +303,22 @@ object ApoText {
      */
     fun formatProfile(p: Profile, form: ShelfForm): String = format(p.bands, p.effectivePreampDb(form))
 
+    /** AUTO on an emulated high shelf uses the device's whole-dB register minus the shelf offset.
+     * A shelf from another DAC may be off the importer's gain grid. Apply its rounding before computing that offset. */
+    fun formatProfile(p: Profile, target: DeviceTarget): String {
+        val step = target.highShelfStepDb
+        if (p.preampDb != null || step == null || p.bands.none { it.enabled && it.type == FilterType.HIGH_SHELF })
+            return formatProfile(p, target.shelfForm)
+        val bands = p.bands.map { b ->
+            if (b.enabled && b.type == FilterType.HIGH_SHELF) b.copy(gainDb = Preamp.floorTo(b.gainDb, step)) else b
+        }
+        return format(bands, target.shownPreamp(p.copy(bands = bands)))
+    }
+
     /** The text of a `.txt` file: CRLF like squig.link's export (every reader here also takes plain LF). */
     fun fileText(p: Profile, form: ShelfForm): String = formatProfile(p, form).replace("\n", "\r\n")
+
+    fun fileText(p: Profile, target: DeviceTarget): String = formatProfile(p, target).replace("\n", "\r\n")
 
     /**
      * Profile name from a file name: without the extension and without squig.link's trailing " Filters"
@@ -350,12 +363,17 @@ object EqByEarJson {
     fun parse(text: String, newId: (Int) -> String = { "b${it + 1}" }): ImportedEq {
         val s = json.decodeFromString(FileSession.serializer(), text)
         val bands = ArrayList<Band>()
-        for (b in s.bands) {
+        val notes = ArrayList<String>()
+        for ((i, b) in s.bands.withIndex()) {
             val type = ApoText.typeOf(b.type) ?: continue
             // NO is an Equalizer APO token. Keep the existing EQ by Ear session vocabulary.
             if (type == FilterType.NOTCH || type == FilterType.BAND_STOP) continue
+            if (type.isPass && b.fc > EqSimplify.MAX_REFERENCE_HZ) {
+                notes += "filter ${i + 1} unreadable, skipped"
+                continue
+            }
             bands += Band(newId(bands.size), type, b.fc, if (type.isPass) 0.0 else b.gain, b.q, b.enabled)
         }
-        return ImportedEq(bands, if (s.preampAuto) null else s.preampDb)
+        return ImportedEq(bands, if (s.preampAuto) null else s.preampDb, notes)
     }
 }

@@ -194,7 +194,7 @@ interface LibraryActions {
 }
 
 /** A row of the index: one quiet block of 64 dp rows, the lines between them across its full width (owner 25.11.2026). */
-private val ROW_H = 64.dp
+private val ROW_H = Reorder.ROW_DP.dp
 private val ACTION_WIDTH = 96.dp
 /** The pills behind a row stand this far inside its top and bottom edge. */
 private val PILL_INSET = 6.dp
@@ -287,7 +287,12 @@ fun LibraryScreen(
     val haptics = LocalHaptics.current
     val density = LocalDensity.current
     val view = LocalView.current
-    val reorderCtl = remember(model) { Reorder { id, to -> model.moveActive(id, to) } }
+    val reorderCtl = remember(model) {
+        Reorder { id, neighbour, after ->
+            val at = model.active.filterNot { it.id == id }.indexOfFirst { it.id == neighbour }
+            if (at >= 0) model.moveActive(id, if (after) at + 1 else at)
+        }
+    }
     // a card dropped just before the app went to the background (or the library left the screen) is saved in its new place now, not when frames come back
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { reorderCtl.landNow() }
     DisposableEffect(reorderCtl) { onDispose { reorderCtl.landNow() } }
@@ -339,15 +344,21 @@ fun LibraryScreen(
                     if (early != null) return@awaitEachGesture
                     val r = rowCoords[id] ?: return@awaitEachGesture
                     if (!reorderCtl.lift(id, w.x, w.y, r.left, r.width)) return@awaitEachGesture
-                    while (true) {
-                        val ev = awaitPointerEvent(PointerEventPass.Initial)
-                        val ch = ev.changes.firstOrNull { it.id == down.id }
-                        ev.changes.forEach { it.consume() }
-                        if (ch == null || !ch.pressed) break
-                        val p = ch.position + rootOrigin
-                        reorderCtl.move(p.x, p.y)
+                    var released = false
+                    try {
+                        while (true) {
+                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            if (ch.isConsumed) break
+                            released = ch.changedToUp()
+                            ev.changes.forEach { it.consume() }
+                            if (!ch.pressed) break
+                            val p = ch.position + rootOrigin
+                            reorderCtl.move(p.x, p.y)
+                        }
+                    } finally {
+                        if (released) reorderCtl.drop() else reorderCtl.cancel()
                     }
-                    reorderCtl.drop()
                 }
             }
             // One open row at a time: a touch anywhere outside it closes it and is used up by that.
@@ -383,9 +394,7 @@ fun LibraryScreen(
             if (!reorder) unknown.filter { it.likelyEq }.forEach { d ->
                 item(key = "report-${d.key}") {
                     // a test that was interrupted left its band on the DAC: the card says so (the state of the check changes when the restore ends)
-                    val ctx = androidx.compose.ui.platform.LocalContext.current
-                    val checkState = io.github.chronosauros.contour.usb.DacChecks.of(d).state
-                    val owed = remember(d.key, checkState) { io.github.chronosauros.contour.usb.DacChecks.restoreOwed(ctx, d) }
+                    val owed = io.github.chronosauros.contour.usb.DacChecks.of(d).restoreOwed
                     ReportCard(d, owed) { actions.report(d) }
                 }
             }
@@ -1002,18 +1011,18 @@ private fun SwipeRow(
         anim = scope.launch { animate(offset, target) { v, _ -> offset = v } }
     }
 
-    LaunchedEffect(open) {
-        val target = when (open) {
-            Side.NONE -> 0f
-            Side.RIGHT -> -reveal
-            Side.LEFT -> revealLeft
-        }
-        if (offset != target) animateTo(target)
+    val resting = rememberUpdatedState(when (open) {
+        Side.NONE -> 0f
+        Side.RIGHT -> -reveal
+        Side.LEFT -> revealLeft
+    })
+    LaunchedEffect(open, reveal, revealLeft) {
+        if (offset != resting.value || anim?.isActive == true) animateTo(resting.value)
     }
 
     // Arming the full swipe is a threshold the finger crosses (owner 14.11.2026): the snap of the bowstring when it arms ([SwipeFeel] draws the tension on
     // the way), a soft tick when the finger takes it back while still dragging (not when the drag ends, which also disarms).
-    LaunchedEffect(Unit) {
+    LaunchedEffect(fullMargin) {
         var was = false
         snapshotFlow { fullSwipeArmed(-offset, fullAt(revealNow.value), fullSwipeStart) }.distinctUntilChanged().collectLatest { armed ->
             if (armed) haptics.swipeSnap() else if (was && fullSwipeStart != null) haptics.threshold(false)
@@ -1021,7 +1030,7 @@ private fun SwipeRow(
             arm.animateTo(if (armed) 1f else 0f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium))
         }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(fullMargin) {
         var was = false
         snapshotFlow { fullSwipeArmed(offset, fullAt(revealLeftNow.value), fullSwipeStart) }.distinctUntilChanged().collectLatest { armed ->
             if (armed) haptics.swipeSnap() else if (was && fullSwipeStart != null) haptics.threshold(false)
@@ -1121,7 +1130,7 @@ private fun SwipeRow(
             }
             // the block under the row: the revealed strips show it around their pills
             .background(under)
-            .pointerInput(rowId, sign, reorder) {
+            .pointerInput(rowId, sign, reorder, reveal, revealLeft) {
                 if (reorder) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -1187,13 +1196,15 @@ private fun SwipeRow(
                                 tension.move(shownNow, fullPx, fullSwipeArmed(shownNow, fullPx, fullSwipeStart))
                             }
                             tension.start(abs(offset))
+                            var released = false
                             val fireFull = try {
                                 offset = x.coerceIn(lo, hi)
                                 feelTension()
                                 while (true) {
                                     val ev = awaitPointerEvent()
-                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (!ch.pressed) break
+                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                                    if (ch.changedToUp()) { released = true; break }
+                                    if (!ch.pressed || ch.isConsumed) return@awaitEachGesture
                                     x += ch.positionChange().x * sign
                                     ch.consume()
                                     offset = x.coerceIn(lo, hi)
@@ -1203,6 +1214,7 @@ private fun SwipeRow(
                                     fullAt(if (dragSide == Side.RIGHT) revealNow.value else revealLeftNow.value), fullSwipeStart)
                             } finally {
                                 fullSwipeStart = null
+                                if (!released) offset = resting.value
                             }
                             val shown = if (dragSide == Side.RIGHT) -offset else offset
                             val strip = if (dragSide == Side.RIGHT) revealNow.value else revealLeftNow.value

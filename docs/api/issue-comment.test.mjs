@@ -10,7 +10,7 @@ const handler = require('./issue-comment.js');
 const SECRET = 'test-webhook-secret';
 const ENV_KEYS = [
   'CONTOUR_WEBHOOK_SECRET', 'CONTOUR_REPORT_REPO', 'CONTOUR_CONTACT_REPO', 'CONTOUR_CONTACT_TOKEN',
-  'BREVO_API_KEY', 'CONTOUR_OWNER_LOGIN',
+  'BREVO_API_KEY', 'CONTOUR_OWNER_LOGIN', 'CONTOUR_REPORT_TOKEN',
 ];
 const realFetch = globalThis.fetch;
 const realConsole = { log: console.log, warn: console.warn, error: console.error };
@@ -227,6 +227,14 @@ test('ignored: API comment v1', () => assertIgnored(
 test('ignored: API comment v2', () => assertIgnored(
   payload({ comment: { body: 'Another report of this DAC, sent from contoureq.app/add on a computer:\n\n### Summary\n' } }), 'api_comment'));
 
+test('a similar maintainer reply is mailed', async () => {
+  contactIssues = [contactIssue(7, 'tester@example.com')];
+  const body = 'Another report of this DAC confirmed the fix. Please try build 80.';
+  const r = await post(payload({ comment: { body } }));
+  assert.equal(r.json.mailed, 1);
+  assert.ok(JSON.parse(brevoCalls()[0].init.body).textContent.includes(body));
+});
+
 test('CONTOUR_OWNER_LOGIN overrides the author', async () => {
   process.env.CONTOUR_OWNER_LOGIN = 'someone-else';
   contactIssues = [contactIssue(7, 'tester@example.com')];
@@ -284,6 +292,23 @@ test('e-mail addresses are kept, Discord handles skipped', async () => {
   const r = await post(payload());
   assert.deepEqual(r.json, { ok: true, mailed: 1, recipients: 1 });
   assert.deepEqual(brevoCalls().map((c) => JSON.parse(c.init.body).to[0].email), ['tester@example.com']);
+});
+
+test('saved e-mail punctuation survives delivery', async () => {
+  const report = { v: 1, src: 'web', name: 'FiiO KA17', vid: '2972', pid: '0047', eq: 'HID', ifaces: [], browser: 'Chrome' };
+  const addresses = ["o'brien@example.com", 'test+tag!#$%&*-/=?^_{|}~@example.org', '"studio, qa"@example.org'];
+  for (const contact of addresses) {
+    const req = makeReq({ raw: JSON.stringify({ report, contact }) });
+    req.headers.origin = 'https://contoureq.app';
+    const res = makeRes();
+    await require('./device-report.js')(req, res);
+    assert.equal(res.statusCode, 200);
+    const { contactPreview } = JSON.parse(res.body);
+    contactIssues.push({ ...contactPreview, title: contactPreview.title.replace('#test ', '#7 ') });
+  }
+  const r = await post(payload());
+  assert.equal(r.json.mailed, addresses.length);
+  assert.deepEqual(brevoCalls().map((c) => JSON.parse(c.init.body).to[0].email), addresses);
 });
 
 test('addresses are trimmed and deduped case-insensitively', async () => {
@@ -391,6 +416,19 @@ test('one message per recipient; a failed Brevo call does not stop the others', 
   for (const c of brevoCalls()) assert.equal(JSON.parse(c.init.body).to.length, 1);
 });
 
+test('total mail failure allows redelivery', async () => {
+  contactIssues = [contactIssue(7, 'a@example.com')];
+  brevoFail.add('a@example.com');
+  const p = payload();
+  const failed = await post(p);
+  assert.equal(failed.status, 502);
+  assert.deepEqual(failed.json, { ok: false, error: 'brevo', mailed: 0, recipients: 1 });
+  brevoFail.clear();
+  assert.deepEqual((await post(p)).json, { ok: true, mailed: 1, recipients: 1 });
+  assert.deepEqual((await post(p)).json, { ignored: 'duplicate' });
+  assert.equal(brevoCalls().length, 2);
+});
+
 test('a throwing Brevo call is counted as not sent', async () => {
   contactIssues = [contactIssue(7, 'a@example.com')];
   const inner = globalThis.fetch;
@@ -399,7 +437,8 @@ test('a throwing Brevo call is counted as not sent', async () => {
     return inner(url, init);
   };
   const r = await post(payload());
-  assert.deepEqual(r.json, { ok: true, mailed: 0, recipients: 1 });
+  assert.equal(r.status, 502);
+  assert.deepEqual(r.json, { ok: false, error: 'brevo', mailed: 0, recipients: 1 });
   assert.ok(!logs.join('\n').includes('a@example.com'));
 });
 

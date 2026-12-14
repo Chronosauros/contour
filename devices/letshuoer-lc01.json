@@ -146,5 +146,10 @@
     },
     "beyondVendor": "Contour uses the SchemeNo16 ranges and offers PEAK, LOW SHELF and HIGH SHELF.",
     "runs": []
+  },
+  "badges": {
+    "community": [
+      { "name": "andreostrovsky", "url": "https://github.com/andreostrovsky" }
+    ]
   }
 }

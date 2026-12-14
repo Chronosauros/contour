@@ -93,7 +93,7 @@
     <string name="failure_gone">DAC 已被拔下或更换。请插上 DAC 后再试。</string>
     <string name="failure_slot">DAC 切换到了非预期的存储位。请再试一次。</string>
     <!-- The same failure when the DAC said which slot it is on: %1$d = the slot the DAC reports, %2$d = the slot Contour asked for (numbers as the DAC uses them, e.g. 8 or 161) -->
-    <string name="failure_slot_numbers">The DAC reports slot %1$d, not slot %2$d. Try again.</string>
+    <string name="failure_slot_numbers">DAC 当前在存储位 %1$d，而不是存储位 %2$d。请再试一次。</string>
     <string name="failure_generic">无法与 DAC 通信。请重新插拔 DAC 后再试。</string>
     <!-- A note with a send that was verified -->
     <string name="failure_note_slot_name">EQ 已写入 DAC，但 DAC 没有确认存储位名称。</string>
@@ -146,6 +146,10 @@
     <string name="status_new_dac">NEW DAC</string>
     <string name="status_usb_audio">USB AUDIO</string>
     <!-- Report a DAC Contour does not support: the card of the Library (title = the USB name of the device), the sheet and its snackbars. The report is a link to contoureq.app/add/; the app itself stays offline -->
+    <string name="rejected_title">Contour 无法添加此 DAC</string>
+    <string name="rejected_prompt">找到了能调整它 EQ 的应用？请在该 issue 中写下应用名称：</string>
+    <string name="rejected_link" translatable="false">github.com/Chronosauros/contour/issues/%1$d</string>
+    <string name="rejected_url" translatable="false">https://github.com/Chronosauros/contour/issues/%1$d</string>
     <string name="report_card_status">NOT SUPPORTED BY CONTOUR YET</string>
     <string name="report_card_action">ADD</string>
     <!-- The same card when a test left its band on the DAC and the backup is owed: the tap opens the sheet, which puts the EQ back first -->
@@ -288,6 +292,7 @@
     <!-- A send that did not finish stays on the page until a send is verified or it is tapped away. %1$s = the reason -->
     <string name="tune_send_interrupted_read_again">写入中断：已重新读取 DAC，当前显示的是 DAC 中实际保存的内容，EQ 可能只写入了一部分。点击关闭。（%1$s）</string>
     <string name="tune_send_interrupted">写入中断：DAC 中的 EQ 可能只写入了一部分。请重新插上 DAC，Contour 会再次读取。点击关闭。（%1$s）</string>
+    <!-- The RETRO NANO over Bluetooth refused control (BtDac.refused): the unit ended the channel before any reply, which is also what Contour gets while FiiO Control holds it (run 2026-12-11-snowsky-retro-nano-bt-ondemand, F); switching the unit off clears both. Shown with TAP TO CONNECT. %1$s = the DAC name. Draft, owner approves before the Beta. -->
     <string name="bt_refused">%1$s 不接受蓝牙控制：可能 FiiO Control 正连接着它，或者它卡住了。请将其关机，等待一分钟后再开机，Contour 会自动重新连接。</string>
     <!-- Under the controls when HOLD TO SEND is blocked. %1$s = the first problem of the EQ -->
     <string name="tune_send_blocked">无法写入：%1$s（已保存的数值没有改变）</string>
@@ -691,6 +696,8 @@
     <string name="core_issue_read_only">%1$s 在 Contour 中为只读</string>
     <!-- %1$s = the DAC\'s name -->
     <string name="core_issue_uac2_only">%1$s 仅在 UAC 2.0 模式下接收 EQ：请在 FiiO Control 中把 UAC 版本设为 UAC 2.0</string>
+    <!-- %s = the name of the added DAC -->
+    <string name="core_issue_added_uac2_only">%1$s 仅在 UAC 2.0 模式下接收 Contour 的 EQ</string>
     <!-- %1$s = the band number, %2$s = the value, %3$s - %4$s = the range the DAC takes -->
     <string name="core_issue_band_type_unsupported">频段 %1$s：类型不支持</string>
     <string name="core_issue_band_freq_outside">频段 %1$s：频率 %2$s Hz 不在 %3$s 至 %4$s Hz 范围内</string>
@@ -722,7 +729,7 @@
     <string name="core_issue_band_unsafe">频段 %2$s（%1$s）无法安全实现。请降低提升量，或者调整频率或 Q。</string>
     <!-- AUTO preamp needs more than the DAC takes. %1$s = the dB it needs, %2$s = the lowest the DAC takes -->
     <string name="core_issue_auto_needs">这个 EQ 需要 %1$s dB；在这台设备上 Contour 最低只支持 %2$s dB。请减少叠加的提升量。</string>
-    <string name="core_issue_auto_no_band">these boosts would distort loud music, and all %1$s bands are in use. Turn one band off or reduce the boosts.</string>
+    <string name="core_issue_auto_no_band">这些提升会让响度大的音乐失真，而且全部 %1$s 个频段都已占用。请停用一个频段，或减少提升量。</string>
     <!-- %1$s = the DAC\'s name -->
     <string name="core_issue_auto_no_response">自动前置增益：无法算出有效的频响，不能写入 %1$s</string>
     <!-- EPZ TP65: Contour sends no preamp frame to it, so a profile whose preamp is not 0 dB is refused. %1$s = the preamp the profile asks for, in whole dB -->
@@ -843,6 +850,27 @@
     <string name="core_setting_no_reply">无响应</string>
     <!-- Firmware line of the page header. %1$s = the version (1.2.0, or 2.20 on a DAC with a two-part version) -->
     <string name="core_setting_firmware">固件 %1$s</string>
+    <!-- Fosi DS3 words (CoreText.ds3Words; FamilySettings.fosiRows): row labels, options, the eight filters and their short forms -->
+    <string name="core_setting_upsampling">升频</string>
+    <string name="core_setting_usb_mode">USB 模式</string>
+    <string name="core_setting_game_effect">游戏音效</string>
+    <string name="core_setting_led_colour">指示灯颜色</string>
+    <string name="core_setting_sample_format">采样格式</string>
+    <string name="core_setting_none">无</string>
+    <string name="core_setting_fps">FPS</string>
+    <string name="core_setting_virtual_7_1">虚拟 7.1</string>
+    <string name="core_setting_min_phase">最小相位</string>
+    <string name="core_setting_lin_phase_apodizing_fast">线性相位切趾快速滚降</string>
+    <string name="core_setting_lin_phase_fast_low_ripple">线性相位低纹波快速滚降</string>
+    <string name="core_setting_min_phase_fast_low_dispersion">最小相位低色散快速滚降</string>
+    <string name="core_setting_min">MIN</string>
+    <string name="core_setting_lin_apod">LIN APOD</string>
+    <string name="core_setting_lin_fast">LIN FAST</string>
+    <string name="core_setting_lin_fast_lr">LIN FAST LR</string>
+    <string name="core_setting_lin_slow">LIN SLOW</string>
+    <string name="core_setting_min_fast">MIN FAST</string>
+    <string name="core_setting_min_slow">MIN SLOW</string>
+    <string name="core_setting_min_fast_ld">MIN FAST LD</string>
     <!-- Lines of the factory reset result and of the write-back list. %1$s = a setting\'s name, %2$s and %3$s = values -->
     <string name="core_reset_diff_line">%1$s：%2$s → %3$s</string>
     <string name="core_reset_restored">%1$s：已恢复</string>
@@ -852,4 +880,18 @@
     <string name="core_reset_no_reply">%1$s：未恢复（无响应）</string>
     <string name="core_reset_reads">%1$s：未恢复（DAC 回读为 %2$s，备份为 %3$s）</string>
     <string name="send_eq_simplified">EQ 已简化</string>
+    <string name="filter_notch">陷波</string>
+    <string name="filter_band_stop">带阻</string>
+    <string name="ds3_on_no_eq">开 · 无 EQ</string>
+    <string name="ds3_upsampling">会关闭 EQ · 可能失真</string>
+    <string name="ds3_enable_upsampling">开启升频？升频开启期间，DS3 会关闭自身的 EQ。在我们测试的设备上，开启升频后声音还出现了失真。</string>
+    <string name="ds3_enable_eq">开启 EQ？DS3 会先关闭升频，因为两者无法同时使用。</string>
+    <string name="ds3_turn_on">开启</string>
+    <string name="ds3_uac1_eq">UAC 1.0 模式使用独立的 EQ · 8 个频段</string>
+    <string name="ds3_bandwidth">频段 %1$s 没有设置带宽，因此 Contour 只能显示这个存储位。请用 Contour 写入一个 EQ 来替换它。</string>
+    <string name="ds3_centre">频段 %1$s 的频率相对当前采样率过高，因此 Contour 只能显示这个存储位。请用 Contour 写入一个 EQ 来替换它。</string>
+    <string name="ds3_band_q">Contour 无法换算频段 %1$s 的带宽，因此只能显示这个存储位。请用 Contour 写入一个 EQ 来替换它。</string>
+    <string name="ds3_usb_restart">切换到 %1$s？DS3 会以另一种 USB 设备的身份重新启动。拔下后重新插上即可恢复 UAC 2.0。</string>
+    <string name="ds3_game_disconnect">将游戏音效切换为 %1$s？DS3 可能会断开 USB 连接。</string>
+    <string name="ds3_switch">切换到 %1$s</string>
 </resources>

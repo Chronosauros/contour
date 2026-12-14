@@ -3,8 +3,7 @@ package io.github.chronosauros.contour.ui.sheets
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +44,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,7 +78,6 @@ import io.github.chronosauros.contour.core.DacImport
 import io.github.chronosauros.contour.core.ImportedEq
 import io.github.chronosauros.contour.core.native.FiioReset
 import io.github.chronosauros.contour.core.native.TesterAnswers
-import io.github.chronosauros.contour.usb.TonePlayer
 import io.github.chronosauros.contour.core.native.WalkPlayReset
 import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.model.DacEditor
@@ -108,7 +107,6 @@ import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.TestWatch
 import io.github.chronosauros.contour.usb.UsbLog
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.chronosauros.contour.core.isShelf
@@ -218,7 +216,7 @@ fun EditSheet(model: AppModel, id: String, onDone: () -> Unit, onSaveTxt: (profi
                 stringResource(R.string.edit_share),
                 onClick = {
                     val cur = model.byId(id) ?: return@AppButton
-                    val text = runCatching { ApoText.formatProfile(cur, model.protocol.shelfForm) }.getOrNull() ?: return@AppButton
+                    val text = runCatching { ApoText.formatProfile(cur, model.protocol) }.getOrNull() ?: return@AppButton
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(Intent.EXTRA_SUBJECT, cur.name)
                         .putExtra(Intent.EXTRA_TEXT, text)
@@ -363,42 +361,25 @@ private fun IconBoard(current: String, onPick: (String) -> Unit, onDismiss: () -
 
 /** FLAT (one 1 kHz band), PASTE (clipboard APO / AutoEQ / EQ by Ear JSON), OPEN FILE (a .txt), RESTORE FROM BACKUP (every profile of a BACKUP file, added; owner 27.11.2026), FROM DAC (the library profile for what plays, or a new one). The profile opens in Tune. */
 @Composable
-fun NewProfileSheet(model: AppModel, device: DeviceController, editor: DacEditor, onDone: () -> Unit, onRestoreBackup: () -> Unit = {}) {
+fun NewProfileSheet(
+    model: AppModel, device: DeviceController, editor: DacEditor, onDone: () -> Unit, onRestoreBackup: () -> Unit,
+    pickedFile: Uri?, onFileRead: () -> Unit, onPickFile: () -> Unit,
+) {
     val context = LocalContext.current
     var clip by remember { mutableStateOf<Pair<ImportedEq, UiText?>?>(null) }
-    val scope = rememberCoroutineScope()
-    var reading by remember { mutableStateOf(false) }
+    val reading = pickedFile != null
     var fileMessage by remember { mutableStateOf<UiText?>(null) }
-    // OPEN FILE: the system file picker (no storage permission); browsers save squig.link's .txt with odd MIME types.
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            reading = true
-            scope.launch {
-                val incoming = withContext(Dispatchers.IO) { ImportFile.fromUri(context.contentResolver, uri) }
-                reading = false
-                if (incoming.eq != null && ImportFile.create(model, incoming)) onDone()
-                else {
-                    fileMessage = incoming.error ?: model.notice?.text
-                    model.notice = null
-                }
-            }
+    // The shell restores the pick. This sheet only opens after the library has loaded.
+    LaunchedEffect(pickedFile) {
+        val uri = pickedFile ?: return@LaunchedEffect
+        val incoming = withContext(Dispatchers.IO) { ImportFile.fromUri(context.contentResolver, uri) }
+        onFileRead()
+        if (incoming.eq != null && ImportFile.create(model, incoming)) onDone()
+        else {
+            fileMessage = incoming.error ?: model.notice?.text
+            model.notice = null
         }
     }
-    // The clipboard is read and parsed off the main thread: coerceToText reads a copied file (a content URI) whole, so a slow provider or a long text
-    // held the main thread while the sheet opened (an ANR risk). A text longer than a file import takes ([ImportFile.MAX_BYTES]) is no EQ to paste.
-    val clipRead = remember { arrayOfNulls<Job>(1) }
-    fun readClipboard() {
-        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val target = model.importTarget
-        clipRead[0]?.cancel()
-        clipRead[0] = scope.launch {
-            clip = withContext(Dispatchers.IO) {
-                val text = runCatching { cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
-                text?.takeIf { it.length <= ImportFile.MAX_BYTES }?.let(Importer::parse)?.let { Importer.fit(it, target) }
-            }
-        }
-    }
-    LaunchedEffect(model.importTarget) { readClipboard() }
     val snapshot = device.snapshot
     val dacImport = if (device.link == Link.CONNECTED && snapshot != null)
         snapshot.importExact() else null
@@ -406,10 +387,27 @@ fun NewProfileSheet(model: AppModel, device: DeviceController, editor: DacEditor
         // Read again when the sheet's window has the focus back: open the sheet, see nothing to paste, copy the text in the browser, return - PASTE stayed
         // dead until the sheet was closed and opened again. (The system gives the clipboard only to the focused window, so the read waits for the focus.)
         val focused = LocalWindowInfo.current.isWindowFocused
-        var away by remember { mutableStateOf(false) }
-        LaunchedEffect(focused) {
-            if (!focused) away = true
-            else if (away) { away = false; readClipboard() }
+        val target = model.importTarget
+        var generation by remember { mutableIntStateOf(0) }
+        var published by remember(target) { mutableIntStateOf(-1) }
+        LaunchedEffect(focused, target) {
+            val request = ++generation
+            if (!focused) return@LaunchedEffect
+            val result = withContext(Dispatchers.IO) {
+                val item = runCatching {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)
+                }.getOrNull() ?: return@withContext null
+                // A copied file uses the bounded content stream, never an unbounded conversion to text.
+                val text = item.text
+                val eq = if (text != null) text.takeIf { it.length <= ImportFile.MAX_BYTES }?.let { Importer.parse(it.toString()) }
+                    else item.uri?.let { ImportFile.fromUri(context.contentResolver, it).eq }
+                eq?.let { Importer.fit(it, target) }
+            }
+            if (request == generation && target == model.importTarget) {
+                clip = result
+                published = request
+            }
         }
         SheetTitle(stringResource(R.string.new_title))
         Option(stringResource(R.string.new_flat), stringResource(R.string.new_flat_detail), true, "new_empty") {
@@ -420,6 +418,7 @@ fun NewProfileSheet(model: AppModel, device: DeviceController, editor: DacEditor
         // shared file do - it never makes a profile with no band (review 18.11.2026).
         val c = clip?.takeIf { it.first.bands.isNotEmpty() }
         val nothing = clip?.takeIf { it.first.bands.isEmpty() }
+        val shown = published
         Option(
             stringResource(R.string.new_paste),
             when {
@@ -429,9 +428,10 @@ fun NewProfileSheet(model: AppModel, device: DeviceController, editor: DacEditor
                 nothing != null -> stringResource(R.string.import_nothing)
                 else -> stringResource(R.string.new_paste_empty)
             },
-            c != null,
+            c != null && focused && shown == generation,
             "new_paste",
         ) {
+            if (shown != generation || target != model.importTarget) return@Option
             val (eq, _) = c ?: return@Option
             model.create(eq.bands, eq.preampDb)
             onDone()
@@ -443,7 +443,7 @@ fun NewProfileSheet(model: AppModel, device: DeviceController, editor: DacEditor
             "new_file",
         ) {
             fileMessage = null
-            picker.launch(arrayOf("text/plain", "application/octet-stream", "*/*"))
+            onPickFile()
         }
         // the way back of the Library's BACKUP: the sheet closes, the system picker opens, the snackbar says what came in
         Option(stringResource(R.string.library_restore_backup), stringResource(R.string.new_restore_backup_detail), true, "new_backup", onRestoreBackup)
@@ -491,7 +491,13 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
     val b = p.bands.getOrNull(i)
     if (param != Param.PREAMP && b == null) return onDone()
     // The stored value opens as it is, even one outside the range (a preserved import): Done unchanged then keeps it.
-    val start = if (param == Param.PREAMP) p.preampDb?.let { model.protocol.heldPreamp(it) } ?: runCatching { model.shownPreamp(p) }.getOrNull() else param.of(b!!)
+    val start = if (param == Param.PREAMP) p.preampDb?.let { stored ->
+        when {
+            !model.protocol.preampFits(p.bands, stored) -> stored
+            model.protocol.usesWalkPlayRules -> model.shownPreamp(p)
+            else -> model.protocol.heldPreamp(stored)
+        }
+    } ?: runCatching { model.shownPreamp(p) }.getOrNull() else param.of(b!!)
     if (start == null) {
         SheetFrame(onDone) {
             SheetTitle(stringResource(R.string.param_preamp))
@@ -507,6 +513,7 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
     var text by remember { mutableStateOf(TextFieldValue(opening.third, TextRange(0, opening.third.length))) }
     var invalid by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf<UiText?>(null) }
+    fun updateText(value: TextFieldValue) { text = value; invalid = false; reason = null }
     val focus = remember { FocusRequester() }
     val commit = commit@{
         val live = model.current
@@ -555,15 +562,16 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
         val caps = model.protocol.caps
         val shelfType = model.current?.bands?.getOrNull(i)?.type?.takeIf { it.isShelf }
         val range = when (param) {
-            Param.FREQ -> stringResource(R.string.value_range_freq)
+            Param.FREQ -> if (caps.freqMinHz == 20.0 && caps.freqMaxHz == 20000.0) stringResource(R.string.value_range_freq)
+                else stringResource(R.string.value_range_q_shelf, param.number(caps.freqMinHz), param.text(caps.freqMaxHz))
             Param.GAIN -> (shelfType?.let { caps.gainRange(it) } ?: (caps.gainMinDb..caps.gainMaxDb)).let { stringResource(R.string.value_range_gain, "%.1f".format(java.util.Locale.ROOT, it.start), "%.1f".format(java.util.Locale.ROOT, it.endInclusive)) }
-            Param.Q -> if (shelfType != null && caps.shelfLimits != null) caps.qRange(shelfType).let { stringResource(R.string.value_range_q_shelf, "%.2f".format(java.util.Locale.ROOT, it.start), "%.2f".format(java.util.Locale.ROOT, it.endInclusive)) } else stringResource(R.string.value_range_q)
+            Param.Q -> caps.qRange(b!!.type).let { stringResource(R.string.value_range_q_shelf, param.number(it.start), param.number(it.endInclusive)) }
             Param.PREAMP -> if (model.protocol.usesWalkPlayRules) stringResource(R.string.value_range_preamp_whole, "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMin), (if (model.protocol.preampMax > 0) "+" else "") + "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMax))
                 else stringResource(R.string.value_range_preamp_step, "%.1f".format(java.util.Locale.ROOT, model.protocol.preampMin), "%.1f".format(java.util.Locale.ROOT, model.protocol.preampMax), if (model.protocol.preampStep == 1.0) "1" else "0.1")
         }
         // A typed fraction on a whole-dB DAC is saved rounded down (AppModel.setPreamp): say so before DONE, not after (user report 11.11.2026:
         // -3.6 became -4.0 without a word). Only for a value DONE will take; one it refuses gets the refusal instead.
-        val savedAs = if (!wholeDb || invalid) null else text.text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }?.let { typed ->
+        val savedAs = if (!wholeDb || invalid || text.text == opening.third) null else text.text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }?.let { typed ->
             val down = io.github.chronosauros.contour.core.Preamp.floorTo(typed, model.protocol.preampStep)
             val bands = model.current?.bands
             if (bands == null || down == typed || !model.preampAccepted(bands, typed)) null else down
@@ -572,7 +580,7 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             OutlinedTextField(
                 value = text,
-                onValueChange = { text = it; invalid = false; reason = null },
+                onValueChange = ::updateText,
                 label = { Text(range) },
                 isError = invalid,
                 supportingText = when {
@@ -595,7 +603,7 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
                     onClick = {
                         val t = text.text
                         val n = if (t.startsWith("-")) t.drop(1) else "-$t"
-                        text = TextFieldValue(n, TextRange(n.length))
+                        updateText(TextFieldValue(n, TextRange(n.length)))
                     },
                     modifier = Modifier.weight(1f).testTag("value_sign"),
                 )
@@ -677,7 +685,7 @@ fun ReplugSheet(guide: TestWatch.Guide, onToast: (UiText) -> Unit) {
     var tone by remember(guide.vid, guide.pid, guide.name) { mutableStateOf(opened.tone) }
     fun keep() = TestWatch.setAnswers(context.applicationContext, guide.vid, guide.pid, guide.name, TesterAnswers(model, makerApp, tone))
     // the tone check only after EQ STAYED with the tone-check band on the DAC, and only where the tones can reach the DAC: a phone speaker would play all three alike and give a false answer (the review hook shows it anyway)
-    val usbOutput = rememberUsbOutput()
+    val usbOutput = rememberUsbOutput(guide)
     val toneShown = kept == true && remember(guide) { TestWatch.toneCheckAsked(guide.vid, guide.pid, guide.name) } && (usbOutput || TestWatch.reviewTone)
     SheetFrame({ TestWatch.closeGuide() }) {
         if (kept == null) {
@@ -687,7 +695,7 @@ fun ReplugSheet(guide: TestWatch.Guide, onToast: (UiText) -> Unit) {
         } else {
             SheetTitle(stringResource(if (kept) R.string.test_card_kept else R.string.test_card_lost))
             Text(stringResource(if (kept) R.string.test_guide_report_kept else R.string.test_guide_report_lost), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("test_guide_text"))
-            if (toneShown) ToneCheckSection(tone, { tone = it; keep() }, anyOutput = TestWatch.reviewTone)
+            if (toneShown) ToneCheckSection(guide, tone, { tone = it; keep() }, anyOutput = TestWatch.reviewTone)
             AnswerFields(model, makerApp, { model = it; keep() }, { makerApp = it; keep() })
             AppButton(stringResource(R.string.test_card_action), { ReportLink.message(TestWatch.report(context, base, TestWatch.Card(guide.vid, guide.pid, guide.name, kept)), R.string.test_card_not_opened)?.let { onToast(UiText.res(it)) } }, Modifier.fillMaxWidth().testTag("test_guide_report"), primary = true)
         }

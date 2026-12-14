@@ -9,9 +9,9 @@ import kotlin.math.abs
 
 /**
  * The end of a segmented control's pair (design: `_Projects/contour-refs/haptics-research-2026-11-14/claude/haptics-report-and-design.md`, "Projekt:
- * segmenty, zakładki i strony", round 5). The press that picks a new cell plays [Haptics.segStart]; this plays [Haptics.segEnd], the same CLICK for every
+ * segmenty, zakładki i strony", round 5). The press that picks a new cell plays [Haptics.segPress]; this plays [Haptics.segEnd], the same CLICK for every
  * control and every direction, when the sliding indicator [at] (its cell position) has arrived at [target]. Only a move a press started is felt (armed by
- * [Haptics.segStart]): a band picked on the graph, or a slot the DAC reports, moves the indicator in silence.
+ * [Haptics.segCommit]): a band picked on the graph, or a slot the DAC reports, moves the indicator in silence.
  */
 @Composable
 fun SegmentTravel(at: State<Float>, target: Int) {
@@ -22,7 +22,7 @@ fun SegmentTravel(at: State<Float>, target: Int) {
         snapshotFlow { at.value }.collect { v ->
             val goal = targetNow.value.toFloat()
             if (abs(v - goal) <= ARRIVED && abs(goal - rested) >= 0.5f) {
-                if (haptics.segArmed()) haptics.segEnd()
+                haptics.segArrive(at, targetNow.value)
                 rested = goal
             }
         }

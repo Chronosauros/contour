@@ -21,7 +21,7 @@ object KtMicroCodec {
     const val READ = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_READ_OP
     const val WRITE = 0x57
     const val SAVE = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_SAVE_COMMAND
-    /** The EQ switch of the layout from 0x26 (every record and every ordinary added unit); a model with another map (the S-Link, [KtMicroCatalog.kt3016Map]) has its own: always [KtMicroCatalog.RegisterMap.enableRegister] in a frame. */
+    /** The EQ switch of the layout from 0x26 (every record and every ordinary added unit); a model with another map (the S-Link, [KtMicroCatalog.kt3016Map]; the PJ3, [KtMicroCatalog.kt1132Map]) has its own: always [KtMicroCatalog.RegisterMap.enableRegister] in a frame. */
     const val EQ_ENABLE_REGISTER = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_EQ_ENABLE_REGISTER
     const val EQ_OFF = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_EQ_OFF
     const val EQ_ON = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI_EQ_ON
@@ -48,7 +48,7 @@ object KtMicroCodec {
     data class RawBand(val index: Int, val gainTenths: Int, val storedFrequencyHz: Int,
                        val qMilli: Int, val nativeType: Int, val qReservedByte: Int = 0) {
         init {
-            require(index in 0..4 && gainTenths in Short.MIN_VALUE..Short.MAX_VALUE)
+            require(index in 0..5 && gainTenths in Short.MIN_VALUE..Short.MAX_VALUE)
             require(storedFrequencyHz in 0..65535 && qMilli in 0..65535 && qReservedByte in 0..255)
             require(nativeType in READ_TYPES) { "Unknown KT native type $nativeType" }
         }
@@ -200,7 +200,8 @@ object KtMicroCodec {
         if (before.eqControl != eqControl) writes += Frame(packet(model.registers.enableRegister, WRITE, listOf(eqControl) + enableValue),
             mutating = true, expectsReply = true)
         writes += encoded.map { Frame(packet(it.register, WRITE, it.value), mutating = true, expectsReply = true) }
-        writes += Frame(packet(0, SAVE), mutating = true, delayAfterMs = 1000)
+        // SAVE ends a send, unless the model says not ([KtMicroCatalog.Model.saveOnSend], an added PJ3 while KT1132_SAVE is false): then the writes stay in RAM and the session reads them back
+        if (model.saveOnSend) writes += Frame(packet(0, SAVE), mutating = true, delayAfterMs = 1000)
         val expected = before.registers.map { reg ->
             encoded.singleOrNull { it.register == reg.register }
                 ?: if (reg.register == model.registers.enableRegister) RegisterValue(reg.register, listOf(eqControl) + reg.value.drop(1)) else reg
@@ -218,10 +219,8 @@ object KtMicroCodec {
         val eqControl = if (eqEnabled) eqOn(model, before.eqControl) else eqOff(model, before.eqControl)
         require(before.eqControl != eqControl) { "The EQ on ${model.productName} is already ${if (eqEnabled) "ON" else "OFF"}" }
         val enableValue = enableTail(model, before)
-        val writes = listOf(
-            Frame(packet(model.registers.enableRegister, WRITE, listOf(eqControl) + enableValue), mutating = true, expectsReply = true),
-            Frame(packet(0, SAVE), mutating = true, delayAfterMs = 1000),
-        )
+        val writes = listOf(Frame(packet(model.registers.enableRegister, WRITE, listOf(eqControl) + enableValue), mutating = true, expectsReply = true)) +
+            if (model.saveOnSend) listOf(Frame(packet(0, SAVE), mutating = true, delayAfterMs = 1000)) else emptyList()
         val expected = before.registers.map { reg ->
             if (reg.register == model.registers.enableRegister) RegisterValue(reg.register, listOf(eqControl) + reg.value.drop(1)) else reg
         }.sortedBy { it.register }
@@ -354,6 +353,7 @@ object KtMicroCodec {
         return out
     }
     private fun validateBand(model: KtMicroCatalog.Model, b: Band, n: Int) {
+        if (!b.enabled) return // compile writes the neutral filler at this position
         require(b.type in model.nativeTypes) { "Band $n: ${model.productName} takes ${typeList(model)} only" }
         require(b.freqHz.isFinite() && b.freqHz in model.minFrequencyHz..model.maxFrequencyHz) { "Band $n: freq ${b.freqHz} Hz outside ${model.minFrequencyHz}-${model.maxFrequencyHz} Hz" }
         // a shelf may have narrower limits than a peak (record peq.shelfGainDb, peq.shelfQ: what the unit was measured to play)

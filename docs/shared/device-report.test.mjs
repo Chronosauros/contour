@@ -269,6 +269,9 @@ function createMockEnv({ lang = "en", hash = "", hasHid = true, hid = null, fetc
     addEventListener(type, fn) {
       if (!winListeners.has(type)) winListeners.set(type, []);
       winListeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      winListeners.set(type, (winListeners.get(type) || []).filter(f => f !== fn));
     }
   };
 
@@ -283,7 +286,7 @@ function createMockEnv({ lang = "en", hash = "", hasHid = true, hid = null, fetc
     };
   }
 
-  return { doc, win, nav, card, themeBtn, langSwitch, fetch };
+  return { doc, win, nav, card, themeBtn, langSwitch, fetch, winListeners };
 }
 
 function findElementsByTag(root, tag) {
@@ -483,7 +486,21 @@ test("the app's REPORT link after a replug is decoded by the page with replugTes
       if (c.replug) assert.deepEqual(decoded.report.replug, WebHidProbe.validateReport({ ...decoded.report, replug: c.replug }).report.replug, c.name + ": replug survives the page decoder unchanged");
       assert.deepEqual(ctrl.state.report.replug, decoded.report.replug, c.name);
       assert.equal(decoded.report.replug.kept, c.persisted, c.name + ": persistedAfterReplug is replug.kept");
-      assert.ok(env.card.textContent.includes("Unplug check: " + (decoded.report.replug.kept ? "EQ stayed after unplugging" : "EQ lost after unplugging")), c.name);
+      const { after, kept } = decoded.report.replug;
+      const verdict = !after ? "EQ state unknown after unplugging" : kept ? "EQ stayed after unplugging" : "EQ lost after unplugging";
+      assert.ok(env.card.textContent.includes("Unplug check: " + verdict), c.name);
+      if (c.name === "added-after-not-read") {
+        assert.doesNotMatch(env.card.textContent, /EQ lost after unplugging|Active Slot101/);
+        assert.equal(env.doc.getElementById("add-canvas"), null);
+      }
+      if (c.name === "added-kept" || c.name === "added-lost") {
+        assert.ok(env.card.textContent.includes("Active Slot" + after.slot));
+        assert.ok(env.card.textContent.includes("Preamp" + after.preampDb.toFixed(1) + " dB"));
+        assert.ok(env.card.textContent.includes(after.bands.length + " bands read"));
+        const expected = env.doc.createElement("canvas");
+        DeviceReport.drawEqGraph(expected, { bands: after.bands }, env.win);
+        assert.deepEqual(env.doc.getElementById("add-canvas")._canvasOps, expected._canvasOps);
+      }
     } else {
       assert.equal(env.card.textContent.includes("Unplug check"), false, c.name);
     }
@@ -559,7 +576,7 @@ test("formatReplugSummary words the unplug check like the Summary line", () => {
   const f = DeviceReport.formatReplugSummary;
   assert.deepEqual(f({ kept: true, sent: { preampDb: -6, bands: replugBandsD() }, after: { slot: 3, preampDb: -6, bands: replugBandsD() } }),
     { kept: true, title: "Unplug check: EQ stayed after unplugging", text: "sent: 10 bands, preamp -6 dB · after: 10 bands, preamp -6 dB, slot 3" });
-  assert.deepEqual(f({ kept: false, sent: null, after: null }), { kept: false, title: "Unplug check: EQ lost after unplugging", text: "sent: not kept · after: not read" });
+  assert.deepEqual(f({ kept: false, sent: null, after: null }), { kept: false, title: "Unplug check: EQ state unknown after unplugging", text: "sent: not kept · after: not read" });
 });
 
 /* ============================================================================================================== */
@@ -701,9 +718,37 @@ test("read state blocks Step 2 on FiiO factory/bypass slot with dedicated USER1 
   assert.ok(envEn.doc.getElementById("btn-continue-send"), "Read-only report send remains available");
 });
 
-test("Check DAC merges requestDevice + getDevices siblings, enforces consent checkbox, and exposes emergency restore", async () => {
-  const mediaSibling = { vendorId: 0x3302, productId: 0x4362, productName: "Truthear KEYX", collections: [{ usagePage: 0x0C, usage: 0x01 }] };
-  const peqSibling = { vendorId: 0x3302, productId: 0x4362, productName: "Truthear KEYX", collections: [{ usagePage: 0xFF01, usage: 0x01 }] };
+test("WalkPlay remains report-only even if a stale probe offers a write test", async () => {
+  const env = createMockEnv();
+  let sessions = 0;
+  const ctrl = DeviceReport.createController({ window: env.win, navigator: env.nav,
+    probeApi: { ...WebHidProbe, createVerifySession: () => { sessions++; } } });
+  for (const canVerifyWrite of [false, true]) {
+    ctrl.loadProbeResult({ ...appReportWith(), outcome: "ok", canVerifyWrite, verifyBlockedReason: canVerifyWrite ? null : "not-restorable" });
+    assert.deepEqual(ctrl.state.classification, { phase: "read", step2Mode: "unavailable", blockedReason: "not-restorable" });
+    ctrl.state.consentChecked = true;
+    await ctrl.startVerify();
+    assert.equal(sessions, 0);
+    assert.equal(ctrl.state.phase, "read");
+    assert.equal(ctrl.state.report.probe.family, "WalkPlay");
+    assert.equal(ctrl.state.report.verify, undefined);
+  }
+});
+
+const fiioUserProbe = () => ({
+  outcome: "ok", family: "FiiO", vid: 0x2972, pid: 0x0999,
+  usb: { vid: "2972", pid: "0999", name: "Test DAC", eqControl: "HID · 63-byte reports" },
+  probe: {
+    family: "FiiO", slot: { index: 160, label: "USER1" }, preampDb: -2, bandCount: 1,
+    bands: [{ i: 0, type: "PEAK", f: 1000, g: 2, q: 1, enabled: true }],
+    frames: [{ op: "SLOT", tx: "BB 0B 00 00 16 00 C9 EE", rx: "BB 0B 00 00 16 01 A0 3D EE" }]
+  },
+  canVerifyWrite: true, verifyBlockedReason: null, backupSnapshot: { complete: true }
+});
+
+test("Check DAC keeps only chooser interfaces, enforces consent and exposes emergency restore", async () => {
+  const mediaSibling = { vendorId: 0x2972, productId: 0x0999, productName: "Test DAC", collections: [{ usagePage: 0x0C, usage: 0x01 }] };
+  const peqSibling = { vendorId: 0x2972, productId: 0x0999, productName: "Test DAC", collections: [{ usagePage: 0xFF01, usage: 0x01 }] };
   const unrelatedDevice = { vendorId: 0x1234, productId: 0x5678, productName: "Other", collections: [] };
 
   let probedInput = null;
@@ -715,29 +760,11 @@ test("Check DAC merges requestDevice + getDevices siblings, enforces consent che
     selectHidDevice: () => peqSibling,
     probeDevice: async (siblings) => {
       probedInput = siblings;
-      return {
-        outcome: "ok",
-        family: "WalkPlay",
-        vid: 0x3302,
-        pid: 0x4362,
-        device: peqSibling,
-        usb: { vid: "3302", pid: "4362", name: "Truthear KEYX", eqControl: "HID · 63-byte reports" },
-        probe: {
-          family: "WalkPlay",
-          firmware: "0.2",
-          slot: { index: 0, label: "Custom" },
-          preampDb: -2.0,
-          bandCount: 10,
-          bands: [{ i: 0, type: "PEAK", f: 1000, g: 2.0, q: 1.0, enabled: true }],
-          frames: [{ op: "version", tx: "80 0C 00", rx: "80 0C 00 30 2E 32" }]
-        },
-        canVerifyWrite: true,
-        verifyBlockedReason: null,
-        backupSnapshot: { complete: true }
-      };
+      return { ...fiioUserProbe(), device: peqSibling };
     },
-    createVerifySession: () => ({
-      family: "WalkPlay",
+    createVerifySession: (device) => ({
+      device,
+      family: "FiiO",
       needsRestore: () => needsRestoreFlag,
       backup: async () => ({ complete: true }),
       writeTestBand: async () => { needsRestoreFlag = true; },
@@ -761,8 +788,8 @@ test("Check DAC merges requestDevice + getDevices siblings, enforces consent che
 
   const env = createMockEnv({
     hid: {
-      requestDevice: async () => [mediaSibling],
-      getDevices: async () => [mediaSibling, peqSibling, unrelatedDevice]
+      requestDevice: async () => [mediaSibling, peqSibling],
+      getDevices: async () => [mediaSibling, peqSibling, { ...peqSibling }, unrelatedDevice]
     }
   });
 
@@ -777,7 +804,7 @@ test("Check DAC merges requestDevice + getDevices siblings, enforces consent che
 
   await ctrl.checkDac();
   assert.equal(ctrl.state.phase, "read");
-  assert.equal(probedInput.length, 2, "Collects both matching VID:PID siblings and excludes unrelated USB devices");
+  assert.deepEqual(probedInput, [mediaSibling, peqSibling]);
 
   // Attempt starting write test WITHOUT ticking consent checkbox -> blocked
   await ctrl.startVerify();
@@ -791,6 +818,7 @@ test("Check DAC merges requestDevice + getDevices siblings, enforces consent che
   await ctrl.startVerify();
 
   assert.equal(ctrl.state.phase, "replug");
+  assert.equal(ctrl.state.verifySession.device, peqSibling);
   assert.equal(needsRestoreFlag, true);
   assert.ok(env.doc.getElementById("btn-emergency-restore"), "Emergency Restore original EQ button must be visible while needsRestore() is true");
 
@@ -799,6 +827,114 @@ test("Check DAC merges requestDevice + getDevices siblings, enforces consent che
   assert.equal(emergencyCalled, 1);
   assert.equal(ctrl.state.phase, "verified");
   assert.equal(ctrl.state.report.verify.status, "passed");
+});
+
+test("Restore debt survives navigation and serializes both restore orders", async () => {
+  for (const emergencyFirst of [true, false]) {
+    const env = createMockEnv(), fetch = mkFetch();
+    let release, restores = 0, closed = 0, owed = false;
+    const restore = async () => {
+      if (++restores === 1) { await new Promise(resolve => { release = resolve; }); return false; }
+      owed = false;
+      return true;
+    };
+    const session = {
+      backup: async () => ({}), writeTestBand: async () => { owed = true; }, readBack: async () => true,
+      needsRestore: () => owed, skipReplug() {}, restore, restoreOriginalEq: restore, close() { closed++; },
+      result: () => ({ ...appReportWith().verify, status: owed ? "restore-mismatch" : "passed", restoredMatch: !owed })
+    };
+    const ctrl = DeviceReport.createController({ window: env.win, navigator: env.nav, fetch,
+      probeApi: { ...WebHidProbe, createVerifySession: () => session } });
+    ctrl.loadProbeResult(fiioUserProbe());
+    ctrl.state.consentChecked = true;
+    await ctrl.startVerify();
+    const event = { preventDefault() { this.prevented = true; } };
+    env.winListeners.get("beforeunload")[0](event);
+    assert.ok(event.prevented && event.returnValue);
+    await ctrl.start("#about");
+    assert.equal(ctrl.state.phase, "replug");
+    let cancel;
+    env.nav.hid.requestDevice = () => new Promise(resolve => { cancel = resolve; });
+    const chooser = ctrl.replugNow();
+    await Promise.all([ctrl.emergencyRestore(), ctrl.skipReplug()]);
+    assert.equal(restores, 0);
+    cancel([]);
+    await chooser;
+    env.nav.hid.requestDevice = async () => [];
+    const pending = emergencyFirst ? ctrl.emergencyRestore() : ctrl.skipReplug();
+    assert.ok(env.doc.getElementById("btn-emergency-restore").disabled);
+    if (emergencyFirst) assert.ok(env.doc.getElementById("btn-skip-replug").disabled);
+    await Promise.all([ctrl.emergencyRestore(), ctrl.skipReplug(), ctrl.replugNow(), ctrl.reset(), ctrl.checkDac()]);
+    assert.equal(restores, 1);
+    release();
+    await pending;
+    await ctrl.reset();
+    await ctrl.checkDac();
+    await ctrl.start(await WebHidProbe.encodeFragmentV2(appReportWith()));
+    assert.equal(ctrl.state.verifySession, session);
+    assert.equal(closed, 0);
+    assert.equal(ctrl.state.report.verify.status, "restore-mismatch");
+    if (emergencyFirst) assert.ok(env.doc.getElementById("btn-replug-now"));
+    else assert.ok(env.doc.getElementById("btn-reset").disabled);
+    await ctrl.emergencyRestore();
+    assert.equal(ctrl.state.verifyResult.status, "passed");
+    assert.equal(ctrl.state.report.verify.restoredMatch, true);
+    assert.equal(closed, 1);
+    assert.equal(env.winListeners.get("beforeunload").length, 0);
+    await env.doc.getElementById("btn-continue-send").trigger("click");
+    await ctrl.submitReport();
+    assert.equal(fetch.calls.at(-1).body.report.verify.status, "passed");
+  }
+});
+
+test("Failed comparison goes straight to restore with the fresh probe", async () => {
+  const env = createMockEnv();
+  let owed = false, restored = false, done;
+  const fresh = { ...fiioUserProbe().probe, preampDb: -3, frames: [{ op: "PREAMP", tx: "BB 0B 00 02 17 00 42 EE", rx: "BB 0B 00 02 17 02 FF E2 91 EE" }] };
+  const session = {
+    backup: async () => ({}), backupProbe: fresh, needsRestore: () => owed,
+    writeTestBand: async () => { owed = true; },
+    readBack: async () => {
+      assert.ok(!env.doc.getElementById("add-canvas")._canvasOps.some(op => op[1] === "✓"));
+      return false;
+    },
+    restore: async () => {
+      done = env.card.textContent.includes("✓Read back & compare");
+      restored = true;
+      owed = false;
+      return true;
+    },
+    result: () => ({ ...appReportWith().verify, status: "readback-mismatch", readbackMatch: false, restoredMatch: restored })
+  };
+  const ctrl = DeviceReport.createController({ window: env.win, navigator: env.nav, fetch: mkFetch(),
+    probeApi: { ...WebHidProbe, createVerifySession: () => session } });
+  ctrl.loadProbeResult(fiioUserProbe());
+  ctrl.state.consentChecked = true;
+  await ctrl.startVerify();
+  assert.equal(ctrl.state.phase, "verified");
+  assert.equal(done, false);
+  assert.equal(ctrl.state.report.verify.restoredMatch, true);
+  assert.deepEqual(ctrl.state.report.probe, fresh);
+  await env.doc.getElementById("btn-continue-send").trigger("click");
+  assert.doesNotMatch(env.card.textContent, /Read-only scan/);
+  assert.match(env.card.textContent, /Write test finished with a mismatch/);
+});
+
+test("Slot drift before writing shows a skipped test and offers Check DAC", async () => {
+  const env = createMockEnv();
+  const ctrl = DeviceReport.createController({ window: env.win, navigator: env.nav,
+    probeApi: { ...WebHidProbe, createVerifySession: () => ({
+      backup: async () => { throw new WebHidProbe.ProbeSafetyError("slot-drift"); },
+      needsRestore: () => false, setError() {},
+      result: () => ({ ...appReportWith().verify, status: "skipped", readbackMatch: null, restoredMatch: null })
+    }) } });
+  ctrl.loadProbeResult(fiioUserProbe());
+  ctrl.state.consentChecked = true;
+  await ctrl.startVerify();
+  assert.match(env.card.textContent, /Safe write test skipped/);
+  assert.match(env.card.textContent, /The active EQ slot changed/);
+  assert.doesNotMatch(env.card.textContent, /mismatch|restore was attempted/i);
+  assert.equal(env.doc.getElementById("btn-reset").textContent, "Check DAC");
 });
 
 /* ============================================================================================================== */
@@ -1013,6 +1149,96 @@ const unreadWeb = (over = {}) => ({
   usb: { vid: "1234", pid: "5678", name: "Mystery DAC", eqControl: "HID · 64-byte reports", ...(over.usb || {}) },
   probe: { family: "none", frames: [], ...(over.probe || {}) },
   env: { browser: "Chrome 142 · macOS 15" },
+});
+
+test("A late POST cannot change a newer fragment", async () => {
+  for (const fail of [false, true]) {
+    let release;
+    const fetch = async (url, init) => {
+      if (init.method === "GET") return { ok: true, json: async () => ({}) };
+      await new Promise(resolve => { release = resolve; });
+      if (fail) throw new Error("offline");
+      return { ok: true, json: async () => ({ url: "https://github.com/Chronosauros/contour/issues/42" }) };
+    };
+    const { ctrl, env } = await finishOf(unreadApp(), { fetch });
+    const old = ctrl.submitReport();
+    await ctrl.start(await WebHidProbe.encodeFragmentV2(unreadApp({ usb: { pid: "8888" } })));
+    release();
+    await old;
+    assert.equal(ctrl.state.phase, "finish");
+    assert.equal(ctrl.state.report.usb.pid, "8888");
+    assert.equal(ctrl.state.sentResponse, null);
+    assert.equal(ctrl.state.networkError, "");
+    assert.equal(env.doc.getElementById("btn-submit-report").disabled, false);
+  }
+});
+
+test("Rechecking a different DAC clears model and maker answers", async () => {
+  const first = { productName: "FiiO" }, second = { productName: "Other" };
+  const env = createMockEnv({ hid: { requestDevice: async () => [second] } }), fetch = mkFetch();
+  const ctrl = DeviceReport.createController({ window: env.win, navigator: env.nav, fetch,
+    probeApi: { ...WebHidProbe, probeDevice: async () => ({ ...unreadWeb(), device: second, outcome: "unknownChip" }) } });
+  ctrl.loadProbeResult({ ...unreadWeb({ probe: { family: "FiiO" } }), device: first, outcome: "ok", verifyBlockedReason: "factory-slot" });
+  await env.doc.getElementById("btn-continue-send").trigger("click");
+  for (const id of ["in-answer-model", "in-answer-maker"]) {
+    const field = env.doc.getElementById(id);
+    field.value = "FiiO";
+    await field.trigger("input");
+  }
+  await env.doc.getElementById("btn-back-scan").trigger("click");
+  await env.doc.getElementById("btn-recheck-fiio").trigger("click");
+  assert.equal(ctrl.state.answerModel, "");
+  assert.equal(ctrl.state.answerMaker, "");
+  await env.doc.getElementById("btn-continue-send").trigger("click");
+  await ctrl.submitReport();
+  assert.equal(fetch.calls.at(-1).body.report.answers, undefined);
+});
+
+test("Only enabled pass filters count at zero gain", async () => {
+  const bands = ["LOW_PASS", "HIGH_PASS", "BAND_PASS", "PEAK", "LOW_PASS"].map((type, i) =>
+    ({ i, type, f: 1000, g: 0, q: 1, enabled: i !== 4 }));
+  const { text } = await finishOf(unreadWeb({ probe: { family: "FiiO", bands } }), { fromApp: false });
+  assert.match(text(), /3 active \/ 5/);
+});
+
+test("Copy raw JSON waits for successful clipboard completion", async () => {
+  const { ctrl, env } = await finishOf(unreadApp());
+  env.win.setTimeout = () => 1;
+  const copy = () => env.doc.getElementById("btn-copy-json").trigger("click");
+  for (const clipboard of [undefined, { writeText: async () => { throw new Error("denied"); } }]) {
+    env.nav.clipboard = clipboard;
+    await copy();
+    assert.equal(ctrl.state.copiedJson, false);
+  }
+  let release;
+  env.nav.clipboard = { writeText: () => new Promise(resolve => { release = resolve; }) };
+  const pending = copy();
+  assert.equal(ctrl.state.copiedJson, false);
+  release();
+  await pending;
+  assert.equal(ctrl.state.copiedJson, true);
+});
+
+test("Unknown replug persistence is never called volatile", () => {
+  const env = createMockEnv();
+  const ctrl = DeviceReport.createController({ window: env.win, navigator: env.nav, probeApi: WebHidProbe });
+  ctrl.state.verifyResult = appReportWith().verify;
+  ctrl.state.phase = "verified";
+  ctrl.render();
+  assert.match(env.card.textContent, /Unplug check: EQ state unknown after unplugging/);
+  assert.doesNotMatch(env.card.textContent, /volatile|replug check skipped/);
+});
+
+test("Fallback reports omit out-of-range preamp and count but keep frames", () => {
+  const env = createMockEnv();
+  const ctrl = DeviceReport.createController({ window: env.win, navigator: env.nav, probeApi: WebHidProbe });
+  const frames = [{ op: "PREAMP", tx: "80 03", rx: "80 03 00 00 2D" }];
+  ctrl.loadProbeResult({ ...unreadWeb({ probe: { family: "WalkPlay", frames, preampDb: 45, bandCount: 200 } }), outcome: "ok" });
+  assert.deepEqual(ctrl.state.report.probe, { family: "WalkPlay", frames });
+  assert.ok(WebHidProbe.validateReport(ctrl.state.report).ok);
+  const bands = [{ i: 0, type: "PEAK", f: 13619, g: 1464, q: 0 }];
+  ctrl.loadProbeResult({ ...unreadWeb({ probe: { family: "KT Micro", frames, bands, bandCount: 1 } }), outcome: "ok" });
+  assert.deepEqual(ctrl.state.report.probe, { family: "KT Micro", frames });
 });
 
 test("app report with answers: the finish screen shows Model, Maker app with EQ and Tone check read-only, with no inputs, and sends them unchanged", async () => {

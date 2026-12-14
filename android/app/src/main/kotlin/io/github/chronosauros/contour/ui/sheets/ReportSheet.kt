@@ -77,7 +77,7 @@ fun ReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, 
         return
     }
     // A previous test's backup still takes priority. Recheck when the restore finishes.
-    if (remember(dac, DacChecks.of(dac).state) { DacChecks.restoreOwed(context, dac) }) {
+    if (DacChecks.of(dac).restoreOwed) {
         AddSheet(dac, onDone, onToast, restoreOnly = true)
         return
     }
@@ -152,12 +152,15 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
             ReportRow(stringResource(R.string.report_row_eq_control), eq, "report_eq")
             ReportRow(stringResource(R.string.report_row_chip), chipText, "report_chip") {
                 CheckButton(enabled = !checking) {
+                    if (checking) return@CheckButton
                     checking = true
+                    chip = null
                     scope.launch {
-                        val r = chipCheck.run(dac)
-                        // refused or failed: the row stays as it was (Not checked) and nothing goes into the report
-                        if (r is ChipResult.Done) chip = r.outcome
-                        checking = false
+                        try {
+                            chip = (chipCheck.run(dac) as? ChipResult.Done)?.outcome
+                        } finally {
+                            checking = false
+                        }
                     }
                 }
             }
@@ -175,7 +178,8 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
                 .lift(button, Lift.RAISED)
                 .clip(button)
                 .background(c.text)
-                .clickable(role = Role.Button) {
+                .clickable(enabled = !checking, role = Role.Button) {
+                    if (checking) return@clickable
                     haptics.tap()
                     val url = DeviceReport.link(baseUrl, dac, env, chip, answers = TesterAnswers(model, makerApp))
                     if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
@@ -194,6 +198,7 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
                 onToast(UiText.res(R.string.report_copied))
             },
             modifier = Modifier.fillMaxWidth().testTag("report_copy"),
+            enabled = !checking,
         )
     }
 }

@@ -63,6 +63,7 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -214,12 +215,18 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     private fun expected(k: Kind) = measured[k] ?: k.defaultMs
     private var transfers = 0
     private var settleJob: Job? = null
+    // Include the whole settings queue, even between writes or while fitting. Leave TAP TO CONNECT available on a reconnect.
+    private val settingsPending: Boolean get() = writeJob != null && link == Link.CONNECTED
+    private var transferRunning by mutableStateOf(false)
+    private var transferVisible by mutableStateOf(false)
     /** A transfer is running. */
-    var transferActive by mutableStateOf(false)
-        private set
+    var transferActive: Boolean
+        get() = transferRunning || settingsPending
+        private set(value) { transferRunning = value }
     /** A transfer is running or ended less than [SETTLE_MS] ago: HOLD TO SEND says SAVING TO DAC. */
-    var transferring by mutableStateOf(false)
-        private set
+    var transferring: Boolean
+        get() = transferVisible || settingsPending
+        private set(value) { transferVisible = value }
     /** When the time ramp of the running transfers reaches its mark ([SystemClock.elapsedRealtime]); chained transfers extend it. */
     var transferEndMs by mutableStateOf(0L)
         private set
@@ -251,6 +258,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     }
     /** The DAC went away or changed: nothing of the old session carries over. */
     private fun dropDacWork() {
+        cancelFactoryReset()
         endScan()
         followJob?.cancel()
         following = false
@@ -309,6 +317,9 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         private set
     var settingsReading by mutableStateOf(false)
         private set
+    /** Completed settings reads, including failures and unchanged results. */
+    var settingsPasses by mutableIntStateOf(0)
+        private set
     /** Counts the first reads of connections; the page reads its settings after each one. */
     var connectReads by mutableIntStateOf(0)
         private set
@@ -319,6 +330,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
      * other DAC work to finish, and holds the DAC ([busy]) while it reads. The slot the app knows is not touched.
      */
     fun readSettings() {
+        if (!resetReplugged) return
         // The Dawn Pro 2 and the Allegro Mini fill their rows from the connect read ([publishFamilySettings]); there is no separate settings pass for them. The Echo-A is a WalkPlay DAC: it has one.
         if (link != Link.CONNECTED || (protocol.isFamily && protocol.echo == null) || protocol.settings.none { it.read != null }) return
         if (settingsJob?.isActive == true) return
@@ -344,10 +356,12 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 }
             } finally {
                 settingsReading = false
+                // Counted also when the pass returns early (busy, no DAC, no permission): a VOLUME STEPS hold waits for it.
+                if (epoch == connectionEpoch) settingsPasses++
             }
         }
     }
-    private var writeJob: Job? = null
+    private var writeJob by mutableStateOf<Job?>(null)
 
     /** A setting write the person asked for that has not run yet: the value, the connection it was asked on, and who is told. */
     private class QueuedSetting(val value: Int, val epoch: Long, val confirmed: Boolean, val onDone: (SettingWriteOutcome?) -> Unit, val onDropped: () -> Unit)
@@ -374,12 +388,18 @@ class DeviceController(private val context: Context, private val scope: Coroutin
      * [settingValues]. A verified VOLUME STEPS re-reads the settings (the volume may rescale and the slider top moves).
      */
     fun writeSetting(id: String, value: Int, confirmed: Boolean = false, onDropped: () -> Unit = {}, onDone: (SettingWriteOutcome?) -> Unit) {
+        if (verifyingSave || !resetReplugged) return onDone(null)
         val s = pageRows(protocol).firstOrNull { it.id == id }
         if (protocol.fosi != null && s?.reconnectsAfterWrite == true && !confirmed) return onDone(null)
         if (s == null || !s.writeEnabled || dacIsPreview || link != Link.CONNECTED) return onDone(null)
         settingQueue.remove(id)
         settingQueue[id] = QueuedSetting(value, connectionEpoch, confirmed, onDone, onDropped)
-        if (writeJob?.isActive != true) writeJob = scope.launch { drainSettings() }
+        if (writeJob?.isActive != true) {
+            val job = scope.launch(start = CoroutineStart.LAZY) { drainSettings() }
+            writeJob = job
+            job.invokeOnCompletion { if (writeJob === job) writeJob = null }
+            job.start()
+        }
     }
 
     /**
@@ -415,10 +435,21 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                     when (outcome) {
                         SettingWriteOutcome.NoReply -> {
                             unsureSettings += id
-                            protocol.fosi?.switchesOff(id, q.value)?.let { unsureSettings += it }
+                            val other = protocol.fosi?.switchesOff(id, q.value)
+                            if (other != null) unsureSettings += other
+                            // These rows come from the family snapshot. The SET may have landed, including the other half of a DS3 switch.
+                            if (q.epoch == connectionEpoch && protocol.isFamily && protocol.echo == null) {
+                                readValues = readValues - id
+                                if (other != null) readValues = readValues - other
+                                if (id == FamilySettings.EQ_SWITCH || id == FamilySettings.UPSAMPLING || id == FamilySettings.PRESET ||
+                                    id == FamilySettings.PRE_GAIN || id == FamilySettings.USB_MODE || id == FamilySettings.GAME) snapshot = null
+                            }
                         }
                         null -> Unit
                         else -> unsureSettings -= id
+                    }
+                    if (id == "volume-steps" && outcome != SettingWriteOutcome.Verified) {
+                        settingQueue.remove("volume")?.onDropped?.invoke()
                     }
                     q.onDone(outcome)
                 }
@@ -452,7 +483,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         var waits = 0
         while ((busy || scanning || following || connecting || openPending) && waits++ < 400) delay(25)
         // Not while A/B is on B: the DAC then plays the flat B from RAM, and a setting write that ends with a flash save could store it.
-        if (epoch != connectionEpoch || busy || scanning || following || connecting || openPending || abBypassed) return null
+        if (epoch != connectionEpoch || busy || verifyingSave || !resetReplugged || scanning || following || connecting || openPending || abBypassed) return null
         val d = findDac() ?: return null
         if (!permitted(d)) return null
         var outcome: SettingWriteOutcome? = null
@@ -499,7 +530,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     private suspend fun runTrimWrite(value: Int, epoch: Long): SettingWriteOutcome? {
         var waits = 0
         while ((busy || scanning || following || connecting || openPending) && waits++ < 400) delay(25)
-        if (epoch != connectionEpoch || busy || scanning || following || connecting || openPending || abBypassed || link != Link.CONNECTED) return null
+        if (epoch != connectionEpoch || busy || verifyingSave || scanning || following || connecting || openPending || abBypassed || link != Link.CONNECTED) return null
         val target = protocol
         if (!target.takesVolumeTrim) return null
         val (profile, held) = trimResend() ?: run {
@@ -518,6 +549,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         val out = sendWith("max volume") { d -> client.writeProfile(d, fitted.profile, slot, null, trimDb = value) }
         if (out.verified) {
             volumeTrims.set(target, value)
+            // The new preamp register may now be shared by several profiles at the floor. Keep the verified profile's link current.
+            if (held) snapshot?.let { setLink(it.slot, profile.id, fingerprint(it)) }
             return SettingWriteOutcome.Verified
         }
         // Not proven: what the DAC holds is read under the level the row still shows.
@@ -620,7 +653,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         var outcome: SettingWriteOutcome? = null
         var waits = 0
         while ((busy || scanning || following || connecting || openPending) && waits++ < 400) delay(25)
-        if (epoch != connectionEpoch || busy || scanning || following || connecting || openPending) return null
+        if (epoch != connectionEpoch || busy || verifyingSave || scanning || following || connecting || openPending) return null
         val d = findDac() ?: return null
         if (!permitted(d)) return null
         busy = true
@@ -653,12 +686,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 read != null -> SettingWriteOutcome.Mismatch(read)
                 else -> SettingWriteOutcome.NoReply
             }
-            if (epoch == connectionEpoch) {
-                // Even a failed pair may have switched one row. Show both actual readings.
-                if (w.verified || fosi) {
-                    w.readBack?.let { snapshot = recordFosiRead(it); publishFamilySettings() }
-                } else if (read != null) readValues = readValues + (id to SettingReading(id, read, null))
-            }
+            // Even a mismatch can mean the active EQ changed. Show the actual read, including both halves of a DS3 switch.
+            if (epoch == connectionEpoch) w.readBack?.let { snapshot = recordFosiRead(it); publishFamilySettings() }
             UsbLog.line("settings write: ${if (w.verified) "VERIFIED" else w.mismatches.firstOrNull() ?: "NOT VERIFIED"}")
         }
         return outcome
@@ -704,7 +733,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             if (!permitted(d)) return@launch sink("WRITETEST $safe no USB permission for the DAC")
             var waits = 0
             while ((busy || scanning || following || connecting || openPending) && waits++ < 400) delay(25)
-            if (busy || scanning || following || connecting || openPending) return@launch sink("WRITETEST $safe busy: Contour is still working on the DAC")
+            if (busy || verifyingSave || !resetReplugged || scanning || following || connecting || openPending) return@launch sink("WRITETEST $safe busy: Contour is still working on the DAC")
             busy = true
             var done = false
             try {
@@ -792,13 +821,15 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     var abBypassed by mutableStateOf(false)
         private set
     private var abReference: DacSnapshot? = null
-    @Volatile private var connectionEpoch = 0L
+    /** Read-only outside: a screen or the sender captures it when a gesture starts and refuses the send if the DAC changed since. */
+    @Volatile internal var connectionEpoch = 0L
+        private set
 
     /** The slot tapped in Tune. Only user slots can be send destinations. */
     var selectedSlot by mutableStateOf<Int?>(null)
         private set
     val slotNames: Boolean get() = protocol.fosi != null || protocol.fiio?.userSlotNames == true
-    val slotPicker: Boolean get() = protocol.fosi != null || protocol.fiio?.let { it.userSlotNames || it.userSlotPicker } == true
+    val slotPicker: Boolean get() = !protocol.usbWritesOff && (protocol.fosi != null || protocol.fiio?.let { it.userSlotNames || it.userSlotPicker } == true)
     val pickerSlots: List<Int> get() = protocol.fosi?.pickerSlots(isSimulated) ?: protocol.fiio?.userSlots?.sorted().orEmpty()
     fun canRenameSlot(slot: Int): Boolean = protocol.fiio?.let { it.userSlotNames && slot in it.userSlots } == true
 
@@ -853,9 +884,10 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         recordPrefs.edit().putString(recordKey(state.slot), "${name.orEmpty()}\n${encode(state.raw)}").apply()
         loadRecords()
     }
-    /** The record of [slot] is no longer trusted (a switch to it was not confirmed): the next tap reads the slot. */
-    private fun dropRecord(slot: Int) {
-        recordPrefs.edit().remove(recordKey(slot)).apply()
+    /** A switch or write was not confirmed: the next tap reads the slot. */
+    private fun dropRecord(slot: Int) = dropRecord(recordKey(slot))
+    private fun dropRecord(key: String) {
+        recordPrefs.edit().remove(key).apply()
         loadRecords()
     }
     /** The read state with USER [slot] as the slot playing and its record as the registers (the DAC was switched to it, nothing read). */
@@ -937,6 +969,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         if (!slotPicker) 0 else (s?.nativeState as? NativeState.Fiio)?.slot ?: s?.slot ?: destinationSlot() ?: 0
 
     /** The simplified version of [p] stored under [slot], or null when the record is not of this content ([DeviceFit.contentKey]). */
+    @Synchronized
     private fun simplifiedOf(slot: Int, p: Profile): Profile? {
         val key = simplifiedKey(if (slotPicker) slot else 0)
         val v = recordPrefs.getString(key, null) ?: return null
@@ -969,8 +1002,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     }
 
     /** What a send of [p] writes, and why not when [refused]. */
-    private class Fitted(val profile: Profile, val out: DeviceFit.Out?, val reused: Boolean, val refused: String? = null) {
-        val simplified: Boolean get() = out is DeviceFit.Out.Simplified || reused
+    private class Fitted(val profile: Profile, val out: DeviceFit.Out?, val reusedSimplification: Boolean, val refused: String? = null) {
+        val simplified: Boolean get() = out is DeviceFit.Out.Simplified || reusedSimplification
         val changed: Boolean get() = out !is DeviceFit.Out.AsIs
     }
 
@@ -980,8 +1013,11 @@ class DeviceController(private val context: Context, private val scope: Coroutin
      */
     private suspend fun fitFor(p: Profile, slot: Int?): Fitted = withContext(Dispatchers.Default) {
         val target = protocol
-        val stored = simplifiedOf(slot ?: simplifiedSlot(null), p)
-        if (stored != null && target.issues(p).isNotEmpty() && target.issues(stored).isEmpty()) return@withContext Fitted(stored, null, true)
+        val stored = simplifiedOf(slot ?: simplifiedSlot(null), p)?.let { p.copy(bands = it.bands) }
+        if (stored != null && target.issues(p).isNotEmpty() && target.issues(stored).isEmpty()) {
+            // Removing disabled bands leaves the enabled sound unchanged.
+            return@withContext Fitted(stored, null, DeviceFit.contentKey(stored) != DeviceFit.contentKey(p))
+        }
         val t0 = SystemClock.elapsedRealtime()
         when (val out = DeviceFit.forSend(target, p)) {
             is DeviceFit.Out.Refused -> Fitted(p, out, false, out.issues.joinToString("; "))
@@ -1012,7 +1048,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         val (key, prior) = begun
         val verified = outcome?.verified == true
         val action = DeviceFit.recordAfterSend(fitted.changed, verified, outcome?.notConfirmed == true)
-        if (verified && fitted.reused) UsbLog.line("EQ simplified (reused) ${original.bands.count { it.enabled }} -> ${fitted.profile.bands.size} bands for ${protocol.caps.name}")
+        if (verified && fitted.reusedSimplification) UsbLog.line("EQ simplified (reused) ${original.bands.count { it.enabled }} -> ${fitted.profile.bands.size} bands for ${protocol.caps.name}")
         when (action) {
             DeviceFit.RecordAfter.KEEP, DeviceFit.RecordAfter.NONE -> return
             DeviceFit.RecordAfter.FORGET -> recordPrefs.edit().remove(key).apply()
@@ -1090,6 +1126,15 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         }.keys.singleOrNull() ?: return null
         snapshot = s.copy(slot = slot, nativeState = state.copy(raw = state.raw.copy(activeSlot = slot)))
         return slot
+    }
+
+    /** An unresolved SnowSky USER number (7..9) is not a writable slot. Compare the registers on a common USER number
+     * as in [identifyPlayingSlot], and leave the slot out of the watch report. The live snapshot stays unchanged. */
+    private fun watchSnapshot(s: DacSnapshot): DacSnapshot {
+        val state = s.nativeState as? NativeState.Fiio ?: return s
+        val f = state.codec.config
+        if (state.slot !in 7..9 || state.slot in f.userSlots || !FiioMelodyExchange.appliesTo(f)) return s
+        return s.copy(slot = -1, nativeState = state.copy(raw = state.raw.copy(activeSlot = f.userSlots.min())))
     }
 
     /** Long press on a named user slot. Show what the DAC read back, including a mismatch. */
@@ -1175,6 +1220,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                     watchPermissionAsked = false
                     pending?.detached = true
                     connectionEpoch++
+                    cancelFactoryReset()
                     abBypassed = false
                     abReference = null
                     snapshot = null
@@ -1276,6 +1322,14 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             !permitted(d) -> Link.NEEDS_PERMISSION
             else -> Link.CONNECTED
         }
+        // STOP WAITING closes the sheet's wait only. A later replug must meet the same test as the one in the sheet.
+        if (!resetReplugged) {
+            if (d == null) replugSawMissing = true
+            if (link == Link.CONNECTED && replugSeen()) {
+                resetReplugged = true
+                error = null
+            }
+        }
         // The replug test of a DAC under test (TestWatch): a DAC that is not in the USB attach filter (an added one) comes back without the permission, and TAP TO CONNECT sits under the sheet. While the test waits for this
         // DAC the system dialog is asked for here, once per attach ([watchPermissionAsked] is cleared at the detach), so the read and the verdict follow the "allow".
         if (link == Link.NEEDS_PERMISSION && !watchPermissionAsked && d != null && TestWatch.idOf(d.target, d.usb)?.let { TestWatch.awaitsReplug(it) } == true) {
@@ -1351,7 +1405,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                     snapshot?.let { s ->
                         onConnectRead?.invoke(s)
                         // a DAC under test: a known one gets its record at its first read (the report of its USB identity), then the read is compared after an unplug the app saw
-                        watchedId(d.target, d.usb)?.let { who -> TestWatch.onConnectRead(context, who, s) }
+                        watchedId(d.target, d.usb)?.let { who -> TestWatch.onConnectRead(context, who, watchSnapshot(s)) }
                     }
                     startScan(d)
                     connectReads++
@@ -1495,7 +1549,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     private var dacSlot: Int? = null
 
     /** A second tap can reopen an active DS3 preset only if we actually have its bands. */
-    private fun alreadyPlaying(slot: Int): Boolean = dacSlot == slot &&
+    private fun alreadyPlaying(slot: Int): Boolean = dacSlot == slot && snapshot != null &&
         (protocol.fosi == null || (snapshot?.familyState as? FamilyState.Fosi)?.snapshot?.slot == slot)
     /** Taps the follower has not looked at yet, with the editor's hand-off for a read. */
     private val pendingTaps = ArrayList<Pair<Int, (DacSnapshot) -> Unit>>()
@@ -1504,16 +1558,17 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     /**
      * A tap on a slot changes [selectedSlot] now and tells the follower. A FiiO slot Contour has a record
      * of is only switched to (one query confirms; an unconfirmed switch drops the record and reads the slot once); a slot with no
-     * record is read in full. [onRead] gets that read, if the slot is still the one tapped last when it returns. The background
+     * record is read in full. [onRead] gets the read or rebuilt snapshot if the slot is still the one tapped last. The background
      * scan stops after the slot in progress. HOLD TO SEND is blocked while the follower runs ([busy]).
      */
     fun switchToSlot(slot: Int, onRead: (DacSnapshot) -> Unit) {
+        if (!resetReplugged) return
         if (!slotPicker || slot !in pickerSlots || abBypassed || (protocol.fosi != null && protocol.readOnly)) return
         selectedSlot = slot
         // The DAC already plays it and nothing runs: no DAC traffic, and no SAVING TO DAC flash.
         if (!following && !scanning && !busy && alreadyPlaying(slot)) {
-            if (protocol.fosi != null) snapshot?.let(onRead)
-            else if (snapshot?.slot != slot) stateFromRecord(slot)?.let { snapshot = it }
+            if (snapshot?.slot != slot) stateFromRecord(slot)?.let { snapshot = it }
+            snapshot?.takeIf { it.slot == slot }?.let(onRead)
             return
         }
         pendingTaps += slot to onRead
@@ -1553,14 +1608,15 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 pendingTaps.clear()
                 extendedForNext = false
                 taps.dropLast(1).forEach { UsbLog.line("follow: skipped ${it.first}") }
+                val onRead = taps.lastOrNull { it.first == target }?.second
                 if (alreadyPlaying(target)) {
-                    if (protocol.fosi != null) taps.lastOrNull()?.second?.let { callback -> snapshot?.let(callback) }
-                    else if (snapshot?.slot != target) stateFromRecord(target)?.let { snapshot = it }
+                    if (snapshot?.slot != target) stateFromRecord(target)?.let { snapshot = it }
+                    snapshot?.takeIf { it.slot == target }?.let { onRead?.invoke(it) }
                     break
                 }
                 UsbLog.line("follow: slot $target")
                 val t0 = SystemClock.elapsedRealtime()
-                val kind = serve(d, target, taps.lastOrNull { it.first == target }?.second, epoch)
+                val kind = serve(d, target, onRead, epoch)
                 val ms = SystemClock.elapsedRealtime() - t0
                 measured[kind] = ms
                 UsbLog.line("follow: done $target in $ms ms")
@@ -1585,6 +1641,9 @@ class DeviceController(private val context: Context, private val scope: Coroutin
 
     /** Known FiiO slots can switch without a full read. A DS3 tap selects and reads the slot, including a preset. */
     private suspend fun serve(d: DacHandle, target: Int, onRead: ((DacSnapshot) -> Unit)?, epoch: Long): Kind {
+        fun checkBluetoothSlot(confirmed: Int) {
+            if (confirmed != target) throw IOException("asked for slot $target, the DAC reports slot $confirmed")
+        }
         val known = slotRecords[target] != null && snapshot?.nativeState is NativeState.Fiio
         if (known) {
             val confirmed = try { client.selectSlot(d, target) } catch (e: Exception) {
@@ -1593,18 +1652,25 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 null
             }
             if (epoch != connectionEpoch) throw IOException("DAC SESSION CHANGED; reconnect and retry")
+            if (d.bluetooth != null && confirmed != null) checkBluetoothSlot(confirmed)
             if (confirmed == target) {
-                stateFromRecord(target)?.let { snapshot = it; dacSlot = target; return Kind.SWITCH }
+                stateFromRecord(target)?.let { current ->
+                    snapshot = current
+                    dacSlot = target
+                    if (selectedSlot == target) onRead?.invoke(current)
+                    return Kind.SWITCH
+                }
             }
             dropRecord(target)
             dacSlot = null
         }
         val s = client.readSlot(d, target)
         // over USB a slot read switches the DAC to the slot; over Bluetooth it does not, so the tap's switch is made here
-        if (d.bluetooth != null) client.selectSlot(d, target)
+        if (d.bluetooth != null) checkBluetoothSlot(client.selectSlot(d, target))
         if (epoch != connectionEpoch) throw IOException("DAC SESSION CHANGED; reconnect and retry")
         val current = recordFosiRead(s)
         snapshot = current
+        if (d.bluetooth != null) error = null
         if (d.target.fosi != null) {
             publishFamilySettings()
             error = null
@@ -1618,6 +1684,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
 
     /** Writes [profile] (plan, commit, read back, compare). The result's read-back becomes the snapshot. [onProgress] (0..1) is called on the USB thread. */
     suspend fun send(profile: Profile, onProgress: ((Float) -> Unit)? = null): SendOutcome {
+        if (!resetReplugged) return refused(R.string.reset_step_replug, "RESET: REPLUG REQUIRED")
+        if (verifyingSave) return refused(R.string.reason_dac_busy, "DAC BUSY")
         // The follower finishes its switch first; the background scan stops after the slot it is reading. The send selects its target itself.
         if (following) followJob?.join()
         if (scanning) {
@@ -1644,7 +1712,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         if (toSend !== profile) sendIssues(toSend).takeIf { it.isNotEmpty() }?.let { return SendOutcome(false, coreTexts(it), it.joinToString("; ")) }
         val begun = beginSimplified(profile, fitted)
         var sent: SendOutcome? = null
-        try { sent = sendWith("send", profile.name) { d -> client.writeProfile(d, toSend, slot, onProgress) } } finally { endSimplified(profile, fitted, begun, sent) }
+        try { sent = sendWith("send", profile.name, slot) { d -> client.writeProfile(d, toSend, slot, onProgress) } } finally { endSimplified(profile, fitted, begun, sent) }
         return sent!!
             .let { if (it.verified && fitted.simplified) it.copy(simplified = true) else it }
             .also {
@@ -1709,7 +1777,9 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         return SendOutcome(false, reason, log)
     }
 
-    private suspend fun sendWith(what: String, sentName: String? = null, op: suspend (DacHandle) -> WriteResult): SendOutcome {
+    private suspend fun sendWith(what: String, sentName: String? = null, slot: Int? = null, op: suspend (DacHandle) -> WriteResult): SendOutcome {
+        if (!resetReplugged) return refused(R.string.reset_step_replug, "RESET: REPLUG REQUIRED")
+        if (verifyingSave) return refused(R.string.reason_dac_busy, "DAC BUSY")
         val d = findDac() ?: run { link = Link.NO_DAC; snapshot = null; return refused(R.string.reason_no_dac, "NO DAC") }
         if (!permitted(d)) {
             link = Link.NEEDS_PERMISSION
@@ -1722,6 +1792,14 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         TestWatch.sending = true
         val epoch = connectionEpoch
         val started = protocol
+        // A detach can change the record namespace before the write returns. A pre-write refusal leaves both records intact.
+        val fiioKey = if (slot != null && started.fiio != null) recordKey(slot) else null
+        fun unverified(outcome: SendOutcome): SendOutcome {
+            if (fiioKey != null) dropRecord(fiioKey)
+            if (!outcome.notConfirmed && outcome.reason != null) markInterrupted(outcome.reason, outcome.log.orEmpty())
+            watchedId(d.target, d.usb)?.let { TestWatch.onSendUnverified(context, it) }
+            return outcome
+        }
         return try {
             val r = op(d)
             // Allegro Mini: the write ended at SAVE and the DAC leaves the bus. The DAC is released for the read after it is back, and the send
@@ -1732,12 +1810,12 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 lastWrite = r
                 snapshot = null
                 error = null
-                return finishSave(r, save)
+                val outcome = finishSave(r, save)
+                return if (outcome.verified) outcome else unverified(outcome)
             }
             // Experimental device, or the DAC model changed under the write: never keep a result for the wrong DAC.
             if ((started.experimental || protocol != started) && epoch != connectionEpoch) {
-                markInterrupted(UiText.res(R.string.reason_dac_detached), "DAC DETACHED")
-                return refused(R.string.reason_dac_detached, "DAC DETACHED")
+                return unverified(refused(R.string.reason_dac_detached, "DAC DETACHED"))
             }
             lastWrite = r
             r.previousIndex?.let { returnIndex = it }
@@ -1748,10 +1826,11 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             publishFamilySettings()
             // A verified write can still carry a note (KA15: the slot name did not read back).
             error = if (r.verified) FailureText.note(r.mismatches.firstOrNull()) else null
-            if (r.verified) dismissInterruptedSend()
+            if (!r.verified) return unverified(SendOutcome(false, FailureText.readBack(r.mismatches.firstOrNull()), "READ-BACK MISMATCH: ${r.mismatches.firstOrNull().orEmpty()}"))
+            dismissInterruptedSend()
             // an added DAC (TEST): its first verified send is what the next plug-in is compared with
-            watchedId(d.target, d.usb)?.let { who -> if (r.verified) TestWatch.onVerifiedSend(context, who, d.key, back) else TestWatch.onSendUnverified(context, who) }
-            if (r.verified) SendOutcome(true, null) else SendOutcome(false, FailureText.readBack(r.mismatches.firstOrNull()), "READ-BACK MISMATCH: ${r.mismatches.firstOrNull().orEmpty()}")
+            watchedId(d.target, d.usb)?.let { who -> TestWatch.onVerifiedSend(context, who, d.key, back) }
+            SendOutcome(true, null)
         } catch (e: WriteRefused) {
             // the FreeDSP Mini's session refused before it sent a frame with OP 0x01: the DAC holds what it held, so what is known of it stays and the send is not "interrupted"
             UsbLog.line("$what refused: ${e.message}")
@@ -1764,8 +1843,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             val shown = FailureText.of(e)
             val raw = e.message ?: e.javaClass.simpleName
             error = if (Proven.channel == BuildChannel.PERF) e.message?.let { UiText.Plain(it) } else shown
-            markInterrupted(shown, raw)
-            SendOutcome(false, shown, raw)
+            unverified(SendOutcome(false, shown, raw))
         } finally {
             TestWatch.sending = false
             if (held) busy = false
@@ -1878,7 +1956,10 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         // Fail closed like every non-WalkPlay target: a write that is not proven leaves no read to call ON DAC.
         snapshot = if (v.verified) back else null
         // an added KT DAC (TEST): the proof came from the read after it was back, and that connection is the one the next plug-in is compared against
-        findDac().let { d -> watchedId(protocol, d?.usb)?.let { who -> if (v.verified && back != null) d?.key?.let { TestWatch.onVerifiedSend(context, who, it, back) } else TestWatch.onSendUnverified(context, who) } }
+        if (v.verified && back != null) {
+            dismissInterruptedSend()
+            findDac()?.let { d -> watchedId(protocol, d.usb)?.let { who -> TestWatch.onVerifiedSend(context, who, d.key, back) } }
+        }
         publishFamilySettings()
         error = v.reason
         return if (v.verified) SendOutcome(true, null) else SendOutcome(false, v.reason, v.log, v.notConfirmed)
@@ -1943,7 +2024,8 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     fun returnToPreviousIndex() {
         val index = returnIndex ?: return
         if (protocol.moondrop == null) return
-        launchOp("switch", R.string.error_switch_failed, keepSnapshot = true) { d ->
+        val epoch = connectionEpoch
+        launchOp("switch", R.string.error_switch_failed) { d ->
             val t0 = SystemClock.elapsedRealtime()
             beginTransfer(Kind.SWITCH)
             try {
@@ -1952,6 +2034,9 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 returnIndex = null
                 snapshot = client.readDevice(d)
                 publishFamilySettings()
+            } catch (e: Exception) {
+                if (epoch == connectionEpoch) readValues = readValues - FamilySettings.EQ_INDEX - FamilySettings.PRE_GAIN
+                throw e
             } finally {
                 endTransfer(Kind.SWITCH, SystemClock.elapsedRealtime() - t0)
             }
@@ -1977,6 +2062,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     }
 
     private fun launchOp(what: String, @StringRes failed: Int, keepSnapshot: Boolean = false, op: suspend (DacHandle) -> Unit) {
+        if (!resetReplugged) return
         val d = findDac() ?: run { link = Link.NO_DAC; snapshot = null; return }
         if (!permitted(d)) { link = Link.NEEDS_PERMISSION; snapshot = null; return }
         if (busy || scanning) return // the background scan owns the DAC until it ends or a send stops it
@@ -2009,14 +2095,17 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     /** The reset sheet's state; [ResetUi.Idle] = no sheet. */
     var resetUi by mutableStateOf<ResetUi>(ResetUi.Idle)
         private set
+    private var resetConfirmation: DacHandle? = null
     private var resetJob: Job? = null
     /** USB detach and attach broadcasts of a DAC seen so far: the FiiO reset waits for a real unplug and plug-in by comparing them with the values taken when the frame went out. */
     @Volatile private var dacDetaches = 0
     @Volatile private var dacAttaches = 0
     private var replugMarkDetaches = 0
     private var replugMarkAttaches = 0
-    /** The DAC was unplugged and plugged back in since the FiiO reset frame went out. */
-    private var resetReplugged = false
+    private var replugSawMissing = false
+    /** False only from a sent FiiO reset until its replug, even if the sheet has been dismissed. */
+    private var resetReplugged = true
+    private fun replugSeen() = FiioReset.replugSeen(replugMarkDetaches, dacDetaches, replugMarkAttaches, dacAttaches, replugSawMissing)
     /** [awaitReplug] is waiting; cleared by [stopWaitingForReplug]. */
     @Volatile private var replugWaitOpen = false
     private var resetFlow: FiioResetFlow? = null
@@ -2037,14 +2126,26 @@ class DeviceController(private val context: Context, private val scope: Coroutin
 
     /** The row was tapped: the confirmation sheet opens (nothing is read or sent yet). */
     fun askFactoryReset() {
-        if (!resetEnabled || link != Link.CONNECTED || resetUi != ResetUi.Idle || resetRunning) return
+        if (!resetEnabled || !resetReplugged || link != Link.CONNECTED || resetUi != ResetUi.Idle || resetRunning) return
+        resetConfirmation = findDac()?.takeIf { it.target == protocol } ?: return
         resetUi = ResetUi.Confirm
     }
-    fun cancelFactoryReset() { if (resetUi == ResetUi.Confirm) resetUi = ResetUi.Idle }
+    fun cancelFactoryReset() {
+        resetConfirmation = null
+        if (resetUi == ResetUi.Confirm) resetUi = ResetUi.Idle
+    }
+
+    /** The connection the sheet was opened for must survive both the wait for the DAC and the backup. */
+    private fun confirmedResetDac(): DacHandle {
+        val d = resetConfirmation ?: throw AppFailure(UiText.res(R.string.reset_failure_no_dac), "NO DAC. Nothing was sent.")
+        if (!permitted(d)) throw AppFailure(UiText.res(R.string.reset_failure_no_permission), "NO PERMISSION. Nothing was sent.")
+        return d
+    }
     /** The sheet is closed after a result; the saved copy stays on the phone. */
     fun dismissFactoryReset() {
         if (resetRunning) return
         resetUi = ResetUi.Idle
+        resetConfirmation = null
         resetFlow = null
         walkPlayResetFlow = null
         resetFile = null
@@ -2104,11 +2205,9 @@ class DeviceController(private val context: Context, private val scope: Coroutin
         }
         replugWaitOpen = true
         try {
-            var sawMissing = false
             while (replugWaitOpen) {
-                val present = findDac() != null
-                if (!present) sawMissing = true
-                if (FiioReset.replugSeen(replugMarkDetaches, dacDetaches, replugMarkAttaches, dacAttaches, sawMissing)) {
+                if (findDac() == null) replugSawMissing = true
+                if (replugSeen()) {
                     val d = awaitDacBack(RESET_BACK_MS)
                     if (d != null) { resetReplugged = true; UsbLog.line("reset: the DAC was unplugged and plugged back in"); return d }
                     return null
@@ -2168,20 +2267,25 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             fun sentOut() = flow.step.ordinal >= FiioResetFlow.Step.SENT.ordinal
             try {
                 if (!takeDacForReset()) throw AppFailure(UiText.res(R.string.reset_failure_busy_nothing_sent), "Contour is still working on the DAC. Nothing was sent.")
-                val d = findDac() ?: throw AppFailure(UiText.res(R.string.reset_failure_no_dac), "NO DAC. Nothing was sent.")
-                if (!permitted(d)) throw AppFailure(UiText.res(R.string.reset_failure_no_permission), "NO PERMISSION. Nothing was sent.")
+                val d = confirmedResetDac()
                 busy = true
                 held = true
                 val taken = client.captureForReset(d, System.currentTimeMillis())
+                confirmedResetDac()
                 resetFile = saveResetBackup(config, taken)
                 flow.begin(taken)
                 resetUi = ResetUi.Running(ResetUi.Step.SEND)
                 val ticket = flow.confirm(true)
-                resetReplugged = false
+                replugSawMissing = false
                 replugMarkDetaches = dacDetaches
                 replugMarkAttaches = dacAttaches
                 val sent: FiioResetSent = client.factoryReset(d, ticket)
                 flow.sent()
+                resetReplugged = false
+                snapshot = null
+                selectedSlot = null
+                openPending = true
+                dropDacWork()
                 UsbLog.line("reset: frame sent${sent.note?.let { ", $it" }.orEmpty()}")
                 // None of the FiiO resets is proven, and the controller state after 0x21 is the one difference from a normal session: the DAC is read and written again only after a replug.
                 resetUi = ResetUi.Running(ResetUi.Step.REPLUG)
@@ -2212,6 +2316,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
                 if (e is CancellationException) throw e
                 UsbLog.line("reset failed: ${e.message}")
                 val sent = sentOut()
+                if (!resetReplugged) error = UiText.res(R.string.reset_step_replug)
                 resetUi = ResetUi.Failed(FailureText.of(e), sent, sent && flow.backup != null, resetFile?.name)
             } finally {
                 if (held) busy = false
@@ -2238,11 +2343,11 @@ class DeviceController(private val context: Context, private val scope: Coroutin
             fun sentOut() = flow.step.ordinal >= WalkPlayResetFlow.Step.SENT.ordinal
             try {
                 if (!takeDacForReset()) throw AppFailure(UiText.res(R.string.reset_failure_busy_nothing_sent), "Contour is still working on the DAC. Nothing was sent.")
-                val d = findDac() ?: throw AppFailure(UiText.res(R.string.reset_failure_no_dac), "NO DAC. Nothing was sent.")
-                if (!permitted(d)) throw AppFailure(UiText.res(R.string.reset_failure_no_permission), "NO PERMISSION. Nothing was sent.")
+                val d = confirmedResetDac()
                 busy = true
                 held = true
                 val taken = client.captureWalkPlayForReset(d, System.currentTimeMillis())
+                confirmedResetDac()
                 resetFile = saveWalkPlayResetBackup(profile, taken)
                 flow.begin(taken)
                 resetUi = ResetUi.Running(ResetUi.Step.SEND)
@@ -2318,7 +2423,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
 
     /** The DAC holds something else now (reset or restore): the next read opens its content in the editor again, scans the slots and re-reads the settings. */
     private fun reloadAfterReset() {
-        if (link != Link.CONNECTED) return
+        if (!resetReplugged || link != Link.CONNECTED) return
         openPending = true
         read()
         readSettings()

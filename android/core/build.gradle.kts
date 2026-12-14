@@ -39,6 +39,10 @@ val repoRoot: String = rootProject.projectDir.parentFile.absolutePath
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     systemProperty("contour.repoRoot", repoRoot)
+    inputs.dir("$repoRoot/research/protocol").withPathSensitivity(PathSensitivity.RELATIVE)
+    val library = file(repoRoot).parentFile.resolve("eq-library")
+    inputs.property("eqLibraryPresent", library.isDirectory)
+    inputs.files(fileTree(library) { include("*/*.txt", "*/*.json") }).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file("$repoRoot/docs/shared/rejected-devices.json").withPathSensitivity(PathSensitivity.RELATIVE)
     // ProbeReportLinkTest writes the link it builds here, for `node android/tools/catalog/gen_probe_golden.mjs --check-link <file>` (the page's own validateReport)
     systemProperty("contour.probeLinkOut", layout.buildDirectory.file("probe-link/link.txt").get().asFile.absolutePath)

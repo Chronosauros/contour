@@ -160,8 +160,8 @@ object UnknownProbe {
     /** The KT registers the read asks: the EQ switch 0x24, the five bands' 0x26-0x2F, the firmware 0x04, the digital gain 0x66 and the channel flags 0x01 (read, never written). */
     private val KT_READ_REGISTERS: Set<Int> = setOf(0x24, 0x04, 0x66, 0x01) + (0x26..0x2F)
 
-    /** The reads of 0x34-0x3F (the S-Link's switch and bands, and what a text unit holds there): allowed only for a plan that [Plan.ktReadExtended]. Register 0x34 is read with plain zeros, as every register but 0x24. */
-    private val KT_READ_REGISTERS_EXTENDED: Set<Int> = KT_READ_REGISTERS + (0x34..0x3F)
+    /** The reads of 0x34-0x40 (the S-Link's and the PJ3's switch and bands, and what a text unit holds there; 0x40 is the last band register of the KT0231H, only that plan asks it): allowed only for a plan that [Plan.ktReadExtended]. Register 0x34 is read with plain zeros, as every register but 0x24. */
+    private val KT_READ_REGISTERS_EXTENDED: Set<Int> = KT_READ_REGISTERS + (0x34..0x40)
 
     private fun checkKt(d: ByteArray, vid: Int): String? = checkKt(d, vid, KT_READ_REGISTERS)
 
@@ -264,6 +264,8 @@ object UnknownProbe {
         val pid: Int? = null,
         /** The Kiwi Ears S-Link (31B2:3016) while [KtMicroCatalog.KT3016_TESTER]: its bands and switch are read at the registers of [KtMicroCatalog.kt3016Map] and the test writes band 0 there. */
         val kt3016: Boolean = false,
+        /** The JCALLY PJ3 (31B2:1132) while [KtMicroCatalog.KT1132_TESTER]: its bands and switch are read at the registers of [KtMicroCatalog.kt1132Map] (0x34-0x40) and the test writes band 0 there (0x35 and 0x36). */
+        val kt1132: Boolean = false,
         /** A KT unit whose registers 0x24-0x2F hold text is asked 0x34-0x3F as well, while [KtMicroCatalog.KT_TEXT_READ_TESTER] (reads only). */
         val ktTextRead: Boolean = false,
         /** The CAPE switch this plan was made with ([CAPE_READ_TESTER] unless a test says otherwise): every frame of the CAPE row is refused while it is off. */
@@ -287,10 +289,16 @@ object UnknownProbe {
             family == Family.WALKPLAY && vid == 0x3302 && !uac2 -> "WalkPlay requires UAC 2.0"
             else -> null
         }
-        /** The read frames may name 0x34-0x3F: the S-Link's map and the extra read of a text unit. */
-        val ktReadExtended: Boolean get() = family == Family.KT_MICRO && (kt3016 || ktTextRead)
-        /** The two registers of band 0 the write test uses and puts back: 0x26 and 0x27, or the S-Link's 0x37 and 0x38. */
-        val ktBand0: Pair<Int, Int> get() = if (kt3016) KtMicroCatalog.kt3016Map.bands[0].let { it.gainFrequency to it.qType } else 0x26 to 0x27
+        /** The register map this plan reads and tests with: the S-Link's ([KtMicroCatalog.kt3016Map]) or the PJ3's ([KtMicroCatalog.kt1132Map]); null = the layout from 0x26. */
+        val ktMap: KtMicroCatalog.RegisterMap? get() = when {
+            kt3016 -> KtMicroCatalog.kt3016Map
+            kt1132 -> KtMicroCatalog.kt1132Map
+            else -> null
+        }
+        /** The read frames may name 0x34-0x40: the map of the S-Link or the PJ3 and the extra read of a text unit. */
+        val ktReadExtended: Boolean get() = family == Family.KT_MICRO && (ktMap != null || ktTextRead)
+        /** The two registers of band 0 the write test uses and puts back: 0x26 and 0x27, the S-Link's 0x37 and 0x38, or the PJ3's 0x35 and 0x36. */
+        val ktBand0: Pair<Int, Int> get() = ktMap?.bands?.get(0)?.let { it.gainFrequency to it.qType } ?: (0x26 to 0x27)
         /** The whole report for [data], the bytes after the report ID; throws [IllegalArgumentException] for a frame the row does not send. */
         fun wire(data: ByteArray): ByteArray {
             require(data.size <= outputRawBytes - 1) { "A frame of ${data.size} bytes does not fit the ${outputRawBytes - 1}-byte Output report" }
@@ -346,6 +354,8 @@ object UnknownProbe {
         positionReadTester: Boolean = POSITION_READ_TESTER,
         productName: String? = null, audioProtocols: List<Int> = emptyList(),
         ktRateTester: Boolean = KtDesignRates.KT_RATE_TESTER, cm991ReadTester: Boolean = KtMicroCatalog.CM991_READ_TESTER,
+        /** The PJ3 switch (the tests give it to see both states whatever the constant is). */
+        kt1132Tester: Boolean = KtMicroCatalog.KT1132_TESTER,
     ): Plan? {
         if (hasDfu || vid == VID_SHARED_BLUETOOTH) return null
         for (row in rows(ktRateTester, cm991ReadTester)) {
@@ -355,7 +365,7 @@ object UnknownProbe {
             if (row === allegroBal && productName !in KtDesignRates.allegroBal.names.orEmpty()) continue
             if (row === cm991 && productName != "UGREEN CM991 USB Audio") continue
             for (h in hids) {
-                val plan = runCatching { match(row, h, vid, pid, kt3016Tester, ktTextReadTester, capeRead, echoBpRead, ktType8Tester, DeviceTarget.isUac2(audioProtocols)) }.getOrNull() ?: continue
+                val plan = runCatching { match(row, h, vid, pid, kt3016Tester, kt1132Tester, ktTextReadTester, capeRead, echoBpRead, ktType8Tester, DeviceTarget.isUac2(audioProtocols)) }.getOrNull() ?: continue
                 return plan
             }
         }
@@ -390,7 +400,7 @@ object UnknownProbe {
     /** The Consumer usage page: where the report 0x4B of the MOONDROP Position sits. */
     private const val CONSUMER_PAGE = 0x0C
 
-    private fun match(row: Row, h: Hid, vid: Int, pid: Int?, kt3016Tester: Boolean, ktTextReadTester: Boolean, capeRead: Boolean, echoBpRead: Boolean, ktType8Tester: Boolean, uac2: Boolean): Plan? {
+    private fun match(row: Row, h: Hid, vid: Int, pid: Int?, kt3016Tester: Boolean, kt1132Tester: Boolean, ktTextReadTester: Boolean, capeRead: Boolean, echoBpRead: Boolean, ktType8Tester: Boolean, uac2: Boolean): Plan? {
         val shape = if (row.consumerPage) NativeHidReports.parseGen1(h.descriptor) else NativeHidReports.parse(h.descriptor, row.undefinedDesktop)
         val outKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.OUTPUT)
         val inKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.INPUT)
@@ -399,15 +409,19 @@ object UnknownProbe {
         if (outRaw - 1 !in row.outputDataBytes) return null
         // Input and Output of the report in one collection, as the sessions of the families require
         if (shape.owners[outKey] != shape.owners[inKey]) return null
+        if (row.consumerPage && !outputPagesOk(h.descriptor, row.reportId, setOf(CONSUMER_PAGE), consumerCollection = true)) return null
         if (row.vendorPages != null && !outputPagesOk(h.descriptor, row.reportId, row.vendorPages)) return null
         val kt = row.family == Family.KT_MICRO
-        return Plan(row, h.id, vid, outRaw, inRaw, pid, kt3016 = kt && kt3016Tester && pid != null && KtMicroCatalog.is3016(vid, pid), ktTextRead = kt && ktTextReadTester, capeRead = capeRead, echoBpRead = echoBpRead, ktType8 = kt && ktType8Tester, uac2 = uac2)
+        return Plan(row, h.id, vid, outRaw, inRaw, pid, kt3016 = kt && kt3016Tester && pid != null && KtMicroCatalog.is3016(vid, pid), kt1132 = kt && kt1132Tester && pid != null && KtMicroCatalog.is1132(vid, pid), ktTextRead = kt && ktTextReadTester, capeRead = capeRead, echoBpRead = echoBpRead, ktType8 = kt && ktType8Tester, uac2 = uac2)
     }
 
     /** True when every Output item of report [id] in [descriptor] sits on one of [pages] (and there is one). */
-    private fun outputPagesOk(descriptor: ByteArray, id: Int, pages: Set<Int>): Boolean {
+    private fun outputPagesOk(descriptor: ByteArray, id: Int, pages: Set<Int>, consumerCollection: Boolean = false): Boolean {
         data class G(val page: Int = 0, val id: Int = 0)
         var g = G(); val stack = ArrayList<G>()
+        var depth = 0
+        var ownerPage = 0
+        var usagePage: Int? = null
         var seen = false
         var i = 0
         while (i < descriptor.size) {
@@ -422,8 +436,16 @@ object UnknownProbe {
                 0x84 -> g = g.copy(id = v)
                 0xA4 -> stack.add(g)
                 0xB4 -> if (stack.isEmpty()) return false else g = stack.removeAt(stack.lastIndex)
-                0x90 -> if (g.id == id) { if (g.page !in pages) return false; seen = true }
+                // parseGen1 also accepts vendor pages. Check the owning collection, even if the page changes inside it.
+                0x08 -> if (usagePage == null) usagePage = if (n == 4) v ushr 16 else g.page
+                0xA0 -> if (depth++ == 0) ownerPage = usagePage ?: g.page
+                0xC0 -> depth--
+                0x90 -> if (g.id == id) {
+                    if (g.page !in pages || consumerCollection && ownerPage != CONSUMER_PAGE) return false
+                    seen = true
+                }
             }
+            if (p and 0x0C == 0) usagePage = null // a main item clears local usages
         }
         return seen
     }

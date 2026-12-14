@@ -25,7 +25,7 @@ class FiioGaiaSession(val target: DeviceTarget, private val port: GaiaPort, priv
     private val config: FiioConfig = requireNotNull(target.fiio) { "Not a FiiO DAC" }
     private val bt: FiioBluetooth = requireNotNull(config.bluetooth) { "${config.productName} has no Bluetooth block in its record" }
     private val codec = FiioCodec(config)
-    private val framer = GaiaFramer(bt.vendor)
+    private var framer = GaiaFramer(bt.vendor)
     private val inbox = ArrayDeque<GaiaFrame>()
 
     /** The record's type map joined by filter type: USB type code -> Bluetooth type byte, and back. */
@@ -86,8 +86,8 @@ class FiioGaiaSession(val target: DeviceTarget, private val port: GaiaPort, priv
         }
     }
 
-    /** Throws away what is waiting from before this operation: a late reply of an earlier request, a frame the unit sent on its own. The half of a frame still in the parser stays. */
-    private fun drainStale() {
+    /** A verification reply must start after the request, even if only part of a stale frame has arrived. */
+    private fun drainStale(verifying: Boolean = false) {
         var reads = 0
         while (reads++ < MAX_DRAIN) {
             val chunk = port.read(0) ?: break
@@ -96,6 +96,10 @@ class FiioGaiaSession(val target: DeviceTarget, private val port: GaiaPort, priv
         }
         inbox.forEach { port.log("gaia RX ${it.hex()} (ignored: arrived before the request)") }
         inbox.clear()
+        if (verifying) {
+            if (framer.pending != 0) framer = GaiaFramer(bt.vendor)
+            if (reads > MAX_DRAIN) throw GaiaTimeoutException("Native request timed out or returned invalid state")
+        }
     }
 
     /**
@@ -166,8 +170,7 @@ class FiioGaiaSession(val target: DeviceTarget, private val port: GaiaPort, priv
     /** No bands are read: [slot] is the number the state reports, the registers are inactive zero records and the preamp register 0 (see [read]). */
     private fun noBandsState(slot: Int) = NativeState.Fiio(codec, FiioSnapshot(config.productName, slot, config.maxFilters, 0, List(config.maxFilters) { FiioRegisters(it, 0, 0, 0, 0) }))
 
-    private fun readBody(): NativeState.Fiio {
-        val active = readActiveBody()
+    private fun readBody(active: GaiaActive = readActiveBody()): NativeState.Fiio {
         val slot = presetToSlot[active.presetId]
         return when {
             // EQ off is Close EQ: the USB read of it gives the bypass slot, a preamp of 0 and inactive zero records (FiioCodec.bypassSnapshot); the same here
@@ -260,7 +263,10 @@ class FiioGaiaSession(val target: DeviceTarget, private val port: GaiaPort, priv
             // the EQ stays off after the select on the unit that was off before: the EQ is on only when the switch says so
             if (!eqWasOn) exchange(GaiaCodec.writeEqSwitch(true), "the EQ switch write", ack(GaiaCodec.SUB_EQ_SWITCH))
             port.pause(SETTLE_MS)
-            val back = readBody()
+            drainStale(verifying = true)
+            val on = readEqSwitch()
+            drainStale(verifying = true) // an unsolicited preset can share the switch reply's chunk
+            val back = readBody(GaiaActive(on, readPresetId()))
             // the select or the switch did not take (the unit is off, or on another preset): the read-back is not the slot written, say so
             if (back.raw.activeSlot != slot) return NativeWriteResult(false, "The unit reports slot ${back.raw.activeSlot} after the write, not slot $slot; not verified", back)
             val ok = try { codec.matches(expected, back.raw) } catch (e: IllegalArgumentException) {

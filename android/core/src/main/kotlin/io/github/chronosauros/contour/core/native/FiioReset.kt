@@ -66,12 +66,19 @@ object FiioReset {
     val ERASE_NOTE = "A factory reset may erase the USER slots with their names and the DAC's settings. Contour saves a copy of all of them first and offers to write them back afterwards."
 
     /**
-     * What changed between [before] (the backup) and [after] (the read after the reset), one line per slot name, slot EQ and setting. Empty = nothing
+     * What changed between [before] (the backup) and [after] (the read after the reset), one line per active slot, slot name, slot EQ and setting. Empty = nothing
      * differs (the reset did not run, or erased nothing). [labelOf] names a setting id, [valueOf] one of its values.
      */
     fun diff(config: FiioConfig, before: FiioResetBackup, after: FiioResetBackup,
              labelOf: (String) -> String = { it }, valueOf: (String, Int) -> String = { _, v -> v.toString() }): List<String> {
         val out = ArrayList<String>()
+        val codec = FiioCodec(config)
+        // A SnowSky USER slot number can be stale on the opening read.
+        if (config.productName == FiioCatalog.KA15.productName && before.activeSlot != after.activeSlot) {
+            val from = before.activeSlot?.let { config.slotLabels[it] }
+            val to = after.activeSlot?.let { config.slotLabels[it] }
+            if (from != null && to != null) out += "PRESET: $from -> $to"
+        }
         val afterSlots = after.slots.associateBy { it.slot }
         for (b in before.slots.sortedBy { it.slot }) {
             val label = config.slotLabels[b.slot] ?: "Slot ${b.slot}"
@@ -84,7 +91,7 @@ object FiioReset {
                 val registers = x.bands.zip(y.bands).count { (p, q) -> p != q } + kotlin.math.abs(x.bands.size - y.bands.size)
                 // the count of registers that differ is for the maintainer: a review build says it, a release does not
                 val detail = if (Proven.channel == BuildChannel.PERF) " ($registers filter registers differ)" else ""
-                out += "$label EQ: ${x.count} filters, preamp ${x.preampTenths / 10.0} dB -> ${y.count} filters, preamp ${y.preampTenths / 10.0} dB$detail"
+                out += "$label EQ: ${x.count} filters, preamp ${codec.intendedPreampDb(x.preampTenths)} dB -> ${y.count} filters, preamp ${codec.intendedPreampDb(y.preampTenths)} dB$detail"
             }
         }
         for (id in (before.settings.keys + after.settings.keys).toSortedSet()) {

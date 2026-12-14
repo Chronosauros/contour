@@ -1,6 +1,8 @@
 package io.github.chronosauros.contour.core.native
 
 import io.github.chronosauros.contour.core.Band
+import io.github.chronosauros.contour.core.FilterType
+import io.github.chronosauros.contour.core.isShelf
 
 /**
  * Reads and writes a Fosi Audio DS3 through a [NativePort]. The port carries one request as an Output report 1 (the interrupt OUT endpoint when the interface has one, else SET_REPORT) and the reply is read with GET_REPORT Feature 1
@@ -86,17 +88,17 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort, private val si
         val slots = requested.associateWith { s -> FosiCodec.parseSlotInfo(ask(FosiCodec.slotInfoQuery(s)), s) }
         val count = if (bandSlot in model.userSlots && firmware.atLeast(model.minFirmware)) model.bandCount else FosiCodec.PRESET_BANDS
         val bands = List(count) { b -> FosiCodec.parseBand(ask(FosiCodec.bandQuery(bandSlot, b)), bandSlot, b) }
-        val usb = askOrNull(FosiCodec.usbModeQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_USB_MODE) }
+        val usb = modeValue(FosiCodec.usbModeQuery())
         val settings = FosiCodec.DacReads(
             usbMode = usb,
-            volume = askOrNull(FosiCodec.volumeQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_VOLUME) },
-            gain = askOrNull(FosiCodec.gainQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_GAIN) },
-            filter = askOrNull(FosiCodec.filterQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_FILTER_READ) },
-            upsampling = askOrNull(FosiCodec.upsamplingQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_UPSAMPLING) },
+            volume = modeValue(FosiCodec.volumeQuery(), FosiCodec.VOLUME_MAX),
+            gain = modeValue(FosiCodec.gainQuery()),
+            filter = modeValue(FosiCodec.filterQuery(), FosiCodec.FILTER_COUNT - 1),
+            upsampling = modeValue(FosiCodec.upsamplingQuery()),
             led = askOrNull(FosiCodec.ledQuery())?.let(FosiCodec::parseLed),
             ledColour = askOrNull(FosiCodec.ledColourQuery())?.let(FosiCodec::parseLedColour),
             format = askOrNull(FosiCodec.formatQuery())?.let(FosiCodec::parseFormat),
-            game = if (usb == 1) askOrNull(FosiCodec.gameQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_GAME) } else null,
+            game = if (usb == 1) modeValue(FosiCodec.gameQuery(), max = 2) else null,
         )
         port.log("DS3 read: firmware ${firmware.text}, slots ${layout.total}/${layout.predefined}, EQ ${if (switch.on) "on" else "off"}, active slot ${active.slot} gain ${active.gainDb} dB, slot $bandSlot ${bands.count { !it.off }}/${bands.size} bands in use")
         FosiCodec.Snapshot(model, firmware, layout, switch, slots, active, bandSlot, bands, settings)
@@ -208,6 +210,10 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort, private val si
         // 5. the whole slot again, compared with what was sent
         val back = read(target)
         if (problems.isEmpty()) problems += FosiCodec.mismatches(planned, target, gain, nameBytes, back, activated = activate)
+        if (activate && before.rateHz != back.rateHz && planned.any { band ->
+                val type = model.typeOf(band.nativeType)
+                type?.isShelf == true || type == FilterType.BAND_PASS || type == FilterType.BAND_STOP
+            }) problems += "${FamilySettings.SAMPLE_FORMAT} ${before.rateHz} Hz -> ${back.rateHz} Hz"
         port.log("DS3 ${if (activate) "write" else "restore"}: slot $target, ${planned.count { !it.off }} bands in use, overall gain $gain dB, ${if (problems.isEmpty()) "VERIFIED" else "NOT VERIFIED: ${problems.first()}"}")
         return WriteOutcome(problems.isEmpty(), false, problems.joinToString("; ").ifEmpty { null }, back)
     }
@@ -303,10 +309,10 @@ class FosiSession(val model: FosiCatalog.Model, port: NativePort, private val si
         proveDescriptor()
         when (id) {
             FamilySettings.EQ_SWITCH -> askOrNull(FosiCodec.switchQuery())?.let { if (FosiCodec.parseSwitch(it).on) 1 else 0 }
-            FamilySettings.FILTER -> askOrNull(FosiCodec.filterQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_FILTER_READ) }
+            FamilySettings.FILTER -> modeValue(FosiCodec.filterQuery(), FosiCodec.FILTER_COUNT - 1)
             FamilySettings.LIGHT -> askOrNull(FosiCodec.ledQuery())?.let { if (FosiCodec.parseLed(it)) 1 else 0 }
-            FamilySettings.GAIN -> askOrNull(FosiCodec.gainQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_GAIN) }
-            FamilySettings.VOLUME -> askOrNull(FosiCodec.volumeQuery())?.let { FosiCodec.parseByte(it, FosiCodec.CMD_VOLUME) }
+            FamilySettings.GAIN -> modeValue(FosiCodec.gainQuery())
+            FamilySettings.VOLUME -> modeValue(FosiCodec.volumeQuery(), FosiCodec.VOLUME_MAX)
             FamilySettings.USB_MODE -> modeValue(FosiCodec.usbModeQuery())
             FamilySettings.UPSAMPLING -> {
                 if (modeValue(FosiCodec.usbModeQuery()) != 0) return@guarded null

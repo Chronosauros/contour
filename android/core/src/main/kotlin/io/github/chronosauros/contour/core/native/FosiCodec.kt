@@ -428,20 +428,34 @@ object FosiCodec {
     fun gainRegister(preampDb: Double): Int = Preamp.floorTo(preampDb, 1.0).toInt()
 
     /** Why [bands] cannot be sent to [model] (empty = they can): the ranges of the record. The bands are not otherwise judged: the unit plays what it plays (the record's `peq.types` map decides which code a type is written as). */
-    fun issues(model: FosiCatalog.Model, bands: List<Band>, rateHz: Int? = null): List<String> {
-        if (bands.size > model.bandCount) return listOf("${bands.size} bands; ${model.name} accepts ${model.bandCount}; no truncation")
-        val found = ArrayList<String>()
+    fun issues(model: FosiCatalog.Model, bands: List<Band>, rateHz: Int? = null): List<String> = buildList {
+        checkBands(model, bands, rateHz) { add(it()) }
+    }
+
+    /** Stop at the first issue without building messages for library candidates. */
+    internal fun canMatch(model: FosiCatalog.Model, bands: List<Band>, rateHz: Int): Boolean {
+        checkBands(model, bands, rateHz) { return false }
+        return true
+    }
+
+    private inline fun checkBands(model: FosiCatalog.Model, bands: List<Band>, rateHz: Int?, issue: (() -> String) -> Unit) {
+        if (bands.size > model.bandCount) {
+            issue { "${bands.size} bands; ${model.name} accepts ${model.bandCount}; no truncation" }
+            return
+        }
         bands.forEachIndexed { i, b ->
             if (!b.enabled) return@forEachIndexed
             val n = i + 1
-            if (b.type !in model.types) { found += "Band $n: type unsupported"; return@forEachIndexed }
-            if (!b.freqHz.isFinite() || b.freqHz !in model.minFrequencyHz..model.maxFrequencyHz) found += "Band $n: freq ${num(b.freqHz)} Hz outside ${num(model.minFrequencyHz)}-${num(model.maxFrequencyHz)} Hz"
-            if (!b.type.isPass && (!b.gainDb.isFinite() || b.gainDb !in model.minGainDb..model.maxGainDb)) found += "Band $n: gain ${num(b.gainDb)} dB outside ${num(model.minGainDb)}..${num(model.maxGainDb)} dB"
-            if (!b.q.isFinite() || b.q !in model.minQ..model.maxQ) found += "Band $n: Q %.2f outside %.2f-%.2f".format(java.util.Locale.ROOT, b.q, model.minQ, model.maxQ)
+            if (b.type !in model.types) { issue { "Band $n: type unsupported" }; return@forEachIndexed }
+            val freqOk = b.freqHz.isFinite() && b.freqHz in model.minFrequencyHz..model.maxFrequencyHz
+            val gainOk = b.type.isPass || (b.gainDb.isFinite() && b.gainDb in model.minGainDb..model.maxGainDb)
+            val qOk = b.q.isFinite() && b.q in model.minQ..model.maxQ
+            if (!freqOk) issue { "Band $n: freq ${num(b.freqHz)} Hz outside ${num(model.minFrequencyHz)}-${num(model.maxFrequencyHz)} Hz" }
+            if (!gainOk) issue { "Band $n: gain ${num(b.gainDb)} dB outside ${num(model.minGainDb)}..${num(model.maxGainDb)} dB" }
+            if (!qOk) issue { "Band $n: Q %.2f outside %.2f-%.2f".format(java.util.Locale.ROOT, b.q, model.minQ, model.maxQ) }
             // what the unit would have to hold for this band ([FosiPlay]): only when the band is inside the ranges above; [rateHz] null defers shelf corners and octave widths (the send looks at it with the rate the unit reports)
-            if (found.none { it.startsWith("Band $n:") }) FosiPlay.refusal(model, n, b.type, b.freqHz, b.q, if (b.type.isPass) 0.0 else b.gainDb, rateHz)?.let { found += it }
+            if (freqOk && gainOk && qOk) FosiPlay.refusalReason(model, n, b.type, b.freqHz, b.q, if (b.type.isPass) 0.0 else b.gainDb, rateHz)?.let { issue(it) }
         }
-        return found
     }
 
     private fun num(x: Double): String = if (x.isFinite() && x == Math.rint(x) && abs(x) < 1e9) x.toLong().toString() else "%.1f".format(java.util.Locale.ROOT, x)
@@ -462,7 +476,8 @@ object FosiCodec {
             FilterType.LOW_SHELF, FilterType.HIGH_SHELF -> 0
             else -> b.qBits
         }
-        return listOf(b.nativeType, b.frequencyBits, width, if (type?.isPass == true) 0 else b.gainBits)
+        val code = if (type == FilterType.PEAK) model.typeCodes.getValue(type) else b.nativeType
+        return listOf(code, b.frequencyBits, width, if (type?.isPass == true) 0 else b.gainBits)
     }
 
     /** [a] and [b] play the same: the same audible bands (type, frequency, effective width and gain), in any order. */
@@ -497,18 +512,24 @@ object FosiCodec {
 
     private fun unsupportedType(b: RawBand) = "Band ${b.index + 1}: the DS3 holds filter type code ${b.nativeType}, which Contour does not write"
 
-    /** An off band needs no conversion. Only band-pass and band-stop need a usable octave width. */
+    /** Check the raw fields before rounding and the values the library will actually store after conversion. */
     internal fun importIssue(model: FosiCatalog.Model, b: RawBand, rateHz: Int): String? {
         if (b.off) return null
-        return when (model.typeOf(b.nativeType)) {
-            null -> unsupportedType(b)
-            FilterType.BAND_PASS, FilterType.BAND_STOP -> FosiPlay.octaveIssue(b.frequencyHz, rateHz, b.bandwidth)?.let { "Band ${b.index + 1}: $it" }
-            else -> null
+        val type = model.typeOf(b.nativeType) ?: return unsupportedType(b)
+        val n = b.index + 1
+        val octave = type == FilterType.BAND_PASS || type == FilterType.BAND_STOP
+        if (octave) {
+            FosiPlay.octaveIssue(b.frequencyHz, rateHz, b.bandwidth)?.let { return "Band $n: $it" }
         }
+        if (!b.bandwidth.isFinite()) return "Band $n: non-finite values"
+        bandImportIssue(n, model.name, b.frequencyHz, b.gainDb, b.q)?.let { return it }
+        val band = requireNotNull(toBand(model, b, rateHz))
+        if (octave && band.q <= 0.0) return "Band $n: cannot derive Q from ${b.bandwidth} octaves at ${b.frequencyHz} Hz"
+        return bandImportIssue(n, model.name, band.freqHz, band.gainDb, band.q)
     }
 
     /**
-     * [b] as the editor's band: the type Contour offers for its code, and the frequency, gain and Q the unit PLAYS for what it holds ([FosiPlay.wanted]: including the Q derived from a stored octave width), to 3 decimals; null for an off band; throws for a band with an [importIssue]. [rateHz] is the rate of the stream ([Snapshot.rateHz]).
+     * [b] as the editor's band: the type Contour offers for its code, and the frequency, gain and Q the unit PLAYS for what it holds ([FosiPlay.wanted]: including the Q derived from a stored octave width), to 3 decimals; null for an off band. Check [importIssue] before importing. [rateHz] is the rate of the stream ([Snapshot.rateHz]).
      */
     fun toBand(model: FosiCatalog.Model, b: RawBand, rateHz: Int = FosiPlay.DEFAULT_RATE_HZ): Band? {
         if (b.off) return null

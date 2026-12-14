@@ -181,12 +181,22 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         val productName = str(rec, "productName", at)
         val shortName = strOrNull(rec, "shortName", at)
 
+        // Keep the generated config inside FiioCodec's constructor checks.
+        val reportId = int(driver, "reportId", "$at.driver")
+        val saveCommand = int(driver, "saveCommand", "$at.driver")
+        if (reportId !in 1..255) fail("$at.driver.reportId must be in 1..255")
+        if (saveCommand != 0x19) fail("$at.driver.saveCommand must be 0x19")
         val gain = range(peq, "gainDb", "$at.peq")
         val q = range(peq, "q", "$at.peq")
         val freq = range(peq, "freqHz", "$at.peq")
         val bands = int(peq, "bands", "$at.peq")
-        if (bands < 1) fail("$at.peq.bands must be at least 1")
+        if (bands !in 1..255) fail("$at.peq.bands must be in 1..255")
+        if (!gain.first.isFinite() || !gain.second.isFinite()) fail("$at.peq.gainDb must be finite")
+        if (q.first <= 0.0 || !q.first.isFinite() || !q.second.isFinite()) fail("$at.peq.q must be positive and finite")
+        if (freq.first !in 1.0..65535.0 || freq.second !in 1.0..65535.0) fail("$at.peq.freqHz must be in 1..65535")
         val offset = dbl(preamp, "registerOffsetDb", "$at.preamp")
+        if (!offset.isFinite() || !close(offset * 10, Math.round(offset * 10).toInt().toDouble()))
+            fail("$at.preamp.registerOffsetDb must be in whole tenths of a dB")
         val preampDb = range(preamp, "db", "$at.preamp")
         // FiioConfig derives the acoustic preamp range as gain range minus register offset; the record must say the same.
         if (!close(preampDb.first, gain.first - offset) || !close(preampDb.second, gain.second - offset)) {
@@ -196,8 +206,14 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
 
         val typeCodes = typeMap(obj(field(peq, "types", "$at.peq"), "$at.peq.types"), "$at.peq.types")
         if (typeCodes.isEmpty()) fail("$at.peq.types must offer at least one type")
+        if (typeCodes.any { it.second !in 0..255 } || typeCodes.map { it.second }.toSet().size != typeCodes.size)
+            fail("$at.peq.types must have distinct codes in 0..255")
         val shelfQScale = qScale(peq, "shelfQScale", "$at.peq")
         val peakQScale = qScale(peq, "peakQScale", "$at.peq")
+        val shelfCompensation = bool(driver, "shelfAlphaCompensation", "$at.driver")
+        val peakCompensation = bool(driver, "peakingGainCompensation", "$at.driver")
+        if (shelfCompensation && shelfQScale != "1.0") fail("$at.driver.shelfAlphaCompensation requires peq.shelfQScale 1")
+        if (peakCompensation && peakQScale != "1.0") fail("$at.driver.peakingGainCompensation requires peq.peakQScale 1")
         val shelfForm = shelfForm(peq, typeCodes.any { it.first != "PEAK" }, "$at.peq")
 
         val qSlack = when (val s = str(readback, "qSlack", "$at.readback")) {
@@ -210,6 +226,12 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         val nameBySlotId = names == "device-by-slot"
         if (!userSlotNames && names != "app" && names != "none") fail("$at.slots.names \"$names\" is not known to the fiio driver")
 
+        val user = intList(slots, "user", "$at.slots")
+        val writable = intList(slots, "declaredWritable", "$at.slots")
+        val stock = intList(slots, "stock", "$at.slots")
+        val bypass = intOrNull(slots, "bypass", "$at.slots")
+        for (slot in user) if (slot !in 0..255 || slot !in writable || slot in stock || slot == bypass)
+            fail("$at.slots.user slot $slot must be in 0..255 and declaredWritable, outside stock and bypass")
         val labels = obj(field(slots, "labels", "$at.slots"), "$at.slots.labels")
         val labelText = labels.entries.joinToString(", ") { (k, v) ->
             "${k.toIntOrNull() ?: fail("$at.slots.labels key \"$k\" is not a slot number")} to ${ks(v as? String ?: fail("$at.slots.labels.$k must be a string"))}"
@@ -223,15 +245,23 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
             }
         }
 
+        // DacSettings.forModel and infoFor look up these ids when GeneratedDevices is first loaded.
+        val settingIds = setOf("volume", "volume-steps", "balance", "mic", "light", "uac", "filter", "gain", "output",
+            "dre", "buttons", "brightness", "screen-off", "rotation", "language")
         val placements = list(field(rec, "settings", at), "$at.settings").mapIndexed { i, e ->
             val p = obj(e, "$at.settings[$i]")
+            val setting = str(p, "id", "$at.settings[$i]")
+            if (setting !in settingIds) fail("$at.settings[$i].id $setting has no DAC setting template")
             // USB AUDIO (0x20) is written only where the DAC comes back under an identity Contour knows: the other mode's PID in usb.altIds.
             if (p["id"] == "uac" && p["reconnectsAfterWrite"] == true && list(usb["altIds"] ?: emptyList<Any?>(), "$at.usb.altIds").isEmpty())
                 fail("$at.settings[$i]: a USB AUDIO row that re-enumerates the DAC needs the other mode's identity in usb.altIds")
-            "SettingPlacement(${ks(str(p, "id", "$at.settings[$i]"))}, ${strOrNullLit(p, "section", "$at.settings[$i]")}, " +
+            "SettingPlacement(${ks(setting)}, ${strOrNullLit(p, "section", "$at.settings[$i]")}, " +
                 "${int(p, "group", "$at.settings[$i]")}, ${bool(p, "writeVerified", "$at.settings[$i]")}, ${p["reconnectsAfterWrite"] == true})"
         }
-        val infoIds = list(field(rec, "info", at), "$at.info").mapIndexed { i, e -> ks(e as? String ?: fail("$at.info[$i] must be a string")) }
+        val infoIds = list(field(rec, "info", at), "$at.info").mapIndexed { i, e ->
+            if (e !is String || e !in setOf("rate", "fw", "fw2")) fail("$at.info[$i] $e has no DAC info read")
+            ks(e)
+        }
         val preview = obj(field(rec, "preview", at), "$at.preview").entries.map { (k, v) ->
             "${ks(k)} to ${(v as? Int) ?: fail("$at.preview.$k must be an integer")}"
         }
@@ -242,19 +272,19 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         fun p(k: String, v: String) = out.append("        $k = $v,\n")
         p("productName", ks(productName))
         p("vendorIds", setOfInts(list(field(upstream, "vendorIds", "$at.upstream"), "$at.upstream.vendorIds").map { (it as? Int) ?: fail("$at.upstream.vendorIds must hold integers") }))
-        p("reportId", int(driver, "reportId", "$at.driver").toString())
+        p("reportId", reportId.toString())
         p("maxFilters", bands.toString())
         p("minGainDb", dl(gain.first)); p("maxGainDb", dl(gain.second))
         p("minQ", dl(q.first)); p("maxQ", dl(q.second))
-        p("saveCommand", int(driver, "saveCommand", "$at.driver").toString())
-        p("userSlots", setOfInts(intList(slots, "user", "$at.slots")))
-        p("declaredWritableSlots", setOfInts(intList(slots, "declaredWritable", "$at.slots")))
-        p("stockSlots", setOfInts(intList(slots, "stock", "$at.slots")))
+        p("saveCommand", saveCommand.toString())
+        p("userSlots", setOfInts(user))
+        p("declaredWritableSlots", setOfInts(writable))
+        p("stockSlots", setOfInts(stock))
         p("slotLabels", if (labels.isEmpty()) "emptyMap()" else "mapOf($labelText)")
-        p("bypassSlot", intOrNull(slots, "bypass", "$at.slots")?.toString() ?: "null")
+        p("bypassSlot", bypass?.toString() ?: "null")
         p("disconnectOnSave", bool(driver, "disconnectOnSave", "$at.driver").toString())
-        p("peakingGainCompensation", bool(driver, "peakingGainCompensation", "$at.driver").toString())
-        p("shelfAlphaCompensation", bool(driver, "shelfAlphaCompensation", "$at.driver").toString())
+        p("peakingGainCompensation", peakCompensation.toString())
+        p("shelfAlphaCompensation", shelfCompensation.toString())
         p("sourceUrl", ks(str(upstream, "sourceUrl", "$at.upstream")))
         p("constraintsUrl", ks(str(upstream, "constraintsUrl", "$at.upstream")))
         p("constraintsRef", ks(str(upstream, "constraintsRef", "$at.upstream")))
@@ -293,7 +323,7 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         p("info", if (infoIds.isEmpty()) "emptyList()" else "DacSettings.infoFor(listOf(${infoIds.joinToString(", ")}))")
         p("settingsPreview", if (preview.isEmpty()) "emptyMap()" else "mapOf(${preview.joinToString(", ")})")
         // optional block (absent = USB only): the Bluetooth (GAIA over RFCOMM) side of the unit, see FiioBluetooth
-        if (rec.containsKey("bluetooth")) p("bluetooth", bluetoothBlock(obj(rec["bluetooth"], "$at.bluetooth"), "$at.bluetooth", usbSlots = intList(slots, "user", "$at.slots"), usbTypes = typeCodes))
+        if (rec.containsKey("bluetooth")) p("bluetooth", bluetoothBlock(obj(rec["bluetooth"], "$at.bluetooth"), "$at.bluetooth", usbSlots = user, usbTypes = typeCodes))
         out.append("    )\n")
     }
 
@@ -340,6 +370,23 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
 
     // ---- one WalkPlay record: stable (Micro, Max, TRN) = the caps, preamp policy, factory flat and read bounds the strict path needs ------------
 
+    /** WalkPlay.typeCode is fixed. SchemeNo11 sends a high shelf as a low shelf (ProtocolMicro.deviceBands). */
+    private fun walkplayTypes(peq: Map<String, Any?>, driver: Map<String, Any?>, at: String, stable: Boolean): List<Pair<String, Int>> {
+        val emulated = int(driver, "schemeNo", "$at.driver") == 11
+        val codes = mapOf("LOW_SHELF" to 1, "PEAK" to 2, "HIGH_SHELF" to (if (emulated) 1 else 3), "LOW_PASS" to 4, "HIGH_PASS" to 5)
+        fun checked(key: String): List<Pair<String, Int>> {
+            val path = "$at.peq.$key"
+            val types = typeMap(obj(field(peq, key, "$at.peq"), path), path)
+            for ((type, code) in types) {
+                val expected = codes[type] ?: fail("$path.$type is not supported by WalkPlay")
+                if (code != expected) fail("$path.$type must be $expected for this WalkPlay driver")
+            }
+            return types
+        }
+        if (stable || peq["heldTypes"] != "unknown") checked("heldTypes")
+        return checked("types")
+    }
+
     private fun walkplayRecord(out: StringBuilder, file: String, rec: Map<String, Any?>) {
         val at = str(rec, "id", file)
         val usb = obj(field(rec, "usb", at), "$at.usb")
@@ -359,7 +406,7 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         val bands = int(peq, "bands", "$at.peq")
         if (bands < 1) fail("$at.peq.bands must be at least 1")
         val gain = range(peq, "gainDb", "$at.peq"); val q = range(peq, "q", "$at.peq"); val freq = range(peq, "freqHz", "$at.peq")
-        val types = typeMap(obj(field(peq, "types", "$at.peq"), "$at.peq.types"), "$at.peq.types")
+        val types = walkplayTypes(peq, driver, at, stable = true)
         if (types.isEmpty()) fail("$at.peq.types must offer at least one type")
         if (!bool(preamp, "present", "$at.preamp")) fail("$at.preamp.present must be true for a stable walkplay record")
         val wholeDb = bool(preamp, "wholeDb", "$at.preamp")
@@ -427,7 +474,7 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         val pid = usbId(field(usb, "pid", "$at.usb"), "$at.usb.pid")
         val bands = int(peq, "bands", "$at.peq")
         val gain = range(peq, "gainDb", "$at.peq"); val q = range(peq, "q", "$at.peq")
-        val types = typeMap(obj(field(peq, "types", "$at.peq"), "$at.peq.types"), "$at.peq.types")
+        val types = walkplayTypes(peq, driver, at, stable = false)
         if (types.isEmpty()) fail("$at.peq.types must offer at least one type")
 
         out.append("\n    // ---- $at (devices/${file}): WalkPlay, read only ----\n")

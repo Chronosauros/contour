@@ -54,6 +54,7 @@ import io.github.chronosauros.contour.core.native.WalkPlayRestoreResult
 import io.github.chronosauros.contour.core.native.WalkPlaySession
 import io.github.chronosauros.contour.core.native.WalkPlaySettings
 import io.github.chronosauros.contour.core.native.WalkPlaySnapshot
+import io.github.chronosauros.contour.core.native.WriteOutcome
 import io.github.chronosauros.contour.core.native.WriteTestResult
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -194,8 +195,14 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
          * unit Contour also drives). Waits at most [waitMs] for the lock; null = the lock stayed busy and [block] did not run.
          */
         suspend fun <T> withHidLock(waitMs: Long, block: suspend () -> T): T? {
-            if (withTimeoutOrNull(waitMs) { hidLock.lock(); true } != true) return null
-            try { return block() } finally { hidLock.unlock() }
+            var acquired = false
+            try {
+                if (withTimeoutOrNull(waitMs) { hidLock.lock(); acquired = true } == null) return null
+                return block()
+            } finally {
+                // The timeout can win after lock() returns but before withTimeoutOrNull returns.
+                if (acquired) hidLock.unlock()
+            }
         }
     }
 
@@ -298,8 +305,8 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
         val start = SystemClock.elapsedRealtime()
         val session = KtMicroSession(model, WalkPlayPort(t, device))
         UsbLog.line("write: ${target.caps.name} EQ switch -> ${if (on) "ON" else "OFF"}")
-        session.writeSwitch(on, explicitHold = true)
-        savePending(session, start)
+        val outcome = session.writeSwitch(on, explicitHold = true)
+        ktWriteResult(session, outcome, target, model, start)
     }
 
     /**
@@ -484,6 +491,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
 
     /** A slot Contour already knows: the DAC switches to USER [slot] (nothing is saved) and one query confirms it; returns the slot confirmed. No band is read. */
     suspend fun selectSlot(device: DacHandle, slot: Int): Int = bluetooth?.takeIf { device.bluetooth != null }?.selectSlot(device, slot) ?: withDevice(device) { t ->
+        if (device.target.usbWritesOff) throw IOException(device.target.readOnlyIssue)
         val start = SystemClock.elapsedRealtime()
         val confirmed = nativeSession(device, t, target(device)).selectSlot(slot, explicitUserAction = true); t.checkSession()
         UsbLog.line("switch: slot $slot confirmed $confirmed, ${SystemClock.elapsedRealtime() - start} ms")
@@ -508,6 +516,7 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
     /** FiiO switches for a tap or scan. The DS3 only switches on a tap, which also stores the choice. */
     suspend fun readSlot(device: DacHandle, slot: Int): DacSnapshot = bluetooth?.takeIf { device.bluetooth != null }?.readSlot(device, slot) ?: withDevice(device) { t ->
         val target = target(device)
+        if (target.usbWritesOff) throw IOException(target.readOnlyIssue)
         val start = SystemClock.elapsedRealtime()
         UsbLog.line("native read: switch to slot $slot")
         target.fosi?.let { model ->
@@ -800,10 +809,18 @@ class DacClient(private val manager: UsbManager, private val guardFor: (DacHandl
             val steps = Steps(2 * KtMicroCodec.readQueries(model).size + 2 * model.bandCount + 6, onProgress)
             val session = KtMicroSession(model, WalkPlayPort(t, device) { steps.tick() })
             UsbLog.line("write: ${target.caps.name}: ${model.bandCount} bands, " + if (model.sendTurnsEqOn) "EQ switch turned on if it is off" else "EQ switch left as found")
-            session.write(profile.copy(preampDb = 0.0), explicitHold = true, eqEnabled = model.sendEqEnabled)
+            val outcome = session.write(profile.copy(preampDb = 0.0), explicitHold = true, eqEnabled = model.sendEqEnabled)
             if (model.sendTurnsEqOn) UsbLog.line("write: EQ switch " + if (session.lastPlan?.frames?.any { (it.payload[0].toInt() and 255) == model.registers.enableRegister } == true) "was off: turned on" else "was already on")
-            savePending(session, start)
+            ktWriteResult(session, outcome, target, model, start)
         }
+    }
+
+    /** The result of a KT write: pending after SAVE ([savePending]); a plan without SAVE (an added PJ3 while KT1132_SAVE is false) was read back in the same session, so it is verified or not at once and says it is kept in RAM only. */
+    private fun ktWriteResult(session: KtMicroSession, outcome: WriteOutcome<KtMicroCodec.Snapshot>, target: DeviceTarget, model: KtMicroCatalog.Model, start: Long): WriteResult {
+        if (outcome.pending) return savePending(session, start)
+        val ms = SystemClock.elapsedRealtime() - start
+        UsbLog.line("write: no SAVE, kept in RAM only (gone after an unplug); read back in the same session: ${if (outcome.verified) "VERIFIED" else "NOT VERIFIED"}, $ms ms")
+        return WriteResult(outcome.verified, listOfNotNull(outcome.reason), ms, 0, outcome.readback?.let { familySnapshot(target, FamilyState.Allegro(model, it), ms) })
     }
 
     /** A KT write ended at SAVE: not verified, nothing read back. What it was meant to write is what the first read after the DAC is back must show. */

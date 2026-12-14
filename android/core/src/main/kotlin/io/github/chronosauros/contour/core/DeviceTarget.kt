@@ -279,6 +279,14 @@ data class DeviceTarget private constructor(
         return "INVALID EQ - adjust $cause"
     }
 
+    /** A fit may reduce the band count, but keeps a native DAC's manual preamp. */
+    private fun overCapacityIssues(profile: Profile): List<String> {
+        val gain = profile.preampDb
+        if (gain != null && !preampFits(profile.bands, gain))
+            return listOf("Pregain %.1f outside %.1f..%.1f dB".format(java.util.Locale.ROOT, gain, preampMin, preampMax))
+        return listOf("${profile.bands.size} bands; ${caps.name} accepts ${caps.bands}; no truncation")
+    }
+
     fun issues(profile: Profile): List<String> {
         // found under an identity the record never writes (the JIEZI in UAC 1.0): nothing is planned, whatever the profile holds
         if (usbWritesOff) return listOf(readOnlyIssue)
@@ -290,7 +298,7 @@ data class DeviceTarget private constructor(
         return runCatching {
             require(f.codecBlockers.isEmpty()) { f.codecBlockers.joinToString("; ") }
             require(f.userSlots.isNotEmpty()) { if (Proven.channel == BuildChannel.PERF) "No proven writable user slot" else "This DAC has no slot Contour can write to." }
-            require(profile.bands.size <= caps.bands) { "${profile.bands.size} bands; ${caps.name} accepts ${caps.bands}; no truncation" }
+            if (profile.bands.size > caps.bands) return overCapacityIssues(profile)
             // Every concrete problem is listed (each field of each band, then the preamp): the first one is what HOLD TO SEND shows.
             val found = mutableListOf<String>()
             profile.bands.forEachIndexed { i, b ->
@@ -321,7 +329,7 @@ data class DeviceTarget private constructor(
         // A writable Echo-A is planned by the Protocol Micro's planner with its own limits, exactly as the session writes it.
         echo?.let { return (ProtocolMicro.plan(profile, it.caps, it.preampMaxDb) as? DevicePlan.Rejected)?.issues.orEmpty() }
         val found = mutableListOf<String>()
-        if (profile.bands.size > caps.bands) return listOf("${profile.bands.size} bands; ${caps.name} accepts ${caps.bands}; no truncation")
+        if (profile.bands.size > caps.bands) return overCapacityIssues(profile)
         profile.bands.forEachIndexed { i, b ->
             if (!b.enabled) return@forEachIndexed
             val n = i + 1
@@ -345,11 +353,21 @@ data class DeviceTarget private constructor(
         if (hasPreamp && gain != null && !(gain.isFinite() && gain in preampMin..preampMax))
             found += "Pregain %.1f outside %.1f..%.1f dB".format(java.util.Locale.ROOT, gain, preampMin, preampMax)
         if (found.isNotEmpty()) return found
-        return when {
+        val issues = when {
             moondrop != null -> if (moondrop.freedspMini) FreeDspMiniCodec.issues(moondrop, profile.bands) else MoondropCodec.planFor(moondrop, profile.bands, gain).issues
             gen1 != null -> MoondropGen1Codec.issues(gen1, profile.bands)
             fosi != null -> FosiCodec.issues(fosi, profile.bands)
             else -> KtMicroCodec.issues(requireNotNull(ktMicro), profile.copy(preampDb = 0.0))
+        }
+        if (issues.isNotEmpty() || shelfForm != ShelfForm.SLOPE) return issues
+        return profile.bands.mapIndexedNotNull { i, b ->
+            if (!b.enabled || !b.type.isShelf || b.q <= 1.0) return@mapIndexedNotNull null
+            // The Mini designs its coefficients from the rounded registers. Check those values too.
+            val unsafe = b.exceedsShelfCeiling(shelfForm) || (moondrop?.freedspMini == true &&
+                FreeDspMiniCodec.bandWrite(i, b).let { w ->
+                    b.copy(q = w.qQ8 / 256.0, gainDb = w.gainQ8 / 256.0).exceedsShelfCeiling(shelfForm)
+                })
+            if (unsafe) SendBlocked.band(caps.name, i + 1, b.type) else null
         }
     }
 
@@ -480,9 +498,10 @@ data class DeviceTarget private constructor(
 
         /**
          * The target of an added DAC ([AddedDac]): the template of its relative with its identity. WALKPLAY_ECHO is the Echo-A's profile (the Protocol Micro's code and coefficient rate), WALKPLAY_MAX the Protocol Max's
-         * code with the libraries' limits, WALKPLAY_SCHEME15 the same with 8 bands ([AddedTemplates]); all three have the write of an added DAC ([WalkPlay.addedWriteSequence]) and a preamp up to 0 dB in every channel. FIIO_TINY the Tiny A's config. Null for a kind this version cannot drive. A KT Micro entry whose rate nothing settles ([KtDesignRates.rateFor] with [ktRateTester], [u3Tester] and [kt3016Tester], the switches by default) is a target that is [readOnly]; one of a chip with another register layout is null (the S-Link's has its map while [kt3016Tester]).
+         * code with the libraries' limits, WALKPLAY_SCHEME15 the same with 8 bands ([AddedTemplates]); all three have the write of an added DAC ([WalkPlay.addedWriteSequence]) and a preamp up to 0 dB in every channel. FIIO_TINY the Tiny A's config. Null for a kind this version cannot drive. A KT Micro entry whose rate nothing settles ([KtDesignRates.rateFor] with [ktRateTester], [u3Tester] and [kt3016Tester] and [kt1132Tester], the switches by default) is a target that is [readOnly]; one of a chip with another register layout is null (the S-Link's has its map while [kt3016Tester], the PJ3's while [kt1132Tester] with its six bands; [kt1132Save] is [KtMicroCatalog.KT1132_SAVE]).
          */
-        fun forAdded(a: AddedDac, ktRateTester: Boolean = KtDesignRates.KT_RATE_TESTER, u3Tester: Boolean = KtDesignRates.U3_TESTER, kt3016Tester: Boolean = KtMicroCatalog.KT3016_TESTER, octaveShelf: Boolean = AddedDacs.OCTAVE_SHELF_TESTER): DeviceTarget? = when (a.kind) {
+        fun forAdded(a: AddedDac, ktRateTester: Boolean = KtDesignRates.KT_RATE_TESTER, u3Tester: Boolean = KtDesignRates.U3_TESTER, kt3016Tester: Boolean = KtMicroCatalog.KT3016_TESTER, octaveShelf: Boolean = AddedDacs.OCTAVE_SHELF_TESTER,
+            kt1132Tester: Boolean = KtMicroCatalog.KT1132_TESTER, kt1132Save: Boolean = KtMicroCatalog.KT1132_SAVE): DeviceTarget? = when (a.kind) {
             AddedDac.Kind.WALKPLAY_ECHO -> WalkPlayProfiles.echoA.let { e ->
                 val caps = e.caps.copy(name = a.name, vendorId = a.vid, productId = a.pid, bands = a.bands, types = e.caps.types.filterTo(linkedSetOf()) { it in AddedDac.OFFERED_TYPES })
                 DeviceTarget(echo = e.copy(id = WalkPlayProfiles.ADDED_ID + a.pid, name = a.name, vendorId = a.vid, productId = a.pid, schemeNo = 11, hardwareVerified = true, usbName = a.name, capsOverride = caps, preampMaxOverride = 0), added = a)
@@ -491,15 +510,16 @@ data class DeviceTarget private constructor(
             AddedDac.Kind.WALKPLAY_SCHEME15 -> DeviceTarget(walkplay = DeviceProtocol.SCHEME_15, added = a)
             AddedDac.Kind.FIIO_TINY -> DeviceTarget(fiioRecord = AddedDacs.tinyConfig(a), added = a)
             // the rate of the entry is the one it was added with; whether anything settles it for its product is [KtDesignRates.rateFor] (no bands to look at here: the contradiction check stays at the send): none = the target is there, reads, and is read only.
-            // A chip whose bands are not at 0x26 is no target at all, never read or written from 0x26 (its text would be bands): the S-Link has the map of its own while [KtMicroCatalog.KT3016_TESTER] (an entry stored earlier is then null)
+            // A chip whose bands are not at 0x26 is no target at all, never read or written from 0x26 (its text would be bands): the S-Link and the PJ3 have the map of their own while [KtMicroCatalog.KT3016_TESTER], [KtMicroCatalog.KT1132_TESTER] (an entry stored earlier is then null; so is one whose band count is not the map's)
             AddedDac.Kind.KT_MICRO -> when {
                 // A stored Beta entry must not reopen an exact-name probe when its switch is off.
                 a.vid == KtMicroCatalog.CM991_VID -> null
                 a.vid == KtDesignRates.allegroBal.vid && KtDesignRates.rateFor(a.vid, a.pid, a.name, ktRateTester = ktRateTester)?.hz != a.designRateHz -> null
                 !(a.designRateHz == 24000 || a.designRateHz == 48000) -> null
-                UnknownTest.ktOtherLayout(a.pid) && !(kt3016Tester && KtMicroCatalog.is3016(a.vid, a.pid)) -> null
-                else -> DeviceTarget(ktMicro = KtMicroCatalog.addedModel(a), added = a,
-                    addedRateUnresolved = KtDesignRates.rateFor(a.vid, a.pid, a.name, emptyList(), ktRateTester, u3Tester, kt3016Tester) == null)
+                UnknownTest.ktOtherLayout(a.pid) && KtMicroCatalog.layoutMap(a.vid, a.pid, kt3016Tester, kt1132Tester) == null -> null
+                KtMicroCatalog.layoutMap(a.vid, a.pid, kt3016Tester, kt1132Tester)?.let { it.bands.size != a.bands } == true -> null
+                else -> DeviceTarget(ktMicro = KtMicroCatalog.addedModel(a, kt1132Save), added = a,
+                    addedRateUnresolved = KtDesignRates.rateFor(a.vid, a.pid, a.name, emptyList(), ktRateTester, u3Tester, kt3016Tester, kt1132Tester) == null)
             }
         }
 

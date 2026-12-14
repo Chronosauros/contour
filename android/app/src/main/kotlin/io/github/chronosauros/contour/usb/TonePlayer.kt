@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.usb
 
 import android.content.Context
+import android.hardware.usb.UsbManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
@@ -15,8 +16,10 @@ import kotlin.math.sin
  * output is there (a phone speaker or headphone jack would play all three at the same level and the tester would answer "no difference"); [hasUsbOutput] decides whether the tone section is shown at all.
  * One tone at a time: a tap stops the one that plays. [release] frees the track (the sheet closing, the composable leaving). No permission: the track is media output, nothing is recorded.
  */
-class TonePlayer(context: Context) {
-    private val audio = context.applicationContext.getSystemService(AudioManager::class.java)
+class TonePlayer(context: Context, private val guide: TestWatch.Guide?) {
+    constructor(context: Context) : this(context, TestWatch.guide)
+
+    private val app = context.applicationContext
     private var track: AudioTrack? = null
 
     /**
@@ -25,7 +28,7 @@ class TonePlayer(context: Context) {
     @Synchronized
     fun play(hz: Int, anyOutput: Boolean = false): Boolean {
         stop()
-        val usb = usbOutput(audio)
+        val usb = usbOutput(app, guide)
         if (usb == null && !anyOutput) return false
         val pcm = sine(hz)
         val t = runCatching {
@@ -77,10 +80,29 @@ class TonePlayer(context: Context) {
             }
         }
 
-        private fun usbOutput(audio: AudioManager?): AudioDeviceInfo? =
-            audio?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.firstOrNull { it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_DEVICE }
+        private fun usbOutput(context: Context, guide: TestWatch.Guide?): AudioDeviceInfo? {
+            val audio = context.getSystemService(AudioManager::class.java) ?: return null
+            val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter {
+                it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_DEVICE
+            }
+            if (outputs.size < 2 || guide == null || guide.name.isBlank()) return outputs.firstOrNull()
+            // Prefer a unique match. Android may give the audio output a different address and name.
+            return runCatching {
+                val devices = context.getSystemService(UsbManager::class.java)?.deviceList?.values ?: return@runCatching null
+                val dac = devices.singleOrNull { it.vendorId == guide.vid && it.productId == guide.pid && it.productName == guide.name } ?: return@runCatching null
+                val direct = outputs.filter { it.address == dac.deviceName }
+                if (direct.isNotEmpty()) return@runCatching direct.singleOrNull()
+                outputs.singleOrNull { output ->
+                    val label = output.productName?.toString()
+                    !output.address.startsWith("/dev/bus/usb/") && devices.singleOrNull {
+                        label.equals(it.productName, ignoreCase = true) ||
+                            (it.manufacturerName != null && label.equals("${it.manufacturerName} ${it.productName}", ignoreCase = true))
+                    } === dac
+                }
+            }.getOrNull() ?: outputs.first()
+        }
 
-        /** A USB audio output is there: the tone section is shown only then. */
-        fun hasUsbOutput(context: Context): Boolean = usbOutput(context.applicationContext.getSystemService(AudioManager::class.java)) != null
+        fun hasUsbOutput(context: Context, guide: TestWatch.Guide): Boolean = usbOutput(context.applicationContext, guide) != null
+        fun hasUsbOutput(context: Context): Boolean = usbOutput(context.applicationContext, TestWatch.guide) != null
     }
 }

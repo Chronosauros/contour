@@ -245,6 +245,7 @@ object UnknownRead {
                 if (m == 0 && acc.slot == null) acc.slot = u(md[35])
                 val p = wpParseBand(md)
                 if (!p.real) break
+                if (u(md[35]) != acc.slot) slotConsistent = false
                 acc.bands += p.band
                 raws += m to md.copyOfRange(0, minOf(md.size, 37))
             }
@@ -255,7 +256,7 @@ object UnknownRead {
             if (link.plan.positionRead && preGain != null && link.frames.none { it.op == "PREAMP" }) link.ask("GLOBAL_GAIN", wp(WalkPlay.READ, WalkPlay.CMD_GLOBAL_GAIN, 0), wpSimpleReply(WalkPlay.CMD_GLOBAL_GAIN, 5))
             if (idx != null) {
                 val closing = link.ask("SLOT", slotFrame, slotReply)
-                slotConsistent = closing != null && u(closing[3]) == acc.slot
+                slotConsistent = slotConsistent && closing != null && u(closing[3]) == acc.slot
             }
         } else {
             if (v == null) return
@@ -316,6 +317,9 @@ object UnknownRead {
     /** The registers 0x34-0x3F the S-Link read and the extra read of a text unit ask, in this order; the S-Link's skips 0x3E, which is never touched ([KtMicroCatalog.kt3016Map]). */
     private val KT_EXTRA_REGISTERS = 0x34..0x3F
 
+    /** The registers the PJ3 read asks: its switch 0x34 and the six pairs 0x35-0x40 ([KtMicroCatalog.kt1132Map]), none skipped (0x3E is its Q of band 4). */
+    private val KT_EXTRA_REGISTERS_1132 = 0x34..0x40
+
     private fun readKt(link: Link, acc: Acc) {
         val plan = link.plan
         val regs = LinkedHashMap<Int, List<Int>>()
@@ -332,12 +336,13 @@ object UnknownRead {
         }
         // registers that hold text are no bands: whatever 0x24-0x2F say stays in the frames of the report
         val text = ktRegistersAreText(regs)
-        val mapped = plan.kt3016
+        val ktMap = plan.ktMap
+        val mapped = ktMap != null
         if (mapped || (text && plan.ktTextRead)) {
-            // the S-Link's switch and bands (and what an unknown text unit holds there): reads only; two silent registers in a row end it
+            // the S-Link's and the PJ3's switch and bands (and what an unknown text unit holds there): reads only; two silent registers in a row end it
             var misses = 0
-            for (r in KT_EXTRA_REGISTERS) {
-                if (misses >= 2 || (mapped && r == 0x3E)) continue
+            for (r in if (plan.kt1132) KT_EXTRA_REGISTERS_1132 else KT_EXTRA_REGISTERS) {
+                if (misses >= 2 || (plan.kt3016 && r == 0x3E)) continue
                 val d = link.ask(regName(r), ktRead(r), ktReply(r))
                 if (d == null) { misses++; continue }
                 misses = 0
@@ -352,12 +357,13 @@ object UnknownRead {
         val fl = link.ask(regName(0x01), ktRead(0x01), ktReply(0x01))
         if (fl != null) regs[0x01] = value(fl)
         else if (dg != null && ktGainUnknown(regs)) link.note("channel flags (0x01) not answered and 0x66 is not zero: the digital DAC gain is not known")
-        val map = if (mapped) KtMicroCatalog.kt3016Map else KtMicroCatalog.kt0211
+        val map = ktMap ?: KtMicroCatalog.kt0211
         if (text && !mapped) link.note("registers 0x24-0x2F hold text, not bands: no band is read")
-        if (mapped) link.note("bands read at the KT_3016L registers: switch 0x34, bands 0x35-0x3D and 0x3F")
+        if (plan.kt3016) link.note("bands read at the KT_3016L registers: switch 0x34, bands 0x35-0x3D and 0x3F")
+        if (plan.kt1132) link.note("bands read at the KT0231H registers: switch 0x34, bands 0x35-0x40")
         // [KtMicroCatalog.KT_TYPE8_READ_TESTER]: a type byte of 8..15 whose low three bits are a type of the KT map is "8 + type" (the WalkPlay page's `8 + (7 and type)`); the registers of the backup stay as the DAC gave them
         val type8Bands = ArrayList<Int>()
-        if (!text || mapped) for (i in 0 until 5) {
+        if (!text || mapped) for (i in map.bands.indices) {
             val gf = regs[map.bands[i].gainFrequency]; val qt = regs[map.bands[i].qType]
             if (gf == null || qt == null) break
             val gfb = gf.map { it.toByte() }.toByteArray(); val qtb = qt.map { it.toByte() }.toByteArray()
@@ -368,7 +374,7 @@ object UnknownRead {
         }
         if (type8Bands.isNotEmpty()) link.note("type byte had bit 8 (8 + type, as the WalkPlay page writes it) on band ${type8Bands.joinToString(",")}: read as the type")
         acc.bandCount = if (text && !mapped) null else acc.bands.size
-        acc.complete = if (text && !mapped) false else if (mapped) map.enableRegister in regs && acc.bands.size == 5 else all && acc.bands.size == 5
+        acc.complete = if (text && !mapped) false else if (mapped) map.enableRegister in regs && acc.bands.size == map.bands.size else all && acc.bands.size == map.bands.size
         acc.backup = KtBackup(acc.vid, acc.firmware, regs.entries.sortedBy { it.key }.map { it.key to it.value })
     }
 

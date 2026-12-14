@@ -9,6 +9,7 @@ import io.github.chronosauros.contour.core.ImportedEq
 import io.github.chronosauros.contour.core.DeviceFit
 import io.github.chronosauros.contour.core.DeviceProtocol
 import io.github.chronosauros.contour.core.DeviceTarget
+import io.github.chronosauros.contour.core.LibraryFile
 import io.github.chronosauros.contour.core.Preamp
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.isPass
@@ -22,33 +23,52 @@ import kotlin.math.roundToLong
 internal fun round1(x: Double) = (x * 10).roundToLong() / 10.0
 internal fun round2(x: Double) = (x * 100).roundToLong() / 100.0
 
+private fun Band.validForLibrary() = freqHz.isFinite() && freqHz > 0.0 && q.isFinite() && q > 0.0 && gainDb.isFinite()
+
 /** Import rules: device ranges, supported types, the selected device slot count. Returns the bands and a one-line report. */
 object Importer {
     /** [fitDevice] plus what the reader already did to the file (channel chosen, empty filters skipped), as one line. */
     fun fit(eq: ImportedEq, protocol: DeviceTarget = DeviceTarget.MICRO): Pair<ImportedEq, UiText?> {
-        // Nothing was read ([parse] keeps such text only for the notes that name its unreadable lines): no device rule runs on an empty list, only the notes are said.
-        if (eq.bands.isEmpty()) return eq to eq.notes.takeIf { it.isNotEmpty() }?.let { n -> UiText.Joined(n.map { UiText.Core(it) }) }
-        val (fitted, note) = fitDevice(eq, protocol)
-        val parts = eq.notes.map { UiText.Core(it) } + listOfNotNull(note)
+        val parts = ArrayList<UiText>()
+        eq.notes.mapTo(parts) { UiText.Core(it) }
+        val (valid, invalid) = eq.bands.partition { it.validForLibrary() }
+        val padding = invalid.count(ApoText::doesNothing)
+        emptyNote(padding)?.let { parts += it }
+        val refused = invalid.size - padding
+        if (refused > 0) parts += UiText.plural(R.plurals.import_unsupported_filters_dropped, refused, refused)
+        val clean = if (invalid.isEmpty()) eq else eq.copy(bands = valid)
+        val (fitted, note) = if (valid.isEmpty()) clean to null else fitDevice(clean, protocol)
+        if (note != null) parts += note
         val report = if (parts.isEmpty()) null else UiText.Joined(parts)
         return fitted to report
+    }
+
+    /** Keep extra active bands for send-time fitting, up to the limit RESTORE accepts. */
+    private fun limit(bands: List<Band>, notes: MutableList<UiText>): List<Band> {
+        val over = bands.size - LibraryFile.MAX_BANDS
+        if (over <= 0) return bands
+        notes += UiText.plural(R.plurals.import_bands_over_dropped, over, over, LibraryFile.MAX_BANDS)
+        // An OFF filter near the start must not displace a playing one near the end.
+        var offSlots = LibraryFile.MAX_BANDS - bands.count { it.enabled }
+        return bands.asSequence().filter { it.enabled || offSlots-- > 0 }.take(LibraryFile.MAX_BANDS).toList()
     }
 
     private fun fitDevice(eq: ImportedEq, protocol: DeviceTarget): Pair<ImportedEq, UiText?> {
         // Micro/Max: the 1.3.x clamp-and-drop fit.
         if (protocol.usesWalkPlayRules) return fitWalkPlay(eq, protocol)
-        // FiiO KA15: preserve all file intent (including fractional preamp); import never truncates, clamps,
-        // quantizes or drops library data. What does not fit is reported and blocks HOLD TO SEND.
+        // FiiO KA15: preserve file intent within the library limit (including fractional preamp).
         // The one exception is a filter that does nothing (0 dB): the file import keeps those, so they must not be what blocks the send.
-        val (settled, emptyNote) = settleEmpty(eq.bands, protocol)
+        val (nonEmpty, emptyNote) = settleEmpty(eq.bands, protocol)
+        val notes = ArrayList<UiText>()
+        if (emptyNote != null) notes += emptyNote
+        val settled = limit(nonEmpty, notes)
         val issues = DeviceFit.blockIssues(protocol, Profile("import", "import", bands = settled, preampDb = eq.preampDb, createdAt = 0, updatedAt = 0)).takeIf { it.isNotEmpty() }
-        val note = issues?.let { UiText.res(R.string.import_preserved_send_blocked, coreTexts(it)) }
-        val notes = listOfNotNull(emptyNote, note)
+        if (issues != null) notes += UiText.res(R.string.import_preserved_send_blocked, coreTexts(issues))
         return (if (settled == eq.bands) eq else eq.copy(bands = settled)) to (if (notes.isEmpty()) null else UiText.Joined(notes))
     }
 
     /**
-     * The file import keeps the filters at 0 dB (ApoText.parseImport), but a DAC has so many bands and so many types: for a native DAC (not the WalkPlay fit, which has its own rules) the
+     * The file import keeps the filters at 0 dB, but a DAC has so many bands and so many types: for a native DAC (not the WalkPlay fit, which has its own rules) the
      * ones that do nothing are made to fit, because leaving them out or moving them changes no sound. A 0 dB filter of a type the DAC does not offer is left out; the others are moved into
      * the DAC's frequency and Q range; and when the file still has more filters than the DAC has bands, 0 dB ones are left out, last first, only as many as it takes ([ApoText.dropEmptyToFit]).
      * Filters with gain are never touched. Returns the bands and a note when any filter was left out.
@@ -99,14 +119,10 @@ object Importer {
         }
         // More filters with gain than the DAC has bands stay in the profile: the send simplifies them ([DeviceFit], EQ simplified) and the profile in the library is the file's.
         var clamped = 0
-        bands = bands.map { b ->
-            // the frequency is rounded to 1 Hz and not moved into the DAC's range: a band outside it is fitted into it when the EQ is sent (EQ simplified). Moved into range are a value that is no frequency at all
-            // and a pass filter (the fit never touches those)
-            val inRange = { x: Double -> Math.round(x.coerceIn(caps.freqMinHz, caps.freqMaxHz)).toDouble() }
-            val f = when {
-                b.type.isPass || !b.freqHz.isFinite() || !(b.freqHz > 0.0) -> inRange(if (b.freqHz.isFinite()) b.freqHz else caps.freqMinHz)
-                else -> Math.round(b.freqHz).toDouble().coerceAtLeast(1.0)
-            }
+        bands = limit(bands, notes).map { b ->
+            // Only pass filters need to move into range now. The send fits other out-of-range bands.
+            val f = if (b.type.isPass) Math.round(b.freqHz.coerceIn(caps.freqMinHz, caps.freqMaxHz)).toDouble()
+                else Math.round(b.freqHz).toDouble().coerceAtLeast(1.0)
             // down: boosts never grow. An emulated HIGH SHELF goes down to the preamp's grid, because its gain is folded into the preamp register (DeviceTarget.highShelfStepDb). A shelf played as a PEAK is held to the PEAK's gain range.
             val gainRange = caps.gainRange(if (playsAsPeak(b)) FilterType.PEAK else b.type)
             val g = Preamp.floorTo(b.gainDb.coerceIn(gainRange.start, gainRange.endInclusive), if (b.type == FilterType.HIGH_SHELF) protocol.highShelfStepDb ?: 0.1 else 0.1)
@@ -137,7 +153,7 @@ object Importer {
         val apo = runCatching { ApoText.parseImport(text) }.getOrNull()
         if (apo != null && apo.bands.isNotEmpty()) return apo
         val j = runCatching { EqByEarJson.parse(text) }.getOrNull()
-        return j?.takeIf { it.bands.isNotEmpty() } ?: apo?.takeIf { it.notes.isNotEmpty() }
+        return j?.takeIf { it.bands.isNotEmpty() || it.notes.isNotEmpty() } ?: apo?.takeIf { it.notes.isNotEmpty() }
     }
 
     /** Exact DAC conversion; never pass through the lossy clipboard fitter. */

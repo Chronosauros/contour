@@ -16,45 +16,72 @@ object AddedStore {
     private fun file(context: Context) = File(context.applicationContext.filesDir, FILE)
 
     /** Loads the stored list into [AddedDacs] (the app calls it at start); drops the entries a device record now supports. */
-    @Synchronized
     fun init(context: Context) {
-        val all = read(context)
-        val kept = all.filterNot { AddedDacs.supportedByRecord(it.vid, it.pid, it.name) }
-        if (kept.size != all.size) write(context, kept)
-        AddedDacs.set(kept)
+        tryInit(context)
     }
 
+    /** A partial or failed load must not prune reports for entries we could not read. */
+    @Volatile internal var canPrune = false
+        private set
+
     @Synchronized
+    fun tryInit(context: Context): Boolean {
+        canPrune = false
+        val all = read(context) ?: return false
+        val kept = all.entries.filterNot { AddedDacs.supportedByRecord(it.vid, it.pid, it.name) }
+        AddedDacs.set(kept)
+        if (all.skipped.isNotEmpty()) return true // A newer build may understand these entries. Leave their reports alone.
+        if (kept.size != all.entries.size && !write(context, kept, all.skipped)) return false
+        canPrune = true
+        return true
+    }
+
     fun add(context: Context, a: AddedDac) {
-        val next = read(context).filterNot { it.vid == a.vid && it.pid == a.pid && it.name == a.name } + a
-        write(context, next)
-        AddedDacs.set(next)
+        tryAdd(context, a)
     }
 
     /** REMOVE FROM CONTOUR: forgets the added DAC; nothing is sent to it. */
-    @Synchronized
     fun remove(context: Context, a: AddedDac) {
-        val next = read(context).filterNot { it.vid == a.vid && it.pid == a.pid && it.name == a.name }
-        write(context, next)
-        AddedDacs.set(next)
+        tryRemove(context, a)
     }
 
-    private fun read(context: Context): List<AddedDac> = runCatching {
-        val arr = JSONArray(file(context).takeIf { it.isFile }?.readText() ?: return emptyList())
-        (0 until arr.length()).mapNotNull { i ->
-            val o = arr.getJSONObject(i)
-            runCatching {
-                AddedDac(AddedDac.Kind.valueOf(o.getString("kind")), o.getInt("vid"), o.getInt("pid"), o.getString("name"), o.getInt("bands"), if (o.has("rate")) o.getInt("rate") else null)
-            }.getOrNull()
-        }
-    }.getOrDefault(emptyList())
+    fun tryAdd(context: Context, a: AddedDac): Boolean = update(context, a, add = true)
+    fun tryRemove(context: Context, a: AddedDac): Boolean = update(context, a, add = false)
 
-    private fun write(context: Context, list: List<AddedDac>) {
+    @Synchronized
+    private fun update(context: Context, a: AddedDac, add: Boolean): Boolean {
+        // Only an explicit ADD can start a fresh list after a whole-file failure.
+        val all = read(context) ?: if (add) Stored(emptyList(), emptyList()) else return false
+        val others = all.entries.filterNot { it.vid == a.vid && it.pid == a.pid && it.name == a.name }
+        val next = if (add) others + a else others
+        if (!write(context, next, all.skipped)) return false
+        AddedDacs.set(next)
+        return true
+    }
+
+    private class Stored(val entries: List<AddedDac>, val skipped: List<Any>)
+
+    private fun read(context: Context): Stored? = runCatching {
+        val f = file(context)
+        if (!f.exists()) return Stored(emptyList(), emptyList())
+        val arr = JSONArray(f.readText())
+        val skipped = mutableListOf<Any>()
+        val entries = (0 until arr.length()).mapNotNull { i ->
+            runCatching {
+                val o = arr.getJSONObject(i)
+                AddedDac(AddedDac.Kind.valueOf(o.getString("kind")), o.getInt("vid"), o.getInt("pid"), o.getString("name"), o.getInt("bands"), if (o.has("rate")) o.getInt("rate") else null)
+            }.onFailure { skipped.add(arr.opt(i) ?: JSONObject.NULL) }.getOrNull()
+        }
+        Stored(entries, skipped)
+    }.onFailure { UsbLog.line("added DACs: load failed") }.getOrNull()
+
+    private fun write(context: Context, list: List<AddedDac>, skipped: List<Any>): Boolean = runCatching {
         val arr = JSONArray()
         list.forEach { a -> arr.put(JSONObject().put("kind", a.kind.name).put("vid", a.vid).put("pid", a.pid).put("name", a.name).put("bands", a.bands).also { o -> a.designRateHz?.let { o.put("rate", it) } }) }
+        skipped.forEach { arr.put(it) }
         val f = file(context)
         val tmp = File(f.parentFile, "$FILE.tmp")
         tmp.writeText(arr.toString())
-        check(tmp.renameTo(f)) { "added DACs not saved" }
-    }
+        tmp.renameTo(f)
+    }.getOrDefault(false).also { if (!it) UsbLog.line("added DACs: save failed") }
 }

@@ -151,8 +151,11 @@ class Haptics(context: Context, private val view: View) {
     /** When the snap of a library swipe has played out: [commit] never starts before it. */
     private var snapEnd = 0L
 
-    /** A segmented control's press armed the end of its indicator's travel until this time ([SegmentTravel]). */
+    /** A page press or drag armed the end of its travel until this time. */
     private var segArmUntil = 0L
+    private var segControl: Any? = null
+    private var segTarget: Int? = null
+    private var segCommitted = false
 
     /** When the last start TICK of the pair played (uptime ms). */
     private var segStartAt = 0L
@@ -174,6 +177,7 @@ class Haptics(context: Context, private val view: View) {
      * 14.11.2026 18:03), and each new `vibrate()` cancelled the tooth before it started (`cancelled_superseded`).
      */
     private fun dragAdmit(grain: Boolean, click: Boolean): Boolean {
+        if (!enabled) return false
         val now = SystemClock.uptimeMillis()
         if (now < stageUntil || now - lastClick < CLICK_QUIET_MS) return false
         if (grain && now - lastStart < GRAIN_DROP_MS) return false
@@ -234,7 +238,7 @@ class Haptics(context: Context, private val view: View) {
 
     /** Plays [prims] as one composition now; [stage] makes it one of HOLD TO SEND's. False when nothing could be played. */
     private fun composeP(prims: List<Prim>, stage: Boolean = false): Boolean {
-        if (Build.VERSION.SDK_INT < 31 || vibrator == null) return false
+        if (!enabled || Build.VERSION.SDK_INT < 31 || vibrator == null) return false
         val c = VibrationEffect.startComposition()
         var length = 0
         var count = 0
@@ -397,6 +401,7 @@ class Haptics(context: Context, private val view: View) {
     /** Plays the start TICK and notes when: [segEnd] never comes sooner than [SEG_MIN_MS] after it. Drops a pending end of an earlier pair. */
     private fun playStart() {
         handler.removeCallbacks(playEnd)
+        segControl = null
         segStartAt = SystemClock.uptimeMillis()
         when (tier) {
             Tier.P -> composeP(listOf(Prim(TICK, SEG_START)))
@@ -405,10 +410,33 @@ class Haptics(context: Context, private val view: View) {
         }
     }
 
-    /**
-     * The press that picks a new cell or tab, or a page drag that crosses its threshold: the start of the pair. Arms the end for the indicator or the
-     * page that is about to move ([SegmentTravel], the pager's settle).
-     */
+    /** A Tune press plays the tick immediately. Only the matching click can arm the indicator's arrival. */
+    internal fun segPress(control: Any, target: Int? = null) {
+        playStart()
+        segControl = control
+        segTarget = target
+        segCommitted = false
+    }
+
+    internal fun segCommit(control: Any, target: Int? = null) {
+        if (segControl !== control || segTarget != target) return
+        if (target != null) {
+            segCommitted = true
+        } else {
+            // No sliding indicator. Keep the usual delay from down, but wait for a successful click.
+            segControl = null
+            val wait = segStartAt + SEG_END_DELAY_MS - SystemClock.uptimeMillis()
+            if (wait > 0) handler.postDelayed(playEnd, wait) else playEnd.run()
+        }
+    }
+
+    internal fun segArrive(control: Any, target: Int) {
+        if (segControl !== control || !segCommitted) return
+        segControl = null
+        if (segTarget == target && SystemClock.uptimeMillis() - segStartAt < SEG_ARM_MS) segEnd()
+    }
+
+    /** A tab press or a page drag crossing its threshold arms the end for the pager's settle. */
     fun segStart() {
         segArmUntil = SystemClock.uptimeMillis() + SEG_ARM_MS
         playStart()
@@ -425,7 +453,7 @@ class Haptics(context: Context, private val view: View) {
         if (wait > 0) handler.postDelayed(playEnd, wait) else playEnd.run()
     }
 
-    /** A control with no sliding indicator (the USB plug-in switch, AUTO, A/B, a DAC option picker): the start at the press, the end [SEG_END_DELAY_MS] later. */
+    /** A control with no sliding indicator (the USB plug-in switch, a DAC option picker): the start at the press, the end [SEG_END_DELAY_MS] later. */
     fun segTap() {
         playStart()
         handler.postDelayed(playEnd, SEG_END_DELAY_MS)

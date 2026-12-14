@@ -118,10 +118,11 @@ object UnknownReport {
                 put("rx", f.rx?.let { UnknownRead.hex(it, frameBytes) } ?: "")
             })
         })
-        val notes = (if (clamped) listOf("a value was outside the report's range and was left out or clamped") else emptyList()) +
-            (if (chip == null) listOf("chip check not run in the app") else r?.notes.orEmpty()) + extraNotes
-        // the page takes 8 notes: the TestWatch line keeps its place, the others make room for it
-        val shown = if (watchNote == null) notes.take(MAX_NOTES) else notes.take(MAX_NOTES - 1) + watchNote
+        val readNotes = (if (clamped) listOf("a value was outside the report's range and was left out or clamped") else emptyList()) +
+            (if (chip == null) listOf("chip check not run in the app") else r?.notes.orEmpty())
+        // The page takes 8 notes. Keep room for the write-test reason and TestWatch line.
+        val tail = extraNotes + listOfNotNull(watchNote)
+        val shown = readNotes.take(MAX_NOTES - tail.size) + tail
         if (shown.isNotEmpty()) put("notes", buildJsonArray { for (n in shown) add(JsonPrimitive(clean(n, NOTE_MAX))) })
     }
 
@@ -130,7 +131,7 @@ object UnknownReport {
      * nothing was written (the test did not run or was refused before the first write).
      */
     private fun verify(t: UnknownTest.Outcome?): JsonObject? {
-        if (t == null || t.status == UnknownTest.Status.SKIPPED) return null
+        if (t == null || t.noWriteReason != null) return null
         return buildJsonObject {
             put("status", t.status.word)
             put("testBand", buildJsonObject { put("i", 0); put("type", "PEAK"); put("f", UnknownTest.TEST_FREQ); put("g", UnknownTest.TEST_GAIN_DB); put("q", UnknownTest.TEST_Q) })
@@ -144,7 +145,7 @@ object UnknownReport {
     /** What the report says in `probe.notes` about a test that did not write: report only, and why. */
     private fun testNotes(t: UnknownTest.Outcome?): List<String> = when {
         t == null -> emptyList()
-        t.status == UnknownTest.Status.SKIPPED -> listOf("write test not run: ${t.reason ?: "refused"}")
+        t.noWriteReason != null -> listOf("write test not run: ${t.noWriteReason}" + if (t.backupKept) ", recovery pending" else "")
         t.backupKept -> listOf("write test: the original EQ is not confirmed back; it is restored when the DAC is attached again")
         else -> emptyList()
     }

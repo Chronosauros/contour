@@ -31,7 +31,7 @@ const DEFAULT_CONTACT_REPO = 'Chronosauros/contour-dev';
 const DEFAULT_OWNER_LOGIN = 'Chronosauros';
 const CONTACT_LABEL = 'tester-contact';
 const TITLE_PREFIX = 'Device report: ';
-const API_COMMENT_PREFIX = 'Another report of this DAC'; // first words of buildCommentV1 and buildCommentV2
+const API_COMMENT_PREFIX = 'Another report of this DAC, sent from '; // shared by buildCommentV1 and buildCommentV2
 const SENDER = { name: 'Chronosaur', email: 'chronosaur@soundblooms.com' };
 const MAX_BODY = 1024 * 1024;
 const GITHUB_TIMEOUT_MS = 8000;
@@ -39,7 +39,8 @@ const BREVO_TIMEOUT_MS = 10000;
 const SEEN_MAX = 500;
 const CONTACT_PAGES_MAX = 10;
 
-const EMAIL_RE = /^[^\s@<>()[\],;:\\"'`]+@[^\s@<>()[\],;:\\"'`]+\.[^\s@<>()[\],;:\\"'`]+$/;
+// validateContact keeps punctuation, including apostrophes and quoted local parts.
+const EMAIL_RE = /^(?:"(?:[^"\\<>`]|\\.)+"|[^\s@<>`]+)@[^\s@<>`]+\.[^\s@<>`]+$/;
 
 // Comment ids already handled by this function instance (best effort against GitHub redeliveries).
 const seen = new Set();
@@ -295,6 +296,10 @@ async function handle(payload) {
     if (await sendBrevo(brevoKey, to, mail)) mailed += 1;
   }
   console.log(`issue-comment: #${n} mailed ${mailed} of ${recipients.length}`);
+  if (mailed === 0) {
+    seen.delete(comment.id);
+    return { status: 502, out: { ok: false, error: 'brevo', mailed, recipients: recipients.length } };
+  }
   return { status: 200, out: { ok: true, mailed, recipients: recipients.length } };
 }
 

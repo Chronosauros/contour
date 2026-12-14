@@ -171,12 +171,14 @@ class HidTransport private constructor(
             // The FiiO Air Link only: Output [reportId] and no Input [reportId]; the replies come on the Input reports of Output [reportId]'s own collection, read from the descriptor (FiioConfig.replyOnCollectionInputs).
             val collectionReplies = target.fiio?.replyOnCollectionInputs == true
             val connection = manager.openDevice(device) ?: throw IOException("openDevice failed (permission?)")
+            val claimed = mutableSetOf<UsbInterface>()
             try {
                 val targets = hids.filter { it.alternateSetting == 0 }.mapNotNull { h ->
                     runCatching {
                         guard()
                         // usbfs refuses interface-recipient requests while the kernel HID driver owns it.
                         if (!connection.claimInterface(h, true)) throw IOException("claimInterface failed before descriptor read")
+                        claimed += h
                         val length = descriptorLength(connection.rawDescriptors, h)
                         val descriptor = ByteArray(length)
                         val n = connection.controlTransfer(0x81, 0x06, 0x2200, h.id, descriptor, length, WRITE_TIMEOUT_MS)
@@ -217,7 +219,10 @@ class HidTransport private constructor(
                         val out = eps.firstOrNull { it.direction == UsbConstants.USB_DIR_OUT && it.maxPacketSize >= outSize }
                         UsbLog.line("HID if ${h.id} native output via ${if (out != null) "interrupt OUT 0x${Integer.toHexString(out.address)}" else "SET_REPORT control"}")
                         Target(h, input, out, shape, replies)
-                    }.onFailure { connection.releaseInterface(h); UsbLog.line("HID if ${h.id} rejected: ${it.message ?: it.javaClass.simpleName}") }.getOrNull()
+                    }.onFailure {
+                        if (h in claimed && connection.releaseInterface(h)) claimed.remove(h)
+                        UsbLog.line("HID if ${h.id} rejected: ${it.message ?: it.javaClass.simpleName}")
+                    }.getOrNull()
                 }
                 val target = targets.singleOrNull() ?: throw IOException("No unambiguous descriptor-proven native HID interface")
                 guard()
@@ -225,7 +230,8 @@ class HidTransport private constructor(
                 return HidTransport(connection, target.intf, target.input, target.output, target.shape, reportId, guard,
                     controlReplyWaitMs = gen1?.replyWaitMs ?: fosi?.replyWaitMs, controlReplyKind = if (fosi != null) NativeHidReports.Kind.FEATURE else NativeHidReports.Kind.INPUT,
                     replyInputIds = target.replies).also { it.drain() }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                claimed.forEach { runCatching { connection.releaseInterface(it) } }
                 connection.close(); throw e
             }
         }

@@ -25,7 +25,10 @@ class BtClient(private val dac: BtDac, private val guardFor: (DacHandle) -> (() 
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "contour-bt") }
     private val bt = executor.asCoroutineDispatcher()
 
-    fun shutdown() = executor.shutdown()
+    fun shutdown() {
+        dac.stop()
+        executor.shutdown()
+    }
 
     private suspend fun <T> session(device: DacHandle, block: (FiioGaiaSession) -> T): T = dac.lock.withLock {
         withContext(bt) {
@@ -34,12 +37,12 @@ class BtClient(private val dac: BtDac, private val guardFor: (DacHandle) -> (() 
             guard()
             var port: BtGaiaPort? = null
             try {
-                port = dac.ensureConnected(guard)
+                port = dac.ensureConnected(device.key, guard)
                 port.guardFn = guard
                 block(FiioGaiaSession(device.target, port)).also { dac.releaseSoon() }
             } catch (e: IOException) {
                 // read before lost() closes the port: a channel the unit ended before its first byte is the refusal, not a plain failure
-                dac.lost(e.message ?: e.javaClass.simpleName, byUnit = port?.endedBeforeReply == true)
+                if (dac.current(device.key)) dac.lost(e.message ?: e.javaClass.simpleName, byUnit = port?.endedBeforeReply == true)
                 throw e
             } catch (e: Exception) {
                 dac.releaseSoon() // a refusal of the session (IllegalArgumentException) or a cancel: the channel is fine, closed as after any operation
