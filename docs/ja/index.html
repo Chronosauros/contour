@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contour EQ：CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears</title>
+<meta name="description" content="外出先でも使える、USB DAC 用の無料 Android EQ アプリ。DAC を挿してから約 10 秒で、新しいプロファイルを選べます。アカウントもインターネット接続も不要です。">
+<link rel="canonical" href="https://contoureq.app/ja/">
+<link rel="alternate" hreflang="en" href="https://contoureq.app/">
+<link rel="alternate" hreflang="zh-CN" href="https://contoureq.app/zh/">
+<link rel="alternate" hreflang="ja" href="https://contoureq.app/ja/">
+<link rel="alternate" hreflang="x-default" href="https://contoureq.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://contoureq.app/ja/">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="Contour EQ：CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears">
+<meta property="og:description" content="外出先でも使える、USB DAC 用の無料 Android EQ アプリ。DAC を挿してから約 10 秒で、新しいプロファイルを選べます。アカウントもインターネット接続も不要です。">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
+<meta property="og:site_name" content="Contour EQ">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Android 版 Contour EQ（英語表示）：WARM プロファイルの EQ カーブ画面と、FiiO KA15 の DAC 設定ページを並べた画像">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
+<meta name="twitter:title" content="Contour EQ：CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears">
+<meta name="twitter:description" content="外出先でも使える、USB DAC 用の無料 Android EQ アプリ。DAC を挿してから約 10 秒で、新しいプロファイルを選べます。アカウントもインターネット接続も不要です。">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://contoureq.app/ja/#website",
+      "name": "Contour EQ",
+      "alternateName": "Contour",
+      "url": "https://contoureq.app/ja/",
+      "inLanguage": "ja"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://contoureq.app/ja/#app",
+      "name": "Contour",
+      "alternateName": "Contour EQ",
+      "url": "https://contoureq.app/ja/",
+      "description": "外出先でも使える、USB DAC 用の無料 Android EQ アプリ。DAC を挿してから約 10 秒で、新しいプロファイルを選べます。アカウントもインターネット接続も不要です。",
+      "operatingSystem": "Android",
+      "applicationCategory": "MultimediaApplication",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "isAccessibleForFree": true,
+      "downloadUrl": "https://contoureq.app/ja/install/",
+      "image": "https://contoureq.app/images/icon-512.png",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "author": {
+        "@type": "Person",
+        "@id": "https://soundblooms.com/about#person",
+        "name": "Chronosaur",
+        "url": "https://soundblooms.com/about",
+        "sameAs": [
+          "https://github.com/Chronosauros",
+          "https://www.reddit.com/user/T6_8K",
+          "https://x.com/soundblooms",
+          "https://www.youtube.com/@Chronosauros"
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "brand partnerships",
+          "email": "chronosaur@soundblooms.com",
+          "description": "メーカーの方へ：Contour での DAC のテストや、Soundblooms でのイヤホンのレビューを喜んでお引き受けします。chronosaur@soundblooms.com までお気軽にご連絡ください。"
+        }
+      },
+      "sameAs": [
+        "https://github.com/Chronosauros/contour",
+        "https://play.google.com/store/apps/details?id=io.github.chronosauros.contour",
+        "https://f-droid.org/packages/io.github.chronosauros.contour/"
+      ]
+    }
+  ]
+}
+</script>
+<script>
+/* motion: hold the first-screen targets hidden until the entrance takes over, in the same task (no JS or reduced motion = nothing hidden) */
+if (typeof Element.prototype.animate === "function" && "IntersectionObserver" in window && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) document.documentElement.classList.add("motion-wait");
+</script>
+<meta name="theme-color" content="#F07A3A">
+<meta name="color-scheme" content="only light">
+<link rel="icon" type="image/png" href="/images/icon-512.png">
+<link rel="stylesheet" href="/shared/tokens.css">
+<link rel="stylesheet" href="/shared/soundblooms.css">
+<script defer src="/shared/soundblooms.js"></script>
+<style>
+/* One thumb: three colours - the app orange, black, and the app's own dark screen (only inside the phone). Flat, no gradients. */
+:root{--o:#F07A3A;--k:#000;--ease:cubic-bezier(.16,1,.3,1);--gut:clamp(16px,4.4vw,64px)}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;background:var(--o)}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--o);color:var(--k);font-family:var(--font);font-size:19px;line-height:1.5;overflow-x:hidden}
+h1,h2,p{margin:0}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.on-k{background:var(--k);color:var(--o)}
+.on-o{background:var(--o);color:var(--k)}
+
+/* the phone screens always use the app's dark palette (DarkPalette, Theme.kt:54) */
+.app-dark{
+  --bg:#171615; --surface:#242220; --surface2:#2E2B29; --track:#3A3734; --fill:#D9D5D0;
+  --text:#F3F0EC; --text-dim:#A39E98; --text-mute:#77726C; --grid:#34312E;
+  --accent:#F07A3A; --on-accent:#2B1A10; --sunken:#121110; --shadow:#000000; --k-card:42%; --k-high:55%;
+  color-scheme:dark;
+}
+
+/* type: the app font at full weight, thickened a touch with a same-colour stroke */
+.mega{font-weight:700;font-size:var(--mega,min(15vw,25svh,240px));line-height:.84;letter-spacing:-.05em;-webkit-text-stroke:.028em currentColor;font-variation-settings:"opsz" 48;margin-left:-.05em}
+.mega .ln{display:block;overflow:hidden;padding:.08em .06em .2em .04em;margin:-.08em -.06em -.2em -.04em}
+.mega .ln > span{display:block}
+.mega .ln{width:max-content;max-width:none}
+h2.mega{margin-bottom:.36em}
+.show .intro,.install .intro{font-size:clamp(17px,1.55vw,23px)}
+.sub{font-size:clamp(22px,2.3vw,34px);font-weight:600;letter-spacing:-.015em;line-height:1.2;margin-top:clamp(18px,2.2vw,30px)}
+.intro{font-size:clamp(17px,1.35vw,20px);line-height:1.5;max-width:30em;margin-top:14px}
+.intro + .intro{margin-top:10px}
+
+/* buttons: rectangles, 8px radius */
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:0 28px;border-radius:8px;border:0;font:inherit;font-size:19px;font-weight:700;letter-spacing:.005em;line-height:1.1;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn svg{width:22px;height:22px;flex:none}
+.on-o .btn{background:var(--k);color:var(--o)}
+.on-k .btn{background:var(--o);color:var(--k)}
+.btn.line{background:transparent;color:inherit;box-shadow:inset 0 0 0 3px currentColor}
+.cta-note{font-size:14px;line-height:1.4;margin:10px 0 0}
+.hero .cta .btn.line{min-height:52px;padding:0 18px;font-size:16px;box-shadow:inset 0 0 0 2px currentColor}
+.hero .cta .btn.line svg{width:20px;height:20px}
+.hero .cta .btn.line.kofi svg{width:22px;height:22px}
+.play-clip{display:none}
+.reduced .play-clip{display:inline-flex}
+
+/* top bar */
+.top{position:absolute;z-index:5;left:0;right:0;top:0;display:flex;align-items:center;padding:0 var(--gut);height:clamp(64px,8vw,96px)}
+.brand{font-size:clamp(22px,2vw,30px);font-weight:700;letter-spacing:-.02em;text-decoration:none;-webkit-text-stroke:.02em currentColor}
+.top nav{margin-left:auto;display:flex;gap:clamp(8px,2vw,28px)}
+.top nav a{text-decoration:none;font-size:clamp(17px,1.5vw,22px);font-weight:600;min-height:48px;display:inline-flex;align-items:center;padding:0 4px}
+.top nav a:hover{text-decoration:underline}
+.top .lockup{display:flex;align-items:baseline;gap:clamp(8px,.8vw,12px);white-space:nowrap}
+.top .by{--by-fs:clamp(15px,1.4vw,21px);--by-word:#fff;--by-ink:#fff}
+.top nav{white-space:nowrap}
+@media (max-width:560px){.top .lockup{flex-direction:column;align-items:flex-start;gap:0}.top .brand{line-height:1.15}.top .by{--by-fs:14px}}
+@media (max-width:359px){.top nav a{font-size:15px;padding:0 2px}.top .by{--by-fs:12px}}
+/* top bar on narrow phones (below 390 px only, wider screens unchanged): closer links at 16 px, and if they still do not fit, the nav wraps to a second row instead of overflowing; no word ever breaks */
+.top a{white-space:nowrap}
+@media (max-width:389px){.top,.top nav{flex-wrap:wrap;row-gap:4px}.top{height:auto;min-height:64px}.top nav{column-gap:2px}.top nav a{font-size:16px;padding:0 2px}}
+@media (max-width:359px){.top{padding-top:8px}}
+
+/* the phone: a flat bezel around the full 720x1465 screen, black on orange and orange on black */
+.dev{position:relative;width:var(--pw);margin:var(--bz)}
+.on-o .dev{--bez:var(--k)}
+.on-k .dev{--bez:var(--o)}
+.dev .scr{position:relative;width:100%;aspect-ratio:720/1465;border-radius:6.5% / 3.25%;overflow:hidden;background:#171615;box-shadow:0 0 0 var(--bz) var(--bez)}
+.dev video,.dev img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.drift{will-change:transform}
+
+/* hero: full unclipped phone sticky beside the text and DAC list */
+.hero{--hh:clamp(680px,100svh,1100px);--pw:clamp(220px,min(calc((100svh - 144px) * .47),30vw),385px);--bz:max(10px,calc(var(--pw) * .038));position:relative;min-height:var(--hh);overflow:clip;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(28px,4vw,64px);padding-right:var(--gut)}
+.hero-text{position:relative;z-index:3;min-height:var(--hh);display:flex;flex-direction:column;justify-content:center;padding:clamp(72px,8vw,96px) 0 40px var(--gut);max-width:none}
+.hero .mega{--mega:min(12vw,17svh,210px)}
+.hero .dev-box{display:block;position:relative;z-index:2;padding:calc(clamp(64px,8vw,96px) + 12px) 0 clamp(48px,6vw,80px);pointer-events:none}
+.hero .dev-pos{position:sticky;top:calc(clamp(64px,8vw,96px) + 12px)}
+/* supported devices: one tile per DAC, brand small above the model name */
+.devs{margin-top:clamp(22px,2.4vw,34px);max-width:min(100%,46em)}
+.devs-h{font-size:16px;font-weight:700;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.devs-h a{font-weight:600;font-size:15px;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.devs-list{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:6px}
+.devs-list li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.08)}
+.devs .tx{display:block;min-width:0}
+.devs a.tx{text-decoration:none}
+.devs .mk{display:block;font-size:12px;font-weight:600;line-height:1.2}
+.devs .md{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.devs-soon{font-size:15px;font-weight:600;margin-top:12px}
+/* sort switch under the tiles (shared/dac-sort.js, owner 13.12.2026): the pressed option is the note, the others look like the "device details" link; without JavaScript only the note shows */
+.devs-sort{font-size:15px;font-weight:600;margin-top:10px;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline}
+.devs-sort button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.devs-sort>span{order:-3}
+.devs-sort button[aria-pressed="true"]{order:-2;text-decoration:none;cursor:default}
+@media (max-width:600px){.devs-sort.on::after{content:"";flex-basis:100%;order:-1}}
+.devs-sort:not(.on) button[aria-pressed="false"]{display:none}
+@media (min-width:821px) and (max-height:940px){.hero .devs-sort{margin-top:6px}}
+@media (min-width:821px) and (max-height:940px){.devs{margin-top:16px}.devs .md{font-size:min(16px,2.4svh)}.devs-list li{padding-top:6px;padding-bottom:6px}}
+@media (min-width:821px) and (max-height:940px){.hero .mega{--mega:min(11vw,calc(28svh - 128px))}.hero .intro{font-size:16px;line-height:1.4;margin-top:4px}.hero .sub{margin-top:6px}.hero .cta{margin-top:14px}.hero .cta-note{margin-top:6px}.hero-text{padding-bottom:12px}.hero .devs{margin-top:6px}.hero .devs-list{margin-top:6px}.hero .devs-soon{margin-top:8px}}
+@media (min-width:821px) and (max-width:999px) and (max-height:940px){.hero{--pw:clamp(210px,min(calc((100svh - 144px) * .47),28vw),320px)}.hero .mega{--mega:min(11vw,calc(28svh - 152px))}.hero .intro{max-width:36em}.hero .cta{margin-top:10px}.hero .cta .btn:not(.line){flex:1 0 100%;min-height:52px}}
+
+/* phone sections: full unclipped phone beside the text */
+.show{--pw:clamp(240px,min(calc((100svh - 144px) * .47),31vw),385px);--bz:max(10px,calc(var(--pw) * .038));position:relative;overflow:hidden;padding:clamp(64px,7vw,112px) max(var(--gut),calc((100vw - 1320px) / 2));display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(40px,6vw,100px);align-items:center}
+.show.left{grid-template-columns:auto minmax(0,1fr)}
+.show > .dev-box,.show > .show-text{min-width:0}
+.show .dev-box{display:block;position:relative;z-index:1}
+.show .dev-pos{position:relative}
+.show-text{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;padding:0;margin:0}
+.show.right .show-text{order:1}
+.show.right .dev-box{order:2}
+.show.left .dev-box{order:1}
+.show.left .show-text{order:2}
+.show .mega{--mega:min(16vw,28svh,250px)}
+.show .mega.wide{--mega:min(11vw,21svh,180px)}
+.show .intro{max-width:25em}
+.show .intro + .intro{margin-top:10px}
+
+/* three phones side by side: each frame is sized to its screen, the caption sits under it */
+.pair{padding:clamp(72px,9vw,140px) var(--gut);--sw:min(16.5vw,31svh,238px)}
+.pair-grid{display:grid;grid-template-columns:minmax(280px,1fr) auto;gap:clamp(32px,4.5vw,72px);align-items:center;max-width:1320px;margin:0 auto}
+.pair .mega{--mega:min(14vw,26svh,220px)}
+.pair .intro{max-width:25em}
+.pair-phones{display:flex;gap:clamp(16px,2.2vw,32px);align-items:flex-start}
+.pair-phones figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:16px}
+.pair-phones figcaption{font-size:clamp(16px,1.25vw,19px);font-weight:700;letter-spacing:-.01em;line-height:1.2;text-align:center}
+.dev.mini{--pw:var(--sw);--bz:calc(var(--sw) * .0385);margin:var(--bz) var(--bz) 0}
+@media (max-width:1179px){.pair{--sw:min(25vw,230px)}.pair-grid{grid-template-columns:minmax(0,1fr);gap:40px}.pair-phones{justify-content:center}}
+
+/* install */
+.install{padding:clamp(80px,10vw,150px) var(--gut) clamp(64px,8vw,110px);border-bottom:1px solid rgba(240,122,58,.25)}
+.install .mega{--mega:min(11vw,20svh,190px)}
+.install-grid{max-width:1320px;margin:0 auto}
+.more{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:26px;font-size:19px;font-weight:600}
+.more a{min-height:44px;display:inline-flex;align-items:center}
+/* EQ Sweep, the sister app, above the Discord invite: its own mark keeps its colours, the film loops on the black */
+.sibling{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px clamp(40px,6vw,110px);align-items:center;margin-top:clamp(40px,5vw,64px);padding-top:clamp(28px,3vw,40px);border-top:3px solid currentColor}
+.sibling-brand{display:flex;align-items:center;gap:12px;font-size:clamp(22px,2vw,30px);font-weight:700;letter-spacing:-.02em;-webkit-text-stroke:.02em currentColor;color:#fff}
+.sibling-mark{width:1.9em;height:1em;flex:none}
+/* the name EQ Sweep is always white on this page, so it reads as a different app */
+.es{color:#fff}
+.sibling .btn.es{color:#fff;box-shadow:inset 0 0 0 3px #fff}
+.sibling .sub{margin-top:14px}
+.sibling .cta{margin-top:24px}
+.sibling-film{width:clamp(220px,24vw,340px)}
+.sibling-film video{display:block;width:100%;height:auto;aspect-ratio:540/676;background:#000;border-radius:8px;box-shadow:0 0 0 1px rgba(240,122,58,.25)}
+/* Discord invite under the install links */
+.community{display:flex;align-items:center;justify-content:space-between;gap:24px 48px;margin-top:clamp(40px,5vw,64px);padding-top:clamp(28px,3vw,40px);border-top:3px solid currentColor}
+.community .sub{margin-top:0}
+.community .btn{flex:none}
+
+footer.fv{display:block;padding:clamp(56px,6vw,104px) var(--gut) clamp(44px,5vw,72px);font-size:15px;line-height:1.5}
+footer.fv p{margin:0}
+.fv-in{max-width:1320px;margin:0 auto}
+.fv a{margin-right:0;color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.fv-sentence{max-width:21em;font-size:clamp(26px,6.4vw,46px);font-weight:600;letter-spacing:-.025em;line-height:1.14;text-wrap:balance}
+.fv-sentence a{text-decoration-thickness:3px;text-underline-offset:7px;padding:.18em 0}
+.fv-quiet{margin-top:clamp(56px,7vw,104px);opacity:.72}
+.fv-legal{display:flex;flex-wrap:wrap;gap:0 24px;font-size:14px}
+.fv-legal > *{display:inline-flex;align-items:center;gap:.3em;min-height:44px}
+.fv .fv-legal a{text-decoration-thickness:1px;text-underline-offset:3px}
+@media (max-width:480px){.fv-legal{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
+.fv-note{max-width:48em;margin-top:2px;font-size:13.5px;line-height:1.5}
+.fv-brands{max-width:48em;margin-bottom:10px;font-size:14px;line-height:1.5}
+.fv .fv-brands a{text-decoration-thickness:1px;text-underline-offset:3px}
+
+/* phone */
+@media (max-width:820px){
+  body{font-size:17px}
+  .hero{--hh:auto;--pw:min(76vw,310px);--bz:max(9px,calc(var(--pw) * .038));height:auto;display:flex;flex-direction:column;padding-right:0}
+  .hero-text{height:auto;min-height:0;max-width:none;padding:92px var(--gut) 0;justify-content:flex-start}
+  .hero .mega{--mega:min(25vw,150px)}
+  .hero .dev-box{display:flex;justify-content:center;padding:32px var(--gut) 56px}
+  .hero .dev-pos{position:static;top:auto}
+  .cta{margin-top:24px}
+  .cta .btn{flex:1 1 auto}
+  /* the buttons come before the device list, so they stay on the first screen */
+  .hero .devs{order:1}
+  /* devices: two tiles per row */
+  .devs-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero .cta .btn:not(.line){flex:1 0 100%}
+  .hero .cta .btn.line{flex:1 1 100%;min-height:48px}
+  .show{--pw:min(76vw,310px);--bz:max(9px,calc(var(--pw) * .038));min-height:0;display:flex;flex-direction:column;padding:72px var(--gut) 56px}
+  .show-text{order:1;margin:0;padding:0}
+  .show .dev-box{order:2;display:flex;justify-content:center;padding:32px 0 0}
+  .show .dev-pos{position:static}
+  .show .mega,.pair .mega{--mega:min(27vw,160px)}
+  .show .mega.wide{--mega:min(22vw,130px)}
+  .pair{--sw:min(38vw,210px);padding-top:72px;padding-bottom:56px}
+  .pair-grid{grid-template-columns:minmax(0,1fr);gap:36px}
+  .pair-phones{flex-wrap:wrap;justify-content:center;gap:28px clamp(16px,5vw,32px)}
+  .install .mega{--mega:min(15vw,110px)}
+  .community{flex-direction:column;align-items:stretch}
+  .sibling{grid-template-columns:minmax(0,1fr)}
+  .sibling-film{width:min(100%,340px);justify-self:center}
+}
+
+/* motion: first-screen targets wait for the entrance (see head script) */
+.motion-wait .hero [data-snap] .ln > span{transform:translateY(108%)}
+.motion-wait .hero [data-fade]{opacity:0}
+.motion-wait .hero .dev{transform:translateY(40%)}
+.pend .ln > span{transform:translateY(108%)}
+.dev.pend{transform:translateY(34%)}
+@media print{.drift,.dev-pos,.pair-phones,.cta,.fv-sentence{display:none!important}}
+/* hero buttons: the main key spans the two secondary keys */@media (min-width:821px){.hero .cta{display:grid;grid-template-columns:repeat(2,max-content);justify-content:start;gap:10px 12px}.hero .cta .btn:first-child{grid-column:1 / -1;justify-self:stretch}.hero .cta .btn.line{flex:none}}
+/* device tiles: 3 columns on narrow desktops, 5 columns (two rows) from 1200 px */@media (min-width:821px) and (max-width:1199px) and (max-height:940px){.hero .devs-list{gap:4px}.hero .devs-list li{padding:3px 8px}.hero .devs .mk{line-height:1.1}.hero .devs-soon{margin-top:6px}.hero .cta{margin-top:8px;gap:8px 10px}}@media (min-width:821px) and (max-width:1199px){.devs-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.devs-list li{padding:5px 8px}.devs .md{font-size:14px;white-space:nowrap}.devs .mk{font-size:11px}}@media (min-width:1200px){.devs-list{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.devs-list li{padding:6px 8px;gap:6px}.devs .md{font-size:14px;white-space:nowrap}.devs .mk{font-size:11px}}
+/* hero air (14.11.2026, 17 DACs): the hero grows with its column instead of clipping it or sliding it under the top bar; on desktop the headline keeps clear air under the top bar, the last line keeps the same air above the next section as the other sections, and short screens no longer squeeze the gaps between the blocks; from 1200 px wide a tile column is never narrower than its longest name */
+@media (min-width:821px){.hero-text{padding-top:calc(clamp(64px,8vw,96px) + clamp(32px,3.6vw,64px));padding-bottom:clamp(72px,8vw,120px)}}
+@media (min-width:1200px){.devs-list{grid-template-columns:repeat(5,minmax(max-content,1fr))}}
+@media (min-width:821px) and (max-height:940px){.hero-text{padding-top:calc(clamp(64px,8vw,96px) + 24px)}.hero .sub{margin-top:12px}.hero .intro{margin-top:6px}.hero .devs{margin-top:16px}.hero .devs-list{margin-top:8px}.hero .devs-soon{margin-top:8px}.hero .cta{margin-top:18px}.hero .cta-note{margin-top:6px}}
+/* ja: Japanese system fonts after the site font (no CJK web font), Japanese line-height, no letter-spacing on Japanese headings, text and buttons */
+:root{--font:"Google Sans Flex","Google Sans","Google Sans Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+body,.intro,footer{line-height:1.7}
+.mega{line-height:1}
+.sub{line-height:1.35}
+.cta-note{line-height:1.6}
+.mega,.sub,.fv-sentence,.btn{letter-spacing:0}
+/* ja: a button label breaks only at a space, never inside a Japanese word */
+.btn{word-break:keep-all}
+/* ja: the two-line headline next to the phones (DAC に / 合う。) is smaller on desktop, as on the zh home */
+@media (min-width:821px){.pair .mega{--mega:min(12vw,21svh,190px)}}
+/* ja: from 1180 px the three phones stand beside the text, and the line "DAC に" must end before them */
+@media (min-width:1180px){.pair .mega{--mega:min(8.2vw,21svh,124px)}}
+/* ja: the five top-bar links are wider than the English four, so up to 719 px the bar may wrap onto a second row (as the English bar does below 390 px), the links sit closer, and the hero text starts below a two-row bar */
+/* subhead: break after 、 or at a space, never inside 外出先でも。 */
+.hero .sub{word-break:keep-all}
+@media (max-width:719px){.top,.top nav{flex-wrap:wrap;row-gap:4px}.top{height:auto;min-height:64px;padding-top:8px}.top nav{column-gap:2px}.top nav a{font-size:16px;padding:0 2px}.hero-text{padding-top:120px}}
+@media (max-width:359px){.top nav a{font-size:15px}.hero-text{padding-top:164px}}
+/* DAC badges (02.12.2026): every tile carries its marks (the button sits above the tile link). The buttons and notes come before the list, so Google Play is on the first screen however long the list gets. Marks and card: shared/dac-badges.css, markup: badges.py */
+.devs{container-type:inline-size}
+.devs-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+@media (min-width:821px){
+  .devs-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @container (min-width:500px){.devs-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @container (min-width:666px){.devs-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @container (min-width:830px){.devs-list{grid-template-columns:repeat(5,minmax(0,1fr))}}
+}
+.devs-list li{--tile-a:.08;--tile:color-mix(in srgb,#000 calc(var(--tile-a) * 100%),var(--o));position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:3px;min-height:44px;padding:6px 7px 6px 10px;background:rgb(0 0 0 / var(--tile-a));border-radius:8px;transition:background-color .15s}
+.devs-list li:hover{--tile-a:.14}
+.devs-list li .mkb{position:relative;z-index:2;--mg:3px;--ms:30px;min-width:0;padding:0}
+.devs-list .mkb svg.m{--ms:24px;margin:0 2px}
+@media (pointer:coarse){.devs-list li .mkb::before{inset:-6px -9px}}
+.devs .tx{min-width:0}
+.devs a.tx::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.devs .md{display:block;width:max-content;max-width:100%}
+/* the model never meets the marks: on a narrow tile the marks move onto the brand line */
+.devs-list li.tight{align-items:start}
+.devs-list li.tight .tx{grid-column:1 / -1;grid-row:1}
+.devs-list li.tight .mkb{grid-column:2;grid-row:1;align-self:start;margin:-4px -2px -4px 0;height:26px;--ms:21px;--mg:2px}
+.devs-list li.tight .mkb svg.m{--ms:17px;margin:0 1px}
+@media (min-width:821px){.devs .md{font-size:14px}.devs .mk{font-size:11px}}
+</style>
+<link rel="stylesheet" href="/shared/dac-badges.css">
+<script defer src="/shared/dac-marks.js"></script>
+<script defer src="/shared/dac-badges.js"></script>
+<script defer src="/shared/dac-sort.js"></script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script id="download-click">
+document.addEventListener('click', function (event) {
+  var link = event.target.closest && event.target.closest('a[data-download]');
+  if (!link) return;
+  var dest = link.getAttribute('data-download');
+  if (dest !== 'play' && dest !== 'apk' && dest !== 'fdroid') return;
+  window.va && window.va('event', {name: 'contour_download_click', data: {source: 'home-ja', dest: dest}});
+});
+</script>
+</head>
+<body>
+<!-- dac-sprite:start -->
+<svg class="spr" width="0" height="0" aria-hidden="true" focusable="false"><defs><symbol id="mk-full" viewBox="0 0 24 24"><path d="M12.00 0.70L12.29 0.74L12.58 0.84L12.86 1.01L13.13 1.23L13.38 1.49L13.62 1.78L13.84 2.07L14.05 2.34L14.26 2.59L14.47 2.80L14.68 2.96L14.90 3.06L15.15 3.11L15.41 3.11L15.70 3.06L16.02 2.98L16.35 2.88L16.70 2.78L17.06 2.69L17.41 2.63L17.76 2.60L18.09 2.63L18.38 2.71L18.64 2.86L18.86 3.06L19.03 3.32L19.16 3.62L19.24 3.96L19.29 4.31L19.32 4.68L19.33 5.04L19.34 5.39L19.36 5.71L19.40 6.00L19.48 6.26L19.60 6.47L19.77 6.66L19.99 6.81L20.25 6.94L20.55 7.06L20.88 7.18L21.22 7.30L21.56 7.44L21.89 7.60L22.18 7.78L22.43 8.00L22.62 8.24L22.75 8.51L22.80 8.80L22.79 9.11L22.72 9.43L22.59 9.75L22.42 10.07L22.22 10.38L22.02 10.68L21.82 10.97L21.65 11.24L21.51 11.50L21.43 11.75L21.40 12.00L21.43 12.25L21.51 12.50L21.65 12.76L21.82 13.03L22.02 13.32L22.22 13.62L22.42 13.93L22.59 14.25L22.72 14.57L22.79 14.89L22.80 15.20L22.75 15.49L22.62 15.76L22.43 16.00L22.18 16.22L21.89 16.40L21.56 16.56L21.22 16.70L20.88 16.82L20.55 16.94L20.25 17.06L19.99 17.19L19.77 17.34L19.60 17.53L19.48 17.74L19.40 18.00L19.36 18.29L19.34 18.61L19.33 18.96L19.32 19.32L19.29 19.69L19.24 20.04L19.16 20.38L19.03 20.68L18.86 20.94L18.64 21.14L18.38 21.29L18.09 21.37L17.76 21.40L17.41 21.37L17.06 21.31L16.70 21.22L16.35 21.12L16.02 21.02L15.70 20.94L15.41 20.89L15.15 20.89L14.90 20.94L14.68 21.04L14.47 21.20L14.26 21.41L14.05 21.66L13.84 21.93L13.62 22.22L13.38 22.51L13.13 22.77L12.86 22.99L12.58 23.16L12.29 23.26L12.00 23.30L11.71 23.26L11.42 23.16L11.14 22.99L10.87 22.77L10.62 22.51L10.38 22.22L10.16 21.93L9.95 21.66L9.74 21.41L9.53 21.20L9.32 21.04L9.10 20.94L8.85 20.89L8.59 20.89L8.30 20.94L7.98 21.02L7.65 21.12L7.30 21.22L6.94 21.31L6.59 21.37L6.24 21.40L5.91 21.37L5.62 21.29L5.36 21.14L5.14 20.94L4.97 20.68L4.84 20.38L4.76 20.04L4.71 19.69L4.68 19.32L4.67 18.96L4.66 18.61L4.64 18.29L4.60 18.00L4.52 17.74L4.40 17.53L4.23 17.34L4.01 17.19L3.75 17.06L3.45 16.94L3.12 16.82L2.78 16.70L2.44 16.56L2.11 16.40L1.82 16.22L1.57 16.00L1.38 15.76L1.25 15.49L1.20 15.20L1.21 14.89L1.28 14.57L1.41 14.25L1.58 13.93L1.78 13.62L1.98 13.32L2.18 13.03L2.35 12.76L2.49 12.50L2.57 12.25L2.60 12.00L2.57 11.75L2.49 11.50L2.35 11.24L2.18 10.97L1.98 10.68L1.78 10.38L1.58 10.07L1.41 9.75L1.28 9.43L1.21 9.11L1.20 8.80L1.25 8.51L1.38 8.24L1.57 8.00L1.82 7.78L2.11 7.60L2.44 7.44L2.78 7.30L3.12 7.18L3.45 7.06L3.75 6.94L4.01 6.81L4.23 6.66L4.40 6.47L4.52 6.26L4.60 6.00L4.64 5.71L4.66 5.39L4.67 5.04L4.68 4.68L4.71 4.31L4.76 3.96L4.84 3.62L4.97 3.32L5.14 3.06L5.36 2.86L5.62 2.71L5.91 2.63L6.24 2.60L6.59 2.63L6.94 2.69L7.30 2.78L7.65 2.88L7.98 2.98L8.30 3.06L8.59 3.11L8.85 3.11L9.10 3.06L9.32 2.96L9.53 2.80L9.74 2.59L9.95 2.34L10.16 2.07L10.38 1.78L10.62 1.49L10.87 1.23L11.14 1.01L11.42 0.84L11.71 0.74Z"/><path fill="none" stroke="var(--cut)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7" d="M7.3 12.5l3.2 3.2 6.3-6.9"/></symbol><symbol id="mk-bluetooth" viewBox="0 0 24 24"><path d="M12.00 0.70L12.29 0.74L12.58 0.84L12.86 1.01L13.13 1.23L13.38 1.49L13.62 1.78L13.84 2.07L14.05 2.34L14.26 2.59L14.47 2.80L14.68 2.96L14.90 3.06L15.15 3.11L15.41 3.11L15.70 3.06L16.02 2.98L16.35 2.88L16.70 2.78L17.06 2.69L17.41 2.63L17.76 2.60L18.09 2.63L18.38 2.71L18.64 2.86L18.86 3.06L19.03 3.32L19.16 3.62L19.24 3.96L19.29 4.31L19.32 4.68L19.33 5.04L19.34 5.39L19.36 5.71L19.40 6.00L19.48 6.26L19.60 6.47L19.77 6.66L19.99 6.81L20.25 6.94L20.55 7.06L20.88 7.18L21.22 7.30L21.56 7.44L21.89 7.60L22.18 7.78L22.43 8.00L22.62 8.24L22.75 8.51L22.80 8.80L22.79 9.11L22.72 9.43L22.59 9.75L22.42 10.07L22.22 10.38L22.02 10.68L21.82 10.97L21.65 11.24L21.51 11.50L21.43 11.75L21.40 12.00L21.43 12.25L21.51 12.50L21.65 12.76L21.82 13.03L22.02 13.32L22.22 13.62L22.42 13.93L22.59 14.25L22.72 14.57L22.79 14.89L22.80 15.20L22.75 15.49L22.62 15.76L22.43 16.00L22.18 16.22L21.89 16.40L21.56 16.56L21.22 16.70L20.88 16.82L20.55 16.94L20.25 17.06L19.99 17.19L19.77 17.34L19.60 17.53L19.48 17.74L19.40 18.00L19.36 18.29L19.34 18.61L19.33 18.96L19.32 19.32L19.29 19.69L19.24 20.04L19.16 20.38L19.03 20.68L18.86 20.94L18.64 21.14L18.38 21.29L18.09 21.37L17.76 21.40L17.41 21.37L17.06 21.31L16.70 21.22L16.35 21.12L16.02 21.02L15.70 20.94L15.41 20.89L15.15 20.89L14.90 20.94L14.68 21.04L14.47 21.20L14.26 21.41L14.05 21.66L13.84 21.93L13.62 22.22L13.38 22.51L13.13 22.77L12.86 22.99L12.58 23.16L12.29 23.26L12.00 23.30L11.71 23.26L11.42 23.16L11.14 22.99L10.87 22.77L10.62 22.51L10.38 22.22L10.16 21.93L9.95 21.66L9.74 21.41L9.53 21.20L9.32 21.04L9.10 20.94L8.85 20.89L8.59 20.89L8.30 20.94L7.98 21.02L7.65 21.12L7.30 21.22L6.94 21.31L6.59 21.37L6.24 21.40L5.91 21.37L5.62 21.29L5.36 21.14L5.14 20.94L4.97 20.68L4.84 20.38L4.76 20.04L4.71 19.69L4.68 19.32L4.67 18.96L4.66 18.61L4.64 18.29L4.60 18.00L4.52 17.74L4.40 17.53L4.23 17.34L4.01 17.19L3.75 17.06L3.45 16.94L3.12 16.82L2.78 16.70L2.44 16.56L2.11 16.40L1.82 16.22L1.57 16.00L1.38 15.76L1.25 15.49L1.20 15.20L1.21 14.89L1.28 14.57L1.41 14.25L1.58 13.93L1.78 13.62L1.98 13.32L2.18 13.03L2.35 12.76L2.49 12.50L2.57 12.25L2.60 12.00L2.57 11.75L2.49 11.50L2.35 11.24L2.18 10.97L1.98 10.68L1.78 10.38L1.58 10.07L1.41 9.75L1.28 9.43L1.21 9.11L1.20 8.80L1.25 8.51L1.38 8.24L1.57 8.00L1.82 7.78L2.11 7.60L2.44 7.44L2.78 7.30L3.12 7.18L3.45 7.06L3.75 6.94L4.01 6.81L4.23 6.66L4.40 6.47L4.52 6.26L4.60 6.00L4.64 5.71L4.66 5.39L4.67 5.04L4.68 4.68L4.71 4.31L4.76 3.96L4.84 3.62L4.97 3.32L5.14 3.06L5.36 2.86L5.62 2.71L5.91 2.63L6.24 2.60L6.59 2.63L6.94 2.69L7.30 2.78L7.65 2.88L7.98 2.98L8.30 3.06L8.59 3.11L8.85 3.11L9.10 3.06L9.32 2.96L9.53 2.80L9.74 2.59L9.95 2.34L10.16 2.07L10.38 1.78L10.62 1.49L10.87 1.23L11.14 1.01L11.42 0.84L11.71 0.74Z"/><path fill="none" stroke="var(--cut)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.8 9.25L15.2 14.75L12 17.5L12 6.5L15.2 9.25L8.8 14.75"/></symbol></defs></svg>
+<!-- dac-sprite:end -->
+
+<header class="top">
+  <span class="lockup"><a class="brand" href="#top" aria-label="Contour、ページの先頭へ">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span>
+  <nav aria-label="ページ"><a href="/ja/guide/">ガイド</a><a href="/ja/install/#dacs">デバイス</a><a href="#install">インストール</a><a class="lang-switch" href="/" hreflang="en" lang="en">English</a><a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a></nav>
+</header>
+
+<main id="top">
+<section class="hero on-o" aria-label="Contour">
+  <div class="hero-text">
+    <h1 class="mega" data-snap><span class="ln"><span>親指</span></span><span class="ln"><span>一本。</span></span></h1>
+    <p class="sub" data-fade>USB DAC の EQ を、外出先でも。</p>
+    <p class="intro" data-fade>DAC を挿して約 10 秒で、新しいプロファイルに切り替えられます。Android スマートフォンでパラメトリック EQ を細かく調整し、ヘッドホンやイヤホンごとにプロファイルを保存できます。</p>
+    <div class="cta" data-fade>
+      <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour" data-download="play">Google Play で手に入れよう</a>
+      <a class="btn line" href="https://github.com/Chronosauros/contour" aria-label="GitHub の Contour：無料でオープンソース"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>無料でオープンソース</a>
+      <a class="btn line kofi" href="https://ko-fi.com/chronosaur"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.351 2.715c-2.7 0-4.986.025-6.83.26C2.078 3.285 0 5.154 0 8.61c0 3.506.182 6.13 1.585 8.493 1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87-1.558-.156-2.65-.208-6.857-.208m0 1.947c4.208 0 5.09.052 6.571.182 2.624.311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156.649c-.208 1.013-.597 1.818-1.039 2.546-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195-1.09-2-1.298-4.155-1.298-7.506 0-2.181.857-3.402 3.012-3.714 1.533-.233 3.559-.26 6.39-.26m6.547 2.287c-.416 0-.65.234-.65.546v2.935c0 .311.234.545.65.545 1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026m-10.39.182c-1.818 0-3.013 1.48-3.013 3.142 0 1.533.858 2.857 1.949 3.897.727.701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896 1.117-1.039 1.974-2.364 1.974-3.897 0-1.662-1.247-3.142-3.039-3.142-1.065 0-1.792.545-2.338 1.298-.493-.753-1.246-1.298-2.312-1.298"/></svg>Ko-fi で支援</a>
+    </div>
+    <p class="cta-note" data-fade>いただいた支援は、Contour が次に対応する DAC の購入にあてます。</p>
+    <div class="devs dacb-home" data-fade>
+      <!-- devices-heading:start -->
+      <p class="devs-h">29 機種の USB DAC に対応 <a href="/ja/install/#dacs">デバイスの詳細</a></p>
+      <!-- devices-heading:end -->
+      <ul class="devs-list" id="devs-list" aria-label="対応している USB DAC：ブランドとモデル">
+        <!-- devices-grid:start -->
+        <li data-brand="Moondrop" data-model="MAY"><a class="tx" href="/devices/moondrop-may/" hreflang="en"><span class="mk">Moondrop</span> <span class="md">MAY</span></a><button class="mkb" type="button" id="b-moondrop-may" data-id="moondrop-may" aria-expanded="false" aria-controls="c-moondrop-may" popovertarget="c-moondrop-may" aria-label="Moondrop MAY：コミュニティでテスト（jrequiroso）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-moondrop-may" popover="manual" role="group" aria-label="Moondrop MAY"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n"><a href="https://github.com/jrequiroso" target="_blank" rel="noopener">jrequiroso</a></p><p class="mc-s">ご自身の Moondrop MAY でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></li>
+        <li data-brand="Truthear" data-model="KEYX"><a class="tx" href="/devices/truthear-keyx/" hreflang="en"><span class="mk">Truthear</span> <span class="md">KEYX</span></a><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX：コミュニティでテスト（andreostrovsky）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">ご自身の Truthear KEYX でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></li>
+        <li data-brand="LETSHUOER" data-model="LC01"><a class="tx" href="/devices/letshuoer-lc01/" hreflang="en"><span class="mk">LETSHUOER</span> <span class="md">LC01</span></a><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01：コミュニティでテスト（andreostrovsky）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">ご自身の LETSHUOER LC01 でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></li>
+        <li data-brand="Fosi Audio" data-model="DS3"><a class="tx" href="/devices/fosi-audio-ds3/" hreflang="en"><span class="mk">Fosi Audio</span> <span class="md">DS3</span></a><button class="mkb" type="button" id="b-fosi-audio-ds3" data-id="fosi-audio-ds3" aria-expanded="false" aria-controls="c-fosi-audio-ds3" popovertarget="c-fosi-audio-ds3" aria-label="Fosi Audio DS3：完全対応、実機の提供（Fosi Audio）"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-fosi-audio-ds3" popover="manual" role="group" aria-label="Fosi Audio DS3"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div><div class="mc-b"><span class="dmk m-sent mc-m" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">実機の提供</p><p class="mc-n"><a href="https://fosiaudio.com" target="_blank" rel="noopener">Fosi Audio</a></p><p class="mc-s">Fosi Audio が、Contour で対応できるようにこの DAC を送ってくれました。ありがとうございます。</p></div></div></div></li>
+        <li data-brand="FiiO" data-model="Air Link"><a class="tx" href="/ja/devices/fiio-air-link/"><span class="mk">FiiO</span> <span class="md">Air Link</span></a><button class="mkb" type="button" id="b-fiio-air-link" data-id="fiio-air-link" aria-expanded="false" aria-controls="c-fiio-air-link" popovertarget="c-fiio-air-link" aria-label="FiiO Air Link：コミュニティでテスト（jtremblant）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-fiio-air-link" popover="manual" role="group" aria-label="FiiO Air Link"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n">jtremblant</p><p class="mc-s">ご自身の FiiO Air Link でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></li>
+        <li data-brand="Kiwi Ears" data-model="AD1 Pro"><a class="tx" href="/devices/kiwi-ears-ad1-pro/" hreflang="en"><span class="mk">Kiwi Ears</span> <span class="md">AD1 Pro</span></a><button class="mkb" type="button" id="b-kiwi-ears-ad1-pro" data-id="kiwi-ears-ad1-pro" aria-expanded="false" aria-controls="c-kiwi-ears-ad1-pro" popovertarget="c-kiwi-ears-ad1-pro" aria-label="Kiwi Ears AD1 Pro：コミュニティでテスト（xicor22）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-kiwi-ears-ad1-pro" popover="manual" role="group" aria-label="Kiwi Ears AD1 Pro"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n">xicor22</p><p class="mc-s">ご自身の Kiwi Ears AD1 Pro でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></li>
+        <li data-brand="NiceHCK" data-model="Octave"><a class="tx" href="/devices/nicehck-octave/" hreflang="en"><span class="mk">NiceHCK</span> <span class="md">Octave</span></a><button class="mkb" type="button" id="b-nicehck-octave" data-id="nicehck-octave" aria-expanded="false" aria-controls="c-nicehck-octave" popovertarget="c-nicehck-octave" aria-label="NiceHCK Octave：コミュニティでテスト（jtremblant）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-nicehck-octave" popover="manual" role="group" aria-label="NiceHCK Octave"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n">jtremblant</p><p class="mc-s">ご自身の NiceHCK Octave でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></li>
+        <li data-brand="TTGK Technology" data-model="Hi-MAX"><a class="tx" href="/devices/hi-max/" hreflang="en"><span class="mk">TTGK Technology</span> <span class="md">Hi-MAX</span></a><button class="mkb" type="button" id="b-hi-max" data-id="hi-max" aria-expanded="false" aria-controls="c-hi-max" popovertarget="c-hi-max" aria-label="TTGK Technology Hi-MAX：コミュニティでテスト（jtremblant）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-hi-max" popover="manual" role="group" aria-label="TTGK Technology Hi-MAX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n">jtremblant</p><p class="mc-s">ご自身の TTGK Technology Hi-MAX でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></li>
+        <li data-brand="AFUL" data-model="EMBER-01"><a class="tx" href="/ja/devices/aful-ember-01/"><span class="mk">AFUL</span> <span class="md">EMBER-01</span></a><button class="mkb" type="button" id="b-aful-ember-01" data-id="aful-ember-01" aria-expanded="false" aria-controls="c-aful-ember-01" popovertarget="c-aful-ember-01" aria-label="AFUL EMBER-01：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-aful-ember-01" popover="manual" role="group" aria-label="AFUL EMBER-01"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="Moondrop" data-model="FreeDSP Mini"><a class="tx" href="/ja/devices/moondrop-freedsp-mini/"><span class="mk">Moondrop</span> <span class="md">FreeDSP Mini</span></a><button class="mkb" type="button" id="b-moondrop-freedsp-mini" data-id="moondrop-freedsp-mini" aria-expanded="false" aria-controls="c-moondrop-freedsp-mini" popovertarget="c-moondrop-freedsp-mini" aria-label="Moondrop FreeDSP Mini：コミュニティでテスト（ajmalabdulla93-sudo、riedel）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-moondrop-freedsp-mini" popover="manual" role="group" aria-label="Moondrop FreeDSP Mini"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n"><a href="https://github.com/ajmalabdulla93-sudo" target="_blank" rel="noopener">ajmalabdulla93-sudo</a></p><p class="mc-n"><a href="https://github.com/riedel" target="_blank" rel="noopener">riedel</a></p><p class="mc-s">ご自身の Moondrop FreeDSP Mini でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></li>
+        <li data-brand="Moondrop" data-model="CHU II DSP"><a class="tx" href="/devices/moondrop-chu-ii-dsp/" hreflang="en"><span class="mk">Moondrop</span> <span class="md">CHU II DSP</span></a><button class="mkb" type="button" id="b-moondrop-chu-ii-dsp" data-id="moondrop-chu-ii-dsp" aria-expanded="false" aria-controls="c-moondrop-chu-ii-dsp" popovertarget="c-moondrop-chu-ii-dsp" aria-label="Moondrop CHU II DSP：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-chu-ii-dsp" popover="manual" role="group" aria-label="Moondrop CHU II DSP"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="EPZ" data-model="TP65"><a class="tx" href="/devices/epz-tp65/" hreflang="en"><span class="mk">EPZ</span> <span class="md">TP65</span></a><button class="mkb" type="button" id="b-epz-tp65" data-id="epz-tp65" aria-expanded="false" aria-controls="c-epz-tp65" popovertarget="c-epz-tp65" aria-label="EPZ TP65：コミュニティでテスト（jrequiroso）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-epz-tp65" popover="manual" role="group" aria-label="EPZ TP65"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n"><a href="https://github.com/jrequiroso" target="_blank" rel="noopener">jrequiroso</a></p><p class="mc-s">ご自身の EPZ TP65 でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></li>
+        <li data-brand="FiiO" data-model="JadeAudio JIEZI"><a class="tx" href="/devices/fiio-jiezi/" hreflang="en"><span class="mk">FiiO</span> <span class="md">JadeAudio JIEZI</span></a><button class="mkb" type="button" id="b-fiio-jiezi" data-id="fiio-jiezi" aria-expanded="false" aria-controls="c-fiio-jiezi" popovertarget="c-fiio-jiezi" aria-label="FiiO JadeAudio JIEZI：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-fiio-jiezi" popover="manual" role="group" aria-label="FiiO JadeAudio JIEZI"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="SnowSky" data-model="RETRO NANO"><a class="tx" href="/ja/devices/snowsky-retro-nano/"><span class="mk">SnowSky</span> <span class="md">RETRO NANO</span></a><button class="mkb" type="button" id="b-snowsky-retro-nano" data-id="snowsky-retro-nano" aria-expanded="false" aria-controls="c-snowsky-retro-nano" popovertarget="c-snowsky-retro-nano" aria-label="SnowSky RETRO NANO：完全対応、Bluetooth で EQ を変更"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><svg class="m m-bluetooth" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-bluetooth"/></svg></button><div class="mcard" id="c-snowsky-retro-nano" popover="manual" role="group" aria-label="SnowSky RETRO NANO"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div><div class="mc-b"><svg class="m m-bluetooth mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-bluetooth"/></svg><div class="mc-t"><p class="mc-n">Bluetooth</p><p class="mc-s">Contour は Bluetooth でこの DAC の EQ を変更できます。ケーブルは不要です。</p></div></div></div></li>
+        <li data-brand="Tanchjim" data-model="SPACE II"><a class="tx" href="/devices/tanchjim-space-ii/" hreflang="en"><span class="mk">Tanchjim</span> <span class="md">SPACE II</span></a><button class="mkb" type="button" id="b-tanchjim-space-ii" data-id="tanchjim-space-ii" aria-expanded="false" aria-controls="c-tanchjim-space-ii" popovertarget="c-tanchjim-space-ii" aria-label="Tanchjim SPACE II：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-tanchjim-space-ii" popover="manual" role="group" aria-label="Tanchjim SPACE II"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="Kiwi Ears" data-model="AD1"><a class="tx" href="/devices/kiwi-ears-ad1/" hreflang="en"><span class="mk">Kiwi Ears</span> <span class="md">AD1</span></a><button class="mkb" type="button" id="b-kiwi-ears-ad1" data-id="kiwi-ears-ad1" aria-expanded="false" aria-controls="c-kiwi-ears-ad1" popovertarget="c-kiwi-ears-ad1" aria-label="Kiwi Ears AD1：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-kiwi-ears-ad1" popover="manual" role="group" aria-label="Kiwi Ears AD1"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="FiiO" data-model="JadeAudio JA11"><a class="tx" href="/ja/devices/fiio-ja11/"><span class="mk">FiiO</span> <span class="md">JadeAudio JA11</span></a><button class="mkb" type="button" id="b-fiio-ja11" data-id="fiio-ja11" aria-expanded="false" aria-controls="c-fiio-ja11" popovertarget="c-fiio-ja11" aria-label="FiiO JadeAudio JA11：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-fiio-ja11" popover="manual" role="group" aria-label="FiiO JadeAudio JA11"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="Moondrop" data-model="DUSK-SP"><a class="tx" href="/devices/moondrop-dusk/" hreflang="en"><span class="mk">Moondrop</span> <span class="md">DUSK-SP</span></a><button class="mkb" type="button" id="b-moondrop-dusk" data-id="moondrop-dusk" aria-expanded="false" aria-controls="c-moondrop-dusk" popovertarget="c-moondrop-dusk" aria-label="Moondrop DUSK-SP：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-dusk" popover="manual" role="group" aria-label="Moondrop DUSK-SP"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストしました。</p></div></div></div></li>
+        <li data-brand="JCally" data-model="JM12"><a class="tx" href="/devices/jcally-jm12/" hreflang="en"><span class="mk">JCally</span> <span class="md">JM12</span></a><button class="mkb" type="button" id="b-jcally-jm12" data-id="jcally-jm12" aria-expanded="false" aria-controls="c-jcally-jm12" popovertarget="c-jcally-jm12" aria-label="JCally JM12：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-jcally-jm12" popover="manual" role="group" aria-label="JCally JM12"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="Moondrop" data-model="Dawn Pro 2"><a class="tx" href="/ja/devices/moondrop-dawn-pro-2/"><span class="mk">Moondrop</span> <span class="md">Dawn Pro 2</span></a><button class="mkb" type="button" id="b-moondrop-dawn-pro-2" data-id="moondrop-dawn-pro-2" aria-expanded="false" aria-controls="c-moondrop-dawn-pro-2" popovertarget="c-moondrop-dawn-pro-2" aria-label="Moondrop Dawn Pro 2：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-dawn-pro-2" popover="manual" role="group" aria-label="Moondrop Dawn Pro 2"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="Moondrop" data-model="Echo-A"><a class="tx" href="/devices/moondrop-echo-a/" hreflang="en"><span class="mk">Moondrop</span> <span class="md">Echo-A</span></a><button class="mkb" type="button" id="b-moondrop-echo-a" data-id="moondrop-echo-a" aria-expanded="false" aria-controls="c-moondrop-echo-a" popovertarget="c-moondrop-echo-a" aria-label="Moondrop Echo-A：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-echo-a" popover="manual" role="group" aria-label="Moondrop Echo-A"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="Kiwi Ears" data-model="Allegro Mini"><a class="tx" href="/devices/kiwi-ears-allegro-mini/" hreflang="en"><span class="mk">Kiwi Ears</span> <span class="md">Allegro Mini</span></a><button class="mkb" type="button" id="b-kiwi-ears-allegro-mini" data-id="kiwi-ears-allegro-mini" aria-expanded="false" aria-controls="c-kiwi-ears-allegro-mini" popovertarget="c-kiwi-ears-allegro-mini" aria-label="Kiwi Ears Allegro Mini：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-kiwi-ears-allegro-mini" popover="manual" role="group" aria-label="Kiwi Ears Allegro Mini"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="TRN" data-model="Black Pearl"><a class="tx" href="/ja/devices/trn-black-pearl/"><span class="mk">TRN</span> <span class="md">Black Pearl</span></a><button class="mkb" type="button" id="b-trn-black-pearl" data-id="trn-black-pearl" aria-expanded="false" aria-controls="c-trn-black-pearl" popovertarget="c-trn-black-pearl" aria-label="TRN Black Pearl：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-trn-black-pearl" popover="manual" role="group" aria-label="TRN Black Pearl"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="SnowSky" data-model="Melody"><a class="tx" href="/ja/devices/snowsky-melody/"><span class="mk">SnowSky</span> <span class="md">Melody</span></a><button class="mkb" type="button" id="b-snowsky-melody" data-id="snowsky-melody" aria-expanded="false" aria-controls="c-snowsky-melody" popovertarget="c-snowsky-melody" aria-label="SnowSky Melody：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-snowsky-melody" popover="manual" role="group" aria-label="SnowSky Melody"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="SnowSky" data-model="Tiny A"><a class="tx" href="/devices/snowsky-tiny-a/" hreflang="en"><span class="mk">SnowSky</span> <span class="md">Tiny A</span></a><button class="mkb" type="button" id="b-snowsky-tiny-a" data-id="snowsky-tiny-a" aria-expanded="false" aria-controls="c-snowsky-tiny-a" popovertarget="c-snowsky-tiny-a" aria-label="SnowSky Tiny A：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-snowsky-tiny-a" popover="manual" role="group" aria-label="SnowSky Tiny A"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="FiiO" data-model="K13 R2R"><a class="tx" href="/ja/devices/fiio-k13-r2r/"><span class="mk">FiiO</span> <span class="md">K13 R2R</span></a><button class="mkb" type="button" id="b-fiio-k13-r2r" data-id="fiio-k13-r2r" aria-expanded="false" aria-controls="c-fiio-k13-r2r" popovertarget="c-fiio-k13-r2r" aria-label="FiiO K13 R2R：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-fiio-k13-r2r" popover="manual" role="group" aria-label="FiiO K13 R2R"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="FiiO" data-model="KA15"><a class="tx" href="/ja/devices/fiio-ka15/"><span class="mk">FiiO</span> <span class="md">KA15</span></a><button class="mkb" type="button" id="b-fiio-ka15" data-id="fiio-ka15" aria-expanded="false" aria-controls="c-fiio-ka15" popovertarget="c-fiio-ka15" aria-label="FiiO KA15：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-fiio-ka15" popover="manual" role="group" aria-label="FiiO KA15"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="CrinEar" data-model="Protocol Max"><a class="tx" href="/devices/crinear-protocol-max/" hreflang="en"><span class="mk">CrinEar</span> <span class="md">Protocol Max</span></a><button class="mkb" type="button" id="b-crinear-protocol-max" data-id="crinear-protocol-max" aria-expanded="false" aria-controls="c-crinear-protocol-max" popovertarget="c-crinear-protocol-max" aria-label="CrinEar Protocol Max：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-crinear-protocol-max" popover="manual" role="group" aria-label="CrinEar Protocol Max"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <li data-brand="CrinEar" data-model="Protocol Micro"><a class="tx" href="/devices/crinear-protocol-micro/" hreflang="en"><span class="mk">CrinEar</span> <span class="md">Protocol Micro</span></a><button class="mkb" type="button" id="b-crinear-protocol-micro" data-id="crinear-protocol-micro" aria-expanded="false" aria-controls="c-crinear-protocol-micro" popovertarget="c-crinear-protocol-micro" aria-label="CrinEar Protocol Micro：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-crinear-protocol-micro" popover="manual" role="group" aria-label="CrinEar Protocol Micro"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></li>
+        <!-- devices-grid:end -->
+      </ul>
+      <p class="devs-sort" data-dac-sort="devs-list"><span>並び順</span> <button type="button" data-by="added" aria-pressed="true">追加日（新しい順）</button> <button type="button" data-by="brand" aria-pressed="false">ブランド</button> <button type="button" data-by="model" aria-pressed="false">モデル</button></p>
+      <p class="devs-soon">お使いの DAC が見当たりませんか？<a href="/add/" hreflang="en">DAC Adder</a>（英語）でテストして追加するか、<a href="/ja/install/#help-add">次の DAC の追加</a>にご協力ください。</p>
+    </div>
+  </div>
+  <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift="hero"><div class="dev">
+    <div class="scr app-dark"><img src="/images/screen-eq.webp" width="720" height="1465" fetchpriority="high" alt="FiiO KA15 を接続した Contour の EQ ページ（英語表示）：3 バンドの WARM プロファイル、7 種類のフィルター、スライダー、スロットボタン、ON DAC の表示"></div>
+  </div></div></div></div>
+</section>
+
+<section class="show right on-k" id="quick" aria-labelledby="quick-h">
+  <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
+    <div class="scr app-dark"><img src="/images/screen-library.webp" width="720" height="1465" loading="lazy" alt="Contour のライブラリ（英語表示）：アイコンとカーブの付いた汎用 EQ プロファイル 9 件、FiiO KA15 では WARM が有効"></div>
+  </div></div></div></div>
+  <div class="show-text">
+    <h2 class="mega" id="quick-h" data-snap><span class="ln"><span>速い。</span></span></h2>
+    <p class="intro" data-rev>ライブラリからプロファイルを選び、ボタンを 1 つ長押しするだけで、Contour が DAC に直接書き込みます。<a href="/autoeq-to-dongle/" hreflang="en">AutoEQ や squig.link</a>（英語）のプロファイルをインポートしたり、ライブラリ全体を 1 つのファイルにバックアップしたりでき、お持ちのすべての DAC で同じプロファイルを使えます。</p>
+  </div>
+</section>
+
+<section class="show left on-o" id="thumb" aria-labelledby="thumb-h">
+  <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
+    <div class="scr app-dark"><video id="drag-clip" muted playsinline loop preload="metadata" poster="/media/drag-poster.jpg" aria-label="画面録画（英語表示）：WARM の EQ カーブ上で 2 つのバンドの点を親指一本でドラッグし、スライダーと自動プリアンプがリアルタイムで追従する様子"><source src="/media/drag.mp4" type="video/mp4"></video></div>
+  </div></div></div></div>
+  <div class="show-text">
+    <h2 class="mega wide" id="thumb-h" data-snap aria-label="親指で操作。"><span class="ln" aria-hidden="true"><span>親指で</span></span><span class="ln" aria-hidden="true"><span>操作。</span></span></h2>
+    <p class="intro" data-rev>パラメトリック EQ は、ふつうはパソコン上の数値の表です。Contour はそれを、親指一本でドラッグできるカーブに変えます。スライダーは大きく、どの操作も元に戻せます。</p>
+    <div class="cta play-clip" data-rev><button class="btn line" type="button" data-clip="drag-clip">動画を再生</button></div>
+  </div>
+</section>
+
+<section class="show right on-k" id="switch" aria-labelledby="switch-h">
+  <div class="dev-box"><div class="dev-pos"><div class="drift" data-drift><div class="dev">
+    <div class="scr app-dark"><video id="slots-clip" muted playsinline loop preload="metadata" poster="/images/screen-ka15.webp" aria-label="FiiO KA15 での画面録画（英語表示）：WARM、BASS、VOCALS の各スロットをタップすると、そのたびにドングルが切り替わり、そのスロットの EQ が表示される様子"><source src="/media/slots.mp4" type="video/mp4"></video></div>
+  </div></div></div></div>
+  <div class="show-text">
+    <h2 class="mega" id="switch-h" data-snap><span class="ln"><span>切替。</span></span></h2>
+    <p class="intro" data-rev>多くのドングルは、複数の EQ プリセットを同時に保持できます。スロットをタップするとドングルがすぐに切り替わり、そのスロットの EQ が画面に表示されて、そのまま編集できます。</p>
+    <div class="cta play-clip" data-rev><button class="btn line" type="button" data-clip="slots-clip">動画を再生</button></div>
+  </div>
+</section>
+
+<section class="pair on-o" id="fits" aria-labelledby="fits-h">
+  <div class="pair-grid">
+    <div class="pair-text">
+      <h2 class="mega" id="fits-h" data-snap><span class="ln"><span>DAC に</span></span><span class="ln"><span>合う。</span></span></h2>
+      <p class="intro" data-rev>Contour は、挿した DAC がどの機種かを認識し、その DAC が対応している機能だけを表示します。スロットのある DAC にはスロットボタンが表示され、DAC ページにはその DAC にある設定だけが並びます。</p>
+    </div>
+    <div class="pair-phones">
+      <figure>
+        <div class="dev mini"><div class="scr app-dark"><img src="/images/screen-echo.webp" width="720" height="1465" loading="lazy" alt="Moondrop Echo-A を接続したときの WARM プロファイル（英語表示）：フィルターは 5 種類、スロットボタンなし"></div></div>
+        <figcaption>Moondrop Echo-A</figcaption>
+      </figure>
+      <figure>
+        <div class="dev mini"><div class="scr app-dark"><img src="/images/screen-ds3.webp" width="720" height="1465" loading="lazy" alt="Fosi Audio DS3 を接続したときの 32 バンドのプロファイル（英語表示）：グラフ上の 32 バンドすべて、横にスクロールする DAC のプリセットと Custom スロットの列、DAC タブ"></div></div>
+        <figcaption>Fosi Audio DS3 · EQ</figcaption>
+      </figure>
+      <figure>
+        <div class="dev mini"><div class="scr app-dark"><img src="/images/screen-dac.webp" width="720" height="1465" loading="lazy" alt="Contour の FiiO KA15 用 DAC 設定ページ（英語表示）：音量、音量ステップ、左右バランス、デジタルフィルター、出力クラス、DRE、USB オーディオモード、画面の設定"></div></div>
+        <figcaption>FiiO KA15 · DAC</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="install on-k" id="install" aria-labelledby="install-h">
+  <div class="install-grid">
+    <h2 class="mega" id="install-h" data-snap aria-label="無料でオープンソース。"><span class="ln" aria-hidden="true"><span>無料で</span></span><span class="ln" aria-hidden="true"><span>オープン</span></span><span class="ln" aria-hidden="true"><span>ソース。</span></span></h2>
+    <p class="intro" data-rev>USB OTG に対応した、Android 9 以降のスマートフォンが必要です。アプリにはインターネットへのアクセス権限がなく、アカウントもアナリティクスもないため、スマートフォンの外に出るデータはありません。当サイトは、Cookie を使わずに匿名で訪問数を数えています。</p>
+    <div class="cta" data-rev>
+      <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour" data-download="play">Google Play で手に入れよう</a>
+      <a class="btn line" href="https://f-droid.org/packages/io.github.chronosauros.contour/" data-download="fdroid" rel="noopener" target="_blank">F-Droid</a>
+      <a class="btn line" href="https://github.com/Chronosauros/contour/releases/latest" data-download="apk">APK をダウンロード</a>
+      <a class="btn line" href="https://github.com/Chronosauros/contour">GitHub</a>
+    </div>
+    <p class="more" data-rev><a href="/ja/guide/">ガイドと動画（動画は英語）</a><a href="/ja/install/#dacs">対応デバイス</a><a href="/add/" hreflang="en">DAC を追加（英語）</a></p>
+    <div class="sibling" data-rev>
+      <div class="sibling-text">
+        <p class="sibling-brand"><svg class="sibling-mark" viewBox="17 36 68 36" aria-hidden="true" focusable="false"><defs><linearGradient id="es-mk" gradientUnits="userSpaceOnUse" x1="27" y1="0" x2="81" y2="0"><stop offset=".62" stop-color="#ECE3D6" stop-opacity=".5"/><stop offset="1" stop-color="#ECE3D6" stop-opacity="0"/></linearGradient></defs><path d="M36.2,58 H38 C43,58 45,42 49,42 C53,42 56,68 62,68 C66,68 68,58 72,58 H81" fill="none" stroke="url(#es-mk)" stroke-width="6" stroke-linejoin="round"/><circle cx="27" cy="58" r="7" fill="#E3A857"/></svg>EQ Sweep</p>
+        <p class="sub">プロファイル作りでお困りですか？</p>
+        <p class="intro">もう 1 つのアプリもお試しください。<span class="es">EQ Sweep</span> は、耳で聴きながらイヤホンやヘッドホンを調整します。トーンをドラッグして周波数をなぞり、違和感のある音に印を付けると、EQ を作ってくれます。ワンタップで、そのまま Contour に送れます。</p>
+        <div class="cta">
+          <a class="btn line es" href="https://eqsweep.app" rel="noopener" target="_blank" hreflang="en">eqsweep.app を見る（英語）</a>
+          <button class="btn line play-clip" type="button" data-clip="eqsweep-clip">動画を再生</button>
+        </div>
+      </div>
+      <div class="sibling-film"><video id="eqsweep-clip" muted playsinline loop preload="metadata" poster="/media/eqsweep-poster.jpg" aria-label="EQ Sweep の動画の冒頭：音の波でできた風景の上に琥珀色の点が昇り、トーンが上へスイープしてピークに印を付ける"><source src="/media/eqsweep.mp4" type="video/mp4"></video></div>
+    </div>
+    <div class="community" data-rev>
+      <div>
+        <p class="sub">Discord にご参加ください。</p>
+        <p class="intro">Contour へのフィードバックは、Discord サーバーで集めています。不具合の報告やアイデアの共有、ほかのユーザーとの交流にどうぞ。</p>
+      </div>
+      <a class="btn" href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>Discord に参加</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="fv on-k">
+  <div class="fv-in">
+    <p class="fv-sentence">Contour は無料で、一人で作っています。Contour で使える DAC は <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank" hreflang="en">Soundblooms</a>（英語）で探せます。お使いの DAC への対応は <a href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank">Discord</a> でリクエストできます。</p>
+    <div class="fv-quiet">
+      <p class="fv-brands">メーカーの方へ：<a href="mailto:chronosaur@soundblooms.com?subject=Device%20for%20Contour">Contour での DAC のテスト</a>や、Soundblooms での<a href="mailto:chronosaur@soundblooms.com?subject=Review%20sample">イヤホンのレビュー</a>を喜んでお引き受けします。<a href="mailto:chronosaur@soundblooms.com">chronosaur@soundblooms.com</a> までお気軽にご連絡ください。</p>
+      <p class="fv-legal"><span>開発者 <a href="https://soundblooms.com/about" rel="noopener" target="_blank">Chronosaur</a></span><a href="https://github.com/Chronosauros/contour">ソースコード</a><span>Apache 2.0</span><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">クレジット</a><a href="/ja/privacy/">プライバシーポリシー</a></p>
+      <p class="fv-note">非公式アプリです。CrinEar、FiiO、SnowSky、TRN、Moondrop、Kiwi Ears、JCally、Tanchjim、EPZ、AFUL、NiceHCK、Truthear、LETSHUOER、Fosi Audio とは提携しておらず、承認も受けていません。ハードウェアに書き込むため、ご使用は自己責任でお願いします。Google Play は Google LLC の商標です。</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* hero fit (14.11.2026, owner: a smaller headline on low windows): on a desktop window where the hero buttons would end below the first screen, the headline shrinks just enough for every button to fit, never below 88 px; taller windows and phones keep the size from the CSS */
+(function(){
+  var hero = document.querySelector(".hero");
+  var txt = hero && hero.querySelector(".hero-text"), mega = hero && hero.querySelector(".mega"), cta = hero && hero.querySelector(".cta");
+  if (!txt || !mega || !cta) return;
+  var MIN = 88, AIR = 24, raf = 0;
+  function fit(){
+    mega.style.removeProperty("--mega");
+    if (window.innerWidth < 821) return;
+    for (var i = 0; i < 3; i++){
+      var over = hero.offsetTop + txt.offsetTop + cta.offsetTop + cta.offsetHeight - (window.innerHeight - AIR);
+      if (over <= 0) return;
+      var f = parseFloat(getComputedStyle(mega).fontSize), nf = Math.max(MIN, f - over / (mega.offsetHeight / f));
+      if (nf > f - 0.5) return;
+      mega.style.setProperty("--mega", nf.toFixed(1) + "px");
+    }
+  }
+  fit();
+  window.addEventListener("resize", function(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+})();
+</script>
+<script src="/shared/cube-motion.js"></script>
+<script>
+(function(){
+  "use strict";
+  var html = document.documentElement, $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var cm = window.cubeMotion;
+  var canMove = !reduced && typeof Element.prototype.animate === "function" && "IntersectionObserver" in window;
+  if (reduced) html.classList.add("reduced");
+
+  /* snappy keyframes: lines snap up out of their mask, the phone slides up into place */
+  var EASE = "cubic-bezier(.16,1,.3,1)";
+  function snapLines(h, delay){
+    $$(".ln > span", h).forEach(function(s, i){
+      s.animate([{ transform: "translateY(108%)" }, { transform: "none" }], { duration: 520, delay: (delay || 0) + i * 70, easing: EASE, fill: "backwards" });
+    });
+  }
+  function slideDev(d, delay){
+    d.animate([{ transform: "translateY(38%)" }, { transform: "translateY(0)" }], { duration: 760, delay: delay || 0, easing: EASE, fill: "backwards" });
+  }
+  function fadeUp(els, delay){
+    els.forEach(function(el, i){
+      el.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: delay + i * 60, easing: EASE, fill: "backwards" });
+    });
+  }
+
+  if (!canMove) html.classList.remove("motion-wait");
+  else {
+    /* hero: in the first frame */
+    var hero = document.querySelector(".hero");
+    slideDev(hero.querySelector(".dev"), 0);
+    snapLines(hero.querySelector("[data-snap]"), 90);
+    fadeUp($$("[data-fade]", hero), 300);
+    html.classList.remove("motion-wait");
+
+    /* below the first screen: headlines and phones snap in on entry; text rises with cube-motion */
+    requestAnimationFrame(function(){ setTimeout(function(){
+      var vh = window.innerHeight;
+      var below = function(el){ return el.getBoundingClientRect().top >= vh; };
+      var heads = $$("main > section:not(.hero) [data-snap]").filter(below);
+      var devs = $$("main > section:not(.hero) .dev").filter(function(d){ return below(d.closest("section")); });
+      heads.forEach(function(h){ h.classList.add("pend"); });
+      devs.forEach(function(d){ d.classList.add("pend"); });
+      var io = new IntersectionObserver(function(es){
+        es.forEach(function(e){
+          if (!e.isIntersecting) return;
+          var el = e.target; io.unobserve(el); el.classList.remove("pend");
+          if (el.classList.contains("dev")) slideDev(el, 0); else snapLines(el, 0);
+        });
+      }, { rootMargin: "0px 0px -12% 0px" });
+      heads.concat(devs).forEach(function(el){ io.observe(el); });
+      var rev = $$("[data-rev]").filter(below);
+      if (rev.length && cm) cm.reveal(rev);
+    }, 0); });
+
+    /* scroll-linked drift: transform only, one rAF per frame */
+    var drifts = $$("[data-drift]"), ticking = false;
+    function drift(){
+      ticking = false;
+      var vh = window.innerHeight, y = window.scrollY;
+      drifts.forEach(function(d){
+        var off;
+        if (d.getAttribute("data-drift") === "hero") off = 0; /* sticky full phone stays framed without clipping */
+        else {
+          var r = d.closest("section").getBoundingClientRect();
+          if (r.bottom < -50 || r.top > vh + 50) return;
+          off = Math.max(-22, Math.min(22, (r.top + r.height / 2 - vh / 2) * 0.08));
+        }
+        d.style.transform = "translate3d(0," + off.toFixed(1) + "px,0)";
+      });
+    }
+    function onScroll(){ if (!ticking) { ticking = true; requestAnimationFrame(drift); } }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    drift();
+  }
+
+  /* clips: autoplay muted while in view; reduced motion = poster, play on tap */
+  $$(".dev video, .sibling video").forEach(function(v){
+    v.muted = true;
+    if (!reduced && "IntersectionObserver" in window) {
+      new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting) v.play().catch(function(){}); else v.pause(); }); }, { threshold: 0.25 }).observe(v);
+    }
+  });
+  $$("button[data-clip]").forEach(function(b){
+    var v = document.getElementById(b.getAttribute("data-clip"));
+    function sync(){ b.textContent = v.paused ? "動画を再生" : "動画を一時停止"; }
+    b.addEventListener("click", function(){ if (v.paused) v.play().catch(function(){}); else v.pause(); });
+    v.addEventListener("play", sync); v.addEventListener("pause", sync);
+  });
+})();
+</script>
+</body>
+</html>

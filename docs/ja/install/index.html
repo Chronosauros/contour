@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contour EQ を Android にインストール：対応 USB DAC 一覧</title>
+<meta name="description" content="Contour は、EQ を DAC 本体に残せる無料のオープンソース Android アプリです。ダウンロードとインストールの手順に加え、対応するすべての USB DAC のバンド数、フィルター、設定を確認できます。">
+<link rel="canonical" href="https://contoureq.app/ja/install/">
+<link rel="alternate" hreflang="en" href="https://contoureq.app/install/">
+<link rel="alternate" hreflang="zh-CN" href="https://contoureq.app/zh/install/">
+<link rel="alternate" hreflang="ja" href="https://contoureq.app/ja/install/">
+<link rel="alternate" hreflang="x-default" href="https://contoureq.app/install/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://contoureq.app/ja/install/">
+<meta property="og:title" content="Contour EQ を Android にインストール：対応 USB DAC 一覧">
+<meta property="og:description" content="Contour は、EQ を DAC 本体に残せる無料のオープンソース Android アプリです。ダウンロードとインストールの手順に加え、対応するすべての USB DAC のバンド数、フィルター、設定を確認できます。">
+<meta property="og:image" content="https://contoureq.app/images/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
+<meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/png" href="/images/icon-512.png">
+<link rel="apple-touch-icon" href="/images/icon-512.png">
+<link rel="stylesheet" href="/shared/soundblooms.css">
+<script defer src="/shared/soundblooms.js"></script>
+<style>
+/*
+  Look = the install page and the guide (same tokens, font, column, hero, groups and footer), which follow the Contour app
+  (android/.../ui/Theme.kt). 1 dp = 1 CSS px. Colors: only Palette roles (light here, dark under prefers-color-scheme).
+*/
+@font-face{
+  font-family:"Google Sans Flex";
+  src:url("/shared/fonts/google-sans-flex-latin.woff") format("woff");
+  font-weight:400 700; font-style:normal; font-display:swap;
+}
+:root{
+  --bg:#EFECE8; --surface:#FAF8F5; --surface2:#E7E3DE;
+  --text:#1D1B19; --text-dim:#6E6963; --text-mute:#9A948D;
+  --accent:#F07A3A; --on-accent:#2B1A10;
+  --sunken:#E6E2DD; --shadow:#2B2118;
+  --k-card:12.6%; --k-high:16.5%;
+  --led-on:#46D17A;
+
+  --lift-card:0 3px 12.5px color-mix(in srgb, var(--shadow) var(--k-card), transparent);
+  --lift-raised:0 2px 8px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
+  --lift-hero:0 5px 17px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
+  --lift-hero-held:0 1.5px 7.4px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
+  --lift-raised-held:0 0.6px 3.8px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
+  --sink:inset 0 2px 7px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
+
+  --font:"Google Sans Flex","Google Sans","Google Sans Text",system-ui,sans-serif;
+  --r-card:20px;
+  --r-row:16px;
+  --r-btn:24px;
+  --r-chip:14px;
+  --r-option:12px;
+  --r-tag:8px;
+  --gap:8px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#171615; --surface:#242220; --surface2:#2E2B29;
+    --text:#F3F0EC; --text-dim:#A39E98; --text-mute:#77726C;
+    --accent:#F07A3A; --on-accent:#2B1A10;
+    --sunken:#121110; --shadow:#000000;
+    --k-card:42%; --k-high:55%;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:16px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;font-weight:400;overflow-x:hidden;font-optical-sizing:auto}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}
+h1,h2,h3{margin:0}
+p{margin:0 0 .75em}
+strong{font-weight:600}
+code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);padding:.05em .4em;border-radius:var(--r-tag);white-space:pre-wrap;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.mk{color:var(--text-dim);font-size:13px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
+.top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
+.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
+.top a{white-space:nowrap}
+@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
+
+/* hero */
+.hero{padding:24px 0 8px}
+.hero img.icon{width:88px;height:88px;border-radius:var(--r-card);display:block;margin-bottom:20px;box-shadow:var(--lift-card)}
+.hero h1{font-size:38px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
+.hero .lede{color:var(--text-dim);margin:12px 0 18px;max-width:34em;font-size:17px}
+.ver{display:inline-flex;align-items:center;gap:10px;background:var(--surface);color:var(--text-dim);border-radius:999px;box-shadow:var(--lift-card);padding:10px 14px 10px 16px;margin:0 0 24px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-feature-settings:"tnum";line-height:1.3}
+.ver .dot{order:2;width:8px;height:8px;border-radius:50%;background:var(--led-on);flex:none}
+.cta{display:flex;flex-wrap:wrap;gap:var(--gap)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:58px;padding:12px 22px;border-radius:var(--r-btn);border:0;font:inherit;font-size:17px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:box-shadow .12s}
+.btn-primary{background:var(--accent);color:var(--on-accent);box-shadow:var(--lift-hero)}
+.btn-tonal{background:var(--surface2);color:var(--text);box-shadow:var(--lift-raised)}
+.btn-primary:active{box-shadow:var(--lift-hero-held)}
+.btn-tonal:active{box-shadow:var(--lift-raised-held)}
+.cta .btn{flex:1 1 220px}
+
+/* sections */
+section.plain{margin:32px 0}
+section.plain > h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:0 6px;margin-bottom:12px}
+.needs{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap)}
+.needs li{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);padding:16px 22px 16px 20px}
+.needs li strong{display:block;font-size:18px;font-weight:700;letter-spacing:-.015em;line-height:1.25;text-transform:uppercase;margin-bottom:3px}
+.needs li span{display:block;color:var(--text-dim);font-size:15px;line-height:1.45}
+.needs li a.rel{display:inline-block;margin-top:8px;font-size:15px}
+.note{color:var(--text-dim);font-size:15px;margin:16px 6px 0}
+.box{background:var(--surface2);border-radius:var(--r-option);padding:12px 16px;margin:0 0 12px}
+.box > :last-child{margin-bottom:0}
+
+/* search = a pressed-in well */
+.search{margin:0 0 8px}
+.search label{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:0 6px;margin-bottom:8px}
+.search input{display:block;width:100%;min-height:52px;padding:12px 18px;font:inherit;font-size:16px;color:var(--text);background:var(--sunken);border:0;box-shadow:var(--sink);border-radius:var(--r-row)}
+.search input::placeholder{color:var(--text-mute)}
+.search input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.search .st{color:var(--text-dim);font-size:14px;margin:8px 6px 0;min-height:1.4em}
+
+/* groups = library cards */
+.groups{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);margin:8px 0 24px}
+.groups > *{min-width:0}
+.grp-body{min-width:0}
+details.grp{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card)}
+details.grp[open]{box-shadow:var(--lift-raised)}
+details.grp > summary{list-style:none;cursor:pointer;display:flex;align-items:flex-start;gap:12px;padding:18px 18px 18px 20px;border-radius:var(--r-card);-webkit-tap-highlight-color:transparent}
+details.grp > summary::-webkit-details-marker{display:none}
+.sum-text{flex:1 1 auto;min-width:0}
+.sum-text h2{font-size:18px;font-weight:700;letter-spacing:-.015em;line-height:1.25;text-transform:uppercase}
+.sum-text p{margin:4px 0 0;color:var(--text-dim);font-size:15px;line-height:1.4}
+.cnt{flex:none;align-self:flex-start;font-size:12px;font-weight:600;letter-spacing:.08em;line-height:1.2;font-feature-settings:"tnum";background:var(--surface2);color:var(--text-dim);border-radius:var(--r-tag);padding:5px 8px}
+.chev{flex:none;width:24px;height:24px;display:grid;place-items:center;color:var(--text-dim);transition:transform .2s}
+.chev svg{width:24px;height:24px}
+details.grp[open] > summary .chev{transform:rotate(180deg)}
+.grp-body{padding:2px 22px 22px 20px}
+.grp-body > details.grp{margin-top:10px;background:var(--surface2);box-shadow:none}
+.grp-body > details.grp[open]{box-shadow:none}
+.grp-body > details.grp .cnt{background:var(--surface);color:var(--text-dim)}
+.grp-body > details.grp .grp-body > details.grp{background:var(--surface)}
+.grp-body > details.grp .sum-text h2{font-size:16px}
+ul.plain-list{margin:0 0 .75em;padding-left:1.2em}
+ul.plain-list li{margin:6px 0}
+ul.plain-list li::marker{color:var(--text-mute)}
+
+/* tables */
+.tw{overflow-x:auto;margin:6px 0 10px;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--surface2)}
+details.grp .grp-body > details.grp th, details.grp .grp-body > details.grp td{border-bottom-color:var(--surface)}
+th{color:var(--text-dim);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+td:last-child,th:last-child{padding-right:0}
+td{min-width:70px}
+
+/* report link = the + chip: surface2, radius 14, RAISED */
+a.rep{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border-radius:var(--r-chip);background:var(--surface2);color:var(--text);box-shadow:var(--lift-raised);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:box-shadow .12s}
+a.rep:active{box-shadow:var(--lift-raised-held)}
+.grp-body > details.grp a.rep, details.grp[open] .tw a.rep{background:var(--surface)}
+/* verified marker = the status pill dot */
+.vt{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);color:var(--text-dim);border-radius:var(--r-tag);padding:3px 8px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.2;white-space:nowrap;vertical-align:middle}
+.vt .dot{width:7px;height:7px;border-radius:50%;background:var(--led-on);flex:none}
+.hide{display:none!important}
+
+footer.fv{display:block;padding:clamp(56px,9vw,88px) 6px 72px;color:var(--text-dim);font-size:14px;line-height:1.5}
+footer.fv p{margin:0}
+.fv a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
+.fv-sentence{max-width:21em;color:var(--text);font-size:clamp(25px,6.6vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
+.fv-sentence a{text-decoration-thickness:3px;text-underline-offset:6px;padding:.22em 0}
+@media (min-width:1000px){.fv-sentence{font-size:40px;max-width:23em}}
+.fv-quiet{margin-top:clamp(56px,9vw,96px)}
+.fv-legal{display:flex;flex-wrap:wrap;gap:0 22px;font-size:13px}
+.fv-legal > *{display:inline-flex;align-items:center;gap:.3em;min-height:44px}
+.fv .fv-legal a{color:var(--text-dim);text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--accent) 65%,transparent)}
+@media (max-width:480px){.fv-legal{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
+.fv-note{max-width:46em;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
+
+@media (max-width:480px){.hero h1{font-size:32px}.grp-body{padding:2px 16px 20px 16px}}
+@media print{
+  :root{--bg:#EFECE8;--surface:#FAF8F5;--surface2:#E7E3DE;--text:#1D1B19;--text-dim:#6E6963;--text-mute:#9A948D;--sunken:#E6E2DD;--accent:#F07A3A}
+  html{scroll-behavior:auto}
+  body{background:var(--surface);color:var(--text)}
+  *{box-shadow:none!important}
+  .cta,.search,.chev,a.rep{display:none!important}
+  details.grp::details-content{content-visibility:visible;display:block}
+  details.grp > summary{pointer-events:none}
+}
+/* the designed table of /devices/ (owner-approved variant A, 11.11.2026): wide column, table of rows, help block */
+.wrap{max-width:1380px}
+
+.dv{
+  --dv-ink:color-mix(in srgb, var(--accent) 68%, var(--text));
+  --dv-off:color-mix(in srgb, var(--text) 15%, transparent);
+  --dv-hair:color-mix(in srgb, var(--text) 11%, transparent);
+  --dv-sec:color-mix(in srgb, var(--text) 72%, var(--sunken));
+  --dv-cols:minmax(0,1.25fr) 172px 236px 132px minmax(0,2fr);
+  --dv-gap:20px;
+  --dv-px:18px;
+}
+@media (prefers-color-scheme: dark){
+  .dv{--dv-ink:var(--accent);--dv-off:color-mix(in srgb, var(--text) 17%, transparent);--dv-hair:color-mix(in srgb, var(--text) 10%, transparent)}
+}
+.dv .dv-defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* header: compact, icon beside the title */
+.dv .dv-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:20px;align-items:center;padding:20px 0 22px}
+.dv .dv-icon{display:block;width:64px;height:64px;border-radius:16px;box-shadow:var(--lift-card)}
+.dv .dv-head h1{font-size:34px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
+.dv .dv-lede{color:var(--text-dim);margin:6px 0 0;max-width:46em;font-size:16px;line-height:1.45}
+.dv .dv-side{display:flex;align-items:center;gap:16px}
+.dv .dv-side .ver{margin:0;white-space:nowrap}
+.dv .dv-side .btn{flex:none;min-height:52px;padding:10px 24px}
+
+/* list */
+.dv .dv-label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:0 6px;margin:0 0 10px}
+.dv .dv-well{background:var(--sunken);border-radius:var(--r-card);box-shadow:var(--sink);padding:6px 8px 8px}
+.dv .dv-table,.dv .dv-table thead,.dv .dv-table tbody{display:block;width:100%;border:0}
+.dv .dv-table :where(tr){display:grid;grid-template-columns:var(--dv-cols);column-gap:var(--dv-gap);align-items:center;position:relative;padding:0 var(--dv-px)}
+.dv :where(th,td){display:block;min-width:0;padding:0;border:0;text-align:left;vertical-align:baseline;font-size:inherit;font-weight:inherit;letter-spacing:normal;text-transform:none;white-space:normal;color:inherit}
+
+.dv .dv-hr{align-items:start;padding-top:14px;padding-bottom:12px;border-bottom:1px solid var(--dv-hair);border-radius:0}
+.dv .dv-hr th{color:var(--dv-sec);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:normal;line-height:1.3}
+.dv .dv-h-filt{display:flex;flex-direction:column;gap:6px}
+.dv .dv-leg{display:grid;grid-template-columns:repeat(7,28px);column-gap:4px;font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--dv-sec)}
+.dv .dv-leg abbr{text-decoration:none;text-align:center;cursor:default}
+
+.dv .dv-row{min-height:68px;padding-top:12px;padding-bottom:12px;border-radius:var(--r-row);transition:box-shadow .14s,background-color .14s}
+.dv .dv-row::before{content:"";position:absolute;left:var(--dv-px);right:var(--dv-px);bottom:0;height:1px;background:var(--dv-hair);pointer-events:none}
+.dv .dv-row:last-child::before{display:none}
+.dv .dv-row:hover,.dv .dv-row:focus-within{background:var(--surface);box-shadow:var(--lift-raised);z-index:2}
+.dv .dv-row:hover::before,.dv .dv-row:focus-within::before,.dv .dv-row:has(+ .dv-row:hover)::before,.dv .dv-row:has(+ .dv-row:focus-within)::before{opacity:0}
+.dv .dv-row:has(.dv-link:focus-visible){outline:3px solid var(--accent);outline-offset:-3px}
+.dv .dv-row{cursor:pointer}
+/* a row without a page to open (the Chinese page: the device pages are English only): no lift, no pointer */
+.dv .dv-row.dv-static,.dv .dv-row.dv-static:hover{cursor:default;background:none;box-shadow:none}
+.dv .dv-row.dv-static:hover::before,.dv .dv-row:has(+ .dv-row.dv-static:hover)::before{opacity:1}
+.dv .dv-row.dv-static:hover .dv-tag,.dv .dv-row.dv-static:hover .dv-ro{background:var(--surface)}
+
+.dv .dv-link{display:block;color:inherit;text-decoration:none}
+.dv .dv-link:focus-visible{outline:none}
+.dv a.dv-link::after{content:"";position:absolute;inset:0;border-radius:var(--r-row)}
+.dv .dv-brand{display:block;font-size:13px;line-height:1.3;color:var(--dv-sec)}
+.dv .dv-model{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:18px;font-weight:650;letter-spacing:-.01em;line-height:1.3}
+.dv .dv-tag{display:inline-block;background:var(--surface);color:var(--dv-sec);border-radius:var(--r-tag);padding:2px 7px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.3;white-space:nowrap}
+.dv .dv-row:hover .dv-tag,.dv .dv-row:focus-within .dv-tag{background:var(--surface2)}
+/* DAC badges (02.12.2026): the mark button sits at the right end of the name cell, above the row link (marks and card: shared/dac-badges.css) */
+.dv th.dv-name{display:flex;align-items:center;gap:8px}
+.dv th.dv-name > .dv-link{flex:1 1 auto;min-width:0}
+.dv .dv-row .mkb{z-index:3;flex:none;--ms:32px;--mg:4px;margin-right:-4px}
+
+.dv .dv-bands{display:flex;align-items:center;gap:12px}
+.dv .dv-bars{display:flex;align-items:center;gap:3px}
+.dv .dv-bars i{display:block;width:4px;height:20px;border-radius:2px;background:var(--dv-off)}
+.dv .dv-bars i.on{background:var(--dv-ink)}
+.dv .dv-bars:where(.dense){width:67px;gap:1px}
+.dv .dv-n{font-size:17px;font-weight:600;font-feature-settings:"tnum";min-width:1.3em}
+.dv .dv-w{display:none}
+
+.dv .dv-filt{display:flex;align-items:center;gap:4px;position:relative;z-index:1}
+.dv .dv-g{display:block;flex:none;width:28px;height:20px;fill:none;stroke:var(--dv-off);stroke-width:1.9px;stroke-linecap:round;stroke-linejoin:round}
+.dv .dv-g.on{stroke:var(--dv-ink)}
+.dv .dv-g *{vector-effect:non-scaling-stroke}
+.dv .dv-g .dv-ph{stroke-dasharray:2 2.6;opacity:.55}
+
+.dv .dv-mem{font-size:15px;font-weight:500}
+.dv .dv-set{position:relative;z-index:1;font-size:15px;line-height:1.4;color:var(--dv-sec)}
+.dv .dv-set.empty{color:var(--text-mute)}
+.dv .dv-pre{display:none}
+.dv .dv-more{color:var(--dv-sec);opacity:.85;white-space:nowrap}
+.dv .dv-ro{display:inline-block;background:var(--surface);color:var(--dv-sec);border-radius:var(--r-tag);padding:1px 7px;margin-left:4px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.4;white-space:nowrap;vertical-align:1px}
+.dv .dv-row:hover .dv-ro,.dv .dv-row:focus-within .dv-ro{background:var(--surface2)}
+
+/* quiet lines under the table */
+.dv .dv-soon{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 0;margin:16px 6px 0;color:var(--text-dim);font-size:14.5px}
+.dv .dv-soon-l{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-right:16px}
+.dv .dv-soon > span:not(.dv-soon-l){padding:0 14px}
+.dv .dv-soon > span:nth-child(2){padding-left:0}
+.dv .dv-soon > span:not(.dv-soon-l):not(:last-child){border-right:1px solid var(--dv-hair)}
+.dv .dv-fiio{margin:8px 6px 0;color:var(--text-dim);font-size:14.5px}
+
+/* help-add */
+.dv .dv-help{margin:40px 0 24px;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);padding:26px 28px 24px}
+.dv .dv-help h2{font-size:22px;font-weight:700;letter-spacing:-.015em;line-height:1.2;text-transform:uppercase}
+.dv .dv-help-line{margin:6px 0 18px;color:var(--text-dim);font-size:16px}
+.dv .dv-ways{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dv .dv-ways li{background:var(--sunken);box-shadow:var(--sink);border-radius:var(--r-row);padding:16px 20px 18px;font-size:15.5px;line-height:1.5}
+.dv .dv-ways li strong{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;letter-spacing:-.01em;margin-bottom:4px}
+/* a mark of the badges beside the tile title (02.12.2026; was the icons of 11.11.2026): decorative; Chip in = backed, Send a unit = sent, Tell me which one you have = community */
+.dv .dv-ways li strong .dmk{--ms:40px}
+.dv .dv-ways li a{display:inline}
+.dv .dv-help-end{margin:16px 2px 0;color:var(--text-dim);font-size:15px}
+
+.dv .dv-find{margin:0 0 24px}
+
+/* middle widths: settings move under the name */
+@media (max-width:1179px){
+  .dv{--dv-cols:minmax(0,1fr) 170px 236px 104px}
+  .dv .dv-h-set{display:none}
+  .dv .dv-set{grid-column:1 / -1;font-size:14px;margin-top:2px}
+  .dv .dv-set.empty{display:none}
+  .dv .dv-pre{display:inline}
+  .dv .dv-row{min-height:0}
+  .dv .dv-head h1{font-size:30px}
+}
+@media (max-width:959px){
+  .dv{--dv-cols:minmax(0,1fr) 52px 236px 100px}
+  .dv .dv-bars{display:none}
+  .dv .dv-head{grid-template-columns:auto minmax(0,1fr)}
+  .dv .dv-side{grid-column:1 / -1;margin-top:14px}
+  .dv .dv-ways{grid-template-columns:1fr}
+}
+
+/* phone: two-line blocks, no settings column */
+@media (max-width:719px){
+  .dv{--dv-cols:74px auto minmax(0,1fr);--dv-gap:10px;--dv-px:12px}
+  .dv .dv-head{grid-template-columns:auto minmax(0,1fr);column-gap:14px;padding:16px 0 18px}
+  .dv .dv-icon{width:52px;height:52px;border-radius:14px}
+  .dv .dv-head h1{font-size:26px}
+  .dv .dv-title{display:contents}
+  .dv .dv-lede{grid-column:1 / -1;margin-top:12px;font-size:16px}
+  .dv .dv-side{margin-top:14px;gap:12px;flex-wrap:wrap}
+  .dv .dv-side .btn{flex:1 1 220px;white-space:nowrap}
+  .dv .dv-well{padding:4px}
+  .dv .dv-table :where(tr){grid-template-areas:"name name name" "bands filt mem";row-gap:7px}
+  .dv .dv-hr{grid-template-areas:"bands filt mem";row-gap:0;padding-top:10px;padding-bottom:10px}
+  .dv .dv-h-name,.dv .dv-h-set,.dv .dv-set{display:none}
+  .dv .dv-h-bands{grid-area:bands}
+  .dv .dv-h-filt{grid-area:filt}
+  .dv .dv-h-mem{grid-area:mem;text-align:right}
+  .dv .dv-hr th{font-size:11px;letter-spacing:.06em}
+  .dv .dv-name{grid-area:name}
+  .dv .dv-bands{grid-area:bands;gap:.3em}
+  .dv .dv-filt{grid-area:filt;gap:2px}
+  .dv .dv-mem{grid-area:mem;text-align:right;font-size:14.5px}
+  .dv .dv-n{font-size:14.5px;min-width:0}
+  .dv .dv-w{display:inline;font-size:14.5px;font-weight:600;white-space:nowrap}
+  .dv .dv-g{width:21px;height:15px}
+  .dv .dv-leg{grid-template-columns:repeat(7,21px);column-gap:2px;font-size:9px;letter-spacing:.02em}
+  .dv .dv-h-filt{gap:0}
+  .dv .dv-hl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .dv .dv-row{padding-top:16px;padding-bottom:16px;min-height:0}
+  .dv .dv-model{font-size:18px}
+  .dv .dv-soon{margin-top:14px}
+  .dv .dv-soon-l{width:100%;margin-bottom:2px}
+  .dv .dv-soon > span:not(.dv-soon-l){display:block;width:100%;padding:0;border:0!important}
+  .dv .dv-help{padding:20px 16px 18px;margin-top:32px}
+  .dv .dv-help h2{font-size:20px}
+  .dv .dv-ways li{padding:14px 16px 16px}
+}
+@media (max-width:359px){
+  .dv{--dv-cols:56px auto minmax(0,1fr)}
+  .dv .dv-g{width:19px}
+  .dv .dv-leg{grid-template-columns:repeat(7,19px)}
+}
+
+/* sort switch under the table (shared/dac-sort.js, owner 13.12.2026), both languages: the pressed option sits after the label and is the note, the others look like the page links; on a phone they take the next line; without JavaScript only the note shows */
+.dv .dv-sort{margin:14px 6px 0;color:var(--text-dim);font-size:14.5px;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline}
+.dv .dv-sort button{font:inherit;color:var(--text);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+.dv .dv-sort>span{order:-3}
+.dv .dv-sort button[aria-pressed="true"]{order:-2;color:var(--text-dim);text-decoration:none;cursor:default}
+.dv .dv-sort:not(.on) button[aria-pressed="false"]{display:none}
+@media (max-width:600px){.dv .dv-sort.on::after{content:"";flex-basis:100%;order:-1}}
+
+/* the merged /install/ page (11.11.2026, English only): the table design above plus the install parts of the old install page */
+.dv .dv-side{align-items:flex-start}
+.dv .dv-side .ver{margin-top:6px}
+.dv .dv-get{display:flex;flex-direction:column;align-items:stretch}
+.btn svg{width:22px;height:22px;flex:none}
+.dv .gp-note{margin:10px 0 0;color:var(--text-dim);font-size:15px;line-height:1.4}
+.dv .gp-alt{margin:2px 0 0;font-size:14px;line-height:1.4}
+.dv .gp-alt a{display:inline-block;padding:7px 0;color:var(--text-dim)}
+.dv .dv-tested{margin:0 6px 12px;color:var(--text-dim);font-size:16px;line-height:1.45}
+.dv .dv-need{margin:16px 6px 0;color:var(--text-dim);font-size:14.5px}
+.dv .dv-qr{display:none}
+@media (min-width:900px) and (hover:hover){
+  .dv .dv-qr{display:flex;align-items:center;gap:18px;width:fit-content;max-width:100%;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);padding:14px 24px 14px 14px;margin:0 0 28px auto}
+  .dv .dv-qr svg{width:112px;height:112px;flex:none;border-radius:var(--r-option)}
+  .dv .dv-qr p{margin:0;max-width:16em;font-size:16px;line-height:1.4}
+}
+.dv .qr-plate{fill:var(--surface)}
+.dv .qr-mod{stroke:var(--text)}
+@media (prefers-color-scheme: dark){
+  .dv .qr-plate{fill:var(--text)}
+  .dv .qr-mod{stroke:var(--bg)}
+}
+@media (max-width:1179px){
+  .dv .dv-head{grid-template-columns:auto minmax(0,1fr)}
+  .dv .dv-side{grid-column:1 / -1;margin-top:14px}
+}
+@media (max-width:719px){
+  .dv .dv-side .ver{margin-top:0}
+  .dv .dv-get{flex:1 1 220px}
+  .dv .dv-get .btn{flex:none;white-space:normal}
+}
+
+/* install groups = library cards, text kept to a readable width inside the wide column */
+.dv .dv-find .grp-body > *{max-width:46rem}
+.dv .grp-body h3{margin:24px 0 10px;color:var(--text-dim);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.3}
+ol.steps{list-style:none;counter-reset:s;margin:10px 0 0;padding:0;display:grid;gap:16px}
+ol.steps > li{counter-increment:s;position:relative;padding-left:54px;min-height:40px}
+ol.steps > li::before{content:counter(s);position:absolute;left:0;top:-6px;width:40px;height:40px;border-radius:var(--r-chip);background:var(--surface2);color:var(--text);box-shadow:var(--lift-raised);font-size:20px;font-weight:600;font-feature-settings:"tnum";display:grid;place-items:center}
+ol.steps > li p:last-child{margin-bottom:0}
+ol.steps .btn{margin:6px 0 12px}
+.sub{color:var(--text-dim);font-size:15px}
+.dv .box{margin:18px 0 0}
+.copy{display:grid;grid-template-columns:1fr auto;grid-template-areas:"label label" "value action";gap:6px 10px;align-items:center;background:var(--sunken);box-shadow:var(--sink);border-radius:var(--r-row);padding:12px 8px 10px 18px;margin:10px 0}
+.box .copy{margin-bottom:0}
+.copy .lbl{grid-area:label;color:var(--text-dim);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.3}
+.copy .val{grid-area:value;font-family:inherit;font-feature-settings:"tnum";font-size:15px;font-weight:500;line-height:1.45;word-break:break-all;min-width:0;white-space:pre-wrap;margin:0}
+.copy .copy-btn{grid-area:action;align-self:center}
+@media (min-width:640px){
+  .copy{grid-template-columns:150px 1fr auto;grid-template-areas:"label value action";padding:8px 8px 8px 18px}
+}
+.copy-btn{min-width:78px;min-height:40px;padding:8px 14px;border-radius:var(--r-chip);border:0;background:var(--surface2);color:var(--text);box-shadow:var(--lift-raised);font:inherit;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:box-shadow .12s}
+.copy-btn:active{box-shadow:var(--lift-raised-held)}
+.copy-btn.done{background:var(--accent);color:var(--on-accent)}
+dl.faq{margin:0}
+dl.faq dt{font-weight:700;margin-top:18px}
+dl.faq dt:first-child{margin-top:4px}
+dl.faq dd{margin:4px 0 0;color:var(--text-dim)}
+@media print{.copy-btn,.dv-qr,.gp-note,.gp-alt{display:none!important}}
+/* ja (gen_site.py --lang ja): CJK system fonts after the site font, no CJK web font; Japanese line-height; no letter-spacing on Japanese text */
+:root{--font:"Google Sans Flex","Google Sans","Google Sans Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+body{line-height:1.7}
+.hero h1{letter-spacing:0;line-height:1.25}
+.sum-text h2{letter-spacing:0;line-height:1.4}
+.sum-text p{line-height:1.6}
+.ver,.btn,section.plain > h2,th,a.rep,.cnt,.vt{letter-spacing:0}
+.ver{line-height:1.4}
+.btn{line-height:1.4}
+.dv .dv-head h1{letter-spacing:0;line-height:1.25}
+.dv .dv-label,.dv .dv-hr th,.dv .dv-leg,.dv .dv-tag,.dv .dv-ro,.dv .dv-soon-l,.dv .dv-help h2,.dv .dv-ways li strong,.dv .grp-body h3,.copy .lbl,.copy-btn{letter-spacing:0}
+.dv .dv-lede,.dv .dv-help-line,.dv .dv-help-end,.dv .dv-fiio,.dv .dv-soon,.dv .dv-ways li,.dv .dv-tested,.dv .dv-need,.dv .gp-note,.dv .gp-alt{line-height:1.7}
+.dv .dv-set{line-height:1.6}
+/* phone: the Japanese words of the "Kept in the DAC" column may wrap at a space but never inside a word ("10 スロット" -> "10" / "スロット"), so the bands column and the gaps get a little narrower (as zh) */
+@media (min-width:360px) and (max-width:719px){
+  .dv{--dv-cols:64px auto minmax(0,1fr);--dv-gap:6px}
+  .dv .dv-mem{word-break:keep-all;overflow-wrap:normal;font-size:13px;line-height:1.5}
+  /* the count and バンド never shrink into the gap ("10バンド" on Android Chrome, 15.12.2026) */
+  .dv .dv-n,.dv .dv-w{flex:none}
+}
+</style>
+<link rel="stylesheet" href="/shared/dac-badges.css">
+<script defer src="/shared/dac-marks.js"></script>
+<script defer src="/shared/dac-badges.js"></script>
+<script defer src="/shared/dac-sort.js"></script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script id="download-click">
+document.addEventListener('click', function (event) {
+  var link = event.target.closest && event.target.closest('a[data-download]');
+  if (!link) return;
+  var dest = link.getAttribute('data-download');
+  if (dest !== 'play' && dest !== 'apk' && dest !== 'fdroid') return;
+  window.va && window.va('event', {name: 'contour_download_click', data: {source: 'ja-install', dest: dest}});
+});
+</script>
+</head>
+<body>
+<div class="wrap">
+
+<p class="top"><span class="lockup"><a href="/ja/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="/ja/guide/">ガイド</a><a href="/ja/install/#dacs">デバイス</a><a href="/ja/install/">インストール</a><a class="lang-switch" href="/install/" hreflang="en" lang="en">English</a><a class="lang-switch" href="/zh/install/" hreflang="zh-CN" lang="zh-CN">中文</a></span></p>
+
+<main>
+<div class="dv">
+<svg class="spr" width="0" height="0" aria-hidden="true" focusable="false"><defs><symbol id="mk-full" viewBox="0 0 24 24"><path d="M12.00 0.70L12.29 0.74L12.58 0.84L12.86 1.01L13.13 1.23L13.38 1.49L13.62 1.78L13.84 2.07L14.05 2.34L14.26 2.59L14.47 2.80L14.68 2.96L14.90 3.06L15.15 3.11L15.41 3.11L15.70 3.06L16.02 2.98L16.35 2.88L16.70 2.78L17.06 2.69L17.41 2.63L17.76 2.60L18.09 2.63L18.38 2.71L18.64 2.86L18.86 3.06L19.03 3.32L19.16 3.62L19.24 3.96L19.29 4.31L19.32 4.68L19.33 5.04L19.34 5.39L19.36 5.71L19.40 6.00L19.48 6.26L19.60 6.47L19.77 6.66L19.99 6.81L20.25 6.94L20.55 7.06L20.88 7.18L21.22 7.30L21.56 7.44L21.89 7.60L22.18 7.78L22.43 8.00L22.62 8.24L22.75 8.51L22.80 8.80L22.79 9.11L22.72 9.43L22.59 9.75L22.42 10.07L22.22 10.38L22.02 10.68L21.82 10.97L21.65 11.24L21.51 11.50L21.43 11.75L21.40 12.00L21.43 12.25L21.51 12.50L21.65 12.76L21.82 13.03L22.02 13.32L22.22 13.62L22.42 13.93L22.59 14.25L22.72 14.57L22.79 14.89L22.80 15.20L22.75 15.49L22.62 15.76L22.43 16.00L22.18 16.22L21.89 16.40L21.56 16.56L21.22 16.70L20.88 16.82L20.55 16.94L20.25 17.06L19.99 17.19L19.77 17.34L19.60 17.53L19.48 17.74L19.40 18.00L19.36 18.29L19.34 18.61L19.33 18.96L19.32 19.32L19.29 19.69L19.24 20.04L19.16 20.38L19.03 20.68L18.86 20.94L18.64 21.14L18.38 21.29L18.09 21.37L17.76 21.40L17.41 21.37L17.06 21.31L16.70 21.22L16.35 21.12L16.02 21.02L15.70 20.94L15.41 20.89L15.15 20.89L14.90 20.94L14.68 21.04L14.47 21.20L14.26 21.41L14.05 21.66L13.84 21.93L13.62 22.22L13.38 22.51L13.13 22.77L12.86 22.99L12.58 23.16L12.29 23.26L12.00 23.30L11.71 23.26L11.42 23.16L11.14 22.99L10.87 22.77L10.62 22.51L10.38 22.22L10.16 21.93L9.95 21.66L9.74 21.41L9.53 21.20L9.32 21.04L9.10 20.94L8.85 20.89L8.59 20.89L8.30 20.94L7.98 21.02L7.65 21.12L7.30 21.22L6.94 21.31L6.59 21.37L6.24 21.40L5.91 21.37L5.62 21.29L5.36 21.14L5.14 20.94L4.97 20.68L4.84 20.38L4.76 20.04L4.71 19.69L4.68 19.32L4.67 18.96L4.66 18.61L4.64 18.29L4.60 18.00L4.52 17.74L4.40 17.53L4.23 17.34L4.01 17.19L3.75 17.06L3.45 16.94L3.12 16.82L2.78 16.70L2.44 16.56L2.11 16.40L1.82 16.22L1.57 16.00L1.38 15.76L1.25 15.49L1.20 15.20L1.21 14.89L1.28 14.57L1.41 14.25L1.58 13.93L1.78 13.62L1.98 13.32L2.18 13.03L2.35 12.76L2.49 12.50L2.57 12.25L2.60 12.00L2.57 11.75L2.49 11.50L2.35 11.24L2.18 10.97L1.98 10.68L1.78 10.38L1.58 10.07L1.41 9.75L1.28 9.43L1.21 9.11L1.20 8.80L1.25 8.51L1.38 8.24L1.57 8.00L1.82 7.78L2.11 7.60L2.44 7.44L2.78 7.30L3.12 7.18L3.45 7.06L3.75 6.94L4.01 6.81L4.23 6.66L4.40 6.47L4.52 6.26L4.60 6.00L4.64 5.71L4.66 5.39L4.67 5.04L4.68 4.68L4.71 4.31L4.76 3.96L4.84 3.62L4.97 3.32L5.14 3.06L5.36 2.86L5.62 2.71L5.91 2.63L6.24 2.60L6.59 2.63L6.94 2.69L7.30 2.78L7.65 2.88L7.98 2.98L8.30 3.06L8.59 3.11L8.85 3.11L9.10 3.06L9.32 2.96L9.53 2.80L9.74 2.59L9.95 2.34L10.16 2.07L10.38 1.78L10.62 1.49L10.87 1.23L11.14 1.01L11.42 0.84L11.71 0.74Z"/><path fill="none" stroke="var(--cut)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7" d="M7.3 12.5l3.2 3.2 6.3-6.9"/></symbol><symbol id="mk-bluetooth" viewBox="0 0 24 24"><path d="M12.00 0.70L12.29 0.74L12.58 0.84L12.86 1.01L13.13 1.23L13.38 1.49L13.62 1.78L13.84 2.07L14.05 2.34L14.26 2.59L14.47 2.80L14.68 2.96L14.90 3.06L15.15 3.11L15.41 3.11L15.70 3.06L16.02 2.98L16.35 2.88L16.70 2.78L17.06 2.69L17.41 2.63L17.76 2.60L18.09 2.63L18.38 2.71L18.64 2.86L18.86 3.06L19.03 3.32L19.16 3.62L19.24 3.96L19.29 4.31L19.32 4.68L19.33 5.04L19.34 5.39L19.36 5.71L19.40 6.00L19.48 6.26L19.60 6.47L19.77 6.66L19.99 6.81L20.25 6.94L20.55 7.06L20.88 7.18L21.22 7.30L21.56 7.44L21.89 7.60L22.18 7.78L22.43 8.00L22.62 8.24L22.75 8.51L22.80 8.80L22.79 9.11L22.72 9.43L22.59 9.75L22.42 10.07L22.22 10.38L22.02 10.68L21.82 10.97L21.65 11.24L21.51 11.50L21.43 11.75L21.40 12.00L21.43 12.25L21.51 12.50L21.65 12.76L21.82 13.03L22.02 13.32L22.22 13.62L22.42 13.93L22.59 14.25L22.72 14.57L22.79 14.89L22.80 15.20L22.75 15.49L22.62 15.76L22.43 16.00L22.18 16.22L21.89 16.40L21.56 16.56L21.22 16.70L20.88 16.82L20.55 16.94L20.25 17.06L19.99 17.19L19.77 17.34L19.60 17.53L19.48 17.74L19.40 18.00L19.36 18.29L19.34 18.61L19.33 18.96L19.32 19.32L19.29 19.69L19.24 20.04L19.16 20.38L19.03 20.68L18.86 20.94L18.64 21.14L18.38 21.29L18.09 21.37L17.76 21.40L17.41 21.37L17.06 21.31L16.70 21.22L16.35 21.12L16.02 21.02L15.70 20.94L15.41 20.89L15.15 20.89L14.90 20.94L14.68 21.04L14.47 21.20L14.26 21.41L14.05 21.66L13.84 21.93L13.62 22.22L13.38 22.51L13.13 22.77L12.86 22.99L12.58 23.16L12.29 23.26L12.00 23.30L11.71 23.26L11.42 23.16L11.14 22.99L10.87 22.77L10.62 22.51L10.38 22.22L10.16 21.93L9.95 21.66L9.74 21.41L9.53 21.20L9.32 21.04L9.10 20.94L8.85 20.89L8.59 20.89L8.30 20.94L7.98 21.02L7.65 21.12L7.30 21.22L6.94 21.31L6.59 21.37L6.24 21.40L5.91 21.37L5.62 21.29L5.36 21.14L5.14 20.94L4.97 20.68L4.84 20.38L4.76 20.04L4.71 19.69L4.68 19.32L4.67 18.96L4.66 18.61L4.64 18.29L4.60 18.00L4.52 17.74L4.40 17.53L4.23 17.34L4.01 17.19L3.75 17.06L3.45 16.94L3.12 16.82L2.78 16.70L2.44 16.56L2.11 16.40L1.82 16.22L1.57 16.00L1.38 15.76L1.25 15.49L1.20 15.20L1.21 14.89L1.28 14.57L1.41 14.25L1.58 13.93L1.78 13.62L1.98 13.32L2.18 13.03L2.35 12.76L2.49 12.50L2.57 12.25L2.60 12.00L2.57 11.75L2.49 11.50L2.35 11.24L2.18 10.97L1.98 10.68L1.78 10.38L1.58 10.07L1.41 9.75L1.28 9.43L1.21 9.11L1.20 8.80L1.25 8.51L1.38 8.24L1.57 8.00L1.82 7.78L2.11 7.60L2.44 7.44L2.78 7.30L3.12 7.18L3.45 7.06L3.75 6.94L4.01 6.81L4.23 6.66L4.40 6.47L4.52 6.26L4.60 6.00L4.64 5.71L4.66 5.39L4.67 5.04L4.68 4.68L4.71 4.31L4.76 3.96L4.84 3.62L4.97 3.32L5.14 3.06L5.36 2.86L5.62 2.71L5.91 2.63L6.24 2.60L6.59 2.63L6.94 2.69L7.30 2.78L7.65 2.88L7.98 2.98L8.30 3.06L8.59 3.11L8.85 3.11L9.10 3.06L9.32 2.96L9.53 2.80L9.74 2.59L9.95 2.34L10.16 2.07L10.38 1.78L10.62 1.49L10.87 1.23L11.14 1.01L11.42 0.84L11.71 0.74Z"/><path fill="none" stroke="var(--cut)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.8 9.25L15.2 14.75L12 17.5L12 6.5L15.2 9.25L8.8 14.75"/></symbol></defs></svg>
+<svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol><symbol id="dv-g-low_shelf" viewBox="0 0 28 20"><path d="M1 6 H8 C13 6 15 14 20 14 H27"/></symbol><symbol id="dv-g-high_shelf" viewBox="0 0 28 20"><path d="M1 14 H8 C13 14 15 6 20 6 H27"/></symbol><symbol id="dv-g-low_pass" viewBox="0 0 28 20"><path d="M1 6 H12 C18 6 19 12 27 17"/></symbol><symbol id="dv-g-high_pass" viewBox="0 0 28 20"><path d="M1 17 C9 12 10 6 16 6 H27"/></symbol><symbol id="dv-g-band_pass" viewBox="0 0 28 20"><path d="M1 17 C8 17 9 5 14 5 C19 5 20 17 27 17"/></symbol><symbol id="dv-g-all_pass" viewBox="0 0 28 20"><path d="M1 10 H27"/><path class="dv-ph" d="M1 16 C10 16 11 4 20 4 H27"/></symbol></defs></svg>
+<header class="dv-head">
+  <img class="dv-icon" src="/images/icon-512.png" width="64" height="64" alt="Contour のアプリアイコン">
+  <div class="dv-title">
+    <h1>Contour をインストール</h1>
+    <p class="dv-lede">Contour は EQ を DAC 本体に書き込むので、どのアプリでも効きます。無料のオープンソースで、広告はなく、アカウントも不要です。</p>
+  </div>
+  <div class="dv-side">
+    <p class="ver"><span class="dot" aria-hidden="true"></span><span id="ver-line">安定版 1.9.10</span></p>
+    <div class="dv-get">
+      <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour" data-download="play">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17a.6.6 0 0 0 .9.5l14.2-8.5a.6.6 0 0 0 0-1L6.9 3a.6.6 0 0 0-.9.5z"/></svg>
+        Google Play で手に入れよう
+      </a>
+      <p class="gp-note">Google Play が最新の状態に保ちます。</p>
+      <p class="gp-alt"><a href="#apk">Google Play がない場合は GitHub から APK をダウンロード</a></p>
+    </div>
+  </div>
+</header>
+
+<div class="dv-qr">
+  <svg viewBox="-2 -2 33 33" role="img" aria-label="contoureq.app/ja/install の QR コード" shape-rendering="crispEdges"><rect class="qr-plate" x="-2" y="-2" width="33" height="33"/><path class="qr-mod" d="M0 0.5h7m1 0h1m4 0h3m2 0h1m3 0h7M0 1.5h1m5 0h1m2 0h1m2 0h1m2 0h1m1 0h1m2 0h1m1 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h3m1 0h2m3 0h2m3 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m5 0h1m2 0h5m2 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m2 0h1m5 0h4m1 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h2m3 0h2m1 0h1m5 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M11 7.5h3m4 0h1M0 8.5h1m1 0h1m3 0h2m3 0h3m1 0h2m1 0h2m3 0h1m2 0h1m1 0h1M0 9.5h1m1 0h4m2 0h1m1 0h3m3 0h2m1 0h2m1 0h2m3 0h2M1 10.5h2m1 0h1m1 0h1m1 0h2m2 0h3m1 0h1m2 0h2m2 0h4m1 0h1M1 11.5h1m3 0h1m4 0h3m1 0h3m1 0h1m2 0h3m1 0h1M1 12.5h1m1 0h1m2 0h1m1 0h2m1 0h4m1 0h1m2 0h1m2 0h1m5 0h1M3 13.5h1m1 0h1m2 0h2m2 0h3m2 0h1m1 0h5m3 0h2M0 14.5h3m2 0h4m1 0h3m2 0h1m1 0h3m2 0h2m4 0h1M0 15.5h1m3 0h2m2 0h4m1 0h1m1 0h2m1 0h1m2 0h1m1 0h2M1 16.5h1m2 0h1m1 0h3m3 0h2m2 0h1m2 0h2m1 0h2m4 0h1M1 17.5h4m2 0h1m1 0h1m2 0h1m2 0h1m1 0h1m1 0h5m2 0h3M0 18.5h2m3 0h2m2 0h1m3 0h4m2 0h4m2 0h1m2 0h1M3 19.5h1m1 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m2 0h2m1 0h3M0 20.5h2m1 0h1m2 0h1m1 0h1m1 0h2m1 0h2m1 0h1m3 0h6m1 0h1M8 21.5h1m1 0h2m1 0h4m1 0h1m1 0h1m3 0h3m1 0h1M0 22.5h7m1 0h1m1 0h1m4 0h2m1 0h1m1 0h1m1 0h1m1 0h1m3 0h1M0 23.5h1m5 0h1m5 0h2m2 0h1m1 0h1m1 0h1m3 0h1m2 0h1M0 24.5h1m1 0h3m1 0h1m3 0h2m1 0h1m2 0h1m2 0h7m1 0h2M0 25.5h1m1 0h3m1 0h1m3 0h1m2 0h1m1 0h2m1 0h2m1 0h1m2 0h3m1 0h1M0 26.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h1m1 0h1m1 0h3m2 0h1m2 0h2M0 27.5h1m5 0h1m7 0h1m4 0h3m1 0h3M0 28.5h7m1 0h1m1 0h2m1 0h1m1 0h2m3 0h1m1 0h4m2 0h1"/></svg>
+  <p>パソコンでご覧ですか？スキャンすると、スマートフォンで開けます。</p>
+</div>
+
+<section class="dv-list" id="dacs" aria-labelledby="dv-list-h">
+  <h2 class="dv-label" id="dv-list-h">Contour 1.9.10 の対応 DAC</h2>
+  <p class="dv-tested">一覧の DAC は、すべて実機でテスト済みです。</p>
+  <div class="dv-well">
+    <table class="dv-table" role="table" aria-labelledby="dv-list-h">
+      <thead role="rowgroup">
+        <tr class="dv-hr" role="row">
+          <th scope="col" class="dv-c dv-h-name" role="columnheader">DAC</th>
+          <th scope="col" class="dv-c dv-h-bands" role="columnheader">バンド数</th>
+          <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">フィルタータイプ</span><span class="dv-leg"><abbr title="ピーク">PK</abbr><abbr title="ローシェルフ">LS</abbr><abbr title="ハイシェルフ">HS</abbr><abbr title="ローパス">LP</abbr><abbr title="ハイパス">HP</abbr><abbr title="バンドパス">BP</abbr><abbr title="オールパス">AP</abbr></span></th>
+          <th scope="col" class="dv-c dv-h-mem" role="columnheader">DAC に保存</th>
+          <th scope="col" class="dv-c dv-h-set" role="columnheader">アプリでの DAC 設定</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup" id="dv-rows">
+<tr class="dv-row" role="row" data-brand="Moondrop" data-model="MAY">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/moondrop-may/" hreflang="en" aria-label="Moondrop MAY：Contour でできること"><span class="dv-brand">Moondrop</span><span class="dv-model"><span class="dv-mn">MAY</span></span></a><button class="mkb" type="button" id="b-moondrop-may" data-id="moondrop-may" aria-expanded="false" aria-controls="c-moondrop-may" popovertarget="c-moondrop-may" aria-label="Moondrop MAY：コミュニティでテスト（jrequiroso）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-moondrop-may" popover="manual" role="group" aria-label="Moondrop MAY"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n"><a href="https://github.com/jrequiroso" target="_blank" rel="noopener">jrequiroso</a></p><p class="mc-s">ご自身の Moondrop MAY でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="dv-n">9</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="プリセット"><span class="dv-pre">DAC 設定：</span>プリセット</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Truthear" data-model="KEYX">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/truthear-keyx/" hreflang="en" aria-label="Truthear KEYX：Contour でできること"><span class="dv-brand">Truthear</span><span class="dv-model"><span class="dv-mn">KEYX</span></span></a><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX：コミュニティでテスト（andreostrovsky）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">ご自身の Truthear KEYX でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="dv-n">8</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC 設定：</span>-</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="LETSHUOER" data-model="LC01">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/letshuoer-lc01/" hreflang="en" aria-label="LETSHUOER LC01：Contour でできること"><span class="dv-brand">LETSHUOER</span><span class="dv-model"><span class="dv-mn">LC01</span></span></a><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01：コミュニティでテスト（andreostrovsky）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">ご自身の LETSHUOER LC01 でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC 設定：</span>-</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Fosi Audio" data-model="DS3">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/fosi-audio-ds3/" hreflang="en" aria-label="Fosi Audio DS3：Contour でできること"><span class="dv-brand">Fosi Audio</span><span class="dv-model"><span class="dv-mn">DS3</span></span></a><button class="mkb" type="button" id="b-fosi-audio-ds3" data-id="fosi-audio-ds3" aria-expanded="false" aria-controls="c-fosi-audio-ds3" popovertarget="c-fosi-audio-ds3" aria-label="Fosi Audio DS3：完全対応、実機の提供（Fosi Audio）"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-fosi-audio-ds3" popover="manual" role="group" aria-label="Fosi Audio DS3"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div><div class="mc-b"><span class="dmk m-sent mc-m" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">実機の提供</p><p class="mc-n"><a href="https://fosiaudio.com" target="_blank" rel="noopener">Fosi Audio</a></p><p class="mc-s">Fosi Audio が、Contour で対応できるようにこの DAC を送ってくれました。ありがとうございます。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars dense" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">32</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="バンドパス"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="オールパス"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">3 スロット</td>
+<td class="dv-c dv-set" role="cell" title="EQ、デジタルフィルター、ライト、ゲイン、音量、アップサンプリング、USB モード、ゲームエフェクト"><span class="dv-pre">DAC 設定：</span>EQ、デジタルフィルター、ライト <span class="dv-more">ほか 5 件</span></td>
+</tr>
+<tr class="dv-row" role="row" data-brand="FiiO" data-model="Air Link">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/ja/devices/fiio-air-link/" aria-label="FiiO Air Link：Contour でできること"><span class="dv-brand">FiiO</span><span class="dv-model"><span class="dv-mn">Air Link</span></span></a><button class="mkb" type="button" id="b-fiio-air-link" data-id="fiio-air-link" aria-expanded="false" aria-controls="c-fiio-air-link" popovertarget="c-fiio-air-link" aria-label="FiiO Air Link：コミュニティでテスト（jtremblant）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-fiio-air-link" popover="manual" role="group" aria-label="FiiO Air Link"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n">jtremblant</p><p class="mc-s">ご自身の FiiO Air Link でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">USER スロット</td>
+<td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC 設定：</span>-</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Kiwi Ears" data-model="AD1 Pro">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/kiwi-ears-ad1-pro/" hreflang="en" aria-label="Kiwi Ears AD1 Pro：Contour でできること"><span class="dv-brand">Kiwi Ears</span><span class="dv-model"><span class="dv-mn">AD1 Pro</span></span></a><button class="mkb" type="button" id="b-kiwi-ears-ad1-pro" data-id="kiwi-ears-ad1-pro" aria-expanded="false" aria-controls="c-kiwi-ears-ad1-pro" popovertarget="c-kiwi-ears-ad1-pro" aria-label="Kiwi Ears AD1 Pro：コミュニティでテスト（xicor22）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-kiwi-ears-ad1-pro" popover="manual" role="group" aria-label="Kiwi Ears AD1 Pro"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n">xicor22</p><p class="mc-s">ご自身の Kiwi Ears AD1 Pro でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="dv-n">5</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="EQ のオン/オフ、グローバルゲイン"><span class="dv-pre">DAC 設定：</span>EQ のオン/オフ、グローバルゲイン</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="NiceHCK" data-model="Octave">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/nicehck-octave/" hreflang="en" aria-label="NiceHCK Octave：Contour でできること"><span class="dv-brand">NiceHCK</span><span class="dv-model"><span class="dv-mn">Octave</span></span></a><button class="mkb" type="button" id="b-nicehck-octave" data-id="nicehck-octave" aria-expanded="false" aria-controls="c-nicehck-octave" popovertarget="c-nicehck-octave" aria-label="NiceHCK Octave：コミュニティでテスト（jtremblant）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-nicehck-octave" popover="manual" role="group" aria-label="NiceHCK Octave"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n">jtremblant</p><p class="mc-s">ご自身の NiceHCK Octave でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC 設定：</span>-</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="TTGK Technology" data-model="Hi-MAX">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/hi-max/" hreflang="en" aria-label="TTGK Technology Hi-MAX：Contour でできること"><span class="dv-brand">TTGK Technology</span><span class="dv-model"><span class="dv-mn">Hi-MAX</span></span></a><button class="mkb" type="button" id="b-hi-max" data-id="hi-max" aria-expanded="false" aria-controls="c-hi-max" popovertarget="c-hi-max" aria-label="TTGK Technology Hi-MAX：コミュニティでテスト（jtremblant）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-hi-max" popover="manual" role="group" aria-label="TTGK Technology Hi-MAX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n">jtremblant</p><p class="mc-s">ご自身の TTGK Technology Hi-MAX でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="dv-n">8</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC 設定：</span>-</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="AFUL" data-model="EMBER-01">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/ja/devices/aful-ember-01/" aria-label="AFUL EMBER-01：Contour でできること"><span class="dv-brand">AFUL</span><span class="dv-model"><span class="dv-mn">EMBER-01</span></span></a><button class="mkb" type="button" id="b-aful-ember-01" data-id="aful-ember-01" aria-expanded="false" aria-controls="c-aful-ember-01" popovertarget="c-aful-ember-01" aria-label="AFUL EMBER-01：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-aful-ember-01" popover="manual" role="group" aria-label="AFUL EMBER-01"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="デジタルフィルター、左右バランス、音量、マイクゲイン"><span class="dv-pre">DAC 設定：</span>デジタルフィルター、左右バランス、音量 <span class="dv-more">ほか 1 件</span></td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Moondrop" data-model="FreeDSP Mini">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/ja/devices/moondrop-freedsp-mini/" aria-label="Moondrop FreeDSP Mini：Contour でできること"><span class="dv-brand">Moondrop</span><span class="dv-model"><span class="dv-mn">FreeDSP Mini</span></span></a><button class="mkb" type="button" id="b-moondrop-freedsp-mini" data-id="moondrop-freedsp-mini" aria-expanded="false" aria-controls="c-moondrop-freedsp-mini" popovertarget="c-moondrop-freedsp-mini" aria-label="Moondrop FreeDSP Mini：コミュニティでテスト（ajmalabdulla93-sudo、riedel）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-moondrop-freedsp-mini" popover="manual" role="group" aria-label="Moondrop FreeDSP Mini"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n"><a href="https://github.com/ajmalabdulla93-sudo" target="_blank" rel="noopener">ajmalabdulla93-sudo</a></p><p class="mc-n"><a href="https://github.com/riedel" target="_blank" rel="noopener">riedel</a></p><p class="mc-s">ご自身の Moondrop FreeDSP Mini でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="dv-n">8</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">Custom EQ</td>
+<td class="dv-c dv-set" role="cell" title="EQ 番号（読み取り専用）、プリゲイン（読み取り専用）"><span class="dv-pre">DAC 設定：</span>EQ 番号、プリゲイン <span class="dv-ro">読み取り専用</span></td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Moondrop" data-model="CHU II DSP">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/moondrop-chu-ii-dsp/" hreflang="en" aria-label="Moondrop CHU II DSP：Contour でできること"><span class="dv-brand">Moondrop</span><span class="dv-model"><span class="dv-mn">CHU II DSP</span></span></a><button class="mkb" type="button" id="b-moondrop-chu-ii-dsp" data-id="moondrop-chu-ii-dsp" aria-expanded="false" aria-controls="c-moondrop-chu-ii-dsp" popovertarget="c-moondrop-chu-ii-dsp" aria-label="Moondrop CHU II DSP：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-chu-ii-dsp" popover="manual" role="group" aria-label="Moondrop CHU II DSP"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="dv-n">5</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="EQ のオン/オフ、グローバルゲイン"><span class="dv-pre">DAC 設定：</span>EQ のオン/オフ、グローバルゲイン</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="EPZ" data-model="TP65">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/epz-tp65/" hreflang="en" aria-label="EPZ TP65：Contour でできること"><span class="dv-brand">EPZ</span><span class="dv-model"><span class="dv-mn">TP65</span></span></a><button class="mkb" type="button" id="b-epz-tp65" data-id="epz-tp65" aria-expanded="false" aria-controls="c-epz-tp65" popovertarget="c-epz-tp65" aria-label="EPZ TP65：コミュニティでテスト（jrequiroso）"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-epz-tp65" popover="manual" role="group" aria-label="EPZ TP65"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">コミュニティでテスト</p><p class="mc-n"><a href="https://github.com/jrequiroso" target="_blank" rel="noopener">jrequiroso</a></p><p class="mc-s">ご自身の EPZ TP65 でテストしてくれました。開発者はテストしていません。動作しますが、一部に制限があります。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC 設定：</span>-</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="FiiO" data-model="JadeAudio JIEZI">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/fiio-jiezi/" hreflang="en" aria-label="FiiO JadeAudio JIEZI：Contour でできること"><span class="dv-brand">FiiO</span><span class="dv-model"><span class="dv-mn">JadeAudio JIEZI</span></span></a><button class="mkb" type="button" id="b-fiio-jiezi" data-id="fiio-jiezi" aria-expanded="false" aria-controls="c-fiio-jiezi" popovertarget="c-fiio-jiezi" aria-label="FiiO JadeAudio JIEZI：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-fiio-jiezi" popover="manual" role="group" aria-label="FiiO JadeAudio JIEZI"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="バンドパス"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="オールパス"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">3 スロット</td>
+<td class="dv-c dv-set" role="cell" title="音量、左右バランス、インラインマイク"><span class="dv-pre">DAC 設定：</span>音量、左右バランス、インラインマイク</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="SnowSky" data-model="RETRO NANO">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/ja/devices/snowsky-retro-nano/" aria-label="SnowSky RETRO NANO：Contour でできること"><span class="dv-brand">SnowSky</span><span class="dv-model"><span class="dv-mn">RETRO NANO</span></span></a><button class="mkb" type="button" id="b-snowsky-retro-nano" data-id="snowsky-retro-nano" aria-expanded="false" aria-controls="c-snowsky-retro-nano" popovertarget="c-snowsky-retro-nano" aria-label="SnowSky RETRO NANO：完全対応、Bluetooth で EQ を変更"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><svg class="m m-bluetooth" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-bluetooth"/></svg></button><div class="mcard" id="c-snowsky-retro-nano" popover="manual" role="group" aria-label="SnowSky RETRO NANO"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div><div class="mc-b"><svg class="m m-bluetooth mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-bluetooth"/></svg><div class="mc-t"><p class="mc-n">Bluetooth</p><p class="mc-s">Contour は Bluetooth でこの DAC の EQ を変更できます。ケーブルは不要です。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="オールパス"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">3 スロット</td>
+<td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC 設定：</span>-</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Tanchjim" data-model="SPACE II">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/tanchjim-space-ii/" hreflang="en" aria-label="Tanchjim SPACE II：Contour でできること"><span class="dv-brand">Tanchjim</span><span class="dv-model"><span class="dv-mn">SPACE II</span></span></a><button class="mkb" type="button" id="b-tanchjim-space-ii" data-id="tanchjim-space-ii" aria-expanded="false" aria-controls="c-tanchjim-space-ii" popovertarget="c-tanchjim-space-ii" aria-label="Tanchjim SPACE II：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-tanchjim-space-ii" popover="manual" role="group" aria-label="Tanchjim SPACE II"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="デジタルフィルター、出力、ゲイン、左右バランス、マイクゲイン、DRE、音量"><span class="dv-pre">DAC 設定：</span>デジタルフィルター、出力、ゲイン <span class="dv-more">ほか 4 件</span></td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Kiwi Ears" data-model="AD1">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/kiwi-ears-ad1/" hreflang="en" aria-label="Kiwi Ears AD1：Contour でできること"><span class="dv-brand">Kiwi Ears</span><span class="dv-model"><span class="dv-mn">AD1</span></span></a><button class="mkb" type="button" id="b-kiwi-ears-ad1" data-id="kiwi-ears-ad1" aria-expanded="false" aria-controls="c-kiwi-ears-ad1" popovertarget="c-kiwi-ears-ad1" aria-label="Kiwi Ears AD1：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-kiwi-ears-ad1" popover="manual" role="group" aria-label="Kiwi Ears AD1"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="dv-n">5</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="EQ のオン/オフ、グローバルゲイン"><span class="dv-pre">DAC 設定：</span>EQ のオン/オフ、グローバルゲイン</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="FiiO" data-model="JadeAudio JA11">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/ja/devices/fiio-ja11/" aria-label="FiiO JadeAudio JA11：Contour でできること"><span class="dv-brand">FiiO</span><span class="dv-model"><span class="dv-mn">JadeAudio JA11</span></span></a><button class="mkb" type="button" id="b-fiio-ja11" data-id="fiio-ja11" aria-expanded="false" aria-controls="c-fiio-ja11" popovertarget="c-fiio-ja11" aria-label="FiiO JadeAudio JA11：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-fiio-ja11" popover="manual" role="group" aria-label="FiiO JadeAudio JA11"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="dv-n">5</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="音量、インラインマイク"><span class="dv-pre">DAC 設定：</span>音量、インラインマイク</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Moondrop" data-model="DUSK-SP">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/moondrop-dusk/" hreflang="en" aria-label="Moondrop DUSK-SP：Contour でできること"><span class="dv-brand">Moondrop</span><span class="dv-model"><span class="dv-mn">DUSK-SP</span></span></a><button class="mkb" type="button" id="b-moondrop-dusk" data-id="moondrop-dusk" aria-expanded="false" aria-controls="c-moondrop-dusk" popovertarget="c-moondrop-dusk" aria-label="Moondrop DUSK-SP：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-dusk" popover="manual" role="group" aria-label="Moondrop DUSK-SP"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストしました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="dv-n">9</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="プリセット"><span class="dv-pre">DAC 設定：</span>プリセット</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="JCally" data-model="JM12">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/jcally-jm12/" hreflang="en" aria-label="JCally JM12：Contour でできること"><span class="dv-brand">JCally</span><span class="dv-model"><span class="dv-mn">JM12</span></span></a><button class="mkb" type="button" id="b-jcally-jm12" data-id="jcally-jm12" aria-expanded="false" aria-controls="c-jcally-jm12" popovertarget="c-jcally-jm12" aria-label="JCally JM12：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-jcally-jm12" popover="manual" role="group" aria-label="JCally JM12"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="dv-n">5</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="EQ のオン/オフ、グローバルゲイン"><span class="dv-pre">DAC 設定：</span>EQ のオン/オフ、グローバルゲイン</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Moondrop" data-model="Dawn Pro 2">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/ja/devices/moondrop-dawn-pro-2/" aria-label="Moondrop Dawn Pro 2：Contour でできること"><span class="dv-brand">Moondrop</span><span class="dv-model"><span class="dv-mn">Dawn Pro 2</span></span></a><button class="mkb" type="button" id="b-moondrop-dawn-pro-2" data-id="moondrop-dawn-pro-2" aria-expanded="false" aria-controls="c-moondrop-dawn-pro-2" popovertarget="c-moondrop-dawn-pro-2" aria-label="Moondrop Dawn Pro 2：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-dawn-pro-2" popover="manual" role="group" aria-label="Moondrop Dawn Pro 2"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="dv-n">8</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">PEQ バンク</td>
+<td class="dv-c dv-set" role="cell" title="プリゲイン"><span class="dv-pre">DAC 設定：</span>プリゲイン</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Moondrop" data-model="Echo-A">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/moondrop-echo-a/" hreflang="en" aria-label="Moondrop Echo-A：Contour でできること"><span class="dv-brand">Moondrop</span><span class="dv-model"><span class="dv-mn">Echo-A</span></span></a><button class="mkb" type="button" id="b-moondrop-echo-a" data-id="moondrop-echo-a" aria-expanded="false" aria-controls="c-moondrop-echo-a" popovertarget="c-moondrop-echo-a" aria-label="Moondrop Echo-A：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-moondrop-echo-a" popover="manual" role="group" aria-label="Moondrop Echo-A"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="dv-n">8</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC 設定：</span>-</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="Kiwi Ears" data-model="Allegro Mini">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/kiwi-ears-allegro-mini/" hreflang="en" aria-label="Kiwi Ears Allegro Mini：Contour でできること"><span class="dv-brand">Kiwi Ears</span><span class="dv-model"><span class="dv-mn">Allegro Mini</span></span></a><button class="mkb" type="button" id="b-kiwi-ears-allegro-mini" data-id="kiwi-ears-allegro-mini" aria-expanded="false" aria-controls="c-kiwi-ears-allegro-mini" popovertarget="c-kiwi-ears-allegro-mini" aria-label="Kiwi Ears Allegro Mini：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-kiwi-ears-allegro-mini" popover="manual" role="group" aria-label="Kiwi Ears Allegro Mini"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="dv-n">5</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="EQ のオン/オフ、グローバルゲイン"><span class="dv-pre">DAC 設定：</span>EQ のオン/オフ、グローバルゲイン</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="TRN" data-model="Black Pearl">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/ja/devices/trn-black-pearl/" aria-label="TRN Black Pearl：Contour でできること"><span class="dv-brand">TRN</span><span class="dv-model"><span class="dv-mn">Black Pearl</span></span></a><button class="mkb" type="button" id="b-trn-black-pearl" data-id="trn-black-pearl" aria-expanded="false" aria-controls="c-trn-black-pearl" popovertarget="c-trn-black-pearl" aria-label="TRN Black Pearl：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-trn-black-pearl" popover="manual" role="group" aria-label="TRN Black Pearl"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="デジタルフィルター、出力、ゲイン、左右バランス"><span class="dv-pre">DAC 設定：</span>デジタルフィルター、出力、ゲイン <span class="dv-more">ほか 1 件</span></td>
+</tr>
+<tr class="dv-row" role="row" data-brand="SnowSky" data-model="Melody">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/ja/devices/snowsky-melody/" aria-label="SnowSky Melody：Contour でできること"><span class="dv-brand">SnowSky</span><span class="dv-model"><span class="dv-mn">Melody</span></span></a><button class="mkb" type="button" id="b-snowsky-melody" data-id="snowsky-melody" aria-expanded="false" aria-controls="c-snowsky-melody" popovertarget="c-snowsky-melody" aria-label="SnowSky Melody：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-snowsky-melody" popover="manual" role="group" aria-label="SnowSky Melody"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="バンドパス"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="オールパス"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">3 スロット</td>
+<td class="dv-c dv-set" role="cell" title="音量、音量ステップ、左右バランス、デジタルフィルター、ゲイン、出力、DRE、インラインマイク、ライト、ボタン"><span class="dv-pre">DAC 設定：</span>音量、音量ステップ、左右バランス <span class="dv-more">ほか 7 件</span></td>
+</tr>
+<tr class="dv-row" role="row" data-brand="SnowSky" data-model="Tiny A">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/snowsky-tiny-a/" hreflang="en" aria-label="SnowSky Tiny A：Contour でできること"><span class="dv-brand">SnowSky</span><span class="dv-model"><span class="dv-mn">Tiny A</span></span></a><button class="mkb" type="button" id="b-snowsky-tiny-a" data-id="snowsky-tiny-a" aria-expanded="false" aria-controls="c-snowsky-tiny-a" popovertarget="c-snowsky-tiny-a" aria-label="SnowSky Tiny A：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-snowsky-tiny-a" popover="manual" role="group" aria-label="SnowSky Tiny A"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="バンドパス"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="オールパス"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">3 スロット</td>
+<td class="dv-c dv-set" role="cell" title="音量、音量ステップ、左右バランス、インラインマイク、ライト"><span class="dv-pre">DAC 設定：</span>音量、音量ステップ、左右バランス <span class="dv-more">ほか 2 件</span></td>
+</tr>
+<tr class="dv-row" role="row" data-brand="FiiO" data-model="K13 R2R">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/ja/devices/fiio-k13-r2r/" aria-label="FiiO K13 R2R：Contour でできること"><span class="dv-brand">FiiO</span><span class="dv-model"><span class="dv-mn">K13 R2R</span><span class="dv-tag">据え置き型 DAC</span></span></a><button class="mkb" type="button" id="b-fiio-k13-r2r" data-id="fiio-k13-r2r" aria-expanded="false" aria-controls="c-fiio-k13-r2r" popovertarget="c-fiio-k13-r2r" aria-label="FiiO K13 R2R：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-fiio-k13-r2r" popover="manual" role="group" aria-label="FiiO K13 R2R"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="バンドパス"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="オールパス"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">10 スロット</td>
+<td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC 設定：</span>-</td>
+</tr>
+<tr class="dv-row" role="row" data-brand="FiiO" data-model="KA15">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/ja/devices/fiio-ka15/" aria-label="FiiO KA15：Contour でできること"><span class="dv-brand">FiiO</span><span class="dv-model"><span class="dv-mn">KA15</span></span></a><button class="mkb" type="button" id="b-fiio-ka15" data-id="fiio-ka15" aria-expanded="false" aria-controls="c-fiio-ka15" popovertarget="c-fiio-ka15" aria-label="FiiO KA15：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-fiio-ka15" popover="manual" role="group" aria-label="FiiO KA15"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="バンドパス"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="オールパス"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">3 スロット</td>
+<td class="dv-c dv-set" role="cell" title="音量、音量ステップ、左右バランス、デジタルフィルター、出力、DRE、明るさ、画面消灯、画面の向き、言語、USB オーディオ"><span class="dv-pre">DAC 設定：</span>音量、音量ステップ、左右バランス <span class="dv-more">ほか 8 件</span></td>
+</tr>
+<tr class="dv-row" role="row" data-brand="CrinEar" data-model="Protocol Max">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/crinear-protocol-max/" hreflang="en" aria-label="CrinEar Protocol Max：Contour でできること"><span class="dv-brand">CrinEar</span><span class="dv-model"><span class="dv-mn">Protocol Max</span></span></a><button class="mkb" type="button" id="b-crinear-protocol-max" data-id="crinear-protocol-max" aria-expanded="false" aria-controls="c-crinear-protocol-max" popovertarget="c-crinear-protocol-max" aria-label="CrinEar Protocol Max：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-crinear-protocol-max" popover="manual" role="group" aria-label="CrinEar Protocol Max"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="デジタルフィルター、出力、左右バランス、マイクゲイン"><span class="dv-pre">DAC 設定：</span>デジタルフィルター、出力、左右バランス <span class="dv-more">ほか 1 件</span></td>
+</tr>
+<tr class="dv-row" role="row" data-brand="CrinEar" data-model="Protocol Micro">
+<th scope="row" class="dv-c dv-name" role="rowheader"><a class="dv-link" href="/devices/crinear-protocol-micro/" hreflang="en" aria-label="CrinEar Protocol Micro：Contour でできること"><span class="dv-brand">CrinEar</span><span class="dv-model"><span class="dv-mn">Protocol Micro</span></span></a><button class="mkb" type="button" id="b-crinear-protocol-micro" data-id="crinear-protocol-micro" aria-expanded="false" aria-controls="c-crinear-protocol-micro" popovertarget="c-crinear-protocol-micro" aria-label="CrinEar Protocol Micro：完全対応"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-crinear-protocol-micro" popover="manual" role="group" aria-label="CrinEar Protocol Micro"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">完全対応</p><p class="mc-s">開発者が実機でテストし、測定器でも計測しました。</p></div></div></div></th>
+<td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="dv-n">8</span><span class="dv-w"> バンド</span></td>
+<td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ピーク"><title>ピーク</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローシェルフ"><title>ローシェルフ</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイシェルフ"><title>ハイシェルフ</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ローパス"><title>ローパス</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="ハイパス"><title>ハイパス</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>バンドパス</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>オールパス</title><use href="#dv-g-all_pass"/></svg></td>
+<td class="dv-c dv-mem" role="cell">EQ 1 つ</td>
+<td class="dv-c dv-set" role="cell" title="最大音量"><span class="dv-pre">DAC 設定：</span>最大音量</td>
+</tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="dv-sort" data-dac-sort="dv-rows"><span>並び順</span> <button type="button" data-by="added" aria-pressed="true">追加日（新しい順）</button> <button type="button" data-by="brand" aria-pressed="false">ブランド</button> <button type="button" data-by="model" aria-pressed="false">モデル</button></p>
+  <p class="dv-need">このほかに、Android 9 以降で USB ホスト（USB OTG）に対応したスマートフォンが必要です。USB-C のスマートフォンなら、ほぼすべてが対応しています。アカウントもインターネット接続も不要です。</p>
+</section>
+
+<section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
+  <h2 id="dv-help-h">お使いの DAC が一覧にありませんか？</h2>
+  <p class="dv-help-line">どの DAC も、Contour に追加する前に実機でテストします。そのため、実機が手元にあるか、EPZ TP65 のときのように、テスト版を使ってログを送ってくれるオーナーが必要です。</p>
+  <ul class="dv-ways">
+    <li><strong><span class="dmk m-backed" data-k="backed"><img src="/images/marks/backed.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>支援する：</strong>Contour は無料で、これからもずっと無料です。開発を応援していただける場合、<a href="https://ko-fi.com/chronosaur" rel="noopener" target="_blank">Ko-fi</a>（英語）でいただいたチップは、次にテストして追加する DAC の購入にあてます。</li>
+    <li><strong><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>実機を送る：</strong>DAC を製造または販売している方は、テスト用に 1 台お送りください。<a href="mailto:chronosaur@soundblooms.com">chronosaur@soundblooms.com</a></li>
+    <li><strong><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>お使いの DAC を教えてください：</strong>スマートフォンに挿して Contour を開き、「追加」をタップします。Contour が DAC の EQ をテストし、元の EQ に戻します。多くの DAC は自己責任でそのまま使えます。パソコンでは<a href="/add/" hreflang="en">報告ページ</a>（英語）を開いてください。どちらの方法でも報告は自動で入力され、アカウントは不要です。</li>
+  </ul>
+  <p class="dv-help-end">時期はお約束できませんが、届いた実機はすべてテストします。</p>
+</section>
+
+<div class="groups dv-find">
+<details class="grp" id="first-run">
+  <summary>
+    <div class="sum-text"><h2>インストール後</h2><p>ドングルを接続し、最初のプロファイルを書き込みます。</p></div>
+    <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+  </summary>
+  <div class="grp-body">
+    <ol class="steps">
+      <li><p><strong>DAC を挿します。</strong>TRN Black Pearl には、先にイヤホンかヘッドホンを挿してください。挿していないと USB 機器として認識されません。Moondrop Dawn Pro 2 は、カスタム EQ をオンにする必要があります。Moondrop によると、挿すたびにオフに戻ります。両方の音量ボタンを 2 秒長押しすると、オンとオフが切り替わります。Moondrop DUSK-SP は、挿すたびに DUSK-DEFAULT プリセットで鳴ります。書き込んだ EQ を聴くには、DAC ページで CUSTOM EQ をタップしてください。</p></li>
+      <li><p>Android に確認されたら、<strong>USB へのアクセスを許可</strong>します。「常に」にチェックを入れると、次回からは確認されません。DAC を挿すたびに Contour を開くかどうか Android に聞かれないようにするには、ライブラリの一番下にある「DAC を挿したら Contour を開く」をオフにします。</p></li>
+      <li><p>ステータスに緑の点と<strong>「接続済み」</strong>が表示されます。</p></li>
+      <li><p><strong>「ライブラリ」</strong>でプロファイルを選び、<strong>「長押しで書き込み」</strong>を、ボタンがいっぱいになるまで長押しします。プロファイルに<strong>「DAC に適用中」</strong>と表示されます。</p></li>
+      <li><p><strong>抜いて、そのまま出かけられます。</strong>書き込んだ音はドングルに残り、どのスマートフォンやパソコンでも同じように鳴ります。</p></li>
+    </ol>
+    <p style="margin-top:16px">初回起動時には、<strong>「低音ブースト」</strong>、<strong>「ボーカル控えめ」</strong>、<strong>「高音ブースト」</strong>の 3 つのサンプルが入っています。</p>
+    <p>そのほかの内容は、すべて<a href="../guide/">ガイド</a>にあります。チャプター付きの 6 分の動画（英語）と、全文の説明です。</p>
+  </div>
+</details>
+
+<details class="grp" id="update">
+  <summary>
+    <div class="sum-text"><h2>アップデートとプロファイル</h2><p>保存したプロファイルが残る場合と、残らない 2 つの場合。</p></div>
+    <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+  </summary>
+  <div class="grp-body">
+    <ul class="plain-list">
+      <li><strong>アップデートしても、保存したプロファイルには一切影響しません。</strong>今のアプリに上書きでインストールすれば、すべて残ります。</li>
+      <li>Google Play 版と GitHub の APK は、<strong>自由に切り替えられます</strong>。同じ署名の同じアプリなので、プロファイルはそのまま残ります。</li>
+      <li><strong>自分でビルドしたアプリは別です。</strong>署名が異なるため、公式リリースをその上にインストールできません。Android には「アプリはインストールされていません」と表示されます。</li>
+      <li>アンインストールしない限り、<strong>古いバージョンには戻せません</strong>。</li>
+      <li><strong>アンインストールすると、プロファイルは消えます。</strong>先にバックアップしてください。ライブラリの一番下にある<strong>「バックアップ」</strong>をタップすると、すべてのプロファイルを 1 つのファイルに保存できます（1 つのプロファイルを長押しして「共有」か「.txt で保存」をタップする方法もあります）。詳しくは、ガイドの<a href="../guide/#library-more">ライブラリのその他の機能</a>をご覧ください。</li>
+    </ul>
+  </div>
+</details>
+
+<details class="grp" id="apk">
+  <summary>
+    <div class="sum-text"><h2>GitHub から APK をダウンロード</h2><p>Google Play のないスマートフォン向けです。アップデートはご自身でインストールします。</p></div>
+    <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+  </summary>
+  <div class="grp-body">
+    <ol class="steps">
+      <li>
+        <p><strong>アプリのファイルをダウンロードします。</strong></p>
+        <a class="btn btn-primary" id="dl-btn" href="https://github.com/Chronosauros/contour/releases/download/v1.9.10/contour-1.9.10.apk" data-download="apk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          <span id="dl-label">Contour 1.9.10 をダウンロード</span>
+        </a>
+        <p class="sub">ファイルは <code id="apk-name">contour-1.9.10.apk</code>、約 <span id="apk-size">4.3 MB</span> です。ボタンでダウンロードできない場合は、<a href="https://github.com/Chronosauros/contour/releases/latest">最新リリースのページ</a>から入手してください。</p>
+      </li>
+      <li>
+        <p>ダウンロードの通知かファイルアプリから、<strong>ダウンロードしたファイルを開きます</strong>。</p>
+        <p>初回は、この提供元からのインストールは許可されていないと Android に表示されます。<strong>「設定」</strong>をタップし、ブラウザかファイル管理アプリで<strong>「この提供元のアプリを許可」</strong>をオンにしてから戻り、<strong>「インストール」</strong>をタップします。</p>
+      </li>
+      <li>
+        <p><strong>Google Play プロテクトが、アプリのスキャンを勧めることがあります。</strong>Contour をまだ確認したことがないためです。<strong>アプリをスキャン</strong>すると、スキャンが終わってからインストールが完了します。<a href="#verify">ファイルをご自身で確認</a>することもできます。</p>
+      </li>
+      <li>
+        <p><strong>Contour を開きます。</strong></p>
+      </li>
+    </ol>
+    <div class="box">
+      <p><strong>後でアップデートするには：</strong>新しい APK をダウンロードし、古いものに上書きでインストールします。プロファイルはそのまま残ります。</p>
+      <p>新しいバージョンのお知らせを受け取るには、<a href="https://github.com/Chronosauros/contour">GitHub</a> でリポジトリのリリースをウォッチしてください (Watch &gt; Custom &gt; Releases)。</p>
+    </div>
+  </div>
+</details>
+
+<details class="grp" id="verify">
+  <summary>
+    <div class="sum-text"><h2>APK が本物か確認する</h2><p>お手元のファイルが公式のものか確かめるための、署名鍵とチェックサムです。</p></div>
+    <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+  </summary>
+  <div class="grp-body">
+    <p>公式ビルドはすべて、Chronosaur が同じ鍵で署名しています。以下が一致すれば、本物のアプリです。</p>
+    <div class="copy">
+      <span class="lbl">パッケージ名</span>
+      <p class="val">io.github.chronosauros.contour</p>
+      <button type="button" class="copy-btn" data-copy="io.github.chronosauros.contour">コピー</button>
+    </div>
+    <div class="copy">
+      <span class="lbl">証明書の SHA-256</span>
+      <p class="val">C8:C8:CA:EA:76:16:28:ED:9D:50:5F:F0:73:42:EE:5E:A0:D4:66:A4:AD:71:8D:0D:B0:77:42:2B:A3:F7:E6:01</p>
+      <button type="button" class="copy-btn" data-copy="C8:C8:CA:EA:76:16:28:ED:9D:50:5F:F0:73:42:EE:5E:A0:D4:66:A4:AD:71:8D:0D:B0:77:42:2B:A3:F7:E6:01">コピー</button>
+    </div>
+    <div class="copy">
+      <span class="lbl">証明書のサブジェクト</span>
+      <p class="val">CN=Chronosaur</p>
+      <button type="button" class="copy-btn" data-copy="CN=Chronosaur">コピー</button>
+    </div>
+
+    <h3>いちばん簡単な方法：AppVerifier</h3>
+    <p><a href="https://github.com/soupslurpr/AppVerifier">AppVerifier</a> は、アプリの署名を指定した署名と照合する無料アプリです（Accrescent と F-Droid でも入手できます）。</p>
+    <div class="copy">
+      <span class="lbl">AppVerifier 用</span>
+      <pre class="val">io.github.chronosauros.contour
+C8:C8:CA:EA:76:16:28:ED:9D:50:5F:F0:73:42:EE:5E:A0:D4:66:A4:AD:71:8D:0D:B0:77:42:2B:A3:F7:E6:01</pre>
+      <button type="button" class="copy-btn" data-copy="io.github.chronosauros.contour&#10;C8:C8:CA:EA:76:16:28:ED:9D:50:5F:F0:73:42:EE:5E:A0:D4:66:A4:AD:71:8D:0D:B0:77:42:2B:A3:F7:E6:01">コピー</button>
+    </div>
+    <p>これをコピーして AppVerifier を開き、Contour（インストール済みの場合）かダウンロードした APK を選ぶと、一致するかどうかを確認できます。</p>
+
+    <h3>ファイルのチェックサム</h3>
+    <p>各リリースの<a href="https://github.com/Chronosauros/contour/releases/latest">リリースノート</a>に、APK の SHA-256 が記載されています。最新バージョンの値：</p>
+    <div class="copy">
+      <span class="lbl" id="sha-label">contour-1.9.10.apk</span>
+      <p class="val" id="sha-val">fd8358a68af0d9eeadf8f1c3c685f807add8f702965847ad52b640952375cadf</p>
+      <button type="button" class="copy-btn" id="sha-btn" data-copy="fd8358a68af0d9eeadf8f1c3c685f807add8f702965847ad52b640952375cadf">コピー</button>
+    </div>
+
+    <h3>開発者向け</h3>
+    <div class="copy">
+      <span class="lbl">コマンド</span>
+      <p class="val" id="cmd-val">apksigner verify --print-certs contour-1.9.10.apk</p>
+      <button type="button" class="copy-btn" id="cmd-btn" data-copy="apksigner verify --print-certs contour-1.9.10.apk">コピー</button>
+    </div>
+    <p><code>CN=Chronosaur</code> と、次のダイジェスト（小文字、コロンなし）が表示されれば正常です：</p>
+    <div class="copy">
+      <span class="lbl">ダイジェスト</span>
+      <p class="val">c8c8caea761628ed9d505ff07342ee5ea0d466a4ad718d0db077422ba3f7e601</p>
+      <button type="button" class="copy-btn" data-copy="c8c8caea761628ed9d505ff07342ee5ea0d466a4ad718d0db077422ba3f7e601">コピー</button>
+    </div>
+  </div>
+</details>
+
+<details class="grp" id="troubleshooting">
+  <summary>
+    <div class="sum-text"><h2>トラブルシューティング</h2><p>インストールと接続で、よくある問題の解決方法です。</p></div>
+    <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+  </summary>
+  <div class="grp-body">
+    <dl class="faq">
+      <dt>「アプリはインストールされていません」と表示される</dt>
+      <dd>自分でビルドしたアプリがインストールされている（署名が異なる）か、より新しいバージョンがすでにスマートフォンに入っています。プロファイルをバックアップし、インストール済みのアプリをアンインストールしてから、もう一度インストールしてください。</dd>
+      <dt>Play プロテクトがアプリのスキャンを勧める</dt>
+      <dd>Google がまだ Contour を確認したことがないためです。<strong>アプリをスキャン</strong>すると、スキャンが終わってからインストールが続きます。</dd>
+      <dt>ステータスが「DAC 未接続」のまま</dt>
+      <dd>アダプターやハブを使わずに、ドングルをしっかり挿し直してください。スマートフォンが USB OTG に対応している必要があります。機種によっては設定に OTG のスイッチがあり、オンにする必要があります。</dd>
+      <dt>「タップして接続」と表示される</dt>
+      <dd>それをタップし、Android に確認されたら USB へのアクセスを許可してください。</dd>
+      <dt>ドングルで音楽は鳴るのに、Contour に「DAC 未接続」と表示される</dt>
+      <dd>Contour が対応しているのは、<a href="#dacs">上の表</a>にある 29 機種の DAC です。お使いのドングルがまだ対応していない場合は、右上に「新しい DAC」と表示され、ライブラリに「追加」のあるカードが表示されます。「USB オーディオ」と表示される場合、Contour はドングル内に EQ を見つけられませんでした。USB 名が DAWN PRO 2（スペースあり）の Moondrop Dawn Pro 2 は別のバージョンで、対応していません。TRN Black Pearl は、イヤホンかヘッドホンを挿したときだけ認識されます。リストにないドングルをお持ちですか？<a href="#help-add">ご自身で追加</a>できます。</dd>
+      <dt>FiiO Control を開いている間、SnowSky Melody が「DAC 未接続」のまま</dt>
+      <dd>FiiO Control がバックグラウンドで動いている間は Melody を占有するため、Contour は接続できません。FiiO Control を閉じてから、Melody を挿し直してください。</dd>
+      <dt>書き込み後にドングルが消える</dt>
+      <dd>Kiwi Ears Allegro Mini、Kiwi Ears AD1、JCally JM12 は書き込みのたびに約 1 秒、Moondrop CHU II DSP は約 1.5 秒、FiiO JadeAudio JA11 は約 2 秒、USB から切断されます。Moondrop DUSK-SP は再起動します。いずれも自動で戻り、Contour はそれを待ちます。Android に USB へのアクセスを再び求められることがあります。その場合は許可してください。書き込み後に FiiO KA15 が応答しなくなった場合は、いったん抜いて挿し直してください。</dd>
+    </dl>
+    <p style="margin-top:18px">それでも解決しない場合は、<a href="https://github.com/Chronosauros/contour/issues">GitHub Issues</a> で質問してください。</p>
+  </div>
+</details>
+
+<details class="grp" id="stores">
+  <summary>
+    <div class="sum-text"><h2>F-Droid</h2><p>ソースからビルドされる、無料のオープンソースアプリストアです。</p></div>
+    <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+  </summary>
+  <div class="grp-body">
+    <p>Contour は <a href="https://f-droid.org/packages/io.github.chronosauros.contour/" data-download="fdroid" rel="noopener" target="_blank">F-Droid</a> で公開中です。F-Droid は公開されている GitHub のリリースタグから再現可能な形でビルドし、Chronosaur の鍵で署名された同じ APK を配布します。そのため、Google Play、F-Droid、GitHub の APK のあいだで切り替えても、プロファイルはすべて残ります。F-Droid のアップデートは、各 GitHub リリースの後、F-Droid のビルドサイクルを経て届きます。</p>
+  </div>
+</details>
+</div>
+</div>
+</main>
+
+<footer class="fv">
+  <p class="fv-sentence">Contour は無料で、一人で作っています。Contour で使える DAC は <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a>（英語）で探せます。お使いの DAC への対応は <a href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank">Discord</a> でリクエストできます。</p>
+  <div class="fv-quiet">
+    <p class="fv-legal"><span>開発者 <a href="https://soundblooms.com/about" rel="noopener" target="_blank">Chronosaur</a></span><a href="https://github.com/Chronosauros/contour">ソースコード</a><span>Apache 2.0</span><a href="/ja/privacy/">プライバシーポリシー</a></p>
+    <p class="fv-note">Contour は非公式のプロジェクトです。CrinEar をはじめ、掲載しているどのブランドとも提携しておらず、承認も受けていません。製品名の権利は各所有者に帰属します。Google Play および Google Play ロゴは Google LLC の商標です。</p>
+  </div>
+</footer>
+
+</div>
+<script>
+(function(){
+  "use strict";
+  var KEY = "contour-devices-open";
+  var groups = Array.prototype.slice.call(document.querySelectorAll("details.grp"));
+  var searching = false;
+
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ return {}; } }
+  function save(){
+    var s = {};
+    groups.forEach(function(g){ if (g.id && g.open) s[g.id] = 1; });
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e){}
+  }
+  var stored = load();
+  groups.forEach(function(g){ if (stored[g.id]) g.open = true; });
+  groups.forEach(function(g){
+    var sm = g.querySelector(":scope > summary");
+    if (sm) sm.addEventListener("click", function(){
+      setTimeout(function(){ if (!searching) { stored[g.id] = g.open ? 1 : 0; save(); } }, 0);
+    });
+  });
+
+  /* deep link to a group: #t2-fiio */
+  function openHash(){
+    var id = decodeURIComponent((location.hash || "").slice(1));
+    var el = id && document.getElementById(id);
+    if (!el || !el.classList.contains("grp")) return;
+    for (var p = el; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
+    if (!searching) save();
+  }
+  openHash();
+  window.addEventListener("hashchange", openHash);
+
+  /* a link to a collapsed group (e.g. #apk) opens it, also when the address already ends in that #id */
+  document.addEventListener("click", function(e){
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var el = document.getElementById(a.getAttribute("href").slice(1));
+    if (el && el.tagName === "DETAILS") el.open = true;
+  });
+
+  /* the whole row is the link: the stretched link covers most of it, this covers the cells that keep their own tooltip */
+  Array.prototype.forEach.call(document.querySelectorAll("tr.dv-row"), function(row){
+    var link = row.querySelector("a.dv-link");
+    if (!link) return;
+    row.addEventListener("click", function(e){
+      if (e.target.closest("a")) return;
+      var sel = window.getSelection && window.getSelection();
+      if (sel && String(sel).length) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey) { window.open(link.href, "_blank"); return; }
+      window.location.href = link.href;
+    });
+  });
+
+  /* ---- install page: copy buttons ---- */
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.top = "-1000px"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand("copy"); } catch(e){}
+    document.body.removeChild(ta); return ok;
+  }
+  function flash(btn, label){
+    btn.textContent = label; btn.classList.toggle("done", label === "コピーしました");
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function(){ btn.textContent = "コピー"; btn.classList.remove("done"); }, 1600);
+  }
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest && e.target.closest(".copy-btn");
+    if (!btn) return;
+    var text = btn.getAttribute("data-copy") || "";
+    var done = function(){ flash(btn, "コピーしました"); };
+    var fail = function(){ flash(btn, fallbackCopy(text) ? "コピーしました" : "長押ししてコピー"); };
+    try {
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fail);
+      else fail();
+    } catch(err){ fail(); }
+  });
+
+  /* ---- install page: latest release from GitHub (the values baked into the page stay when the request fails) ---- */
+  var API = "https://api.github.com/repos/Chronosauros/contour/releases/latest";
+  var CKEY = "contour-release-v1", TTL = 10 * 60 * 1000;
+  function setText(id, t){ var n = document.getElementById(id); if (n) n.textContent = t; }
+  function apply(r){
+    if (!r || !r.tag_name) return;
+    var ver = String(r.tag_name).replace(/^v/i, "");
+    setText("ver-line", "安定版 " + ver);
+    var asset = null;
+    (r.assets || []).forEach(function(a){ if (!asset && /^contour-.*\.apk$/.test(a.name)) asset = a; });
+    var name = asset ? asset.name : ("contour-" + ver + ".apk");
+    setText("dl-label", "Contour " + ver + " をダウンロード");
+    setText("apk-name", name);
+    if (asset) {
+      document.getElementById("dl-btn").href = asset.browser_download_url;
+      if (asset.size) setText("apk-size", (asset.size / 1e6).toFixed(1) + " MB");
+    } else {
+      document.getElementById("dl-btn").href = "https://github.com/Chronosauros/contour/releases/latest";
+      document.getElementById("dl-btn").removeAttribute("data-download");
+    }
+    var cmd = "apksigner verify --print-certs " + name;
+    setText("cmd-val", cmd); document.getElementById("cmd-btn").setAttribute("data-copy", cmd);
+    setText("sha-label", name);
+    var m = /SHA-256 of `contour-[^`]+\.apk`: `([0-9a-f]{64})`/.exec(r.body || "");
+    var sv = document.getElementById("sha-val"), sb = document.getElementById("sha-btn");
+    if (m) { sv.textContent = m[1]; sb.setAttribute("data-copy", m[1]); sb.hidden = false; }
+    else { sv.textContent = "リリースノートを参照"; sb.hidden = true; }
+  }
+  var cached = null;
+  try { var raw = sessionStorage.getItem(CKEY); if (raw) { var c = JSON.parse(raw); if (c && Date.now() - c.t < TTL) cached = c.r; } } catch(e){}
+  if (cached) { try { apply(cached); } catch(e){} }
+  else if (window.fetch) {
+    fetch(API, { headers: { "Accept": "application/vnd.github+json" } })
+      .then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+      .then(function(r){
+        var slim = { tag_name: r.tag_name, published_at: r.published_at, body: r.body,
+          assets: (r.assets || []).map(function(a){ return { name: a.name, browser_download_url: a.browser_download_url, size: a.size }; }) };
+        try { sessionStorage.setItem(CKEY, JSON.stringify({ t: Date.now(), r: slim })); } catch(e){}
+        apply(slim);
+      })
+      .catch(function(){ /* keep the values baked into the page */ });
+  }
+})();
+</script>
+</body>
+</html>
