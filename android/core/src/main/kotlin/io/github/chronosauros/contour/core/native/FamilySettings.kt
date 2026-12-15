@@ -8,8 +8,7 @@ import kotlin.math.roundToInt
  * The DAC Settings page rows of the Contour 1.6 families, in the page's own [DacSetting] language. Kept apart from [DacSettings] (the FiiO and
  * WalkPlay lists); [DeviceTarget.settings] asks here for a target that has neither.
  *
- * The Dawn Pro 2 rows are reads. Its Pre Gain has a write path ([MoondropSession.writeGain], 0.1 dB, values in tenths of a dB here) and keeps [DacSetting.writeVerified] false until a unit
- * has proven the frame: enabling it later is that one flag. Its Global Gain is read only in every build (the unit ignores the write). The Allegro Mini's EQ switch (register 0x24) and its Global Gain
+ * The Dawn Pro 2 PRE GAIN row writes register 0x23 in tenths of a dB. Its Global Gain is read only in every build (the unit ignores the write). The Allegro Mini's EQ switch (register 0x24) and its Global Gain
  * (register 0x3B, steps 1-15) have write paths ([KtMicroSession.writeSwitch] and [KtMicroSession.writeGlobalGain]); each counts as done only after the DAC is back on the bus and a read agrees.
  * Both passed the PC bench and the phone (EQ switch OFF/ON and Global Gain 1/15/13, each VERIFIED after the re-enumeration, and persistence over a replug: Pixel run 2026-10-24-kiwi-ears-allegro-mini-04-phone), so [DacSetting.writeVerified] is true. The readers are not
  * [SettingRead.FiiO]-style frames: the controller fills the rows from the read state ([FamilyState.readings]); the [SettingRead] is only the
@@ -47,10 +46,10 @@ object FamilySettings {
             max = (MoondropCatalog.dawnPro2.globalGainMaxDb * 10).roundToInt(), unit = "dB", group = 0,
             read = mark(MoondropCodec.CMD_GLOBAL_GAIN), writeCommand = null, writeVerified = false, scale = 10),
         // Register 0x23, the manufacturer's PRE-GAIN (the preamp), MoondropCatalog's range in 0.1 dB, from Contour's floor (Preamp.FLOOR_DB, -30 dB) instead of the register's -128.
-        // The read layout and the write are from the vendor tool, not yet proven on the unit.
-        DacSetting(PRE_GAIN, "PRE GAIN", SettingKind.LEVEL, EvidenceRank.VB, min = (maxOf(MoondropCatalog.dawnPro2.preGainMinDb, io.github.chronosauros.contour.core.Preamp.FLOOR_DB) * 10).roundToInt(),
+        // Standalone 0 -> -0.1 -> 0 dB verified both ways, 2026-10-21-moondrop-dawn-pro-2-02 T14.
+        DacSetting(PRE_GAIN, "PRE GAIN", SettingKind.LEVEL, EvidenceRank.HW, min = (maxOf(MoondropCatalog.dawnPro2.preGainMinDb, io.github.chronosauros.contour.core.Preamp.FLOOR_DB) * 10).roundToInt(),
             max = (MoondropCatalog.dawnPro2.preGainMaxDb * 10).roundToInt(), unit = "dB", group = 0,
-            read = mark(MoondropCodec.CMD_PRE_GAIN), writeCommand = MoondropCodec.CMD_PRE_GAIN, writeVerified = false, scale = 10),
+            read = mark(MoondropCodec.CMD_PRE_GAIN), writeCommand = MoondropCodec.CMD_PRE_GAIN, writeVerified = true, scale = 10),
     )
 
     /**
@@ -97,8 +96,8 @@ object FamilySettings {
     /** The Kiwi Ears AD1: the JM12's two rows, both writes on. The Global Gain was written 13 -> 12 -> 13, saved, read back after the reconnect and restored on the unit (run 2026-11-13-kiwi-ears-ad1-01-mac T14); the EQ switch OFF was written from the DAC page on a phone and read back VERIFIED (phone check 13.11.2026). */
     private val ad1 = listOf(ktSwitch(writeVerified = true), ktGlobalGain(KtMicroCatalog.ad1Models.first(), writeVerified = true))
 
-    /** The Moondrop CHU II DSP: the same two rows, both writes off. Global Gain 13 -> 12 -> 13 was written and read back on the Mac (run 2026-11-20-moondrop-chu-ii-dsp-02-mac T14) and, with the EQ switch ON -> OFF -> ON, from a phone's DAC page (20.11.2026), but neither effect on the sound is measured. */
-    private val chu2 = listOf(ktSwitch(writeVerified = false), ktGlobalGain(KtMicroCatalog.chu2Models.first(), writeVerified = false))
+    /** The Moondrop CHU II DSP: the same two rows, both writes verified. Global Gain 13 -> 12 -> 13 was written and read back on the Mac (run 2026-11-20-moondrop-chu-ii-dsp-02-mac T14) and, with the EQ switch ON -> OFF -> ON, from a phone's DAC page (20.11.2026), but neither effect on the sound is measured. */
+    private val chu2 = listOf(ktSwitch(writeVerified = true), ktGlobalGain(KtMicroCatalog.chu2Models.first(), writeVerified = true))
 
     /**
      * The Kiwi Ears AD1 Pro: the same two rows, both writes as the model's EQ write is ([KtMicroCatalog.Model.writesInRelease]: open in every build while [KtMicroCatalog.AD1PRO_TESTER], as the MAY's preset row is). The Global Gain row is the family's (register 0x3B, steps 1-15, 13 = 0 dB), which the AD1 and
@@ -109,7 +108,7 @@ object FamilySettings {
     /**
      * The preset row of a Moondrop gen-1 cable: the Custom EQ and the firmware presets of the record (`slots.labels`), when the record offers the stock picker (`slots.stockPicker`). Choosing one selects it
      * (`5a 00 [5a, idx]`, the commit `dc 00 [ff]`) and reads the index back ([MoondropGen1Session.selectPreset]); a send always goes to the Custom EQ and leaves the cable on it. The row's write is
-     * for a review build until a unit has taken it (`driver.hardwareVerified` of the record opens it everywhere, [MoondropGen1Catalog.MAY_TESTER_WRITE] the MAY's for its testers).
+     * for a review build until a unit has taken it (`driver.hardwareVerified` of the record opens it everywhere: the MAY's, since the Beta 1.9.9-test1 send of issue 26).
      */
     private fun gen1(model: MoondropGen1Catalog.Model): List<DacSetting> =
         if (!model.stockPicker) emptyList() else listOf(DacSetting(PRESET, "PRESET", SettingKind.CHOICE, EvidenceRank.OS,

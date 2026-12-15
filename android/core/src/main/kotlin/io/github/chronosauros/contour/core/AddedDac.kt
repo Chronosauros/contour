@@ -55,7 +55,8 @@ internal object AddedTemplates {
     /** No USB product id: a template is nobody's identity, so [DeviceProtocol.find] never returns it. */
     private const val NO_PRODUCT_ID = -1
     private fun template(id: String, name: String, schemeNo: Int, bands: Int, flat: List<FlatBand>, shelfGainScale: Double = 1.0) = GeneratedDevices.CRINEAR_PROTOCOL_MAX.copy(
-        id = id, name = name, productId = NO_PRODUCT_ID, usbName = null, schemeNo = schemeNo, bands = bands, gainMinDb = -10.0, gainMaxDb = 10.0, types = AddedDac.OFFERED_TYPES, factoryFlat = flat, shelfGainScale = shelfGainScale)
+        id = id, name = name, productId = NO_PRODUCT_ID, usbName = null, schemeNo = schemeNo, bands = bands, gainMinDb = -10.0, gainMaxDb = 10.0, types = AddedDac.OFFERED_TYPES, factoryFlat = flat, shelfGainScale = shelfGainScale,
+        wrapQ30 = false, qShelfFallback = false, qHighShelfFallback = false, shelfQMaxOverride = null)
     /** A spare band is the one the KEYX holds: PEAK, 100 Hz, 0 dB, Q 1 (devicePEQ's `defaultResetFiltersValues`). The coefficients the KEYX holds are the Max's (RBJ at 96 000 Hz, [AddedKeyxTest]). */
     val SCHEME_15: WalkPlayData = template("scheme-15", "WalkPlay SchemeNo15", 15, 8, List(8) { FlatBand(100, 1.0) })
     /** The spare bands stay the Max's, as 1.9.0 and 1.9.1 sent them. */

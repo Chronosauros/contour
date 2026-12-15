@@ -3,6 +3,7 @@ package io.github.chronosauros.contour.core.native
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.core.devices.GeneratedDevices
+import io.github.chronosauros.contour.core.isShelf
 
 /** Source rules are evidence, not transport authorisation or hardware support claims. */
 data class FiioCaptureIdentity(val vendorId: Int, val productId: Int, val productName: String, val fixturePath: String)
@@ -122,13 +123,18 @@ data class FiioConfig(
     val fallbackDestination: Int? = null,
     // The optional `bluetooth` block of the record (the RETRO NANO): how the unit is reached over Bluetooth Classic (GAIA over RFCOMM). null = USB only. Whether a build offers it is [RetroNanoBluetooth.RETRO_NANO_BT_TESTER].
     val bluetooth: FiioBluetooth? = null,
+    // Catalog records specify the acoustic preamp range independently of the filter gain range.
+    val preampMinDb: Double = minGainDb - preampOffsetDb,
+    val preampMaxDb: Double = maxGainDb - preampOffsetDb,
+    val shelfQMaxOverride: Double? = null,
 ) {
-    /** Intended (acoustic) preamp range: the register range minus [preampOffsetDb]. */
-    val preampMinDb: Double get() = minGainDb - preampOffsetDb
-    val preampMaxDb: Double get() = maxGainDb - preampOffsetDb
+    val registerPreampMinDb: Double get() = preampMinDb + preampOffsetDb
+    val registerPreampMaxDb: Double get() = preampMaxDb + preampOffsetDb
     /** Intended (acoustic) shelf Q range: the register Q range divided by [shelfQScale]. */
     val shelfQMin: Double get() = minQ / shelfQScale
-    val shelfQMax: Double get() = maxQ / shelfQScale
+    val shelfQMax: Double get() = shelfQMaxOverride ?: (maxQ / shelfQScale)
+    internal fun nativeMaxQ(type: FilterType): Double =
+        if (type.isShelf && shelfQMaxOverride != null) shelfQMaxOverride * shelfQScale else maxQ
     /** Intended (acoustic) peak Q range: the register Q range divided by [peakQScale]. */
     val peakQMin: Double get() = minQ / peakQScale
     val peakQMax: Double get() = maxQ / peakQScale

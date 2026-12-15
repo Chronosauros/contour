@@ -165,10 +165,11 @@ class DacSettingsTest {
         // USB AUDIO (0x20) is never written; the mic toggle and the volume are, behind the review gate
         assertTrue(ja.settings.first { it.id == "uac" }.readOnly)
         for (s in ja.settings) assertTrue(s.writeCommand !in DacWrite.NEVER_SEND, s.id)
-        // the in-line mic write re-enumerates the unit (measured 11.11.2026): its row says so; of the other models only the KA15's USB AUDIO does (it comes back as 2972:0103 / 0104)
+        // the in-line mic write re-enumerates the unit (measured 11.11.2026): its row says so; KA15 USB AUDIO is verified and Melody is review only
         assertEquals(listOf("mic"), ja.settings.filter { it.reconnectsAfterWrite }.map { it.id })
         assertEquals(listOf("uac"), DeviceTarget.KA15.settings.filter { it.reconnectsAfterWrite }.map { it.id })
-        for (t in listOf(DeviceTarget.MELODY, DeviceTarget.TINY_A)) assertTrue(t.settings.none { it.reconnectsAfterWrite }, t.caps.name)
+        assertEquals(listOf("uac"), DeviceTarget.MELODY.settings.filter { it.reconnectsAfterWrite }.map { it.id })
+        assertTrue(DeviceTarget.TINY_A.settings.none { it.reconnectsAfterWrite })
     }
 
     @Test fun `FiiO pauses between reads are 50 ms Tiny A, 100 ms Melody, 200 ms KA15, and the K13 has no FiiO layer`() {
@@ -295,7 +296,13 @@ class DacSettingsTest {
         assertEquals(0x20, DacWrite.checkSetting(FiioCatalog.KA15, ka15Uac))
         assertEquals(0x20, DacWrite.check(FiioCatalog.KA15, ka15Uac, 0)); assertEquals(0x20, DacWrite.check(FiioCatalog.KA15, ka15Uac, 1))
         assertFailsWith<IllegalArgumentException> { DacWrite.check(FiioCatalog.KA15, ka15Uac, 2) }
-        for (t in listOf(DeviceTarget.MELODY, DeviceTarget.TINY_A, DeviceTarget.FIIO_JA11, DeviceTarget.FIIO_JIEZI)) { // the JA11, the JIEZI, the Melody and the Tiny A have the other mode's identity (usb.altIds) too, but nobody has switched one
+        run {
+            val row = DeviceTarget.MELODY.settings.single { it.id == "uac" }
+            assertTrue(row.reconnectsAfterWrite)
+            Proven.asChannel(BuildChannel.RELEASE) { assertTrue(!row.writeEnabled) }
+            Proven.asChannel(BuildChannel.PERF) { assertTrue(row.writeEnabled) }
+        }
+        for (t in listOf(DeviceTarget.TINY_A, DeviceTarget.FIIO_JA11, DeviceTarget.FIIO_JIEZI)) {
             val row = t.settings.single { it.id == "uac" }
             assertTrue(row.readOnly, t.caps.name); assertTrue(!row.writeEnabled, t.caps.name)
             assertFailsWith<IllegalArgumentException> { DacWrite.checkSetting(requireNotNull(t.fiio), row) }

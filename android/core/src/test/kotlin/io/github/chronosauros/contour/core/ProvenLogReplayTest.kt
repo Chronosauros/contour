@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
  * replaces the old one. The test reports every cell in one go (DAC, function, first differing frame, expected against sent) and fails when one differs.
  */
 class ProvenLogReplayTest {
-    private class Frame(val tx: ByteArray, val rx: List<ByteArray>)
+    private class Frame(val tx: ByteArray, val rx: List<ByteArray>, var reconnected: Boolean = false)
 
     /** One proven cell: [dac] is the folder, [name] the function (`eq-pk`, `pass-lp`, `setting-volume`, `reset`). */
     private class Proof(val dac: String, val name: String, val header: Map<String, String>, val frames: List<Frame>, val input: JsonObject?) {
@@ -45,7 +45,11 @@ class ProvenLogReplayTest {
         val header = LinkedHashMap<String, String>()
         lines.filter { it.startsWith("#") }.forEach { l -> l.removePrefix("#").trim().let { header[it.substringBefore(' ').trimEnd(':')] = it.substringAfter(' ', "").trim() } }
         val frames = ArrayList<Frame>()
-        lines.map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }.forEach { line ->
+        lines.forEach { raw ->
+            // The JA11 T14 mic logs mark the USB return between SET and GET. An echo alone cannot prove it.
+            if (raw.startsWith("# reconnected after ") && ": left USB for " in raw) frames.last().reconnected = true
+            val line = raw.substringBefore('#').trim()
+            if (line.isEmpty()) return@forEach
             when (line.substringBefore(' ')) {
                 "TX" -> frames += Frame(hex(line.substringAfter(' ')), ArrayList())
                 "RX" -> (frames.last().rx as ArrayList) += hex(line.substringAfter(' '))
@@ -62,7 +66,8 @@ class ProvenLogReplayTest {
     }
 
     /** The phone's transport rules (HidTransport.requestNative) over a logged exchange; the first report that differs ends the replay. */
-    private class ReplayPort(val reportId: Int, val reportBytes: Int, val frames: List<Frame>) : NativePort {
+    private class ReplayPort(val reportId: Int, val reportBytes: Int, val frames: List<Frame>) : SettingReplayPort {
+        override val reconnectedAfterLastFrame get() = frames.getOrNull(next - 1)?.reconnected == true
         override val deviceKey = "proven-log"
         var next = 0
         override fun guard() {}
@@ -176,8 +181,10 @@ class ProvenLogReplayTest {
                         val row = target.settings.firstOrNull { it.id == id } ?: fail("the app has no setting row $id")
                         DacWrite.checkSetting(f, row); DacWrite.checkValue(row, value)
                         val session = NativeSession(target, rp)
-                        session.readSetting(id) {}
-                        session.writeSetting(id, value) {}
+                        val before = session.readSetting(id) {}
+                        if (row.reconnectsAfterWrite) check(before != null) { "No $id value to restore before disconnect" }
+                        val result = session.writeSetting(id, value) {}
+                        if (row.reconnectsAfterWrite) check(result == SettingWriteOutcome.Verified) { "Expected $id=$value after USB return, got $result" }
                     }
                     else -> fail("command $command is not replayed for FiiO")
                 }

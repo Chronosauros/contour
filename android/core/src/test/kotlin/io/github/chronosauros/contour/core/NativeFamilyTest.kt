@@ -262,9 +262,12 @@ class NativeFamilyTest {
         assertEquals(ShelfLimits(-6.0, 6.0, 0.7, 1.0), caps.shelfLimits)
         assertEquals(-6.0..6.0, caps.gainRange(FilterType.LOW_SHELF)); assertEquals(-12.0..12.0, caps.gainRange(FilterType.PEAK))
         assertEquals(0.7..1.0, caps.qRange(FilterType.HIGH_SHELF)); assertEquals(0.2..10.0, caps.qRange(FilterType.PEAK))
+        assertEquals(0.1..10.0, DeviceTarget.ALLEGRO_MINI.caps.qRange(FilterType.PEAK))
+        assertEquals(ShelfLimits(-6.0, 6.0, 0.7, 1.0), DeviceTarget.KIWI_EARS_AD1.caps.shelfLimits)
+        assertEquals(0.2..10.0, DeviceTarget.KIWI_EARS_AD1.caps.qRange(FilterType.PEAK))
         assertNull(DeviceTarget.ALLEGRO_MINI.caps.shelfLimits); assertEquals(-12.0..12.0, DeviceTarget.ALLEGRO_MINI.caps.gainRange(FilterType.LOW_SHELF))
         assertEquals(5, caps.bands); assertEquals(jm12.nativeTypes, caps.types); assertFalse(DeviceTarget.JCALLY_JM12.hasPreamp)
-        // the same two DAC page rows; the JM12's writes stay off until the bench run with SAVE and the phone have proven them, the Allegro Mini's are proven
+        // Each model keeps its own verified settings.
         assertEquals(listOf(FamilySettings.EQ_SWITCH, FamilySettings.GLOBAL_GAIN), DeviceTarget.JCALLY_JM12.settings.map { it.id })
         assertEquals(listOf(FamilySettings.EQ_SWITCH, FamilySettings.GLOBAL_GAIN), DeviceTarget.ALLEGRO_MINI.settings.map { it.id })
         assertEquals(listOf(true, true), DeviceTarget.JCALLY_JM12.settings.map { it.writeVerified }) // eq switch (runs -02, -03) and Global Gain with SAVE (run -10)
@@ -752,7 +755,8 @@ class NativeFamilyTest {
     @Test fun `the DAC Settings rows of the families - the Dawn reads three, the Allegro EQ switch and Global Gain are proven on the phone, no Dawn write is enabled in the app until a unit proves it`() {
         val dawnRows = DeviceTarget.DAWN_PRO_2.settings
         assertEquals(listOf(FamilySettings.EQ_INDEX, FamilySettings.GLOBAL_GAIN, FamilySettings.PRE_GAIN), dawnRows.map { it.id })
-        assertTrue(dawnRows.all { !it.writeVerified && it.read != null })       // read-only display: writeVerified is the one flag the bench result flips
+        assertTrue(dawnRows.all { it.read != null })
+        assertEquals(listOf(FamilySettings.PRE_GAIN), dawnRows.filter { it.writeVerified }.map { it.id })
         assertNull(dawnRows.single { it.id == FamilySettings.EQ_INDEX }.writeCommand)
         assertNull(dawnRows.single { it.id == FamilySettings.GLOBAL_GAIN }.writeCommand) // the unit ignores 01 03 02 (RUN-DP3): read only in every build
         assertEquals(MoondropCodec.CMD_PRE_GAIN, dawnRows.single { it.id == FamilySettings.PRE_GAIN }.writeCommand)

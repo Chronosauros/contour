@@ -352,8 +352,8 @@ class MoondropSession(val model: MoondropCatalog.Model, port: NativePort) {
         steps.forEach { MoondropCodec.requireSendable(it.payload) }
         val before = read(withPreGain = true).also { lastBefore = it }
         require(register != MoondropCodec.GainRegister.PRE || before.preGain != null) { "Pre-gain (0x23) gave no valid read; it is not written over, nothing sent" }
-        if (persist) require(model.isWritable(before.activeIndex)) {
-            "The DAC is on EQ index ${before.activeIndex}, not one of Contour's banks (${model.writableIndexes.sorted().joinToString(", ")}): the flash save is the active bank's, nothing sent"
+        if (persist || register == MoondropCodec.GainRegister.PRE) require(model.isWritable(before.activeIndex)) {
+            "The DAC is on EQ index ${before.activeIndex}, not one of Contour's banks (${model.writableIndexes.sorted().joinToString(", ")}): the active bank must be writable, nothing sent"
         }
         steps.forEach { io.send(model.reportId, it.payload); io.pause(it.delayAfterMs) }
         val back = read(withPreGain = true)

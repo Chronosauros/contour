@@ -45,7 +45,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import android.content.Context
 import io.github.chronosauros.contour.R
+import io.github.chronosauros.contour.core.DeviceTarget
 import io.github.chronosauros.contour.ui.CoreText
+import io.github.chronosauros.contour.ui.SoundbloomsWordmark
+import io.github.chronosauros.contour.ui.openSoundblooms
 import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.asString
 import androidx.compose.ui.semantics.contentDescription
@@ -127,6 +130,7 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
     val preview = device.dacIsPreview
     // a review build names the gate ("not verified"); a release only says the setting is read only (owner 27.10.2026: no gating wording in stable)
     val review = Proven.channel == BuildChannel.PERF
+    val soundblooms = remember(target) { DeviceTarget.soundbloomsUrlOf(target) }
     val blocked = { label: String -> if (review) UiText.Plain("Not sent - $label is not verified on $name yet") else UiText.res(R.string.dac_not_sent_read_only, UiText.Core(label)) }
     val c = pal
     // Preview only: what the user moved, starting from the values this DAC showed on hardware (plus the header ids "rate" and "fw").
@@ -240,7 +244,7 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
             }
             // the FreeDSP Mini: the page says what the build writes (Custom EQ, slot 7, only); its slot and PRE GAIN rows below stay read only
             if (target.moondrop?.freedspMini == true) Text(UiText.Core(io.github.chronosauros.contour.core.native.MoondropCatalog.FREEDSP_MINI_NOTICE).asString(), style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
-            // a cable nobody has written yet (the MAY while MoondropGen1Catalog.MAY_TESTER_WRITE), and the FiiO Air Link while its record was unverified (FiioAirLink.testerWrite; the Kiwi Ears AD1 Pro was confirmed in 1.9.6-test4 and the Air Link in 1.9.6-test7, neither has the notice now): the risk notice of an added DAC (TestDacPage), gone with the switch or with the first confirmed send
+            // a cable nobody has written yet (the Kiwi Ears AD1 Pro was confirmed in 1.9.6-test4, the FiiO Air Link in 1.9.6-test7 and the Moondrop MAY in the Beta 1.9.9-test1: none of them has the notice now): the risk notice of an added DAC (TestDacPage), gone with the first confirmed send
             if (target.gen1?.testerWrite == true || target.ktMicro?.testerWrite == true || target.fiioTesterWrite) OwnRiskNotice(Modifier.padding(start = 6.dp), align = TextAlign.Start)
             // Capture the pass with the displayed value so a drag cannot use the old volume before recomposition.
             val settingsPass = device.settingsPasses
@@ -336,6 +340,9 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
                 },
                 modifier = Modifier.padding(top = Grid.GROUP - Grid.GAP),
             )
+            // this DAC's page in the soundblooms.com catalog (specs, the page contoureq.app links too): none for an added (TEST) DAC or a record
+            // with no catalog page
+            soundblooms?.let { url -> SoundbloomsRow(url, Modifier.padding(top = Grid.GROUP - Grid.GAP)) }
         }
         confirmMode?.let { (row, value) ->
             val choice = CoreText.translate(context, row.options[value])
@@ -473,8 +480,36 @@ private fun SettingRow(
 /** FACTORY RESET: a row in the page's card language; the label over what the tap does, the whole row is the button. */
 @Composable
 private fun ResetRow(enabled: Boolean, verified: Boolean, proven: Boolean, onTap: () -> Unit, modifier: Modifier) {
-    val c = pal
     val haptics = LocalHaptics.current
+    val detail = if (!verified) "NOT VERIFIED YET" else if (!proven) "NOT VERIFIED · SAVES A COPY" else stringResource(R.string.dac_factory_reset_detail)
+    TapRow(
+        stringResource(R.string.dac_factory_reset),
+        onClick = {
+            if (!verified) { haptics.reject(); onTap() } // dimmed: the tap only says why
+            else if (enabled) { haptics.tap(); onTap() }
+        },
+        modifier = modifier.testTag("dac_row_factory_reset"),
+        dim = !verified,
+    ) { Text(detail, style = Type.segment, color = pal.text, maxLines = 1, softWrap = false) }
+}
+
+/** This DAC's page in the soundblooms.com catalog ([url]): a row like FACTORY RESET (owner 14.12.2026); the tap opens the page in the browser with the app's source marker ([openSoundblooms]). */
+@Composable
+private fun SoundbloomsRow(url: String, modifier: Modifier) {
+    val context = LocalContext.current
+    val haptics = LocalHaptics.current
+    // under the label the Soundblooms wordmark itself, not the address (owner 14.12.2026: "dajmy tam nasze logo soundblooms zamiast soundblooms.com")
+    TapRow(
+        stringResource(R.string.dac_soundblooms_label),
+        onClick = { haptics.tap(); openSoundblooms(context, url) },
+        modifier = modifier.testTag("dac_soundblooms"),
+    ) { SoundbloomsWordmark(17.sp, pal.text) }
+}
+
+/** A row in the page's card language that is one button: the label over [detail], what the tap does (FACTORY RESET, this DAC on soundblooms.com). [dim]: shown at 40%, the tap only says why. */
+@Composable
+private fun TapRow(label: String, onClick: () -> Unit, modifier: Modifier, dim: Boolean = false, detail: @Composable () -> Unit) {
+    val c = pal
     Row(
         modifier
             .fillMaxWidth()
@@ -482,18 +517,14 @@ private fun ResetRow(enabled: Boolean, verified: Boolean, proven: Boolean, onTap
             .lift(CARD)
             .background(c.surface, CARD)
             .clip(CARD)
-            .clickable {
-                if (!verified) { haptics.reject(); onTap() } // dimmed: the tap only says why
-                else if (enabled) { haptics.tap(); onTap() }
-            }
+            .clickable(onClick = onClick)
             .padding(horizontal = Grid.TEXT)
-            .alpha(if (verified) 1f else 0.4f)
-            .testTag("dac_row_factory_reset"),
+            .alpha(if (dim) 0.4f else 1f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text(stringResource(R.string.dac_factory_reset), style = Type.paramLabel, color = c.textDim, maxLines = 1)
-            Text(if (!verified) "NOT VERIFIED YET" else if (!proven) "NOT VERIFIED · SAVES A COPY" else stringResource(R.string.dac_factory_reset_detail), style = Type.segment, color = c.text, maxLines = 1, softWrap = false)
+            Text(label, style = Type.paramLabel, color = c.textDim, maxLines = 1)
+            detail()
         }
     }
 }

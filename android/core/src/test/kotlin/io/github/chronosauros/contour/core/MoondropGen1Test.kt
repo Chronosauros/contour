@@ -385,7 +385,7 @@ class MoondropGen1Test {
     }
     private fun eq(vararg b: Band) = Profile("p", "p", bands = b.toList(), createdAt = 0, updatedAt = 0)
 
-    @Test fun `the MAY is found by VID, PID and its exact name, and one switch decides whether a release writes it`() {
+    @Test fun `the MAY is found by VID, PID and its exact name, and its verified record has every build write it`() {
         val t = DeviceTarget.MOONDROP_MAY
         if (MoondropGen1Catalog.MAY_TESTER_WRITE) {
             assertEquals(t, DeviceTarget.findDevice(0x35D8, 0x1497, "MAY")); assertEquals(may, MoondropGen1Catalog.find(0x35D8, 0x1497, "MAY")); assertEquals("moondrop-may", DeviceTarget.recordIdOf(t))
@@ -397,9 +397,9 @@ class MoondropGen1Test {
         assertNull(DeviceTarget.findDevice(0x35D8, 0x1499, "MAY")); assertNull(DeviceTarget.find(0x35D8, 0x1497))
         assertEquals("Moondrop MAY", t.caps.name); assertEquals(0x1497, t.caps.productId); assertFalse(t.hasPreamp)
         assertEquals(DeviceTarget.MOONDROP_DUSK.caps.copy(name = "Moondrop MAY", productId = 0x1497), t.caps, "the ranges are the DUSK-SP's")
-        // nobody has written a MAY with Contour: its record says so, and only MAY_TESTER_WRITE opens a release (the EQ and the preset row together); the DUSK-SP needs no switch
-        assertFalse(may.hardwareVerified); assertEquals(MoondropGen1Catalog.MAY_TESTER_WRITE, may.testerWrite); assertFalse(model.testerWrite); assertTrue(model.writesInRelease)
-        Proven.asChannel(BuildChannel.RELEASE) { assertEquals(!MoondropGen1Catalog.MAY_TESTER_WRITE, t.readOnly); assertEquals(MoondropGen1Catalog.MAY_TESTER_WRITE, t.settings.single().writeEnabled) }
+        // a MAY took a send from the Beta 1.9.9-test1 and kept it over the unplug check (issue 26, 14.12.2026): its record says hardwareVerified, so every build writes it (the EQ and the preset row together), as the DUSK-SP, with no tester write and no risk notice
+        assertTrue(may.hardwareVerified); assertFalse(may.testerWrite); assertTrue(may.writesInRelease); assertFalse(model.testerWrite); assertTrue(model.writesInRelease)
+        Proven.asChannel(BuildChannel.RELEASE) { assertFalse(t.readOnly); assertTrue(t.settings.single().writeEnabled) }
         Proven.asChannel(BuildChannel.PERF) { assertFalse(t.readOnly) }
         assertEquals(listOf("CUSTOM EQ", "STANDARD", "BASS HEAD", "REFERENCE", "NO BASS", "HARMAN STYLE"), t.settings.single().options)
         assertTrue(DeviceTarget.MOONDROP_DUSK.settings.single().options.contains("DUSK-V"), "each cable keeps its own names")

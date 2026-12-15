@@ -19,7 +19,7 @@ import java.io.IOException
  * write of Contour ever reached. The Moondrop Echo-A has no protocol of its own: it is a SchemeNo11 row of devicePEQ's catalog
  * (8 bands), driven by the Protocol Micro's code. [caps] are the limits the planner holds a band to: the protocol's own, or the
  * record's for the Echo-A (PK, LS, emulated HS, LP, HP; gain +-10 dB, Q 0.1-10). [preampMaxDb] is the top of the device preamp the planner takes:
- * 0 until [ProtocolMicro.microPositivePreampOn] (Micro) or [ProtocolMicro.echoAPositivePreampOn] (Echo-A): the vendor's +6 dB is unproven on each, [Proven]. Only the Micro's code reads it.
+ * the Micro's +6 dB does not enable [ProtocolMicro.echoAPositivePreampOn] for the Echo-A. Added profiles retain a ceiling of zero.
  *
  * [hardwareVerified] is the profile's own flag (what is proven); whether the app WRITES it is [writeOn] ([Proven.on]). [capsOverride] and [preampMaxOverride] replace the
  * protocol's current caps and preamp top (the bench and the tests widen a profile with them); null follows the protocol, which follows the gate at the time of the call.
@@ -247,6 +247,9 @@ class WalkPlaySession(val profile: WalkPlayProfile, private val port: NativePort
 
     /** The probe's read (review builds): one WalkPlay report [report] (64 bytes with the report ID) and the first reply of command [command], null when the DAC stays silent. */
     fun probeRequest(report: ByteArray, command: Int): ByteArray? = try {
+        require(report.size >= 3 && (report[1].toInt() and 255) == WalkPlay.READ && (report[2].toInt() and 255) == command) {
+            "A probe may only request the matching read command"
+        }
         request(report, "probe 0x%02x".format(command)) { WalkPlay.isReply(it, command) }
     } catch (e: IOException) {
         if (e.message?.startsWith("the DAC did not answer") == true) null else throw e

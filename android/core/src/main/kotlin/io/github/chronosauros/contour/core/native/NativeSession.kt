@@ -20,6 +20,12 @@ interface NativePort {
     /** A note from a session for the operator (the bench tool prints it); the app ignores it. */
     fun log(message: String) {}
 }
+/** A recorded exchange spanning USB connections. A live phone port must end its session at SET. */
+interface SettingReplayPort : NativePort {
+    /** True only when the log records a detach and return after the frame just consumed. */
+    val reconnectedAfterLastFrame: Boolean
+}
+
 /** Contour stable: the native (non-WalkPlay) DACs are FiiO: KA15, K13 R2R, SnowSky Melody and Tiny A. */
 sealed interface NativeState {
     val slot: Int
@@ -321,6 +327,11 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
             if (!isReplyTimeout(e) && !s.reconnectsAfterWrite) throw e
             log("settings ${s.id} SET no echo")
         }
+        if (s.reconnectsAfterWrite) {
+            require(port is SettingReplayPort && port.reconnectedAfterLastFrame) {
+                "Missing USB detach and return after ${s.label} SET"
+            }
+        }
         pause(gap)
         // The KA15 stopped answering after a FILTER write read back at once (17.10.2026): it settles first, the late re-reads below stay as the second chance.
         if (settleBeforeReadMs(c, s) > 0) pause(settleBeforeReadMs(c, s))
@@ -362,6 +373,12 @@ class NativeSession(val target: DeviceTarget, private val port: NativePort) {
     fun writeSetting(id: String, value: Int, log: (String) -> Unit = {}): SettingWriteOutcome = guarded {
         val c = codec()
         val s = target.settings.firstOrNull { it.id == id } ?: throw IllegalArgumentException("$id is not in the ${target.caps.name} list")
+        // JA11 T14 (2026-11-11-03) spans two connections. Replay keeps the recorded sequence number
+        // across the break. Live ports use sendSettingThenLeave and a new connection. No USB AUDIO here.
+        require(!s.reconnectsAfterWrite ||
+            (port is SettingReplayPort && target == DeviceTarget.FIIO_JA11 && s.id == "mic" && s.writeCommand == 0x12)) {
+            "A reconnecting row needs verification after reattachment"
+        }
         writeOne(c, s, value, log)
     }
     /**

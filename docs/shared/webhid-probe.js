@@ -240,6 +240,7 @@
     { id: "moondrop-dusk", name: "Moondrop DUSK-SP", family: "moondrop-gen1", status: "stable", bands: 9, vid: 0x35D8, pid: 0x1499, productName: "DUSK-SP", matchByName: true, nameAliases: [] },
     { id: "moondrop-echo-a", name: "Moondrop Echo-A", family: "walkplay", status: "records-only", bands: 8, vid: 0x3302, pid: 0x12C5, productName: "ECHO-A", matchByName: false, nameAliases: [] },
     { id: "moondrop-freedsp-mini", name: "Moondrop FreeDSP Mini", family: "moondrop", status: "stable", bands: 8, vid: 0x35D8, pid: 0x98D4, productName: "FreeDSP Mini", matchByName: false, nameAliases: [] },
+    { id: "moondrop-may", name: "Moondrop MAY", family: "moondrop-gen1", status: "stable", bands: 9, vid: 0x35D8, pid: 0x1497, productName: "MAY", matchByName: true, nameAliases: [] },
     { id: "nicehck-octave", name: "NiceHCK Octave", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x39C3, productName: "Octave", matchByName: true, nameAliases: [] },
     { id: "snowsky-melody", name: "SnowSky Melody", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0126, productName: "SNOWSKY Melody", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0127, productName: "SNOWSKY Melody" }] },
     { id: "snowsky-retro-nano", name: "SnowSky RETRO NANO", family: "fiio", status: "stable", bands: 10, vid: 0x0A12, pid: 0x4007, productName: "RETRO NANO", matchByName: true, nameAliases: [] },

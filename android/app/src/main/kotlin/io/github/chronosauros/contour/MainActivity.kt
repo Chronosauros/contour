@@ -174,7 +174,7 @@ class MainActivity : ComponentActivity() {
 
     /** RESTORE FROM BACKUP: the system file picker; picking the file is the user's yes. */
     private val restoreFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> finishRestore(uri) }
-    /** The Beta's Bluetooth control of the RETRO NANO: the system's Nearby devices dialog for BLUETOOTH_CONNECT. Only a build whose manifest requests it ever gets here ([DeviceController.onBluetoothPermission]). */
+    /** Bluetooth control of the RETRO NANO: the system's Nearby devices dialog for BLUETOOTH_CONNECT. Only a build whose manifest requests it ever gets here ([DeviceController.onBluetoothPermission]). */
     private val bluetoothPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         UsbLog.line("bt: BLUETOOTH_CONNECT ${if (granted) "granted" else "denied"}")
         device.refresh(read = granted)

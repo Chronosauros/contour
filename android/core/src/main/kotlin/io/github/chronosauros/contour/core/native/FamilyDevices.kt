@@ -353,14 +353,18 @@ sealed interface FamilyState {
     data class EchoA(val profile: WalkPlayProfile, val snapshot: WalkPlaySnapshot) : FamilyState {
         override val slot: Int get() = snapshot.slot
         override val preampDb: Double get() = snapshot.preampDb.toDouble()
-        override val importIssue: String? = snapshot.bands.firstNotNullOfOrNull { b ->
-            val r = b.registers
-            bandImportIssue(r.index + 1, profile.name, r.freq.toDouble(), r.gain256 / 256.0, WalkPlay.intendedQ(r.q256, b.type, profile.caps))
+        override val importIssue: String? get() {
+            val range = ProtocolMicro.PREAMP_MIN_DB..profile.preampMaxDb
+            if (snapshot.preampDb !in range) return "DAC preamp ${snapshot.preampDb} dB outside $range dB"
+            return snapshot.bands.firstNotNullOfOrNull { b ->
+                val r = b.registers
+                bandImportIssue(r.index + 1, profile.name, r.freq.toDouble(), r.gain256 / 256.0, WalkPlay.intendedQ(r.q256, b.type, profile.caps))
+            }
         }
         override val importable: Boolean get() = profile.writeOn && importIssue == null
 
         private val registers get() = snapshot.bands.map { it.registers }
-        private fun planned(eq: Profile): DevicePlan.Ready? = ProtocolMicro.plan(eq, profile.caps) as? DevicePlan.Ready
+        private fun planned(eq: Profile): DevicePlan.Ready? = ProtocolMicro.plan(eq, profile.caps, profile.preampMaxDb) as? DevicePlan.Ready
         /** The bands the profile compiles to are the registers read (the preamp is not compared). */
         override fun holds(profile: Profile): Boolean = this.profile.writeOn &&
             planned(profile)?.let { p -> p.bands.indices.all { p.bands[it].registers() == registers.getOrNull(it) } } == true
@@ -371,7 +375,7 @@ sealed interface FamilyState {
         override fun importExact(): ImportedEq {
             check(profile.writeOn) { "${profile.name} is read only in Contour 1.6" }
             requireValidBands()
-            return when (val r = ProtocolMicro.importExact(snapshot.bands, snapshot.preampDb, profile.caps)) {
+            return when (val r = ProtocolMicro.importExact(snapshot.bands, snapshot.preampDb, profile.caps, profile.preampMaxDb)) {
                 is DacImport.Ready -> r.eq
                 is DacImport.Rejected -> throw IllegalStateException(r.issues.joinToString("; "))
             }

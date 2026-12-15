@@ -174,6 +174,7 @@ object WalkPlay {
         val wrapQ30: Boolean = false,
         /** The gain register over the intended gain ([DeviceCapabilities.shelfGainScale]); [gainDb] is the intended gain, like [q]. */
         val gainScale: Double = 1.0,
+        val qShelfFallback: Boolean = false,
     ) {
         /** The Q register value this write stores. */
         internal val qRegister: Int get() = toInt32(jsRound(q * qScale * 256)) and 0xFFFF
@@ -200,7 +201,9 @@ object WalkPlay {
 
     /** [bandWrite] for a DAC with measured conventions: the Q register scale of the band's type and the coefficient rate of [caps]. */
     fun bandWrite(index: Int, band: Band, caps: DeviceCapabilities): BandWrite =
-        bandWrite(index, band).copy(qScale = caps.qScale(band.type), rateHz = caps.coefficientRateHz, wrapQ30 = caps.wrapQ30, gainScale = caps.gainScale(band.type))
+        bandWrite(index, band).copy(qScale = caps.qScale(band.type), rateHz = caps.coefficientRateHz, wrapQ30 = caps.wrapQ30, gainScale = caps.gainScale(band.type),
+            qShelfFallback = caps.shelfForm == ShelfForm.Q &&
+                (caps.qShelfFallback || (caps.qHighShelfFallback && band.type == FilterType.HIGH_SHELF)))
 
     /**
      * The decoded band of a read-back, in the intended domain: the register Q divided by the scale of its type. The inverse of [bandWrite]'s Q register
@@ -254,7 +257,7 @@ object WalkPlay {
     }
 
     /** computeIIRFilter before rounding: 2^30 x [b0, b1, b2, -a1, -a2] / a0, RBJ at [rateHz] (the vendor's tool designs for [DESIGN_FS]). */
-    private fun scaledCoefficients(freq: Double, gainDb: Double, q: Double, typeCode: Int, rateHz: Double): DoubleArray {
+    private fun scaledCoefficients(freq: Double, gainDb: Double, q: Double, typeCode: Int, rateHz: Double, qShelfFallback: Boolean = false): DoubleArray {
         val a = sqrt(10.0.pow(gainDb / 20))
         val w0 = freq * 6.283185307179586 / rateHz
         val s = sin(w0)
@@ -267,7 +270,10 @@ object WalkPlay {
         val a1: Double
         val a2: Double
         if (typeCode == TYPE_LSQ || typeCode == TYPE_HSQ) {
-            val sa = (s / 2) * sqrt((a + 1 / a) * (1 / q - 1) + 2)
+            val radicand = (a + 1 / a) * (1 / q - 1) + 2
+            // Retain every defined vendor byte. Only a register-driven Q shelf can have a valid
+            // response when the auxiliary slope equation has no real solution.
+            val sa = if (qShelfFallback && radicand < 0 && q.isFinite() && q > 0) alpha else (s / 2) * sqrt(radicand)
             val k = 2 * sqrt(a) * sa
             if (typeCode == TYPE_LSQ) {
                 b0 = a * ((a + 1) - (a - 1) * c + k); b1 = 2 * a * ((a - 1) - (a + 1) * c)
@@ -302,8 +308,8 @@ object WalkPlay {
      * computeIIRFilter: 5 x int32 LE, Q30 - b0, b1, b2, -a1, -a2 normalised by a0, RBJ at [rateHz]. The vendor's tool designs for 96 kHz ([DESIGN_FS], the default); the Micro's
      * and the Echo-A's DSP runs the coefficients at 93 750 Hz, so their writes design for that (`peq.coefficientRateHz`, carried by [BandWrite.rateHz]).
      */
-    fun computeIir(freq: Double, gainDb: Double, q: Double, typeCode: Int, rateHz: Double = DESIGN_FS, wrapQ30: Boolean = false): ByteArray {
-        val values = scaledCoefficients(freq, gainDb, q, typeCode, rateHz)
+    fun computeIir(freq: Double, gainDb: Double, q: Double, typeCode: Int, rateHz: Double = DESIGN_FS, wrapQ30: Boolean = false, qShelfFallback: Boolean = false): ByteArray {
+        val values = scaledCoefficients(freq, gainDb, q, typeCode, rateHz, wrapQ30 && qShelfFallback)
         require(values.all { it.isFinite() }) { "non-finite biquad coefficients" }
         // [wrapQ30]: devicePEQ's quantizer rounds and its byte split (`value >> (8 * i)`) takes the low 32 bits, so an overflowing coefficient goes out wrapped; only a DAC that plays the registers asks for it
         if (!wrapQ30) q30Violation(values)?.let { throw Q30Overflow(it) }
@@ -324,7 +330,7 @@ object WalkPlay {
 
     /** Filter write `01 09 18 00 i 00 00` + biquad + freq + q + gain + type + 00 + slot + 00 ([lenByte] 0x21 for the TRN). */
     fun bandWriteReport(w: BandWrite, slot: Int, lenByte: Int = BAND_LEN): ByteArray {
-        val biquad = computeIir(w.freq, w.gainDb, w.q, w.typeCode, w.rateHz, w.wrapQ30)
+        val biquad = computeIir(w.freq, w.gainDb, w.q, w.typeCode, w.rateHz, w.wrapQ30, w.qShelfFallback)
         if (!w.wrapQ30) q30ViolationQuantized(w)?.let { throw Q30Overflow(it) }
         // The frequency register is truncated here; FreeDSP-Studio rounds. For whole Hz (every band the editor
         // makes) they agree, so Contour's rule stays as it is for every DAC.

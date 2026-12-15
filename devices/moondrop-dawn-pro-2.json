@@ -52,6 +52,8 @@
     "types": { "PEAK": 2 },
     "heldTypes": { "LOW_SHELF": 1, "HIGH_SHELF": 3, "LOW_PASS": 4, "HIGH_PASS": 5 },
     "shelfQScale": "sqrt2",
+    "wrapQ30": true,
+    "qShelfFallback": true,
     "shelfForm": "q",
     "emulation": null
   },
@@ -91,14 +93,14 @@
   "reset": { "offered": false, "src": "MDHUB clearFlash (01 05 01 04) has no caller in the main bundle or the page chunk and the English locale has no reset string; not on the product page (scope-moondrop.md:68,91-95)" },
   "hwVolume": { "inScope": false, "src": "buttons only: the vendor tool has no deviceVolume feature for this model, 100 hardware steps on the product page; Windows UAC volume works but no vendor software uses it; owner question 2 (scope-moondrop.md:66,97-102,200-201)" },
   "tested": {
-    "date": "2026-10-25",
-    "firmware": "1.5 (VERSION command), bcdDevice 0x0001",
-    "contour": null,
-    "rangesAccepted": { "result": "partial", "note": "Eight PK bands (20-20000 Hz, gain 0 / -3 / -5 dB, Q 0.707-2.0) were read from the unit and the Hub's sequence was written and read back; the gain and Q edges were not tested." },
-    "acoustic": { "result": "pass", "note": "At a 48 kHz DSP: PK mix within 0.082 dB, shelves within 0.044 dB (the register plays Q / sqrt2, applied with shelfQScale), LP 8000 within 0.128 dB and HP 100 within 0.081 dB; a 96 kHz DSP fails the LP by 10.8 dB." },
+    "date": "2026-12-14",
+    "firmware": "1.5 (VERSION command), bcdDevice 0x0001 (earlier capture, firmware not queried on 2026-12-14)",
+    "contour": "1.9.9 bench 48121ceb (Mac, 48 kHz), EQ restored after each desk run.",
+    "rangesAccepted": { "result": "partial", "note": "Eight PK bands (20-20000 Hz, gain 0 / -3 / -5 dB, Q 0.707-2.0) were read from the unit and the Hub's sequence was written and read back; the gain and Q edges were not tested. On 2026-12-14 active bank 9 verified LS 320 Hz and HS 2560 Hz at -12 dB, Q 6 (Q8 register 2172)." },
+    "acoustic": { "result": "pass", "note": "At a 48 kHz DSP: PK mix within 0.082 dB, shelves within 0.044 dB (the register plays Q / sqrt2, applied with shelfQScale), LP 8000 within 0.128 dB and HP 100 within 0.081 dB; a 96 kHz DSP fails the LP by 10.8 dB. Bank 9 on 2026-12-14: control, steep LS and HS passed within 0.063, 0.135 and 0.051 dB using raw register Q / sqrt2. Flat repeat 0.024 dB." },
     "persistence": { "result": "partial", "note": "Bands written by the vendor tool (Write Cfg) into bank 9 survived a replug; the same check with Contour's own write is not recorded." },
-    "settings": { "result": "partial", "note": "The unit ignores a Global Gain write (register 0x03), so that row is read only in every build; the EQ write still sends 01 03 02 with the value read just before, as the Hub does, which changes nothing." },
-    "beyondVendor": "The vendor tool (MOONDROP Hub) offers PK, LS, HS, LP and HP, which Contour offers since 1.6 after the 48 kHz measurement. Contour writes the Hub's sequence to bank 7; the unit tested keeps its active EQ on bank 9, ignores the index switch and takes the writes there.",
-    "runs": ["run:2026-10-21-moondrop-dawn-pro-2-01", "run:2026-10-21-moondrop-dawn-pro-2-02", "run:2026-10-24-moondrop-dawn-pro-2-04-mac", "run:2026-10-24-moondrop-dawn-pro-2-05-mac", "run:2026-10-24-moondrop-dawn-pro-2-06-mac", "run:2026-10-25-moondrop-dawn-pro-2-08-mac-eqtest-48k"]
+    "settings": { "result": "partial", "note": "Standalone PRE GAIN (0x23) was written, read and restored, 0 to -0.1 to 0 dB (2026-10-21-moondrop-dawn-pro-2-02 T14). The unit ignores a Global Gain write (register 0x03), so that row is read only in every build; the EQ write still sends 01 03 02 with the value read just before, as the Hub does, which changes nothing." },
+    "beyondVendor": "The vendor tool (MOONDROP Hub) offers PK, LS, HS, LP and HP, which Contour offers since 1.6 after the 48 kHz measurement. Contour writes the active user bank (7 or 9). The desk unit used bank 9.",
+    "runs": ["run:2026-10-21-moondrop-dawn-pro-2-01", "run:2026-10-21-moondrop-dawn-pro-2-02", "run:2026-10-24-moondrop-dawn-pro-2-04-mac", "run:2026-10-24-moondrop-dawn-pro-2-05-mac", "run:2026-10-24-moondrop-dawn-pro-2-06-mac", "run:2026-10-25-moondrop-dawn-pro-2-08-mac-eqtest-48k", "run:2026-12-14-dawn-pro-2-204015-mac-desk-shelf-4672"]
   }
 }

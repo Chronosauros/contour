@@ -54,11 +54,11 @@ class ProvenTest {
 
     @Test fun `the Micro's pass filters and positive preamp follow their own flags and the channel`() {
         release {
-            assertTrue(ProtocolMicro.passFiltersOn); assertFalse(ProtocolMicro.microPositivePreampOn) // LP and HP proven at 48 kHz on 25.10.2026, the positive preamp not (+3 does not raise the level)
+            assertTrue(ProtocolMicro.passFiltersOn); assertTrue(ProtocolMicro.microPositivePreampOn)
             assertTrue(FilterType.LOW_PASS in DeviceProtocol.MICRO.caps.types); assertTrue(FilterType.HIGH_PASS in DeviceTarget.MICRO.caps.types)
-            assertEquals(0, ProtocolMicro.PREAMP_MAX_EFFECTIVE_DB); assertEquals(0, DeviceProtocol.MICRO.preampMax); assertEquals(0.0, DeviceTarget.MICRO.preampMax)
-            assertEquals(0, WalkPlayProfiles.micro.preampMaxDb); assertTrue(FilterType.LOW_PASS in WalkPlayProfiles.micro.caps.types)
-            assertFalse(DeviceTarget.MICRO.preampFits(listOf(pk), 3.0))
+            assertEquals(6, ProtocolMicro.PREAMP_MAX_EFFECTIVE_DB); assertEquals(6, DeviceProtocol.MICRO.preampMax); assertEquals(6.0, DeviceTarget.MICRO.preampMax)
+            assertEquals(6, WalkPlayProfiles.micro.preampMaxDb); assertTrue(FilterType.LOW_PASS in WalkPlayProfiles.micro.caps.types)
+            assertTrue(DeviceTarget.MICRO.preampFits(listOf(pk), 3.0))
         }
         review {
             assertTrue(ProtocolMicro.passFiltersOn); assertTrue(ProtocolMicro.microPositivePreampOn)
@@ -75,7 +75,7 @@ class ProvenTest {
             assertTrue(ProtocolMicro.echoAPositivePreampOn); assertEquals(ProtocolMicro.VENDOR_PREAMP_MAX_DB, ProtocolMicro.ECHO_A_PREAMP_MAX_EFFECTIVE_DB)
             assertEquals(ProtocolMicro.VENDOR_PREAMP_MAX_DB, WalkPlayProfiles.echoA.preampMaxDb)
         }
-        // the Max and the TRN keep the preamp at 0 dB in every build: it is not the Micro's feature (the TRN has its own pass-filter flag: TrnDawnPassFilterTest; the Max's candidates are ProtocolMax.CANDIDATES_VERIFIED's)
+        // Each top follows its own record independently of the Micro.
         review {
             assertEquals(0, DeviceProtocol.TRN.preampMax); assertEquals(0, DeviceProtocol.MAX.preampMax)
         }
@@ -108,7 +108,7 @@ class ProvenTest {
     }
 
     @Test fun `a settings row is written when it is proven or in a review build, and USB AUDIO only where it re-enumerates under a known identity (KA15)`() {
-        val rows = (listOf(DeviceTarget.KA15, DeviceTarget.K13, DeviceTarget.MELODY, DeviceTarget.TINY_A).flatMap { it.settings } +
+        val rows = (listOf(DeviceTarget.KA15, DeviceTarget.K13, DeviceTarget.MELODY, DeviceTarget.TINY_A, DeviceTarget.FIIO_JIEZI).flatMap { it.settings } +
             DeviceTarget.DAWN_PRO_2.settings + DeviceTarget.ALLEGRO_MINI.settings)
         assertTrue(rows.any { it.writeVerified } && rows.any { !it.writeVerified && it.writeCommand != null })
         for (s in rows) {
@@ -126,13 +126,14 @@ class ProvenTest {
         release { assertFalse(unproven.writeEnabled); assertTrue(unproven.copy(writeVerified = true).writeEnabled) }
     }
 
-    @Test fun `the Allegro EQ switch and Global Gain are proven on the phone, the Dawn Pre Gain is review only and its Global Gain is never written`() {
+    @Test fun `the Allegro EQ switch and Global Gain are proven on the phone, the Dawn Pre Gain passed T14 and its Global Gain is never written`() {
         val allegro = DeviceTarget.ALLEGRO_MINI.settings.associateBy { it.id }
         val dawn = DeviceTarget.DAWN_PRO_2.settings.associateBy { it.id }
         release {
             // passed the PC bench (runs/2026-10-21-kiwi-ears-allegro-mini-02 T14) and the Pixel run 2026-10-24-kiwi-ears-allegro-mini-04-phone (EQ OFF/ON, Global Gain 1/15/13 VERIFIED): on in a release
             assertTrue(allegro.getValue("eq-switch").writeEnabled); assertTrue(allegro.getValue("global-gain").writeEnabled)
-            assertTrue(dawn.values.none { it.writeEnabled })
+            assertEquals(setOf("pre-gain"), dawn.filterValues { it.writeEnabled }.keys)
+            assertEquals(setOf("eq-switch", "global-gain"), DeviceTarget.MOONDROP_CHU_II_DSP.settings.filter { it.writeEnabled }.map { it.id }.toSet())
         }
         review {
             assertTrue(allegro.getValue("eq-switch").writeEnabled); assertTrue(allegro.getValue("global-gain").writeEnabled)
@@ -163,9 +164,9 @@ class ProvenTest {
             assertContentEquals(WalkPlay.computeIir(10000.0, 9.0, 0.71, WalkPlay.TYPE_HSQ, 96000.0, wrapQ30 = true), report.copyOfRange(8, 28))
             assertEquals(Math.round(0.71 * Math.sqrt(2.0) * 256).toInt(), plan.bands[0].registers().q256)
             assertTrue(max.matches(plan, plan.bands.map { it.registers() }, plan.preampDb))
-            // the other WalkPlay DACs never wrap
+            // the Micro plays the coefficient bytes and never wraps; the TRN plays the registers and wraps since 1.9.9 (its record's peq.wrapQ30)
             assertFailsWith<WalkPlay.Q30Overflow> { WalkPlay.bandWriteReport(plan.bands[0].copy(wrapQ30 = false), 0) }
-            assertFalse(DeviceProtocol.TRN.caps.wrapQ30); assertFalse(DeviceProtocol.MICRO.caps.wrapQ30)
+            assertTrue(DeviceProtocol.TRN.caps.wrapQ30); assertFalse(DeviceProtocol.MICRO.caps.wrapQ30)
         }
     }
 

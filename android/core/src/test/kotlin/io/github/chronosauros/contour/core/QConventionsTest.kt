@@ -84,8 +84,8 @@ class QConventionsTest {
             val read = c.importExact(FiioSnapshot(c.config.productName, c.config.userSlots.first(), 3, 0, p.bands))
             assertEquals(listOf(0.70, 1.0, 0.70), read.bands.map { it.q }.map { Math.round(it * 100) / 100.0 }, name)
             assertEquals(p.bands, plan(c, read.bands, read.preampDb).expected.bands, name)
-            // the editor's intended shelf Q range is the register range / sqrt2, peaks keep 0.1..10
-            assertEquals(0.1 / root2..10.0 / root2, t.qRange(FilterType.HIGH_SHELF), name)
+            val top = if (t == DeviceTarget.MELODY) 8.0 else 10.0 / root2
+            assertEquals(0.1 / root2..top, t.qRange(FilterType.HIGH_SHELF), name)
             assertEquals(0.1..10.0, t.qRange(FilterType.PEAK), name)
         }
         // the KA15 keeps its own, unchanged: shelves x sqrt2, peaks as set

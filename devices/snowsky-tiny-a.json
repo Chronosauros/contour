@@ -100,7 +100,7 @@
     "firmware": "bcdDevice 1.10 (FiiO Control reads V1.2.0) for the ranges, acoustic and settings results; the unit is on 1.30 since 06.12.2026, where only the UAC 1.0 run of 12.12.2026 (persistence) was done",
     "contour": null,
     "rangesAccepted": { "result": "pass", "note": "Ten bands on every slot (a count of 5 or 2 reads back as 10 with the old bands still active), USER1-3 and all seven filter types written and read back; preamp -12, 0 and +12 dB hold, whole dB only (-11.9 dB reads back -11.0)." },
-    "acoustic": { "result": "partial", "note": "PK within 0.008 dB with the register as Q; LS 100 Hz and HS 8000 Hz within 0.025 dB with shelf Q = register / sqrt2 (7 of 7 cases fit). BP, LP, HP and AP (a pass filter is kept at 0 dB) and the preamp level were not measured." },
+    "acoustic": { "result": "partial", "note": "PK within 0.008 dB with the register as Q; LS 100 Hz and HS 8000 Hz within 0.025 dB with shelf Q = register / sqrt2 (7 of 7 cases fit). Run 2026-10-24-snowsky-tiny-a-05 passed LP, HP, BP, AP magnitude and -6 dB. Run 2026-11-13-snowsky-tiny-a-08 measured the offset separately." },
     "persistence": {
       "result": "pass",
       "note": "Firmware 1.30 in UAC 1.0 (2972:0146), Pixel 9 Pro, 12.12.2026: a 4-band profile sent to USER3 read back the same after an unplug and replug. Before that only a slot switch and back and two cold plugs were checked."

@@ -138,8 +138,10 @@ data class WalkPlayResetBackup(
         if (profileId != profile.id) return listOf("The backup is of $profileId, not ${profile.id}")
         val out = ArrayList<String>()
         if (bands.size != profile.bands || bands.map { it.index }.sorted() != (0 until profile.bands).toList()) out += "Expected all ${profile.bands} bands, the backup holds ${bands.size}"
+        // The EQ probe's positive-preamp permission does not cover restoring a reset backup.
+        val restoreRange = profile.protocol.preampMin..minOf(0, profile.preampMaxDb)
         if (preampDb !in Byte.MIN_VALUE..Byte.MAX_VALUE) out += "The preamp ($preampDb dB) does not fit one byte"
-        else if (preampDb > profile.preampMaxDb) out += "The DAC holds a preamp of $preampDb dB, above the ${profile.preampMaxDb} dB Contour writes: it could not be written back"
+        else if (preampDb !in restoreRange) out += "The DAC holds a preamp of $preampDb dB outside the reset restore range $restoreRange dB"
         val len = if (profile.protocol == DeviceProtocol.TRN) WalkPlay.TRN_BAND_LEN else WalkPlay.BAND_LEN
         for (w in runCatching { writes(profile.caps.coefficientRateHz) }.getOrDefault(emptyList())) {
             val n = w.index + 1

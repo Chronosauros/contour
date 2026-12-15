@@ -333,7 +333,7 @@ private fun Works(outcome: UnknownProbe.Outcome) {
     }
 }
 
-/** The notice of the ADD flow: a DAC nobody has tested is used at the person's own risk. Under TEST EQ and ADD TO CONTOUR, on the DAC page of an added DAC under TEST, and on the DAC page of a supported cable whose write is open for its testers only ([io.github.chronosauros.contour.core.native.MoondropGen1Catalog.MAY_TESTER_WRITE]). */
+/** The notice of the ADD flow: a DAC nobody has tested is used at the person's own risk. Under TEST EQ and ADD TO CONTOUR, on the DAC page of an added DAC under TEST, and on the DAC page of a supported cable whose write is open for its testers only (its family's `testerWrite`; the Moondrop MAY, confirmed in the Beta 1.9.9-test1, is not one any more). */
 @Composable
 internal fun OwnRiskNotice(modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center) {
     Text(stringResource(R.string.add_own_risk), style = Type.notice, color = pal.text, textAlign = align, modifier = modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("add_own_risk"))

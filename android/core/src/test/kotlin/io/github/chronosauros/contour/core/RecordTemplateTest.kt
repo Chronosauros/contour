@@ -1,12 +1,14 @@
 package io.github.chronosauros.contour.core
 
 import io.github.chronosauros.contour.core.devices.GeneratedDevices
+import io.github.chronosauros.contour.core.native.FamilyState
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownRead
 import io.github.chronosauros.contour.core.native.WalkPlaySession
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -128,6 +130,29 @@ class RecordTemplateTest {
         assertTrue(cases[0].record(true).issues(shelf).isEmpty()); assertTrue(cases[0].add(true).issues(shelf).isEmpty())
         // and the target as shipped is the one of the switch as shipped
         assertEquals(DeviceTarget.NICEHCK_OCTAVE.issues(shelf), cases[0].add(AddedDacs.OCTAVE_SHELF_TESTER).issues(shelf))
+    }
+
+    @Test fun hiMaxKeepsItsOwnPreampCeiling() {
+        // hi-max.json and the added SchemeNo11 template allow -30..0, including the emulated HS offset.
+        val t = DeviceTarget.HI_MAX
+        val wp = requireNotNull(t.echo)
+        val dac = WalkPlaySessionTest.FakeDac(wp, 101)
+        val session = WalkPlaySession(wp, dac)
+        assertEquals(0, wp.preampMaxDb)
+        val pk = Band("p", FilterType.PEAK, 1000.0, -2.0, 1.0)
+        val hs = Band("h", FilterType.HIGH_SHELF, 8000.0, 4.0, 0.7)
+        for (p in listOf(profile("direct", pk, preamp = 1.0), profile("folded", hs, pk, preamp = -2.5))) {
+            val rejected = session.plan(p) as DevicePlan.Rejected
+            assertEquals(t.issues(p), rejected.issues)
+            assertTrue(rejected.issues.single().contains("outside -30..0"))
+        }
+        assertTrue(dac.events.isEmpty())
+        val flat = session.read()
+        val p = FamilyState.EchoA(wp, flat).importExact()
+        val positive = FamilyState.EchoA(wp, flat.copy(preampDb = 1))
+        assertFalse(positive.importable)
+        assertFailsWith<IllegalArgumentException> { positive.importExact() }
+        assertFalse(positive.matches(profile("flat", *p.bands.toTypedArray(), preamp = 1.0)))
     }
 
     // ---- the upgrade from 1.9.3: one entry for the DAC, the record wins ------------------------------------------------

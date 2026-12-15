@@ -31,7 +31,7 @@ import kotlinx.coroutines.sync.withLock
  * The SnowSky RETRO NANO as a DAC Contour controls over Bluetooth (GAIA over RFCOMM, [io.github.chronosauros.contour.core.native.FiioGaiaSession]): finding it, the permission, and the one control channel.
  *
  * Offered only when [DeviceTarget.bluetooth] is set (the tester switch of :core, [io.github.chronosauros.contour.core.native.RetroNanoBluetooth]), the phone has API 31+ and the installed package
- * REQUESTS BLUETOOTH_CONNECT (only the Beta and review manifests do): a build without the permission never touches a Bluetooth API. Found WITHOUT the permission: an audio output of type
+ * REQUESTS BLUETOOTH_CONNECT (the main manifest since 1.9.9, before that only the Beta and review manifests): a build without the permission never touches a Bluetooth API. Found WITHOUT the permission: an audio output of type
  * A2DP whose product name is the record's `bluetooth.name` ([outputPresent], also watched by an [AudioDeviceCallback]). The permission is needed only to open the channel ([connect]).
  *
  * The channel is open only around an operation (owner, 11.12.2026: "Tak, na krótko"): every operation opens it if it is closed ([ensureConnected]) and asks for the close when it ends ([releaseSoon]);
@@ -149,7 +149,7 @@ class BtDac(private val context: Context, private val scope: CoroutineScope, pri
         val key = outputKey() ?: return null
         if (present.orEmpty().startsWith(PENDING)) present = key // permission granted
         if (present != key) return null
-        return DacHandle(null, DeviceTarget.RETRO_NANO, key, bluetooth = r)
+        return DacHandle(null, DeviceTarget.RETRO_NANO_BT, key, bluetooth = r)
     }
 
     /** BLUETOOTH_CONNECT is granted and the last channel did not fail: the pill says CONNECTED instead of TAP TO CONNECT. */

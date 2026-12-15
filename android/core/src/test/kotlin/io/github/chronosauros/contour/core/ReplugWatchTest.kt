@@ -3,7 +3,6 @@ package io.github.chronosauros.contour.core
 import io.github.chronosauros.contour.core.native.ReplugWatch
 import io.github.chronosauros.contour.core.native.FiioAirLink
 import io.github.chronosauros.contour.core.native.KtMicroCatalog
-import io.github.chronosauros.contour.core.native.MoondropGen1Catalog
 import io.github.chronosauros.contour.core.native.UnknownReport
 import io.github.chronosauros.contour.core.native.withReplugResult
 import kotlinx.serialization.json.Json
@@ -104,8 +103,8 @@ class ReplugWatchTest {
         assertFalse(DeviceTarget.NICEHCK_OCTAVE.isUnderTest(octaveShelf = false))
         assertTrue(DeviceTarget.NICEHCK_OCTAVE.isUnderTest(octaveShelf = true))
         assertEquals(AddedDacs.OCTAVE_SHELF_TESTER, DeviceTarget.NICEHCK_OCTAVE.underTest)
-        // the records a tester switch holds open follow the switch (every switch is false in a release: then none is under test)
-        assertEquals(MoondropGen1Catalog.MAY_TESTER_WRITE, DeviceTarget.MOONDROP_MAY.underTest)
+        // confirmed by an owner's unit since the Beta 1.9.9-test1 (issue 26): the MAY writes in every build and asks nothing of its owner, as the DUSK-SP
+        assertFalse(DeviceTarget.MOONDROP_MAY.underTest)
         assertFalse(DeviceTarget.MOONDROP_DUSK.underTest)
         // confirmed by an owner's unit since 1.9.6-test7 (issue 56): the Air Link writes in every build and asks nothing of its owner
         assertFalse(DeviceTarget.FIIO_AIR_LINK?.underTest ?: false)

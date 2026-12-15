@@ -9,6 +9,13 @@
     <!-- Haptics composes vibration primitives through Vibrator; without this every tick throws SecurityException. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- The SnowSky RETRO NANO over Bluetooth (GAIA over RFCOMM, usb/DeviceController, bt/BtDac; the Beta since 1.9.8-test1, every build since 1.9.9): opening the channel to the paired unit
+         needs BLUETOOTH_CONNECT (the system's Nearby devices dialog), asked on the first tap on TAP TO CONNECT, never at start. Only on API 31+; below that BtDac touches no Bluetooth API. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+
     <application
         android:name=".ContourApplication"
         android:allowBackup="false"

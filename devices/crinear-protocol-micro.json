@@ -22,7 +22,7 @@
       "USB product string and bcdDevice not recorded in the sources read (dac-lab:devices/crinear-protocol-micro.md)",
       "Contour uses raw frequency and Q on the wire; devicePEQ's SchemeNo11 compensation (ratio 0.9775, cos-Nyquist Q) is deliberately left out (research/protocol/PROTOCOL.md:73-93; core/WalkPlay.kt:10-17)",
       "reads are the 1.2.2 predicates and parsers, permissive (core/DeviceProtocol.kt:225-262); A/B uses TEMP_WRITE, proven RAM-only on the Micro (core/DeviceProtocol.kt:24, core/WalkPlay.kt:289-292)",
-      "the WalkPlay web tool's Volume slider is the preamp frame 01 03 02 00 g (-16..+6 dB); Contour offers -30..0 dB and keeps the positive part off until the level moves",
+      "the WalkPlay web tool's Volume slider is the preamp frame 01 03 02 00 g (-16..+6 dB); Contour offers -30..+6 dB through the Micro-only verification flag, independently of Echo-A",
       "no vendor tool or UAC feature drives hardware volume (a Feature Unit 0x10 exists, no official tool uses it)"
     ]
   },
@@ -50,7 +50,7 @@
     "coefficientRateHz": 93750,
     "emulation": "micro-hs-as-ls"
   },
-  "preamp": { "present": true, "db": [-30, 0], "step": 0.1, "wholeDb": true, "registerOffsetDb": 0 },
+  "preamp": { "present": true, "db": [-30, 6], "step": 0.1, "wholeDb": true, "registerOffsetDb": 0 },
   "slots": {
     "user": [0],
     "declaredWritable": [0],
@@ -92,7 +92,7 @@
     "date": "2026-11-25",
     "firmware": "0.2 (VERSION command)",
     "contour": null,
-    "rangesAccepted": { "result": "pass", "note": "Eight bands, PK and LS, LP 8000 Hz, HP 100 Hz and the preamp written and read back byte for byte on the PC and on phones. The preamp is whole dB: +3 dB is accepted by the register but moved the level by +0.00 dB, so a positive preamp is not offered." },
+    "rangesAccepted": { "result": "pass", "note": "Eight bands, PK and LS, LP 8000 Hz, HP 100 Hz and the preamp written and read back byte for byte on the PC and on phones. The preamp is whole dB: +3 dB is accepted by the register but moved the level by +0.00 dB, so register verification does not imply a louder signal." },
     "acoustic": { "result": "pass", "note": "At a 48 kHz stream the PK mix, the shelf mix with the emulated HS, LP 8000, HP 100 and the preamp -6 (level -6.00 dB) pass. The DSP plays the coefficient bytes at 93 750 Hz (96 000 x 125/128), so Contour designs them for 93 750 Hz and every case fits within 0.057 dB; shelves play the slope form. The preamp at -10, -20 and -30 dB moves the level by -10.00, -20.00 and -30.00 dB (1:1), and the PK mix under a -20 dB preamp passes (2026-11-25)." },
     "persistence": { "result": "pass", "note": "A full send from a phone (eight bands, preamp -23 dB under MAX VOLUME -20, commit) read back the same after unplugging and plugging the unit into a Mac (2026-11-25). TEMP_WRITE alone is RAM-only (the earlier state came back after unplugging)." },
     "settings": { "result": "partial", "note": "The DAC page offers MAX VOLUME (-30..0 dB in whole dB): a fixed cut Contour adds under every profile's preamp and sends in the preamp frame, so the unit keeps it with the EQ. The mic gain row is read only: the unit takes the write for some values only (phone -3 accepted, -1 ignored; PC -1 ignored)." },

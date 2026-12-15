@@ -132,9 +132,9 @@
     },
     "settings": {
       "result": "partial",
-      "note": "Global Gain 13 -> 12 -> 13 written with SAVE and read back on the Mac (run 2026-11-20-moondrop-chu-ii-dsp-02-mac T14) and from the phone's DAC page (20.11.2026), as was the EQ switch ON -> OFF -> ON; their effect on the sound is not measured, so both rows stay read only."
+      "note": "Global Gain 13 -> 12 -> 13 written with SAVE and read back on the Mac (run 2026-11-20-moondrop-chu-ii-dsp-02-mac T14) and from the phone's DAC page (20.11.2026), as was the EQ switch ON -> OFF -> ON; both rows allow writes. Their effect on the sound has not been measured."
     },
-    "beyondVendor": "Against Moondrop Link (5 PEAK bands, -12 to +3 dB, 40-20000 Hz, Q 0.1-10) Contour adds low and high shelves (up to +-6 dB at Q 0.7-1.0), boosts up to +12 dB (+9 dB measured as drawn) and bands down to 10 Hz, each band at the frequency the DSP really plays. The EQ switch and Global Gain rows (KT registers 0x24 and 0x3B, not in any review of Link) are written and read back but stay read only until their effect is confirmed.",
+    "beyondVendor": "Against Moondrop Link (5 PEAK bands, -12 to +3 dB, 40-20000 Hz, Q 0.1-10) Contour adds low and high shelves (up to +-6 dB at Q 0.7-1.0), boosts up to +12 dB (+9 dB measured as drawn) and bands down to 10 Hz, each band at the frequency the DSP really plays. The EQ switch and Global Gain rows (KT registers 0x24 and 0x3B, not in any review of Link) are writable with read-back after SAVE.",
     "runs": [
       "run:2026-11-19-moondrop-chu-ii-dsp-01-mac-read",
       "run:2026-11-20-moondrop-chu-ii-dsp-02-mac",

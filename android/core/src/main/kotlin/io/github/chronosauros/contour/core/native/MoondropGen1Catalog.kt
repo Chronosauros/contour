@@ -27,13 +27,12 @@ object MoondropGen1Catalog {
     const val REPORT_BYTES = 62
 
     /**
-     * THE write switch of the Moondrop MAY (35D8:1497, https://github.com/Chronosauros/contour/issues/26) until an owner has confirmed a send: nobody has written a MAY with Contour, so its record says
-     * `driver.hardwareVerified` false, which alone means read only in a release ([Proven]; a beta is a release there). true = every build writes the MAY like the DUSK-SP (HOLD TO SEND to the Custom EQ and the PRESET
-     * row) and shows the risk notice of an added DAC on its DAC page ([Model.testerWrite]), for the beta its owners test; false = the MAY is not in the build at all, not even read only (a DAC nobody
-     * has confirmed never ships): [find] and [models] leave it out and [io.github.chronosauros.contour.core.DeviceTarget.usbRows] drops its identity, so it is NO DAC. The one line to change before a
-     * stable release when nobody has confirmed a send; once an owner has, the record's `hardwareVerified` becomes true and this switch no longer decides anything (set it true then).
+     * The write switch of the Moondrop MAY (35D8:1497, https://github.com/Chronosauros/contour/issues/26). Confirmed: the tester jrequiroso sent a profile from the Beta 1.9.9-test1 and Contour's unplug check read it
+     * back the same (14.12.2026), so the record says `driver.hardwareVerified` true and this switch no longer decides anything about the write: the MAY is written like the DUSK-SP in every build (HOLD TO SEND to the
+     * Custom EQ and the PRESET row) with no risk notice on its DAC page ([Model.testerWrite] is false). What the switch still does is keep the MAY in the build: true = [find], [models] and
+     * [io.github.chronosauros.contour.core.DeviceTarget.usbRows] have it; false = the MAY is NO DAC (not even read only). Keep it true.
      */
-    const val MAY_TESTER_WRITE = false
+    const val MAY_TESTER_WRITE = true
 
     /** One gen-1 model. The four constructor properties are what the golden dumps; the rest of the record is reached through [data]. */
     data class Model(
@@ -44,7 +43,7 @@ object MoondropGen1Catalog {
         val hardwareVerified: Boolean,
     ) {
         internal val data: MoondropGen1Data get() = dataByProductName.getValue(productName)
-        /** Nobody has confirmed a send to this cable yet and [MAY_TESTER_WRITE] lets its owners try one. */
+        /** Nobody has confirmed a send to this cable yet and [MAY_TESTER_WRITE] lets its owners try one (false for both cables now: the MAY's record is verified). */
         val testerWrite: Boolean get() = !hardwareVerified && productName == mayData.productName && MAY_TESTER_WRITE
         /** Every build writes this cable (the EQ and the preset row): proven on a unit, or opened for its testers. Anything else is written by a review build only ([Proven.on]). */
         val writesInRelease: Boolean get() = hardwareVerified || testerWrite

@@ -26,7 +26,7 @@ data class DeviceCapabilities(
     val shelfForm: ShelfForm,
     /**
      * Measured Q conventions of the DAC (records `peq.shelfQScale` and `peq.peakQScale`): the register holds intended Q x the scale for that type, so
-     * [qMin] and [qMax] are the register range and the Q the editor offers is that range divided by the scale ([qRange]). 1.0 = the register is the Q.
+     * [qMin] and [qMax] are the base register range. [qRange] applies the scale and the optional intended shelf limit. 1.0 = the register is the Q.
      */
     val shelfQScale: Double = 1.0,
     val peakQScale: Double = 1.0,
@@ -37,7 +37,9 @@ data class DeviceCapabilities(
     /**
      * A band whose biquad overflows signed Q30 is sent with its coefficients wrapped to int32, as devicePEQ's quantizer and byte split do, instead of being refused. Only for a DAC that
      * plays the registers and not the coefficient bytes, and only where that was measured to be right (the Protocol Max, see [ProtocolMax]); false everywhere else. The Protocol Micro and the Echo-A play the bytes, so a wrapped
-     * one would be a different filter. The TRN Black Pearl plays the registers like the Max (its record says it computes shelves from the registers and does not play the band-frame bytes), but the wrapped band was measured and enabled on the Max only, so on the TRN this stays false and an overflowing band is refused.
+     * one would be a different filter. The TRN Black Pearl plays the registers like the Max: since 1.9.9 its record has `peq.wrapQ30` (its shelves fit the registers within 0.07 dB on firmware 0.6 while the coefficient bytes
+ * miss by up to 1.4 dB, dac-lab runs 2026-10-25-trn-black-pearl-01/-02; audit contour-refs/audit-limits-2026-12-14), so a high-shelf boost such as TREBLE BOOST is no longer refused there; the wrapped
+ * bands were measured on the TRN (firmware 0.6) and on the Tanchjim SPACE II (firmware 1.3, also `peq.wrapQ30`), on a test rig and after a replug (dac-lab runs 2026-12-14-trn-black-pearl-03/-04, 2026-12-14-tanchjim-space-ii-02/-05); the Moondrop Dawn Pro 2 has the same flag in its record, passed through MoondropCodec (run 2026-12-14-moondrop-dawn-pro-2-02).
      */
     val wrapQ30: Boolean = false,
     /**
@@ -45,6 +47,12 @@ data class DeviceCapabilities(
      * 2026-12-04-aful-ember-01-06-mac-eqtest), so its register holds half of the intended gain. 1.0 = the register is the gain (every other DAC). The editor, the graph and AUTO work on the intended gain.
      */
     val shelfGainScale: Double = 1.0,
+    /** For this model only, encode an undefined auxiliary slope shelf using RBJ Q. */
+    val qShelfFallback: Boolean = false,
+    /** A high shelf alone passed the undefined-slope test on the Protocol Max. */
+    val qHighShelfFallback: Boolean = false,
+    /** Intended Q on scaled shelves only. All other types keep the base register limits. */
+    val shelfQMaxOverride: Double? = null,
 ) {
     /** The register-over-intended gain factor for a band of [type]. */
     fun gainScale(type: FilterType): Double = if (type.isShelf) shelfGainScale else 1.0
@@ -60,9 +68,12 @@ data class DeviceCapabilities(
         else -> 1.0
     }
 
-    /** The intended (acoustic) Q range for a band of [type]: the register Q range divided by [qScale]. */
-    fun qRange(type: FilterType): ClosedFloatingPointRange<Double> = qScale(type).let { qMin / it..qMax / it }.let { r ->
-        if (type.isShelf && shelfLimits != null) maxOf(r.start, shelfLimits.qMin)..minOf(r.endInclusive, shelfLimits.qMax) else r
+    /** The base register range divided by the scale, with any independent intended shelf ceiling. */
+    fun qRange(type: FilterType): ClosedFloatingPointRange<Double> {
+        val scale = qScale(type)
+        val top = if (type.isShelf && shelfQMaxOverride != null) shelfQMaxOverride else qMax / scale
+        val r = qMin / scale..top
+        return if (type.isShelf && shelfLimits != null) maxOf(r.start, shelfLimits.qMin)..minOf(r.endInclusive, shelfLimits.qMax) else r
     }
 
     /** The one Q a shelf has where [shelfLimits] narrow it to a single value (the Fosi DS3: 0.71, the unit plays its own shelf Q whatever is sent); null where a shelf's Q is a range. */
@@ -158,7 +169,7 @@ object ProtocolTrn {
     val passFiltersOn: Boolean get() = Proven.on(PASS_FILTERS_VERIFIED)
 
     /**
-     * THE verification flag of LOW PASS and HIGH PASS on the TRN Black Pearl in the app. False until a phone has written them and read them back (the PC bench has: 19.10.2026): the TRN then
+     * THE verification flag of LOW PASS and HIGH PASS on the TRN Black Pearl in the app. False until a phone has written them and read them back (PC registers 19.10.2026, LP 8000 and HP 100 measured 15.12.2026): the TRN then
      * offers PEAK and the shelves only, as released. One line to enable: set this to true.
      */
     const val PASS_FILTERS_VERIFIED = false
@@ -175,7 +186,7 @@ object ProtocolTrn {
  * [CANDIDATES_VERIFIED], and [Proven]: LOW PASS and HIGH PASS (native codes 4 and 5, the TRN's frames; they played within 0.1 dB, runs 12 and 20), gain up to +-[CANDIDATE_GAIN_DB] dB for peaks and shelves
  * (registers kept, run 08; -12 dB cuts and +9 dB boosts played, runs 16 and 19; devicePEQ's profile stops at +-10) and shelf boosts whose coefficient bytes overflow signed Q30 (sent wrapped to int32 as
  * devicePEQ sends them, [DeviceCapabilities.wrapQ30]; the unit plays the registers, run 16). The flag is true since the phone run of 10.11.2026 (dac-lab run 2026-11-10-crinear-protocol-max-22-phone: a full edge
- * profile with all three, VERIFIED, byte-identical after a replug), so a release offers them and the record states them (`peq.types`, `peq.gainDb`); the wrap is code, not data. Set false, a release goes back to PEAK
+ * profile with all three, VERIFIED, byte-identical after a replug), so a release offers them and the record states them (`peq.types`, `peq.gainDb`); the record also states wrapQ30. Set false, a release goes back to PEAK
  * and the two shelves at +-10 dB with the refusal of an overflowing shelf. The bench's `--pass-filters`, `--wide-gain` and `--wrap-q30` ([capabilities]) add the candidates one by one on top of that.
  */
 object ProtocolMax {
@@ -207,6 +218,8 @@ object ProtocolMax {
             gainMinDb = if (wideGain) -CANDIDATE_GAIN_DB else -VENDOR_GAIN_DB,
             gainMaxDb = if (wideGain) CANDIDATE_GAIN_DB else VENDOR_GAIN_DB,
             wrapQ30 = wrapQ30,
+            qShelfFallback = wrapQ30 && base.qShelfFallback,
+            qHighShelfFallback = wrapQ30 && base.qHighShelfFallback,
         )
     }
 }
@@ -220,7 +233,7 @@ object ProtocolMicro {
     val COEFFICIENT_SHELF_FORM: ShelfForm = ShelfForm.SLOPE
 
     // The caps are the record's (devices/crinear-protocol-micro.json). HIGH_SHELF has no native register type we trust on SchemeNo11: it is
-    // offered, sent as an emulated LOW_SHELF plus preamp (see [plan]); LP/HP are unverified, so held in the record and not offered.
+    // offered, sent as an emulated LOW_SHELF plus preamp (see [plan]); LP/HP are held in the record and offered through their own verification flag.
     private val CAPS_PLAIN: DeviceCapabilities = capabilities(false)
     private val CAPS_WITH_PASS: DeviceCapabilities = capabilities(true)
 
@@ -238,7 +251,7 @@ object ProtocolMicro {
 
     /** Device preamp limits (whole dB), from the record's `preamp.db`. */
     const val PREAMP_MIN_DB: Int = GeneratedDevices.CRINEAR_PROTOCOL_MICRO_PREAMP_MIN_DB
-    const val PREAMP_MAX_DB: Int = GeneratedDevices.CRINEAR_PROTOCOL_MICRO_PREAMP_MAX_DB
+    private const val NON_POSITIVE_MAX_DB = 0
 
     /**
      * THE verification flag of LOW PASS and HIGH PASS on the Protocol Micro (WalkPlay web tool, SchemeNo11: PK, LS, LP, HP; walkplay-plan.md item 3). True since the desk
@@ -250,12 +263,10 @@ object ProtocolMicro {
     /**
      * THE verification flag of a POSITIVE preamp on the Protocol Micro. The vendor's "Volume" slider (the EQ preamp) runs -16..+6 dB in 1 dB steps
      * (walkplay-plan.md item 5, decoded vendor code). Evidence: +6 dB reached the unit from the PC (T08) and from the phone;
-     * the desk measurement above 0 dB is still open (only -6 dB measured), and the plan forbids a preamp above 0 dB without a low volume.
-     * False: the preamp stays -30..0 as released. The lower bound never changes. One line to enable: set this to true.
-     * Measured 25.10.2026 at 48 kHz: preamp +3 is accepted by the register and reads back, but the level does not rise (+0.00 dB measured), so it stays off
-     * (run 2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k).
+     * The register read back +3 on 25.10.2026 without increasing the level (2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k).
+     * This flag certifies the register only. No added model or Echo-A inherits it.
      */
-    const val MICRO_POSITIVE_PREAMP_VERIFIED = false
+    const val MICRO_POSITIVE_PREAMP_VERIFIED = true
 
     /**
      * THE verification flag of a POSITIVE preamp on the Moondrop Echo-A (the Micro's code, its own evidence). Split from the Micro's on 25.10.2026: the Echo-A
@@ -264,13 +275,13 @@ object ProtocolMicro {
     const val ECHO_A_POSITIVE_PREAMP_VERIFIED = false
 
     /** The vendor slider's top (walkplay-plan.md item 5), whole dB. */
-    const val VENDOR_PREAMP_MAX_DB = 6
+    const val VENDOR_PREAMP_MAX_DB = GeneratedDevices.CRINEAR_PROTOCOL_MICRO_PREAMP_MAX_DB
 
-    /** The top of the Micro's device preamp the app takes now: the record's until [microPositivePreampOn], then the vendor's. */
-    val PREAMP_MAX_EFFECTIVE_DB: Int get() = if (microPositivePreampOn) VENDOR_PREAMP_MAX_DB else PREAMP_MAX_DB
+    /** The top of the Micro's device preamp the app takes now: the vendor's when [microPositivePreampOn], zero otherwise. */
+    val PREAMP_MAX_EFFECTIVE_DB: Int get() = if (microPositivePreampOn) VENDOR_PREAMP_MAX_DB else NON_POSITIVE_MAX_DB
 
-    /** The top of the Echo-A's device preamp the app takes now: the record's until [echoAPositivePreampOn], then the vendor's. */
-    val ECHO_A_PREAMP_MAX_EFFECTIVE_DB: Int get() = if (echoAPositivePreampOn) VENDOR_PREAMP_MAX_DB else PREAMP_MAX_DB
+    /** The top of the Echo-A's device preamp the app takes now: zero unless its own [echoAPositivePreampOn] gate is open. */
+    val ECHO_A_PREAMP_MAX_EFFECTIVE_DB: Int get() = if (echoAPositivePreampOn) VENDOR_PREAMP_MAX_DB else NON_POSITIVE_MAX_DB
 
     /** The Micro's record caps; with [passFilters] LOW PASS and HIGH PASS are offered too (the bench and the tests build both). */
     fun capabilities(passFilters: Boolean): DeviceCapabilities = GeneratedDevices.CRINEAR_PROTOCOL_MICRO.caps().let { base ->
@@ -338,11 +349,11 @@ object ProtocolMicro {
 
     /**
      * The register a send writes for a profile whose own register is [register], with [trimDb] under it: never below the floor. At the floor the clamp eats the trim,
-     * never the profile's own preamp, so a profile never plays louder with a trim than without one. [trimDb] 0 leaves [register] as it is.
+     * never the profile's own preamp, so a profile never plays louder with a trim than without one. [trimDb] 0 leaves [register] as it is. A positive register cannot undo a MAX VOLUME cut.
      */
     fun trimmedRegister(register: Int, trimDb: Int): Int {
         require(trimDb in TRIM_MIN_DB..0) { "MAX VOLUME $trimDb dB outside $TRIM_MIN_DB..0 dB" }
-        return if (trimDb == 0) register else maxOf(PREAMP_MIN_DB, register + trimDb)
+        return if (trimDb == 0) register else maxOf(PREAMP_MIN_DB, minOf(0, register) + trimDb)
     }
 
     /**
@@ -439,7 +450,7 @@ object ProtocolMicro {
         require(trimDb in TRIM_MIN_DB..0) { "MAX VOLUME $trimDb dB outside $TRIM_MIN_DB..0 dB" }
         val own = preampDb - trimDb
         // own in range: trimmedRegister(own, trimDb) == preampDb, so the import's own re-encode check against [own] is the check against the register read
-        return if (trimDb != 0 && preampDb >= PREAMP_MIN_DB && own <= maxDb) importUntrimmed(bands, own, caps, maxDb)
+        return if (trimDb != 0 && preampDb >= PREAMP_MIN_DB && own <= minOf(0, maxDb)) importUntrimmed(bands, own, caps, maxDb)
             else importUntrimmed(bands, preampDb, caps, maxDb)
     }
 

@@ -75,9 +75,13 @@ internal data class WalkPlayData(
     val shelfGainScale: Double = 1.0,
     /** The DAC plays the registers and not the coefficient bytes, measured (record `peq.wrapQ30`, optional): a biquad that overflows signed Q30 is sent wrapped instead of refused ([DeviceCapabilities.wrapQ30]). */
     val wrapQ30: Boolean = false,
+    val qShelfFallback: Boolean = false,
+    val qHighShelfFallback: Boolean = false,
+    val shelfQMaxOverride: Double? = null,
 ) {
     fun caps() = DeviceCapabilities(name, vendorId, productId, bands, gainMinDb, gainMaxDb, qMin, qMax, freqMinHz, freqMaxHz, types, preampWholeDb,
-        shelfQScale = shelfQScale, shelfForm = shelfForm, coefficientRateHz = coefficientRateHz, shelfGainScale = shelfGainScale, wrapQ30 = wrapQ30)
+        shelfQScale = shelfQScale, shelfForm = shelfForm, coefficientRateHz = coefficientRateHz, shelfGainScale = shelfGainScale, wrapQ30 = wrapQ30,
+        qShelfFallback = qShelfFallback, qHighShelfFallback = qHighShelfFallback, shelfQMaxOverride = shelfQMaxOverride)
 }
 
 /** The WalkPlay record of a device Contour only reads (the Echo-A): what its profile and its caps take from the record; the rest is [PendingRecords]. */
@@ -130,6 +134,9 @@ internal data class MoondropData(
     val preGainMaxDb: Double,
     val globalGainMinDb: Double,
     val globalGainMaxDb: Double,
+    /** The DAC plays the registers and not the coefficient bytes, measured (record `peq.wrapQ30`, optional): a band whose biquad overflows signed Q30 is sent wrapped instead of refused ([io.github.chronosauros.contour.core.native.MoondropCodec.bandWrite]). */
+    val wrapQ30: Boolean = false,
+    val qShelfFallback: Boolean = false,
 )
 
 /** A KT Micro record (Allegro Mini, JCally JM12): up to five bands as register pairs consecutive from [bandRegisterBase] (gain and frequency, then Q and type). One per record; each model has its own. */

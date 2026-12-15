@@ -143,7 +143,7 @@ class DeviceRecognitionTest {
     }
 
     /** `findDevice` knows every record; the Dawn Pro 2, the Allegro Mini, the JM12 (the last two share 31B2:0111), the JA11, the DUSK-SP, the MAY, the RETRO NANO, the JIEZI, the AD1, the Space II, the TP65, the CHU II DSP and the EMBER-01 need their exact USB product name, the Echo-A and the FreeDSP Mini (VID and PID only) do not. */
-    /** Every record's identity but those whose switch is off: the Kiwi Ears AD1 Pro ([KtMicroCatalog.AD1PRO_TESTER]) and the Moondrop MAY ([io.github.chronosauros.contour.core.native.MoondropGen1Catalog.MAY_TESTER_WRITE]) are not in the build then. */
+    /** Every record's identity but those whose switch is off: the Kiwi Ears AD1 Pro ([KtMicroCatalog.AD1PRO_TESTER]) and the Moondrop MAY ([io.github.chronosauros.contour.core.native.MoondropGen1Catalog.MAY_TESTER_WRITE]) are not in the build then (the MAY's switch is true: it is confirmed, the switch only keeps it in the build). */
     private val recordsOfThisBuild get() = DeviceTarget.usbRows()
 
     @Test fun `findDevice recognises every record, the JM12 and the Allegro Mini told apart by the USB name`() {

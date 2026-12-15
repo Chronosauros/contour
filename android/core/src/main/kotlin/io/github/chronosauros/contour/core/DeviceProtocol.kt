@@ -16,17 +16,15 @@ enum class DeviceProtocol private constructor(internal val data: WalkPlayData, v
     // The caps, preamp policy, factory flat of the spare slots and read bounds of each protocol are its record's (devices/*.json via GeneratedDevices).
     MICRO(GeneratedDevices.CRINEAR_PROTOCOL_MICRO),
     MAX(GeneratedDevices.CRINEAR_PROTOCOL_MAX),
-    // LOW PASS and HIGH PASS (native codes 4 and 5) are proven on the TRN's registers (19.10.2026) but stay out of the
-    // stable build: owner decision 14.10.2026, pass filters reach stable only with branch wip/pass-filters after the
-    // UMC202HD measurement. The record holds them in `peq.heldTypes`; the plain RBJ low-pass and high-pass biquads are in WalkPlay.scaledCoefficients
-    // (the Micro and the Echo-A send them through the same band frame), and a review build offers them through [ProtocolTrn.PASS_FILTERS_VERIFIED] and [Proven].
+    // TRN LP and HP (4 and 5) passed the Mac measurement on 2026-12-15. Keep them in heldTypes
+    // until the phone write and cold read (ProtocolTrn.PASS_FILTERS_VERIFIED).
     TRN(GeneratedDevices.TRN_BLACK_PEARL),
-    // The Tanchjim Space II (WalkPlay SchemeNo16, found by its USB name): the Protocol Max's code and write sequence with its own record (shelf Q = register, measured), proven on a unit from the Mac and a phone
+    // The Tanchjim Space II (WalkPlay SchemeNo16, found by its USB name): the Protocol Max's code and write sequence with its own record (shelf Q = register / sqrt2, measured), proven on a unit from the Mac and a phone
     // (13.11.2026; [WalkPlayProfiles.space2]).
     SPACE_2(GeneratedDevices.TANCHJIM_SPACE_II),
     // The EPZ TP65 (WalkPlay SchemeNo16, found by its USB name; supported since 1.8.2, tested by a TP65 owner on their unit with the tester versions 1.8.0-tp65test2 to 1.8.1-tp65test4,
     // issue #6, nothing measured by Contour): the Space II's read code with the catalog's range and types (+-10 dB; PEAK and the two shelves, each written and read back on the unit, the shelves
-    // with the Space II's shelf Q convention, not measured on a TP65), no DAC settings, its own preamp read ([preampRequest]) and its own write ([writeSequence]: band frames and the RAM apply,
+    // with the original scale of 1, not measured on a TP65), no DAC settings, its own preamp read ([preampRequest]) and its own write ([writeSequence]: band frames and the RAM apply,
     // no preamp, no flash), the only frames validated on the unit (devices/epz-tp65.json). Its preamp reply header is read the Space II's lenient way.
     EPZ_TP65(GeneratedDevices.EPZ_TP65),
     // The AFUL EMBER-01 (WalkPlay SchemeNo18, found by its USB name): the Space II's strict code with its own record and the commit without `01 05` and `01 17` ([WalkPlay.addedWriteSequence],
@@ -195,18 +193,14 @@ enum class DeviceProtocol private constructor(internal val data: WalkPlayData, v
         if (preampDb != null) preampRefusal(active, preampDb)?.let { issues += it }
         if (issues.isNotEmpty()) return DevicePlan.Rejected(issues)
         return runCatching {
-            // Native shelves: HIGH SHELF goes out as HSQ (no Micro LOW SHELF + preamp emulation), no freq/Q compensation.
-            // There is no exact emulation to fall back on here: the Micro's one is a low shelf of the opposite gain plus the high-shelf gain sum moved into the
-            // overall gain, which a boost needs to be positive, and the preamp of these DACs stops at 0 dB (the TRN: -30..0). So a shelf whose biquad leaves
-            // signed Q30 (a boost at a low corner) is refused below, before anything is sent, and the editor shows SendBlocked.band; `validate` of the bench asks this same rule.
+            // Native shelves have their own type codes. The record controls register scaling,
+            // overflow wrapping and the optional fallback for undefined auxiliary coefficients.
             // The EMBER-01's headroom is made of bands: a shelf turned round, or a cut band in front ([EmberHeadroom]).
             if (autoInsideEq && preampDb == null) EmberHeadroom.refusal(active, caps)?.let { return@runCatching DevicePlan.Rejected(listOf(it)) }
             val out = if (autoInsideEq && !asSet) EmberHeadroom.send(active, preampDb, caps) else null
             val sent = out?.bands ?: active
             val writes = List(caps.bands) { i -> if (i < sent.size) WalkPlay.bandWrite(i, sent[i], caps) else flatBand(i) }
-            // Preflight the entire payload, including native shelves, before the first USB write. A band whose
-            // biquad does not fit signed Q30 (original or quantised values) is refused, never wrapped. Slots follow
-            // the enabled bands in order; the editor numbers every band, enabled or not.
+            // Preflight every band. Coefficient-driven devices still reject Q30 overflow.
             val rows = bands.indices.filter { bands[it].enabled }
             val blocked = ArrayList<String>()
             writes.forEachIndexed { i, w ->
@@ -235,13 +229,14 @@ enum class DeviceProtocol private constructor(internal val data: WalkPlayData, v
     fun matches(profile: Profile, regs: List<WalkPlay.Registers>, preampDb: Int, trimDb: Int = 0): Boolean =
         if (this == MICRO) ProtocolMicro.matches(profile, regs, preampDb, trimDb)
         // an added SchemeNo16 or 18 may hold what 1.9.0 and 1.9.1 sent it with the Max's own limits (+-12 dB, a wrapped shelf boost): still the EQ it holds, though a send of it is refused now
-        else ((if (this == SCHEME_16) plan(profile.bands, profile.preampDb, ProtocolMax.CAPABILITIES) else plan(profile, trimDb)) as? DevicePlan.Ready)?.let { matches(it, regs, preampDb) } ?: false ||
+        else ((if (this == SCHEME_16) plan(profile.bands, profile.preampDb,
+                ProtocolMax.CAPABILITIES.copy(qShelfFallback = false, qHighShelfFallback = false, shelfQMaxOverride = null)) else plan(profile, trimDb)) as? DevicePlan.Ready)?.let { matches(it, regs, preampDb) } ?: false ||
             // the EMBER-01 with the bands and a preamp of another tool, or of Contour 1.9.2, which had it as an added DAC: the same EQ at the same level, in the registers as they stand
             (autoInsideEq && profile.preampDb != null && (plan(profile.bands, profile.preampDb, caps, asSet = true) as? DevicePlan.Ready)?.let { matches(it, regs, preampDb) } ?: false)
 
     /**
      * [trimDb]: the DAC's MAX VOLUME, taken back out of the preamp read ([ProtocolMicro.importExact]); 0 on every DAC but the Micro.
-     * [asHeld]: the registers as they stand, with a number for the preamp (the measuring rig's backup), instead of the EQ the person set ([EmberHeadroom.originals]); it changes nothing on the other DACs.
+     * [asHeld]: the registers as they stand, with a number for the preamp (the measuring rig's backup), instead of the EQ the person set ([EmberHeadroom.originals]); on the TRN this excludes the read-only +1 dB value.
      */
     fun importExact(bands: List<WalkPlay.DeviceBand>, preampDb: Int, caps: DeviceCapabilities = this.caps, trimDb: Int = 0, asHeld: Boolean = false): DacImport {
         if (this == MICRO) return ProtocolMicro.importExact(bands, preampDb, trimDb = trimDb)
@@ -251,7 +246,7 @@ enum class DeviceProtocol private constructor(internal val data: WalkPlayData, v
 
     /**
      * FROM DAC on the TRN Black Pearl and the Protocol Max (the same register-format tolerance): what the DAC holds, with the stored values as they are. A band outside the editor
-     * caps (the TRN's own tool stores e.g. -10.4 dB against +-10) comes in with its real value and a warning; the plan
+     * caps comes in with its real value and a warning; the plan
      * stays Rejected, but the TRN can fit an out-of-range frequency on send. A disabled slot (freq or Q 0, or
      * erased) is an empty spare and is left out wherever it stands. Anything else the planner refuses, or that cannot
      * be re-encoded to the same registers, is rejected. A band of a type this build does not offer (a LOW PASS or HIGH
@@ -260,7 +255,10 @@ enum class DeviceProtocol private constructor(internal val data: WalkPlayData, v
     private fun importExactTolerant(bands: List<WalkPlay.DeviceBand>, preampDb: Int, caps: DeviceCapabilities, asHeld: Boolean): DacImport {
         if (bands.size != caps.bands || bands.indices.any { bands[it].registers.index != it })
             return DacImport.Rejected(listOf("Expected all ${caps.bands} DAC slots in order"))
-        if (preampDb !in preampMin..preampMax) return DacImport.Rejected(listOf("DAC preamp outside supported policy"))
+        // TRN 0.5 and 0.6 can hold +1. Firmware 0.6 failed the initial write. Preserve the value
+        // for FROM DAC only, never for a rig backup that must be directly restorable.
+        val readOnlyPreamp = this == TRN && !asHeld && preampDb == 1
+        if (!readOnlyPreamp && preampDb !in preampMin..preampMax) return DacImport.Rejected(listOf("DAC preamp outside supported policy"))
         val held = bands.filter { it.enabled }
         val skipped = bands.size - held.size
         if (held.isEmpty()) return DacImport.Rejected(listOf("DAC holds no enabled band"))
@@ -287,9 +285,11 @@ enum class DeviceProtocol private constructor(internal val data: WalkPlayData, v
             return if (matches(candidate, held10, preampDb)) DacImport.Ready(eq, note.trim().ifEmpty { null })
                 else DacImport.Rejected(listOf("DAC state cannot be re-encoded exactly"))
         val refused = (candidate as DevicePlan.Rejected).issues
-        if (refused.all { SendBlocked.isBandRefusal(it) || it.endsWith(": outside ${caps.name} supported types/ranges") }) {
+        val importOnly = if (readOnlyPreamp) preampRefusal(eq.bands, preampDb.toDouble()) else null
+        if (refused.all { it == importOnly || SendBlocked.isBandRefusal(it) || it.endsWith(": outside ${caps.name} supported types/ranges") }) {
             val writes = List(caps.bands) { i -> if (i < reconstructed.size) WalkPlay.bandWrite(i, reconstructed[i], caps) else flatBand(i) }
             if (matches(DevicePlan.Ready(writes, preampDb), held10, preampDb)) {
+                if (importOnly != null) return DacImport.Ready(eq, refused.joinToString(" ") + note)
                 val fitsOnSend = this == TRN && DeviceFit.block(DeviceTarget.TRN,
                     Profile("dac", caps.name, bands = eq.bands, preampDb = eq.preampDb, createdAt = 0, updatedAt = 0)
                 ).let { it.simplifies && it.issues.isEmpty() }
@@ -321,7 +321,7 @@ enum class DeviceProtocol private constructor(internal val data: WalkPlayData, v
         require(buf[3].toInt() == 0 && buf[4].toInt() == 0) { "Invalid PEQ reply header" }
         val b = WalkPlay.parseBand(buf)
         // TRN and Max (the same register-format tolerance). A read reports what the DAC holds: the TRN's own tool can store values the editor refuses to send (a tester's
-        // Black Pearl, 11.10.2026: 9300 Hz, Q 2.0, -10.4 dB against the +-10 dB caps) and a Max can hold +-12 dB bands or a LOW PASS (the bench's candidates, dac-lab run 09), so an enabled band is checked
+        // Black Pearl, 11.10.2026: 9300 Hz, Q 2.0, -10.4 dB against the former +-10 dB caps) and a Max can hold +-12 dB bands or a LOW PASS (the bench's candidates, dac-lab run 09), so an enabled band is checked
         // against the register format only (frequency below the 96 kHz design rate's Nyquist, gain +-60 dB), never
         // against the caps; sending keeps the caps ([plan]). The type may be any code the unit takes (1 to 5, the
         // pass filters included): a read must not fail on what a tool wrote, or Contour could not replace it.

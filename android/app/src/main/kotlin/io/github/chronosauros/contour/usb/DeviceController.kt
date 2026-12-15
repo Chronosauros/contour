@@ -115,7 +115,7 @@ class DeviceController(private val context: Context, private val scope: Coroutin
     /** MAX VOLUME per DAC (the Protocol Micro's DAC page): every send and every read of that DAC goes through [client] with it. */
     val volumeTrims = VolumeTrims(context)
     /**
-     * The RETRO NANO over Bluetooth (the Beta; [BtDac.offered] is false in every build whose manifest does not request BLUETOOTH_CONNECT, and then nothing here touches Bluetooth). USB has priority:
+     * The RETRO NANO over Bluetooth (every build since 1.9.9; [BtDac.offered] is false in every build whose manifest does not request BLUETOOTH_CONNECT, and then nothing here touches Bluetooth). USB has priority:
      * [findDac] looks at the bus first, and [refresh] closes the Bluetooth channel whenever the DAC in use is not the Bluetooth one.
      */
     private val bluetooth = BtDac(context, scope, onPresence = { refresh(read = true) }, onLost = { scope.launch { refresh(read = false) } })

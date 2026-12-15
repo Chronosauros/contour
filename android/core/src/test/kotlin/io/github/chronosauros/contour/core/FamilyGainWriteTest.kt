@@ -304,6 +304,7 @@ class FamilyGainWriteTest {
         // persist belongs to the active bank: refused (nothing sent) on a preset index (3), allowed on Contour's banks (7 and 9)
         val off = FakeDawn(index = 3).also { it.banks[3] = it.banks.getValue(9).map { b -> b.copyOf().also { x -> x[35] = 3 } }.toTypedArray() }
         assertFailsWith<IllegalArgumentException> { MoondropSession(dawn, off).writeGain(G, -9.0, explicitHold = true, persist = true) }
+        assertFailsWith<IllegalArgumentException> { MoondropSession(dawn, off).writeGain(P, -0.1, explicitHold = true) }
         assertTrue(off.writes().isEmpty())
         val on7 = FakeDawn(index = 7)
         val p = MoondropSession(dawn, on7).writeGain(G, -9.0, explicitHold = true, persist = true)
@@ -334,11 +335,11 @@ class FamilyGainWriteTest {
         assertNotNull(bad.readback)
     }
 
-    @Test fun `the DAC Settings gain rows - the Allegro Global Gain is proven on the phone, the Dawn Pre Gain is not, the Dawn Global Gain has no write at all, and enabling one is the one flag`() {
+    @Test fun `the DAC Settings gain rows - the Allegro Global Gain is proven on the phone, the Dawn Pre Gain passed T14, the Dawn Global Gain has no write at all, and enabling one is the one flag`() {
         for (t in listOf(DeviceTarget.DAWN_PRO_2, DeviceTarget.ALLEGRO_MINI)) {
             for (s in t.settings.filter { it.id == FamilySettings.GLOBAL_GAIN || it.id == FamilySettings.PRE_GAIN }) {
-                // the Allegro Mini Global Gain passed the PC bench (runs/2026-10-21-kiwi-ears-allegro-mini-02 T14) and the phone (Pixel run 2026-10-24-kiwi-ears-allegro-mini-04-phone: steps 1, 15, 13 VERIFIED); the Dawn Pre Gain is unproven
-                assertEquals(t === DeviceTarget.ALLEGRO_MINI, s.writeVerified, "${t.caps.name} ${s.id}")
+                // the Allegro Mini Global Gain passed the PC bench (runs/2026-10-21-kiwi-ears-allegro-mini-02 T14) and the phone (Pixel run 2026-10-24-kiwi-ears-allegro-mini-04-phone: steps 1, 15, 13 VERIFIED); the Dawn Pre Gain passed the standalone round trip in T14
+                assertEquals(t === DeviceTarget.ALLEGRO_MINI || s.id == FamilySettings.PRE_GAIN, s.writeVerified, "${t.caps.name} ${s.id}")
                 // the Dawn Global Gain is read only in every build: the unit ignores 01 03 02 (RUN-DP3), so the row has no write command at all
                 assertEquals(t === DeviceTarget.DAWN_PRO_2 && s.id == FamilySettings.GLOBAL_GAIN, s.writeCommand == null, "${t.caps.name} ${s.id}")
                 assertEquals(s.copy(writeVerified = !s.writeVerified).copy(writeVerified = s.writeVerified), s)

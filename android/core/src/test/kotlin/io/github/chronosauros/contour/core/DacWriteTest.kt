@@ -64,8 +64,8 @@ class DacWriteTest {
         assertFailsWith<IllegalArgumentException> { codec(melody).setSetting(st(melody, "filter").copy(writeCommand = 0x04), 1) }
     }
 
-    @Test fun `USB AUDIO 0x20 is read-only on every model but the KA15`() {
-        for (t in listOf(melody, tiny)) {
+    @Test fun `USB AUDIO 0x20 is read-only on Tiny A and both Jades`() {
+        for (t in listOf(tiny, DeviceTarget.FIIO_JA11, DeviceTarget.FIIO_JIEZI)) {
             val e = assertFailsWith<IllegalArgumentException>(t.caps.name) { codec(t).setSetting(st(t, "uac"), 1) }
             assertTrue("read-only" in e.message.orEmpty(), e.message)
         }
@@ -194,6 +194,7 @@ class DacWriteTest {
         val port = WritablePort(melodyValues())
         val s = NativeSession(melody, port)
         assertFailsWith<IllegalArgumentException> { s.writeSetting("uac", 0) }
+        assertFailsWith<IllegalArgumentException> { NativeSession(DeviceTarget.FIIO_JA11, port).writeSetting("mic", 1) }
         assertFailsWith<IllegalArgumentException> { s.writeSetting("brightness", 3) } // not in the Melody list
         assertFailsWith<IllegalArgumentException> { s.writeSetting("filter", 9) }
         assertTrue(port.frames.isEmpty())
@@ -277,7 +278,7 @@ class DacWriteTest {
         val port = WritablePort(melodyValues())
         val s = NativeSession(melody, port)
         val e = assertFailsWith<IllegalArgumentException> { s.writeTest("uac", null) }
-        assertTrue("read-only" in e.message.orEmpty(), e.message)
+        assertTrue("off the bus" in e.message.orEmpty(), e.message)
         assertFailsWith<IllegalArgumentException> { s.writeTest("screen-off", null) }
         assertFailsWith<IllegalArgumentException> { s.writeTest("nothing", null) }
         assertTrue(port.frames.isEmpty())

@@ -186,13 +186,13 @@ object MoondropCodec {
      * pass filters are the plain RBJ low-pass and high-pass; peak and shelves are [WalkPlay.computeIir] (devicePEQ's, shelf slope
      * form). [coefficients] given = restore a band byte for byte as it was read. A shelf's Q register is the intended Q times [shelfQScale] (the unit plays the register divided by it,
      * [MoondropCatalog.Model.shelfQScale]); the biquad stays on the intended Q, as the register is what the DSP plays (measured 25.10.2026) and the coefficients are the vendor tool's design. */
-    fun bandWrite(index: Int, band: Band, coefficients: ByteArray? = null, shelfQScale: Double = 1.0): BandWrite {
+    fun bandWrite(index: Int, band: Band, coefficients: ByteArray? = null, shelfQScale: Double = 1.0, wrapQ30: Boolean = false, qShelfFallback: Boolean = false): BandWrite {
         val code = nativeCode(band.type)
         val freq = WalkPlay.toInt32(WalkPlay.jsRound(band.freqHz))
         val q8 = WalkPlay.toInt32(WalkPlay.jsRound(band.q * (if (band.type.isShelf) shelfQScale else 1.0) * 256))
         val g8 = if (band.type == FilterType.LOW_PASS || band.type == FilterType.HIGH_PASS) 0 else WalkPlay.toInt32(WalkPlay.jsRound(band.gainDb * 256))
         // The biquad uses the values as the user set them (as WalkPlay.bandWriteReport does); the registers get the rounded ones.
-        return BandWrite(index, freq, q8, g8, code, coefficients ?: biquad(band.type, band.freqHz, band.gainDb, band.q))
+        return BandWrite(index, freq, q8, g8, code, coefficients ?: biquad(band.type, band.freqHz, band.gainDb, band.q, wrapQ30, qShelfFallback))
     }
     /** The unit's own default band frequencies (bank 9 on the owner's unit, 21.10.2026). */
     private val DEFAULT_FREQS = intArrayOf(20, 60, 200, 600, 1400, 5400, 14000, 20000)
@@ -223,7 +223,7 @@ object MoondropCodec {
                 if (!pass && !(b.gainDb.isFinite() && b.gainDb in model.minGainDb..model.maxGainDb)) issues += "Band $n: gain ${b.gainDb} dB outside ${model.minGainDb}..${model.maxGainDb} dB"
                 val scale = if (b.type.isShelf) model.shelfQScale else 1.0
                 if (!(b.q.isFinite() && b.q in model.minQ / scale..model.maxQ / scale)) issues += "Band $n: Q ${b.q} outside ${model.minQ / scale}-${model.maxQ / scale}"
-                runCatching { bandWrite(i, b, coefficients[i], model.shelfQScale) }.getOrElse { e -> issues += "Band $n: ${e.message ?: "cannot be encoded"}"; neutralBand(i) }
+                runCatching { bandWrite(i, b, coefficients[i], model.shelfQScale, model.wrapQ30, model.qShelfFallback) }.getOrElse { e -> issues += "Band $n: ${e.message ?: "cannot be encoded"}"; neutralBand(i) }
             }
         }
         return Planned(writes, preGainDb, issues)
@@ -231,7 +231,7 @@ object MoondropCodec {
     /** The Q a band of [type] plays at, from its register [qRegister]: a shelf's register is the intended Q times the model's scale. */
     fun intendedQ(model: MoondropCatalog.Model, type: FilterType?, qRegister: Double): Double = if (type?.isShelf == true) qRegister / model.shelfQScale else qRegister
     fun nativeCode(type: FilterType): Int = MoondropCatalog.TYPES.entries.single { it.value == type }.key
-    private fun biquad(type: FilterType, freq: Double, gainDb: Double, q: Double): ByteArray = when (type) {
+    private fun biquad(type: FilterType, freq: Double, gainDb: Double, q: Double, wrapQ30: Boolean = false, qShelfFallback: Boolean = false): ByteArray = when (type) {
         FilterType.LOW_PASS, FilterType.HIGH_PASS -> {
             val w0 = freq * 2 * PI / DESIGN_FS
             val c = cos(w0)
@@ -240,7 +240,7 @@ object MoondropCodec {
             val (b0, b1) = if (type == FilterType.LOW_PASS) (1 - c) / 2 to (1 - c) else (1 + c) / 2 to -(1 + c)
             pack(doubleArrayOf(b0 / a0, b1 / a0, b0 / a0, 2 * c / a0, -(1 - alpha) / a0))
         }
-        else -> WalkPlay.computeIir(freq, gainDb, q, nativeCode(type))
+        else -> WalkPlay.computeIir(freq, gainDb, q, nativeCode(type), wrapQ30 = wrapQ30, qShelfFallback = qShelfFallback)
     }
     private fun pack(values: DoubleArray): ByteArray {
         val out = ByteArray(20)

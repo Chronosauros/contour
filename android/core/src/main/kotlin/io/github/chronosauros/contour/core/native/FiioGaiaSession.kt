@@ -8,7 +8,7 @@ data class GaiaActive(val eqOn: Boolean, val presetId: Int)
 /**
  * The SnowSky RETRO NANO over Bluetooth: [NativeSession]'s read and write for a FiiO record that has a `bluetooth` block ([FiioBluetooth]), returning the same [NativeState.Fiio] and
  * [NativeWriteResult] as the USB session, so the app treats both alike. GAIA v1 frames travel through a [GaiaPort] (the Android RFCOMM socket). What the session sends is what the USB path would plan for
- * the same profile: [FiioCodec.planOnExplicitSend] decides the registers (padding, Q and shelf scaling, whole-dB preamp), [FiioCodec.matches] decides the read-back; this class only carries them in GAIA
+ * the same profile: [FiioCodec.planOnExplicitSend] decides the registers (padding, Q and shelf scaling, tenths of a dB), [FiioCodec.matches] decides the read-back; this class only carries them in GAIA
  * frames. The registers of a band are the USB ones; only the type byte is translated, through the record's type maps.
  *
  * One request is in flight at a time: send, then wait for its reply (the record's `ackTimeoutMs`), never pipeline. The unit answers 30-450 ms late and also sends frames nobody asked for when its
@@ -21,8 +21,9 @@ data class GaiaActive(val eqOn: Boolean, val presetId: Int)
  * What the unit does with slots over Bluetooth (firmware 6.3 and 6.7, devices/snowsky-retro-nano.json): a band or preamp read or write carries the USER slot byte and does not change the active preset, so
  * a slot is read and written without selecting it, and the write selects the target slot only at the end.
  */
-class FiioGaiaSession(val target: DeviceTarget, private val port: GaiaPort, private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L }) {
-    private val config: FiioConfig = requireNotNull(target.fiio) { "Not a FiiO DAC" }
+class FiioGaiaSession(target: DeviceTarget, private val port: GaiaPort, private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L }) {
+    val target = if (target === DeviceTarget.RETRO_NANO) DeviceTarget.RETRO_NANO_BT else target
+    private val config: FiioConfig = requireNotNull(this.target.fiio) { "Not a FiiO DAC" }
     private val bt: FiioBluetooth = requireNotNull(config.bluetooth) { "${config.productName} has no Bluetooth block in its record" }
     private val codec = FiioCodec(config)
     private var framer = GaiaFramer(bt.vendor)
@@ -243,7 +244,7 @@ class FiioGaiaSession(val target: DeviceTarget, private val port: GaiaPort, priv
         val slot = targetSlot ?: requireNotNull(target.destinationSlot) { "No destination slot" }
         val ss = slotByte(slot)
         val presetId = requireNotNull(bt.presetIds[slot])
-        // the plan is the USB one, for the same profile: padding to ten bands, the intended preamp, Q and shelf scaling, whole-dB preamp; its frames are USB frames and are not used, its registers are
+        // the plan uses GAIA limits and the common register codec; its frames are USB frames and are not used, its registers are
         val plan = codec.planOnExplicitSend(profile.copy(bands = codec.padToDeviceCount(profile.bands), preampDb = profile.effectivePreampDb(config.shelfForm)), slot, true)
         val expected = plan.expected
         require(expected.count == GaiaCodec.BANDS) { "Planned ${expected.count} bands; the unit holds ${GaiaCodec.BANDS} per slot" }

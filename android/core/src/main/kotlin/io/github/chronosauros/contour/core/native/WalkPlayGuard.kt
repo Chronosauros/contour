@@ -16,7 +16,7 @@ import io.github.chronosauros.contour.core.WalkPlay
  *  - `01 05 01` .. `01 05 04` (meaning unknown; the vendor sends them only inside its reset). `01 05 xx` with any other `xx` is refused too;
  *  - `01 05 00` and `01 17 00` on the TRN (its write never sends them). On the Micro, the Max and the Echo-A they are steps of [WalkPlay.COMMIT_SEQUENCE]
  *    (devicePEQ's commit, hardware-proven on the Micro): they stay allowed there, as part of that commit, and nowhere else is one built;
- *  - a POSITIVE preamp (`01 03 02 00 g`, g above 0) unless the profile's [WalkPlayProfile.preampMaxDb] is above 0 (never in the app: [ProtocolMicro.MICRO_POSITIVE_PREAMP_VERIFIED], [ProtocolMicro.ECHO_A_POSITIVE_PREAMP_VERIFIED]).
+ *  - a POSITIVE preamp (`01 03 02 00 g`, g above 0) unless the profile's [WalkPlayProfile.preampMaxDb] is above 0 (model-specific limits, including independent Micro and Echo-A gates).
  *
  * Settings writes follow the tabs WalkPlay shows for the scheme: `01 11`, `01 16` and `01 1D` on the TRN and the Protocol Max (SchemeNo16, the DAC Filter tab, see
  * [WalkPlaySettings]), `01 19` (gain mode) on the TRN and the Tanchjim Space II only (the Max has a physical Eco / Boost switch that wins after every replug; the Space II kept LOW over a replug); `01 02` (mic) on every WalkPlay DAC (the MIC tab; the Max
@@ -131,7 +131,7 @@ object WalkPlayGuard {
                 0x17 -> if (u(payload, 2) != 0 || (trn && context != Context.RESET)) return "01 17 is not a step of ${profile.name}'s write"
                 WalkPlay.CMD_GLOBAL_GAIN -> {
                     val g = payload.getOrNull(4)?.toInt() ?: 0
-                    if (g > 0 && profile.preampMaxDb <= 0) return "a positive preamp ($g dB) is not verified on a unit: never sent"
+                    if (g > profile.preampMaxDb) return "a positive preamp ($g dB) is not verified on a unit: never sent"
                 }
                 WalkPlaySettings.CMD_GAIN_MODE ->
                     if (!trn && profile.protocol != DeviceProtocol.SPACE_2) return "0x%02x (gain mode) is not a setting of ${profile.name}: ".format(cmd) + if (profile.protocol == DeviceProtocol.MAX) "its physical Eco / Boost switch sets it and wins after every replug" else "WalkPlay shows it for SchemeNo16 only"

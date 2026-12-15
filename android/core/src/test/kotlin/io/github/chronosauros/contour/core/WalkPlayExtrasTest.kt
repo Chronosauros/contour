@@ -121,13 +121,13 @@ class WalkPlayExtrasTest {
 
     // ---- the Micro's flags -------------------------------------------------------------------------------------------------------------------------------
 
-    @Test fun `the Micro's pass filters are on, its positive preamp flags are off - released limits, preamp top 0 dB`() {
+    @Test fun `the Micro's pass filters are on, its positive register is independent of Echo-A`() {
         assertTrue(ProtocolMicro.PASS_FILTERS_VERIFIED)
-        assertFalse(ProtocolMicro.MICRO_POSITIVE_PREAMP_VERIFIED); assertFalse(ProtocolMicro.ECHO_A_POSITIVE_PREAMP_VERIFIED)
+        assertTrue(ProtocolMicro.MICRO_POSITIVE_PREAMP_VERIFIED); assertFalse(ProtocolMicro.ECHO_A_POSITIVE_PREAMP_VERIFIED)
         assertEquals(6, ProtocolMicro.VENDOR_PREAMP_MAX_DB)
-        assertEquals(0, ProtocolMicro.PREAMP_MAX_EFFECTIVE_DB)
-        assertEquals(0, DeviceProtocol.MICRO.preampMax)
-        assertEquals(0, micro.preampMaxDb); assertEquals(0, echo.preampMaxDb)
+        assertEquals(6, ProtocolMicro.PREAMP_MAX_EFFECTIVE_DB)
+        assertEquals(6, DeviceProtocol.MICRO.preampMax)
+        assertEquals(6, micro.preampMaxDb); assertEquals(0, echo.preampMaxDb)
         assertTrue(FilterType.LOW_PASS in ProtocolMicro.CAPABILITIES.types && FilterType.HIGH_PASS in ProtocolMicro.CAPABILITIES.types)
         assertTrue(FilterType.LOW_PASS in DeviceProtocol.MICRO.caps.types)
         assertEquals(ProtocolMicro.CAPABILITIES, ProtocolMicro.capabilities(true))
@@ -137,7 +137,7 @@ class WalkPlayExtrasTest {
     }
 
     @Test fun `with the preamp flag on the Micro plans up to +6 dB, HS fold included, with it off +1 dB is refused`() {
-        assertTrue(ProtocolMicro.plan(profile(listOf(pk), 1.0)) is DevicePlan.Rejected)
+        assertTrue(ProtocolMicro.plan(profile(listOf(pk), 1.0), ProtocolMicro.CAPABILITIES, 0) is DevicePlan.Rejected)
         val on = ProtocolMicro.plan(profile(listOf(pk), 6.0), ProtocolMicro.CAPABILITIES, 6) as DevicePlan.Ready
         assertEquals(6, on.preampDb)
         assertTrue(ProtocolMicro.plan(profile(listOf(pk), 7.0), ProtocolMicro.CAPABILITIES, 6) is DevicePlan.Rejected)
@@ -145,19 +145,19 @@ class WalkPlayExtrasTest {
         // the HS gain goes into the device preamp: 6 dB asked, -4 dB of HS, register 2
         val folded = ProtocolMicro.plan(profile(listOf(hs, pk), 6.0), ProtocolMicro.CAPABILITIES, 6) as DevicePlan.Ready
         assertEquals(2, folded.preampDb)
-        assertTrue(ProtocolMicro.preampFits(listOf(pk), 6.0, 6)); assertFalse(ProtocolMicro.preampFits(listOf(pk), 6.0))
+        assertTrue(ProtocolMicro.preampFits(listOf(pk), 6.0, 6)); assertFalse(ProtocolMicro.preampFits(listOf(pk), 6.0, 0))
         assertTrue(ProtocolMicro.preampRefusal(listOf(pk), 7.0, 6)!!.contains("-30..6 dB"), ProtocolMicro.preampRefusal(listOf(pk), 7.0, 6))
-        assertTrue(ProtocolMicro.preampRefusal(listOf(pk), 1.0)!!.contains("-30..0 dB"))
+        assertTrue(ProtocolMicro.preampRefusal(listOf(pk), 1.0, 0)!!.contains("-30..0 dB"))
         // through the session, the profile's own top is what counts
         val on6 = WalkPlaySession(micro.copy(preampMaxOverride = 6), Dac(micro))
         assertEquals(5, (on6.plan(profile(listOf(pk), 5.0)) as DevicePlan.Ready).preampDb)
-        assertTrue(WalkPlaySession(micro, Dac(micro)).plan(profile(listOf(pk), 5.0)) is DevicePlan.Rejected)
+        assertTrue(WalkPlaySession(micro.copy(preampMaxOverride = 0), Dac(micro)).plan(profile(listOf(pk), 5.0)) is DevicePlan.Rejected)
     }
 
     @Test fun `a device preamp of +5 dB is imported only when the profile's top allows it`() {
         val dac = Dac(micro).also { it.preamp = 5 }
         val snap = WalkPlaySession(micro, dac).read()
-        assertTrue(WalkPlaySession(micro, dac).importExact(snap) is DacImport.Rejected)
+        assertTrue(WalkPlaySession(micro.copy(preampMaxOverride = 0), dac).importExact(snap) is DacImport.Rejected)
         val ready = WalkPlaySession(micro.copy(preampMaxOverride = 6), dac).importExact(snap) as DacImport.Ready
         assertEquals(5.0, ready.eq.preampDb)
     }
@@ -252,8 +252,10 @@ class WalkPlayExtrasTest {
 
     @Test fun `a preamp above 0 dB is refused unless the profile's top allows it`() {
         val plus5 = payload(0x01, 0x03, 0x02, 0x00, 5)
-        for (profile in listOf(micro, echo, trn)) assertNotNull(refusal(plus5, profile), profile.id)
-        assertNull(refusal(plus5, micro.copy(preampMaxOverride = 6)))
+        for (profile in listOf(micro.copy(preampMaxOverride = 0), echo, trn)) assertNotNull(refusal(plus5, profile), profile.id)
+        for (profile in listOf(trn, WalkPlayProfiles.ember01, WalkPlayProfiles.max, WalkPlayProfiles.space2))
+            assertNotNull(refusal(payload(0x01, 0x03, 0x02, 0x00, 1), profile), profile.id)
+        assertNull(refusal(plus5, micro))
         assertNull(refusal(plus5, echo.copy(preampMaxOverride = 6)))
         assertNull(refusal(payload(0x01, 0x03, 0x02, 0x00, 0), micro))
         assertNull(refusal(payload(0x01, 0x03, 0x02, 0x00, 0xE2), micro))   // -30 dB
@@ -714,7 +716,18 @@ class WalkPlayExtrasTest {
         assertFailsWith<IllegalArgumentException> { flow.confirm(true) }                 // not backed up
         assertFailsWith<IllegalArgumentException> { flow.begin(backup.copy(bands = backup.bands.drop(1))) }
         assertFailsWith<IllegalArgumentException> { flow.begin(backup.copy(profileId = "trn")) }
-        assertFailsWith<IllegalArgumentException> { flow.begin(backup.copy(preampDb = 3)) }          // above the top Contour writes
+        assertFailsWith<IllegalArgumentException> { flow.begin(backup.copy(preampDb = 3)) }          // EQ permission does not cover reset restore
+        for (p in listOf(micro, echo, trn)) {
+            val copy = WalkPlaySession(p, Dac(p)).captureForReset(true, 1L)
+            assertTrue(copy.copy(preampDb = -30).problems(p).isEmpty())
+            for (unsafe in listOf(-31, 1)) {
+                val bad = copy.copy(preampDb = unsafe)
+                assertFailsWith<IllegalArgumentException> { WalkPlayResetFlow(p).begin(bad) }
+                val unit = Dac(p)
+                assertFailsWith<IllegalArgumentException> { WalkPlaySession(p, unit).restoreAfterReset(bad) }
+                assertTrue(unit.writes().isEmpty())
+            }
+        }
         assertFailsWith<IllegalArgumentException> { flow.begin(backup.copy(bands = backup.bands.map { it.copy(typeCode = 7) })) }
         flow.begin(backup)
         assertFailsWith<IllegalArgumentException> { flow.begin(backup) }

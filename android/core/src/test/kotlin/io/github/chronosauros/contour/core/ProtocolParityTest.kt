@@ -68,8 +68,15 @@ class ProtocolParityTest {
         assertTrue(max.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0) is DevicePlan.Ready)
         val refused = max.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0, ProtocolMax.capabilities(passFilters = true, wideGain = true, wrapQ30 = false)) as DevicePlan.Rejected
         assertEquals(listOf("Max band 1 cannot be represented safely. Reduce the boost, raise the shelf frequency or adjust Q."), refused.issues)
-        // a shelf with no finite biquad at all (a low shelf of -10 dB at the top of the shelf Q range) is blocked, wrapped or not
-        assertTrue(max.plan(listOf(Band("ls", FilterType.LOW_SHELF, 100.0, -10.0, 7.07)), -4.0) is DevicePlan.Rejected)
+        // Desk run 2026-12-14-max-215943: only the high shelf passed at -12 dB Q 6.
+        val steep = listOf(Band("hs", FilterType.HIGH_SHELF, 2560.0, -12.0, 6.0))
+        assertTrue(max.plan(listOf(Band("ls", FilterType.LOW_SHELF, 320.0, -12.0, 6.0)), -6.0) is DevicePlan.Rejected)
+        assertTrue(max.plan(steep, -6.0, max.caps.copy(qHighShelfFallback = false)) is DevicePlan.Rejected)
+        assertTrue(max.plan(steep, -6.0, max.caps.copy(wrapQ30 = false)) is DevicePlan.Rejected)
+        val native = (max.plan(steep, -6.0) as DevicePlan.Ready).bands.first()
+        assertEquals(WalkPlay.TYPE_HSQ, native.typeCode)
+        assertEquals(2172, native.registers().q256)
+        assertEquals(-3072, native.registers().gain256)
         // AUTO that needs more than -30 dB is refused with the number (it used to be sent as -30); an explicit -30 still sends.
         val stacked = List(5) { Band("p$it", FilterType.PEAK, 1000.0, 10.0, 0.7) }
         val tooLow = "this EQ needs -50 dB; Contour supports down to -30 dB for this device. Reduce the combined boosts."
@@ -536,7 +543,7 @@ class ProtocolParityTest {
 
     /**
      * Round 6: what is stored and sent is never louder than what the file, the typed number or AUTO asks for.
-     * One device rule: register = floor(d + 1e-6) must be in -30..0 (0 < d < 1 sends 0, d >= 1 is refused).
+     * The register floor is -30. The Micro accepts up to +6, the Max up to 0.
      */
     @Test
     fun `preamp is rounded down and never louder than asked`() {
@@ -558,7 +565,7 @@ class ProtocolParityTest {
             Case(micro, hsUp, -34.04, -34.1, null), Case(micro, hsUp, -33.6, -33.6, -30),
             Case(micro, hsDown, -26.4, -26.4, null), Case(micro, hsDown, -25.6, -25.6, -30),
             Case(micro, hsDown, 3.5, 3.5, -1), // round 5 sent register 0 here
-            Case(micro, hsDown, 5.0, 5.0, null),
+            Case(micro, hsDown, 5.0, 5.0, 1),
             Case(micro, flat, -40.0, -40.0, null),
             Case(micro, hs394, -3.95, -4.0, -1), Case(micro, hs394, -3.94, -4.0, -1), Case(micro, hs394, -3.9, -3.9, 0),
             Case(micro, hs396, -33.96, -34.0, null), // flooring would flip the verdict: the exact value is kept (see below)
@@ -577,7 +584,7 @@ class ProtocolParityTest {
         assertEquals(true, micro.preampFits(hs396, -33.96)); assertEquals(false, micro.preampFits(hs396, -34.0))
         assertEquals(-30, register(micro, hs396, -33.96))
         // refusal texts
-        val microText = "Preamp -34.1 dB needs device preamp -30.1 dB (HIGH SHELF adjustment +4 dB), outside -30..0 dB range"
+        val microText = "Preamp -34.1 dB needs device preamp -30.1 dB (HIGH SHELF adjustment +4 dB), outside -30..6 dB range"
         assertEquals(listOf(microText), (micro.plan(hsUp, -34.1) as DevicePlan.Rejected).issues)
         assertEquals(microText, micro.preampRefusal(hsUp, -34.1))
         assertEquals("Preamp -30.04 dB outside -30..0 dB policy", max.preampRefusal(flat, -30.04))
@@ -730,13 +737,13 @@ class ProtocolParityTest {
     @Test
     fun `manual preamp rejects out of range HS adjusted register without silent clamp`() {
         val shelf = Band("hs", FilterType.HIGH_SHELF, 8000.0, 4.0, 0.7)
-        val tooHigh = ProtocolMicro.plan(listOf(shelf), 0.0)
+        val tooHigh = ProtocolMicro.plan(listOf(shelf), 3.0)
         assertTrue(tooHigh is DevicePlan.Rejected)
         assertTrue(tooHigh.issues.any { it.contains("HIGH SHELF adjustment") })
         assertEquals(-30, (ProtocolMicro.plan(listOf(shelf), -34.0) as DevicePlan.Ready).preampDb)
         assertTrue(ProtocolMicro.plan(listOf(shelf), -34.1) is DevicePlan.Rejected)
         assertEquals(0, (ProtocolMicro.plan(listOf(shelf), -3.9) as DevicePlan.Ready).preampDb) // +0.1 is sent as 0, never louder
-        assertTrue(ProtocolMicro.plan(listOf(shelf), -2.9) is DevicePlan.Rejected) // +1.1 is refused
+        assertEquals(1, (ProtocolMicro.plan(listOf(shelf), -2.9) as DevicePlan.Ready).preampDb)
     }
 
     // ---- 6: which profile is on the DAC -----------------------------------------------------------

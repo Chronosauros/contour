@@ -155,12 +155,16 @@ class HardeningNativeTest {
             val model = requireNotNull(target.ktMicro)
             val codec = KtMicroCodec
             val before = codec.snapshot(model, "kt", codec.readQueries(model).map { KtMicroCodec.Reply("kt", it.reportId, it.payload) })
+            // Allegro Mini only takes peaks. JM12 accepts shelves within its own range.
             val q = if (target == DeviceTarget.ALLEGRO_MINI) 1.0 else 10.5
             val shelf = Band("b", FilterType.HIGH_SHELF, 8000.0, 1.0, q, enabled = false)
             val eq = Profile("p", "p", bands = listOf(Band("a", FilterType.PEAK, 1000.0, 1.0, 1.0), shelf),
                 preampDb = 0.0, createdAt = 0, updatedAt = 0)
             assertTrue(DeviceFit.block(target, eq).issues.isEmpty())
-            assertEquals(KtMicroCodec.RawBand(1, 0, 100, 1000, 0), codec.compile(eq, before).expectedBands[1])
+            val neutral = KtMicroCodec.RawBand(1, 0, 100, 1000, 0)
+            assertEquals(neutral, codec.compile(eq, before).expectedBands[1])
+            val legalOff = eq.copy(bands = listOf(eq.bands.first(), shelf.copy(type = FilterType.PEAK, q = 1.0)))
+            assertEquals(neutral, codec.compile(legalOff, before).expectedBands[1])
             val enabled = eq.copy(bands = listOf(shelf.copy(enabled = true)))
             assertTrue(codec.issues(model, enabled).isNotEmpty())
             assertFailsWith<IllegalArgumentException> { codec.compile(enabled, before) }

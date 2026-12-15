@@ -1,6 +1,6 @@
 // Device catalog generator for :core (applied from core/build.gradle.kts).
 //
-// Reads the strict-JSON records in <repo>/devices/*.json and writes one Kotlin file, GeneratedDevices, into the build
+// Reads the strict-JSON records in <repo>/devices/*.json (and, for the soundblooms.com catalog slugs only, <repo>/docs/devices/supported.json) and writes one Kotlin file, GeneratedDevices, into the build
 // directory; build.gradle.kts makes that directory a Kotlin source dir of :core, so compileKotlin runs this task first. Values are emitted as the
 // EXISTING types (FiioConfig, FiioCaptureIdentity, SettingPlacement) or the plain data classes of core/devices/CatalogTypes.kt - no runtime JSON,
 // no reflection. Behaviour (decoders, codecs, write sequences, the Micro high-shelf emulation) stays hand-written; only data moves here.
@@ -23,6 +23,11 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val records: ConfigurableFileCollection
+
+    /** docs/devices/supported.json: the site generator's list of supported DACs, read only for each record's soundblooms.com catalog page ([soundbloomsSlugs]). */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val supported: RegularFileProperty
 
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
@@ -65,6 +70,7 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         out.append("import kotlin.math.sqrt\n\n")
         out.append("internal object GeneratedDevices {\n")
         usbIds(out, recs)
+        soundbloomsSlugs(out, JsonSlurper().parse(supported.get().asFile), ids)
         for ((file, rec) in recs) when (val family = str(rec, "family", file)) {
             "fiio" -> fiioRecord(out, file, rec)
             "walkplay" -> if (str(rec, "status", file) == "stable") walkplayRecord(out, file, rec) else readOnlyWalkplayRecord(out, file, rec)
@@ -149,6 +155,31 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
             out.append("    val ${ident(id)}_ALT_USB: List<UsbIdentity> = listOf(${alts.joinToString(", ") { it.valName }})\n")
     }
 
+    // ---- soundblooms.com catalog page of every supported record ---------------------------------------------------------------------------
+
+    /**
+     * SOUNDBLOOMS_SLUGS: record id -> the slug of its page in the soundblooms.com DAC catalog, from `soundbloomsSlug` in docs/devices/supported.json (the site generator
+     * writes it from the device page's specs link; soundblooms.com reads the same file through /api/contour-sync, so the app links the page the site has). A record the
+     * list leaves out, or lists with no slug, gets no link. The slug must be plain [a-z0-9-]+: the app builds a bare https link from it, so no query string, tracking
+     * or affiliate parameter can ever reach the browser (F-Droid anti-features Tracking and Ads). The file is in the public tree, so an F-Droid build has it.
+     */
+    private fun soundbloomsSlugs(out: StringBuilder, list: Any?, ids: List<String>) {
+        val at = "docs/devices/supported.json"
+        val rows = list(list, at).mapIndexedNotNull { i, e ->
+            val entry = obj(e, "$at[$i]")
+            val id = str(entry, "id", "$at[$i]")
+            if (id !in ids) fail("$at[$i]: id \"$id\" has no device record in devices/*.json")
+            val slug = entry["soundbloomsSlug"] ?: return@mapIndexedNotNull null
+            if (slug !is String || !Regex("[a-z0-9]+(-[a-z0-9]+)*").matches(slug)) fail("$at[$i] ($id): soundbloomsSlug must be a plain slug [a-z0-9-], not $slug")
+            id to slug
+        }
+        rows.groupBy { it.first }.filter { it.value.size > 1 }.keys.takeIf { it.isNotEmpty() }?.let { fail("$at lists $it more than once") }
+        out.append("\n    /** The soundblooms.com catalog page of each record that has one (https://soundblooms.com/dacs/<slug>), by record id: docs/devices/supported.json `soundbloomsSlug`. */\n")
+        out.append("    val SOUNDBLOOMS_SLUGS: Map<String, String> = mapOf(\n")
+        for ((id, slug) in rows.sortedBy { it.first }) out.append("        ${ks(id)} to ${ks(slug)},\n")
+        out.append("    )\n")
+    }
+
     private fun idConsts(out: StringBuilder, name: String, vid: Int, pid: Int) {
         out.append("    const val ${name}_VENDOR_ID = $vid\n")
         out.append("    const val ${name}_PRODUCT_ID = $pid\n")
@@ -198,9 +229,10 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         if (!offset.isFinite() || !close(offset * 10, Math.round(offset * 10).toInt().toDouble()))
             fail("$at.preamp.registerOffsetDb must be in whole tenths of a dB")
         val preampDb = range(preamp, "db", "$at.preamp")
-        // FiioConfig derives the acoustic preamp range as gain range minus register offset; the record must say the same.
-        if (!close(preampDb.first, gain.first - offset) || !close(preampDb.second, gain.second - offset)) {
-            fail("$at.preamp.db ${preampDb} does not equal peq.gainDb ${gain} minus registerOffsetDb $offset")
+        for (db in listOf(preampDb.first, preampDb.second)) {
+            val raw = (db + offset) * 10
+            if (!raw.isFinite() || raw !in -32768.0..32767.0 || !close(raw, Math.rint(raw)))
+                fail("$at.preamp.db must fit signed tenths after registerOffsetDb")
         }
         if (!bool(preamp, "present", "$at.preamp")) fail("$at.preamp.present must be true for a fiio record")
 
@@ -307,9 +339,11 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         p("userSlotNames", userSlotNames.toString())
         p("userSlotPicker", bool(slots, "picker", "$at.slots").toString())
         p("shelfQScale", shelfQScale)
+        shelfQMax(peq, at)?.let { p("shelfQMaxOverride", it) }
         p("peakQScale", peakQScale)
         p("shelfForm", shelfForm)
         p("preampOffsetDb", dl(offset))
+        p("preampMinDb", dl(preampDb.first)); p("preampMaxDb", dl(preampDb.second))
         p("preampWholeDb", bool(preamp, "wholeDb", "$at.preamp").toString())
         p("hardwareVerified", bool(driver, "hardwareVerified", "$at.driver").toString())
         p("snowskyExchange", bool(driver, "snowskyExchange", "$at.driver").toString())
@@ -455,6 +489,13 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         }
         // optional (absent = false): measured to play the registers, so a biquad that overflows signed Q30 goes out wrapped
         if (peq.containsKey("wrapQ30")) p("wrapQ30", bool(peq, "wrapQ30", "$at.peq").toString())
+        shelfQMax(peq, at)?.let { p("shelfQMaxOverride", it) }
+        for (flag in listOf("qShelfFallback", "qHighShelfFallback")) {
+            if (flag in peq && bool(peq, flag, "$at.peq")) {
+                if (peq["wrapQ30"] != true || peq["shelfForm"] != "q") fail("$at: Q fallback requires register-driven Q shelves")
+                p(flag, "true")
+            }
+        }
         out.append("    )\n")
     }
 
@@ -568,6 +609,11 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         if (preGainUnknown) { p("preGainMinDb", "PendingRecords.${name}_PRE_GAIN_DB.start"); p("preGainMaxDb", "PendingRecords.${name}_PRE_GAIN_DB.endInclusive") }
         else { p("preGainMinDb", dl(preGain.first)); p("preGainMaxDb", dl(preGain.second)) }
         p("globalGainMinDb", dl(globalGain.first)); p("globalGainMaxDb", dl(globalGain.second))
+        if (peq.containsKey("wrapQ30")) p("wrapQ30", bool(peq, "wrapQ30", "$at.peq").toString())
+        if (peq.containsKey("qShelfFallback") && bool(peq, "qShelfFallback", "$at.peq")) {
+            if (peq["wrapQ30"] != true || peq["shelfForm"] != "q") fail("$at: Q fallback requires register-driven Q shelves")
+            p("qShelfFallback", "true")
+        }
         out.append("    )\n")
     }
 
@@ -981,6 +1027,16 @@ abstract class GenerateDeviceCatalog : DefaultTask() {
         else -> fail("$at.$key must be a number of Hz")
     }
 
+    // Optional intended Q ceiling for scaled shelves, independent of the PK/pass register range.
+    private fun shelfQMax(peq: Map<String, Any?>, at: String): String? {
+        if ("shelfQMax" !in peq) return null
+        val top = dbl(peq, "shelfQMax", "$at.peq")
+        val base = range(peq, "q", "$at.peq")
+        if (peq["shelfQScale"] != "sqrt2" || peq["shelfForm"] != "q" || top !in (base.second / Math.sqrt(2.0))..base.second)
+            fail("$at.peq.shelfQMax must extend scaled Q shelves within the base Q maximum")
+        return dl(top)
+    }
+
     private fun hex(i: Int): String = "0x%02X".format(i)
 
     private fun setOfInts(l: List<Int>): String = if (l.isEmpty()) "emptySet()" else "setOf(" + l.joinToString(", ") + ")"
@@ -1005,5 +1061,6 @@ tasks.register<GenerateDeviceCatalog>("generateDeviceCatalog") {
     description = "Generates GeneratedDevices.kt from the device records in <repo>/devices/*.json"
     // Same root rule as repoRoot in build.gradle.kts: the repo root is android/.. .
     records.from(fileTree(rootProject.projectDir.parentFile.resolve("devices")) { include("*.json") })
+    supported.set(rootProject.projectDir.parentFile.resolve("docs/devices/supported.json"))
     outputDir.set(layout.buildDirectory.dir("generated/devices/kotlin"))
 }

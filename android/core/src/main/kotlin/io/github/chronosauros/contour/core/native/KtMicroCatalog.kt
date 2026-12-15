@@ -230,7 +230,7 @@ object KtMicroCatalog {
         require(rate == 24000 || rate == 48000) { "the design rate is 24000 or 48000 Hz" }
         val data = allegroData.copy(
             name = a.name, vendorId = a.vid, productId = a.pid, productName = a.name, nameAliases = emptyList(), bands = a.bands, types = io.github.chronosauros.contour.core.AddedDac.OFFERED_TYPES,
-            gainMinDb = -12.0, gainMaxDb = 12.0, qMin = 0.2, qMax = 10.0, globalGainUserSteps = null, designRateHz = rate.toDouble(), assumedStreamHz = 48000.0,
+            freqMinHz = 20.0, gainMinDb = -12.0, gainMaxDb = 12.0, qMin = 0.2, qMax = 10.0, globalGainUserSteps = null, designRateHz = rate.toDouble(), assumedStreamHz = 48000.0,
             enableRegister = if (is3016(a.vid, a.pid)) kt3016Map.enableRegister else allegroData.enableRegister,
             // the shelves are the JM12's, AD1's and CHU II DSP's (their three records agree): type codes 3 and 4, the register Q is the shelf Q, within +-6 dB and Q 0.7 to 1.0
             shelfForm = jm12Data.shelfForm, shelfQScale = jm12Data.shelfQScale, shelfLimits = jm12Data.shelfLimits,

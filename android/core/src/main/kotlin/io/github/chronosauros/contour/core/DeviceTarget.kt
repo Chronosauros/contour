@@ -47,9 +47,9 @@ data class DeviceTarget private constructor(
 
     /**
      * The DAC is under test: Contour asks its owner to unplug it after a send and report the result (TestWatch). An added DAC ([isTest]), or a known one whose write is open only because a tester switch is on and nobody has confirmed a send
-     * to it: the Moondrop MAY ([MoondropGen1Catalog.MAY_TESTER_WRITE]) and the NiceHCK Octave while its shelf gain is the tester's
+     * to it: the NiceHCK Octave while its shelf gain is the tester's
      * ([AddedDacs.OCTAVE_SHELF_TESTER], [octaveShelf]). The other tester switches (SchemeNo15, the inferred WalkPlay ids, the KT rate, the U3, the S-Link, the KT text read) only widen what ADD TO CONTOUR offers, so what they let in is [isTest]
-     * already; the FreeDSP Mini, the EPZ TP65, the Kiwi Ears AD1 Pro (since 1.9.6-test4, [KtMicroCatalog.Model.hardwareVerified]) and the FiiO Air Link (since 1.9.6-test7, its record's hardwareVerified) are confirmed and never under test. A release (every switch false) has only the added DACs.
+     * already; the FreeDSP Mini, the EPZ TP65, the Kiwi Ears AD1 Pro (since 1.9.6-test4, [KtMicroCatalog.Model.hardwareVerified]) the FiiO Air Link (since 1.9.6-test7, its record's hardwareVerified) and the Moondrop MAY (since 1.9.9-test1, its record's hardwareVerified) are confirmed and never under test. A release (every switch false) has only the added DACs.
      */
     fun isUnderTest(octaveShelf: Boolean = AddedDacs.OCTAVE_SHELF_TESTER): Boolean =
         isTest || gen1?.testerWrite == true || ktMicro?.testerWrite == true || fiioTesterWrite ||
@@ -67,7 +67,7 @@ data class DeviceTarget private constructor(
     val fiio: FiioConfig? get() = fiioRecord?.let { if (SnowSkyMelody.isRecord(it)) SnowSkyMelody.CONFIG else if (FiioKa15.isRecord(it)) FiioKa15.CONFIG else if (FiioJa11.isRecord(it)) FiioJa11.CONFIG else if (FiioAirLink.isRecord(it)) FiioAirLink.CONFIG else it }
 
     /**
-     * The Bluetooth (GAIA over RFCOMM) side of this DAC: the record's `bluetooth` block while [RetroNanoBluetooth.RETRO_NANO_BT_TESTER] is true (the Beta), else null, so a build with the switch false
+     * The Bluetooth (GAIA over RFCOMM) side of this DAC: the record's `bluetooth` block while [RetroNanoBluetooth.RETRO_NANO_BT_TESTER] is true (every build since 1.9.9, the Beta since 1.9.8-test1), else null, so a build with the switch false
      * offers no Bluetooth transport for any DAC. Only the SnowSky RETRO NANO has the block. [FiioGaiaSession] reads the block from [fiio], not from here: the switch decides what the app shows, not what the session can do.
      */
     val bluetooth: FiioBluetooth? get() = if (RetroNanoBluetooth.RETRO_NANO_BT_TESTER) fiio?.bluetooth else null
@@ -127,12 +127,14 @@ data class DeviceTarget private constructor(
 
     /** The target of the record itself: this one without the [usbWritesOff] a lookup under an alternate identity set. */
     internal val ofRecordIdentity: DeviceTarget get() = when {
+        this === RETRO_NANO_BT -> RETRO_NANO
         fosi?.uac1 == true -> FOSI_DS3
         usbWritesOff -> copy(usbWritesOff = false)
         else -> this
     }
     /** This target as found under an identity the record never writes ([readOnly] whatever the build says); see [usbWritesOff]. */
     private fun withoutWrites(): DeviceTarget = copy(usbWritesOff = true)
+
     /** The DAC has a preamp the app writes; the Allegro Mini has none (its Global Gain is the analog DAC gain, never written). */
     val hasPreamp: Boolean get() = ktMicro == null && gen1 == null
     /** What the preamp is called on this DAC: the Moondrop manufacturer's name for register 0x23. */
@@ -180,7 +182,7 @@ data class DeviceTarget private constructor(
 
         DeviceCapabilities(f.productName, f.capture?.vendorId ?: 0, f.capture?.productId ?: 0, f.maxFilters,
             f.minGainDb, f.maxGainDb, f.minQ, f.maxQ, f.minFrequencyHz.toDouble(), f.maxFrequencyHz.toDouble(),
-            f.typeCodes.keys, f.preampWholeDb, shelfForm = f.shelfForm, shelfQScale = f.shelfQScale, peakQScale = f.peakQScale)
+            f.typeCodes.keys, f.preampWholeDb, shelfForm = f.shelfForm, shelfQScale = f.shelfQScale, peakQScale = f.peakQScale, shelfQMaxOverride = f.shelfQMaxOverride)
     } ?: familyCaps()
     /** The limits of the 1.6 families, from their :core catalogs; only what Contour offers is in [DeviceCapabilities.types] (the Dawn Pro 2: PEAK, plus its shelves and pass filters behind their flags). */
     private fun familyCaps(): DeviceCapabilities = when {
@@ -303,6 +305,7 @@ data class DeviceTarget private constructor(
             val found = mutableListOf<String>()
             profile.bands.forEachIndexed { i, b ->
                 val n = i + 1
+                if (!b.enabled) return@forEachIndexed // FiioCodec pads incompatible OFF bands
                 // Shelves and peaks have their own intended Q range when the DAC stores a scaled Q (KA15 shelves, K13 peaks: up to 7.07).
                 val scaled = caps.qScale(b.type) != 1.0
                 val (qLo, qHi) = caps.qRange(b.type).let { it.start to it.endInclusive }
@@ -441,6 +444,10 @@ data class DeviceTarget private constructor(
         val FIIO_JA11 = DeviceTarget(fiioRecord = FiioCatalog.JA11)
         /** The SnowSky RETRO NANO (0A12:4007, found by its USB name) and the FiiO JadeAudio JIEZI (2972:0151, found by its USB name): both written and read back from a phone on 13.11.2026, so their records say `hardwareVerified` true. */
         val RETRO_NANO = DeviceTarget(fiioRecord = FiioCatalog.RETRO_NANO)
+        /** GAIA has its own verified type map and 0.1 dB preamp (firmware 6.7, BT write followed by USB read). */
+        val RETRO_NANO_BT = DeviceTarget(fiioRecord = FiioCatalog.RETRO_NANO.let { usb ->
+            usb.copy(typeCodes = usb.typeCodes.filterKeys { it in requireNotNull(usb.bluetooth).types }, preampWholeDb = false)
+        })
         val FIIO_JIEZI = DeviceTarget(fiioRecord = FiioCatalog.JIEZI)
         /** The FiiO Air Link (2972:0158, found by its USB name "FIIO Air Link"; Output 7 and no Input 7, replies on Input 8 or 9): null while [FiioAirLink.AIRLINK_TESTER] is false, the record is then not in this build. Verified since 1.9.6-test7 (issue 56: an owner's unit on firmware 2.3.0 kept a send over an unplug), so every build writes it. */
         val FIIO_AIR_LINK: DeviceTarget? = if (FiioAirLink.AIRLINK_TESTER) DeviceTarget(fiioRecord = FiioAirLink.record) else null
@@ -488,7 +495,7 @@ data class DeviceTarget private constructor(
         private val SCHEME_18_SHELVES = DeviceTarget(walkplay = DeviceProtocol.SCHEME_18_SHELVES)
         /** The Moondrop DUSK-SP (35D8:1499, found by its USB name; [readOnly] in a release until its record says `hardwareVerified`). */
         val MOONDROP_DUSK = DeviceTarget(gen1 = MoondropGen1Catalog.duskSp)
-        /** The Moondrop MAY (35D8:1497, found by its USB name, the DUSK-SP's protocol): read by two owners with 1.9.1, not yet written by anyone with Contour; while [MoondropGen1Catalog.MAY_TESTER_WRITE] is true every build writes it, while false no lookup finds it ([usbRows]). */
+        /** The Moondrop MAY (35D8:1497, found by its USB name, the DUSK-SP's protocol): read by two owners with 1.9.1 and written by one with the Beta 1.9.9-test1 (unplug check, issue 26: its record is hardwareVerified, every build writes it); while [MoondropGen1Catalog.MAY_TESTER_WRITE] is false no lookup finds it ([usbRows]). */
         val MOONDROP_MAY = DeviceTarget(gen1 = MoondropGen1Catalog.may)
         /** One DS3 record, two exact-name USB identities. UAC 1.0 reads eight bands and writes USB mode and game effect only. */
         val FOSI_DS3 = DeviceTarget(fosi = FosiCatalog.ds3)
@@ -612,6 +619,17 @@ data class DeviceTarget private constructor(
          * target no record names (the pass-filter variants of the tests and the bench).
          */
         fun recordIdOf(target: DeviceTarget): String? = target.ofRecordIdentity.let { t -> byRecord.entries.firstOrNull { it.value == t }?.key }
+
+        /**
+         * The page of [target] in the soundblooms.com DAC catalog (https://soundblooms.com/dacs/<slug>, the slug from docs/devices/supported.json through
+         * [GeneratedDevices.SOUNDBLOOMS_SLUGS]), or null: an added (TEST) DAC, a record no catalog page names. The bare page address: the app adds only its
+         * source marker when it opens it (openSoundblooms in the app), nothing about who opened it.
+         */
+        fun soundbloomsUrlOf(target: DeviceTarget): String? =
+            recordIdOf(target)?.let { GeneratedDevices.SOUNDBLOOMS_SLUGS[it] }?.let { "$SOUNDBLOOMS_DACS$it" }
+
+        /** The DAC catalog of soundblooms.com; a record's page is this plus its slug ([soundbloomsUrlOf]). */
+        const val SOUNDBLOOMS_DACS = "https://soundblooms.com/dacs/"
 
         /** The target of a device record id ([recordIdOf]); null for an id no record has (any longer). */
         fun ofRecord(recordId: String): DeviceTarget? = byRecord[recordId]

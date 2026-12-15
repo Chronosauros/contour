@@ -101,6 +101,9 @@ object MoondropCatalog {
         val hardwareVerified: Boolean = false,
         /** The Moondrop FreeDSP Mini route (record `moondrop-freedsp-mini`): read with FreeDSP-Studio's Mini frames ([FreeDspMiniCodec]), written only by [MoondropSession.writeMini] and only while [FREEDSP_MINI_TESTER_WRITE] is true. Every other model: false. */
         val freedspMini: Boolean = false,
+        /** A band whose biquad overflows signed Q30 (a high-shelf boost at a low corner) is sent wrapped instead of refused (record `peq.wrapQ30`): the unit plays the registers. Dawn Pro 2 since 1.9.9, measured on a test rig (dac-lab run 2026-12-14-moondrop-dawn-pro-2-02-mac-eqtest-wrap: four wrapped and plain shelf and peak cases within 0.016 dB). */
+        val wrapQ30: Boolean = false,
+        val qShelfFallback: Boolean = false,
     ) {
         /** Every frame with OP 0x01 is refused for this model, before any I/O ([MoondropSession]): the FreeDSP Mini while [FREEDSP_MINI_TESTER_WRITE] is false. With the switch on, its allow-list is the only way out. */
         val writesBlocked: Boolean get() = freedspMini && !FREEDSP_MINI_TESTER_WRITE
@@ -112,7 +115,7 @@ object MoondropCatalog {
 
     val dawnPro2 = Model(dawn.productName, setOf(dawn.productId), dawn.bands, dawn.reportId, dawn.writableIndex, dawn.writableIndexes,
         dawn.gainMinDb, dawn.gainMaxDb, dawn.qMin, dawn.qMax, dawn.shelfQScale, dawn.shelfForm, dawn.freqMinHz, dawn.freqMaxHz,
-        dawn.preGainMinDb, dawn.preGainMaxDb, dawn.globalGainMinDb, dawn.globalGainMaxDb, dawn.reportBytes, hardwareVerified = true)
+        dawn.preGainMinDb, dawn.preGainMaxDb, dawn.globalGainMinDb, dawn.globalGainMaxDb, dawn.reportBytes, hardwareVerified = true, wrapQ30 = dawn.wrapQ30, qShelfFallback = dawn.qShelfFallback)
     val models = listOf(dawnPro2)
 
     /**

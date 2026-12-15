@@ -33,9 +33,12 @@ data class FiioBluetooth(
 
 /**
  * THE switch of the Bluetooth transport of the SnowSky RETRO NANO. false = nothing in the app changes: [io.github.chronosauros.contour.core.DeviceTarget.bluetooth] is null and no screen
- * offers the transport. true = the Beta builds: the target exposes its [FiioBluetooth] block and the app may open the RFCOMM channel. The beta branch flips this one constant.
+ * offers the transport. true = the target exposes its [FiioBluetooth] block and the app may open the RFCOMM channel: the Beta since 1.9.8-test1, every build since 1.9.9
+ * (verified on the owner's unit 11.12.2026, run 2026-12-11-snowsky-retro-nano-bt-ondemand).
  * [FiioGaiaSession] itself does not read it (the tests drive the session with the switch false).
+ * The site's Bluetooth mark on contoureq.app follows this constant too (android/tools/site/devices/badges.py reads the line below): keep it a
+ * single `const val` line whose value is the literal true or false.
  */
 object RetroNanoBluetooth {
-    const val RETRO_NANO_BT_TESTER = false
+    const val RETRO_NANO_BT_TESTER = true
 }

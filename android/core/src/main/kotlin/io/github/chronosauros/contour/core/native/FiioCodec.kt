@@ -85,6 +85,7 @@ class FiioCodec(val config: FiioConfig) {
     init {
         require(config.reportId in 1..255 && config.maxFilters in 1..255)
         require(config.saveCommand == 0x19) // 0x21 is RESET_TO_FACTORY in FiiO's own command table
+        require(config.registerPreampMinDb in -3276.8..3276.7 && config.registerPreampMaxDb in config.registerPreampMinDb..3276.7)
         require(config.minGainDb.isFinite() && config.maxGainDb.isFinite() && config.minGainDb <= config.maxGainDb)
         require(config.minQ.isFinite() && config.maxQ.isFinite() && config.minQ > 0 && config.minQ <= config.maxQ)
         require(config.minFrequencyHz >= 1 && config.maxFrequencyHz <= 65535 && config.minFrequencyHz <= config.maxFrequencyHz)
@@ -94,6 +95,9 @@ class FiioCodec(val config: FiioConfig) {
         require(config.typeCodes.values.all { it in 0..255 })
         require(config.userSlots.all { it in 0..255 && it in config.declaredWritableSlots && it !in config.stockSlots && it != config.bypassSlot })
         require(config.shelfQScale.isFinite() && config.shelfQScale > 0) { "Invalid shelf Q scale" }
+        config.shelfQMaxOverride?.let {
+            require(config.shelfQScale > 1 && it in (config.maxQ / config.shelfQScale)..config.maxQ && it * config.shelfQScale <= 655.35)
+        }
         require(config.shelfQScale == 1.0 || !config.shelfAlphaCompensation) { "Shelf Q scale and shelf slope compensation are exclusive" }
         require(config.peakQScale.isFinite() && config.peakQScale > 0) { "Invalid peak Q scale" }
         require(config.peakQScale == 1.0 || !config.peakingGainCompensation) { "Peak Q scale and peak gain compensation are exclusive" }
@@ -271,7 +275,7 @@ class FiioCodec(val config: FiioConfig) {
     }
     fun parsePreamp(payload: ByteArray): Int {
         reply(payload, PREAMP, 2)
-        return signed(payload, 6).also { range(it / 10.0, config.minGainDb, config.maxGainDb, "Pregain") }
+        return signed(payload, 6).also { range(it / 10.0, config.registerPreampMinDb, config.registerPreampMaxDb, "Pregain") }
     }
     fun parseBand(payload: ByteArray, expectedIndex: Int, activeCount: Int): FiioRegisters {
         validateCount(activeCount)
@@ -291,17 +295,20 @@ class FiioCodec(val config: FiioConfig) {
      * and a strict check there locked every read of that slot. Written registers ([compileBand]) and configs without the slack stay strict. */
     private fun validateRegisters(r: FiioRegisters, readback: Boolean = false) {
         require(r.index in 0 until config.maxFilters)
-        require(r.typeCode in config.typeCodes.values) { "Unsupported native filter type ${r.typeCode}; never coerce to PK" }
+        val type = requireNotNull(config.typeCodes.entries.singleOrNull { it.value == r.typeCode }?.key) {
+            "Unsupported native filter type ${r.typeCode}; never coerce to PK"
+        }
         range(r.frequencyHz.toDouble(), config.minFrequencyHz.toDouble(), config.maxFrequencyHz.toDouble(), "Frequency")
         range(r.gainTenths / 10.0, config.minGainDb, config.maxGainDb, "Gain")
+        val maxQHundredths = maxQHundredths(type)
         if (readback && config.qReadbackSlack && r.qHundredths in minQHundredths - qSlack(minQHundredths)..maxQHundredths + qSlack(maxQHundredths)) return
-        range(r.qHundredths / 100.0, config.minQ, config.maxQ, "Native Q")
+        range(r.qHundredths / 100.0, config.minQ, config.nativeMaxQ(type), "Native Q")
     }
     /** Allowed Q readback drift in hundredths for a register Q of [qHundredths] ([FiioConfig.qReadbackSlack] configs only): 1 + q/250. */
     private fun qSlack(qHundredths: Int) = 1 + qHundredths / 250
     /** The Q range as whole register hundredths, rounded inwards. */
     private val minQHundredths: Int get() = Math.ceil(config.minQ * 100 - 1e-9).toInt()
-    private val maxQHundredths: Int get() = floor(config.maxQ * 100 + 1e-9).toInt()
+    private fun maxQHundredths(type: FilterType): Int = floor(config.nativeMaxQ(type) * 100 + 1e-9).toInt()
     /** Registers equal, or on a [FiioConfig.qReadbackSlack] config differing only by the Q drift [qSlack] allows ([expected] is the side the slack is counted from). */
     private fun registersMatch(expected: FiioRegisters, actual: FiioRegisters): Boolean =
         if (!config.qReadbackSlack) expected == actual
@@ -347,7 +354,7 @@ class FiioCodec(val config: FiioConfig) {
         validateCount(s.count)
         require(s.bands.size == s.count && s.bands.map { it.index }.toSet() == (0 until s.count).toSet())
         s.bands.forEach { validateRegisters(it, readback = true) }
-        range(s.preampTenths / 10.0, config.minGainDb, config.maxGainDb, "Pregain")
+        range(s.preampTenths / 10.0, config.registerPreampMinDb, config.registerPreampMaxDb, "Pregain")
     }
     private fun amplitude(gain: Double) = 10.0.pow(abs(gain) / 40.0)
     private fun nativeQ(type: FilterType, q: Double, gain: Double): Double {
@@ -372,6 +379,16 @@ class FiioCodec(val config: FiioConfig) {
         return if (type.isShelf) q / config.shelfQScale else if (type == FilterType.PEAK) q / config.peakQScale else q
     }
     private fun compileBand(band: Band, index: Int): FiioRegisters {
+        require(band.enabled || (band.freqHz.isFinite() && band.gainDb.isFinite() && band.q.isFinite())) { "Non-finite disabled band" }
+        // A disabled filter cannot affect the signal. Preserve legal disabled PK/shelf metadata,
+        // but pad a pass filter or foreign metadata before any active-band validation.
+        val maxQ = config.nativeMaxQ(band.type)
+        if (!band.enabled && (band.type.isPass || band.type !in config.typeCodes ||
+                band.freqHz !in config.minFrequencyHz.toDouble()..config.maxFrequencyHz.toDouble() ||
+                band.gainDb !in config.minGainDb..config.maxGainDb ||
+                nativeQ(band.type, band.q, 0.0) !in config.minQ..maxQ)) {
+            return compileBand(paddingBand(index), index)
+        }
         val code = config.typeCodes[band.type] ?: throw IllegalArgumentException("Unsupported filter type ${band.type}")
         range(band.freqHz, config.minFrequencyHz.toDouble(), config.maxFrequencyHz.toDouble(), "Frequency")
         // A pass filter has no gain: register 0 whatever the band stores, and its stored gain is not range-checked.
@@ -385,15 +402,13 @@ class FiioCodec(val config: FiioConfig) {
         // Only an ULP-scale inverse-transform allowance, never clamp an unrepresentable Q.
         // This lets exact native boundary registers survive floating-point inverse/import.
         require(q.isFinite() && q >= config.minQ - 4 * Math.ulp(config.minQ) &&
-            q <= config.maxQ + 4 * Math.ulp(config.maxQ)) {
+            q <= maxQ + 4 * Math.ulp(maxQ)) {
             if (band.type.isShelf && config.shelfQScale != 1.0)
                 "Shelf Q outside %.2f..%.2f: %.2f".format(java.util.Locale.ROOT, config.shelfQMin, config.shelfQMax, band.q)
             else if (band.type == FilterType.PEAK && config.peakQScale != 1.0)
                 "Peak Q outside %.2f..%.2f: %.2f".format(java.util.Locale.ROOT, config.peakQMin, config.peakQMax, band.q)
             else "Compensated native Q out of range: $q"
         }
-        // A pass filter still filters at zero gain. Use the same neutral PEAK as an unused slot, including its native Q scale.
-        if (!band.enabled && band.type.isPass) return compileBand(paddingBand(index), index)
         return FiioRegisters(index, band.freqHz.toInt(), gain, quantize(q, 100), code).also { validateRegisters(it) }
     }
     /**
@@ -491,7 +506,7 @@ class FiioCodec(val config: FiioConfig) {
             require(!type.isPass || r.gainTenths == 0) {
                 "Band ${r.index + 1}: ${type.name.replace('_', ' ')} has gain ${"%+.1f".format(java.util.Locale.ROOT, r.gainTenths / 10.0)} dB on the DAC; Contour keeps pass filters at 0 dB"
             }
-            val nativeQ = if (config.qReadbackSlack) r.qHundredths.coerceIn(minQHundredths, maxQHundredths) else r.qHundredths
+            val nativeQ = if (config.qReadbackSlack) r.qHundredths.coerceIn(minQHundredths, maxQHundredths(type)) else r.qHundredths
             Band("fiio-${r.index}", type, r.frequencyHz.toDouble(), r.gainTenths / 10.0,
                 intendedQ(type, nativeQ / 100.0, r.gainTenths / 10.0), enabled = true)
         }

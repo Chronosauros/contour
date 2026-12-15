@@ -1,13 +1,8 @@
 package io.github.chronosauros.contour.ui
 
 import androidx.activity.compose.BackHandler
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,10 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.chronosauros.contour.R
 import androidx.compose.ui.text.font.FontFamily
@@ -60,7 +55,7 @@ private fun privacyBlocks(md: String): List<Pair<Boolean, String>> {
     return out
 }
 
-/** About, privacy & licences, reached from the foot of the library and from the service screen: the app line, the privacy policy (PRIVACY.md), NOTICE, the third-party list and the Apache License 2.0. */
+/** About, privacy & licences, reached from the foot of the library and from the service screen: the app line, the soundblooms.com link, the privacy policy (PRIVACY.md), NOTICE, the third-party list and the Apache License 2.0. */
 @Composable
 fun LicencesScreen(onClose: () -> Unit) {
     BackHandler(onBack = onClose)
@@ -100,20 +95,16 @@ fun LicencesScreen(onClose: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                // the developer's own audio site, opened with the app's source marker (openSoundblooms)
+                item {
+                    LinkRow(stringResource(R.string.soundblooms_about), stringResource(R.string.soundblooms_url), Modifier.testTag("about_soundblooms"), ::openSoundblooms)
+                }
                 items(privacy.size) { i ->
                     val (heading, text) = privacy[i]
                     // full width: a heading lines up with its paragraphs, which run left to right on a right-to-left phone too (English text is not mirrored)
                     Text(text, style = if (heading) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
                 }
-                item {
-                    Box(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
-                            // no INTERNET permission here: the browser fetches the page; no browser installed = nothing happens
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(privacyUrl))) }
-                        },
-                        contentAlignment = AbsoluteAlignment.CenterLeft, // with the English text around it
-                    ) { Text(stringResource(R.string.privacy_url_label), style = Type.segment, color = pal.accent) }
-                }
+                item { LinkRow(stringResource(R.string.privacy_url_label), privacyUrl) }
                 item { HorizontalDivider() }
                 files.forEach { (name, text) ->
                     item { Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.fillMaxWidth()) }

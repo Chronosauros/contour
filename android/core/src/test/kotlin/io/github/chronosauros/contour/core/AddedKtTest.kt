@@ -108,7 +108,9 @@ class AddedKtTest {
         )) {
             val t = requireNotNull(DeviceTarget.forAdded(added))
             val model = requireNotNull(t.ktMicro); val rel = requireNotNull(relative.ktMicro)
-            assertEquals(rel.shelfLimits, model.shelfLimits, "the relative's shelf limits (+-6 dB, Q 0.7-1.0)")
+            // addedModel uses the JM12 limits at both rates. Check both template limits independently of the USB identities.
+            assertEquals(ShelfLimits(-6.0, 6.0, 0.7, 1.0), model.shelfLimits)
+            assertEquals(if (added.designRateHz == 24000) 40.0 else 20.0, t.caps.freqMinHz)
             for (p in seeds) {
                 assertTrue(t.issues(p).isEmpty(), "${p.name}: ${t.issues(p)}")
                 assertEquals(frames(planOn(rel, p)), frames(planOn(model, p)), "${p.name}: the frames of ${rel.name}, for the same profile")
@@ -118,12 +120,14 @@ class AddedKtTest {
                 val back = KtMicroSession(model, unit).read()
                 assertTrue(KtMicroCodec.mismatches(plan, back, null).isEmpty(), "${p.name}: " + KtMicroCodec.mismatches(plan, back, null).joinToString())
             }
-            // outside the shelf limits: refused as on the relative (the same words), PEAK keeps its own -12..+12
+            // Both added models must still reject the same gain and Q as the JM12, even at the CHU II DSP design rate.
             val tooMuch = seed("loud", FilterType.LOW_SHELF, 105.0, 8.0)
             val tooSharp = seed("sharp", FilterType.HIGH_SHELF, 7000.0, 3.0).let { it.copy(bands = it.bands.map { b -> b.copy(q = 1.5) }) }
             for (p in listOf(tooMuch, tooSharp)) {
-                assertTrue(relative.issues(p).isNotEmpty(), "the relative refuses ${p.name}")
-                assertEquals(relative.issues(p), t.issues(p), "${p.name}: refused as on ${rel.name}")
+                val refused = DeviceTarget.JCALLY_JM12.issues(p)
+                assertTrue(refused.isNotEmpty(), "JM12 refuses ${p.name}")
+                assertEquals(refused, t.issues(p), "${p.name}: refused as on the JM12")
+                assertFailsWith<IllegalArgumentException> { planOn(model, p) }
             }
             assertTrue(t.issues(profile.copy(bands = listOf(Band("a", FilterType.PEAK, 1000.0, 9.0, 1.0)))).isEmpty(), "a PEAK of +9 dB is within -12..+12")
             assertTrue(t.issues(profile.copy(bands = listOf(Band("a", FilterType.LOW_PASS, 100.0, 0.0, 0.7)))).single().contains("type unsupported"), "LOW PASS stays refused")

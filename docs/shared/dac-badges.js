@@ -146,7 +146,18 @@
       if (!md || !b) return;
       var cs = getComputedStyle(li);
       var inner = li.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      if (Math.max(md.offsetWidth, md.scrollWidth) + b.offsetWidth + parseFloat(cs.columnGap || 6) > inner + 0.5) li.classList.add("tight");
+      /* with two or more marks the name is measured on one line: a name that would wrap beside them must not grow the tile
+         (a tile with one mark keeps its wrapping name, as before 14.12.2026) */
+      var ws = md.style.whiteSpace, many = b.children.length > 1;
+      if (many) md.style.whiteSpace = "nowrap";
+      var w = Math.max(md.offsetWidth, md.scrollWidth) + (many ? 4 : 0);   /* and 4 px of air, so the name never touches the first mark */
+      md.style.whiteSpace = ws;
+      if (w + b.offsetWidth + parseFloat(cs.columnGap || 6) > inner + 0.5) {
+        li.classList.add("tight");
+        /* tight puts the marks on the brand line: a brand too long for that (a Chinese name with its Latin one, on a narrow phone) keeps the normal layout */
+        var mk = li.querySelector(".mk"), rg = mk && doc.createRange();
+        if (rg) { rg.selectNodeContents(mk); if (rg.getBoundingClientRect().right > b.getBoundingClientRect().left - 4) li.classList.remove("tight"); }
+      }
     });
   }
 

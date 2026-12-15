@@ -67,7 +67,10 @@ class VolumeTrimTest {
     }
 
     @Test fun `a trim never makes a refused profile fit, nor refuses one that fits`() {
-        val loud = prof("loud", "MANUAL +1", listOf(pk(0.0)), 1.0)
+        val up = prof("up", "MANUAL +6", listOf(pk(0.0)), 6.0)
+        assertEquals(6, ready(ProtocolMicro.plan(up)).preampDb)
+        assertEquals(-20, ready(ProtocolMicro.plan(up, trimDb = -20)).preampDb)
+        val loud = prof("loud", "MANUAL +7", listOf(pk(0.0)), 7.0)
         assertIs<DevicePlan.Rejected>(ProtocolMicro.plan(loud))
         assertIs<DevicePlan.Rejected>(ProtocolMicro.plan(loud, trimDb = -20))
         val tooDeep = prof("deep", "AUTO", listOf(pk(10.0), pk(10.0, 1100.0), pk(10.0, 900.0), pk(10.0, 1050.0)), null)

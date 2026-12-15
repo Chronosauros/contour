@@ -124,8 +124,8 @@ Formulas and formats, no code copied:
 ## 3. Fonts, icons and images
 
 - Fonts: Geom 500, (c) 2022 The Geom Project Authors (https://github.com/ThanosPoulakidas/Geom), SIL Open
-  Font License 1.1 (`OFL-Geom.txt`, shipped next to this file): the "d" and "b" around the Soundblooms face on the
-  Google Play beta invitation (`android/app/src/main/res/font/geom_500.ttf`, the sfnt of the website's
+  Font License 1.1 (`OFL-Geom.txt`, shipped next to this file): the Soundblooms wordmark ("sound", the face,
+  "blooms") and the word "by" at the foot of the Library (`android/app/src/main/res/font/geom_500.ttf`, the sfnt of the website's
   `docs/shared/fonts/geom-500.woff`). Everything else: on Pixel phones the app asks the system for its Google Sans font by name; elsewhere it
   uses the system sans-serif. Google Sans is not part of this project and is not distributed with it.
 - Icons: Material Icons, from the AndroidX libraries in section 1 (Apache License 2.0).

@@ -9,6 +9,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -19,7 +20,7 @@
       "gain": "-10 to +10 dB",
       "q": "0.1 to 10",
       "frequency": "20 Hz to 20 kHz",
-      "preamp": "-30 to 0 dB, whole dB",
+      "preamp": "-30 to +6 dB, whole dB",
       "kept": "1 EQ",
       "dacSettings": [
         "Max volume"
@@ -36,6 +37,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -44,7 +46,7 @@
       "bands": "10",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
       "gain": "-12 to +12 dB",
-      "q": "0.1 to 10 (shelves up to 7.07)",
+      "q": "0.1 to 10 (shelves up to 8)",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-30 to 0 dB, whole dB",
       "kept": "1 EQ",
@@ -66,6 +68,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -103,6 +106,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -128,6 +132,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -156,6 +161,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -185,6 +191,7 @@
     "badges": {
       "full": false,
       "rig": true,
+      "bluetooth": false,
       "community": [
         {
           "name": "jtremblant"
@@ -214,6 +221,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -221,8 +229,8 @@
     "facts": {
       "bands": "10",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS",
-      "gain": "-12 to +12 dB",
-      "q": "0.1 to 10",
+      "gain": "-24 to +12 dB",
+      "q": "0.1 to 10 (shelves up to 8)",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-24 to 0 dB, whole dB",
       "kept": "3 slots",
@@ -250,6 +258,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -281,17 +290,18 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": true,
       "community": [],
       "sent": null,
       "backed": null
     },
     "facts": {
       "bands": "10",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, ALL PASS",
       "gain": "-12 to +12 dB",
       "q": "0.25 to 8",
       "frequency": "20 Hz to 20 kHz",
-      "preamp": "-12 to +12 dB, whole dB",
+      "preamp": "-12 to +12 dB, whole dB over USB, 0.1 dB steps over Bluetooth",
       "kept": "3 slots",
       "dacSettings": []
     }
@@ -306,6 +316,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -313,8 +324,8 @@
     "facts": {
       "bands": "10",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-10 to +10 dB",
-      "q": "0.1 to 10",
+      "gain": "-12 to +10 dB",
+      "q": "0.1 to 10 (shelves up to 8)",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-30 to 0 dB, whole dB",
       "kept": "1 EQ",
@@ -336,6 +347,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -344,7 +356,7 @@
       "bands": "10",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
       "gain": "-12 to +12 dB",
-      "q": "0.1 to 10",
+      "q": "0.1 to 10 (shelves up to 7.07)",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-30 to 0 dB, whole dB",
       "kept": "1 EQ",
@@ -369,6 +381,7 @@
     "badges": {
       "full": false,
       "rig": false,
+      "bluetooth": false,
       "community": [
         {
           "name": "jrequiroso",
@@ -399,6 +412,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -429,6 +443,7 @@
     "badges": {
       "full": false,
       "rig": false,
+      "bluetooth": false,
       "community": [
         {
           "name": "jtremblant"
@@ -458,6 +473,7 @@
     "badges": {
       "full": false,
       "rig": false,
+      "bluetooth": false,
       "community": [
         {
           "name": "andreostrovsky",
@@ -488,6 +504,7 @@
     "badges": {
       "full": false,
       "rig": false,
+      "bluetooth": false,
       "community": [
         {
           "name": "andreostrovsky",
@@ -518,6 +535,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": {
         "name": "Fosi Audio",
@@ -555,6 +573,7 @@
     "badges": {
       "full": false,
       "rig": false,
+      "bluetooth": false,
       "community": [
         {
           "name": "jtremblant"
@@ -584,6 +603,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -592,16 +612,13 @@
       "bands": "8",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
       "gain": "-18 to +12 dB",
-      "q": "0.1 to 10",
+      "q": "0.1 to 10 (shelves up to 7.07)",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "pre-gain, stored with the profile",
       "kept": "PEQ bank",
       "dacSettings": [
-        "EQ index",
-        "Global gain",
         "Pre gain"
-      ],
-      "dacSettingsReadOnly": true
+      ]
     }
   },
   {
@@ -614,6 +631,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -639,7 +657,41 @@
     "badges": {
       "full": true,
       "rig": false,
+      "bluetooth": false,
       "community": [],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "9",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB",
+      "q": "0.2 to 10 (shelves up to 5.02 at 12 dB of boost or cut)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Preset"
+      ]
+    }
+  },
+  {
+    "id": "moondrop-may",
+    "name": "Moondrop MAY",
+    "url": "https://contoureq.app/devices/moondrop-may/",
+    "soundbloomsSlug": "moondrop-may",
+    "since": "1.9.9",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "jrequiroso",
+          "url": "https://github.com/jrequiroso"
+        }
+      ],
       "sent": null,
       "backed": null
     },
@@ -666,6 +718,7 @@
     "badges": {
       "full": false,
       "rig": false,
+      "bluetooth": false,
       "community": [
         {
           "name": "ajmalabdulla93-sudo",
@@ -704,6 +757,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -719,8 +773,7 @@
       "dacSettings": [
         "EQ on/off",
         "Global gain"
-      ],
-      "dacSettingsReadOnly": true
+      ]
     }
   },
   {
@@ -733,6 +786,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -761,6 +815,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null
@@ -789,6 +844,7 @@
     "badges": {
       "full": false,
       "rig": false,
+      "bluetooth": false,
       "community": [
         {
           "name": "xicor22"
@@ -821,6 +877,7 @@
     "badges": {
       "full": true,
       "rig": true,
+      "bluetooth": false,
       "community": [],
       "sent": null,
       "backed": null

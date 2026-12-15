@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.LibraryEntry
+import io.github.chronosauros.contour.core.LibraryFile
 import io.github.chronosauros.contour.core.LibraryRead
 import io.github.chronosauros.contour.core.LibrarySaved
 import io.github.chronosauros.contour.core.isPass
@@ -67,7 +68,7 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
     var protocol by mutableStateOf(DeviceTarget.MICRO)
     /** The DAC an import (PASTE, OPEN FILE, a file opened with or shared to Contour) is fitted to: the attached one, else the last one found ([LastDac]), else [protocol]. */
     var importTarget by mutableStateOf(DeviceTarget.MICRO)
-    val maxBands: Int get() = protocol.caps.bands
+    val maxBands: Int get() = LibraryFile.MAX_BANDS
     fun shownPreamp(p: Profile): Double = protocol.shownPreamp(p)
     val profiles = mutableStateListOf<Profile>()
     var currentId by mutableStateOf<String?>(null)

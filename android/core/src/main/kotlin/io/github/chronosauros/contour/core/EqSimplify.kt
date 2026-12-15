@@ -80,8 +80,8 @@ object EqSimplify {
      */
     fun simplify(bands: List<Band>, maxBands: Int, caps: DeviceCapabilities, form: ShelfForm = caps.shelfForm, limits: Map<String, BandLimit> = emptyMap()): Result? {
         val enabled = bands.withIndex().filter { it.value.enabled }
-        // the bands the result may have sit in the DAC's frequency range inside 20 Hz - 20 kHz; the target and the error are always on 20 Hz - 20 kHz (a bass the DAC cannot reach is still in the target)
-        val fLo = max(Dsp.FMIN, caps.freqMinHz)
+        // A sub-20 Hz corner can still shape audible bass. Keep the error grid at 20 Hz .. 20 kHz.
+        val fLo = caps.freqMinHz
         val fHi = min(Dsp.FMAX, caps.freqMaxHz)
         if (!(fHi > fLo)) return null
         val adjusted = enabled.count { needsAdjusting(it.value, caps, fLo, fHi) }

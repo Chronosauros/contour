@@ -20,7 +20,7 @@
       "devicePEQ (usbDeviceConfig.js:587, entry \"RETRO NANO\"): report 7, 10 bands, +-12 dB (peq10Band12dBAllFilters7: PEAK, both shelves, BAND_PASS, LOW_PASS, HIGH_PASS, ALL_PASS), USER slots 160-162, disconnectOnSave false, Close EQ is slot 11 (not 240), stock voicings 0-6, 8 Retro, 9 sDamp-1 and 10 sDamp-2; FreeDSP-Studio (tools/app/src/dsp_fiio.rs, MIT) lists the same table, offers PK, LS, HS, LP and HP and marks it tested on hardware (its default Q scales 1.0, preamp offset 0 and 0.1 dB step were not measured against Close EQ)",
       "FiiO Control's config for this model (sc_config_default.db, device_type 38, command builder 2) is the Bluetooth one (16-bit command ids, connect mode 2): it confirms 10 bands, all seven filter types, +-12 dB in 0.1 dB steps, an EQ switch, USER1-3 and the voicings above, and lists no USB HID setting rows, so the record has no DAC Settings",
       "acoustic result, 13.11.2026 (dac-lab run 2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped, stepped method, 48 kHz stream, USER1): repeatability 0.009 dB; PK mix (100 Hz Q 0.7 +5, 1 kHz Q 2 -6, 6 kHz Q 5 +5) within 0.27 dB; preamp -6 dB within 0.009 dB (register offset 0: USER presets play at the Close EQ level, unlike the Melody and the JA11); HP 100 Hz within 0.09 dB; shelf mix (LS 100 Hz +5, HS 8000 Hz -6) within 0.08 dB with shelf Q = register (scale 1.0; register / sqrt2 is 1.44 dB off); LP 8000 Hz Q 0.71 is 14 dB off against a 48 kHz model above 10 kHz and fits within 0.04 dB with the DSP designing its biquads at 96 kHz (192 kHz 1.8 dB, 384 kHz 2.2 dB); peaks play Q = register; confirmed against the corrected record (shelf Q scale 1.0, bench jar 45444ce6, run 2026-11-13-snowsky-retro-nano-11-mac-eqtest-stepped): PK mix 0.12 dB, shelves 0.08 dB, preamp -6 dB 0.007 dB, LP 8000 Hz 0.04 dB, HP 100 Hz 0.09 dB, repeatability 0.005 dB, and the engine's model picked the q shelf form at a 96 kHz DSP by itself; eq-off, run 2026-11-13-snowsky-retro-nano-12-mac-eqoff: a flat USER1 plays -30.331 dBFS against Close EQ (slot 11) -30.332 dBFS, so the preamp register offset 0 is measured, and shelf cases with preamp -12 and -9 dB passed at 0.09 dB",
-      "BAND_PASS (BP 1000 Hz Q 1.4) plays flat (0.00 dB everywhere, a band pass would give -34..0 dB): the unit ignores it, so it is not offered; ALL_PASS (1000 Hz) is flat in amplitude (0.004 dB), which cannot be told from an ignored type, so it is not offered either",
+      "BAND_PASS (BP 1000 Hz Q 1.4) plays flat (0.00 dB everywhere, a band pass would give -34..0 dB): the unit ignores it, so it is not offered; ALL_PASS (1000 Hz) is flat in amplitude (0.004 dB), as expected. USB code 6 was written and read back. Phase is unmeasured",
       "DSP rate: the unit designs its biquads at 96 kHz whatever the stream; the app draws every curve at 96 kHz (Dsp.FS), so no extra record field is needed",
       "the multitone acoustic method fails on this unit because its USB output drops about one sample every 10 s (a click); measure it with the stepped method",
       "the write path is the plain FiiO one (not the SnowSky exchange): slots 8 and 9 are real voicings here, which the SnowSky path reads as a stale slot register; pacing is FreeDSP-Studio's 150 ms between writes (no echo read, no checksum), names are kept in the app, and the unit is expected to take a plain paced write like FreeDSP-Studio's",
@@ -64,7 +64,8 @@
       "LOW_SHELF": 1,
       "HIGH_SHELF": 2,
       "LOW_PASS": 4,
-      "HIGH_PASS": 5
+      "HIGH_PASS": 5,
+      "ALL_PASS": 6
     },
     "heldTypes": {},
     "shelfQScale": 1.0,
@@ -228,7 +229,7 @@
     "bestGuessProductName": false,
     "codecBlockers": [],
     "evidenceCaveats": [
-      "No capture file: the identity 0A12:4007 \"RETRO NANO\" was read on a unit; PK, LS, HS, LP and HP, the shelf and peak Q convention (Q = register), the 96 kHz DSP design and the preamp (register offset 0) were measured on it (runs 2026-11-13-snowsky-retro-nano-03-mac, -04-mac-qprobe and -10-mac-eqtest-stepped); BAND_PASS plays flat and ALL_PASS cannot be told from an ignored type, so devicePEQ's two extra types are not offered"
+      "No capture file: the identity 0A12:4007 \"RETRO NANO\" was read on a unit; PK, LS, HS, LP and HP, the shelf and peak Q convention (Q = register), the 96 kHz DSP design and the preamp (register offset 0) were measured on it (runs 2026-11-13-snowsky-retro-nano-03-mac, -04-mac-qprobe and -10-mac-eqtest-stepped); BAND_PASS plays flat. USB ALL_PASS keeps type 6, phase unmeasured"
     ]
   },
   "tested": {
@@ -237,11 +238,11 @@
     "contour": "1.7.1-perf (41) on the Nothing A065, wip/devices-batch-2",
     "rangesAccepted": {
       "result": "pass",
-      "note": "Mac: frequency 20 and 20000 Hz and gain -12 / +12 dB held at the edges; a PEAK band holds Q 0.25-8 (0.1-0.2 and 9-10 are refused and read back as 0.71, run 2026-11-13-snowsky-retro-nano-04-mac-qprobe); all seven types were written and read back (T07), the record offers the five that play; preamp -12, -11, 0 and +12 dB held (whole dB, register offset 0, T08)."
+      "note": "Mac: frequency 20 and 20000 Hz and gain -12 / +12 dB held at the edges; a PEAK band holds Q 0.25-8 (0.1-0.2 and 9-10 are refused and read back as 0.71, run 2026-11-13-snowsky-retro-nano-04-mac-qprobe); all seven types were written and read back (T07), the USB record includes ALL_PASS (phase unmeasured) and leaves out BAND_PASS; preamp -12, -11, 0 and +12 dB held (whole dB, register offset 0, T08)."
     },
     "acoustic": {
       "result": "pass",
-      "note": "Runs 2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped and -11-mac-eqtest-stepped (stepped method, 48 kHz stream, USER1; -11 against the corrected record, bench jar 45444ce6): PK mix 0.12 dB, shelf mix 0.08 dB with Q = register, preamp -6 dB 0.007 dB, LP 8000 Hz 0.04 dB with the DSP at 96 kHz, HP 100 Hz 0.09 dB, repeatability 0.005 dB; the engine's model chose shelf q at 96 kHz by itself. Run -12-mac-eqoff: a flat USER1 plays at the Close EQ level (-30.331 against -30.332 dBFS), register offset 0 measured, shelf cases with preamp -12 and -9 dB within 0.09 dB. BP plays flat and AP is indistinguishable from an ignored type, so neither is offered."
+      "note": "Runs 2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped and -11-mac-eqtest-stepped (stepped method, 48 kHz stream, USER1; -11 against the corrected record, bench jar 45444ce6): PK mix 0.12 dB, shelf mix 0.08 dB with Q = register, preamp -6 dB 0.007 dB, LP 8000 Hz 0.04 dB with the DSP at 96 kHz, HP 100 Hz 0.09 dB, repeatability 0.005 dB; the engine's model chose shelf q at 96 kHz by itself. Run -12-mac-eqoff: a flat USER1 plays at the Close EQ level (-30.331 against -30.332 dBFS), register offset 0 measured, shelf cases with preamp -12 and -9 dB within 0.09 dB. BP plays flat. AP has flat magnitude, phase unmeasured."
     },
     "persistence": {
       "result": "pass",
@@ -251,7 +252,7 @@
       "result": "not-run",
       "note": "No DAC Settings rows: the unit answers none of the FiiO settings reads over USB HID. Run:2026-11-13-snowsky-retro-nano-13-mac-settings-read. PC mode: Contour's GET frames (bb 0b 00 SEQ cmd 00 CRC ee) and the plain form (sequence and CRC 0) for volume 0x02, volume steps 0x0C, balance 0x07, mic 0x12, light 0x06, USB audio 0x20, filter 0x03, gain 0x04, output 0x05, DRE 0x32, buttons 0x0D, brightness 0x0E, screen off 0x0F, rotation 0x10, language 0x11, sample rate 0x09 and firmware 0x0B got no reply within 1 s, while slot 0x16, count 0x18 and preamp 0x17 answered in 6 ms. PH mode: the GET frames with sequence and CRC for 0x02, 0x0C, 0x07, 0x12, 0x06, 0x20, 0x03, 0x04, 0x05, 0x32, 0x0D, 0x09 and 0x0B got no reply either, while 0x16 and 0x18 answered. In the BT mode the unit leaves the USB bus. FiiO Control configures this model over Bluetooth (16-bit command ids) and lists no USB HID setting; no frames are guessed."
     },
-    "beyondVendor": "FiiO Control's Bluetooth config for this model lists all seven filter types and Q 0.25-8; the unit plays PEAK, both shelves, LOW_PASS and HIGH_PASS, ignores BAND_PASS and cannot be shown to play ALL_PASS. Contour offers the five that play and USER1-3 with names kept in the app.",
+    "beyondVendor": "FiiO Control's Bluetooth config for this model lists all seven filter types and Q 0.25-8; the unit plays PEAK, both shelves, LOW_PASS and HIGH_PASS, ignores BAND_PASS and cannot be shown to play ALL_PASS. Contour offers those five over Bluetooth, also ALL_PASS over USB, and USER1-3 with names kept in the app.",
     "runs": [
       "run:2026-11-13-snowsky-retro-nano-02-mac",
       "run:2026-11-13-snowsky-retro-nano-03-mac",
