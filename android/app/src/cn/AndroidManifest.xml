@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Chinese edition has one language (its values/ is Chinese) and offers no app language in Android's settings: the per-app language list of the regular app
+     (res/xml/locales_config.xml, English and Japanese) is removed here. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application tools:remove="android:localeConfig" />
+</manifest>

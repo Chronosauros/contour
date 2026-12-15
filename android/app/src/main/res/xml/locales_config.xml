@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The languages Android 13+ offers for Contour alone (Settings > Apps > Contour > Language): English (values/) and Japanese (values-ja/, since 1.9.10).
+     The cn edition removes this (src/cn/AndroidManifest.xml): it is Chinese whatever the phone is set to. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="ja" />
+</locale-config>

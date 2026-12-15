@@ -34,8 +34,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // v0.2 (versionCode 2) is on the Pixel; `install -r` refuses a lower code, and keeps the data only on update.
-        versionCode = 82
-        versionName = "1.9.9" // literal: F-Droid reads it for update checks
+        versionCode = 83
+        versionName = "1.9.10" // literal: F-Droid reads it for update checks
     }
 
     signingConfigs {
@@ -239,6 +239,11 @@ androidComponents {
         // version; it is a different package, so it never competes with the stable app's codes.
         if (variant.buildType == "cn") {
             variant.outputs.forEach { output -> output.versionCode.set(android.defaultConfig.versionCode!! * 100 + CN_FIX) }
+        }
+        // The Japanese words (src/main/res/values-ja, since 1.9.10) belong to the regular app only: the Chinese edition and its preview keep no locale folder but English and
+        // Chinese (what the libraries bring for China, Hong Kong and Taiwan), so a phone set to Japanese still shows them in Chinese (their values/ is the Chinese file).
+        if (variant.buildType == "cn" || (cnPreview && variant.buildType == "perf")) {
+            variant.androidResources.localeFilters.addAll("en", "zh-rCN", "zh-rHK", "zh-rTW")
         }
     }
 }

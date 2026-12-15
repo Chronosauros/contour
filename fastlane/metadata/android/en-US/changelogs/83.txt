@@ -1,0 +1,1 @@
+Japanese: on a phone set to Japanese, Contour's buttons, labels and messages are in Japanese. On Android 13 and newer you can also pick English or Japanese for Contour alone: Settings > Apps > Contour > Language.

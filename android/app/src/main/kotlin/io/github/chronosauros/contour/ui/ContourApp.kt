@@ -87,6 +87,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.model.DacEditor
@@ -679,7 +680,11 @@ private fun PageHalf(label: String, icon: ImageVector, color: Color, modifier: M
     Row(modifier.fillMaxHeight(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, style = Type.button, color = color, maxLines = 1)
+        // A label too wide for its third steps down until it fits instead of being cut (Japanese ライブラリ at a large font size); the English labels fit at full size
+        androidx.compose.foundation.text.BasicText(
+            label, style = Type.button.copy(color = color), maxLines = 1,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = Type.button.fontSize, stepSize = 1.sp),
+        )
     }
 }
 

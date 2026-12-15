@@ -1,0 +1,55 @@
+<p>Contour は、USB DAC の内部に保存されるパラメトリック EQ のための、無料のオープンソースアプリです。EQ プロファイルをスマートフォンに入れておき、DAC を挿してプロファイルを選び、長押しで書き込みます。Contour は EQ を DAC に書き込み、読み戻してすべての値を確認します。</p>
+<p>EQ はドングルの中に残ります。DAC 本体に書き込まれるので、特定のアプリだけでなく、どのアプリでも効きます。Contour で保持が確認された DAC では、抜いた後も EQ が残り、DAC を挿したどの機器でもそのまま効きます。別のスマートフォン、ノートパソコン、PC、iPhone でも同じです。各 DAC のページに、確認できた内容を記載しています。システムのイコライザーは使わず、バックグラウンドで動くものもありません。</p>
+<p><b>対応 DAC（すべて実機でテスト済み）</b></p>
+<ul>
+<li>CrinEar Protocol Micro、Protocol Max</li>
+<li>FiiO KA15、K13 R2R、Air Link、JadeAudio JA11、JadeAudio JIEZI</li>
+<li>SnowSky Melody、Tiny A、Retro Nano（Bluetooth にも対応）</li>
+<li>Moondrop Dawn Pro 2、Echo-A、DUSK-SP、MAY、FreeDSP Mini、CHU II DSP</li>
+<li>Kiwi Ears Allegro Mini、AD1、AD1 Pro</li>
+<li>Fosi Audio DS3</li>
+<li>TRN Black Pearl</li>
+<li>Tanchjim Space 2 (Space II)</li>
+<li>EPZ TP65</li>
+<li>AFUL EMBER-01</li>
+<li>JCally JM12</li>
+<li>NiceHCK Octave</li>
+<li>TTGK Technology Hi-MAX</li>
+<li>Truthear KEYX</li>
+<li>LETSHUOER LC01</li>
+</ul>
+<p><b>お使いの DAC に合わせて</b></p>
+<p>Contour は、その DAC でできることだけを表示します。バンド数、フィルターの種類、ゲインの範囲です。スロットの選択が表示される DAC では、書き込む前にスロットを選びます。USER1・USER2・USER3、Fosi Audio DS3 では Custom1・Custom2・Custom3、FiiO K13 R2R では 10 個のうちの 1 つです。</p>
+<p><b>外出先でも調整</b></p>
+<ul>
+<li>特性グラフ上でバンドをドラッグするか、「+」で追加します。</li>
+<li>周波数、ゲイン、Q をスライダーで微調整するか、数値をタップして入力します。</li>
+<li>プリアンプは「自動」のままにするか、スライダーで手動設定します。</li>
+<li>どの DAC でもピークが使え、DAC が対応していればローシェルフ、ハイシェルフ、ローパス、ハイパス、バンドパス、オールパス、ノッチ、バンドストップも使えます。</li>
+<li>「元に戻す」「やり直す」は、プロファイルごとに最大 100 ステップまで対応します。</li>
+</ul>
+<p><b>EQ ライブラリ</b></p>
+<ul>
+<li>各プロファイルは保存済みの状態を保持します。変更を保存するか、保存時の状態に戻せます。</li>
+<li>AutoEQ、squig.link、Equalizer APO のパラメトリックプロファイルを、クリップボードか .txt ファイルからインポートできます。DAC に今ある EQ を読み込むこともできます。</li>
+<li>プロファイルを Equalizer APO 形式のテキストとして共有したり、.txt ファイルとして保存したりできます。</li>
+<li>「バックアップ」でライブラリ全体を 1 つのファイルに保存します。</li>
+<li>最初から使える 3 つのプロファイル：低音ブースト、ボーカル控えめ、高音ブースト。</li>
+</ul>
+<p><b>DAC の設定も同じアプリで</b></p>
+<p>ほとんどの DAC には DAC ページがあり、音量、左右バランス、デジタルフィルター、出力、プリセットなど、その DAC 独自の設定を変えられます。</p>
+<p><b>プライバシー重視の設計</b></p>
+<p>アカウント不要、広告なし、アナリティクスなし。アプリはインターネットにアクセスせず、通信するのはお使いの DAC だけです。プロファイルはスマートフォン内にとどまり、ご自身で共有や保存をしたときだけ外に出ます。</p>
+<p><b>知っておきたいこと</b></p>
+<ul>
+<li>Android 9 以降と、USB ホスト（OTG）対応のスマートフォンが必要です。</li>
+<li>Contour が DAC に書き込むのは、「長押しで書き込み」、「EQ をテスト」、DAC ページでの変更のときだけです。</li>
+<li>Contour はファームウェアを更新しません。</li>
+<li>スマートフォンの言語が日本語なら、アプリのボタン、表示、メッセージも日本語になります。Android 13 以降では、設定の「アプリ」で Contour を選び、「言語」から Contour だけを英語か日本語にできます。</li>
+<li>Moondrop Dawn Pro 2：両方の音量ボタンを 2 秒長押しすると、カスタム EQ がオンになります。Moondrop によると、挿すたびにオフに戻ります。</li>
+<li>Moondrop DUSK-SP：挿すたびに DUSK-DEFAULT プリセットで鳴ります。書き込んだ EQ を聴くには、DAC ページで「CUSTOM EQ」をタップしてください。</li>
+<li>TRN Black Pearl：先にイヤホンかヘッドホンを挿してください。挿していないと USB 機器として認識されません。</li>
+</ul>
+<p>各 DAC の制限と注意点は、それぞれのページにあります：contoureq.app/install</p>
+<p>Contour は無料のオープンソースアプリ（Apache-2.0）で、Chronosaur による小さなオーディオレーベル Soundblooms の一部です。</p>
+<p>非公式アプリです。CrinEar、FiiO、SnowSky、TRN、Moondrop、Kiwi Ears、Tanchjim、JCally、EPZ、AFUL、NiceHCK、TTGK Technology、Truthear、LETSHUOER、Fosi Audio とは提携しておらず、承認も受けていません。AutoEQ、squig.link、Equalizer APO は、Contour が読み込めるプロファイル形式として名前を挙げているだけです。</p>
