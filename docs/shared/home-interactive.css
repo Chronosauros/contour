@@ -94,8 +94,10 @@ h2{font-weight:640;letter-spacing:-.044em}
 #none .link{font-weight:650}
 #none{line-height:2}
 .brands .contact,.community-actions{margin-right:5%}
-/* Film: a white stage unfolds from the button that was pressed. Steps beside a bare phone screen. */
-.film{container-type:inline-size;--sw:272px}
+/* Film: a white stage unfolds from the button that was pressed. Steps beside a phone drawn in CSS.
+   The phone scales with --pw (1em = 1/100 of its width). Its display has a status strip and a gesture strip as tall as the
+   display corner radius, so the rounded corners fall on the strips and the recording (864x1776) is shown whole, uncropped. */
+.film{container-type:inline-size;--sw:292px}
 .film[hidden]{display:none}
 .film-in{--ink:#1d1b19;--dim:#625e59;--bg:#efece8;--alt:#e9e5e0;color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title ctl" "screen screen" "steps steps";gap:14px 10px;align-items:center}
 .film-side{display:contents}
@@ -113,8 +115,18 @@ h2{font-weight:640;letter-spacing:-.044em}
 .film-steps [aria-current],.film-steps [aria-current]:hover{background:var(--case);color:var(--ui);font-weight:620}
 .film-steps [aria-current] small{color:var(--amber)}
 .film-steps [aria-current]:after{content:"";position:absolute;left:14px;right:14px;bottom:5px;height:2px;border-radius:2px;background:linear-gradient(var(--accent),var(--accent)) 0 0/var(--f,0%) 100% no-repeat,#ffffff26}
-.film-screen{grid-area:screen;justify-self:center;width:min(var(--sw),74cqi,calc((100svh - 250px)*.4865));aspect-ratio:864/1776;border-radius:30px;overflow:hidden;background:#171514;box-shadow:0 0 0 1px #0000001c,0 26px 40px -28px #2a1608b0;cursor:pointer}
-.film-screen video{display:block;width:100%;height:100%;object-fit:cover}
+.film-screen{grid-area:screen;justify-self:center;--pw:min(var(--sw),72cqi,calc((100svh - 250px)*.465));width:var(--pw);font-size:calc(var(--pw)/100);position:relative;padding:1.1em;border-radius:13em;background:linear-gradient(90deg,#4b4743,#27241f 3%,#1b1917 10% 90%,#27241f 97%,#4b4743);box-shadow:inset 0 0 0 .2em #0b0a09,inset 0 .4em .35em -.25em #ffffff30,0 0 0 1px #00000017,0 4.5em 7em -4.5em #2a1608b8,0 1.2em 2.4em -1.4em #2a160850;cursor:pointer}
+.film-screen:before,.film-screen:after{content:"";position:absolute;width:.8em;background:#34312d}
+.film-screen:before{left:-.7em;top:22%;height:17%;border-radius:.6em 0 0 .6em;background:linear-gradient(#34312d 0 45%,#0000 45% 55%,#34312d 55%)}
+.film-screen:after{right:-.7em;top:30%;height:9.5%;border-radius:0 .6em .6em 0}
+.film-glass{position:relative;overflow:hidden;border:2.9em solid #060606;border-radius:11.9em;padding-bottom:9em;background:#161614}
+.film-glass:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(118deg,#ffffff0f,#ffffff05 24%,#fff0 40%)}
+.film-glass:after{content:"";position:absolute;left:50%;bottom:3.7em;width:27em;height:1.1em;margin-left:-13.5em;border-radius:1em;background:#e6e2dc;opacity:.6}
+.film-bar{height:9em;display:flex;align-items:center;justify-content:space-between;padding:0 7em;color:#ebe7e1}
+.film-bar:before{content:"";position:absolute;left:50%;top:4.5em;width:3.6em;height:3.6em;margin:-1.8em 0 0 -1.8em;border-radius:50%;background:radial-gradient(circle at 37% 33%,#46506a 0 .3em,#10131a .9em,#020203 1.7em);box-shadow:0 0 0 .3em #0c0c0c}
+.film-bar span{font-size:3.3em;font-weight:560;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.film-bar svg{height:2.6em;width:auto}
+.film-screen video{display:block;width:100%;height:auto;aspect-ratio:864/1776;object-fit:contain;background:#161614}
 .film-dac{display:none}
 .pitch>.film{margin-top:14px;max-width:600px}
 .pitch>.film .film-in{background:#fff;border-radius:26px;padding:16px 14px;box-shadow:0 20px 44px -34px #2a160880}
@@ -129,7 +141,7 @@ h2{font-weight:640;letter-spacing:-.044em}
  .film-side{display:grid;grid-area:side;grid-template-rows:auto 1fr auto;gap:18px}
  .film-title,.film-ctl,.film-steps{grid-area:auto}
  .film-steps{align-self:center}
- .film-screen{width:min(var(--sw),calc((100svh - 150px)*.4865))}
+ .film-screen{--pw:min(var(--sw),calc((100svh - 150px)*.465))}
  .pitch>.film .film-in{padding:22px 22px 22px 18px}
 }
 @container (min-width:960px){
