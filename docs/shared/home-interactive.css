@@ -138,7 +138,9 @@ h2{font-weight:640;letter-spacing:-.044em}
  .wrap{width:89.5%}.bar nav{gap:4px;font-size:14px}.bar a[href="#testing"]{display:none}.bar{gap:0}
  .bar nav a{padding:9px 0;min-height:43px}.bar .device-number{display:none}
  .layout{display:block}
- .story{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;align-items:start;gap:0}
+ .story{grid-template-columns:minmax(0,1fr);align-items:start;gap:0}
+ /* stacked: only the open story sets the height, so a short one leaves no gap above its photo */
+ .stories{position:relative}.story[inert]{position:absolute;inset:0 0 auto;transition:none}
  .layout{padding:25px 0 32px}
  .one h1{font-size:clamp(38px,10.68vw,61px);margin:14px 0 17px;line-height:1.02}
  .pitch>p:not(.fine){font-size:17px;line-height:1.42;max-width:29em}
