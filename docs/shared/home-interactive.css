@@ -96,7 +96,8 @@ h2{font-weight:640;letter-spacing:-.044em}
 .brands .contact,.community-actions{margin-right:5%}
 /* Film: a white stage unfolds from the button that was pressed. Steps beside a phone drawn in CSS.
    The phone scales with --pw (1em = 1/100 of its width). Its display has a status strip and a gesture strip as tall as the
-   display corner radius, so the rounded corners fall on the strips and the recording (864x1776) is shown whole, uncropped. */
+   display corner radius, so the rounded corners fall on the strips and the recording (864x1776) is shown whole, uncropped.
+   A short fade at the bottom seam hides where the recording cut the app's scrolling list. */
 .film{container-type:inline-size;--sw:292px}
 .film[hidden]{display:none}
 .film-in{--ink:#1d1b19;--dim:#625e59;--bg:#efece8;--alt:#e9e5e0;color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title ctl" "screen screen" "steps steps";gap:14px 10px;align-items:center}
@@ -123,6 +124,7 @@ h2{font-weight:640;letter-spacing:-.044em}
 .film-glass:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(118deg,#ffffff0f,#ffffff05 24%,#fff0 40%)}
 .film-glass:after{content:"";position:absolute;left:50%;bottom:3.7em;width:27em;height:1.1em;margin-left:-13.5em;border-radius:1em;background:#e6e2dc;opacity:.6}
 .film-bar{height:9em;display:flex;align-items:center;justify-content:space-between;padding:0 7em;color:#ebe7e1}
+.film-bar:after{content:"";position:absolute;left:0;right:0;bottom:9em;height:.9em;background:linear-gradient(#16161400,#161614);pointer-events:none}
 .film-bar:before{content:"";position:absolute;left:50%;top:4.5em;width:3.6em;height:3.6em;margin:-1.8em 0 0 -1.8em;border-radius:50%;background:radial-gradient(circle at 37% 33%,#46506a 0 .3em,#10131a .9em,#020203 1.7em);box-shadow:0 0 0 .3em #0c0c0c}
 .film-bar span{font-size:3.3em;font-weight:560;letter-spacing:.01em;font-variant-numeric:tabular-nums}
 .film-bar svg{height:2.6em;width:auto}
