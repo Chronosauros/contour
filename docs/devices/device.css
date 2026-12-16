@@ -3,6 +3,11 @@ h1{font-size:clamp(38px,3.95vw,58px);margin:14px 0 18px;line-height:1.04}
 .dv-lede+.dv-lede{margin-top:14px}
 .actions{margin:24px 0 0}
 .btn{height:auto;min-height:54px;padding-block:12px;white-space:normal;text-align:center}
+.brand-invite{margin:24px 24px 0;color:var(--dim);font-size:16px;text-wrap:pretty}
+.brand-invite h3{margin-bottom:7px;color:var(--ink)}
+.brand-invite .link{font-weight:620;color:var(--ink);text-decoration-color:var(--accent);white-space:nowrap}
+#brands{scroll-margin-top:100px}
+@media(max-width:640px){.brand-invite{margin:20px 16px 0;font-size:15px}}
 .dv .dacb-here{padding:5px 24px;background:var(--surface);border-radius:24px;box-shadow:var(--raised)}
 .dacb-here .mc-b{padding:22px 0;gap:20px;align-items:center}
 .dacb-here .mc-b+.mc-b{border-top:1px solid var(--line)}
