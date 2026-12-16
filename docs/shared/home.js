@@ -69,7 +69,11 @@
   const play = get("#play");
   const step = get(".demo .step");
   // Cue points in profile-switch.mp4, in seconds.
-  const cues = [[0, "connect"], [2.85, "pick"], [5.6, "edit"], [8.65, "send"], [9.95, "verify"], [11.8, "saved"]];
+  // Lead each gesture so a first-time viewer has time to read the instruction.
+  const cues = [
+    [0, "connect"], [1.95, "usb"], [5.75, "pick"], [12, "edit"],
+    [16.75, "send"], [19.3, "verify"], [21.65, "saved"]
+  ];
   function describeStep() {
     const cue = cues.filter(([time]) => time <= clip.currentTime).pop();
     const label = step.dataset[cue[1]];
