@@ -21,12 +21,13 @@
 
   function filter() {
     const text = normalize(query.value);
+    const words = query.value.trim().split(/\s+/u).map(normalize).filter(Boolean);
     const brand = maker.value;
     let matches = 0;
     const seen = new Set();
     for (const card of list.children) {
       const name = card.dataset.brand;
-      const hidden = (brand && name !== brand) || !terms.get(card).some(t => t.includes(text));
+      const hidden = (brand && name !== brand) || !terms.get(card).some(t => t.includes(text) || words.every(word => t.includes(word)));
       card.hidden = hidden;
       if (hidden) continue;
       const label = card.querySelector("[data-full]");
@@ -54,7 +55,7 @@
   query.addEventListener("input", filter);
   maker.addEventListener("change", filter);
   sort.addEventListener("change", order);
-  get("#find").addEventListener("click", () => {
+  get("#find")?.addEventListener("click", () => {
     if (matchMedia("(min-width:681px)").matches) query.focus({preventScroll: true});
   });
   get("#reset").addEventListener("click", () => {
@@ -66,45 +67,47 @@
   window.addEventListener("pageshow", order);
 
   const clip = get(".phone video");
-  const play = get("#play");
-  const step = get(".demo .step");
-  // Cue points in profile-switch.mp4, in seconds.
-  // Lead each gesture so a first-time viewer has time to read the instruction.
-  const cues = [
-    [0, "connect"], [1.95, "usb"], [5.75, "pick"], [12, "edit"],
-    [16.75, "send"], [19.3, "verify"], [21.65, "saved"]
-  ];
-  function describeStep() {
-    const cue = cues.filter(([time]) => time <= clip.currentTime).pop();
-    const label = step.dataset[cue[1]];
-    if (step.textContent !== label) step.textContent = label;
-  }
-  clip.addEventListener("timeupdate", describeStep);
-  function sync() {
-    const active = !clip.paused && !clip.ended;
-    clip.hidden = !active;
-    step.hidden = !active;
-    if (active) describeStep();
-    play.setAttribute("aria-pressed", String(active));
-    play.querySelector("span").textContent = active ? play.dataset.stop : play.dataset.start;
-    play.querySelector("path").setAttribute("d", active ? "M2 2H14V14H2Z" : "M3 1 15 8 3 15Z");
-  }
-  for (const event of ["ended", "pause", "playing"]) clip.addEventListener(event, sync);
-  play.addEventListener("click", async () => {
-    if (!clip.paused) {
-      clip.pause();
-      clip.currentTime = 0;
-      return;
+  if (clip) {
+    const play = get("#play");
+    const step = get(".demo .step");
+    // Cue points in profile-switch.mp4, in seconds.
+    // Lead each gesture so a first-time viewer has time to read the instruction.
+    const cues = [
+      [0, "connect"], [1.95, "usb"], [5.75, "pick"], [12, "edit"],
+      [16.75, "send"], [19.3, "verify"], [21.65, "saved"]
+    ];
+    function describeStep() {
+      const cue = cues.filter(([time]) => time <= clip.currentTime).pop();
+      const label = step.dataset[cue[1]];
+      if (step.textContent !== label) step.textContent = label;
     }
-    try {
-      await clip.play();
-    } catch (error) {
-      if (error.name === "AbortError") return;
-      play.hidden = true;
-      get("#clip-fallback").hidden = false;
+    clip.addEventListener("timeupdate", describeStep);
+    function sync() {
+      const active = !clip.paused && !clip.ended;
+      clip.hidden = !active;
+      step.hidden = !active;
+      if (active) describeStep();
+      play.setAttribute("aria-pressed", String(active));
+      play.querySelector("span").textContent = active ? play.dataset.stop : play.dataset.start;
+      play.querySelector("path").setAttribute("d", active ? "M2 2H14V14H2Z" : "M3 1 15 8 3 15Z");
     }
-  });
-  play.hidden = false;
+    for (const event of ["ended", "pause", "playing"]) clip.addEventListener(event, sync);
+    play.addEventListener("click", async () => {
+      if (!clip.paused) {
+        clip.pause();
+        clip.currentTime = 0;
+        return;
+      }
+      try {
+        await clip.play();
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        play.hidden = true;
+        get("#clip-fallback").hidden = false;
+      }
+    });
+    play.hidden = false;
+  }
 
   const comparison = get(".switch");
   const points = document.querySelectorAll("#plot circle");
