@@ -123,6 +123,8 @@ Formulas and formats, no code copied:
 
 ## 3. Fonts, icons and images
 
+- Website only, GitHub Sponsors and Ko-fi icons from [Simple Icons v14](https://github.com/simple-icons/simple-icons/tree/14.0.0), CC0 1.0. The respective owners retain their trademarks.
+
 - Fonts: Geom 500, (c) 2022 The Geom Project Authors (https://github.com/ThanosPoulakidas/Geom), SIL Open
   Font License 1.1 (`OFL-Geom.txt`, shipped next to this file): the Soundblooms wordmark ("sound", the face,
   "blooms") and the word "by" at the foot of the Library (`android/app/src/main/res/font/geom_500.ttf`, the sfnt of the website's
