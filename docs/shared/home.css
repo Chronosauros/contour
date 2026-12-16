@@ -13,7 +13,7 @@ h1 span{color:var(--accent)}
 .stage{display:grid;justify-items:center;align-content:center;position:relative;padding:26px 0 22px 4%;gap:16px}
 .waves{position:absolute;top:45%;left:52%;width:161%;transform:translate(-50%,-50%);color:var(--wave);pointer-events:none;mask-image:linear-gradient(to right,transparent 1%,black 18%,black 86%,transparent 100%)}
 .phone{position:relative;width:clamp(209px,17vw,248px);background:#171615;box-shadow:0 28px 40px -17px #1f12085c,0 6px 12px #29180a20,0 0 0 1px #8f8984;border:7px solid #121110;border-radius:29px;overflow:hidden}
-.phone img,.phone video{width:100%;height:auto;display:block;aspect-ratio:720/1465;object-fit:cover}
+.phone img,.phone video{width:100%;height:auto;display:block;aspect-ratio:720/1464;object-fit:cover}
 .phone video{position:absolute;inset:0;height:100%;object-fit:contain}
 #play{font-size:14px;font-weight:560;gap:9px;padding:8px 14px;z-index:1;border-radius:12px}
 .devices{padding:52px 0 62px}
@@ -177,7 +177,14 @@ html:is(:lang(ja),:lang(zh)) .case h2{font-size:clamp(30px,2.6vw,42px)}
 /* Keep the caption outside the phone so it never covers HOLD TO SEND. */
 .demo,.chat-link,.community,.community-actions{display:flex;align-items:center}
 .demo{max-width:100%;min-height:37px;position:relative;justify-content:center;gap:8px;font-size:14px}
-.step{font-weight:600}
+.step{font-weight:600;text-wrap:balance;flex:0 1 199px}
+.demo #play{flex-shrink:0}
+.demo:has(.step:not([hidden])){width:100%}
+@media(max-width:365px),(min-width:681px) and (max-width:790px){
+  .demo{font-size:13px;gap:4px}
+  .step{flex-basis:183px}
+  .demo .step:not([hidden])+#play{font-size:12px;padding:8px 4px}
+}
 .step:not([hidden])+#play{font-size:13px;font-weight:500;gap:6px;color:var(--dim);padding:8px}
 .step:not([hidden])+#play svg{width:11px}
 .copy{container-type:inline-size}
