@@ -1474,7 +1474,10 @@ private fun ActionsLayer(
                         }
                         .clip(PILL)
                         .drawBehind { drawRect(bg) }
-                        .clickable(enabled = enabled) { onRun(a) }
+                        // Only an open strip's pills take touches. Since 1.9.9 the pills stand at full size under a closed row too, and a
+                        // disabled clickable still swallows the down and the up, so a tap over a hidden pill never reached the row: about half
+                        // of every row ignored taps (1.9.9-1.9.11, Discord 16.12.2026).
+                        .then(if (enabled) Modifier.clickable { onRun(a) } else Modifier)
                         // Closed strip: no node for a screen reader - the row offers the same actions itself (customActions) - instead of an
                         // unnamed, disabled button at each edge (Google Play pre-launch report 1.8.3: "This item may not have a label readable by
                         // screen readers"); open strip: the button with the action's name.
