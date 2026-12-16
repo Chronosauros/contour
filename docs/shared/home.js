@@ -65,28 +65,22 @@
   get(".filters").hidden = get(".order").hidden = false;
   window.addEventListener("pageshow", order);
 
-  const theme = get("#theme");
-  theme.hidden = false;
-  theme.addEventListener("click", () => {
-    const root = document.documentElement;
-    const dark = root.dataset.mode !== "dark";
-    root.dataset.mode = dark ? "dark" : "light";
-    theme.querySelector("use").setAttribute("href", dark ? "#sun" : "#moon");
-    theme.setAttribute("aria-label", dark ? theme.dataset.light : theme.dataset.dark);
-  });
-  const languages = get(".lang");
-  document.addEventListener("click", e => {
-    if (!languages.contains(e.target)) languages.open = false;
-  });
-  document.addEventListener("keydown", e => {
-    if (e.key === "Escape") languages.open = false;
-  });
-
   const clip = get(".phone video");
   const play = get("#play");
+  const step = get(".demo .step");
+  // Cue points in profile-switch.mp4, in seconds.
+  const cues = [[0, "connect"], [3.4, "pick"], [7.3, "edit"], [11, "send"], [14.4, "saved"]];
+  function describeStep() {
+    const cue = cues.filter(([time]) => time <= clip.currentTime).pop();
+    const label = step.dataset[cue[1]];
+    if (step.textContent !== label) step.textContent = label;
+  }
+  clip.addEventListener("timeupdate", describeStep);
   function sync() {
     const active = !clip.paused && !clip.ended;
     clip.hidden = !active;
+    step.hidden = !active;
+    if (active) describeStep();
     play.setAttribute("aria-pressed", String(active));
     play.querySelector("span").textContent = active ? play.dataset.stop : play.dataset.start;
     play.querySelector("path").setAttribute("d", active ? "M2 2H14V14H2Z" : "M3 1 15 8 3 15Z");
