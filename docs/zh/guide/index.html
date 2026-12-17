@@ -28,8 +28,140 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="/images/icon-512.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
+
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script>
+try {
+  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
+    document.documentElement.dataset.mode = "dark";
+    document.addEventListener("DOMContentLoaded", () => {
+      const button = document.getElementById("theme");
+      if (document.documentElement.dataset.mode === "dark") {
+        button.querySelector("use").setAttribute("href", "#sun");
+        button.setAttribute("aria-label", button.dataset.light);
+      }
+    });
+  }
+} catch { /* Storage is optional. */ }
+</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
+<link rel="stylesheet" href="/shared/site.css">
+<link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
+<script defer src="/shared/site.js"></script>
+<script defer src="/install/theme.js"></script>
+<style>
+/* Guide, EN / JA / ZH. Keep the two films at their native proportions. */
+.film{
+  display:grid;
+  grid-template-columns:minmax(0,2.7fr) minmax(0,1fr);
+  grid-template-areas:"guide note" "guide demo";
+  grid-template-rows:1fr auto;
+  gap:14px clamp(22px,3vw,44px);
+  align-items:center;
+  padding-top:clamp(28px,3.8vw,56px);
+}
+.film video{
+  display:block;
+  width:100%;
+  height:auto;
+  object-fit:contain;
+  border-radius:var(--r-row);
+  background:var(--alt);
+  box-shadow:0 0 0 1px var(--line);
+  scroll-margin-top:12px;
+}
+#guide-video{grid-area:guide;aspect-ratio:16/9}
+#short-video{grid-area:demo;aspect-ratio:4/5}
+.film-note{grid-area:note;font-size:16px;line-height:1.45;color:var(--dim);text-wrap:pretty}
+
+/* Keep navigation scrollable on short screens and time labels aligned. */
+.read-nav.chapters h2{
+  margin:0 0 12px;
+  font-size:17px;
+  line-height:1.35;
+  letter-spacing:-.01em;
+}
+.read-nav.chapters ol+h2{margin-top:24px}
+.chapters a{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:7px 10px;
+}
+.chapters .t,.plain a.t{
+  display:inline-flex;
+  flex:none;
+  align-items:center;
+  justify-content:center;
+  min-width:3.75em;
+  padding:5px 7px;
+  background:var(--alt);
+  color:var(--ink);
+  border-radius:var(--r-tag);
+  font-size:13px;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:0;
+  line-height:1.35;
+  white-space:nowrap;
+  text-decoration:none;
+}
+.chapters a[aria-current="true"] .t,.plain a.t:is(:hover,:focus-visible){
+  color:var(--on-accent);
+  background:var(--accent);
+}
+.plain{scroll-margin-top:16px}
+.plain+.plain{margin-top:clamp(36px,4vw,60px);padding-top:clamp(30px,3vw,44px);border-top:1px solid var(--line)}
+.prose .plain>h2{display:flex;align-items:center;gap:14px;margin-top:0}
+.plain a.t{min-height:40px;font-size:15px;border-radius:var(--r-option)}
+.plain .muted{color:var(--dim);font-size:.92em}
+.plain .body>:last-child{margin-bottom:0}
+.plain .tw{max-width:100%;overflow-x:auto;margin:1.25em 0}
+.plain .tw table{
+  display:table;
+  width:100%;
+  min-width:40em;
+  margin:0;
+  font-size:15px;
+  line-height:1.45;
+  overflow-wrap:normal;
+}
+.plain .tw :is(td,th){padding:11px 9px}
+.plain .tw td:first-child{font-weight:600}
+
+@media (max-width:950px){
+  .film{
+    grid-template-columns:minmax(0,1fr) min(42%,240px);
+    grid-template-areas:"guide guide" "note demo";
+    grid-template-rows:auto auto;
+    row-gap:24px;
+  }
+  .chapters ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+  .chapters a{height:100%}
+}
+@media (max-width:620px){
+  .chapters ol{grid-template-columns:1fr}
+  .prose .plain>h2{gap:10px}
+  .plain .tw table{font-size:14px}
+}
+@media (max-width:480px){
+  .film{grid-template-columns:1fr;grid-template-areas:"guide" "note" "demo";row-gap:12px}
+  .film-note{margin-top:10px}
+  #short-video{max-width:280px;justify-self:center}
+}
+@media print{
+  .film,.chapters{display:none}
+  .plain .tw{overflow:visible}
+  .plain .tw table{min-width:0;font-size:9pt}
+  .plain .tw tr{break-inside:avoid}
+}
+html:lang(zh) .prose #limits th{white-space:nowrap;letter-spacing:normal}
+</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -56,162 +188,38 @@
   ]
 }
 </script>
-<style>
-/*
-  Look = the install page (same tokens, font, column, hero and footer), which follows the Contour app
-  (android/.../ui/Theme.kt). 1 dp = 1 CSS px. Colors: only Palette roles (light here, dark under prefers-color-scheme).
-  Shadows: CARD r10 y3 a.42 -> 0 3px 12.5px | RAISED r6 y2 a.55 -> 0 2px 8px.
-*/
-@font-face{
-  font-family:"Google Sans Flex";
-  src:url("/shared/fonts/google-sans-flex-latin.woff") format("woff");
-  font-weight:400 700; font-style:normal; font-display:swap;
-}
-:root{
-  --bg:#EFECE8; --surface:#FAF8F5; --surface2:#E7E3DE;
-  --text:#1D1B19; --text-dim:#6E6963; --text-mute:#9A948D;
-  --accent:#F07A3A; --on-accent:#2B1A10;
-  --sunken:#E6E2DD; --shadow:#2B2118;
-  --k-card:12.6%; --k-high:16.5%;
-  --led-on:#46D17A;
-
-  --lift-card:0 3px 12.5px color-mix(in srgb, var(--shadow) var(--k-card), transparent);
-  --lift-raised:0 2px 8px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-  --lift-raised-held:0 0.6px 3.8px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-
-  --font:"Google Sans Flex","Google Sans","Google Sans Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
-  --r-card:20px;
-  --r-chip:14px;
-  --r-option:12px;
-  --r-tag:8px;
-  --gap:8px;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#171615; --surface:#242220; --surface2:#2E2B29;
-    --text:#F3F0EC; --text-dim:#A39E98; --text-mute:#77726C;
-    --accent:#F07A3A; --on-accent:#2B1A10;
-    --sunken:#121110; --shadow:#000000;
-    --k-card:42%; --k-high:55%;
-  }
-}
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;font-weight:400;overflow-x:hidden;font-optical-sizing:auto}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px}
-a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}
-h1,h2,h3{margin:0}
-p{margin:0 0 .75em}
-strong{font-weight:600}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-
-/* top line */
-.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
-.top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
-.top a{white-space:nowrap}
-@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
-
-/* hero */
-.hero{padding:24px 0 8px}
-.hero img.icon{width:88px;height:88px;border-radius:var(--r-card);display:block;margin-bottom:20px;box-shadow:var(--lift-card)}
-.hero h1{font-size:38px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
-.hero .lede{color:var(--text-dim);margin:12px 0 18px;max-width:34em;font-size:17px}
-.ver{display:inline-flex;align-items:center;gap:10px;background:var(--surface);color:var(--text-dim);border-radius:999px;box-shadow:var(--lift-card);padding:10px 14px 10px 16px;margin:0 0 24px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-feature-settings:"tnum";line-height:1.3}
-.ver .dot{order:2;width:8px;height:8px;border-radius:50%;background:var(--led-on);flex:none}
-
-/* film */
-.film{margin:0}
-#guide-video{display:block;width:100%;aspect-ratio:16/9;height:auto;background:var(--sunken);border-radius:var(--r-card);box-shadow:var(--lift-card);scroll-margin-top:16px}
-.film-note{color:var(--text-dim);font-size:15px;margin:14px 6px 0}
-#short-video{display:block;width:min(100%,420px);aspect-ratio:4/5;height:auto;margin:10px 0 0;background:var(--sunken);border-radius:var(--r-card);box-shadow:var(--lift-card)}
-
-/* chapter list: library rows - surface, radius 20, CARD lift; the time is a chip */
-nav.chapters{margin:32px 0 0}
-nav.chapters > h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:0 6px;margin-bottom:12px}
-nav.chapters ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap)}
-nav.chapters a{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 18px 8px 10px;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);text-decoration:none;font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
-nav.chapters a .t{flex:none}
-nav.chapters a[aria-current="true"] .t{background:var(--accent);color:var(--on-accent)}
-
-/* time chip = the band chip: surface2, radius 14, RAISED */
-.t{display:inline-flex;align-items:center;justify-content:center;min-width:60px;min-height:36px;padding:4px 12px;border-radius:var(--r-chip);background:var(--surface2);color:var(--text);box-shadow:var(--lift-raised);font-size:15px;font-weight:600;font-feature-settings:"tnum";letter-spacing:0;line-height:1.2;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:box-shadow .12s}
-.t:active{box-shadow:var(--lift-raised-held)}
-
-/* chapter text */
-section.plain{margin:32px 0;scroll-margin-top:16px}
-section.plain > h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:0 6px;margin-bottom:12px}
-section.plain > h2 .t{letter-spacing:0;text-transform:none}
-.body{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);padding:18px 22px 10px 20px}
-.body > :last-child{margin-bottom:.75em}
-.body ul{margin:0 0 .75em;padding-left:1.2em}
-.body li{margin:6px 0}
-.body li::marker{color:var(--text-mute)}
-.muted{color:var(--text-dim);font-size:15px;margin:0 6px 12px}
-.body .muted{margin:0 0 .75em}
-
-/* limits table (same look as the tables on the devices page) */
-.tw{overflow-x:auto;margin:6px 0 10px;max-width:100%}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--surface2)}
-th{color:var(--text-dim);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
-td:last-child,th:last-child{padding-right:0}
-@media (max-width:520px){
-  table{font-size:13px}
-  th,td{padding-right:5px}
-  th{font-size:10px;letter-spacing:.04em;white-space:normal}
-}
-
-/* footer */
-footer.fv{display:block;padding:clamp(56px,9vw,88px) 6px 72px;color:var(--text-dim);font-size:14px;line-height:1.5}
-footer.fv p{margin:0}
-.fv a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
-.fv-sentence{max-width:21em;color:var(--text);font-size:clamp(25px,6.6vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
-.fv-sentence a{text-decoration-thickness:3px;text-underline-offset:6px;padding:.22em 0}
-@media (min-width:1000px){.fv-sentence{font-size:40px;max-width:23em}}
-.fv-quiet{margin-top:clamp(56px,9vw,96px)}
-.fv-legal{display:flex;flex-wrap:wrap;gap:0 22px;font-size:13px}
-.fv-legal > *{display:inline-flex;align-items:center;gap:.3em;min-height:44px}
-.fv .fv-legal a{color:var(--text-dim);text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--accent) 65%,transparent)}
-@media (max-width:480px){.fv-legal{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
-.fv-note{max-width:46em;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
-
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
-@media print{
-  :root{--bg:#EFECE8;--surface:#FAF8F5;--surface2:#E7E3DE;--text:#1D1B19;--text-dim:#6E6963;--text-mute:#9A948D;--sunken:#E6E2DD;--accent:#F07A3A}
-  body{background:var(--surface);color:var(--text)}
-  *{box-shadow:none!important}
-  #guide-video,#short-video,.film-note,nav.chapters{display:none!important}
-}
-
-/* zh: Chinese line-height; no positive letter-spacing on Chinese text; table headers do not break inside a word */
-body{line-height:1.7}
-.ver,nav.chapters > h2,section.plain > h2,th{letter-spacing:0}
-th{word-break:keep-all}
-</style>
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
-<body>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+</defs></svg>
+<div class="mast">
+<header class="wrap bar">
+<div class="identity"><a class="word" href="/zh/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<nav aria-label="主导航"><a href="/zh/devices/">设备 <span class="device-number">29</span></a><a aria-current="page" href="/zh/guide/">使用指南</a><a href="/zh/#testing">测试方法</a><a class="brandLink" href="/zh/devices/#brands">品牌合作</a></nav>
+<div class="tools"><details class="lang"><summary>中文 <svg class="ico"><use href="#chev"/></svg></summary><div><a href="/guide/" hreflang="en" lang="en">English</a><a href="/ja/guide/" hreflang="ja" lang="ja">日本語</a></div></details><button id="theme" hidden data-dark="切换到深色模式" data-light="切换到浅色模式" aria-label="切换到深色模式"><svg class="ico"><use href="#moon"/></svg></button></div>
+</header></div>
+<main class="reading">
+<div class="hero">
+  <div class="wrap">
+    <p class="overline"><span class="signal" aria-hidden="true"></span>基于 1.2.2 版拍摄，时长 6 分 21 秒</p>
+    <h1>Contour 使用指南</h1>
+    <p class="lead">一部视频介绍整个应用，按章节划分（视频为英文，界面为英文版）。拍视频时，USER 存储位、DAC 页（DAC page）和现在支持的大多数 USB 解码耳放（小尾巴）都还没有；下方文字已更新至 1.9.8 版。</p>
+  </div>
+</div>
+
 <div class="wrap">
-
-<p class="top"><span class="lockup"><a href="/zh/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="Soundblooms 出品"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="/zh/guide/">使用指南</a><a href="/zh/devices/">设备</a><a href="/zh/install/">安装</a><a class="lang-switch" href="/guide/" hreflang="en" lang="en">English</a><a class="lang-switch" href="/ja/guide/" hreflang="ja" lang="ja">日本語</a></span></p>
-
-<header class="hero">
-  <img class="icon" src="/images/icon-512.png" width="88" height="88" alt="Contour 应用图标">
-  <h1>Contour 使用指南</h1>
-  <p class="lede">一部视频介绍整个应用，按章节划分（视频为英文，界面为英文版）。拍视频时，USER 存储位、DAC 页（DAC page）和现在支持的大多数 USB 解码耳放（小尾巴）都还没有；下方文字已更新至 1.9.8 版。</p>
-  <p class="ver"><span class="dot" aria-hidden="true"></span><span>基于 1.2.2 版拍摄，时长 6 分 21 秒</span></p>
-</header>
-
 <div class="film">
   <video id="guide-video" controls playsinline preload="metadata" poster="/media/guide-poster.jpg" aria-label="Contour 使用指南视频，6 分 21 秒，英文旁白"><source src="/media/guide.mp4" type="video/mp4"></video>
   <p class="film-note">时间不多？这段视频用一分半钟带你看完整个应用。</p>
   <video id="short-video" controls playsinline preload="none" poster="/media/film-poster.jpg" aria-label="Contour 演示视频，1 分 30 秒"><source src="/media/film.mp4" type="video/mp4"></video>
 </div>
+</div>
 
-<nav class="chapters" aria-label="章节">
+<div class="wrap read-body with-nav">
+<nav class="read-nav chapters" aria-label="章节">
   <h2>章节</h2>
   <ol>
     <li><a href="#what-contour-does" data-t="0"><span class="t">0:00</span><span>Contour 能做什么</span></a></li>
@@ -227,13 +235,14 @@ th{word-break:keep-all}
     <li><a href="#limits" data-t="327"><span class="t">5:27</span><span>参数范围与故障排查</span></a></li>
     <li><a href="#next" data-t="365"><span class="t">6:05</span><span>接下来</span></a></li>
   </ol>
-  <h2 style="margin-top:20px">新增功能（文字说明）</h2>
+  <h2>新增功能（文字说明）</h2>
   <ol>
     <li><a href="#library-more"><span class="t">文字</span><span>配置库中的更多功能（导入、备份、排序、触感）</span></a></li>
     <li><a href="#dac-page"><span class="t">文字</span><span>DAC 页与恢复出厂设置</span></a></li>
   </ol>
 </nav>
 
+<article class="prose">
 <section class="plain" id="what-contour-does">
   <h2><a class="t" href="#what-contour-does" data-t="0">0:00</a><span>Contour 能做什么</span></h2>
   <div class="body">
@@ -270,7 +279,7 @@ th{word-break:keep-all}
     <p><strong>雪漫天 Melody 和 Tiny A。</strong>两者都有三个用户存储位。在“按住写入”上方那一行选择 USER1、USER2 或 USER3；Contour 把配置写入该存储位，校验后将其设为当前生效的存储位。它们始终使用十个频段，频段较少的配置会用平直频段补满。自 1.9.8 起，Tiny A 在 UAC 1.0 模式下也这样工作，此时它的 USB ID 为 2972:0146；它的 USB 音频（USB AUDIO）设置请在 FiiO Control 应用中切换，因为 Contour 只显示这一项。</p>
     <p><strong>雪漫天 RETRO NANO。</strong>用法相同：USER1、USER2 或 USER3，十个频段；不过 Q 值范围是 0.25 至 8，存储位名称保存在 Contour 应用里。通过 USB 使用时，请让它处于任一 USB 模式。自 1.9.9 起，Contour 也可以通过蓝牙更改它的 EQ：在 Android 蓝牙设置中把它与手机配对，点按“点击连接”（TAP TO CONNECT）并允许“附近的设备”权限（Android 12 及以上）。通过蓝牙时，前置增益以 0.1 dB 为步进，不提供全通（ALL PASS）；通过 USB 时，前置增益只能取整数 dB。如果 Contour 提示它不接受蓝牙控制，可能是 FiiO Control 正连接着它：将其关机一分钟后再开机。如果插上时它处于 Close EQ（关闭 EQ），Contour 会显示当前没有生效的 EQ，第一次写入会把它切换到你选择的存储位。</p>
     <p><strong>天使吉米 SPACE II。</strong>它有 10 个频段，滤波器有峰值、低架、高架、低通和高通，前置增益范围为 -30 至 0 dB，只能取整数 dB。每次写入后，Contour 会回读校验每个频段和前置增益，全部一致才显示“已写入 DAC”。拔下后，EQ 依然保存在 SPACE II 里。</p>
-    <p><strong>EPZ TP65。</strong>它有 10 个频段，滤波器有峰值、低架和高架。每次写入后，Contour 会回读校验每个频段，全部一致才显示“已写入 DAC”。前置增益只能读取：Contour 会读取它（测试的那台为 0 dB），但暂不支持写入，所以它保持 0 dB，前置增益不是 0 dB 的配置不会写入。这包括设为“自动”（AUTO）且有任何提升的配置，以及前置增益为负值的导入文件（例如来自 AutoEQ 的配置）；Contour 会说明原因。请用衰减代替提升，或者关闭“自动”，把前置增益设为 0 dB（这样提升没有余量，可能会削波）。这款解码器由一位 TP65 用户用 Contour 测试版在自己的设备上测试，并非由开发者测试，也没有做过任何测量；在那台设备上，拔下后 EQ 依然保留。</p>
+    <p><strong>EPZ TP65。</strong>它有 10 个频段，滤波器有峰值、低架和高架。每次写入后，Contour 会回读校验每个频段，全部一致才显示“已写入 DAC”。前置增益只读。写入前，Contour 会确认最终配置的前置增益和从 TP65 读取的值均为 0 dB。如果导入文件的前置增益为负值，或“自动”（AUTO）根据整条 EQ 曲线算出需要衰减，Contour 就不会写入。请减小各频段的提升幅度，直到“自动”显示 0 dB。也可以关闭“自动”，手动将前置增益设为 0 dB，但这时提升频段可能会导致削波。这款解码器由一位 TP65 用户用 Contour 测试版在自己的设备上测试，并非由开发者测试，也没有做过任何测量；在那台设备上，拔下后 EQ 依然保留。</p>
     <p><strong>AFUL EMBER-01。</strong>它有 10 个频段，滤波器有峰值、低架、高架、低通和高通，前置增益范围为 -30 至 0 dB，只能取整数 dB。每次写入后，Contour 会回读校验每个频段和前置增益，全部一致才显示“已写入 DAC”。当某个频段的提升超过约 1 dB 时，EMBER-01 会自动把整体音量降低 5 dB；如果 EQ 需要更多余量，“自动”（AUTO）会再降低一些，避免提升造成失真。前置增益处显示的数值，是 Contour 在这 5 dB 之外增加的衰减。10 个频段全部用上时，同一个 EQ 可能比用 9 个频段时最多低 5 dB。手动设置的前置增益，只有不高于“自动”的数值时才能防止失真。拔下后，EQ 依然保存在 EMBER-01 里。</p>
     <p><strong>Truthear KEYX。</strong>最多可用 8 个频段，滤波器有峰值、低架和高架，前置增益范围为 -30 至 0 dB，只能取整数 dB。解码器保存一份 EQ，无需选择存储位。Contour 按 KEYX 返回的存储位编号写入各个频段，再写入前置增益。回读校验每个频段、前置增益和存储位编号，全部一致才显示“已写入 DAC”。机主拔下解码器再插上后，EQ 依然保留。</p>
     <p><strong>LETSHUOER LC01。</strong>最多可用 10 个频段，滤波器有峰值、低架和高架，前置增益范围为 -30 至 0 dB，只能取整数 dB。解码器保存一份 EQ，无需选择存储位。Contour 按 LC01 返回的存储位编号写入各个频段，再写入前置增益。回读校验每个频段、前置增益和存储位编号，全部一致才显示“已写入 DAC”。机主拔下解码器再插上后，EQ 依然保留。</p>
@@ -281,7 +290,7 @@ th{word-break:keep-all}
     <p><strong>水月雨 MAY。</strong>这款入耳式耳机的 DSP 在 USB-C 线材里，使用与 DUSK-SP 相同的协议：9 个频段，滤波器有峰值、低架和高架，没有前置增益。Contour 把配置写入它的 CUSTOM EQ（自定义 EQ），把线材切换到它并回读校验，从不改动五个预设。如果写入后线材从 USB 断开，Android 可能会再次询问是否允许 USB 访问：请允许。如果 MAY 正在播放某个预设，EQ 页面底部的按钮会显示它的名称；写入配置后，线材会切回 CUSTOM EQ。它由一位 MAY 用户在自己的设备上用测试版 Contour 测试过，而不是开发者本人：一个峰值和一个低架在拔下后仍然保留，没有做过任何测量。</p>
     <p><strong>水月雨 FreeDSP Mini。</strong>它有 8 个频段，Contour 写入峰值、低架（LOW SHELF）、高架（HIGH SHELF）和前置增益（PRE GAIN），而且只写入 Custom EQ（自定义 EQ，存储位 7）；搁架滤波器和前置增益自 1.9.3 起支持。Contour 从不覆盖水月雨的五个预设；Mini 处于其中某个预设时，Contour 不会写入任何内容，所以请先在水月雨的应用中把它切换到 Custom EQ。每次写入后，Contour 会回读校验所有频段和前置增益，全部一致才把它们保存到解码器内部；否则不保存任何内容，拔下后解码器会恢复原来的 EQ。这款解码器由两位 Mini 用户用 Contour 测试版在自己的设备上测试，并非由开发者测试，也没有做过任何测量；在接受过 Contour 写入的那台设备上，峰值频段、一个低架、一个高架衰减和前置增益在拔下后依然保留。目前还没有人用 Contour 给 Mini 写入过高架提升。</p>
     <p><strong>水月雨 CHU II DSP。</strong>这款入耳式耳机（IEM）的线材内置 DSP，有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6 dB，Q 值为 0.7 至 1.0，频段最低可到 10 Hz。写入时如果 EQ 处于关闭状态，会自动把它打开。每次写入后，CHU II DSP 会从 USB 断开大约 1.5 秒，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。和 Allegro Mini、AD1、JM12 不同，它按实际播放的 48 kHz 音频流来计算滤波器，因此 Contour 按显示的频率写入每个频段。</p>
-    <p><strong>Kiwi Ears Allegro Mini。</strong>它有 5 个频段，只支持峰值，没有前置增益。设有前置增益或含峰值和搁架滤波器以外滤波类型的配置，需要先修改才能写入；“按住写入”下方的红色提示会说明需要改什么。多出的频段和搁架滤波器会在写入时适配到它的 5 个峰值频段。每次写入后，Allegro Mini 会从 USB 断开大约一秒，然后自动重新连接。这款解码器按 24 kHz 的音频流来计算滤波器，因此 Contour 假定使用常见的 48 kHz 音频流，写入按此换算后的频率。</p>
+    <p><strong>Kiwi Ears Allegro Mini。</strong>它有 5 个频段，只支持峰值，没有前置增益。Contour 会在配置库中保留前置增益设置，只将各频段写入设备。如果原配置依靠前置增益衰减来避免削波，请减小各频段的提升幅度。对于超过 5 个频段或使用搁架滤波器的配置，Contour 可以用 5 个峰值滤波器来近似原曲线。其他不支持的滤波器类型可能会阻止写入。每次写入后，Allegro Mini 会从 USB 断开大约一秒，然后自动重新连接。这款解码器按 24 kHz 的音频流来计算滤波器，因此 Contour 假定使用常见的 48 kHz 音频流，写入按此换算后的频率。</p>
     <p><strong>Kiwi Ears AD1。</strong>它有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6 dB，Q 值为 0.7 至 1.0。新的 AD1 出厂时 EQ 处于关闭状态，第一次写入时会把它打开。每次写入后，AD1 会从 USB 断开大约一秒，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。它按 24 kHz 的音频流来计算滤波器，因此 Contour 写入按常见的 48 kHz 音频流换算后的频率。</p>
     <p><strong>Kiwi Ears AD1 Pro。</strong>它和 AD1 是两款不同的解码器，芯片与水月雨 CHU II DSP 相同。它有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6 dB，Q 值为 0.7 至 1.0，频段最低可到 10 Hz。写入时如果 EQ 处于关闭状态，会自动把它打开。每次写入后，AD1 Pro 会从 USB 断开，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。Contour 按 48 kHz 音频流写入每个频段，这个采样率是在 CHU II DSP 上测得的，尚未在 AD1 Pro 上验证。这款解码器由一位 AD1 Pro 用户用 Contour 测试版在自己的设备上测试，并非由开发者测试，也没有做过任何测量；在那台设备上，拔下后 EQ 依然保留。</p>
     <p><strong>JCally JM12。</strong>它有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6 dB，Q 值为 0.7 至 1.0。新的 JM12 出厂时 EQ 处于关闭状态，第一次写入时会把它打开。每次写入后，JM12 会从 USB 断开大约一秒，然后自动重新连接；如果没有重新连接，Contour 会提示你拔下再重新插上。和 Allegro Mini 一样，它按 24 kHz 的音频流来计算滤波器，因此 Contour 写入按常见的 48 kHz 音频流换算后的频率。</p>
@@ -388,10 +397,10 @@ th{word-break:keep-all}
 </section>
 
 <section class="plain" id="limits">
-  <h2><a class="t" href="#limits" data-t="327">5:27</a><span>参数范围与故障排查</span></h2>
+  <h2 id="limits-title"><a class="t" href="#limits" data-t="327">5:27</a><span>参数范围与故障排查</span></h2>
   <div class="body">
     <p>Contour 不会让你超出解码器的参数限制，所以你看到的就是它实际播放的效果。除非表中另有说明，所有解码器的 Q 值范围都是 0.1 至 10，频率范围都是 20 Hz 至 20 kHz。</p>
-    <div class="tw"><table>
+    <div class="tw" tabindex="0" role="region" aria-labelledby="limits-title"><table>
 <thead><tr><th>解码器</th><th>频段</th><th>滤波器</th><th>增益（dB）</th><th>前置增益（dB）</th></tr></thead><tbody>
 <tr><td>CrinEar Protocol Micro</td><td>8</td><td>PK、LS、HS（镜像）、LP、HP</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;+6，整数&nbsp;dB</td></tr>
 <tr><td>CrinEar Protocol Max</td><td>10</td><td>PK、LS、HS、LP、HP；搁架滤波器 Q 值最高 8</td><td>-12&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
@@ -438,16 +447,23 @@ th{word-break:keep-all}
     <p>其他解码器可能会陆续加入，前提是有人在实际设备上测试确认。Contour 是开源项目：代码在 <a href="https://github.com/Chronosauros/contour">GitHub</a> 上，问题和错误报告请提交到 <a href="https://github.com/Chronosauros/contour/issues">GitHub Issues</a>。</p>
   </div>
 </section>
-
-<footer class="fv">
-  <p class="fv-sentence">Contour 免费，由一个人独立开发。在 <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a> 上可以找到能搭配它使用的解码器。</p>
-  <div class="fv-quiet">
-    <p class="fv-legal"><span>由 <a href="https://soundblooms.com/about" rel="noopener" target="_blank">Chronosaur</a> 制作</span><a href="https://github.com/Chronosauros/contour">源代码</a><span>Apache 2.0</span><a href="/zh/privacy/">隐私政策</a></p>
-    <p class="fv-note">Contour 是非官方项目，与 CrinEar、飞傲、雪漫天、TRN、水月雨、Kiwi Ears、JCally、天使吉米、EPZ、AFUL、Truthear、LETSHUOER 和 Fosi Audio 均无隶属关系，也未获得其认可。产品名称归各自所有者所有。</p>
-  </div>
-</footer>
-
+</article>
 </div>
+</main>
+<footer><div class="wrap">
+<a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · 查看更多： www.soundblooms.com">
+<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="site-address">查看更多： <span dir="ltr">www.soundblooms.com</span></span>
+</a>
+<div><strong>获取 Contour</strong>
+<a href="/zh/install/">安装 Contour</a>
+<a href="/zh/install/#apk">下载 Contour 中文版</a>
+<a href="/zh/install/#help">安装指南</a></div>
+<div><strong>了解</strong><a href="/zh/guide/">视频指南（英文）</a><a href="/eq-in-the-dongle/" hreflang="en">在解码器上使用 EQ</a><a href="/autoeq-to-dongle/" hreflang="en">导入 AutoEQ</a></div>
+<div><strong>社区</strong><a href="https://github.com/Chronosauros/contour">GitHub</a><a href="https://discord.gg/msgvnUG7js">Discord</a><a href="https://ko-fi.com/chronosaur">在 Ko-fi 上支持</a></div>
+<div><strong>Soundblooms</strong><a href="https://soundblooms.com/dacs">解码器目录</a><a href="https://eqsweep.app/">EQ Sweep</a><a href="https://soundblooms.com/about">关于 Chronosaur</a></div>
+<small>Contour EQ · Apache 2.0 <a href="/zh/privacy/">隐私</a><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">致谢</a></small>
+</div></footer>
 <script>
 (function(){
   "use strict";

@@ -44,7 +44,7 @@
       "name": "Kiwi Ears AD1 Pro EQ app for Android - Contour EQ",
       "description": "Tune the Kiwi Ears AD1 Pro on Android with free 5-band EQ, shelf filters and global gain. An AD1 Pro owner confirmed the EQ stayed after unplugging.",
       "inLanguage": "en",
-      "dateModified": "2026-12-11",
+      "dateModified": "2026-12-17",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -265,7 +265,7 @@ document.addEventListener('click', function (event) {
   <div>
     <ol class="dv-list dv-steps">
     <li>Make a profile, or paste one from AutoEQ or squig.link, and send it with HOLD TO SEND. A profile with more than 5 bands is sent as the closest 5-band curve, Contour shows EQ simplified, and the Library keeps the full profile.</li>
-    <li>The AD1 Pro has no preamp, so when a profile boosts, turn AUTO off and set PREAMP to 0 dB. Keep the shelves from -6 to +6 dB with Q 0.7 to 1.0. A profile that asks for more can't be sent until you change it; the red line under HOLD TO SEND says what to change.</li>
+    <li>If your profile relies on a negative preamp, reduce boosts to avoid clipping. Keep shelf gain between -6 and +6 dB and Q between 0.7 and 1.0. Check any message under HOLD TO SEND.</li>
     <li>After each send the AD1 Pro saves the EQ, drops off USB and comes back on its own, and Android may ask again for permission to use it. Allow it, and Contour reads every band back.</li>
     <li>Play at 48 kHz, the usual USB rate on Android. Contour writes each band for a 48 kHz stream, the rate measured on the Moondrop CHU II DSP, which has the same chip; it has not been checked on an AD1 Pro yet.</li>
     </ol>
@@ -297,7 +297,7 @@ document.addEventListener('click', function (event) {
 <section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
   <h2 class="dv-h2" id="not-done-h">What Contour does not do on the AD1 Pro</h2>
   <ul class="dv-list">
-      <li>A preamp. The AD1 Pro has none, so a profile with a preamp has to be changed before it can be sent.</li>
+      <li>Applying the profile's preamp. The AD1 Pro has no preamp, so Contour sends the bands and keeps the preamp setting in your library.</li>
       <li>LOW SHELF and HIGH SHELF beyond -6 to +6 dB, or at a Q outside 0.7 to 1.0: the shelf range measured on the Moondrop CHU II DSP, which has the same chip.</li>
       <li>LOW PASS and HIGH PASS.</li>
       <li>Firmware updates.</li>

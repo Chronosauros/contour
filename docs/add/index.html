@@ -26,259 +26,99 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="/images/icon-512.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
-<link rel="stylesheet" href="/shared/soundblooms.css">
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <script>
-(function () {
-  try {
-    var saved = localStorage.getItem("contour-theme");
-    if (saved === "light" || saved === "dark") {
-      document.documentElement.setAttribute("data-theme", saved);
-    } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      document.documentElement.setAttribute("data-theme", "dark");
-    } else {
-      document.documentElement.setAttribute("data-theme", "light");
-    }
-  } catch (e) {}
-})();
+try {
+  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
+    document.documentElement.dataset.mode = "dark";
+    document.addEventListener("DOMContentLoaded", () => {
+      const button = document.getElementById("theme");
+      if (document.documentElement.dataset.mode === "dark") {
+        button.querySelector("use").setAttribute("href", "#sun");
+        button.setAttribute("aria-label", button.dataset.light);
+      }
+    });
+  }
+} catch { /* Storage is optional. */ }
 </script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/shared/tokens.css">
+<link rel="stylesheet" href="/shared/soundblooms.css">
+<link rel="stylesheet" href="/shared/site.css">
+<link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
+<script defer src="/shared/site.js"></script>
+<script defer src="/install/theme.js"></script>
 <style>
-@font-face {
-  font-family: "Google Sans Flex";
-  src: url("/shared/fonts/google-sans-flex-latin.woff") format("woff");
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Exact Contour Palette Tokens (Theme.kt) */
-:root {
-  --font: "Google Sans Flex", "Google Sans", "Google Sans Text", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+/* A4 owns the header, footer and data-mode. Keep the app's original
+   surface levels local to the instrument, including its canvas. */
+.add-page {
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --r-card: 20px;
-  --r-row: 16px;
-  --r-btn: 24px;
   --r-pill: 999px;
-  --r-tag: 8px;
-
-  --bg: #EFECE8;
-  --surface: #FAF8F5;
   --surface2: #E7E3DE;
-  --track: #E2DDD7;
-  --fill: #3A3633;
-  --text: #1D1B19;
-  --text-dim: #6E6963;
-  --text-mute: #9A948D;
-  --grid: #E9E5E0;
-  --accent: #F07A3A;
-  --on-accent: #2B1A10;
   --sunken: #E6E2DD;
+  --grid: #E9E5E0;
+  --fill: #3A3633;
+  --curve-stroke: var(--ink);
+  --curve-ghost: rgba(29, 27, 25, 0.24);
+  --text-mute: #89827B;
+  --accent-ink: #A8440E;
   --led: #2DA85C;
+  --led-ink: #16643B;
   --led-dim: rgba(45, 168, 92, 0.14);
   --accent-dim: rgba(240, 122, 58, 0.14);
-  --lift-card: 0 3px 12.5px rgba(43, 33, 24, 0.126);
-  --lift-raised: 0 2px 8px rgba(43, 33, 24, 0.165);
-  --lift-hero: 0 5px 16px rgba(43, 33, 24, 0.18);
-  --sink: inset 0 2px 7px rgba(43, 33, 24, 0.165);
-  --curve-stroke: #1D1B19;
-  --curve-ghost: rgba(29, 27, 25, 0.24);
-  color-scheme: light;
+  --card-shadow: rgba(43, 33, 24, 0.126);
+  --control-shadow: rgba(43, 33, 24, 0.165);
+  --button-shadow: rgba(43, 33, 24, 0.18);
+  --edge-light: rgba(255, 255, 255, 0.65);
+  --lift-card: 0 3px 12.5px var(--card-shadow), inset 0 1px var(--edge-light);
+  --lift-raised: 0 2px 8px var(--control-shadow), inset 0 1px var(--edge-light);
+  --sink: inset 0 2px 7px var(--control-shadow);
+  --lift-hero: 0 5px 16px var(--button-shadow), inset 0 1px rgba(255,255,255,.25), inset 0 -1px rgba(43,26,16,.12);
+  --lift-hero-held: 0 1.5px 7.4px var(--control-shadow), inset 0 1px 3px rgba(43,26,16,.18);
+  --lift-raised-held: 0 0.6px 3.8px var(--control-shadow);
+  background: var(--bg);
+  color: var(--ink);
+  padding: clamp(24px, 4.5vh, 52px) 16px clamp(32px, 5vh, 60px);
+  font-size: 15px;
+  overflow-wrap: anywhere;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #171615;
-    --surface: #242220;
-    --surface2: #2E2B29;
-    --track: #3A3734;
-    --fill: #D9D5D0;
-    --text: #F3F0EC;
-    --text-dim: #A39E98;
-    --text-mute: #77726C;
-    --grid: #34312E;
-    --accent: #F07A3A;
-    --on-accent: #2B1A10;
-    --sunken: #121110;
-    --led: #46D17A;
-    --led-dim: rgba(70, 209, 122, 0.16);
-    --accent-dim: rgba(240, 122, 58, 0.14);
-    --lift-card: 0 3px 12.5px rgba(0, 0, 0, 0.42);
-    --lift-raised: 0 2px 8px rgba(0, 0, 0, 0.55);
-    --lift-hero: 0 5px 16px rgba(0, 0, 0, 0.58);
-    --sink: inset 0 2px 7px rgba(0, 0, 0, 0.55);
-    --curve-stroke: #F3F0EC;
-    --curve-ghost: rgba(243, 240, 236, 0.25);
-    color-scheme: dark;
-  }
-}
-
-html[data-theme="dark"] {
+[data-mode=dark] .add-page {
   --bg: #171615;
   --surface: #242220;
   --surface2: #2E2B29;
-  --track: #3A3734;
-  --fill: #D9D5D0;
-  --text: #F3F0EC;
-  --text-dim: #A39E98;
-  --text-mute: #77726C;
-  --grid: #34312E;
-  --accent: #F07A3A;
-  --on-accent: #2B1A10;
   --sunken: #121110;
-  --led: #46D17A;
-  --led-dim: rgba(70, 209, 122, 0.16);
-  --accent-dim: rgba(240, 122, 58, 0.14);
-  --lift-card: 0 3px 12.5px rgba(0, 0, 0, 0.42);
-  --lift-raised: 0 2px 8px rgba(0, 0, 0, 0.55);
-  --lift-hero: 0 5px 16px rgba(0, 0, 0, 0.58);
-  --sink: inset 0 2px 7px rgba(0, 0, 0, 0.55);
-  --curve-stroke: #F3F0EC;
+  --grid: #34312E;
+  --fill: #D9D5D0;
   --curve-ghost: rgba(243, 240, 236, 0.25);
-  color-scheme: dark;
+  --text-mute: #8C8781;
+  --accent-ink: #FF995E;
+  --led: var(--led-on);
+  --led-ink: var(--led-on);
+  --led-dim: rgba(70, 209, 122, 0.16);
+  --card-shadow: rgba(0, 0, 0, 0.42);
+  --control-shadow: rgba(0, 0, 0, 0.55);
+  --button-shadow: rgba(0, 0, 0, 0.58);
+  --edge-light: rgba(255, 255, 255, 0.065);
 }
-
-html[data-theme="light"] {
-  --bg: #EFECE8;
-  --surface: #FAF8F5;
-  --surface2: #E7E3DE;
-  --track: #E2DDD7;
-  --fill: #3A3633;
-  --text: #1D1B19;
-  --text-dim: #6E6963;
-  --text-mute: #9A948D;
-  --grid: #E9E5E0;
-  --accent: #F07A3A;
-  --on-accent: #2B1A10;
-  --sunken: #E6E2DD;
-  --led: #2DA85C;
-  --led-dim: rgba(45, 168, 92, 0.14);
-  --accent-dim: rgba(240, 122, 58, 0.14);
-  --lift-card: 0 3px 12.5px rgba(43, 33, 24, 0.126);
-  --lift-raised: 0 2px 8px rgba(43, 33, 24, 0.165);
-  --lift-hero: 0 5px 16px rgba(43, 33, 24, 0.18);
-  --sink: inset 0 2px 7px rgba(43, 33, 24, 0.165);
-  --curve-stroke: #1D1B19;
-  --curve-ghost: rgba(29, 27, 25, 0.24);
-  color-scheme: light;
-}
-
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
-body {
-  margin: 0;
-  background: var(--bg);
+.add-page > * { max-width: 608px; margin-inline: auto; }
+.add-page a:not(.c-btn, .issue-link-card) {
   color: var(--text);
-  font-family: var(--font);
-  font-size: 15px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  font-optical-sizing: auto;
-  overflow-x: hidden;
-  min-height: 100vh;
-  transition: background 0.24s var(--ease), color 0.24s var(--ease);
-}
-[hidden] { display: none !important; }
-button, input { font-family: inherit; }
-button { cursor: pointer; border: 0; background: none; color: inherit; }
-a {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
-}
-code {
-  font-family: var(--mono);
-  font-size: 0.92em;
-  background: var(--sunken);
-  padding: 0.08em 0.4em;
-  border-radius: var(--r-tag);
-}
-:focus-visible {
-  outline: 2.5px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Page shell & top navigation */
-.wrap {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 0 16px;
-}
-.top {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  padding: 20px 4px 22px;
-  font-size: 14.5px;
-  margin: 0;
-}
-.top .lockup {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  white-space: nowrap;
-  margin-right: auto;
-}
-.top .lockup > a:first-child {
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-.top .by {
-  --by-fs: 15px;
-  --by-word: var(--text-dim);
-  --by-ink: var(--text-dim);
-}
-.top-links {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 15px;
-}
-.top-links a {
-  white-space: nowrap;
-  color: var(--text-dim);
-  font-weight: 600;
-  text-decoration: none;
-  transition: color 0.16s var(--ease);
-}
-.top-links a:hover {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
+  text-decoration: underline 2px var(--accent);
   text-underline-offset: 3px;
 }
-.theme-btn {
-  padding: 5px 11px;
-  border-radius: var(--r-pill);
-  background: var(--surface);
-  box-shadow: var(--lift-raised);
-  color: var(--text-dim);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background 0.18s var(--ease), color 0.18s var(--ease);
-}
-.theme-btn:hover {
-  background: var(--surface2);
-  color: var(--text);
-}
-@media (max-width: 420px) {
-  .top { gap: 8px 12px; padding-bottom: 16px; }
-  .top-links { gap: 6px 11px; font-size: 14px; }
-}
+.add-page a:not(.c-btn, .issue-link-card):hover { text-decoration-color: currentColor; }
+.add-note { padding-inline: 4px; margin-top: clamp(30px, 5vh, 54px); color: var(--dim); font-size: 13px; }
+.add-note p:first-child { font-size: 16px; font-weight: 550; color: var(--ink); text-wrap: pretty; }
+.add-note p + p { margin-top: 14px; }
 
 /* Contour hardware instrument card */
 .c-card {
   background: var(--surface);
   border-radius: var(--r-card);
   box-shadow: var(--lift-card);
-  transition: background 0.25s var(--ease), box-shadow 0.25s var(--ease);
 }
 .c-well {
   background: var(--sunken);
@@ -303,28 +143,28 @@ code {
 }
 .inst-title-group { min-width: 0; }
 .inst-eyebrow {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-ink);
   margin-bottom: 4px;
 }
 .inst-title {
   margin: 0;
-  font-size: clamp(22px, 5.5vw, 26px);
+  font-size: clamp(23px, 5.8vw, 27px);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.032em;
   line-height: 1.16;
   color: var(--text);
   overflow-wrap: anywhere;
 }
 .inst-sub {
   margin: 6px 0 0;
-  font-size: 14.5px;
+  font-size: 15px;
   color: var(--text-dim);
   line-height: 1.48;
-  max-width: 46ch;
+  text-wrap: pretty;
 }
 
 /* Status LED pill */
@@ -378,7 +218,10 @@ code {
 .c-btn {
   width: 100%;
   min-height: 54px;
-  padding: 0 22px;
+  padding: 10px 20px;
+  max-width: 100%;
+  line-height: 1.35;
+  text-align: center;
   border-radius: var(--r-btn);
   display: inline-flex;
   align-items: center;
@@ -393,20 +236,25 @@ code {
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.c-btn:active:not(:disabled) { transform: scale(0.985); }
+.c-btn svg, .issue-link-card svg { flex: none; }
+.c-btn:active:not(:disabled) { transform: translateY(1.5px) scale(.99); transition-duration: 65ms; }
+.c-btn-primary:active:not(:disabled) { box-shadow: var(--lift-hero-held); filter: brightness(.97); }
+.c-btn-secondary:active:not(:disabled) { box-shadow: var(--lift-raised-held); }
 .c-btn:disabled { opacity: 0.48; cursor: not-allowed; }
 .c-btn-primary {
   background: var(--accent);
   color: var(--on-accent);
   box-shadow: var(--lift-hero);
 }
-.c-btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
+@media (hover: hover) {
+  .c-btn-primary:hover:not(:disabled, :active) { filter: brightness(1.045); transform: translateY(-1px); }
+  .c-btn-secondary:hover:not(:disabled, :active) { filter: brightness(1.05); }
+}
 .c-btn-secondary {
   background: var(--surface2);
   color: var(--text);
   box-shadow: var(--lift-raised);
 }
-.c-btn-secondary:hover:not(:disabled) { filter: brightness(1.05); }
 .c-btn-ghost {
   min-height: 40px;
   background: transparent;
@@ -417,8 +265,8 @@ code {
 .c-btn-ghost:hover { color: var(--text); }
 .c-btn-compact {
   width: auto;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 44px;
+  padding: 9px 16px;
   border-radius: var(--r-pill);
   font-size: 12px;
 }
@@ -431,6 +279,7 @@ code {
   box-shadow: var(--sink);
   overflow: hidden;
   height: 204px;
+  min-width: 0;
 }
 .graph-box.compact { height: 156px; }
 .graph-box canvas {
@@ -445,11 +294,10 @@ code {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   pointer-events: none;
   transition: opacity 0.28s var(--ease);
 }
-.graph-overlay.hidden { opacity: 0; }
+.graph-overlay.hidden { visibility: hidden; opacity: 0; }
 .dongle-badge {
   width: 52px;
   height: 52px;
@@ -467,11 +315,16 @@ code {
   text-transform: uppercase;
   color: var(--text-dim);
   text-align: center;
-  padding: 0 12px;
+  position: absolute;
+  top: calc(50% + 35px);
+  padding-inline: 28px;
+  line-height: 1.3;
+  text-wrap: balance;
 }
 .graph-chip-tag {
   position: absolute;
   top: 10px;
+  max-width: calc(100% - 24px);
   right: 12px;
   font-size: 11px;
   font-weight: 700;
@@ -515,16 +368,14 @@ code {
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--text-mute);
+  color: var(--text-dim);
 }
 .fact-v {
   font-size: 14px;
   font-weight: 700;
   color: var(--text);
   margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   font-feature-settings: "tnum";
 }
 
@@ -611,7 +462,7 @@ code {
 .consent-err {
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .step-list {
   display: flex;
@@ -623,7 +474,7 @@ code {
   align-items: center;
   gap: 10px;
   font-size: 13px;
-  color: var(--text-mute);
+  color: var(--text-dim);
 }
 .step-item.active { color: var(--text); font-weight: 600; }
 .step-item.done { color: var(--text-dim); }
@@ -637,7 +488,7 @@ code {
   font-weight: 700;
   flex: none;
   background: var(--surface2);
-  color: var(--text-mute);
+  color: var(--text-dim);
 }
 .step-item.active .step-icon {
   background: var(--accent);
@@ -645,7 +496,7 @@ code {
 }
 .step-item.done .step-icon {
   background: var(--led-dim);
-  color: var(--led);
+  color: var(--led-ink);
 }
 .replug-actions {
   display: flex;
@@ -689,11 +540,11 @@ code {
   font-weight: 700;
   letter-spacing: 0.04em;
   background: var(--led-dim);
-  color: var(--led);
+  color: var(--led-ink);
 }
 .pill-badge.accent {
   background: var(--accent-dim);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .field-stack {
@@ -727,7 +578,7 @@ code {
   text-transform: none;
   color: var(--text-dim);
 }
-.field-badge.priv { color: var(--led); }
+.field-badge.priv { color: var(--led-ink); }
 .field input {
   width: 100%;
   min-height: 52px;
@@ -735,6 +586,7 @@ code {
   border-radius: 13px;
   border: 1.5px solid rgba(29, 27, 25, 0.28);
   background: #FFFFFF;
+  color-scheme: light;
   box-shadow: none;
   color: #1D1B19;
   caret-color: var(--accent);
@@ -744,8 +596,8 @@ code {
 .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240, 122, 58, 0.35); outline: none; }
 .field input::placeholder { color: #77706A; opacity: 1; }
 .field-hint {
-  font-size: 12px;
-  color: var(--text-mute);
+  font-size: 13px;
+  color: var(--text-dim);
   line-height: 1.42;
 }
 .add-trap {
@@ -806,7 +658,7 @@ details.tech[open] summary::after { content: "-"; }
   border-bottom: 1px solid var(--grid);
 }
 .tech-kv:last-of-type { border-bottom: 0; }
-.tech-kv span:first-child { color: var(--text-mute); flex: none; }
+.tech-kv span:first-child { color: var(--text-dim); flex: none; }
 .tech-kv span:last-child {
   font-family: var(--mono);
   font-size: 12px;
@@ -844,7 +696,7 @@ details.tech[open] summary::after { content: "-"; }
   height: 48px;
   border-radius: 16px;
   background: var(--led-dim);
-  color: var(--led);
+  color: var(--led-ink);
   display: grid;
   place-items: center;
 }
@@ -904,96 +756,55 @@ details.tech[open] summary::after { content: "-"; }
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 12.5px;
-  color: var(--text-mute);
+  font-size: 13px;
+  color: var(--text-dim);
   text-align: center;
-}
-.idle-phone-line {
-  color: var(--text-dim);
-}
-
-/* Site footer (matches Contour privacy & guide pages) */
-footer.fv {
-  display: block;
-  padding: clamp(48px, 8vw, 80px) 4px 64px;
-  color: var(--text-dim);
-  font-size: 14px;
-  line-height: 1.5;
-}
-footer.fv p { margin: 0; }
-.fv a {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-.fv-sentence {
-  max-width: 21em;
-  color: var(--text);
-  font-size: clamp(24px, 6vw, 32px);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
   text-wrap: balance;
 }
-.fv-sentence a {
-  text-decoration-thickness: 3px;
-  text-underline-offset: 6px;
-  padding: 0.22em 0;
-}
-.fv-quiet { margin-top: clamp(44px, 7vw, 76px); }
-.fv-legal {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 22px;
-  font-size: 13px;
-}
-.fv-legal > * {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  min-height: 44px;
-}
-.fv .fv-legal a {
-  color: var(--text-dim);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, var(--accent) 65%, transparent);
-}
-@media (max-width: 480px) {
-  .fv-legal {
+.idle-phone-line a { display: inline-block; }
+#report-notice:empty { display: none; }
+details.tech summary:focus-visible { outline-offset: -4px; border-radius: 14px; }
+@media (max-width: 540px) {
+  .add-page { padding: 20px 12px 32px; }
+  .inst-head {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 12px;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 6px 10px;
   }
+  .inst-head > .inst-title-group { display: contents; }
+  .inst-eyebrow { margin: 0; font-size: 10.5px; }
+  .inst-head .status-pill { grid-area: 1 / 2; padding: 5px 10px; font-size: 10.5px; }
+  .inst-head .inst-title, .inst-head .inst-sub { grid-column: 1 / -1; }
+  .inst-sub { margin-top: 0; font-size: 14px; }
+  .dongle-badge { transform: translateY(-8px); }
+  .graph-overlay-label { top: calc(50% + 27px); font-size: 11px; }
+  .tech-kv { flex-wrap: wrap; gap: 4px 12px; }
+  .tech-kv span:last-child { margin-left: auto; }
+  .replug-actions .c-btn { flex-basis: 100% !important; }
 }
-.fv-note {
-  max-width: 46em;
-  margin-top: 2px;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--text-dim);
+@media (max-width: 440px) {
+  .fact-k { flex: none; }
+  .fact-v { text-align: right; margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-pill[data-state="busy"] .led { animation: none; }
+  .instrument .c-btn { transform: none !important; }
 }
 </style>
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
-<body>
-<div class="wrap">
-
-<nav class="top" aria-label="Site">
-  <span class="lockup"><a href="/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span>
-  <span class="top-links">
-    <a href="/guide/">Guide</a>
-    <a href="/install/#dacs">Devices</a>
-    <a href="/install/">Install</a>
-    <button type="button" id="btn-theme" class="theme-btn" aria-label="Switch to light theme">Light mode</button>
-    <a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a>
-  </span>
-</nav>
-
-<main>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+</defs></svg>
+<div class="mast">
+<header class="wrap bar">
+<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
+<div class="tools"><a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
+</header></div>
+<main class="add-page">
   <section id="add-card" class="c-card instrument" aria-live="polite">
     <div class="inst-head">
       <div class="inst-title-group">
@@ -1018,6 +829,7 @@ footer.fv p { margin: 0; }
     </button>
     <div class="idle-foot">
       <div>Read-only by default · No serial number · No account required</div>
+      <div class="idle-phone-line">On a phone, open Contour instead — it reads your DAC directly over USB. <a href="/install/">Install Contour for Android</a></div>
     </div>
     <noscript>
       <div class="verdict" data-tone="warn">
@@ -1026,17 +838,25 @@ footer.fv p { margin: 0; }
       </div>
     </noscript>
   </section>
+  <aside class="add-note">
+    <p>Contour is free and made by one person. Find a DAC for it on <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a>, or ask for yours on <a href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank">Discord</a>.</p>
+    <p>Contour is an unofficial project, not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, Truthear, LETSHUOER or Fosi Audio. Product names belong to their owners.</p>
+  </aside>
 </main>
-
-<footer class="fv">
-  <p class="fv-sentence">Contour is free and made by one person. Find a DAC for it on <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a>, or ask for yours on <a href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank">Discord</a>.</p>
-  <div class="fv-quiet">
-    <p class="fv-legal"><span>Made by <a href="https://soundblooms.com/about" rel="noopener" target="_blank">Chronosaur</a></span><a href="https://github.com/Chronosauros/contour">Source code</a><span>Apache 2.0</span><a href="/privacy/">Privacy policy</a></p>
-    <p class="fv-note">Contour is an unofficial project, not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, Truthear, LETSHUOER or Fosi Audio. Product names belong to their owners.</p>
-  </div>
-</footer>
-
-</div>
+<footer><div class="wrap">
+<a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
+<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
+</a>
+<div><strong>Get Contour</strong>
+<a href="/install/">Install Contour</a>
+<a href="/install/#install">Google Play</a><a href="/install/#apk">Download APK</a><a href="/install/#stores">F-Droid</a>
+<a href="/install/#help">Install guide</a></div>
+<div><strong>Learn</strong><a href="/guide/">Video guide</a><a href="/eq-in-the-dongle/" hreflang="en">EQ on your DAC</a><a href="/autoeq-to-dongle/" hreflang="en">Import AutoEQ</a></div>
+<div><strong>Community</strong><a href="https://github.com/Chronosauros/contour">GitHub</a><a href="https://discord.gg/msgvnUG7js">Discord</a><a href="https://ko-fi.com/chronosaur">Support on Ko-fi</a></div>
+<div><strong>Soundblooms</strong><a href="https://soundblooms.com/dacs">DAC catalog</a><a href="https://eqsweep.app/">EQ Sweep</a><a href="https://soundblooms.com/about">About Chronosaur</a></div>
+<small>Contour EQ · Apache 2.0 <a href="/privacy/">Privacy</a><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">Credits</a></small>
+</div></footer>
 <script src="/shared/webhid-probe.js"></script>
 <script src="/shared/device-report.js"></script>
 </body>

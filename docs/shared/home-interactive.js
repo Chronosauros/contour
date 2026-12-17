@@ -2,6 +2,7 @@
 'use strict';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const root=document.documentElement;
+const words=JSON.parse($('#demo-text')?.textContent || '{}');
 if(root.dataset.mode==='dark'){
  const th=$('#theme');th.setAttribute('aria-label',th.dataset.light);$('use',th).setAttribute('href','#sun');
 }
@@ -39,7 +40,8 @@ if(film){
    if(strip.scrollWidth>strip.clientWidth+2)strip.scrollTo({left:strip.scrollLeft+steps[k].getBoundingClientRect().left-strip.getBoundingClientRect().left-parseFloat(getComputedStyle(strip).paddingLeft),behavior:still.matches?'auto':'smooth'});
   }
   steps[k].style.setProperty('--f',Math.min(100,Math.max(0,(t-starts[k])/(e-starts[k])*100))+'%');
-  const word=video.ended?'Replay':video.paused?'Play':'Pause';if(pp.textContent!==word)pp.textContent=word;
+  const key=video.ended?'Replay':video.paused?'Play':'Pause',word=words[key] || key;
+  if(pp.textContent!==word)pp.textContent=word;
  }
  const frame=()=>{paint();raf=video.paused?0:requestAnimationFrame(frame)};
  for(const ev of ['seeked','pause','ended','timeupdate'])video.addEventListener(ev,paint);
@@ -133,6 +135,9 @@ if(film){
 })();
 (()=>{
  const plot=document.querySelector('#plot'),label=document.querySelector('.reading'),buttons=[...document.querySelectorAll('.switch button')];
+ const words=JSON.parse(document.querySelector('#demo-text')?.textContent || '{}');
+ const t=s=>words[s] || s;
+ const afterText=label.textContent;
  const dots=[...plot.querySelectorAll('circle')];
  const corrected=()=>buttons[1].getAttribute('aria-pressed')==='true';
  const points=dots.map(el=>({el,x:Number(el.getAttribute('cx')),f:+el.dataset.hz,t:+el.dataset.aim,b:+el.dataset.raw,a:+el.dataset.comp}));
@@ -143,9 +148,9 @@ if(film){
  function mark(i){
   if(current>=0)points[current].el?.classList.remove('inspected');
   current=i;label.classList.toggle('inspecting',i>=0);
-  if(i<0){label.textContent=corrected()?'With Contour, the measured points follow the target.':'Before correction, the DS3 plays wider peaks.';return}
+  if(i<0){label.textContent=corrected()?afterText:t('Before correction, the DS3 plays wider peaks.');return}
   const p=points[i];p.el?.classList.add('inspected');
-  label.textContent=Math.round(p.f).toLocaleString('en-US')+' Hz · Target '+val(p.t)+' · '+(p.el?'Measured '+val(corrected()?p.a:p.b):'No sample')
+  label.textContent=Math.round(p.f).toLocaleString(document.documentElement.lang)+' Hz · '+t('Target')+' '+val(p.t)+' · '+(p.el?t('Measured')+' '+val(corrected()?p.a:p.b):t('No sample'))
  }
  function inspect(e){
   if(document.documentElement.matches('.rv-m-mark,.rv-m-draw'))return;

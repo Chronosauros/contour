@@ -44,7 +44,7 @@
       "name": "JCally JM12 EQ app for Android - 5 bands and shelves",
       "description": "Your JCally JM12 may appear as KT02H20 HIFI Audio. Adjust five EQ bands, shelf filters and global gain on Android with Contour.",
       "inLanguage": "en",
-      "dateModified": "2026-12-11",
+      "dateModified": "2026-12-17",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -263,7 +263,7 @@ document.addEventListener('click', function (event) {
   <h2 class="dv-h2">Using Contour with the JM12</h2>
   <div>
     <ol class="dv-list dv-steps">
-    <li>Use up to five PEAK, LOW SHELF or HIGH SHELF bands. Turn AUTO off and set PREAMP to 0 dB. Check any message under HOLD TO SEND.</li>
+    <li>Use up to five PEAK, LOW SHELF or HIGH SHELF bands. If your profile relies on a negative preamp, reduce boosts to avoid clipping. Check any message under HOLD TO SEND.</li>
     <li>Use HOLD TO SEND on the EQ page. If EQ is off, Contour turns it on. The JM12 usually reconnects on its own in about a second.</li>
     <li>If the JM12 fails to reconnect or respond, Contour cannot confirm the save. Unplug it and plug it back in when prompted. This happened twice in about 45 saves on the test bench.</li>
     <li>Use 48 kHz playback. Contour adjusts the frequencies for a 48 kHz stream because the JM12 calculates its filters at 24 kHz. At 44.1 kHz the bands shift about 8% lower.</li>
@@ -299,7 +299,7 @@ document.addEventListener('click', function (event) {
       <li>Firmware updates.</li>
       <li>LOW SHELF and HIGH SHELF beyond -6 to +6 dB, or at a Q outside 0.7 to 1.0. The JM12 takes larger shelves, but on the test rig they played 0.7 to 1.0 dB away from the curve, and other shelf Q values were not measured. Contour offers only what was measured to play as drawn.</li>
       <li>PEAK bands at a Q below 0.2. At Q 0.1 the JM12 played about 1 dB away from the curve.</li>
-      <li>A preamp. The JM12 has none, so a profile with a preamp has to be changed before it can be sent.</li>
+      <li>Applying the profile's preamp. The JM12 has no preamp, so Contour sends the bands and keeps the preamp setting in your library.</li>
       <li>Resetting the DAC.</li>
   </ul>
 </section>

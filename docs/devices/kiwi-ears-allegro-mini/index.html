@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kiwi Ears Allegro Mini EQ app for Android - Contour EQ</title>
-<meta name="description" content="Free, open-source Android app that reads and writes the Kiwi Ears Allegro Mini's 5-band EQ, plus the EQ switch and GLOBAL GAIN. Tested on hardware.">
+<meta name="description" content="Tune the Kiwi Ears Allegro Mini's 5-band EQ, switch EQ on or off and set GLOBAL GAIN with a free, open-source Android app. Tested on hardware.">
 <link rel="canonical" href="https://contoureq.app/devices/kiwi-ears-allegro-mini/">
 <link rel="alternate" hreflang="en" href="https://contoureq.app/devices/kiwi-ears-allegro-mini/">
 <link rel="alternate" hreflang="x-default" href="https://contoureq.app/devices/kiwi-ears-allegro-mini/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://contoureq.app/devices/kiwi-ears-allegro-mini/">
 <meta property="og:title" content="Kiwi Ears Allegro Mini EQ app for Android - Contour EQ">
-<meta property="og:description" content="Free, open-source Android app that reads and writes the Kiwi Ears Allegro Mini's 5-band EQ, plus the EQ switch and GLOBAL GAIN. Tested on hardware.">
+<meta property="og:description" content="Tune the Kiwi Ears Allegro Mini's 5-band EQ, switch EQ on or off and set GLOBAL GAIN with a free, open-source Android app. Tested on hardware.">
 <meta property="og:image" content="https://contoureq.app/images/og-card-a4.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -42,9 +42,9 @@
       "@id": "https://contoureq.app/devices/kiwi-ears-allegro-mini/#webpage",
       "url": "https://contoureq.app/devices/kiwi-ears-allegro-mini/",
       "name": "Kiwi Ears Allegro Mini EQ app for Android - Contour EQ",
-      "description": "Free, open-source Android app that reads and writes the Kiwi Ears Allegro Mini's 5-band EQ, plus the EQ switch and GLOBAL GAIN. Tested on hardware.",
+      "description": "Tune the Kiwi Ears Allegro Mini's 5-band EQ, switch EQ on or off and set GLOBAL GAIN with a free, open-source Android app. Tested on hardware.",
       "inLanguage": "en",
-      "dateModified": "2026-11-11",
+      "dateModified": "2026-12-17",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -234,7 +234,7 @@ document.addEventListener('click', function (event) {
 <section id="facts" class="dv-main" aria-labelledby="facts-h">
   <div>
     <h2 class="dv-h2" id="facts-h">What Contour does on the Allegro Mini</h2>
-<p class="dv-lede">Contour EQ is a free, open-source Android app that reads and writes the parametric EQ stored inside the Kiwi Ears Allegro Mini.</p><p class="dv-lede">The EQ is written into the dongle itself, so it works in every app, with no system equaliser.</p>
+<p class="dv-lede">Contour EQ is a free, open-source Android app that lets you load and adjust the Kiwi Ears Allegro Mini's parametric EQ.</p><p class="dv-lede">The Allegro Mini stores your EQ, so it works in every app, with no system equaliser.</p>
     <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
   </div>
   <div class="dv-well dv-facts">
@@ -263,7 +263,7 @@ document.addEventListener('click', function (event) {
   <h2 class="dv-h2">Using Contour with the Allegro Mini</h2>
   <div>
     <ol class="dv-list dv-steps">
-    <li>Keep the profile to 5 PEAK bands with no preamp. A profile with more bands, other filter types or a preamp can't be sent until you change it; the red line under HOLD TO SEND says what to change.</li>
+    <li>The Allegro Mini has 5 PEAK bands. Contour can approximate shelves and longer profiles with those bands. If your profile relies on a negative preamp, reduce boosts to avoid clipping.</li>
     <li>Send it with HOLD TO SEND. After each send the Allegro Mini drops off USB for about a second and comes back on its own; Contour waits for it.</li>
     <li>Play at 48 kHz, the usual USB rate on Android. The DAC works out its filters as if the stream ran at 24 kHz, so Contour writes each frequency converted for a 48 kHz stream; a player that forces 44.1 kHz shifts every band about 8% down.</li>
     </ol>
@@ -288,7 +288,7 @@ document.addEventListener('click', function (event) {
         </tbody>
       </table>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>Read and write; every send is read back from the DAC</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the DAC's memory.</p><p>Contour saves it after each send, and the Allegro Mini then drops off USB for about a second.</p></div></section></div>
+    <div class="device-notes"><section><h3>EQ</h3><div><p>Load and save EQ.</p><p>Contour verifies each save by reading it back from the DAC.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the DAC's memory.</p><p>Contour saves it after each send, and the Allegro Mini then drops off USB for about a second.</p></div></section></div>
   </div>
 </section>
 <div class="device-notes controls" id="controls"><section><h3>DAC page</h3><div><p>Since 1.6.0: the EQ switch (OFF / ON) and GLOBAL GAIN from -18 to +3 dB in 1.5 dB steps.</p><p>Each change is read back and stays after unplugging.</p><p>HOLD TO SEND leaves the switch where it is.</p></div></section></div>
@@ -296,8 +296,8 @@ document.addEventListener('click', function (event) {
   <h2 class="dv-h2" id="not-done-h">What Contour does not do on the Allegro Mini</h2>
   <ul class="dv-list">
       <li>Firmware updates.</li>
-      <li>LOW SHELF and HIGH SHELF filters. Kiwi Ears' own tool offers PEAK only, and so does Contour.</li>
-      <li>A preamp. The Allegro Mini has none, so a profile with a preamp has to be changed before it can be sent.</li>
+      <li>Native LOW SHELF and HIGH SHELF filters. The Allegro Mini supports PEAK only.</li>
+      <li>Applying the profile's preamp. The Allegro Mini has no preamp, so Contour sends the bands and keeps the preamp setting in your library.</li>
       <li>Resetting the DAC.</li>
   </ul>
 </section>
@@ -321,7 +321,7 @@ document.addEventListener('click', function (event) {
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the Kiwi Ears Allegro Mini on Android?</h3></summary>
-      <p>Yes. Contour EQ reads and writes the Allegro Mini's 5-band EQ from an Android phone, and its DAC page sets the EQ switch and GLOBAL GAIN. It is free and open source (Apache 2.0). Kiwi Ears' own tool for this DAC is a web tool.</p>
+      <p>Yes. Use Contour EQ on Android to load and adjust the Allegro Mini's 5-band EQ. Its DAC page lets you switch EQ on or off and set GLOBAL GAIN. It is free and open source (Apache 2.0). Kiwi Ears' own tool for this DAC is a web tool.</p>
     </details>
     <details class="qa">
       <summary><h3>Do I need a driver or root?</h3></summary>

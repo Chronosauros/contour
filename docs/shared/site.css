@@ -1,6 +1,26 @@
 /* Contour website. Load after tokens.css. App controls keep their own palette. */
 :root{--surface:#faf8f5;--bg:#efece8;--hero:#f2efea;--ink:#1d1b19;--dim:#625e59;--line:#d8d3cd;--alt:#e9e5e0;--accent:#f07a3a;--button:#201e1c;--cta:#fffdfa;--wave:#a9a097;color-scheme:light;--text:var(--ink);--text-dim:var(--dim);--lift-hero:0 12px 48px #23160630,0 0 0 1px var(--line)}
-[data-mode=dark]{--surface:#171615;--bg:#242220;--hero:#1d1b19;--ink:#f3f0ec;--dim:#b5aea7;--line:#443e39;--alt:#33302d;--button:#f3f0ec;--cta:#171615;--wave:#766e67;color-scheme:dark;--lift-hero:0 12px 48px #000a,0 0 0 1px var(--line)}
+/* Before deferred JS (or without it), match the browser. Keep the same
+   specificity as :root so page-specific palettes can still refine it. */
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-mode])){--surface:#171615;--bg:#242220;--hero:#1d1b19;--ink:#f3f0ec;--dim:#b5aea7;--line:#443e39;--alt:#33302d;--button:#f3f0ec;--cta:#171615;--wave:#766e67;color-scheme:dark;--lift-hero:0 12px 48px #000a,0 0 0 1px var(--line)}
+  :root:where(:not([data-mode])):has(link[href="/shared/home-interactive.css"]){--surface:#191817;--hero:#141312;--ink:#f7f4ef}
+  :root:where(:not([data-mode])):has(link[href="/install/compare.css"]){
+    --well:inset 0 3px 9px #0009,inset 0 1px 2px #0006,0 1px 0 #ffffff17;
+    --bed:#121110;--hair:#34312e;--off:#403c39;--raised:0 2px 8px #0005;
+  }
+}
+/* The web page can differ from tokens.css's system palette. Keep the
+   app's nested controls and the instrument on Add free to override it. */
+[data-mode=light]{
+  --surface2:#E7E3DE;--track:#E2DDD7;--fill:#3A3633;--text-mute:#9A948D;
+  --grid:#E9E5E0;--sunken:#E6E2DD;--shadow:#2B2118;--k-card:12.6%;--k-high:16.5%;
+}
+[data-mode=dark]{
+  --surface2:#2E2B29;--track:#3A3734;--fill:#D9D5D0;--text-mute:#77726C;
+  --grid:#34312E;--sunken:#121110;--shadow:#000;--k-card:42%;--k-high:55%;
+  --surface:#171615;--bg:#242220;--hero:#1d1b19;--ink:#f3f0ec;--dim:#b5aea7;--line:#443e39;--alt:#33302d;--button:#f3f0ec;--cta:#171615;--wave:#766e67;color-scheme:dark;--lift-hero:0 12px 48px #000a,0 0 0 1px var(--line)}
+html{background:var(--surface)}
 *{box-sizing:border-box}
 body,h1,h2,h3,p,ul,figure{margin:0}
 body{background:var(--surface);color:var(--ink);font:450 16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
@@ -106,3 +126,17 @@ html:is(:lang(ja),:lang(zh)) .overline{font-size:14px}
 @media (max-width:380px){
   html:lang(ja) .bar nav{font-size:11px}
 }
+
+/* A compact two-action suggestion. Outside the menu so the native
+   disclosure and the full navigation remain available at every width. */
+.lang-hint{display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 8px;font-size:14px;line-height:1.35;font-weight:560}
+.lang-hint :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:12px;white-space:nowrap}
+.lang-hint a{background:var(--surface);border:1px solid var(--line);gap:7px;box-shadow:var(--lift-raised)}
+.lang-hint a::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.lang-hint button{color:var(--dim)}
+.lang-hint :is(a,button):hover{background:var(--alt);color:var(--ink)}
+.tools .lang-hint{flex-direction:column;gap:1px;padding:0;font-size:13px}
+.tools .lang-hint :is(a,button){min-height:28px;padding:0 10px;border-radius:10px}
+@media (max-width:350px){.lang-hint{gap:4px;font-size:13px}.lang-hint :is(a,button){padding-inline:7px}}
+.lang a.lang-preferred{font-weight:680}
+.lang-preferred::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-inline-start:8px;vertical-align:middle}

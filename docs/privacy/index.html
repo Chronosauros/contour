@@ -28,139 +28,87 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="../images/icon-512.png">
 <link rel="apple-touch-icon" href="../images/icon-512.png">
-<link rel="stylesheet" href="../shared/soundblooms.css">
-<script defer src="../shared/soundblooms.js"></script>
-<style>
-/*
-  Look = the guide page (same tokens, font, column, top line, hero and footer), which follows the Contour app
-  (android/.../ui/Theme.kt). 1 dp = 1 CSS px. Colors: only Palette roles (light here, dark under prefers-color-scheme).
-  Shadows: CARD r10 y3 a.42 -> 0 3px 12.5px.
-*/
-@font-face{
-  font-family:"Google Sans Flex";
-  src:url("../shared/fonts/google-sans-flex-latin.woff") format("woff");
-  font-weight:400 700; font-style:normal; font-display:swap;
-}
-:root{
-  --bg:#EFECE8; --surface:#FAF8F5; --surface2:#E7E3DE;
-  --text:#1D1B19; --text-dim:#6E6963; --text-mute:#9A948D;
-  --accent:#F07A3A; --on-accent:#2B1A10;
-  --sunken:#E6E2DD; --shadow:#2B2118;
-  --k-card:12.6%;
-
-  --lift-card:0 3px 12.5px color-mix(in srgb, var(--shadow) var(--k-card), transparent);
-
-  --font:"Google Sans Flex","Google Sans","Google Sans Text",system-ui,sans-serif;
-  --r-card:20px;
-  --r-tag:8px;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#171615; --surface:#242220; --surface2:#2E2B29;
-    --text:#F3F0EC; --text-dim:#A39E98; --text-mute:#77726C;
-    --accent:#F07A3A; --on-accent:#2B1A10;
-    --sunken:#121110; --shadow:#000000;
-    --k-card:42%;
-  }
-}
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;font-weight:400;overflow-x:hidden;font-optical-sizing:auto}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px}
-a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}
-h1,h2,h3{margin:0}
-p{margin:0 0 .75em}
-strong{font-weight:600}
-code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);padding:.05em .4em;border-radius:var(--r-tag);overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-
-/* top line */
-.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
-.top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
-.top a{white-space:nowrap}
-@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
-
-/* hero */
-.hero{padding:24px 0 8px}
-.hero img.icon{width:88px;height:88px;border-radius:var(--r-card);display:block;margin-bottom:20px;box-shadow:var(--lift-card)}
-.hero h1{font-size:38px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
-.hero .lede{color:var(--text-dim);margin:12px 0 18px;max-width:34em;font-size:17px}
-
-/* policy text */
-section.plain{margin:24px 0 32px}
-.body{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);padding:18px 22px 10px 20px}
-.body > :last-child{margin-bottom:.75em}
-.body ul{margin:0 0 .75em;padding-left:1.2em}
-.body li{margin:6px 0}
-.body li::marker{color:var(--text-mute)}
-
-/* footer */
-footer.fv{display:block;padding:clamp(56px,9vw,88px) 6px 72px;color:var(--text-dim);font-size:14px;line-height:1.5}
-footer.fv p{margin:0}
-.fv a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
-.fv-sentence{max-width:21em;color:var(--text);font-size:clamp(25px,6.6vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
-.fv-sentence a{text-decoration-thickness:3px;text-underline-offset:6px;padding:.22em 0}
-@media (min-width:1000px){.fv-sentence{font-size:40px;max-width:23em}}
-.fv-quiet{margin-top:clamp(56px,9vw,96px)}
-.fv-legal{display:flex;flex-wrap:wrap;gap:0 22px;font-size:13px}
-.fv-legal > *{display:inline-flex;align-items:center;gap:.3em;min-height:44px}
-.fv .fv-legal a{color:var(--text-dim);text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--accent) 65%,transparent)}
-@media (max-width:480px){.fv-legal{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
-.fv-note{max-width:46em;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
-
-@media print{
-  :root{--bg:#EFECE8;--surface:#FAF8F5;--surface2:#E7E3DE;--text:#1D1B19;--text-dim:#6E6963;--text-mute:#9A948D;--sunken:#E6E2DD;--accent:#F07A3A}
-  body{background:var(--surface);color:var(--text)}
-  *{box-shadow:none!important}
-}
-</style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script>
+try {
+  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
+    document.documentElement.dataset.mode = "dark";
+    document.addEventListener("DOMContentLoaded", () => {
+      const button = document.getElementById("theme");
+      if (document.documentElement.dataset.mode === "dark") {
+        button.querySelector("use").setAttribute("href", "#sun");
+        button.setAttribute("aria-label", button.dataset.light);
+      }
+    });
+  }
+} catch { /* Storage is optional. */ }
+</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/shared/tokens.css">
+<link rel="stylesheet" href="/shared/soundblooms.css">
+<link rel="stylesheet" href="/shared/site.css">
+<link rel="stylesheet" href="/shared/reading.css">
+<script defer src="/shared/soundblooms.js"></script>
+<script defer src="/shared/site.js"></script>
+<script defer src="/install/theme.js"></script>
 </head>
-<body>
-<div class="wrap">
-
-<p class="top"><span class="lockup"><a href="../">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="../guide/">Guide</a><a href="../install/#dacs">Devices</a><a href="../install/">Install</a><a class="lang-switch" href="/zh/privacy/" hreflang="zh-CN" lang="zh-CN">中文</a><a class="lang-switch" href="/ja/privacy/" hreflang="ja" lang="ja">日本語</a></span></p>
-
-<header class="hero">
-  <img class="icon" src="../images/icon-512.png" width="88" height="88" alt="Contour app icon">
-  <h1>Privacy policy</h1>
-  <p class="lede">Last updated: 15 December 2026</p>
-</header>
-
-<section class="plain">
-  <div class="body">
-    <p>Contour is an offline Android app. It collects no personal data and sends nothing anywhere.</p>
-    <ul>
-      <li><strong>No internet.</strong> The app does not request the internet permission, so it cannot send or receive data over a network.</li>
-      <li><strong>No analytics, ads, crash reporting or accounts.</strong> None of these are built in.</li>
-      <li><strong>Your profiles stay on your phone.</strong> EQ profiles and settings are stored in the app's private storage. App data is excluded from Android cloud backup and device-to-device transfer. Contour also makes local copies of library files under <code>Android/<wbr>data/<wbr>&lt;package&gt;/<wbr>files/<wbr>backup/</code> in its app-specific external files directory (including a pre-v1 copy and optional review dumps). These are not cloud backups or a substitute for exporting profiles; they remain readable through a connected computer while the app is installed. Existing copies are not deleted by this policy. Uninstalling the app normally deletes app-specific data, including those local copies.</li>
-      <li><strong>USB.</strong> Over USB, the app talks only to the DAC you plug in, and only after you allow access in Android's USB permission dialog. It reads the EQ settings of the DAC and changes them only when you ask it to. If Contour does not support your DAC yet, the app does not open it until you tap ADD or CHECK.</li>
-      <li><strong>Bluetooth.</strong> Contour can change the EQ of a SnowSky RETRO NANO over Bluetooth. For that it asks for Android's Nearby devices permission (Bluetooth connect) the first time you tap TAP TO CONNECT, not when the app starts. It looks for the RETRO NANO only among the devices you paired in Android's Bluetooth settings, opens a connection to it only while it reads or changes the EQ, and closes it a second later and when you leave the app. It does not search for other devices and does not use Bluetooth for location. If you do not allow it, Contour works as before with USB DACs.</li>
-      <li><strong>DACs you add yourself.</strong> When you tap ADD, Contour reads the EQ that is on the DAC. When you tap TEST EQ, it first saves a copy of that EQ on your phone, then sends a test EQ to the DAC, checks it and puts your EQ back. After that the copy is deleted. When you tap ADD TO CONTOUR, the app keeps the name of the DAC, its USB ID, the number of its bands, the report and the last EQ you send to it before you unplug it. It needs them to work with the DAC and to check if the EQ stayed after unplugging. All of this is kept in the app's private storage on your phone. REMOVE FROM CONTOUR deletes it, and so does uninstalling the app.</li>
-      <li><strong>DAC factory reset.</strong> Before a factory reset, Contour saves a copy of the DAC's USER slots, their names and its settings as a text file in the app's private storage, so it can write them back afterwards. Uninstalling the app deletes it.</li>
-      <li><strong>Clipboard.</strong> When you open the new-profile sheet, the app reads the clipboard on the phone to offer pasting an EQ profile, and reads it again if you plug in a different DAC while the sheet is open. Nothing leaves the phone.</li>
-      <li><strong>Sharing.</strong> If you use SHARE on a profile, Android's share sheet sends the profile text to the app you pick.</li>
-      <li><strong>Files.</strong> SAVE .TXT writes a profile to the file and place you pick in Android's file dialog, and BACKUP writes all your profiles to one file at the place you pick there. When you open or share a .txt file with Contour, it reads only that file, shows you what it found and imports it after you confirm; OPEN FILE in the new-profile sheet reads the file you pick, and RESTORE FROM BACKUP, under it, reads only the backup file you pick. The app has no storage permission.</li>
-      <li><strong>Permissions.</strong> Vibration, for haptic feedback. Nearby devices (Bluetooth connect), only for the RETRO NANO over Bluetooth (see Bluetooth above). Access to the DAC is granted in Android's USB dialog (see USB above). Nothing else.</li>
-      <li><strong>Device reports.</strong> When Contour does not support a DAC you plug in, it can help you report it through the Add a DAC page at <a href="https://contoureq.app/add/">contoureq.app/add</a>. On a phone, SEND REPORT and REPORT open that page in your browser. The link carries the report: the hardware details, the EQ that Contour read from the DAC, the result of TEST EQ and, after you unplug the DAC and plug it back in, whether the EQ stayed. There are no contact details in it. Nothing leaves the phone until you press Send report on the web page. The app itself still has no internet access: your browser sends the report. On a computer, pressing Check DAC reads hardware details through the browser; if you choose to run the optional safe write test, the page backs up your current EQ first, temporarily writes a small cut to a single band and checks read-back, then restores your original EQ. When sent, the website posts a public GitHub issue in the public repository <code>Chronosauros/contour</code> with the DAC's name, maker, USB ID, USB and HID descriptors, chip family, currently read EQ bands and preamp, optional write-test result, your phone model and Android version (or browser details), the Contour version and the optional public name you typed; there is no serial number and no profile library in it. If you also optionally enter contact details (email address or Discord handle), that contact is never included in the public issue: it is stored separately in the private repository <code>Chronosauros/contour-dev</code>. Each comment the developer posts on your report is e-mailed to that address through the Brevo e-mail service, together with test builds for your DAC. The contact is deleted once the DAC is added or whenever you ask (reply STOP, email <a href="mailto:privacy@contoureq.app">privacy@contoureq.app</a> or open an issue in <code>Chronosauros/contour</code>).</li>
-      <li><strong>Links to soundblooms.com.</strong> The About screen and the foot of the Library link to <a href="https://soundblooms.com/">soundblooms.com</a>, the developer's own website about audio gear, and the DAC page of a supported DAC links to that DAC's page there. A tap opens the page in your browser and tells the site only that the visit comes from Contour: <code>?ref=contour-app</code> at the end of the address, and the app's package name (for example <code>android-app://io.github.chronosauros.contour</code>) as the referrer your browser may pass on. Both are the same for everyone who taps and carry nothing about you, your phone or your DAC; they only let soundblooms.com count how many visits come from the app. soundblooms.com counts anonymous visits with Vercel Web Analytics, without cookies; its own policy is at <a href="https://soundblooms.com/privacy">soundblooms.com/privacy</a>.</li>
-      <li><strong>This website.</strong> contoureq.app counts anonymous visits with Vercel Web Analytics, without cookies. According to Vercel, a visitor is identified only by a hash created from the request, which is discarded after 24 hours, and the counts are not tied to any individual or IP address.</li>
-    </ul>
-    <p>Questions or requests to delete a private contact: email <a href="mailto:privacy@contoureq.app">privacy@contoureq.app</a> or open an issue at <a href="https://github.com/Chronosauros/contour/issues">https://github.com/Chronosauros/contour/issues</a>.</p>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+</defs></svg>
+<div class="mast">
+<header class="wrap bar">
+<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
+<div class="tools"><details class="lang"><summary>EN <svg class="ico"><use href="#chev"/></svg></summary><div><a href="/ja/privacy/" hreflang="ja" lang="ja">日本語</a><a href="/zh/privacy/" hreflang="zh-CN" lang="zh-CN">中文</a></div></details><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
+</header></div>
+<main class="reading">
+  <div class="hero">
+    <div class="wrap">
+      <p class="overline"><span class="signal" aria-hidden="true"></span>Contour</p>
+      <h1>Privacy policy</h1>
+      <p class="lead">Last updated: 15 December 2026</p>
+    </div>
   </div>
-</section>
-
-<footer class="fv">
-  <p class="fv-sentence">Contour is free and made by one person. Find a DAC for it on <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a>, or ask for yours on <a href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank">Discord</a>.</p>
-  <div class="fv-quiet">
-    <p class="fv-legal"><span>Made by <a href="https://soundblooms.com/about" rel="noopener" target="_blank">Chronosaur</a></span><a href="https://github.com/Chronosauros/contour">Source code</a><span>Apache 2.0</span><a href="/privacy/">Privacy policy</a></p>
-    <p class="fv-note">Contour is an unofficial project, not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, Truthear, LETSHUOER or Fosi Audio. Product names belong to their owners.</p>
+  <div class="wrap read-body">
+    <article class="prose">
+      <p>Contour is an offline Android app. It collects no personal data and sends nothing anywhere.</p>
+      <ul>
+        <li><strong>No internet.</strong> The app does not request the internet permission, so it cannot send or receive data over a network.</li>
+        <li><strong>No analytics, ads, crash reporting or accounts.</strong> None of these are built in.</li>
+        <li><strong>Your profiles stay on your phone.</strong> EQ profiles and settings are stored in the app's private storage. App data is excluded from Android cloud backup and device-to-device transfer. Contour also makes local copies of library files under <code>Android/<wbr>data/<wbr>&lt;package&gt;/<wbr>files/<wbr>backup/</code> in its app-specific external files directory (including a pre-v1 copy and optional review dumps). These are not cloud backups or a substitute for exporting profiles; they remain readable through a connected computer while the app is installed. Existing copies are not deleted by this policy. Uninstalling the app normally deletes app-specific data, including those local copies.</li>
+        <li><strong>USB.</strong> Over USB, the app talks only to the DAC you plug in, and only after you allow access in Android's USB permission dialog. It reads the EQ settings of the DAC and changes them only when you ask it to. If Contour does not support your DAC yet, the app does not open it until you tap ADD or CHECK.</li>
+        <li><strong>Bluetooth.</strong> Contour can change the EQ of a SnowSky RETRO NANO over Bluetooth. For that it asks for Android's Nearby devices permission (Bluetooth connect) the first time you tap TAP TO CONNECT, not when the app starts. It looks for the RETRO NANO only among the devices you paired in Android's Bluetooth settings, opens a connection to it only while it reads or changes the EQ, and closes it a second later and when you leave the app. It does not search for other devices and does not use Bluetooth for location. If you do not allow it, Contour works as before with USB DACs.</li>
+        <li><strong>DACs you add yourself.</strong> When you tap ADD, Contour reads the EQ that is on the DAC. When you tap TEST EQ, it first saves a copy of that EQ on your phone, then sends a test EQ to the DAC, checks it and puts your EQ back. After that the copy is deleted. When you tap ADD TO CONTOUR, the app keeps the name of the DAC, its USB ID, the number of its bands, the report and the last EQ you send to it before you unplug it. It needs them to work with the DAC and to check if the EQ stayed after unplugging. All of this is kept in the app's private storage on your phone. REMOVE FROM CONTOUR deletes it, and so does uninstalling the app.</li>
+        <li><strong>DAC factory reset.</strong> Before a factory reset, Contour saves a copy of the DAC's USER slots, their names and its settings as a text file in the app's private storage, so it can write them back afterwards. Uninstalling the app deletes it.</li>
+        <li><strong>Clipboard.</strong> When you open the new-profile sheet, the app reads the clipboard on the phone to offer pasting an EQ profile, and reads it again if you plug in a different DAC while the sheet is open. Nothing leaves the phone.</li>
+        <li><strong>Sharing.</strong> If you use SHARE on a profile, Android's share sheet sends the profile text to the app you pick.</li>
+        <li><strong>Files.</strong> SAVE .TXT writes a profile to the file and place you pick in Android's file dialog, and BACKUP writes all your profiles to one file at the place you pick there. When you open or share a .txt file with Contour, it reads only that file, shows you what it found and imports it after you confirm; OPEN FILE in the new-profile sheet reads the file you pick, and RESTORE FROM BACKUP, under it, reads only the backup file you pick. The app has no storage permission.</li>
+        <li><strong>Permissions.</strong> Vibration, for haptic feedback. Nearby devices (Bluetooth connect), only for the RETRO NANO over Bluetooth (see Bluetooth above). Access to the DAC is granted in Android's USB dialog (see USB above). Nothing else.</li>
+        <li><strong>Device reports.</strong> When Contour does not support a DAC you plug in, it can help you report it through the Add a DAC page at <a href="https://contoureq.app/add/">contoureq.app/add</a>. On a phone, SEND REPORT and REPORT open that page in your browser. The link carries the report: the hardware details, the EQ that Contour read from the DAC, the result of TEST EQ and, after you unplug the DAC and plug it back in, whether the EQ stayed. There are no contact details in it. Nothing leaves the phone until you press Send report on the web page. The app itself still has no internet access: your browser sends the report. On a computer, pressing Check DAC reads hardware details through the browser; if you choose to run the optional safe write test, the page backs up your current EQ first, temporarily writes a small cut to a single band and checks read-back, then restores your original EQ. When sent, the website posts a public GitHub issue in the public repository <code>Chronosauros/contour</code> with the DAC's name, maker, USB ID, USB and HID descriptors, chip family, currently read EQ bands and preamp, optional write-test result, your phone model and Android version (or browser details), the Contour version and the optional public name you typed; there is no serial number and no profile library in it. If you also optionally enter contact details (email address or Discord handle), that contact is never included in the public issue: it is stored separately in the private repository <code>Chronosauros/contour-dev</code>. Each comment the developer posts on your report is e-mailed to that address through the Brevo e-mail service, together with test builds for your DAC. The contact is deleted once the DAC is added or whenever you ask (reply STOP, email <a href="mailto:privacy@contoureq.app">privacy@contoureq.app</a> or open an issue in <code>Chronosauros/contour</code>).</li>
+        <li><strong>Links to soundblooms.com.</strong> The About screen and the foot of the Library link to <a href="https://soundblooms.com/">soundblooms.com</a>, the developer's own website about audio gear, and the DAC page of a supported DAC links to that DAC's page there. A tap opens the page in your browser and tells the site only that the visit comes from Contour: <code>?ref=contour-app</code> at the end of the address, and the app's package name (for example <code>android-app://io.github.chronosauros.contour</code>) as the referrer your browser may pass on. Both are the same for everyone who taps and carry nothing about you, your phone or your DAC; they only let soundblooms.com count how many visits come from the app. soundblooms.com counts anonymous visits with Vercel Web Analytics, without cookies; its own policy is at <a href="https://soundblooms.com/privacy">soundblooms.com/privacy</a>.</li>
+        <li><strong>This website.</strong> contoureq.app counts anonymous visits with Vercel Web Analytics, without cookies. According to Vercel, a visitor is identified only by a hash created from the request, which is discarded after 24 hours, and the counts are not tied to any individual or IP address. This site remembers your language choice in this browser and keeps your manual theme selection until you close this tab.</li>
+      </ul>
+      <p>Questions or requests to delete a private contact: email <a href="mailto:privacy@contoureq.app">privacy@contoureq.app</a> or open an issue at <a href="https://github.com/Chronosauros/contour/issues">https://github.com/Chronosauros/contour/issues</a>.</p>
+    </article>
   </div>
-</footer>
-
-</div>
+</main>
+<footer><div class="wrap">
+<a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
+<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
+</a>
+<div><strong>Get Contour</strong>
+<a href="/install/">Install Contour</a>
+<a href="/install/#install">Google Play</a><a href="/install/#apk">Download APK</a><a href="/install/#stores">F-Droid</a>
+<a href="/install/#help">Install guide</a></div>
+<div><strong>Learn</strong><a href="/guide/">Video guide</a><a href="/eq-in-the-dongle/" hreflang="en">EQ on your DAC</a><a href="/autoeq-to-dongle/" hreflang="en">Import AutoEQ</a></div>
+<div><strong>Community</strong><a href="https://github.com/Chronosauros/contour">GitHub</a><a href="https://discord.gg/msgvnUG7js">Discord</a><a href="https://ko-fi.com/chronosaur">Support on Ko-fi</a></div>
+<div><strong>Soundblooms</strong><a href="https://soundblooms.com/dacs">DAC catalog</a><a href="https://eqsweep.app/">EQ Sweep</a><a href="https://soundblooms.com/about">About Chronosaur</a></div>
+<small>Contour EQ · Apache 2.0 <a href="/privacy/">Privacy</a><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">Credits</a></small>
+</div></footer>
 </body>
 </html>

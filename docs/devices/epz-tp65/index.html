@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EPZ TP65 EQ app for Android - Contour EQ</title>
-<meta name="description" content="Free, open-source Android app for the EPZ TP65: writes its 10-band EQ with PEAK, LOW SHELF and HIGH SHELF and reads every send back. Tested by a TP65 owner.">
+<meta name="description" content="Tune the EPZ TP65 on Android with a free, open-source 10-band EQ. Use PEAK, LOW SHELF and HIGH SHELF filters. Tested by a TP65 owner.">
 <link rel="canonical" href="https://contoureq.app/devices/epz-tp65/">
 <link rel="alternate" hreflang="en" href="https://contoureq.app/devices/epz-tp65/">
 <link rel="alternate" hreflang="x-default" href="https://contoureq.app/devices/epz-tp65/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://contoureq.app/devices/epz-tp65/">
 <meta property="og:title" content="EPZ TP65 EQ app for Android - Contour EQ">
-<meta property="og:description" content="Free, open-source Android app for the EPZ TP65: writes its 10-band EQ with PEAK, LOW SHELF and HIGH SHELF and reads every send back. Tested by a TP65 owner.">
+<meta property="og:description" content="Tune the EPZ TP65 on Android with a free, open-source 10-band EQ. Use PEAK, LOW SHELF and HIGH SHELF filters. Tested by a TP65 owner.">
 <meta property="og:image" content="https://contoureq.app/images/og-card-a4.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -42,9 +42,9 @@
       "@id": "https://contoureq.app/devices/epz-tp65/#webpage",
       "url": "https://contoureq.app/devices/epz-tp65/",
       "name": "EPZ TP65 EQ app for Android - Contour EQ",
-      "description": "Free, open-source Android app for the EPZ TP65: writes its 10-band EQ with PEAK, LOW SHELF and HIGH SHELF and reads every send back. Tested by a TP65 owner.",
+      "description": "Tune the EPZ TP65 on Android with a free, open-source 10-band EQ. Use PEAK, LOW SHELF and HIGH SHELF filters. Tested by a TP65 owner.",
       "inLanguage": "en",
-      "dateModified": "2026-11-27",
+      "dateModified": "2026-12-17",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -234,7 +234,7 @@ document.addEventListener('click', function (event) {
 <section id="facts" class="dv-main" aria-labelledby="facts-h">
   <div>
     <h2 class="dv-h2" id="facts-h">What Contour does on the TP65</h2>
-<p class="dv-lede">Contour EQ is a free, open-source Android app that writes the parametric EQ stored inside the EPZ TP65 and reads every send back.</p><p class="dv-lede">The EQ is written into the dongle itself, so it works in every app and on every device you plug it into.</p>
+<p class="dv-lede">Contour EQ is a free, open-source Android app that lets you tune the EPZ TP65's parametric EQ and checks every change by reading it back.</p><p class="dv-lede">The TP65 stores your EQ, so it works in every app and on every device you plug it into.</p>
     <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
   </div>
   <div class="dv-well dv-facts">
@@ -263,9 +263,9 @@ document.addEventListener('click', function (event) {
   <h2 class="dv-h2">Using Contour with the TP65</h2>
   <div>
     <ol class="dv-list dv-steps">
-    <li>Send a profile with HOLD TO SEND. Contour sends only the bands that change, reads every band back from the DAC, and shows ON DAC only if everything matches.</li>
-    <li>Keep the preamp at 0 dB: turn AUTO off and set PREAMP to 0 dB, or use only cuts, which AUTO leaves at 0 dB.</li>
-    <li>A profile with boosts and a lower preamp, such as most AutoEQ files, is not sent until you change it.</li>
+    <li>Check PREAMP first. If AUTO calls for a cut, reduce the boosts or use cuts only. You can also turn AUTO off and set PREAMP to 0 dB, but boosts may then clip.</li>
+    <li>Use HOLD TO SEND. If Contour fits a longer profile to 10 bands, it checks the resulting EQ before writing. A preamp cut at this stage also blocks the send.</li>
+    <li>Contour sends only the bands that change, reads every band back from the DAC and shows ON DAC only if everything matches.</li>
     </ol>
     <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
   </div>
@@ -284,7 +284,7 @@ document.addEventListener('click', function (event) {
           <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-10 to +10 dB</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10</td></tr>
           <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">Read only: stays at the DAC's 0 dB</td></tr>
+          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">Read only (0 dB on the tested unit)</td></tr>
         </tbody>
       </table>
     </div>
@@ -295,7 +295,7 @@ document.addEventListener('click', function (event) {
 <section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
   <h2 class="dv-h2" id="not-done-h">What Contour does not do on the TP65</h2>
   <ul class="dv-list">
-      <li>Writing the preamp. Contour reads it and leaves it as it is, 0 dB on the tested unit, so an EQ that needs a lower preamp is not sent: AUTO with a boost, or an imported AutoEQ file with a negative preamp. Use cuts instead of boosts, or set the preamp to 0 dB, and then boosts may clip.</li>
+      <li>Writing the preamp. Contour checks that the profile needs 0 dB and that the TP65 reports 0 dB before writing any bands. If either check fails, the EQ stays unchanged.</li>
       <li>LOW PASS and HIGH PASS.</li>
       <li>DAC settings: the TP65 has no DAC page in Contour.</li>
       <li>Firmware updates.</li>
@@ -315,7 +315,7 @@ document.addEventListener('click', function (event) {
   </div>
   </div>
   <div class="dv-text">
-  <p>EPZ has its own app for the TP65. Contour writes only the EQ: 10 bands of PEAK, LOW SHELF and HIGH SHELF, from -10 to +10 dB and Q 0.1 to 10, the range the WalkPlay catalog that devicePEQ uses lists for the TP65's USB ID. It sends only the band changes and the step that applies them, the frames that were checked on a TP65, and nothing else.</p>
+  <p>EPZ has its own app for the TP65. Contour adjusts only the EQ: 10 bands of PEAK, LOW SHELF and HIGH SHELF, from -10 to +10 dB and Q 0.1 to 10, the range the WalkPlay catalog that devicePEQ uses lists for the TP65's USB ID. It sends only the band changes and the step that applies them, the frames that were checked on a TP65, and nothing else.</p>
   <p>The TP65 came to Contour through a TP65 owner who ran three test versions on their unit and sent back the logs. Contour runs on the Android phone the dongle is plugged into, keeps your profiles in a library on the phone and needs no internet or account.</p>
   </div>
 </section>
@@ -324,11 +324,11 @@ document.addEventListener('click', function (event) {
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the EPZ TP65 on Android?</h3></summary>
-      <p>Yes. Contour EQ writes the TP65's 10-band EQ from an Android phone, with PEAK, LOW SHELF and HIGH SHELF, and reads every send back. It is free and open source (Apache 2.0). EPZ also has its own app for this DAC.</p>
+      <p>Yes. Use Contour EQ on Android to tune the TP65's 10-band EQ with PEAK, LOW SHELF and HIGH SHELF. Contour reads back each change to verify it. It is free and open source (Apache 2.0). EPZ also has its own app for this DAC.</p>
     </details>
     <details class="qa">
       <summary><h3>Why does Contour not send my AutoEQ profile to the TP65?</h3></summary>
-      <p>Most AutoEQ profiles have boosts and a negative preamp to make room for them. Contour does not write the TP65's preamp yet, so it stays at 0 dB, and a profile that asks for another preamp is not sent. Set the preamp to 0 dB, and lower the boosts if they clip, or use a profile with cuts only.</p>
+      <p>An AutoEQ file may specify a negative preamp to leave room for boosts. Contour can import the file, but it can only send a profile to the TP65 at 0 dB preamp. Reduce boosts and check that AUTO shows 0 dB, or set PREAMP to 0 dB manually and watch for clipping.</p>
     </details>
     <details class="qa">
       <summary><h3>Does the EQ work on a PC or an iPhone?</h3></summary>

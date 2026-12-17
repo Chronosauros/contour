@@ -1,5 +1,7 @@
 (()=>{
 'use strict';
+const words=JSON.parse(document.querySelector('#demo-text')?.textContent || '{}');
+const t=s=>words[s] || s;
 const avatar={
   "flame": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill-opacity=\"0.4\" d=\"M12 21.625C8.184 21.625 5.375 18.816 5.375 15.106C5.375 11.184 7.972 9.276 9.244 5.46C10.728 6.944 11.576 8.64 11.576 10.336C13.696 9.064 14.756 5.99 14.438 2.015C17.724 4.718 18.625 9.276 18.625 15.106C18.625 18.816 15.816 21.625 12 21.625Z\"/><path d=\"M12 21.5C9.375 21.5 7.75 19.5 7.75 17.25C7.75 14.375 9.875 12.625 12 10.125C14.125 12.625 16.25 14.375 16.25 17.25C16.25 19.5 14.625 21.5 12 21.5Z\"/></svg>\n",
   "speaker": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill-rule=\"evenodd\" d=\"M8.25 2H15.75A3.25 3.25 0 0 1 19 5.25V18.75A3.25 3.25 0 0 1 15.75 22H8.25A3.25 3.25 0 0 1 5 18.75V5.25A3.25 3.25 0 0 1 8.25 2ZM7.4 14.5a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0 -9.2 0ZM10.4 7.25a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z\"/><path fill-opacity=\"0.4\" d=\"M9 14.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z\"/></svg>\n",
@@ -47,8 +49,8 @@ $('.undo').onclick=()=>restore(history,future);
 $('.redo').onclick=()=>restore(future,history);
 function hint(s){
  const eq=page==='eq',msg=s||(eq?(matches(currentProfile())?'On DAC. Edit a band':'Drag a point'):'Pick a profile or tap +');
- $('.notice').textContent=msg;
- $('.jump-tab').innerHTML=eq?'Try Library <span>↗</span>':'Back to EQ <span>↗</span>';
+ $('.notice').textContent=t(msg);
+ $('.jump-tab').firstChild.textContent=t(eq?'Try Library':'Back to EQ')+' ';
 }
 function trace(values,w,h,amp,pad=0,n=128){
  let d='';
@@ -68,13 +70,13 @@ function waves(vals){
 }
 function renderLib(){
  const list=$('.library-list');
- list.innerHTML=lib.map((p,i)=>'<button class="profile" data-profile="'+i+'" aria-pressed="'+(i===current)+'">'+avatar[p.icon]+'<span><strong></strong><small>'+(matches(p)?'<b>On DAC</b> · ':'')+p.sub+'</small></span>'+spark(p)+'</button>').join('');
+ list.innerHTML=lib.map((p,i)=>'<button class="profile" data-profile="'+i+'" aria-pressed="'+(i===current)+'">'+avatar[p.icon]+'<span><strong></strong><small>'+(matches(p)?'<b>'+t('On DAC')+'</b> · ':'')+t(p.sub)+'</small></span>'+spark(p)+'</button>').join('');
  all('.profile').forEach((el,k)=>{el.querySelector('strong').textContent=lib[k].name;el.onclick=()=>{
   if(busy)return;
   if(current!==k){current=k;selected=0;history=[];future=[]}
   switchTo('eq');hint(matches(currentProfile())?'Already on DAC.':'Hold to send')
  }});
- $('.libstatus b').textContent=sent.name+' on DAC';
+ $('.libstatus b').textContent=sent.name+' '+t('on DAC');
  const row=list.children[current];if(row&&(row.offsetTop<list.scrollTop||row.offsetTop+row.offsetHeight>list.scrollTop+list.clientHeight))list.scrollTop=row.offsetTop;
 }
 function centerPhone(){
@@ -97,7 +99,7 @@ function bringUp(){const r=demo.getBoundingClientRect();if(r.top<0||r.bottom>inn
 $('.jump-tab').onclick=()=>switchTo(page==='eq'?'library':'eq');
 $('.new-profile').onclick=()=>{
  form.hidden=false;$('.library-page').inert=true;$('.tabbar').inert=true;
- nameInput.value='';nameInput.placeholder='PROFILE '+(lib.length+1);$('.formhint').textContent='Start with a flat EQ.';
+ nameInput.value='';nameInput.placeholder=t('PROFILE')+' '+(lib.length+1);$('.formhint').textContent=t('Start with a flat EQ.');
  nameInput.focus({preventScroll:true})
 };
 function closeForm(){form.hidden=true;$('.library-page').inert=false;$('.tabbar').inert=false}
@@ -105,19 +107,19 @@ $('.dismiss').onclick=()=>{closeForm();$('.new-profile').focus({preventScroll:tr
 form.onkeydown=e=>{if(e.key==='Escape')$('.dismiss').click()};
 form.onsubmit=e=>{
  e.preventDefault();const n=nameInput.value.trim().toUpperCase().slice(0,16);
- if(!n||lib.some(p=>p.name===n)){$('.formhint').textContent='Give this profile a unique name.';nameInput.focus();return}
+ if(!n||lib.some(p=>p.name===n)){$('.formhint').textContent=t('Give this profile a unique name.');nameInput.focus();return}
  lib.unshift(profile(n,'My EQ profile','headphones',[band()]));current=selected=0;history=[];future=[];
  closeForm();switchTo('eq');hint('Drag point 1')
 };
 const hzX=f=>12+276*Math.log10(f/20)/3,dbY=g=>72-g*5.2;
 $('.gridlines').innerHTML=[50,100,200,500,1000,2000,5000,10000].map(f=>'<path d="M'+hzX(f)+' 0v144"/>'+(f===50||f===200||f===500?'':'<text x="'+hzX(f)+'" y="133" text-anchor="middle">'+(f<1000?f:f/1000+'K')+'</text>')).join('')+[-12,-6,0,6,12].map(g=>'<path d="M0 '+dbY(g)+'h300"/>'+(g?'<text x="9" y="'+(dbY(g)+(g===12?0:3))+'">'+(g>0?'+':'')+g+'</text>':'')).join('');
-const ctl=[['freqHz','Freq','Hz',20,20000,1,true],['gainDb','Gain','dB',-12,10,.1],['q','Q','',.1,10,.01,true],['pre','Preamp','dB',-30,0,1]];
+const ctl=[['freqHz',t('Freq'),'Hz',20,20000,1,true],['gainDb',t('Gain'),'dB',-12,10,.1],['q','Q','',.1,10,.01,true],['pre',t('Preamp'),'dB',-30,0,1]];
 const controls=$('.adjustments');
 for(const [key,title,unit,min,max,step,log] of ctl){
  const el=document.createElement('label');el.className='meterrow';el.dataset.key=key;
  el.innerHTML='<span class="meterlabel"><small>'+title+'</small><span><b></b><small>'+unit+'</small></span></span><span class="fader"><i></i><input aria-label="'+title+'" type="range" min="'+(log?0:min)+'" max="'+(log?1000:max)+'" step="'+(log?1:step)+'"></span>';
  if(key==='pre'){
-  const group=document.createElement('div');group.className='preamp';group.append(el);group.insertAdjacentHTML('beforeend','<button class="automode" aria-pressed="true">Auto</button>');controls.append(group)
+  const group=document.createElement('div');group.className='preamp';group.append(el);group.insertAdjacentHTML('beforeend','<button class="automode" aria-pressed="true">'+t('Auto')+'</button>');controls.append(group)
  }else controls.append(el);
  const slider=el.querySelector('input');
  slider.addEventListener('pointerdown',()=>{editStart=grab()});
@@ -144,13 +146,13 @@ function sync(){
  const out=dsp.responseDb(p.bands);
  const pad=dsp.autoPreamp(p.bands);
  $('.eqline').setAttribute('d',trace(out,300,144,5.2,12,350));waves(out);
- $('.statusline').textContent=same?'ON DAC':'TRN BLACK PEARL';$('.statusline').classList.toggle('ok',same);
- hold.setAttribute('aria-label',same?'On DAC, safe to unplug':(pad< -30&&p.pre===null?'Reduce gain':'Hold to send'));
+ $('.statusline').textContent=same?t('ON DAC'):'TRN BLACK PEARL';$('.statusline').classList.toggle('ok',same);
+ hold.setAttribute('aria-label',t(same?'On DAC, safe to unplug':(pad< -30&&p.pre===null?'Reduce gain':'Hold to send')));
  hold.setAttribute('aria-disabled',String(same||pad< -30&&p.pre===null));
- $('button.press span').textContent=same?'On DAC · Safe to unplug':(pad< -30&&p.pre===null?'Reduce gain':'Hold to send');
+ $('button.press span').textContent=t(same?'On DAC · Safe to unplug':(pad< -30&&p.pre===null?'Reduce gain':'Hold to send'));
  all('.knot-btn').forEach((node,i)=>{
   const v=p.bands[i];node.style.left=hzX(v.freqHz)/3+'%';node.style.top=dbY(v.gainDb)/1.44+'%';
-  node.setAttribute('aria-label','Band '+(i+1)+', '+v.freqHz+' Hz, '+signed(v.gainDb)+' dB');
+  node.setAttribute('aria-label',t('Band')+' '+(i+1)+', '+v.freqHz+' Hz, '+signed(v.gainDb)+' dB');
   node.setAttribute('aria-pressed',String(selected===i))
  });
  all('.chips button').forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===selected)));
@@ -176,7 +178,7 @@ function drawEditor(){
  const p=currentProfile();
  $('#eq-name').textContent=p.name;$('#eq-name').style.fontSize=p.name.length>11?'13px':p.name.length>7?'16px':'22px';
  $('.knots').innerHTML=p.bands.map((v,k)=>'<button type="button" class="knot-btn" tabindex="0"><span>'+(k+1)+'</span></button>').join('');
- $('.chips').innerHTML=p.bands.map((v,k)=>'<button aria-label="Select band '+(k+1)+'">'+(k+1)+'</button>').join('');
+ $('.chips').innerHTML=p.bands.map((v,k)=>'<button aria-label="'+t('Select band')+' '+(k+1)+'">'+(k+1)+'</button>').join('');
  $('.removeband').disabled=$('.clear-eq').disabled=!p.bands.length;
  $('.addband').disabled=p.bands.length>=10;$('.add-first').hidden=!!p.bands.length;
  all('.chips button').forEach((b,k)=>b.onclick=()=>choose(k));
@@ -231,8 +233,8 @@ function stopHold(brief=false){
 }
 function send(){
  stopHold();busy=true;demo.classList.add('is-sending');$('.editor').inert=true;$('.tabbar').inert=true;
- $('button.press span').textContent='Saving to DAC';hint('Saving '+currentProfile().name+'…');$('.jump-tab').hidden=true;
- setTimeout(()=>{$('button.press span').textContent='Checking';hint('Reading back the EQ…')},460);
+ $('button.press span').textContent=t('Saving to DAC');hint(t('Saving {name}…').replace('{name}',()=>currentProfile().name));$('.jump-tab').hidden=true;
+ setTimeout(()=>{$('button.press span').textContent=t('Checking');hint('Reading back the EQ…')},460);
  setTimeout(()=>{
   sent=clone(currentProfile());showBadge();busy=false;
   demo.classList.remove('is-sending');$('.editor').inert=false;$('.tabbar').inert=false;$('.jump-tab').hidden=false;
@@ -273,15 +275,15 @@ function slot(k, animate = false) {
   transfer.classList.remove('saving');
   const complete = () => {
     transfer.classList.remove('saving');
-    transfer.querySelector('span').textContent = 'ON DAC · SAFE TO UNPLUG';
-    transfer.setAttribute('aria-label', title + ' on DAC. Safe to unplug.');
+    transfer.querySelector('span').textContent = t('ON DAC · SAFE TO UNPLUG');
+    transfer.setAttribute('aria-label', title + ' ' + t('on DAC. Safe to unplug.'));
   };
   if (!animate) return complete();
   // Fresh animation on consecutive taps. Only the latest tap may confirm.
   void transfer.offsetWidth;
   transfer.classList.add('saving');
-  transfer.querySelector('span').textContent = 'SAVING TO DAC';
-  transfer.setAttribute('aria-label', 'Switching to ' + title);
+  transfer.querySelector('span').textContent = t('SAVING TO DAC');
+  transfer.setAttribute('aria-label', t('Switching to {name}').replace('{name}', title));
   slotTimer = setTimeout(complete, 1050);
 }
 slotButtons.forEach((b, i) => b.onclick = () => slot(i, true));

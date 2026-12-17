@@ -50,7 +50,7 @@ you plug the DAC into - no system equaliser, no app running in the background.
 
 Contour does not process audio, does not need the internet and has no accounts. It only talks to the DAC.
 
-**See the [guide](https://contoureq.app/guide/)**: a 6-minute film of the basics, with chapters, and the steps written out.
+Watch the **[video guide](https://contoureq.app/guide/)** or use the quick steps to save EQ to your DAC.
 
 ## Supported hardware
 
@@ -74,7 +74,7 @@ Twenty-nine DACs from fifteen makers. Every one of them was tested on real hardw
 | SnowSky RETRO NANO | 10 | PK, LS, HS, LP, HP, AP | -12 to +12 dB | 0.25 to 8 | 20 Hz to 20 kHz | -12 to +12 dB, whole dB over USB, 0.1 dB steps over Bluetooth |
 | TRN Black Pearl | 10 | PK, LS, HS | -12 to +10 dB | 0.1 to 10 (shelves up to 8) | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
 | TANCHJIM SPACE II | 10 | PK, LS, HS, LP, HP | -12 to +12 dB | 0.1 to 10 (shelves up to 7.07) | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
-| EPZ TP65 | 10 | PK, LS, HS | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | Read only: stays at the DAC's 0 dB |
+| EPZ TP65 | 10 | PK, LS, HS | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | Read only (0 dB on the tested unit) |
 | AFUL EMBER-01 | 10 | PK, LS, HS, LP, HP | -12 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
 | NiceHCK Octave | 10 | PK | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
 | Truthear KEYX | 8 | PK, LS, HS | -10 to +10 dB | 0.1 to 10 (shelves up to 7.07) | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
@@ -340,10 +340,10 @@ USB `3302:4325`, on WalkPlay's scheme 16 like the SPACE II. PEAK, LOW SHELF and 
 the tested unit PEAK was written from -6 to +1 dB and both shelves at -6 dB. Every band is read back after a send, and
 the EQ stayed after unplugging on the tested unit. One EQ, no slots. Tested by a TP65 owner on their own unit
 (firmware 0.4) with test versions of Contour in November 2026, not by the developer and not on the test rig;
-nothing was measured. The preamp is read only: Contour reads it (0 dB on the tested unit) but does not write it
-yet, so a profile whose preamp is not 0 dB is not sent, such as AUTO with any boost or an imported file (AutoEQ
-and others) with a negative preamp; Contour says why. Use cuts instead of boosts, or switch AUTO off and set the
-preamp to 0 dB (boosts then have no headroom and may clip). No DAC page, LOW PASS, HIGH PASS or reset.
+nothing was measured. The preamp is read-only. Before saving, Contour checks that the final profile requires
+0 dB and the TP65 reports 0 dB. A negative preamp in an imported file or a cut calculated by AUTO from the full EQ curve
+blocks the save. Reduce boosts until AUTO shows 0 dB, or turn AUTO off and set PREAMP to 0 dB manually.
+Boosts may then clip. No DAC page, LOW PASS, HIGH PASS or reset.
 </details>
 
 <details>
@@ -488,8 +488,10 @@ on hardware and on the test rig in November 2026.
 <details>
 <summary><b>Kiwi Ears Allegro Mini</b></summary>
 
-USB name `Kiwi Ears-Allegro Mini`. A profile with more bands, other filter types or a preamp has to be changed
-before it can be sent; Contour says why. The DAC works out its filters as if the stream ran at 24 kHz, so Contour
+USB name `Kiwi Ears-Allegro Mini`. Contour keeps the preamp setting in your library and sends the bands without
+applying the preamp. If the profile relies on a preamp cut, reduce boosts to avoid clipping. Contour can
+approximate longer profiles and shelves with five PEAK filters. Other unsupported filters can block the save.
+The DAC works out its filters as if the stream ran at 24 kHz, so Contour
 assumes the usual 48 kHz USB stream and writes the frequency converted for it (a player that forces 44.1 kHz
 shifts every band about 8% down). The Allegro Mini drops off USB for about a second after each save, and Contour
 waits for it.

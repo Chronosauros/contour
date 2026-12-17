@@ -94,7 +94,13 @@
 <script defer src="/shared/home.js"></script>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
-
+<script defer src="/install/theme.js"></script>
+<link rel="stylesheet" href="/shared/home-interactive.css">
+<script id="demo-text" type="application/json">{"Everyday listening": "日常听歌", "Sub-bass lift": "提升超低频", "Relaxed upper mids": "减弱中高频", "Extra air & detail": "增强空气感与细节", "Low-volume balance": "小音量下更均衡", "Voices & podcasts": "人声和播客", "Reference": "参考基准", "On DAC. Edit a band": "已写入 DAC，可编辑频段", "Drag a point": "拖动控制点", "Pick a profile or tap +": "选择配置或点按 +", "Try Library": "试试配置库", "Back to EQ": "返回 EQ", "On DAC": "已写入 DAC", "Already on DAC.": "该配置已写入 DAC。", "Hold to send": "按住写入", "on DAC": "已写入 DAC", "PROFILE": "配置", "Start with a flat EQ.": "从平直的 EQ 曲线开始。", "Give this profile a unique name.": "请输入尚未使用的配置名称。", "My EQ profile": "我的 EQ 配置", "Drag point 1": "拖动 1 号控制点", "Freq": "频率", "Gain": "增益", "Preamp": "前置增益", "Auto": "自动", "ON DAC": "已写入 DAC", "On DAC, safe to unplug": "已写入 DAC，可安全拔出", "Reduce gain": "请降低增益", "On DAC · Safe to unplug": "已写入 DAC · 可安全拔出", "Band": "频段", "Select band": "选择频段", "Hold until it fills": "按住直到进度条填满", "Saving to DAC": "正在写入 DAC", "Checking": "正在校验", "Reading back the EQ…": "正在回读 EQ…", "Saved and verified.": "已保存并通过校验。", "ON DAC · SAFE TO UNPLUG": "已写入 DAC · 可安全拔出", "on DAC. Safe to unplug.": "已写入 DAC，可安全拔出。", "SAVING TO DAC": "正在写入 DAC", "Replay": "重播", "Play": "播放", "Pause": "暂停", "Before correction, the DS3 plays wider peaks.": "校正前，DS3 的实测峰值比目标曲线更宽。", "Measured": "实测", "No sample": "无实测值", "Target": "目标", "Saving {name}…": "正在写入 {name}…", "Switching to {name}": "正在切换到 {name}"}</script>
+<link rel="stylesheet" href="/shared/home-zh.css">
+<script defer src="/shared/contour-dsp.js"></script>
+<script defer src="/shared/home-editor.js"></script>
+<script defer src="/shared/home-interactive.js"></script>
 
 </head>
 <body id="top">
@@ -114,16 +120,14 @@
 <div class="mast">
 <header class="wrap bar">
 <div class="identity"><a class="word" href="#top"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
-<nav aria-label="主导航"><a href="#devices">设备 <span class="device-number">29</span></a><a href="/zh/guide/">使用指南</a><a href="#testing">测试方法</a><a class="brandLink" href="#brands">品牌合作</a></nav>
+<nav aria-label="主导航"><a class="why-link" href="#why">为什么选 Contour？</a><a href="#devices">设备 <span class="device-number">29</span></a><a href="/zh/guide/">使用指南</a><a href="#testing">测试方法</a><a class="brandLink" href="#brands">品牌合作</a></nav>
 <div class="tools"><details class="lang"><summary>中文 <svg class="ico"><use href="#chev"/></svg></summary><div><a href="/" hreflang="en" lang="en">English</a><a href="/ja/" hreflang="ja" lang="ja">日本語</a></div></details><button id="theme" hidden data-dark="切换到深色模式" data-light="切换到浅色模式" aria-label="切换到深色模式"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
 <main>
-<section class="hero">
-<div class="wrap grid">
-<div class="copy" id="thumb">
-<div class="intro"><span class="signal" aria-hidden="true"></span>Contour EQ <a href="/zh/install/" title="2026-12-16">v1.9.12</a></div>
+<section class="hero one" id="quick"><div class="wrap layout">
+<div class="pitch" id="thumb"><div class="intro"><span class="signal" aria-hidden="true"></span>Contour EQ <a href="/zh/install/" title="2026-12-16">v1.9.12</a></div>
 <h1>在 Android 上<br>调校你的解码器<span>。</span></h1>
-<p>选择配置，调整参数均衡曲线，再长按将设置保存到 USB DAC。即使关闭 Contour，在其他应用中也能听到调整后的声音。</p>
+<p>选择配置，调整参数均衡曲线，再长按将设置保存到 USB DAC。即使关闭 Contour，在其他应用中也能听到调整后的声音。<span class="scope">你可以在演示中<button class="copy-library">选择配置</button>或<button class="copy-new">新建配置</button>。一款 Android 应用支持 15 个品牌的 29 款解码器。</span></p>
 <div class="actions" id="install">
 <!-- CN-DOWNLOAD start -->
 <a class="btn" href="https://contoureq.app/dl/contour-cn.apk">下载 Contour 中文版</a>
@@ -131,44 +135,108 @@
 <a class="btn secondary" id="find" href="#devices">查找我的解码器 <svg class="ico"><use href="#down"/></svg></a>
 </div>
 <p class="fine"><a href="https://github.com/Chronosauros/contour" aria-label="免费开源"><span class="full">免费开源</span><span class="brief">免费</span></a> <i>·</i> Android 9+，需支持 USB OTG <a class="chat-link" href="https://discord.gg/msgvnUG7js"><svg width="21" height="21" fill="currentColor" aria-hidden="true"><use href="#discord-mark"/></svg>Discord</a></p>
+<button class="watch" id="play" type="button" aria-controls="film" aria-expanded="false" data-hide="收起录屏"><i><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg></i>观看 Contour 操作演示 <span>20 秒</span></button>
+<div class="film" id="film" data-length="20" hidden><div class="film-in">
+<div class="film-side"><p class="film-title"><b>Fosi Audio DS3</b>使用 Nothing Phone (2) 录制（英文界面）<a id="clip-fallback" href="/zh/guide/">观看视频指南（英文）</a></p>
+<ol class="film-steps" aria-label="录屏中的操作步骤">
+<li><button type="button" data-t="0"><small>0:00</small>DS3 当前使用 FLAT</button></li>
+<li><button type="button" data-t="1.4"><small>0:01</small>在配置库中选择 WARM</button></li>
+<li><button type="button" data-t="3.4"><small>0:03</small>拖动低架控制点</button></li>
+<li><button type="button" data-t="6.5"><small>0:06</small>将前置增益设为自动</button></li>
+<li><button type="button" data-t="8.3"><small>0:08</small>按住写入</button></li>
+<li><button type="button" data-t="10"><small>0:10</small>正在将 WARM 写入 DS3</button></li>
+<li><button type="button" data-t="15.6"><small>0:15</small>WARM 已写入 DS3</button></li>
+</ol>
+<div class="film-ctl"><button class="film-pp" type="button">暂停</button><button class="film-close" type="button">关闭</button></div></div>
+<div class="film-screen"><div class="film-glass"><div class="film-bar" aria-hidden="true"><span>12:30</span><svg viewBox="0 0 60 14" fill="currentColor"><path d="M0 12h3V8.5H0zM4.5 12h3V6h-3zM9 12h3V3.5H9zM13.5 12h3V1h-3zM27 12.5 19.6 5.1a10.5 10.5 0 0 1 14.8 0z"/><rect x="39" y="2.5" width="18" height="9" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="41" y="4.5" width="11.5" height="5" rx="1.2"/><rect x="58" y="5.3" width="1.7" height="3.4" rx=".8"/></svg></div><video muted playsinline preload="none" width="864" height="1776" poster="/media/home-ds3-demo.webp" src="/media/home-ds3-demo.mp4" aria-label="Contour 操作录屏（英文界面）。Nothing Phone (2) 连接了 Fosi Audio DS3。DS3 当前使用 FLAT。在配置库（LIBRARY）中选择 WARM，向上拖动低架（LOW SHELF）控制点，将前置增益（PREAMP）设为自动（AUTO）。按住写入（HOLD TO SEND）后，画面实时显示写入过程，直到出现“已写入 DAC · 可安全拔出”（已写入 DAC · 可安全拔出）。"></video></div></div>
+<div class="film-dac" aria-hidden="true"></div>
+</div></div>
+<noscript><video controls playsinline muted preload="none" width="720" height="1464" poster="/media/ds3-demo.webp" src="/media/profile-switch.mp4" aria-label="动画演示（英文界面）：连接 Fosi Audio DS3，选择 WARM 配置，调整均衡曲线并长按保存。Contour 会回读设置进行核对。"><img src="/media/ds3-demo.webp" alt="保存在 Fosi Audio DS3 上的 WARM 配置使用三段均衡，低频搁架滤波器设为 105 Hz。" width="720" height="1464"></video></noscript>
+</div><div class="sim pocket" id="try" role="group" aria-label="Contour 交互演示，未连接 USB 设备。">
+<div class="ribbons" aria-hidden="true"></div>
+<div class="demo-meta" id="switch"><span>交互演示</span><button class="reset-demo" type="button" aria-label="重置演示"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 11a9 9 0 1 1 2.5 8M3 4v7h7"/></svg>重置</button></div>
+<div class="livephone" id="app">
+<section class="editor" id="eq-screen" aria-label="EQ 编辑器">
+<div class="eqtop"><div class="idtext"><strong id="eq-name">WARM</strong><small class="statusline">TRN BLACK PEARL</small></div>
+<button class="undo" aria-label="撤销"><svg viewBox="0 0 24 24"><path d="M3 4v8h8L7.8 8.8C12 6.7 17.9 8 20 14l2-1c-1.6-7-9-10-16.1-6.1z"/></svg></button>
+<button class="redo" aria-label="重做"><svg viewBox="0 0 24 24"><path d="M3 4v8h8L7.8 8.8C12 6.7 17.9 8 20 14l2-1c-1.6-7-9-10-16.1-6.1z"/></svg></button>
+<button class="clear-eq">清空 EQ</button></div>
+<div class="graph" role="group" aria-label="拖动带编号的控制点，或使用下方的控件"><svg viewBox="0 0 300 144" preserveAspectRatio="none" aria-hidden="true"><g class="gridlines"></g><path class="eqline"/></svg><div class="knots"></div><button hidden class="add-first">+ 添加频段</button></div>
+<div class="well band-picker"><div class="chips" role="group" aria-label="选择频段"></div><button class="addband" aria-label="添加频段">+</button><button class="removeband" aria-label="删除所选频段">−</button></div>
+<div class="well type-picker" role="group" aria-label="滤波类型">
+<button data-filter="PEAK" aria-label="峰值"><svg viewBox="0 0 28 17"><path d="M1 13C9 13 8 3 14 3S19 13 27 13"/></svg><span>峰值</span></button>
+<button data-filter="LOW_SHELF" aria-label="低架"><svg viewBox="0 0 28 17"><path d="M1 4H9C14 4 14 13 19 13H27"/></svg><span>低架</span></button>
+<button data-filter="HIGH_SHELF" aria-label="高架"><svg viewBox="0 0 28 17"><path d="M1 13H9C14 13 14 4 19 4H27"/></svg><span>高架</span></button>
 </div>
-<div class="stage" id="quick">
-<svg class="waves" viewBox="0 0 1000 390" fill="none" aria-hidden="true">
-<g stroke="currentColor">
-<path d="M-12 151 C100 151,115 75,209 75 S352 171,462 171 S604 142,765 142 S921 215,1040 195" opacity="0.11" stroke-width="1.15"/>
-<path d="M-12 158 C100 158,115 78,209 78 S352 182,462 182 S604 145,765 145 S921 221,1040 200" opacity="0.12" stroke-width="1.15"/>
-<path d="M-12 165 C100 165,115 81,209 81 S352 193,462 193 S604 148,765 148 S921 227,1040 205" opacity="0.13" stroke-width="1.15"/>
-<path d="M-12 172 C100 172,115 84,209 84 S352 204,462 204 S604 151,765 151 S921 233,1040 210" opacity="0.14" stroke-width="1.15"/>
-<path d="M-12 179 C100 179,115 87,209 87 S352 215,462 215 S604 154,765 154 S921 239,1040 215" opacity="0.15" stroke-width="1.15"/>
-<path d="M-12 186 C100 186,115 90,209 90 S352 226,462 226 S604 157,765 157 S921 245,1040 220" opacity="0.15" stroke-width="1.15"/>
-<path d="M-12 193 C100 193,115 93,209 93 S352 237,462 237 S604 160,765 160 S921 251,1040 225" opacity="0.16" stroke-width="1.15"/>
-<path d="M-12 200 C100 200,115 96,209 96 S352 248,462 248 S604 163,765 163 S921 257,1040 230" opacity="0.17" stroke-width="1.15"/>
-<path d="M-12 207 C100 207,115 99,209 99 S352 259,462 259 S604 166,765 166 S921 263,1040 235" opacity="0.18" stroke-width="1.15"/>
-<path d="M-12 214 C100 214,115 102,209 102 S352 270,462 270 S604 169,765 169 S921 269,1040 240" opacity="0.92" stroke-width="2.4"/>
-<path d="M-12 221 C100 221,115 105,209 105 S352 281,462 281 S604 172,765 172 S921 275,1040 245" opacity="0.18" stroke-width="1.15"/>
-<path d="M-12 228 C100 228,115 108,209 108 S352 292,462 292 S604 175,765 175 S921 281,1040 250" opacity="0.17" stroke-width="1.15"/>
-<path d="M-12 235 C100 235,115 111,209 111 S352 303,462 303 S604 178,765 178 S921 287,1040 255" opacity="0.16" stroke-width="1.15"/>
-<path d="M-12 242 C100 242,115 114,209 114 S352 314,462 314 S604 181,765 181 S921 293,1040 260" opacity="0.15" stroke-width="1.15"/>
-<path d="M-12 249 C100 249,115 117,209 117 S352 325,462 325 S604 184,765 184 S921 299,1040 265" opacity="0.15" stroke-width="1.15"/>
-<path d="M-12 256 C100 256,115 120,209 120 S352 336,462 336 S604 187,765 187 S921 305,1040 270" opacity="0.14" stroke-width="1.15"/>
-<path d="M-12 263 C100 263,115 123,209 123 S352 347,462 347 S604 190,765 190 S921 311,1040 275" opacity="0.13" stroke-width="1.15"/>
-<path d="M-12 270 C100 270,115 126,209 126 S352 358,462 358 S604 193,765 193 S921 317,1040 280" opacity="0.12" stroke-width="1.15"/>
-<path d="M-12 277 C100 277,115 129,209 129 S352 369,462 369 S604 196,765 196 S921 323,1040 285" opacity="0.11" stroke-width="1.15"/>
-</g>
-<g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
-</svg>
-<div class="phone" id="switch">
-<img id="app" src="/media/ds3-demo.webp" fetchpriority="high" alt="保存在 Fosi Audio DS3 上的 WARM 配置使用三段均衡，低频搁架滤波器设为 105 Hz。" width="720" height="1464">
-<video hidden muted playsinline preload="none" aria-label="动画演示（英文界面）：连接 Fosi Audio DS3，选择 WARM 配置，调整均衡曲线并长按保存。Contour 会回读设置进行核对。" src="/media/profile-switch.mp4"></video>
-</div>
-<div class="demo">
-<span class="step" hidden aria-live="polite" data-connect="连接 Fosi Audio DS3" data-usb="允许访问 USB 设备" data-pick="选择均衡器配置" data-edit="拖动控制点调整曲线" data-send="长按发送" data-verify="正在保存并核对" data-saved="均衡设置已保存到 DS3"></span>
-<button id="play" hidden data-start="观看 Contour 操作演示" data-stop="停止演示" aria-pressed="false"><svg viewBox="0 0 16 16" fill="currentColor" width="13" height="13"><path d="M3 1 15 8 3 15Z"/></svg><span>观看 Contour 操作演示</span></button>
-<a id="clip-fallback" hidden href="/zh/guide/">观看视频指南（英文）</a>
-</div>
-</div>
-</div>
+<div class="adjustments"></div>
+<button class="press" aria-label="按住写入"><span>按住写入</span></button>
 </section>
+<section class="library-page" id="library-screen" aria-label="EQ 配置库" hidden>
+<div class="libhead"><strong>配置库</strong><span>已连接 <i></i></span></div>
+<div class="libstatus">TRN Black Pearl · <b>FLAT 已写入 DAC</b></div>
+<div class="libsurface"><div class="library-list"></div><button class="new-profile" aria-label="新建配置">+</button></div>
+</section>
+<div class="well tabbar" role="group" aria-label="切换演示页面">
+<button aria-controls="eq-screen" aria-pressed="true" id="eq-tab"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-17v14m4-9v4"/></svg>EQ</button>
+<button aria-controls="library-screen" aria-pressed="false" id="library-tab"><svg viewBox="0 0 24 24"><path d="M3 6v15h15M7 3h14v14H7zM16 7v5m0-5h2"/><circle cx="13.8" cy="12.4" r="1.55"/></svg>配置库</button>
+</div>
+<form class="profile-sheet" hidden><label for="profile-name">新建配置</label><input id="profile-name" type="text" autocomplete="off" spellcheck="false" maxlength="16" required placeholder="配置名称"><span class="formhint" role="status">从平直的 EQ 曲线开始。</span><div><button type="button" class="dismiss">取消</button><button type="submit">创建</button></div></form>
+</div>
+<div class="tip"><span class="notice" role="status">拖动控制点，或</span> <button class="jump-tab">试试配置库 <span>↗</span></button></div>
+</div>
+</div></section>
+<section class="wrap compare" id="why">
+<div class="comparehead"><h2>为什么选 Contour？</h2>
+<div class="tabs" role="group" aria-label="选择使用场景">
+<button data-show="0" aria-pressed="true">一套 EQ</button><button data-show="1" aria-pressed="false">三个存储位</button><button data-show="2" aria-pressed="false">更换解码器</button><button data-show="3" aria-pressed="false">精简频段</button></div></div>
+<div class="stories">
+<div class="story" data-story="0">
+<div class="storycopy"><h3>几秒钟就能换一套 EQ 配置。</h3>
+<p>Black Pearl 只能保存一套 EQ 配置，其他配置我都存在手机里。想从 WARM 换成低频增强（BASS BOOST）？在配置库里选好，再用“按住写入”（HOLD TO SEND）保存到解码器。</p>
+<a class="morelink" hreflang="en" href="/devices/trn-black-pearl/">TRN Black Pearl <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+<div class="scene"><img class="gear pearl" decoding="async" src="/media/home-pearl.webp" alt="TRN Black Pearl"><div class="badgeplate"><span>已写入 DAC</span><strong class="pearl-now">FLAT</strong><span class="pearl-line"></span></div></div>
+</div>
+<div class="story" data-story="1" inert>
+<div class="storycopy"><h3>记不清每个存储位里是哪套配置？</h3>
+<p>Contour 会记住你写入雪漫天（SnowSky）Melody 的每套配置的名称，即使解码器本身无法保存名称也没关系。点按名称就能切换到对应的存储位。要写入新配置，先在配置库里选好，再长按写入。</p>
+<aside class="jmnote slotsnote" aria-labelledby="slots-title">
+<h4 id="slots-title"><svg viewBox="0 0 42 38" width="42" height="38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+<g class="sl on"><rect x="2" y="4" width="10" height="30" rx="3.5"/><path d="M4.5 22c1.5-5 3 5 5 0"/></g><g class="sl"><rect x="16" y="4" width="10" height="30" rx="3.5"/><path d="M18.5 22c1.5-5 3 5 5 0"/></g><g class="sl"><rect x="30" y="4" width="10" height="30" rx="3.5"/><path d="M32.5 22c1.5-5 3 5 5 0"/></g></svg>
+<span><strong>3</strong> 个存储位，每个 10 个频段</span></h4>
+<p class="jm-result">Melody 的每个存储位都能保存 <strong>10 个频段和前置增益</strong>。接上手机，几秒钟就能切换存储位。</p>
+</aside>
+<a class="morelink" hreflang="en" href="/devices/snowsky-melody/">SnowSky Melody <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+<div class="scene melody-photo"><img class="gear melody" decoding="async" src="/media/home-melody.webp" alt="SnowSky Melody"><div class="slot-example" role="group" aria-label="模拟切换雪漫天 Melody 的存储位">
+<div class="slot-head">MELODY · <span>WARM</span></div><div class="slotpath"></div><div class="slots" role="group" aria-label="切换 Melody 上的配置"><button>WARM</button><button>BASS</button><button>NIGHT</button></div>
+<div class="slot-transfer" role="status" aria-atomic="true"><span>已写入 DAC · 可安全拔出</span></div></div></div></div>
+<div class="story" data-story="2" inert><div class="storycopy"><h3>换了小尾巴？</h3>
+<p>插上 DS3，之前在 Black Pearl 和 Melody 上用过的 EQ 配置都还在配置库里。选一套，长按写入即可。</p>
+<aside class="jmnote dacsnote" aria-labelledby="dacs-title">
+<h4 id="dacs-title"><svg viewBox="0 0 42 38" width="42" height="38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+<rect x="2" y="3" width="16" height="22" rx="4.5"/><rect x="24" y="3" width="16" height="22" rx="4.5"/>
+<circle cx="10" cy="10" r="1.8"/><circle cx="32" cy="10" r="1.8"/>
+<path d="M2 33c5-6 9 6 19 0s14 6 19 0" stroke="var(--accent)" stroke-width="2.6"/></svg>
+<span><strong>29</strong> 款解码器，共用一个配置库</span></h4>
+<p class="jm-result">同一套 EQ 配置可以用在不同的小尾巴上。写入前，Contour 会检查 DS3 能否容纳所有频段。写入后，Contour 会<strong>回读存储位中的设置进行校验</strong>。</p>
+<small>15 个品牌，共 29 款解码器。DS3 的每个 Custom 存储位最多支持 32 个频段。</small>
+</aside>
+<p class="aside importnote">支持导入来自 <a class="link" hreflang="en" href="/autoeq-to-dongle/">AutoEQ 或 squig.link</a> 的 EqualizerAPO 格式配置。你可以在手机上打开 ParametricEq.txt 或 Filters.txt 文件，也可以直接粘贴文本。<a class="link" href="https://eqsweep.app">EQ Sweep</a> 还可以把配置<strong>直接导出到 Contour</strong>。</p></div>
+<div class="scene"><img class="gear ds3" decoding="async" src="/media/home-ds3.webp" alt="Fosi Audio DS3"><button class="watch" type="button" aria-controls="film" aria-expanded="false"><i><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg></i>观看 Contour 操作演示 <span>20 秒</span></button></div></div>
+<div class="story" data-story="3" inert><div class="storycopy"><h3>配置的频段数超出了小尾巴的上限？</h3>
+<p>照常写入就行。Contour 会用解码器支持的频段数拟合出尽可能接近原始曲线的 EQ。配置库里仍保留完整的配置。</p>
+<aside class="jmnote bandsnote" aria-labelledby="bands-title">
+<h4 id="bands-title"><svg viewBox="0 0 42 38" width="42" height="38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+<path d="M3 33h36" opacity=".35"/><path d="M3 27C8 8 14 8 19 22s10 14 20-6"/><path d="M3 24C8 12 15 11 20 21s9 12 19-5" stroke="var(--accent)" stroke-width="2.6"/></svg>
+<span><strong>0.5</strong> dB 最大偏差</span></h4>
+<p class="jm-result">把一套类似 AutoEQ 的 10 频段配置写入支持 8 个频段的 CrinEar Protocol Micro，<strong>两条曲线几乎重合。</strong></p>
+<small>示例取自 2026 年 12 月 7 日的 EQ 简化测试。在 EQ 页面长按配置名称，即可查看解码器实际使用的曲线。</small>
+</aside>
+<a class="morelink" hreflang="en" href="/devices/crinear-protocol-micro/">CrinEar Protocol Micro <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+<div class="scene chart-scene"><div class="bandstage"><div class="bandlegend"><span><i class="lg-solid"></i>原始配置 · 10 个频段</span><span><i class="lg-dash"></i>写入 DAC · 8 个频段</span></div>
+<!-- Source: EqSimplify benchmark case autoeq10-7 (eq-simplify/curves.html). Original, 10 bands: LOW_SHELF 88 Hz 5.9 dB Q 0.70; PEAK 167 -4.6 1.29; PEAK 173 -5.4 1.43; PEAK 208 -1.1 1.49; PEAK 495 5.1 3.91; PEAK 783 -5.5 1.39; PEAK 2002 5.0 2.55; PEAK 3916 5.9 1.44; PEAK 7111 -1.8 3.78; HIGH_SHELF 10503 -3.4 0.70. Simplified, 8 bands (CrinEar Protocol Micro): LOW_SHELF 87 5.5 1.07; PEAK 175 -9.9 1.34; PEAK 494 5.3 3.58; PEAK 779 -5.5 1.36; PEAK 2001 5.0 2.52; PEAK 3917 5.9 1.44; PEAK 7112 -1.8 3.78; HIGH_SHELF 10502 -3.4 0.70. Curves computed with contour-dsp.js (responseDb on DISPLAY_GRID); max difference 0.493 dB. -->
+<svg class="bandchart" viewBox="0 0 420 290" role="img" aria-label="原始 10 频段配置与写入 CrinEar Protocol Micro 的 8 频段配置的频响曲线，最大偏差为 0.5 dB。"><g class="bc-grid" font-size="12" fill="#6f6a64"><line x1="36" x2="410" y1="238.4" y2="238.4" stroke="#e6e1db"/><text x="28" y="242.4" text-anchor="end">-10</text><line x1="36" x2="410" y1="184.5" y2="184.5" stroke="#e6e1db"/><text x="28" y="188.5" text-anchor="end">-5</text><line x1="36" x2="410" y1="130.6" y2="130.6" stroke="#e6e1db" stroke-width="1.5"/><text x="28" y="134.6" text-anchor="end">0</text><line x1="36" x2="410" y1="76.7" y2="76.7" stroke="#e6e1db"/><text x="28" y="80.7" text-anchor="end">+5</text><line x1="36" x2="410" y1="22.8" y2="22.8" stroke="#e6e1db"/><text x="28" y="26.8" text-anchor="end">+10</text><line x1="123.1" x2="123.1" y1="12" y2="260" stroke="#e6e1db"/><text x="123.1" y="280" text-anchor="middle">100</text><line x1="247.8" x2="247.8" y1="12" y2="260" stroke="#e6e1db"/><text x="247.8" y="280" text-anchor="middle">1k</text><line x1="372.5" x2="372.5" y1="12" y2="260" stroke="#e6e1db"/><text x="372.5" y="280" text-anchor="middle">10k</text></g><path d="M36.0 69.5L36.7 69.6L37.5 69.7L38.2 69.8L38.9 69.8L39.7 69.9L40.4 70.0L41.1 70.1L41.9 70.2L42.6 70.3L43.3 70.4L44.1 70.5L44.8 70.6L45.5 70.7L46.2 70.8L47.0 70.9L47.7 71.0L48.4 71.1L49.2 71.2L49.9 71.4L50.6 71.5L51.4 71.6L52.1 71.8L52.8 71.9L53.6 72.0L54.3 72.2L55.0 72.3L55.8 72.5L56.5 72.7L57.2 72.8L58.0 73.0L58.7 73.2L59.4 73.4L60.2 73.5L60.9 73.7L61.6 73.9L62.3 74.1L63.1 74.3L63.8 74.6L64.5 74.8L65.3 75.0L66.0 75.3L66.7 75.5L67.5 75.8L68.2 76.0L68.9 76.3L69.7 76.6L70.4 76.8L71.1 77.1L71.9 77.4L72.6 77.7L73.3 78.1L74.1 78.4L74.8 78.7L75.5 79.1L76.3 79.4L77.0 79.8L77.7 80.2L78.5 80.6L79.2 81.0L79.9 81.4L80.6 81.8L81.4 82.2L82.1 82.7L82.8 83.2L83.6 83.6L84.3 84.1L85.0 84.6L85.8 85.2L86.5 85.7L87.2 86.2L88.0 86.8L88.7 87.4L89.4 88.0L90.2 88.6L90.9 89.2L91.6 89.8L92.4 90.5L93.1 91.2L93.8 91.9L94.6 92.6L95.3 93.3L96.0 94.1L96.7 94.8L97.5 95.6L98.2 96.4L98.9 97.3L99.7 98.1L100.4 99.0L101.1 99.9L101.9 100.8L102.6 101.7L103.3 102.7L104.1 103.6L104.8 104.6L105.5 105.7L106.3 106.7L107.0 107.8L107.7 108.9L108.5 110.0L109.2 111.2L109.9 112.4L110.7 113.6L111.4 114.8L112.1 116.1L112.8 117.4L113.6 118.7L114.3 120.1L115.0 121.5L115.8 122.9L116.5 124.4L117.2 125.9L118.0 127.5L118.7 129.0L119.4 130.7L120.2 132.3L120.9 134.0L121.6 135.8L122.4 137.6L123.1 139.4L123.8 141.4L124.6 143.3L125.3 145.3L126.0 147.4L126.8 149.5L127.5 151.7L128.2 153.9L129.0 156.2L129.7 158.6L130.4 161.0L131.1 163.5L131.9 166.1L132.6 168.7L133.3 171.4L134.1 174.2L134.8 177.1L135.5 180.0L136.3 182.9L137.0 185.9L137.7 189.0L138.5 192.1L139.2 195.3L139.9 198.5L140.7 201.7L141.4 204.8L142.1 208.0L142.9 211.2L143.6 214.3L144.3 217.3L145.1 220.2L145.8 223.0L146.5 225.7L147.2 228.2L148.0 230.5L148.7 232.5L149.4 234.3L150.2 235.8L150.9 237.1L151.6 238.0L152.4 238.7L153.1 239.0L153.8 239.0L154.6 238.7L155.3 238.1L156.0 237.2L156.8 236.1L157.5 234.7L158.2 233.1L159.0 231.4L159.7 229.5L160.4 227.4L161.2 225.2L161.9 222.9L162.6 220.6L163.4 218.1L164.1 215.7L164.8 213.2L165.5 210.7L166.3 208.2L167.0 205.7L167.7 203.3L168.5 200.8L169.2 198.5L169.9 196.1L170.7 193.8L171.4 191.6L172.1 189.4L172.9 187.3L173.6 185.3L174.3 183.3L175.1 181.4L175.8 179.6L176.5 177.8L177.3 176.1L178.0 174.4L178.7 172.8L179.5 171.3L180.2 169.9L180.9 168.5L181.6 167.1L182.4 165.8L183.1 164.5L183.8 163.3L184.6 162.2L185.3 161.0L186.0 160.0L186.8 158.9L187.5 157.9L188.2 156.9L189.0 155.9L189.7 154.9L190.4 153.9L191.2 153.0L191.9 152.0L192.6 151.0L193.4 150.0L194.1 149.0L194.8 147.9L195.6 146.8L196.3 145.7L197.0 144.4L197.7 143.1L198.5 141.7L199.2 140.1L199.9 138.4L200.7 136.4L201.4 134.3L202.1 132.0L202.9 129.4L203.6 126.5L204.3 123.4L205.1 120.1L205.8 116.7L206.5 113.3L207.3 110.1L208.0 107.5L208.7 105.7L209.5 105.1L210.2 105.8L210.9 107.8L211.7 110.8L212.4 114.7L213.1 119.0L213.9 123.6L214.6 128.1L215.3 132.4L216.0 136.6L216.8 140.4L217.5 144.1L218.2 147.5L219.0 150.7L219.7 153.6L220.4 156.5L221.2 159.1L221.9 161.6L222.6 164.0L223.4 166.3L224.1 168.5L224.8 170.6L225.6 172.5L226.3 174.4L227.0 176.2L227.8 177.9L228.5 179.4L229.2 180.8L230.0 182.1L230.7 183.2L231.4 184.1L232.1 184.9L232.9 185.5L233.6 185.9L234.3 186.1L235.1 186.1L235.8 185.9L236.5 185.5L237.3 184.9L238.0 184.1L238.7 183.2L239.5 182.2L240.2 181.0L240.9 179.8L241.7 178.4L242.4 176.9L243.1 175.4L243.9 173.9L244.6 172.3L245.3 170.7L246.1 169.0L246.8 167.4L247.5 165.8L248.3 164.1L249.0 162.5L249.7 160.9L250.4 159.3L251.2 157.8L251.9 156.3L252.6 154.8L253.4 153.3L254.1 151.8L254.8 150.4L255.6 149.0L256.3 147.6L257.0 146.2L257.8 144.8L258.5 143.5L259.2 142.1L260.0 140.8L260.7 139.5L261.4 138.1L262.2 136.8L262.9 135.4L263.6 134.1L264.4 132.7L265.1 131.3L265.8 129.8L266.5 128.4L267.3 126.9L268.0 125.3L268.7 123.7L269.5 122.0L270.2 120.2L270.9 118.4L271.7 116.5L272.4 114.5L273.1 112.4L273.9 110.2L274.6 107.8L275.3 105.4L276.1 102.8L276.8 100.1L277.5 97.3L278.3 94.4L279.0 91.4L279.7 88.4L280.5 85.5L281.2 82.6L281.9 79.8L282.6 77.3L283.4 75.1L284.1 73.4L284.8 72.1L285.6 71.3L286.3 71.1L287.0 71.4L287.8 72.1L288.5 73.2L289.2 74.5L290.0 76.1L290.7 77.7L291.4 79.4L292.2 81.0L292.9 82.5L293.6 84.0L294.4 85.3L295.1 86.5L295.8 87.5L296.6 88.4L297.3 89.1L298.0 89.6L298.8 90.1L299.5 90.3L300.2 90.4L300.9 90.4L301.7 90.3L302.4 90.0L303.1 89.7L303.9 89.2L304.6 88.6L305.3 87.9L306.1 87.1L306.8 86.2L307.5 85.3L308.3 84.3L309.0 83.2L309.7 82.0L310.5 80.8L311.2 79.6L311.9 78.4L312.7 77.1L313.4 75.8L314.1 74.6L314.9 73.4L315.6 72.2L316.3 71.2L317.0 70.2L317.8 69.4L318.5 68.7L319.2 68.2L320.0 67.8L320.7 67.7L321.4 67.7L322.2 68.0L322.9 68.4L323.6 69.1L324.4 70.0L325.1 71.0L325.8 72.3L326.6 73.6L327.3 75.1L328.0 76.7L328.8 78.5L329.5 80.2L330.2 82.1L331.0 84.0L331.7 85.9L332.4 87.8L333.2 89.7L333.9 91.7L334.6 93.6L335.3 95.5L336.1 97.4L336.8 99.2L337.5 101.1L338.3 102.9L339.0 104.7L339.7 106.5L340.5 108.3L341.2 110.1L341.9 111.9L342.7 113.7L343.4 115.5L344.1 117.3L344.9 119.2L345.6 121.2L346.3 123.1L347.1 125.2L347.8 127.4L348.5 129.6L349.3 131.8L350.0 134.1L350.7 136.4L351.4 138.6L352.2 140.5L352.9 142.2L353.6 143.5L354.4 144.3L355.1 144.7L355.8 144.7L356.6 144.4L357.3 143.9L358.0 143.3L358.8 142.7L359.5 142.2L360.2 141.7L361.0 141.3L361.7 141.0L362.4 140.8L363.2 140.7L363.9 140.7L364.6 140.8L365.4 140.9L366.1 141.0L366.8 141.2L367.5 141.5L368.3 141.8L369.0 142.1L369.7 142.4L370.5 142.8L371.2 143.2L371.9 143.6L372.7 144.0L373.4 144.4L374.1 144.8L374.9 145.2L375.6 145.7L376.3 146.1L377.1 146.6L377.8 147.0L378.5 147.4L379.3 147.9L380.0 148.3L380.7 148.8L381.5 149.2L382.2 149.7L382.9 150.1L383.7 150.5L384.4 151.0L385.1 151.4L385.8 151.8L386.6 152.2L387.3 152.7L388.0 153.1L388.8 153.5L389.5 153.9L390.2 154.2L391.0 154.6L391.7 155.0L392.4 155.4L393.2 155.7L393.9 156.1L394.6 156.5L395.4 156.8L396.1 157.1L396.8 157.5L397.6 157.8L398.3 158.1L399.0 158.4L399.8 158.7L400.5 159.0L401.2 159.3L401.9 159.6L402.7 159.8L403.4 160.1L404.1 160.4L404.9 160.6L405.6 160.9L406.3 161.1L407.1 161.3L407.8 161.5L408.5 161.8L409.3 162.0L410.0 162.2" fill="none" stroke="#1d1b19" stroke-width="3" stroke-linejoin="round"/><path d="M36.0 72.2L36.7 72.3L37.5 72.3L38.2 72.3L38.9 72.4L39.7 72.4L40.4 72.4L41.1 72.5L41.9 72.5L42.6 72.6L43.3 72.6L44.1 72.7L44.8 72.7L45.5 72.8L46.2 72.8L47.0 72.9L47.7 72.9L48.4 73.0L49.2 73.0L49.9 73.1L50.6 73.2L51.4 73.2L52.1 73.3L52.8 73.4L53.6 73.4L54.3 73.5L55.0 73.6L55.8 73.7L56.5 73.8L57.2 73.9L58.0 74.0L58.7 74.1L59.4 74.2L60.2 74.3L60.9 74.4L61.6 74.5L62.3 74.6L63.1 74.7L63.8 74.9L64.5 75.0L65.3 75.2L66.0 75.3L66.7 75.5L67.5 75.6L68.2 75.8L68.9 76.0L69.7 76.2L70.4 76.4L71.1 76.6L71.9 76.8L72.6 77.0L73.3 77.2L74.1 77.5L74.8 77.7L75.5 78.0L76.3 78.3L77.0 78.6L77.7 78.8L78.5 79.2L79.2 79.5L79.9 79.8L80.6 80.2L81.4 80.5L82.1 80.9L82.8 81.3L83.6 81.7L84.3 82.2L85.0 82.6L85.8 83.1L86.5 83.6L87.2 84.1L88.0 84.6L88.7 85.2L89.4 85.8L90.2 86.3L90.9 87.0L91.6 87.6L92.4 88.3L93.1 89.0L93.8 89.7L94.6 90.4L95.3 91.2L96.0 92.0L96.7 92.8L97.5 93.7L98.2 94.5L98.9 95.5L99.7 96.4L100.4 97.4L101.1 98.4L101.9 99.4L102.6 100.4L103.3 101.5L104.1 102.6L104.8 103.8L105.5 105.0L106.3 106.2L107.0 107.4L107.7 108.7L108.5 110.0L109.2 111.3L109.9 112.7L110.7 114.0L111.4 115.5L112.1 116.9L112.8 118.4L113.6 119.9L114.3 121.4L115.0 123.0L115.8 124.5L116.5 126.1L117.2 127.8L118.0 129.5L118.7 131.1L119.4 132.9L120.2 134.6L120.9 136.4L121.6 138.2L122.4 140.0L123.1 141.9L123.8 143.8L124.6 145.7L125.3 147.7L126.0 149.7L126.8 151.7L127.5 153.8L128.2 155.8L129.0 158.0L129.7 160.1L130.4 162.4L131.1 164.6L131.9 166.9L132.6 169.2L133.3 171.6L134.1 174.0L134.8 176.5L135.5 179.0L136.3 181.6L137.0 184.2L137.7 186.9L138.5 189.6L139.2 192.3L139.9 195.1L140.7 197.9L141.4 200.7L142.1 203.6L142.9 206.5L143.6 209.3L144.3 212.2L145.1 215.0L145.8 217.7L146.5 220.4L147.2 222.9L148.0 225.3L148.7 227.6L149.4 229.6L150.2 231.3L150.9 232.9L151.6 234.0L152.4 234.9L153.1 235.4L153.8 235.6L154.6 235.4L155.3 234.9L156.0 234.1L156.8 232.9L157.5 231.5L158.2 229.9L159.0 228.0L159.7 226.0L160.4 223.9L161.2 221.6L161.9 219.3L162.6 216.9L163.4 214.5L164.1 212.1L164.8 209.7L165.5 207.3L166.3 205.0L167.0 202.7L167.7 200.4L168.5 198.2L169.2 196.0L169.9 193.9L170.7 191.9L171.4 189.9L172.1 188.0L172.9 186.1L173.6 184.3L174.3 182.5L175.1 180.9L175.8 179.2L176.5 177.7L177.3 176.1L178.0 174.7L178.7 173.2L179.5 171.9L180.2 170.5L180.9 169.2L181.6 168.0L182.4 166.8L183.1 165.6L183.8 164.5L184.6 163.3L185.3 162.2L186.0 161.2L186.8 160.1L187.5 159.1L188.2 158.1L189.0 157.1L189.7 156.0L190.4 155.0L191.2 154.0L191.9 153.0L192.6 151.9L193.4 150.8L194.1 149.7L194.8 148.5L195.6 147.3L196.3 146.0L197.0 144.5L197.7 143.0L198.5 141.4L199.2 139.7L199.9 137.7L200.7 135.6L201.4 133.3L202.1 130.8L202.9 128.0L203.6 125.1L204.3 121.9L205.1 118.7L205.8 115.4L206.5 112.2L207.3 109.4L208.0 107.1L208.7 105.7L209.5 105.4L210.2 106.2L210.9 108.2L211.7 111.1L212.4 114.8L213.1 118.9L213.9 123.2L214.6 127.5L215.3 131.8L216.0 135.9L216.8 139.8L217.5 143.5L218.2 146.9L219.0 150.2L219.7 153.3L220.4 156.2L221.2 159.0L221.9 161.6L222.6 164.0L223.4 166.4L224.1 168.6L224.8 170.7L225.6 172.8L226.3 174.7L227.0 176.4L227.8 178.1L228.5 179.6L229.2 181.0L230.0 182.2L230.7 183.3L231.4 184.2L232.1 184.9L232.9 185.4L233.6 185.8L234.3 185.9L235.1 185.9L235.8 185.7L236.5 185.2L237.3 184.6L238.0 183.9L238.7 183.0L239.5 181.9L240.2 180.8L240.9 179.5L241.7 178.2L242.4 176.7L243.1 175.3L243.9 173.7L244.6 172.2L245.3 170.6L246.1 169.0L246.8 167.4L247.5 165.8L248.3 164.2L249.0 162.6L249.7 161.0L250.4 159.5L251.2 157.9L251.9 156.4L252.6 154.9L253.4 153.5L254.1 152.0L254.8 150.6L255.6 149.2L256.3 147.8L257.0 146.4L257.8 145.1L258.5 143.7L259.2 142.4L260.0 141.0L260.7 139.7L261.4 138.3L262.2 137.0L262.9 135.6L263.6 134.2L264.4 132.8L265.1 131.4L265.8 130.0L266.5 128.5L267.3 127.0L268.0 125.4L268.7 123.7L269.5 122.0L270.2 120.3L270.9 118.4L271.7 116.5L272.4 114.5L273.1 112.3L273.9 110.1L274.6 107.8L275.3 105.3L276.1 102.7L276.8 100.0L277.5 97.2L278.3 94.3L279.0 91.4L279.7 88.4L280.5 85.4L281.2 82.6L281.9 79.9L282.6 77.4L283.4 75.3L284.1 73.6L284.8 72.3L285.6 71.6L286.3 71.3L287.0 71.6L287.8 72.3L288.5 73.3L289.2 74.7L290.0 76.2L290.7 77.8L291.4 79.4L292.2 81.0L292.9 82.5L293.6 84.0L294.4 85.3L295.1 86.4L295.8 87.4L296.6 88.3L297.3 89.0L298.0 89.6L298.8 90.0L299.5 90.2L300.2 90.4L300.9 90.4L301.7 90.2L302.4 90.0L303.1 89.6L303.9 89.1L304.6 88.5L305.3 87.8L306.1 87.1L306.8 86.2L307.5 85.3L308.3 84.2L309.0 83.2L309.7 82.0L310.5 80.8L311.2 79.6L311.9 78.3L312.7 77.1L313.4 75.8L314.1 74.6L314.9 73.4L315.6 72.2L316.3 71.2L317.0 70.2L317.8 69.4L318.5 68.7L319.2 68.1L320.0 67.8L320.7 67.6L321.4 67.7L322.2 68.0L322.9 68.4L323.6 69.1L324.4 70.0L325.1 71.0L325.8 72.2L326.6 73.6L327.3 75.1L328.0 76.7L328.8 78.4L329.5 80.2L330.2 82.0L331.0 83.9L331.7 85.8L332.4 87.8L333.2 89.7L333.9 91.6L334.6 93.5L335.3 95.4L336.1 97.3L336.8 99.2L337.5 101.0L338.3 102.9L339.0 104.7L339.7 106.5L340.5 108.3L341.2 110.1L341.9 111.9L342.7 113.7L343.4 115.5L344.1 117.3L344.9 119.2L345.6 121.1L346.3 123.1L347.1 125.2L347.8 127.3L348.5 129.5L349.3 131.8L350.0 134.1L350.7 136.4L351.4 138.5L352.2 140.5L352.9 142.2L353.6 143.5L354.4 144.3L355.1 144.7L355.8 144.7L356.6 144.4L357.3 143.9L358.0 143.3L358.8 142.7L359.5 142.2L360.2 141.7L361.0 141.3L361.7 141.0L362.4 140.8L363.2 140.7L363.9 140.7L364.6 140.8L365.4 140.9L366.1 141.0L366.8 141.2L367.5 141.5L368.3 141.8L369.0 142.1L369.7 142.4L370.5 142.8L371.2 143.2L371.9 143.6L372.7 144.0L373.4 144.4L374.1 144.8L374.9 145.2L375.6 145.7L376.3 146.1L377.1 146.6L377.8 147.0L378.5 147.4L379.3 147.9L380.0 148.3L380.7 148.8L381.5 149.2L382.2 149.7L382.9 150.1L383.7 150.5L384.4 151.0L385.1 151.4L385.8 151.8L386.6 152.2L387.3 152.7L388.0 153.1L388.8 153.5L389.5 153.9L390.2 154.2L391.0 154.6L391.7 155.0L392.4 155.4L393.2 155.7L393.9 156.1L394.6 156.5L395.4 156.8L396.1 157.1L396.8 157.5L397.6 157.8L398.3 158.1L399.0 158.4L399.8 158.7L400.5 159.0L401.2 159.3L401.9 159.6L402.7 159.8L403.4 160.1L404.1 160.4L404.9 160.6L405.6 160.9L406.3 161.1L407.1 161.3L407.8 161.5L408.5 161.8L409.3 162.0L410.0 162.2" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="7 5"/></svg>
+</div><div class="badgeplate"><span>已写入 DAC</span><strong>10 个频段简化为 8 个</strong></div></div></div>
+</div></section>
 <section class="wrap devices" id="devices">
 <div class="cataloghead" id="fits">
 <div><h2>支持的设备</h2><p id="count" data-matches="匹配结果 · {n}" aria-live="polite">15 个品牌，共 29 款设备</p></div>
@@ -261,7 +329,7 @@
 </div>
 <figure>
 <div class="charthead"><div class="switch" hidden role="group" aria-label="Fosi Audio DS3"><button aria-pressed="false" data-line="before">未校正</button><button aria-pressed="true" data-line="after">使用 Contour</button></div><div class="legend"><span>目标</span><span>实测 (dB)</span></div></div>
-<svg id="plot" viewBox="0 0 560 245" role="img" aria-label="目标与实测频率响应，20 Hz 至 20 kHz">
+<svg id="plot" tabindex="0" aria-describedby="probehelp" viewBox="0 0 560 245" role="img" aria-label="目标与实测频率响应，20 Hz 至 20 kHz">
 <g fill="#c6c1bb">
 <path d="M42.00 9V211" stroke="#484440"/><text x="42.00" y="237" text-anchor="start">20</text>
 <path d="M158.96 9V211" stroke="#484440"/><text x="158.96" y="237" text-anchor="middle">100</text>
@@ -332,9 +400,10 @@
 <circle data-hz="20000.0" data-aim="0.0022" data-raw="0.0275" data-comp="-0.0001" cx="544.00" cy="111.00" data-before="110.60" data-after="111.00" r="3.1"/>
 </g>
 </svg>
-<figcaption><span>48 kHz · 固件 1.6.10</span><time datetime="2026-12-11">2026-12-11</time></figcaption>
+<span hidden id="probehelp">用方向键查看各频点的实测值，按 Esc 键退出。</span><p class="reading" aria-live="polite">使用 Contour 后，实测值与目标曲线吻合。</p><figcaption><span>55 个共同频点 · 48 kHz · 固件 1.6.10</span><time datetime="2026-12-11">2026-12-11</time></figcaption>
 <details class="method"><summary>关于本次测量 <svg class="ico"><use href="#chev"/></svg></summary>
-<p>我们以平直基准为参照，测量了输出的变化。三个滤波器分别设为 100 Hz +5 dB、1 kHz -6 dB 和 6 kHz +5 dB。图表显示两次测量中均有有效读数的 55 个频点。校正前，我们按原样发送滤波器宽度。0.16 dB 这一数据涵盖完整的校正后测量。</p></details>
+<p>我们以平直基准为参照，测量了输出的变化。三个滤波器分别设为 100 Hz +5 dB、1 kHz -6 dB 和 6 kHz +5 dB。图表显示两次测量中均有有效读数的 55 个频点。校正前，我们按原样发送滤波器宽度。0.16 dB 这一数据涵盖完整的校正后测量。</p><table class="filterspec"><thead><tr><th>频率</th><th>增益</th><th>Q</th><th>目标</th></tr></thead><tbody><tr><td>100 Hz</td><td>+5 dB</td><td>0.7</td><td>+4.98 dB</td></tr><tr><td>1 kHz</td><td>−6 dB</td><td>2</td><td>−5.89 dB</td></tr><tr><td>6 kHz</td><td>+5 dB</td><td>5</td><td>+4.96 dB</td></tr></tbody></table>
+<p>本次扫频未测量 6 kHz 这一点。校正后，最接近它的两个频点的实测值分别为 5637 Hz 处的 +3.32 dB 和 6325 Hz 处的 +3.65 dB。</p></details>
 </figure>
 </div></section>
 <section class="wrap brands" id="brands">

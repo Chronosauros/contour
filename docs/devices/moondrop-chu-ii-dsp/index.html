@@ -44,7 +44,7 @@
       "name": "Moondrop CHU II DSP EQ app for Android - Contour EQ",
       "description": "Free, open-source Android EQ app for the Moondrop CHU II DSP: tune its 5-band EQ with PEAK and both shelves, from 10 Hz and up to +12 dB, checked after every send.",
       "inLanguage": "en",
-      "dateModified": "2026-12-15",
+      "dateModified": "2026-12-17",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -263,7 +263,7 @@ document.addEventListener('click', function (event) {
   <h2 class="dv-h2">Using Contour with the CHU II DSP</h2>
   <div>
     <ol class="dv-list dv-steps">
-    <li>Use PEAK, LOW SHELF and HIGH SHELF and no preamp. Shelves go from -6 to +6 dB with Q 0.7 to 1.0. A profile with more than 5 bands is simplified to 5 when you send it, with bands down to 10 Hz. A preamp or a shelf outside those limits can't be sent until you change it; the red line under HOLD TO SEND says what to change.</li>
+    <li>Use PEAK, LOW SHELF and HIGH SHELF from 10 Hz. Keep shelf gain between -6 and +6 dB and Q between 0.7 and 1.0. Contour can fit longer profiles to five bands. Reduce boosts if the profile relies on a negative preamp.</li>
     <li>Send it with HOLD TO SEND. After each send the CHU II DSP drops off USB for about 1.5 seconds and comes back on its own, and Android may ask again for permission to use it. Allow it, and Contour reads every band back.</li>
     <li>Play at 48 kHz, the usual USB rate on Android. The DSP works out its filters for a 48 kHz stream, so Contour writes each band at the frequency shown; a player that forces 44.1 kHz would shift every band about 8% down.</li>
     </ol>
@@ -295,7 +295,7 @@ document.addEventListener('click', function (event) {
 <section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
   <h2 class="dv-h2" id="not-done-h">What Contour does not do on the CHU II DSP</h2>
   <ul class="dv-list">
-      <li>A preamp. The CHU II DSP has none, so a profile with a preamp has to be changed before it can be sent.</li>
+      <li>Applying the profile's preamp. The CHU II DSP has no preamp, so Contour sends the bands and keeps the preamp setting in your library.</li>
       <li>LOW SHELF and HIGH SHELF beyond -6 to +6 dB, or at a Q outside 0.7 to 1.0. Contour offers the shelf range that was measured on the test rig.</li>
       <li>LOW PASS and HIGH PASS.</li>
       <li>Firmware updates.</li>
@@ -331,7 +331,7 @@ document.addEventListener('click', function (event) {
     </details>
     <details class="qa">
       <summary><h3>Why does Contour not send my AutoEQ profile to the CHU II DSP?</h3></summary>
-      <p>Most AutoEQ profiles have a negative preamp to make room for their boosts, and the CHU II DSP has no preamp. Turn AUTO off and set PREAMP to 0 dB, and lower the boosts if they clip, or use cuts only. A profile with more than 5 bands is simplified to 5 when you send it, but a shelf beyond -6 to +6 dB still has to be changed.</p>
+      <p>Check the message on the EQ screen. A shelf outside -6 to +6 dB or Q 0.7 to 1.0 can block the send. A negative preamp in the file is allowed, but the CHU II DSP cannot apply it. Reduce boosts or use cuts to avoid clipping.</p>
     </details>
     <details class="qa">
       <summary><h3>Does the EQ work on a PC or an iPhone?</h3></summary>
