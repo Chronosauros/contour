@@ -126,6 +126,10 @@
     ]
   },
   "tested": {
+    "hardwareProofs": [
+      "2026-12-11-fosi-audio-ds3-22-phone: bands, gain, slot and switch retained on replug without a separate SAVE. 92 stores the selection.",
+      "2026-12-12-fosi-audio-ds3-69-mac-uac1-band, 2026-12-12-fosi-audio-ds3-70-mac-uac1-restore, 2026-12-12-fosi-audio-ds3-71-mac-uac1-band, 2026-12-12-fosi-audio-ds3-72-mac-uac1-switch, 2026-12-12-fosi-audio-ds3-73-mac-uac1-send: PID 80D5 bank retained its own slot 7 band 0 across mode restarts."
+    ],
     "date": "2026-12-12",
     "firmware": "1.6.10",
     "contour": "Mac runs -12, -17 and -18: contour-bench of 9cd0abce (jar a43fb1e0, the frames 2ebde736 still sends); Pixel 9 Pro: 1.9.7-perf from wip/fosi-ds3, 2ebde736 for the send and the first unplug, bb2d2448 for the last replug. Mac run -31 on 12 Dec used contour-bench jar 65623790. Run -43 used 30f7048e, -47 used 65623790",
@@ -141,5 +145,193 @@
   },
   "badges": {
     "sent": { "name": "Fosi Audio", "url": "https://fosiaudio.com" }
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-12-13",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 5418, "pid": 34971, "productName": "Fosi Audio DS3", "matchByName": true, "readOnly": false},
+      "altIds": [{"vid": 8369, "pid": 32981, "productName": "Fosi Audio DS3", "matchByName": true, "readOnly": false}]
+    }
+  ],
+  "persistence": {"writeMode": "auto_commit"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 0, "returnWithinMs": 45000},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 32,
+        "origin": "readback",
+        "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full: 32 in UAC2. 2026-12-12-fosi-audio-ds3-69-mac-uac1-band, 2026-12-12-fosi-audio-ds3-70-mac-uac1-restore: 8 real bands in UAC1, 24 empty replies."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full T06 and 2026-12-12-fosi-audio-ds3-31-mac-s2-full: UAC2 native edges read back. Apply limits after frequency and Q conversion."
+      },
+      "gainDb": {
+        "value": {"min": -30, "max": 30},
+        "origin": "readback",
+        "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full T06 and 2026-12-12-fosi-audio-ds3-31-mac-s2-full: UAC2 native edges read back. Apply limits after frequency and Q conversion."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 20},
+        "origin": "readback",
+        "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full T06 and 2026-12-12-fosi-audio-ds3-31-mac-s2-full: UAC2 native edges read back. Apply limits after frequency and Q conversion."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS", "NOTCH", "ALL_PASS", "BAND_PASS", "BAND_STOP"],
+        "origin": "readback",
+        "evidence": "2026-12-12-fosi-audio-ds3-31-mac-s2-full T07 and 2026-12-12-fosi-audio-ds3-33-eq-max, 2026-12-12-fosi-audio-ds3-43-eq-bw: nine types. Code 8 aliases PEAK."
+      },
+      "shelfGainDb": {
+        "value": {"min": -30, "max": 30},
+        "origin": "readback",
+        "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full T06 and 2026-12-12-fosi-audio-ds3-31-mac-s2-full: UAC2 native edges read back. Apply limits after frequency and Q conversion."
+      },
+      "shelfQ": {
+        "value": {"min": 0.71, "max": 0.71},
+        "origin": "measured",
+        "evidence": "2026-12-11-fosi-audio-ds3-12-eq-quick-comp, 2026-12-11-fosi-audio-ds3-18-eq-shelf-96k: shelf ignores the field and plays Q 0.7071. Displayed as 0.71, not a register clamp."
+      },
+      "preamp": {
+        "value": {"min": -50, "max": 0, "step": 1},
+        "origin": "vendor",
+        "evidence": "DS3 web app 2026-12-11: signed integer overall gain down to -50. 2026-12-11-fosi-audio-ds3-17-mac-full T08 checked -30, -29 and 0, not -50."
+      },
+      "preampWholeDb": {"value": true, "origin": "readback", "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full T08: command 8C whole-dB gain read back with 8B."}
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-12-11-fosi-audio-ds3-12-eq-quick-comp, 2026-12-11-fosi-audio-ds3-18-eq-shelf-96k and 2026-12-12-fosi-audio-ds3-33-eq-max, 2026-12-12-fosi-audio-ds3-43-eq-bw: PK Q divided by 10^(abs(gain)/40), shifted shelf corners, BP/BS use octave width."
+      }
+    },
+    "wireEncoding": {"format": "DS3 report 1, 8D float32 LE, 8C int32 gain. UAC2 32 bands, UAC1 separate 8-band bank. BP/BS use octave width."},
+    "appPolicy": [
+      {
+        "key": "stored.preamp",
+        "value": "minimum -30 dB",
+        "decidedAt": "2026-11-11",
+        "reason": "Apply the app preamp floor independently of the wider DS3 register."
+      }
+    ],
+    "unknown": ["ALL_PASS phase", "response at 44.1 and 192 kHz", "rename retention"]
+  },
+  "settingsModel": [
+    {
+      "id": "filter",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full and 2026-12-12-fosi-audio-ds3-31-mac-s2-full T14: UAC2 write, read and restore."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "light",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full and 2026-12-12-fosi-audio-ds3-31-mac-s2-full T14: UAC2 write, read and restore."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "eq-switch",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full and 2026-12-12-fosi-audio-ds3-31-mac-s2-full T14: UAC2 write, read and restore. 2026-12-12-fosi-audio-ds3-34-eq-ab measured bypass, 2026-12-12-fosi-audio-ds3-72-mac-uac1-switch verified UAC1."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "gain",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full and 2026-12-12-fosi-audio-ds3-31-mac-s2-full T14: UAC2 write, read and restore."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "volume",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-11-fosi-audio-ds3-17-mac-full and 2026-12-12-fosi-audio-ds3-31-mac-s2-full T14: UAC2 write, read and restore."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "upsampling",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-12-fosi-audio-ds3-31-mac-s2-full T14: UAC2 0 to 1 to 0. 2026-12-12-fosi-audio-ds3-64-mac-eq-modes, 2026-12-12-fosi-audio-ds3-65-mac-ups-only checked the effect with EQ."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "usb-mode",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-12-fosi-audio-ds3-41-mac-uac1-gesture, 2026-12-12-fosi-audio-ds3-45-mac-uac-9b, 2026-12-12-fosi-audio-ds3-47-mac-uac-reboot-name: game 1, 2 and 0 on UAC1, USB mode checked after re-enumeration."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    },
+    {
+      "id": "game",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-12-fosi-audio-ds3-41-mac-uac1-gesture, 2026-12-12-fosi-audio-ds3-45-mac-uac-9b, 2026-12-12-fosi-audio-ds3-47-mac-uac-reboot-name: game 1, 2 and 0 on UAC1, USB mode checked after re-enumeration."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    },
+    {
+      "id": "led-colour",
+      "storedWritable": {
+        "value": false,
+        "origin": "unverified_template",
+        "evidence": "DS3 v1 settings.led-colour: status read only. No verified SET operation."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "sample-format",
+      "storedWritable": {
+        "value": false,
+        "origin": "unverified_template",
+        "evidence": "DS3 v1 settings.sample-format: status read only. No verified SET operation."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

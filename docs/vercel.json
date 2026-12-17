@@ -3,6 +3,8 @@
   "redirects": [
     { "source": "/devices", "destination": "/install/", "statusCode": 301 },
     { "source": "/devices/", "destination": "/install/", "statusCode": 301 },
+    { "source": "/ja/devices", "destination": "/ja/install/", "statusCode": 301 },
+    { "source": "/ja/devices/", "destination": "/ja/install/", "statusCode": 301 },
     { "source": "/report", "destination": "/add/", "statusCode": 301 },
     { "source": "/report/", "destination": "/add/", "statusCode": 301 }
   ],

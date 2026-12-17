@@ -73,12 +73,12 @@ class AddedMuseU3Test {
         val read = UnknownRead.read(plan, unit)
         assertTrue(read.complete); assertEquals(listOf(1000L, 2000L, 5000L, 8000L, 10000L), read.bands.map { it.f })
         assertTrue(UnknownTest.run(UnknownTest.Consent.fromTap(), plan, unit, store, name, pid).passed)
-        // the row is the beta's ([KtDesignRates.U3_TESTER]): the whole way is the beta's, so it is asked with the switch on, whatever this build says
+        // the row is the beta's ([KtDesignRates.u3Enabled]): the whole way is the beta's, so it is asked with the switch on, whatever this build says
         assertEquals("design rate 24000 Hz: from the chip name KT02H20, not measured on this product id", KtDesignRates.note(vid, pid, name, read.bands.map { it.f.toInt() }, u3Tester = true))
         val added = assertNotNull(AddedDacs.templateFor(read, plan, name, pid, u3Tester = true))
         assertEquals(24000, added.designRateHz)
         AddedDacs.set(listOf(added))
-        val target = assertNotNull(DeviceTarget.forAdded(added, u3Tester = true)) // what findDevice makes of the entry with the switch on
+        val target = assertNotNull(TestDac.forAdded(added, u3Tester = true)) // what findDevice makes of the entry with the switch on
         val model = requireNotNull(target.ktMicro)
 
         // what the tester sends: PEAK -12 dB at 1000 Hz, Q 3. The register is 500, the number WalkPlay's own page writes for 1000 Hz on this product (class KT02H20: freqs / 2)
@@ -107,11 +107,11 @@ class AddedMuseU3Test {
         assertFailsWith<IllegalArgumentException> { KtMicroSession(model, silent).write(profile, explicitHold = true, eqEnabled = model.sendEqEnabled) }
         assertTrue(silent.writes.isEmpty())
         // a supported record still refuses a digital gain that is not zero: only an added DAC leaves it as found
-        val jm12 = requireNotNull(DeviceTarget.JCALLY_JM12.ktMicro)
+        val jm12 = requireNotNull(TestDac.JCALLY_JM12.ktMicro)
         assertFailsWith<IllegalArgumentException> { KtMicroCodec.compile(profile, KtMicroSession(jm12, U3()).read(), jm12.sendEqEnabled) }
     }
 
-    @Test fun `the U3 row is the beta's, with U3_TESTER off the U3 is report only unless the tone probe opens it as a unit of unknown rate`() {
+    @Test fun `the U3 row is the beta's, with u3Enabled off the U3 is report only unless the tone probe opens it as a unit of unknown rate`() {
         val plan = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(2, descriptor)), false))
         val read = UnknownRead.read(plan, U3())
         val regs = read.bands.map { it.f.toInt() }

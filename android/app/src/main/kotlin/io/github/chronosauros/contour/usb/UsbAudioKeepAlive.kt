@@ -46,10 +46,10 @@ class UsbAudioKeepAlive private constructor(private val track: AudioTrack) : Aut
                 val written = track.write(ShortArray(frames * 2), 0, frames * 2)
                 track.configureUsbLoop(out, frames, written)
                 track.play()
-                UsbLog.line("audio keep-alive: silent track on ${out.productName} (id ${out.id})")
+                UsbLog.line("audio keep-alive: silent track started")
                 Thread.sleep(SETTLE_MS)
                 UsbAudioKeepAlive(track)
-            }.getOrElse { track.release(); UsbLog.line("audio keep-alive failed: ${it.message}"); null }
+            }.getOrElse { track.release(); UsbLog.line("audio keep-alive failed: ${it.javaClass.simpleName}"); null }
         }
     }
 

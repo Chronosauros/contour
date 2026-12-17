@@ -1,0 +1,395 @@
+[
+  {
+    "id": "aful-ember-01",
+    "name": "AFUL EMBER-01",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 17625,
+    "productName": "AFUL EMBER-01",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "crinear-protocol-max",
+    "name": "CrinEar Protocol Max",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 17356,
+    "productName": "Protocol Max",
+    "matchByName": false,
+    "nameAliases": []
+  },
+  {
+    "id": "crinear-protocol-micro",
+    "name": "CrinEar Protocol Micro",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 8,
+    "vid": 13058,
+    "pid": 49679,
+    "productName": "unknown",
+    "matchByName": false,
+    "nameAliases": []
+  },
+  {
+    "id": "epz-tp65",
+    "name": "EPZ TP65",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 17189,
+    "productName": "TP65",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "fiio-air-link",
+    "name": "FiiO Air Link",
+    "family": "fiio",
+    "status": "stable",
+    "bands": 10,
+    "vid": 10610,
+    "pid": 344,
+    "productName": "FIIO Air Link",
+    "matchByName": true,
+    "nameAliases": [],
+    "altIds": [
+      {
+        "pid": 16435,
+        "productName": "FIIO Air Link"
+      }
+    ]
+  },
+  {
+    "id": "fiio-ja11",
+    "name": "FiiO JadeAudio JA11",
+    "family": "fiio",
+    "status": "stable",
+    "bands": 5,
+    "vid": 10610,
+    "pid": 258,
+    "productName": "JadeAudio JA11",
+    "matchByName": true,
+    "nameAliases": [],
+    "altIds": [
+      {
+        "pid": 257,
+        "productName": "JadeAudio JA11"
+      }
+    ]
+  },
+  {
+    "id": "fiio-jiezi",
+    "name": "FiiO JadeAudio JIEZI",
+    "family": "fiio",
+    "status": "stable",
+    "bands": 10,
+    "vid": 10610,
+    "pid": 337,
+    "productName": "JadeAudio JIEZI",
+    "matchByName": true,
+    "nameAliases": [],
+    "altIds": [
+      {
+        "pid": 336,
+        "productName": "JadeAudio JIEZI"
+      }
+    ]
+  },
+  {
+    "id": "fiio-k13-r2r",
+    "name": "FiiO K13 R2R",
+    "family": "fiio",
+    "status": "stable",
+    "bands": 10,
+    "vid": 10610,
+    "pid": 288,
+    "productName": "FIIO K13 R2R",
+    "matchByName": false,
+    "nameAliases": []
+  },
+  {
+    "id": "fiio-ka15",
+    "name": "FiiO KA15",
+    "family": "fiio",
+    "status": "stable",
+    "bands": 10,
+    "vid": 10610,
+    "pid": 260,
+    "productName": "FIIO KA15",
+    "matchByName": false,
+    "nameAliases": [],
+    "altIds": [
+      {
+        "pid": 259,
+        "productName": "FIIO KA15"
+      }
+    ]
+  },
+  {
+    "id": "fosi-audio-ds3",
+    "name": "Fosi Audio DS3",
+    "family": "fosi",
+    "status": "stable",
+    "bands": 32,
+    "vid": 5418,
+    "pid": 34971,
+    "productName": "Fosi Audio DS3",
+    "matchByName": true,
+    "nameAliases": [],
+    "altIds": [
+      {
+        "vid": 8369,
+        "pid": 32981,
+        "productName": "Fosi Audio DS3"
+      }
+    ]
+  },
+  {
+    "id": "hi-max",
+    "name": "TTGK Technology Hi-MAX",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 8,
+    "vid": 13058,
+    "pid": 4810,
+    "productName": "Hi-MAX",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "jcally-jm12",
+    "name": "JCally JM12",
+    "family": "ktmicro",
+    "status": "stable",
+    "bands": 5,
+    "vid": 12722,
+    "pid": 273,
+    "productName": "KT02H20 HIFI Audio",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "kiwi-ears-ad1",
+    "name": "Kiwi Ears AD1",
+    "family": "ktmicro",
+    "status": "stable",
+    "bands": 5,
+    "vid": 13058,
+    "pid": 8419,
+    "productName": "AD1",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "kiwi-ears-ad1-pro",
+    "name": "Kiwi Ears AD1 Pro",
+    "family": "ktmicro",
+    "status": "stable",
+    "bands": 5,
+    "vid": 12722,
+    "pid": 275,
+    "productName": "Kiwi Ears AD1 Pro",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "kiwi-ears-allegro-mini",
+    "name": "Kiwi Ears Allegro Mini",
+    "family": "ktmicro",
+    "status": "stable",
+    "bands": 5,
+    "vid": 12722,
+    "pid": 273,
+    "productName": "Kiwi Ears-Allegro Mini",
+    "matchByName": true,
+    "nameAliases": [
+      "Kiwi Ears Allegro Mini"
+    ]
+  },
+  {
+    "id": "letshuoer-lc01",
+    "name": "LETSHUOER LC01",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 17391,
+    "productName": "LC01",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "moondrop-chu-ii-dsp",
+    "name": "Moondrop CHU II DSP",
+    "family": "ktmicro",
+    "status": "stable",
+    "bands": 5,
+    "vid": 12722,
+    "pid": 275,
+    "productName": "Chu2 DSP",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "moondrop-dawn-pro-2",
+    "name": "Moondrop Dawn Pro 2",
+    "family": "moondrop",
+    "status": "stable",
+    "bands": 8,
+    "vid": 13784,
+    "pid": 285,
+    "productName": "DAWN PRO2",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "moondrop-dusk",
+    "name": "Moondrop DUSK-SP",
+    "family": "moondrop-gen1",
+    "status": "stable",
+    "bands": 9,
+    "vid": 13784,
+    "pid": 5273,
+    "productName": "DUSK-SP",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "moondrop-echo-a",
+    "name": "Moondrop Echo-A",
+    "family": "walkplay",
+    "status": "records-only",
+    "bands": 8,
+    "vid": 13058,
+    "pid": 4805,
+    "productName": "ECHO-A",
+    "matchByName": false,
+    "nameAliases": []
+  },
+  {
+    "id": "moondrop-freedsp-mini",
+    "name": "Moondrop FreeDSP Mini",
+    "family": "moondrop",
+    "status": "stable",
+    "bands": 8,
+    "vid": 13784,
+    "pid": 39124,
+    "productName": "FreeDSP Mini",
+    "matchByName": false,
+    "nameAliases": []
+  },
+  {
+    "id": "moondrop-may",
+    "name": "Moondrop MAY",
+    "family": "moondrop-gen1",
+    "status": "stable",
+    "bands": 9,
+    "vid": 13784,
+    "pid": 5271,
+    "productName": "MAY",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "nicehck-octave",
+    "name": "NiceHCK Octave",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 14787,
+    "productName": "Octave",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "snowsky-melody",
+    "name": "SnowSky Melody",
+    "family": "fiio",
+    "status": "stable",
+    "bands": 10,
+    "vid": 10610,
+    "pid": 294,
+    "productName": "SNOWSKY Melody",
+    "matchByName": false,
+    "nameAliases": [],
+    "altIds": [
+      {
+        "pid": 295,
+        "productName": "SNOWSKY Melody"
+      }
+    ]
+  },
+  {
+    "id": "snowsky-retro-nano",
+    "name": "SnowSky RETRO NANO",
+    "family": "fiio",
+    "status": "stable",
+    "bands": 10,
+    "vid": 2578,
+    "pid": 16391,
+    "productName": "RETRO NANO",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "snowsky-tiny-a",
+    "name": "SnowSky Tiny A",
+    "family": "fiio",
+    "status": "stable",
+    "bands": 10,
+    "vid": 10610,
+    "pid": 327,
+    "productName": "SNOWSKY TINY A",
+    "matchByName": false,
+    "nameAliases": [],
+    "altIds": [
+      {
+        "pid": 326,
+        "productName": "SNOWSKY TINY A"
+      }
+    ]
+  },
+  {
+    "id": "tanchjim-space-ii",
+    "name": "TANCHJIM SPACE II",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 17281,
+    "productName": "TANCHJIM-SPACE II",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "trn-black-pearl",
+    "name": "TRN Black Pearl",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 17384,
+    "productName": "TE-C",
+    "matchByName": false,
+    "nameAliases": []
+  },
+  {
+    "id": "truthear-keyx",
+    "name": "Truthear KEYX",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 8,
+    "vid": 13058,
+    "pid": 17250,
+    "productName": "Truthear KEYX",
+    "matchByName": true,
+    "nameAliases": []
+  }
+]

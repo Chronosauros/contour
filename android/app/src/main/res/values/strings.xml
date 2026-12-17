@@ -422,6 +422,9 @@
     <string name="library_move_down">Move down</string>
     <!-- Last row of the foot of the Library: the about, privacy and licences screen (the app version stands at the other end of the row) -->
     <string name="library_about">ABOUT · PRIVACY · LICENCES</string>
+    <!-- The line under the Contour by soundblooms mark at the very bottom of the Library (owner 14.12.2026), then the site in the accent colour; it opens soundblooms_url -->
+    <string name="library_see_more">see more:</string>
+    <string name="library_see_more_site" translatable="false">www.soundblooms.com</string>
     <!-- Accessibility description of a profile row (%1$s = the profile\'s name) and of the empty card that creates one -->
     <string name="library_row_new">New profile; swipe left to save all profiles</string>
     <string name="library_row_archived">%1$s, archived</string>
@@ -447,6 +450,10 @@
     <string name="source_code_url" translatable="false">https://github.com/Chronosauros/contour</string>
     <string name="privacy_url" translatable="false">https://contoureq.app/privacy/</string>
     <string name="privacy_url_label" translatable="false">contoureq.app/privacy</string>
+    <!-- soundblooms.com, the developer's own audio site: the row under the About text and the card at the foot of the DAC page (that DAC's catalog page: the label over the Soundblooms wordmark). The bare address: the tap adds the app's source marker (openSoundblooms). -->
+    <string name="soundblooms_url" translatable="false">https://soundblooms.com</string>
+    <string name="soundblooms_about">DAC specs and opinions on audio gear by the maker of Contour: soundblooms.com</string>
+    <string name="dac_soundblooms_label">SPECS OF THIS DAC</string>
 
     <!-- DAC Settings page. The names of the settings and of their options come from the device records and stay as the records have them -->
     <string name="dac_settings_header">DAC SETTINGS</string>
@@ -852,6 +859,7 @@
     <!-- Fosi DS3 words (CoreText.ds3Words; FamilySettings.fosiRows): row labels, options, the eight filters and their short forms -->
     <string name="core_setting_upsampling">UPSAMPLING</string>
     <string name="core_setting_usb_mode">USB MODE</string>
+    <string name="core_setting_firmware_label">FIRMWARE</string>
     <string name="core_setting_game_effect">GAME EFFECT</string>
     <string name="core_setting_led_colour">LED COLOUR</string>
     <string name="core_setting_sample_format">SAMPLE FORMAT</string>

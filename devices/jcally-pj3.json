@@ -1,0 +1,124 @@
+{
+  "id": "jcally-pj3",
+  "name": "JCALLY PJ3",
+  "shortName": "PJ3",
+  "vendor": "JCALLY",
+  "family": "ktmicro",
+  "variant": "kt0231h",
+  "stage": "beta",
+  "addedAt": "2026-12-14",
+  "usb": {
+    "vid": "0x31B2",
+    "pid": "0x1132",
+    "productName": "KT0231H HIFI Audio",
+    "hidInterface": 3,
+    "matchByName": true,
+    "filterByProductName": true,
+    "nameAliases": [],
+    "recognisedBy": "findDevice",
+    "listOrder": 42
+  },
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "beta",
+      "readOnly": false,
+      "usb": {"vid": 12722, "pid": 4402, "productName": "KT0231H HIFI Audio", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "driver": {
+    "reportId": 75,
+    "payloadBytes": 10,
+    "readOp": "0x52",
+    "writeOp": "0x57",
+    "bandRegisters": {"base": "0x35", "perBand": 2, "layout": ["gainFrequency", "qType"]},
+    "writeAck": 79,
+    "eqEnableRegister": "0x34",
+    "eqEnableOn": 3,
+    "eqEnableOff": 2,
+    "saveCommand": "0x53",
+    "digitalGainRegister": "0x66",
+    "reconnectAfterSave": true,
+    "eqEnableStatusBytes": true,
+    "sendTurnsEqOn": true,
+    "eqSwitchBit": true
+  },
+  "peq": {
+    "bands": 6,
+    "freqHz": [20, 20000],
+    "designRateHz": 24000,
+    "assumedStreamHz": 48000,
+    "gainDb": [-12, 12],
+    "q": [0.2, 10],
+    "types": {"PEAK": 0, "LOW_SHELF": 3, "HIGH_SHELF": 4},
+    "shelfQScale": 1,
+    "shelfForm": "q",
+    "shelfGainDb": [-6, 6],
+    "shelfQ": [0.7, 1.0]
+  },
+  "preamp": {"present": false},
+  "slots": {"user": ["Custom"], "bypass": "EQ switch, register 0x34 bit 0", "names": "none"},
+  "reset": {"offered": false},
+  "tested": {"hardwareProofs": []},
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 0, "afterSaveMs": 1000, "returnWithinMs": 45000},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 6,
+        "origin": "readback",
+        "evidence": "Issue #96, PJ3 read at 0x35-0x40. Six pairs at 61, 122, 184, 248, 316 and 392 register Hz, PEAK, 0 dB, Q 0.7."
+      },
+      "freqHz": {
+        "value": {"min": 40, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "Issue #96, Beta 8723a10a. Intended Hz with the assumed 24/48 kHz conversion, minimum register 20 Hz and application ceiling 20000 Hz."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "unverified_template",
+        "evidence": "Beta 8723a10a send range. Issue #96 reports only a -6 dB write read back at 0x35."
+      },
+      "q": {
+        "value": {"min": 0.2, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "Beta 8723a10a send range. Issue #96 shows Q 0.7 only."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "unverified_template",
+        "evidence": "Beta 8723a10a offers codes 0, 3 and 4. Issue #96 shows code 0 only."
+      },
+      "shelfGainDb": {
+        "value": {"min": -6, "max": 6},
+        "origin": "unverified_template",
+        "evidence": "Beta 8723a10a shelf send range, untested on PJ3."
+      },
+      "shelfQ": {
+        "value": {"min": 0.7, "max": 1.0},
+        "origin": "unverified_template",
+        "evidence": "Beta 8723a10a shelf Q range, untested on PJ3."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {"value": "REGISTERS", "origin": "unverified_template", "evidence": "Issue #96 shows the register format only. Playback has not been measured."},
+      "designRateHz": {"value": 24000, "origin": "unverified_template", "evidence": "Beta 8723a10a tone probe assumption for the six factory bands in issue #96."},
+      "shelfForm": {"value": "Q", "origin": "unverified_template", "evidence": "Beta 8723a10a assumes direct shelf Q. No PJ3 acoustic check."}
+    },
+    "wireEncoding": {"format": "KT0231H HID 0x4B, gain x10, Q x1000, integer register Hz"},
+    "appPolicy": [
+      {"key": "save", "value": "reconnect_then_verify", "decidedAt": "2026-12-14", "reason": "Beta 8723a10a sends SAVE. Both the restart and persistence after unplug remain unconfirmed in issue #96."}
+    ],
+    "unknown": ["stored.freqHz", "stored.gainDb", "stored.q", "stored.types", "stored.shelfGainDb", "stored.shelfQ", "acoustic.dspExecution", "acoustic.designRateHz", "acoustic.shelfForm"]
+  },
+  "settingsModel": [
+    {
+      "id": "eq-switch",
+      "storedWritable": {"value": true, "origin": "unverified_template", "evidence": "Issue #96 reads 0x34 = 1. Beta 8723a10a toggles bit 0. Switch write and SAVE await confirmation."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    }
+  ]
+}

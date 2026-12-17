@@ -46,6 +46,8 @@ import androidx.compose.ui.res.stringResource
 import android.content.Context
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.ui.CoreText
+import io.github.chronosauros.contour.ui.SoundbloomsWordmark
+import io.github.chronosauros.contour.ui.openSoundblooms
 import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.asString
 import androidx.compose.ui.semantics.contentDescription
@@ -58,13 +60,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.Proven
-import io.github.chronosauros.contour.core.native.DacSetting
-import io.github.chronosauros.contour.core.native.FamilySettings
+import io.github.chronosauros.contour.session.EditorSetting
 import io.github.chronosauros.contour.ui.sheets.SheetFrame
-import io.github.chronosauros.contour.core.native.SettingKind
+import io.github.chronosauros.contour.session.EditorKind
 import io.github.chronosauros.contour.core.native.SettingReading
 import io.github.chronosauros.contour.core.native.SettingWriteOutcome
-import io.github.chronosauros.contour.core.native.VolumeTrim
 import io.github.chronosauros.contour.ui.Grid
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Radii
@@ -86,13 +86,13 @@ import io.github.chronosauros.contour.ui.sheets.OwnRiskNotice
 import io.github.chronosauros.contour.ui.sink
 import io.github.chronosauros.contour.ui.tune.StackedValue
 import io.github.chronosauros.contour.ui.tune.VALUE_W
-import io.github.chronosauros.contour.usb.DeviceController
-import io.github.chronosauros.contour.usb.Link
+import io.github.chronosauros.contour.model.AppSession
+import io.github.chronosauros.contour.model.Link
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** What the page can say about one setting. */
-private enum class Shown { VALUE, NO_REPLY, PENDING, NONE }
+private enum class Shown { VALUE, TEXT, NO_REPLY, PENDING, NONE }
 
 private val CARD = RoundedCornerShape(Radii.L)
 
@@ -112,56 +112,57 @@ internal class DacEdits {
 
 /**
  * DAC Settings: the settings of the connected DAC, left of EQ. The rows come from the device's own list
- * ([DeviceController.dacSettings]), so the page shows exactly what this DAC can do. Round 1 only READS: a tap or a drag on a real
+ * ([AppSession.dacSettings]), so the page shows exactly what this DAC can do. Round 1 only READS: a tap or a drag on a real
  * DAC sends nothing, says so ([onNotSent]) and leaves the control on the value read. In the review preview
- * ([DeviceController.dacIsPreview]) the controls move locally and nothing touches USB.
+ * ([AppSession.dacIsPreview]) the controls move locally and nothing touches USB.
  */
 @Composable
-/** [onBack]: a row whose write takes the DAC off the bus (KA15 USB AUDIO, JA11 IN-LINE MIC) removes this page until the DAC is back; called when it is back and read, so the app can return here. */
-internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, bottom: Dp, onNotSent: (UiText) -> Unit, onBack: () -> Unit = {}) {
+/** [onBack] returns to the page once the DAC reconnects and its settings have been read. */
+internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp, onNotSent: (UiText) -> Unit, onBack: () -> Unit = {}) {
     val context = LocalContext.current
-    val target = device.dacTarget ?: return // the DAC went away while the page was leaving
-    // the target's own settings, and MAX VOLUME first on the Protocol Micro (DeviceController.pageRows)
-    val settings = device.dacSettings
+    val target = device.settings.target ?: return // the DAC went away while the page was leaving
+    // MAX VOLUME precedes device settings when available.
+    val settings = device.settings.rows
     val name = target.caps.name
-    val preview = device.dacIsPreview
+    val preview = device.settings.isPreview
     // a review build names the gate ("not verified"); a release only says the setting is read only (owner 27.10.2026: no gating wording in stable)
     val review = Proven.channel == BuildChannel.PERF
+    val soundblooms = remember(target) { target.soundbloomsUrl }
     val blocked = { label: String -> if (review) UiText.Plain("Not sent - $label is not verified on $name yet") else UiText.res(R.string.dac_not_sent_read_only, UiText.Core(label)) }
     val c = pal
     // Preview only: what the user moved, starting from the values this DAC showed on hardware (plus the header ids "rate" and "fw").
     val local = remember(preview, target) {
         mutableStateMapOf<String, Int>().also { m ->
             if (preview) {
-                settings.filter { it.read != null }.forEach { m[it.id] = when (it.kind) {
-                    SettingKind.TOGGLE -> 1
-                    SettingKind.CHOICE -> 0
-                    SettingKind.LEVEL -> it.min + (it.max - it.min) * 2 / 5
-                    SettingKind.BALANCE -> 0
+                settings.filter { it.readable }.forEach { m[it.id] = when (it.kind) {
+                    EditorKind.TOGGLE -> 1
+                    EditorKind.CHOICE -> 0
+                    EditorKind.LEVEL -> it.min + (it.max - it.min) * 2 / 5
+                    EditorKind.BALANCE -> 0
                 } }
                 m.putAll(target.settingsPreview)
             }
         }
     }
     // The list a long choice (FILTER, SCREEN OFF) has open; null = none.
-    var choosing by remember(target) { mutableStateOf<String?>(null) }
+    var choosing by remember(target, device.connectionEpoch) { mutableStateOf<String?>(null) }
     // A real DAC and a setting that is writeVerified: the value the user just set stays on the control until its write is answered
     // (the DAC's read-back then replaces it, or the control goes back to the value read). Taps made during a write wait their turn in the
     // controller's queue, the last choice per row wins (owner 16.11.2026: they used to be dropped); a drag sends only on release.
     val pending = edits.pending
-    fun valueOf(id: String): Int? = if (preview) local[id] else pending[id] ?: device.settingValues[id]?.value
+    fun valueOf(id: String): Int? = if (preview) local[id] else pending[id] ?: device.settings.values[id]?.value
     // The newest write asked for each row that has no answer yet: its number and value. An answer settles the control only when it is the answer of that
     // newest write - an older write of the same value answering first does not (review 18.11.2026: tap 1, tap 2, tap 1 again, the first 1 read back 0).
     val sending = edits.sending
-    var confirmMode by remember(target, device.link) { mutableStateOf<Pair<DacSetting, Int>?>(null) }
-    fun send(s: DacSetting, v: Int, confirmed: Boolean = false) {
-        val other = target.fosi?.switchesOff(s.id, v)
-        if (!confirmed && target.fosi != null && (s.reconnectsAfterWrite || (other != null && valueOf(other) == 1))) {
+    var confirmMode by remember(target, device.connectionEpoch) { mutableStateOf<Pair<EditorSetting, Int>?>(null) }
+    fun send(s: EditorSetting, v: Int, confirmed: Boolean = false) {
+        val other = device.settings.switchesOff(s.id, v)
+        if (!confirmed && (device.settings.confirmRestart(s) || (other != null && valueOf(other) == 1))) {
             confirmMode = s to v
             return
         }
         // MAX VOLUME sends the EQ on the DAC again under the new level: a DAC holding an EQ Contour cannot open has none to send, so the slider goes back and says why
-        if (s.id == VolumeTrim.ID && device.trimNeedsSend()) {
+        if (s.id == EditorSetting.TRIM && device.settings.trimNeedsSend()) {
             pending.remove(s.id)
             sending[s.id]?.let { pending[s.id] = it.second }
             onNotSent(UiText.res(R.string.dac_max_volume_send_first, name))
@@ -170,7 +171,7 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
         val n = ++edits.sendCount
         val changesScale = s.id == "volume-steps"
         if (changesScale) {
-            if (s.id !in sending) edits.stepsBeforeWrite = device.settingValues[s.id]?.value
+            if (s.id !in sending) edits.stepsBeforeWrite = device.settings.values[s.id]?.value
             edits.scaleChange++
         }
         sending[s.id] = n to v
@@ -182,18 +183,18 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
                 if (pending[s.id] == v) pending.remove(s.id)
             }
         }
-        device.writeSetting(s.id, v, confirmed = confirmed, onDropped = { settle() }) { outcome ->
+        device.settings.writeSetting(s.id, v, confirmed = confirmed, onDropped = { settle() }) { outcome ->
             if (outcome == SettingWriteOutcome.NoReply) {
                 // Remember only the readings still shown. The controller decides whether a retry actually needs a SET.
-                device.settingValues[s.id]?.let { edits.noReply[s.id] = it }
-                if (other != null) device.settingValues[other]?.let { edits.noReply[other] = it }
+                device.settings.values[s.id]?.let { edits.noReply[s.id] = it }
+                if (other != null) device.settings.values[other]?.let { edits.noReply[other] = it }
             } else if (outcome != null) edits.noReply -= s.id
             // A changed scale needs its coupled reread, even if the volume comes back identical. A queued
             // choice matching the previous answer is also Verified, but the queue skips the write and reread.
             if (changesScale) {
                 if (outcome != SettingWriteOutcome.Verified) edits.volumeHeldThroughPass = -1
-                else if (edits.stepsBeforeWrite != v) edits.volumeHeldThroughPass = device.settingsPasses
-                edits.stepsBeforeWrite = device.settingValues[s.id]?.value
+                else if (edits.stepsBeforeWrite != v) edits.volumeHeldThroughPass = device.settings.passes
+                edits.stepsBeforeWrite = device.settings.values[s.id]?.value
             }
             settle()
             // the DAC left the bus with this write and the page went with it: back to it once the DAC is back and read
@@ -202,14 +203,14 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
                 SettingWriteOutcome.Verified -> Unit
                 is SettingWriteOutcome.Mismatch -> onNotSent(UiText.res(R.string.dac_not_set_reads, UiText.Core(s.label), format(context, s, outcome.read)))
                 SettingWriteOutcome.NoReply -> onNotSent(UiText.res(R.string.dac_not_set_no_reply, name))
-                SettingWriteOutcome.NotQuiet -> onNotSent(UiText.res(if (device.alarmVolumeFixed) R.string.dac_not_set_not_quiet_no_alarm else R.string.dac_not_set_not_quiet, UiText.Core(s.label)))
+                SettingWriteOutcome.NotQuiet -> onNotSent(UiText.res(if (device.settings.alarmVolumeFixed) R.string.dac_not_set_not_quiet_no_alarm else R.string.dac_not_set_not_quiet, UiText.Core(s.label)))
                 null -> onNotSent(UiText.res(R.string.dac_not_set_busy, name))
             }
         }
     }
-    fun pick(s: DacSetting, v: Int) {
+    fun pick(s: EditorSetting, v: Int) {
         if (preview) local[s.id] = v
-        else if (v != valueOf(s.id) || (s.id !in sending && edits.noReply[s.id]?.let { it === device.settingValues[s.id] } == true)) send(s, v)
+        else if (v != valueOf(s.id) || (s.id !in sending && edits.noReply[s.id]?.let { it === device.settings.values[s.id] } == true)) send(s, v)
     }
     // The scroll area starts under the status bar (rows never draw behind the clock) and ends above the footer strip; a new DAC starts at the top.
     val scroll = remember(target) { ScrollState(0) }
@@ -238,39 +239,39 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
                     Text(header, style = Type.small, color = c.textDim, maxLines = 1, modifier = Modifier.testTag("dac_header"))
                 }
             }
-            // the FreeDSP Mini: the page says what the build writes (Custom EQ, slot 7, only); its slot and PRE GAIN rows below stay read only
-            if (target.moondrop?.freedspMini == true) Text(UiText.Core(io.github.chronosauros.contour.core.native.MoondropCatalog.FREEDSP_MINI_NOTICE).asString(), style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
-            // a cable nobody has written yet (the MAY while MoondropGen1Catalog.MAY_TESTER_WRITE), and the FiiO Air Link while its record was unverified (FiioAirLink.testerWrite; the Kiwi Ears AD1 Pro was confirmed in 1.9.6-test4 and the Air Link in 1.9.6-test7, neither has the notice now): the risk notice of an added DAC (TestDacPage), gone with the switch or with the first confirmed send
-            if (target.gen1?.testerWrite == true || target.ktMicro?.testerWrite == true || target.fiioTesterWrite) OwnRiskNotice(Modifier.padding(start = 6.dp), align = TextAlign.Start)
+            if (device.readOnly) Text(stringResource(R.string.dac_read_only),
+                style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
+            if (device.requiresWatch) OwnRiskNotice(Modifier.padding(start = 6.dp), align = TextAlign.Start)
             // Capture the pass with the displayed value so a drag cannot use the old volume before recomposition.
-            val settingsPass = device.settingsPasses
+            val settingsPass = device.settings.passes
             settings.forEachIndexed { i, s ->
                 val shown: Shown
                 val value: Int?
                 if (preview) {
                     value = local[s.id]
                     shown = if (value != null) Shown.VALUE else Shown.NONE
-                } else if (s.read == null) {
+                } else if (!s.readable) {
                     value = null; shown = Shown.NONE
                 } else if (device.link != Link.CONNECTED) {
                     value = null; shown = Shown.PENDING
                 } else {
-                    val r = pending[s.id] ?: device.settingValues[s.id]?.value
+                    val r = pending[s.id] ?: device.settings.values[s.id]?.value
                     value = r
                     shown = when {
                         r != null -> Shown.VALUE
-                        s.id == FamilySettings.SAMPLE_FORMAT && device.settingValues[s.id]?.note != null -> Shown.NONE // format answered, rate unknown
-                        device.settingsRead -> Shown.NO_REPLY
+                        s.noteAsValue -> Shown.TEXT
+                        device.settings.values[s.id]?.note != null -> Shown.NONE // answered without a number
+                        (device.snapshot != null) -> Shown.NO_REPLY
                         else -> Shown.PENDING
                     }
                 }
                 val dim = shown == Shown.NONE || (shown == Shown.PENDING && device.link != Link.CONNECTED)
-                // the slider top may follow another setting (the Tiny A volume follows VOLUME STEPS); no reply there = the setting's own max
+                // The slider maximum can follow VOLUME STEPS. Fall back to the row maximum.
                 val levelMax = s.maxFor { id -> valueOf(id) }
                 val epoch = device.connectionEpoch
                 val scaleChange = edits.scaleChange
                 // preview: the controls move locally; real DAC: only a setting that passed the write self-test (writeVerified) or, in a review build, any row with a write frame is sent
-                val writable = !preview && s.writeEnabled && s.read != null && device.link == Link.CONNECTED
+                val writable = !preview && s.writeEnabled && s.readable && device.link == Link.CONNECTED
                 val groupGap = if (i > 0 && s.group != settings[i - 1].group) Grid.GROUP - Grid.GAP else 0.dp
                 // A section's small caps header sits above its first row, after the gap that separates the groups.
                 val section = s.section
@@ -278,7 +279,7 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
                     CoreText.translate(context, section), style = Type.small, color = c.textDim, maxLines = 1,
                     modifier = Modifier.padding(start = 6.dp, top = groupGap).testTag("dac_section_${section.lowercase()}"),
                 )
-                if (s.kind == SettingKind.CHOICE && s.inlineChoice) InlineChoice(
+                if (s.kind == EditorKind.CHOICE && s.inlineChoice) InlineChoice(
                     s, value, preview || writable, dim,
                     onPick = { v -> pick(s, v) },
                     onBlocked = { onNotSent(blocked(s.label)) },
@@ -286,21 +287,20 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
                 ) else SettingRow(
                     s, value, shown, dim, preview || writable, levelMax,
                     detail = when {
-                        target.fosi == null -> null
-                        s.id == FamilySettings.UPSAMPLING -> stringResource(R.string.ds3_upsampling)
-                        s.id == FamilySettings.LED_COLOUR || s.id == FamilySettings.SAMPLE_FORMAT -> device.settingValues[s.id]?.note
-                        else -> null
+                        s.noteAsValue -> device.settings.values[s.id]?.note
+                        s.id == EditorSetting.UPSAMPLING -> stringResource(R.string.ds3_upsampling)
+                        else -> device.settings.values[s.id]?.note?.let { CoreText.translate(context, it) }
                     },
                     // This predicate is retained from touch-down and checked again at lift, even before recomposition.
                     canDrag = check@{
-                        if (device.connectionEpoch != epoch || device.dacIsPreview != preview || device.dacTarget != target) return@check false
+                        if (device.connectionEpoch != epoch || device.settings.isPreview != preview || device.settings.target != target) return@check false
                         if (preview) return@check true
                         if (device.link != Link.CONNECTED) return@check false
-                        val reading = device.settingValues[s.id] ?: return@check false
+                        val reading = device.settings.values[s.id] ?: return@check false
                         val read = reading.value ?: return@check false
                         val rule = s.maxRule ?: return@check true
-                        val steps = device.settingValues[rule.settingId]?.value ?: return@check false
-                        scaleChange == edits.scaleChange && rule.settingId !in pending && !device.settingsReading &&
+                        val steps = device.settings.values[rule.settingId]?.value ?: return@check false
+                        scaleChange == edits.scaleChange && rule.settingId !in pending && !device.settings.reading &&
                             settingsPass > edits.volumeHeldThroughPass && rule.maxima.getOrNull(steps) == levelMax && read in s.min..levelMax
                     },
                     onMove = { v -> if (preview) local[s.id] = v else pending[s.id] = v },
@@ -314,36 +314,36 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
                     modifier = Modifier.padding(top = if (section != null) 0.dp else groupGap),
                 )
                 // MAX VOLUME is not a register of its own: one line says what it does (owner's sketch A, 25.11.2026)
-                if (s.id == VolumeTrim.ID) Text(
+                if (s.id == EditorSetting.TRIM) Text(
                     stringResource(R.string.dac_max_volume_note), style = Type.small, color = c.textDim,
                     modifier = Modifier.padding(start = 6.dp).testTag("dac_note_${s.id}"),
                 )
             }
-            // the FreeDSP Mini: what was read (firmware, slot, pre-gain, every band) as plain text, so a user without adb can screenshot it; it wraps and the page scrolls
-            (device.snapshot?.familyState as? io.github.chronosauros.contour.core.native.FamilyState.FreeDspMini)?.let { mini ->
-                Text(mini.pageLines().joinToString("\n") { CoreText.translate(context, it) }, style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp, top = 8.dp).testTag("dac_mini_read"))
+            if (device.readOnly) device.snapshot?.let {
+                Text(it.describe(), style = Type.small, color = c.textDim,
+                    modifier = Modifier.padding(start = 6.dp, top = 8.dp).testTag("dac_mini_read"))
             }
-            // SnowSky Melody and Tiny A, FiiO KA15 and the WalkPlay Micro, Echo-A and TRN: the factory reset. Dimmed (a tap only says why) until the reset is proven (FiioReset.VERIFIED,
-            // WalkPlayReset.VERIFIED) or the build is a review build, which opens it and still says NOT VERIFIED; the sheet (ContourApp) runs the flow.
-            // A release shows the row only once the reset is proven.
-            if (device.resetOffered && (review || device.resetEnabled)) ResetRow(
-                enabled = device.resetEnabled && device.link == Link.CONNECTED,
-                verified = device.resetEnabled,
-                proven = device.resetProven,
+            if (device.reset.offered && (review || device.reset.enabled)) ResetRow(
+                enabled = device.reset.enabled && device.link == Link.CONNECTED,
+                verified = device.reset.enabled,
+                proven = device.reset.proven,
                 onTap = {
-                    if (!device.resetEnabled) onNotSent(UiText.Plain("Not sent - FACTORY RESET is not verified on $name yet")) // review builds only: a release shows the row once the reset is proven
-                    else device.askFactoryReset()
+                    if (!device.reset.enabled) onNotSent(UiText.Plain("Not sent - FACTORY RESET is not verified on $name yet")) // review builds only: a release shows the row once the reset is proven
+                    else device.reset.ask()
                 },
                 modifier = Modifier.padding(top = Grid.GROUP - Grid.GAP),
             )
+            // this DAC's page in the soundblooms.com catalog (specs, the page contoureq.app links too): none for an added (TEST) DAC or a record
+            // with no catalog page
+            soundblooms?.let { url -> SoundbloomsRow(url, Modifier.padding(top = Grid.GROUP - Grid.GAP)) }
         }
         confirmMode?.let { (row, value) ->
             val choice = CoreText.translate(context, row.options[value])
             SheetFrame(onDismiss = { confirmMode = null }) {
                 Text(when (row.id) {
-                    FamilySettings.UPSAMPLING -> stringResource(R.string.ds3_enable_upsampling)
-                    FamilySettings.EQ_SWITCH -> stringResource(R.string.ds3_enable_eq)
-                    FamilySettings.USB_MODE -> stringResource(R.string.ds3_usb_restart, choice)
+                    EditorSetting.UPSAMPLING -> stringResource(R.string.ds3_enable_upsampling)
+                    EditorSetting.EQ_SWITCH -> stringResource(R.string.ds3_enable_eq)
+                    EditorSetting.USB_MODE -> stringResource(R.string.ds3_usb_restart, choice)
                     else -> stringResource(R.string.ds3_game_disconnect, choice)
                 })
                 val action = if (row.reconnectsAfterWrite) stringResource(R.string.ds3_switch, choice) else stringResource(R.string.ds3_turn_on)
@@ -368,10 +368,9 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
         }
         // The one small line at the bottom of the page.
         val line = when {
-            device.writeTestLine != null -> device.writeTestLine
             preview -> "PREVIEW - NOTHING IS SENT" // review hook only
             device.tapToConnect -> stringResource(R.string.dac_footer_tap_to_connect)
-            device.link == Link.CONNECTED && device.settingsReading -> stringResource(R.string.dac_footer_reading)
+            device.link == Link.CONNECTED && device.settings.reading -> stringResource(R.string.dac_footer_reading)
             // a review build writes rows no unit has proven yet: the page keeps saying so
             device.link == Link.CONNECTED && settings.any { it.writeEnabled && !it.writeVerified } -> "WRITES NOT VERIFIED ON HARDWARE"
             else -> null
@@ -396,19 +395,19 @@ internal fun DacScreen(device: DeviceController, edits: DacEdits, top: Dp, botto
 }
 
 /** The text of a value: OFF / ON, the option, the raw number, CENTER / L n / R n. */
-private fun format(context: Context, s: DacSetting, v: Int): String = when (s.kind) {
-    SettingKind.TOGGLE -> CoreText.translate(context, s.options.getOrElse(v) { "--" })
-    SettingKind.CHOICE -> CoreText.translate(context, s.shortOption(v))
-    SettingKind.LEVEL -> s.valueText?.invoke(v) ?: if (s.scale > 1) "%.1f".format(java.util.Locale.ROOT, v.toDouble() / s.scale) else v.toString() // dB rows hold tenths (scale 10); a row with valueText words its own value
-    SettingKind.BALANCE -> if (v == 0) context.getString(R.string.dac_balance_center) else if (v < 0) context.getString(R.string.dac_balance_left, -v) else context.getString(R.string.dac_balance_right, v) // the side the sound moves to, like FiiO Control
+private fun format(context: Context, s: EditorSetting, v: Int): String = when (s.kind) {
+    EditorKind.TOGGLE -> CoreText.translate(context, s.options.getOrElse(v) { "--" })
+    EditorKind.CHOICE -> CoreText.translate(context, s.shortOption(v))
+    EditorKind.LEVEL -> s.valueText?.invoke(v) ?: if (s.scale > 1) "%.1f".format(java.util.Locale.ROOT, v.toDouble() / s.scale) else v.toString() // dB rows hold tenths (scale 10); a row with valueText words its own value
+    EditorKind.BALANCE -> if (v == 0) context.getString(R.string.dac_balance_center) else if (v < 0) context.getString(R.string.dac_balance_left, -v) else context.getString(R.string.dac_balance_right, v)
 }
 
 /**
- * A choice whose options are few and picked all the time (the DUSK-SP presets, [DacSetting.inlineChoice]): every option is a full-width button on the page itself, the current one in the selected style;
- * one tap picks it. No dropdown, no sheet, no row label (the buttons are the row).
+ * For [EditorSetting.inlineChoice] each option has a full-width button with a selected style for the current one.
+ * One tap selects the value.
  */
 @Composable
-private fun InlineChoice(s: DacSetting, value: Int?, live: Boolean, dim: Boolean, onPick: (Int) -> Unit, onBlocked: () -> Unit, modifier: Modifier) {
+private fun InlineChoice(s: EditorSetting, value: Int?, live: Boolean, dim: Boolean, onPick: (Int) -> Unit, onBlocked: () -> Unit, modifier: Modifier) {
     Column(modifier.fillMaxWidth().alpha(if (dim) 0.4f else 1f).testTag("dac_inline_${s.id}"), verticalArrangement = Arrangement.spacedBy(Grid.GAP)) {
         s.options.forEachIndexed { i, label ->
             AppButton(
@@ -424,7 +423,7 @@ private fun InlineChoice(s: DacSetting, value: Int?, live: Boolean, dim: Boolean
 /** A row in the language of TuneScreen's ParamRow: the label over the value on the left, the control in a well on the right. */
 @Composable
 private fun SettingRow(
-    s: DacSetting, value: Int?, shown: Shown, dim: Boolean, live: Boolean, max: Int, detail: String?, canDrag: () -> Boolean,
+    s: EditorSetting, value: Int?, shown: Shown, dim: Boolean, live: Boolean, max: Int, detail: String?, canDrag: () -> Boolean,
     onMove: (Int) -> Unit, onCommit: (Int) -> Unit, onCancel: () -> Unit, onPick: (Int) -> Unit, onBlocked: () -> Unit, onOpen: () -> Unit, modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -440,7 +439,7 @@ private fun SettingRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // A writable toggle already shows its state in the well. Keep the warning in the row's label column.
-        val warning = detail?.takeIf { s.id == FamilySettings.UPSAMPLING && !s.readOnly && shown == Shown.VALUE }
+        val warning = detail?.takeIf { s.id == EditorSetting.UPSAMPLING && !s.readOnly && shown == Shown.VALUE }
         val labelWidth = if (warning != null) Modifier.fillMaxWidth(0.45f) else Modifier.width(VALUE_W - Grid.TEXT)
         Box(labelWidth.fillMaxHeight().testTag("dac_value_${s.id}"), contentAlignment = Alignment.CenterStart) {
             if (warning != null) Column {
@@ -448,7 +447,8 @@ private fun SettingRow(
                 BasicText(warning, style = Type.small.copy(color = c.text), maxLines = 2,
                     autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = Type.small.fontSize, stepSize = 1.sp))
             } else when (shown) {
-                Shown.VALUE -> StackedValue(CoreText.translate(context, s.label), format(context, s, requireNotNull(value)), if (s.kind == SettingKind.LEVEL) s.unit else "", c.text, fit = s.kind == SettingKind.CHOICE || detail != null)
+                Shown.TEXT -> StackedValue(CoreText.translate(context, s.label), detail.orEmpty(), "", c.text, fit = true)
+                Shown.VALUE -> StackedValue(CoreText.translate(context, s.label), format(context, s, requireNotNull(value)), if (s.kind == EditorKind.LEVEL) s.unit else "", c.text, fit = s.kind == EditorKind.CHOICE || detail != null)
                 else -> androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.Center) {
                     Text(CoreText.translate(context, s.label), style = Type.paramLabel, color = c.textDim, maxLines = 1)
                     Text(
@@ -459,12 +459,12 @@ private fun SettingRow(
             }
         }
         Box(Modifier.weight(1f).fillMaxHeight().padding(Grid.INSET).alpha(if (dim) 0.4f else 1f)) {
-            if (s.readOnly) ReadOnlyWell(s, detail)
+            if (s.readOnly) ReadOnlyWell(s, detail.takeUnless { s.noteAsValue })
             else when (s.kind) {
-                SettingKind.TOGGLE, SettingKind.CHOICE ->
+                EditorKind.TOGGLE, EditorKind.CHOICE ->
                     if (s.longChoice) ChoiceButton(s, value, onOpen) else OptionWell(s, value, live, onPick, onBlocked)
-                SettingKind.LEVEL -> DacSlider(s, value, s.min, max, false, live, canDrag, onMove, onCommit, onCancel, onBlocked)
-                SettingKind.BALANCE -> DacSlider(s, value, -s.max, s.max, true, live, canDrag, onMove, onCommit, onCancel, onBlocked)
+                EditorKind.LEVEL -> DacSlider(s, value, s.min, max, false, live, canDrag, onMove, onCommit, onCancel, onBlocked)
+                EditorKind.BALANCE -> DacSlider(s, value, -s.max, s.max, true, live, canDrag, onMove, onCommit, onCancel, onBlocked)
             }
         }
     }
@@ -473,8 +473,36 @@ private fun SettingRow(
 /** FACTORY RESET: a row in the page's card language; the label over what the tap does, the whole row is the button. */
 @Composable
 private fun ResetRow(enabled: Boolean, verified: Boolean, proven: Boolean, onTap: () -> Unit, modifier: Modifier) {
-    val c = pal
     val haptics = LocalHaptics.current
+    val detail = if (!verified) "NOT VERIFIED YET" else if (!proven) "NOT VERIFIED · SAVES A COPY" else stringResource(R.string.dac_factory_reset_detail)
+    TapRow(
+        stringResource(R.string.dac_factory_reset),
+        onClick = {
+            if (!verified) { haptics.reject(); onTap() } // dimmed: the tap only says why
+            else if (enabled) { haptics.tap(); onTap() }
+        },
+        modifier = modifier.testTag("dac_row_factory_reset"),
+        dim = !verified,
+    ) { Text(detail, style = Type.segment, color = pal.text, maxLines = 1, softWrap = false) }
+}
+
+/** This DAC's page in the soundblooms.com catalog ([url]): a row like FACTORY RESET (owner 14.12.2026); the tap opens the page in the browser with the app's source marker ([openSoundblooms]). */
+@Composable
+private fun SoundbloomsRow(url: String, modifier: Modifier) {
+    val context = LocalContext.current
+    val haptics = LocalHaptics.current
+    // under the label the Soundblooms wordmark itself, not the address (owner 14.12.2026: "dajmy tam nasze logo soundblooms zamiast soundblooms.com")
+    TapRow(
+        stringResource(R.string.dac_soundblooms_label),
+        onClick = { haptics.tap(); openSoundblooms(context, url) },
+        modifier = modifier.testTag("dac_soundblooms"),
+    ) { SoundbloomsWordmark(17.sp, pal.text) }
+}
+
+/** A row in the page's card language that is one button: the label over [detail], what the tap does (FACTORY RESET, this DAC on soundblooms.com). [dim]: shown at 40%, the tap only says why. */
+@Composable
+private fun TapRow(label: String, onClick: () -> Unit, modifier: Modifier, dim: Boolean = false, detail: @Composable () -> Unit) {
+    val c = pal
     Row(
         modifier
             .fillMaxWidth()
@@ -482,25 +510,21 @@ private fun ResetRow(enabled: Boolean, verified: Boolean, proven: Boolean, onTap
             .lift(CARD)
             .background(c.surface, CARD)
             .clip(CARD)
-            .clickable {
-                if (!verified) { haptics.reject(); onTap() } // dimmed: the tap only says why
-                else if (enabled) { haptics.tap(); onTap() }
-            }
+            .clickable(onClick = onClick)
             .padding(horizontal = Grid.TEXT)
-            .alpha(if (verified) 1f else 0.4f)
-            .testTag("dac_row_factory_reset"),
+            .alpha(if (dim) 0.4f else 1f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text(stringResource(R.string.dac_factory_reset), style = Type.paramLabel, color = c.textDim, maxLines = 1)
-            Text(if (!verified) "NOT VERIFIED YET" else if (!proven) "NOT VERIFIED · SAVES A COPY" else stringResource(R.string.dac_factory_reset_detail), style = Type.segment, color = c.text, maxLines = 1, softWrap = false)
+            Text(label, style = Type.paramLabel, color = c.textDim, maxLines = 1)
+            detail()
         }
     }
 }
 
 /** A choice with more options than fit side by side: a pressed-in well with the current option in full; a tap opens the list. */
 @Composable
-private fun ChoiceButton(s: DacSetting, value: Int?, onOpen: () -> Unit) {
+private fun ChoiceButton(s: EditorSetting, value: Int?, onOpen: () -> Unit) {
     val context = LocalContext.current
     val c = pal
     val haptics = LocalHaptics.current
@@ -516,7 +540,7 @@ private fun ChoiceButton(s: DacSetting, value: Int?, onOpen: () -> Unit) {
             .testTag("dac_choice_${s.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // a long option name (EMBER-01 FILTER: SHORT DELAY SHARP ROLL-OFF) steps down to the app's smaller text sizes before it is cut, like the profile name on Tune
+        // Long options step down through the smaller text sizes before they are clipped.
         BasicText(
             value?.let { CoreText.translate(context, s.options.getOrElse(it) { "--" }) } ?: "--",
             style = Type.segment.copy(color = c.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
@@ -526,9 +550,9 @@ private fun ChoiceButton(s: DacSetting, value: Int?, onOpen: () -> Unit) {
     }
 }
 
-/** A row no build can write (USB AUDIO: [DacSetting.readOnly]): the value stays on the left; the right side is a still well that says so, with nothing to tap and no list behind it. */
+/** A row no build can write (USB AUDIO: [EditorSetting.readOnly]): the value stays on the left; the right side is a still well that says so, with nothing to tap and no list behind it. */
 @Composable
-private fun ReadOnlyWell(s: DacSetting, detail: String?) {
+private fun ReadOnlyWell(s: EditorSetting, detail: String?) {
     val c = pal
     val well = RoundedCornerShape(Radii.M)
     Box(Modifier.fillMaxSize().clip(well).background(c.track).testTag("dac_readonly_${s.id}"), contentAlignment = Alignment.Center) {
@@ -538,7 +562,7 @@ private fun ReadOnlyWell(s: DacSetting, detail: String?) {
 
 /** OFF | ON, or the 2-3 options: a pressed-in well with a raised orange pill on the chosen one (the filter type row's language). */
 @Composable
-private fun OptionWell(s: DacSetting, value: Int?, live: Boolean, onPick: (Int) -> Unit, onBlocked: () -> Unit) {
+private fun OptionWell(s: EditorSetting, value: Int?, live: Boolean, onPick: (Int) -> Unit, onBlocked: () -> Unit) {
     val context = LocalContext.current
     val c = pal
     val haptics = LocalHaptics.current
@@ -569,8 +593,8 @@ private fun OptionWell(s: DacSetting, value: Int?, live: Boolean, onPick: (Int) 
                     contentAlignment = Alignment.Center,
                 ) {
                     val color = if (i == value) c.onAccent else c.text
-                    if (s.id == FamilySettings.GAME || s.id == FamilySettings.UPSAMPLING) {
-                        val option = if (s.id == FamilySettings.UPSAMPLING && i == 1) stringResource(R.string.ds3_on_no_eq) else CoreText.translate(context, label)
+                    if (s.id == EditorSetting.GAME || s.id == EditorSetting.UPSAMPLING) {
+                        val option = if (s.id == EditorSetting.UPSAMPLING && i == 1) stringResource(R.string.ds3_on_no_eq) else CoreText.translate(context, label)
                         BasicText(option, style = Type.segment.copy(color = color), maxLines = 1,
                             autoSize = TextAutoSize.StepBased(minFontSize = Type.small.fontSize, maxFontSize = Type.segment.fontSize, stepSize = 1.sp))
                     } else Text(CoreText.translate(context, label), style = Type.segment, color = color, maxLines = 1)
@@ -588,7 +612,7 @@ private fun OptionWell(s: DacSetting, value: Int?, live: Boolean, onPick: (Int) 
  */
 @Composable
 private fun DacSlider(
-    s: DacSetting, value: Int?, min: Int, max: Int, centered: Boolean, live: Boolean, canDrag: () -> Boolean,
+    s: EditorSetting, value: Int?, min: Int, max: Int, centered: Boolean, live: Boolean, canDrag: () -> Boolean,
     onMove: (Int) -> Unit, onCommit: (Int) -> Unit, onCancel: () -> Unit, onBlocked: () -> Unit,
 ) {
     val p = pal

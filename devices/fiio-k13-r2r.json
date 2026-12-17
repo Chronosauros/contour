@@ -79,14 +79,99 @@
     "evidenceCaveats": ["No capture file: the USB product ID was measured on the K13 R2R; of the KA15 hardware flags only the fixed band count"]
   },
   "tested": {
+    "hardwareProofs": [
+      "K13 R2R tested.rangesAccepted and 2026-10-25-fiio-k13-r2r-phone-nothing: ten bands and seven types.",
+      "K13 tested.persistence: USER9 and USER10 survived power cycling with a 300 ms write gap."
+    ],
     "date": "2026-10-25",
     "firmware": "1.15",
     "contour": null,
     "rangesAccepted": { "result": "pass", "note": "Ten bands (a count of 9 reads as 10), USER1-10, all seven filter types and the preamp written and read back on the PC and on phones. The DAC reads some Q registers one lower than written (990 to 989), which the read-back tolerance accepts." },
-    "acoustic": { "result": "pass", "note": "PK within 0.136 dB with Q = register / sqrt2 (6 of 6); shelves within 0.028 dB and LP, HP, BP and AP within 0.268 dB with the register as Q. The preamp level and its register offset were not measured." },
+    "acoustic": { "result": "pass", "note": "PK within 0.136 dB with Q = register / sqrt2 (6 of 6); shelves within 0.028 dB and LP, HP, BP and AP within 0.268 dB with the register as Q. Runs 2026-10-25-fiio-k13-r2r-02 and -03 passed the negative preamp steps. Run 2026-11-13-fiio-k13-r2r-04 measured zero offset against Close EQ." },
     "persistence": { "result": "pass", "note": "Ten bands and the preamp survived a power cycle in USER9 and USER10 at a 300 ms write gap (Pixel)." },
     "settings": { "result": "not-run", "note": "Contour offers no DAC Settings rows for the K13 R2R: FiiO Control reaches it over Bluetooth only, and over USB the only vendor path is PEQ in the FiiO web app." },
     "beyondVendor": "The FiiO web app offers USER1-USER10 with no rename and the seven filter types (it wrote BP, LP, HP and AP, and a read after HP returned type 5). Contour offers the same; its Q range 0.1-10 is wider than the 0.25-8 the vendor apps list.",
     "runs": ["run:2026-10-25-fiio-k13-r2r-02-mac-eqtest", "run:2026-10-25-fiio-k13-r2r-phone-nothing", "run:2026-11-13-fiio-k13-r2r-04-mac-eqoff"]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-10-10",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 10610, "pid": 288, "productName": "FIIO K13 R2R", "matchByName": false, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 300, "afterSaveMs": 800, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "K13 R2R tested.rangesAccepted and 2026-10-25-fiio-k13-r2r-phone-nothing: ten bands and seven types."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "FiiO K13 R2R v1 peq.freqHz: No complete register edge test in tested.rangesAccepted."
+      },
+      "gainDb": {
+        "value": {"min": -24, "max": 12},
+        "origin": "unverified_template",
+        "evidence": "FiiO K13 R2R v1 peq.gainDb: No complete register edge test in tested.rangesAccepted."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "FiiO K13 R2R v1 peq.q: app range exceeds vendor Q 0.25 to 8. No complete register edge test in tested.rangesAccepted."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "BAND_PASS", "LOW_PASS", "HIGH_PASS", "ALL_PASS"],
+        "origin": "readback",
+        "evidence": "K13 R2R tested.rangesAccepted and 2026-10-25-fiio-k13-r2r-phone-nothing: ten bands and seven types."
+      },
+      "preamp": {
+        "value": {"min": -24, "max": 12, "step": 0.1},
+        "origin": "unverified_template",
+        "evidence": "K13 v1 preamp: 2026-10-25-fiio-k13-r2r-02-mac-eqtest, 2026-10-25-fiio-k13-r2r-03-mac-eqtest-48k verified negative steps, 2026-11-13-fiio-k13-r2r-04-mac-eqoff measured zero offset. Full endpoints unconfirmed."
+      },
+      "preampWholeDb": {
+        "value": false,
+        "origin": "unverified_template",
+        "evidence": "K13 v1 preamp.step 0.1. Negative steps passed on 2026-10-25, no fractional edge sweep documented."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "K13 R2R 2026-10-22 and 2026-10-25-fiio-k13-r2r-02-mac-eqtest: PK Q = register / sqrt(2) within 0.136 dB, shelves unscaled. Zero offset confirmed 2026-11-13-fiio-k13-r2r-04-mac-eqoff."
+      },
+      "qScale": {
+        "value": 1.4142135623730951,
+        "origin": "measured",
+        "evidence": "K13 R2R 2026-10-22 and 2026-10-25-fiio-k13-r2r-02-mac-eqtest: PK Q = register / sqrt(2) within 0.136 dB, shelves unscaled. Zero offset confirmed 2026-11-13-fiio-k13-r2r-04-mac-eqoff."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "K13 R2R 2026-10-22 and 2026-10-25-fiio-k13-r2r-02-mac-eqtest: PK Q = register / sqrt(2) within 0.136 dB, shelves unscaled. Zero offset confirmed 2026-11-13-fiio-k13-r2r-04-mac-eqoff."
+      }
+    },
+    "wireEncoding": {"format": "FiiO HID report 7, integer Hz, gain and preamp x10, Q x100, peak Q x sqrt(2) before encoding"},
+    "appPolicy": [],
+    "unknown": [
+      "acoustic.designRateHz",
+      "ALL_PASS phase",
+      "stored.freqHz",
+      "stored.gainDb",
+      "stored.q",
+      "stored.preamp",
+      "stored.preampWholeDb"
+    ]
+  },
+  "settingsModel": []
 }

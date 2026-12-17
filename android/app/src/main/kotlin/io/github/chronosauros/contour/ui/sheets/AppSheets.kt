@@ -76,10 +76,23 @@ import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.core.DacImport
 import io.github.chronosauros.contour.core.ImportedEq
-import io.github.chronosauros.contour.core.native.FiioReset
 import io.github.chronosauros.contour.core.native.TesterAnswers
-import io.github.chronosauros.contour.core.native.WalkPlayReset
 import io.github.chronosauros.contour.model.AppModel
+import io.github.chronosauros.contour.model.clearEq
+import io.github.chronosauros.contour.model.create
+import io.github.chronosauros.contour.model.deleteBand
+import io.github.chronosauros.contour.model.duplicate
+import io.github.chronosauros.contour.model.isClear
+import io.github.chronosauros.contour.model.preampAccepted
+import io.github.chronosauros.contour.model.preampRefusal
+import io.github.chronosauros.contour.model.rename
+import io.github.chronosauros.contour.model.setBand
+import io.github.chronosauros.contour.model.setHeadphones
+import io.github.chronosauros.contour.model.setIcon
+import io.github.chronosauros.contour.model.setPreamp
+import io.github.chronosauros.contour.model.setType
+import io.github.chronosauros.contour.model.storedPreampRefusal
+import io.github.chronosauros.contour.model.toggleBypass
 import io.github.chronosauros.contour.model.DacEditor
 import io.github.chronosauros.contour.model.ImportFile
 import io.github.chronosauros.contour.model.Importer
@@ -100,9 +113,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.em
 import kotlinx.coroutines.delay
 import io.github.chronosauros.contour.ui.tune.Param
-import io.github.chronosauros.contour.usb.DeviceController
-import io.github.chronosauros.contour.usb.Link
-import io.github.chronosauros.contour.usb.ResetUi
+import io.github.chronosauros.contour.model.AppSession
+import io.github.chronosauros.contour.model.Link
+import io.github.chronosauros.contour.model.ResetUi
 import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.TestWatch
 import io.github.chronosauros.contour.usb.UsbLog
@@ -362,7 +375,7 @@ private fun IconBoard(current: String, onPick: (String) -> Unit, onDismiss: () -
 /** FLAT (one 1 kHz band), PASTE (clipboard APO / AutoEQ / EQ by Ear JSON), OPEN FILE (a .txt), RESTORE FROM BACKUP (every profile of a BACKUP file, added; owner 27.11.2026), FROM DAC (the library profile for what plays, or a new one). The profile opens in Tune. */
 @Composable
 fun NewProfileSheet(
-    model: AppModel, device: DeviceController, editor: DacEditor, onDone: () -> Unit, onRestoreBackup: () -> Unit,
+    model: AppModel, device: AppSession, editor: DacEditor, onDone: () -> Unit, onRestoreBackup: () -> Unit,
     pickedFile: Uri?, onFileRead: () -> Unit, onPickFile: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -494,7 +507,7 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
     val start = if (param == Param.PREAMP) p.preampDb?.let { stored ->
         when {
             !model.protocol.preampFits(p.bands, stored) -> stored
-            model.protocol.usesWalkPlayRules -> model.shownPreamp(p)
+            model.roundedPreamp -> model.shownPreamp(p)
             else -> model.protocol.heldPreamp(stored)
         }
     } ?: runCatching { model.shownPreamp(p) }.getOrNull() else param.of(b!!)
@@ -566,7 +579,7 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
                 else stringResource(R.string.value_range_q_shelf, param.number(caps.freqMinHz), param.text(caps.freqMaxHz))
             Param.GAIN -> (shelfType?.let { caps.gainRange(it) } ?: (caps.gainMinDb..caps.gainMaxDb)).let { stringResource(R.string.value_range_gain, "%.1f".format(java.util.Locale.ROOT, it.start), "%.1f".format(java.util.Locale.ROOT, it.endInclusive)) }
             Param.Q -> caps.qRange(b!!.type).let { stringResource(R.string.value_range_q_shelf, param.number(it.start), param.number(it.endInclusive)) }
-            Param.PREAMP -> if (model.protocol.usesWalkPlayRules) stringResource(R.string.value_range_preamp_whole, "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMin), (if (model.protocol.preampMax > 0) "+" else "") + "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMax))
+            Param.PREAMP -> if (model.roundedPreamp) stringResource(R.string.value_range_preamp_whole, "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMin), (if (model.protocol.preampMax > 0) "+" else "") + "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMax))
                 else stringResource(R.string.value_range_preamp_step, "%.1f".format(java.util.Locale.ROOT, model.protocol.preampMin), "%.1f".format(java.util.Locale.ROOT, model.protocol.preampMax), if (model.protocol.preampStep == 1.0) "1" else "0.1")
         }
         // A typed fraction on a whole-dB DAC is saved rounded down (AppModel.setPreamp): say so before DONE, not after (user report 11.11.2026:
@@ -702,36 +715,27 @@ fun ReplugSheet(guide: TestWatch.Guide, onToast: (UiText) -> Unit) {
     }
 }
 
-/**
- * FACTORY RESET of the SnowSky Melody and Tiny A and the FiiO KA15, one sheet for the whole flow ([DeviceController.resetUi]): what may be erased and the two buttons, then the steps
- * while it runs, then what changed with the one action to write the saved copy back. It lives here, not on the DAC SETTINGS page, because the DAC leaves the bus after the
- * reset and the page leaves with it.
- */
+/** Keep the three confirmations in one sheet while the DAC page disappears during a reboot. */
 @Composable
-fun FactoryResetSheet(device: DeviceController) {
-    val state = device.resetUi
+fun FactoryResetSheet(device: AppSession) {
+    val state = device.reset.ui
     val context = androidx.compose.ui.platform.LocalContext.current
     val busy = state is ResetUi.Running || state == ResetUi.Restoring
-    val close = { if (state == ResetUi.Confirm) device.cancelFactoryReset() else device.dismissFactoryReset() }
+    val close = { device.reset.dismiss() }
     SheetFrame(close, dismissible = !busy) {
         when (state) {
             ResetUi.Idle -> Unit
-            ResetUi.Confirm -> {
+            ResetUi.Confirm, ResetUi.Captured -> {
                 SheetTitle(stringResource(R.string.dac_factory_reset))
-                val walkplay = device.resetIsWalkPlay
-                val review = Proven.channel == BuildChannel.PERF
-                // a review build keeps the note of :core (it names the steps it does not understand); a release says it in the words of the build
-                Text(if (review) (if (walkplay) WalkPlayReset.ERASE_NOTE else FiioReset.ERASE_NOTE)
-                    else stringResource(if (walkplay) R.string.reset_erase_note_walkplay else R.string.reset_erase_note_fiio), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    (if (walkplay) stringResource(R.string.reset_keep_plugged_walkplay) + (if (review) " The reset sequence comes from the manufacturer's web tool, not from a capture of this DAC." else "")
-                    else stringResource(R.string.reset_keep_plugged_fiio) + (if (review) " The reset command comes from FiiO's own app, not from a capture of this DAC." else "")) +
-                        (if (device.resetProven) "" else " This reset is not verified on hardware yet."),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                AppButton(stringResource(R.string.reset_confirm), { device.confirmFactoryReset() }, Modifier.fillMaxWidth().testTag("reset_confirm"), primary = true)
-                AppButton(stringResource(R.string.action_cancel), { device.cancelFactoryReset() }, Modifier.fillMaxWidth().testTag("reset_cancel"))
+                val replug = device.reset.needsReplug
+                Text(stringResource(if (replug) R.string.reset_erase_note_fiio else R.string.reset_erase_note_walkplay),
+                    style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(if (replug) R.string.reset_keep_plugged_fiio else R.string.reset_keep_plugged_walkplay),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val capture = state == ResetUi.Confirm
+                AppButton(stringResource(if (capture) R.string.library_backup else R.string.reset_confirm),
+                    device.reset::confirm, Modifier.fillMaxWidth().testTag(if (capture) "reset_backup" else "reset_confirm"), primary = true)
+                AppButton(stringResource(R.string.action_cancel), { device.reset.dismiss() }, Modifier.fillMaxWidth().testTag("reset_cancel"))
             }
             is ResetUi.Running -> {
                 SheetTitle(stringResource(R.string.dac_factory_reset))
@@ -746,15 +750,16 @@ fun FactoryResetSheet(device: DeviceController) {
                     stringResource(if (state.step == ResetUi.Step.REPLUG) R.string.reset_replug_note else R.string.reset_do_not_unplug),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                // The wait for the unplug and plug-in has no time limit, so it is the one running step the owner can leave (it ends as the old time limit did: STOPPED, the saved copy can be written back).
-                if (state.step == ResetUi.Step.REPLUG) AppButton(stringResource(R.string.reset_stop_waiting), { device.stopWaitingForReplug() }, Modifier.fillMaxWidth().testTag("reset_stop_waiting"))
+                if (device.permission != null) AppButton(stringResource(R.string.hold_tap_to_connect),
+                    { device.connect() }, Modifier.fillMaxWidth())
+                if (state.step == ResetUi.Step.REPLUG) AppButton(stringResource(R.string.reset_stop_waiting), { device.reset.dismiss() }, Modifier.fillMaxWidth().testTag("reset_stop_waiting"))
             }
             is ResetUi.Result -> {
                 SheetTitle(stringResource(R.string.reset_sent_title))
-                if (state.changes.isEmpty()) Text(
+                if (state.changes.isEmpty() && device.reset.needsReplug) Text(
                     stringResource(R.string.reset_unchanged),
                     style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("reset_unchanged"),
-                ) else {
+                ) else if (state.changes.isNotEmpty()) {
                     Text(stringResource(R.string.reset_changed), style = Type.label, color = pal.textDim)
                     Text(state.changes.joinToString("\n") { CoreText.translateResetLine(context, it) }, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("reset_changes"))
                 }
@@ -763,13 +768,13 @@ fun FactoryResetSheet(device: DeviceController) {
                     stringResource(R.string.reset_copy_saved_before, state.backupFile),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (state.changes.isNotEmpty()) AppButton(stringResource(R.string.reset_write_back), { device.restoreAfterFactoryReset() }, Modifier.fillMaxWidth().testTag("reset_restore"), primary = true)
-                AppButton(stringResource(R.string.action_done), { device.dismissFactoryReset() }, Modifier.fillMaxWidth().testTag("reset_done"))
+                AppButton(stringResource(R.string.reset_write_back), { device.reset.restore() }, Modifier.fillMaxWidth().testTag("reset_restore"), primary = true)
+                AppButton(stringResource(R.string.action_done), { device.reset.dismiss() }, Modifier.fillMaxWidth().testTag("reset_done"))
             }
             ResetUi.Restoring -> {
                 SheetTitle(stringResource(R.string.reset_restoring_title))
                 Text(
-                    stringResource(if (device.resetIsWalkPlay) R.string.reset_restoring_walkplay else R.string.reset_restoring_fiio),
+                    stringResource(if (!device.reset.needsReplug) R.string.reset_restoring_walkplay else R.string.reset_restoring_fiio),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
@@ -784,7 +789,7 @@ fun FactoryResetSheet(device: DeviceController) {
                     fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("reset_restore_lines"),
                 )
-                AppButton(stringResource(R.string.action_done), { device.dismissFactoryReset() }, Modifier.fillMaxWidth().testTag("reset_done"), primary = true)
+                AppButton(stringResource(R.string.action_done), { device.reset.dismiss() }, Modifier.fillMaxWidth().testTag("reset_done"), primary = true)
             }
             is ResetUi.Failed -> {
                 SheetTitle(stringResource(R.string.reset_stopped_title))
@@ -796,8 +801,8 @@ fun FactoryResetSheet(device: DeviceController) {
                 state.backupFile?.let {
                     Text(stringResource(R.string.reset_copy_saved, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (state.canRestore) AppButton(stringResource(R.string.reset_write_back), { device.restoreAfterFactoryReset() }, Modifier.fillMaxWidth().testTag("reset_restore"), primary = true)
-                AppButton(stringResource(R.string.action_done), { device.dismissFactoryReset() }, Modifier.fillMaxWidth().testTag("reset_done"))
+                if (state.canRestore) AppButton(stringResource(R.string.reset_write_back), { device.reset.restore() }, Modifier.fillMaxWidth().testTag("reset_restore"), primary = true)
+                AppButton(stringResource(R.string.action_done), { device.reset.dismiss() }, Modifier.fillMaxWidth().testTag("reset_done"))
             }
         }
     }

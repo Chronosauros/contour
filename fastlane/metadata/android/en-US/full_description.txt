@@ -4,8 +4,8 @@
 <ul>
 <li>CrinEar Protocol Micro and Protocol Max</li>
 <li>FiiO KA15, K13 R2R, Air Link, JadeAudio JA11 and JadeAudio JIEZI</li>
-<li>SnowSky Melody, Tiny A and Retro Nano</li>
-<li>Moondrop Dawn Pro 2, Echo-A, DUSK-SP, FreeDSP Mini and CHU II DSP</li>
+<li>SnowSky Melody, Tiny A and Retro Nano (also over Bluetooth)</li>
+<li>Moondrop Dawn Pro 2, Echo-A, DUSK-SP, MAY, FreeDSP Mini and CHU II DSP</li>
 <li>Kiwi Ears Allegro Mini, AD1 and AD1 Pro</li>
 <li>Fosi Audio DS3</li>
 <li>TRN Black Pearl</li>
@@ -39,7 +39,7 @@
 <p><b>DAC settings in the same app</b></p>
 <p>Most of these DACs have a DAC page with their own settings, such as volume, balance, filter, output or presets.</p>
 <p><b>Private by design</b></p>
-<p>No account, no ads, no analytics. The app has no internet access and talks only to the DAC you plug in. Your profiles stay on your phone and leave it only when you share or save them yourself.</p>
+<p>No account, no ads, no analytics. The app has no internet access and talks only to your DAC. Your profiles stay on your phone and leave it only when you share or save them yourself.</p>
 <p><b>Good to know</b></p>
 <ul>
 <li>Needs Android 9 or newer and a phone with USB host (OTG) support.</li>

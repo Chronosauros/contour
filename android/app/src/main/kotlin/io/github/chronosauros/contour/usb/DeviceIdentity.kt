@@ -1,17 +1,17 @@
 package io.github.chronosauros.contour.usb
 
+import android.content.Context
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbInterface
-import io.github.chronosauros.contour.core.DeviceTarget
-import io.github.chronosauros.contour.core.native.FiioAirLink
+import io.github.chronosauros.contour.ContourApplication
+import io.github.chronosauros.contour.core.AddedDacs
+import io.github.chronosauros.contour.session.*
 
-/**
- * The one place the app turns a USB device into a [DeviceTarget]: the exact VID:PID of the Contour 1.5 DACs, and for the 1.6 families
- * (Moondrop Dawn Pro 2, Kiwi Ears Allegro Mini, Moondrop Echo-A) the USB product name as well. A device that is neither is not a DAC to Contour.
- * A FiiO Air Link whose first read failed ([AirLinkFallback]) is not one either, until it is detached.
- */
+/** Legacy NEW DAC discovery. The session catalogue has first claim on every known endpoint. */
 internal object DeviceIdentity {
+    val probeLock = kotlinx.coroutines.sync.Mutex()
+
     fun interfacesOf(device: UsbDevice): List<UsbInterface> =
         device.takeIf { it.configurationCount > 0 }?.getConfiguration(0)?.let { c -> (0 until c.interfaceCount).map { c.getInterface(it) } }
             ?: (0 until device.interfaceCount).map { device.getInterface(it) }
@@ -19,8 +19,19 @@ internal object DeviceIdentity {
     fun audioProtocols(interfaces: List<UsbInterface>) =
         interfaces.filter { it.interfaceClass == UsbConstants.USB_CLASS_AUDIO }.map { it.interfaceProtocol }
 
-    fun target(device: UsbDevice): DeviceTarget? =
-        DeviceTarget.findDevice(device.vendorId, device.productId, device.productName)?.let {
-            if (it.isTest) it.withUsbAudio(audioProtocols(interfacesOf(device))) else it
-        }?.takeUnless { FiioAirLink.isAirLink(it) && AirLinkFallback.holds(device) }
+    fun resolve(context: Context, device: UsbDevice): UsbResolution {
+        val app = (context.applicationContext as ContourApplication).container
+        return DeviceResolver(app.catalog).resolveUsb(device.vendorId, device.productId, device.productName, app.channel)
+    }
+
+    fun unknown(context: Context, device: UsbDevice): Boolean {
+        val app = (context.applicationContext as ContourApplication).container
+        if (device.productName.isNullOrBlank() && (app.hub.overlay.hasUsb(device.vendorId, device.productId) || app.visibleEntries.any { entry ->
+                entry.transports.any { route -> (listOfNotNull(route.usb) + route.altIds).any {
+                    it.vid == device.vendorId && it.pid == device.productId
+                } }
+            })) return false
+        return resolve(context, device) == UsbResolution.NotFound &&
+            AddedDacs.find(device.vendorId, device.productId, device.productName) == null
+    }
 }

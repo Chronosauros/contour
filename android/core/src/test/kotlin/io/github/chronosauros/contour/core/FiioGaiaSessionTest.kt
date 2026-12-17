@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 class FiioGaiaSessionTest {
     private val fw63 = GaiaFixtures.load("retro-nano-fw63-session.txt")
     private val fw67 = GaiaFixtures.load("retro-nano-fw67-session.txt")
-    private val target = DeviceTarget.RETRO_NANO
+    private val target = TestDac.RETRO_NANO_BT
     private val config = requireNotNull(target.fiio)
     private val codec = FiioCodec(config)
 
@@ -286,9 +286,9 @@ class FiioGaiaSessionTest {
         val plan = planned(richProfile(), 161)
         assertEquals(plan.bands, unitRegs(u, 1))
         assertEquals(plan.preampTenths, u.preamp[1])
-        // the numbers themselves: gains rounded down to 0.1 dB, the type bytes of the record, the preamp whole dB (-3.5 -> -4), the tail padded with neutral peaks
+        // the numbers themselves: gains rounded down to 0.1 dB, the type bytes of the record, the GAIA preamp in tenths (-3.5 -> -35), the tail padded with neutral peaks
         assertEquals(listOf(GaiaReg(30, 100, 100, 0), GaiaReg(-45, 8000, 200, 2), GaiaReg(20, 80, 70, 1), GaiaReg(0, 12000, 71, 4), GaiaReg(0, 30, 71, 5), GaiaReg(0, 1000, 200, 0)) + List(4) { GaiaReg(0, 100, 100, 0) }, u.bands[1].toList())
-        assertEquals(-40, u.preamp[1])
+        assertEquals(-35, u.preamp[1])
         // the other slots are untouched, the unit plays USER2 with the EQ on
         assertEquals(List(10) { n -> GaiaReg(0, GaiaFakeUnit.FLAT_FREQ[n], 71, 0) }, u.bands[0].toList())
         assertEquals(List(10) { n -> GaiaReg(0, GaiaFakeUnit.FLAT_FREQ[n], 71, 0) }, u.bands[2].toList())
@@ -451,8 +451,8 @@ class FiioGaiaSessionTest {
 
     @Test fun `the record carries the Bluetooth block and the target shows it only with the switch on`() {
         // follows its switch, as the other tester switches' tests do: true on the Beta branch, false in a release
-        if (RetroNanoBluetooth.RETRO_NANO_BT_TESTER) assertEquals(config.bluetooth, DeviceTarget.RETRO_NANO.bluetooth, "with the switch true the target exposes the record's Bluetooth block")
-        else assertEquals(null, DeviceTarget.RETRO_NANO.bluetooth, "with the switch false the target exposes no Bluetooth transport")
+        if (RetroNanoBluetooth.enabled) assertEquals(config.bluetooth, TestDac.RETRO_NANO.bluetooth, "with the switch true the target exposes the record's Bluetooth block")
+        else assertEquals(null, TestDac.RETRO_NANO.bluetooth, "with the switch false the target exposes no Bluetooth transport")
         val bt = requireNotNull(config.bluetooth)
         assertEquals("rfcomm", bt.transport)
         assertEquals("00001101-0000-1000-8000-00805f9b34fb", bt.sdpUuid)
@@ -465,8 +465,8 @@ class FiioGaiaSessionTest {
         assertEquals(1500, bt.ackTimeoutMs)
         assertTrue(bt.types.keys.all { it in config.typeCodes })
         // the rest of the FiiO family has no Bluetooth block, and a session needs one
-        assertTrue(FiioCatalog.rules.filter { it.productName != config.productName }.all { it.bluetooth == null })
-        assertFailsWith<IllegalArgumentException> { FiioGaiaSession(DeviceTarget.KA15, GaiaFakeUnit()) }
-        assertFailsWith<IllegalArgumentException> { FiioGaiaSession(DeviceTarget.MICRO, GaiaFakeUnit()) }
+        assertTrue(FiioFixtures.rules.filter { it.productName != config.productName }.all { it.bluetooth == null })
+        assertFailsWith<IllegalArgumentException> { FiioGaiaSession(TestDac.KA15, GaiaFakeUnit()) }
+        assertFailsWith<IllegalArgumentException> { FiioGaiaSession(TestDac.MICRO, GaiaFakeUnit()) }
     }
 }

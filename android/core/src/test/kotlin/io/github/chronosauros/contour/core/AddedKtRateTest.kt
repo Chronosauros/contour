@@ -1,6 +1,5 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import io.github.chronosauros.contour.core.native.FamilyDevices
 import io.github.chronosauros.contour.core.native.FamilyState
 import io.github.chronosauros.contour.core.native.KtDesignRates
@@ -21,7 +20,7 @@ import kotlin.test.assertTrue
 
 /**
  * A KT Micro whose own bands contradict [KtDesignRates]: "CDS KTAudio" of issue 32 (31B2:0111, firmware "V01.", Contour 1.9.1), the registers of its report. The table says 24 000 Hz for 31B2:0111, and a DSP that designs at 24 000 Hz has no
- * band above 12 000 Hz, but the unit holds one at register 15655. It is report only, and an entry stored by 1.9.x is read and never written. And the units of the tone probe ([KtDesignRates.KT_RATE_TESTER]): 31B2:0111 under a USB name that is not
+ * band above 12 000 Hz, but the unit holds one at register 15655. It is report only, and an entry stored by 1.9.x is read and never written. And the units of the tone probe ([KtDesignRates.ktRateEnabled]): 31B2:0111 under a USB name that is not
  * the Allegro Mini's or the JM12's (issues 39, 50 and 32) and a product id outside the table (31B2:0021, issue 37), in both positions of the switch, whatever its value in this build; the registers are those of the reports
  * (https://github.com/Chronosauros/contour/issues/39, /50, /32 and /37; a reply ends at its last non-zero byte).
  */
@@ -41,7 +40,7 @@ class AddedKtRateTest {
             0x2E to "FD FF %02X %02X".format(last and 255, last shr 8), 0x2F to "C3 02 00 00", 0x04 to "56 30 31 2E", 0x66 to "00 02 00 00", 0x01 to "00 02 00 00")) u.regs[reg] = unhex(v)
     }
 
-    private val allegroName = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI.productName
+    private val allegroName = requireNotNull(Discovery.usb("kiwi-ears-allegro-mini").productName)
     private val registers32 = listOf(39, 158, 3378, 8082, 15655)
     private val factory = listOf("00 00 E8 03", "C3 02 00 00", "00 00 D0 07", "C3 02 00 00", "00 00 88 13", "C3 02 00 00", "00 00 40 1F", "C3 02 00 00", "00 00 10 27", "C3 02 00 00")
 
@@ -88,7 +87,7 @@ class AddedKtRateTest {
             assertEquals(AddedDac.Kind.KT_MICRO, added.kind); assertEquals(24000, added.designRateHz); assertEquals(usbName, added.name); assertEquals(5, added.bands)
             assertEquals(KtDesignRates.Basis.ASSUMED, KtDesignRates.rateFor(0x31B2, 0x0111, usbName, regs, ktRateTester = true)?.basis)
             assertEquals("design rate 24000 Hz assumed for the tone probe: not known for this product", KtDesignRates.note(0x31B2, 0x0111, usbName, regs, ktRateTester = true))
-            assertTrue(assertNotNull(DeviceTarget.forAdded(added)).isTest, "added as TEST")
+            assertTrue(assertNotNull(TestDac.forAdded(added)).isTest, "added as TEST")
         }
     }
 
@@ -99,7 +98,7 @@ class AddedKtRateTest {
         assertEquals(48000, added.designRateHz)
         assertEquals("design rate 48000 Hz assumed for the tone probe: not known for this product", KtDesignRates.note(0x31B2, 0x0111, name, registers32, ktRateTester = true))
         // through the target and the planning of a send: not READ ONLY (the band at register 15655 fits 48 000 Hz), the frames are made and written
-        val target = assertNotNull(DeviceTarget.forAdded(added, ktRateTester = true))
+        val target = assertNotNull(TestDac.forAdded(added, ktRateTester = true))
         val model = requireNotNull(target.ktMicro)
         assertTrue(target.isTest); assertFalse(target.readOnly); assertTrue(target.issues(peak).isEmpty())
         val u = unit()
@@ -128,8 +127,8 @@ class AddedKtRateTest {
     }
 
     @Test fun `31B2_0111 under the name of a record is measured at 24000 Hz whatever the tone probe says, and passes the review hook that ignores the records`() {
-        val jm12 = GeneratedDevices.JCALLY_JM12.productName
-        val names = listOf(allegroName) + GeneratedDevices.KIWI_EARS_ALLEGRO_MINI.nameAliases + jm12
+        val jm12 = requireNotNull(Discovery.usb("jcally-jm12").productName)
+        val names = listOf(allegroName) + Discovery.usb("kiwi-ears-allegro-mini").nameAliases + jm12
         for (n in names) for (probe in listOf(false, true)) {
             val rate = assertNotNull(KtDesignRates.rateFor(0x31B2, 0x0111, n, ktRateTester = probe), n)
             assertEquals(24000, rate.hz); assertEquals(KtDesignRates.Basis.MEASURED, rate.basis)
@@ -148,14 +147,14 @@ class AddedKtRateTest {
     }
 
     @Test fun `an entry stored by 1_9_x is read and never written while its bands contradict the rate, and the records are not asked`() = Proven.asChannel(BuildChannel.RELEASE) {
-        val target = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0111, name, 5, 24000), ktRateTester = true))
+        val target = assertNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0111, name, 5, 24000), ktRateTester = true))
         val model = requireNotNull(target.ktMicro)
         assertTrue(target.issues(peak).isEmpty(), "the EQ itself is fine")
         val u = unit()
         val state = FamilyState.Allegro(model, KtMicroSession(model, u).read())
         val refused = FamilyDevices.stateIssues(target, state)
         assertEquals(listOf("CDS KTAudio is read only in Contour"), refused)
-        assertEquals("READ ONLY", DeviceTarget.blockLabel(refused))
+        assertEquals("READ ONLY", TestDac.blockLabel(refused))
         assertEquals(refused.single(), assertFailsWith<IllegalArgumentException> { KtMicroSession(model, u).write(peak, explicitHold = true, eqEnabled = model.sendEqEnabled) }.message)
         assertTrue(u.writes.isEmpty(), "no write frame left")
         // the same entry on a unit that fits the table is written as before
@@ -163,7 +162,7 @@ class AddedKtRateTest {
         assertTrue(FamilyDevices.stateIssues(target, FamilyState.Allegro(model, KtMicroSession(model, fits).read())).isEmpty())
         assertTrue(KtMicroSession(model, fits).write(peak, explicitHold = true, eqEnabled = model.sendEqEnabled).pending)
         // the DACs with a record of the same rate were measured: another tool's band above 12 000 Hz blocks nothing there
-        for (record in listOf(DeviceTarget.ALLEGRO_MINI, DeviceTarget.JCALLY_JM12, DeviceTarget.KIWI_EARS_AD1)) {
+        for (record in listOf(TestDac.ALLEGRO_MINI, TestDac.JCALLY_JM12, TestDac.KIWI_EARS_AD1)) {
             val m = requireNotNull(record.ktMicro)
             assertNull(KtMicroSession(m, unit()).read().writeBlocker, m.name)
         }
@@ -175,7 +174,7 @@ class AddedKtRateTest {
             AddedDac(AddedDac.Kind.KT_MICRO, 0x3302, 0x2017, "Any Name", 5, 24000), AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0111, "CDS KTAudio", 5, 48000),
         )
         for (entry in entries) {
-            val off = assertNotNull(DeviceTarget.forAdded(entry, ktRateTester = false), "the target exists: ${entry.name}")
+            val off = assertNotNull(TestDac.forAdded(entry, ktRateTester = false), "the target exists: ${entry.name}")
             val model = requireNotNull(off.ktMicro)
             assertTrue(off.isTest); assertTrue(off.readOnly, entry.name); assertEquals(entry.designRateHz, model.designRateHz.toInt())
             val refused = "${entry.name} is read only in Contour"
@@ -183,9 +182,9 @@ class AddedKtRateTest {
             // it reads, and the state says the same READ ONLY the contradiction does
             val unit = factoryUnit("03", "31 2E 30 2E")
             val state = FamilyState.Allegro(model, KtMicroSession(model, unit).read())
-            assertEquals(listOf(refused), FamilyDevices.stateIssues(off, state)); assertEquals("READ ONLY", DeviceTarget.blockLabel(FamilyDevices.stateIssues(off, state)))
+            assertEquals(listOf(refused), FamilyDevices.stateIssues(off, state)); assertEquals("READ ONLY", TestDac.blockLabel(FamilyDevices.stateIssues(off, state)))
             // with the probe on the same entry is written with its stored rate
-            val on = assertNotNull(DeviceTarget.forAdded(entry, ktRateTester = true))
+            val on = assertNotNull(TestDac.forAdded(entry, ktRateTester = true))
             assertFalse(on.readOnly, entry.name); assertTrue(on.issues(peak).isEmpty())
             val onModel = requireNotNull(on.ktMicro)
             assertEquals(entry.designRateHz, onModel.designRateHz.toInt())
@@ -197,18 +196,18 @@ class AddedKtRateTest {
 
     @Test fun `an entry under the name of a record, or on a row of the table, is written at either value of the tone probe, and an entry of U3 follows its own row`() = Proven.asChannel(BuildChannel.RELEASE) {
         val rows = listOf(
-            AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0111, allegroName, 5, 24000), AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0111, GeneratedDevices.JCALLY_JM12.productName, 5, 24000),
+            AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0111, allegroName, 5, 24000), AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0111, requireNotNull(Discovery.usb("jcally-jm12").productName), 5, 24000),
             AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Kiwi Ears AD1 Pro", 5, 48000), AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Allegro Nano", 5, 24000),
         )
         for (probe in listOf(false, true)) for (entry in rows) {
-            val t = assertNotNull(DeviceTarget.forAdded(entry, ktRateTester = probe), entry.name)
+            val t = assertNotNull(TestDac.forAdded(entry, ktRateTester = probe), entry.name)
             assertFalse(t.readOnly, "${entry.name} $probe"); assertTrue(t.issues(peak).isEmpty())
         }
         val u3 = AddedDac(AddedDac.Kind.KT_MICRO, 0x3302, 0x2043, "MUSE HiFi U3", 5, 24000)
-        assertFalse(assertNotNull(DeviceTarget.forAdded(u3, ktRateTester = false, u3Tester = true)).readOnly)
-        assertTrue(assertNotNull(DeviceTarget.forAdded(u3, ktRateTester = false, u3Tester = false)).readOnly)
-        assertFalse(assertNotNull(DeviceTarget.forAdded(u3, ktRateTester = true, u3Tester = false)).readOnly)
+        assertFalse(assertNotNull(TestDac.forAdded(u3, ktRateTester = false, u3Tester = true)).readOnly)
+        assertTrue(assertNotNull(TestDac.forAdded(u3, ktRateTester = false, u3Tester = false)).readOnly)
+        assertFalse(assertNotNull(TestDac.forAdded(u3, ktRateTester = true, u3Tester = false)).readOnly)
         // an entry the code cannot drive at all is still no target
-        assertNull(DeviceTarget.forAdded(u3.copy(designRateHz = 44100), ktRateTester = true))
+        assertNull(TestDac.forAdded(u3.copy(designRateHz = 44100), ktRateTester = true))
     }
 }

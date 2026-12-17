@@ -31,12 +31,12 @@ class DeviceFitTest {
     }
 
     private val families = listOf(
-        "HI_MAX" to DeviceTarget.HI_MAX, "MICRO" to DeviceTarget.MICRO, "ECHO_A" to DeviceTarget.ECHO_A, "DAWN_PRO_2" to DeviceTarget.DAWN_PRO_2,
-        "FREEDSP_MINI" to DeviceTarget.FREEDSP_MINI, "MOONDROP_DUSK" to DeviceTarget.MOONDROP_DUSK, "MOONDROP_MAY" to DeviceTarget.MOONDROP_MAY,
-        "ALLEGRO_MINI" to DeviceTarget.ALLEGRO_MINI, "JCALLY_JM12" to DeviceTarget.JCALLY_JM12, "KIWI_EARS_AD1" to DeviceTarget.KIWI_EARS_AD1,
-        "MOONDROP_CHU_II_DSP" to DeviceTarget.MOONDROP_CHU_II_DSP, "FIIO_JA11" to DeviceTarget.FIIO_JA11, "KA15" to DeviceTarget.KA15,
-        "MAX" to DeviceTarget.MAX, "TRN" to DeviceTarget.TRN, "EPZ_TP65" to DeviceTarget.EPZ_TP65, "AFUL_EMBER_01" to DeviceTarget.AFUL_EMBER_01,
-        "SPACE_2" to DeviceTarget.SPACE_2, "NICEHCK_OCTAVE" to DeviceTarget.NICEHCK_OCTAVE, "MELODY" to DeviceTarget.MELODY, "K13" to DeviceTarget.K13,
+        "HI_MAX" to TestDac.HI_MAX, "MICRO" to TestDac.MICRO, "ECHO_A" to TestDac.ECHO_A, "DAWN_PRO_2" to TestDac.DAWN_PRO_2,
+        "FREEDSP_MINI" to TestDac.FREEDSP_MINI, "MOONDROP_DUSK" to TestDac.MOONDROP_DUSK, "MOONDROP_MAY" to TestDac.MOONDROP_MAY,
+        "ALLEGRO_MINI" to TestDac.ALLEGRO_MINI, "JCALLY_JM12" to TestDac.JCALLY_JM12, "KIWI_EARS_AD1" to TestDac.KIWI_EARS_AD1,
+        "MOONDROP_CHU_II_DSP" to TestDac.MOONDROP_CHU_II_DSP, "FIIO_JA11" to TestDac.FIIO_JA11, "KA15" to TestDac.KA15,
+        "MAX" to TestDac.MAX, "TRN" to TestDac.TRN, "EPZ_TP65" to TestDac.EPZ_TP65, "AFUL_EMBER_01" to TestDac.AFUL_EMBER_01,
+        "SPACE_2" to TestDac.SPACE_2, "NICEHCK_OCTAVE" to TestDac.NICEHCK_OCTAVE, "MELODY" to TestDac.MELODY, "K13" to TestDac.K13,
     )
 
     @Test fun `every family simplifies a longer profile into one its own checks accept`() {
@@ -76,8 +76,8 @@ class DeviceFitTest {
     }
 
     @Test fun `shelves on a DAC without shelves become peaks and pass the checks`() {
-        // the Octave offers PEAK only in a release; in the Beta (AddedDacs.OCTAVE_SHELF_TESTER) it offers shelves, so it is not the case under test there
-        for (target in listOfNotNull(DeviceTarget.NICEHCK_OCTAVE.takeUnless { AddedDacs.OCTAVE_SHELF_TESTER }, DeviceTarget.ALLEGRO_MINI)) {
+        // the Octave offers PEAK only in a release; in the Beta (AddedDacs.octaveShelfEnabled) it offers shelves, so it is not the case under test there
+        for (target in listOfNotNull(TestDac.NICEHCK_OCTAVE.takeUnless { AddedDacs.octaveShelfEnabled }, TestDac.ALLEGRO_MINI)) {
             val caps = target.caps
             assertTrue(FilterType.LOW_SHELF !in caps.types && FilterType.PEAK in caps.types, "${caps.name} offers PEAK only here")
             if (target.readOnly) continue
@@ -93,7 +93,7 @@ class DeviceFitTest {
     }
 
     @Test fun `a band below the frequency range of the DAC is fitted and not a block`() {
-        val target = DeviceTarget.ALLEGRO_MINI
+        val target = TestDac.ALLEGRO_MINI
         if (target.readOnly) return
         val caps = target.caps
         assertTrue(caps.freqMinHz > 30.0, "the Allegro Mini takes from ${caps.freqMinHz} Hz")
@@ -121,20 +121,20 @@ class DeviceFitTest {
     }
 
     @Test fun `blockIssues names a band over a limit with its editor row and keeps the other reasons`() {
-        val caps = DeviceTarget.HI_MAX.caps
+        val caps = TestDac.HI_MAX.caps
         val bands = autoEq(caps, 10).toMutableList()
         bands[3] = bands[3].copy(gainDb = 14.0)
-        val issues = DeviceFit.blockIssues(DeviceTarget.HI_MAX, profile(bands))
+        val issues = DeviceFit.blockIssues(TestDac.HI_MAX, profile(bands))
         assertEquals(1, issues.size, "$issues")
         assertTrue(issues[0].startsWith("Band 4:") && "14 dB" in issues[0], issues[0]) // the band count is not in the list any more
-        assertTrue(DeviceTarget.blockLabel(issues).startsWith("BAND 4"), DeviceTarget.blockLabel(issues))
-        val badType = DeviceFit.blockIssues(DeviceTarget.HI_MAX, profile(autoEq(caps, 10).mapIndexed { i, b -> if (i == 5) b.copy(type = FilterType.LOW_PASS) else b }))
+        assertTrue(TestDac.blockLabel(issues).startsWith("BAND 4"), TestDac.blockLabel(issues))
+        val badType = DeviceFit.blockIssues(TestDac.HI_MAX, profile(autoEq(caps, 10).mapIndexed { i, b -> if (i == 5) b.copy(type = FilterType.LOW_PASS) else b }))
         assertTrue(badType.isNotEmpty() && badType.first().startsWith("Band 6:"), "$badType")
     }
 
     @Test fun `eight enabled bands and two disabled on an eight band DAC are sent without a fit`() {
         // WalkPlay counts the enabled bands only: the profile goes as it is
-        for (target in listOf(DeviceTarget.HI_MAX, DeviceTarget.MICRO)) {
+        for (target in listOf(TestDac.HI_MAX, TestDac.MICRO)) {
             val caps = target.caps
             val eight = autoEq(caps, caps.bands)
             val p = profile(eight + listOf(Band("x1", FilterType.PEAK, 1234.0, 1.0, 1.0, enabled = false), Band("x2", FilterType.PEAK, 4321.0, 1.0, 1.0, enabled = false)))
@@ -142,7 +142,7 @@ class DeviceFitTest {
             assertSame(p, DeviceFit.forSend(target, p).profile)
         }
         // the 1.6 families and the FiiOs count every band: the disabled ones are left out, no message
-        val dusk = DeviceTarget.MOONDROP_DUSK
+        val dusk = TestDac.MOONDROP_DUSK
         val nine = autoEq(dusk.caps, dusk.caps.bands)
         val withOff = profile(nine + Band("x1", FilterType.PEAK, 1234.0, 1.0, 1.0, enabled = false))
         assertTrue(dusk.issues(withOff).isNotEmpty())
@@ -150,7 +150,7 @@ class DeviceFitTest {
         val outDusk = DeviceFit.forSend(dusk, withOff)
         assertTrue(outDusk is DeviceFit.Out.EnabledOnly, "$outDusk")
         assertEquals(nine, outDusk.profile.bands)
-        val ja = DeviceTarget.FIIO_JA11
+        val ja = TestDac.FIIO_JA11
         val five = profile(autoEq(ja.caps, 5) + Band("x", FilterType.PEAK, 777.0, 1.0, 1.0, enabled = false))
         if (ja.issues(profile(autoEq(ja.caps, 5))).isEmpty()) {
             assertEquals(emptyList(), DeviceFit.blockIssues(ja, five))
@@ -165,7 +165,7 @@ class DeviceFitTest {
     }
 
     @Test fun `a shelf the fit makes too steep for the FreeDSP Mini is fitted again and the DAC's own limit stays a refusal`() {
-        val target = DeviceTarget.FREEDSP_MINI
+        val target = TestDac.FREEDSP_MINI
         if (target.readOnly) return
         // corpus profiles whose first fit gave a shelf the Mini's safety check refused, while the profile's own shelf is sendable
         val fixable = listOf(
@@ -199,14 +199,14 @@ class DeviceFitTest {
     }
 
     @Test fun `contentKey is stable and follows the sound`() {
-        val a = profile(autoEq(DeviceTarget.HI_MAX.caps, 10))
+        val a = profile(autoEq(TestDac.HI_MAX.caps, 10))
         assertEquals(DeviceFit.contentKey(a), DeviceFit.contentKey(a.copy(id = "other", name = "Renamed", updatedAt = 5)))
         assertNotEquals(DeviceFit.contentKey(a), DeviceFit.contentKey(a.copy(bands = a.bands.mapIndexed { i, b -> if (i == 2) b.copy(gainDb = b.gainDb + 0.1) else b })))
         assertNotEquals(DeviceFit.contentKey(a), DeviceFit.contentKey(a.copy(preampDb = -3.0)))
         assertEquals(DeviceFit.contentKey(a), DeviceFit.contentKey(a.copy(bands = a.bands + Band("off", FilterType.PEAK, 500.0, 5.0, 1.0, enabled = false))))
     }
     @Test fun `the simplification of a send says from how many bands to how many and the error the fit logged`() {
-        val target = DeviceTarget.HI_MAX
+        val target = TestDac.HI_MAX
         val caps = target.caps
         val p = profile(autoEq(caps, caps.bands + 2))
         val out = DeviceFit.forSend(target, p) as DeviceFit.Out.Simplified

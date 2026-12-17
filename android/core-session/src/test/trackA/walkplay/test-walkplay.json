@@ -1,0 +1,135 @@
+{
+  "id": "test-walkplay",
+  "name": "Test walkplay",
+  "vendor": "Test",
+  "family": "walkplay",
+  "stage": "beta",
+  "addedAt": "2026-12-15",
+  "usb": {
+    "vid": 65534,
+    "pid": 2,
+    "productName": "Test walkplay",
+    "matchByName": true
+  },
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "beta",
+      "readOnly": false,
+      "usb": {
+        "vid": 65534,
+        "pid": 2,
+        "productName": "Test walkplay",
+        "matchByName": true
+      }
+    }
+  ],
+  "driver": {
+    "reportId": 75,
+    "schemeNo": 16,
+    "bandLen": 24,
+    "writeSequence": "devicepeq-v022",
+    "strictParse": true,
+    "importMode": "strict",
+    "ab": false,
+    "designRateHz": 96000
+  },
+  "slots": {
+    "user": [
+      0
+    ],
+    "stock": [],
+    "bypass": null,
+    "names": "none"
+  },
+  "settingsModel": [],
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "freqHz": {
+        "value": {
+          "min": 14,
+          "max": 19500
+        },
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "gainDb": {
+        "value": {
+          "min": -9,
+          "max": 11
+        },
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "q": {
+        "value": {
+          "min": 0.25,
+          "max": 8
+        },
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "types": {
+        "value": [
+          "PEAK",
+          "LOW_SHELF"
+        ],
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "shelfQ": {
+        "value": {
+          "min": 0.43,
+          "max": 6
+        },
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "preamp": {
+        "value": {
+          "min": -21,
+          "max": 0
+        },
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      }
+    },
+    "wireEncoding": {
+      "format": "Synthetic walkplay"
+    },
+    "appPolicy": [],
+    "unknown": []
+  },
+  "persistence": {
+    "writeMode": "explicit_save"
+  },
+  "ab": {
+    "mode": "none",
+    "ramWrite": "unknown"
+  },
+  "timing": {
+    "minWriteGapMs": 20,
+    "afterSaveMs": 200,
+    "returnWithinMs": 0
+  },
+  "tested": {
+    "hardwareProofs": []
+  }
+}

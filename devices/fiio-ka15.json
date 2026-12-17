@@ -95,6 +95,10 @@
     "evidenceCaveats": ["Explicit FiiO route for exact FIIO KA15 2972:0104; ignore upstream WalkPlay-SchemeNo10 collision"]
   },
   "tested": {
+    "hardwareProofs": [
+      "KA15 tested.rangesAccepted, 2026-10-24-fiio-ka15-06-mac-eqtest and 2026-10-26 phone: ten bands and seven types on UAC2.",
+      "2026-11-29-fiio-ka15-08-phone-uac1: USB AUDIO switch and return as 0103. UAC1 response only partially tested."
+    ],
     "date": "2026-10-26",
     "firmware": "V1.1.6 (bcdDevice 0x0116)",
     "contour": "1.6 perf builds",
@@ -104,5 +108,159 @@
     "settings": { "result": "pass", "note": "Volume, volume steps, balance, filter, output, DRE, brightness, screen off, rotation and language written, read back and restored on a phone; USB AUDIO (UAC 1.0 / 2.0) switched both ways on a Pixel and read back once the unit was back under the other PID (29.11.2026)." },
     "beyondVendor": "FiiO Control and the FiiO web app list all seven filter types for the KA15; Contour offers them since 2026-10-25 (written and read back on the PC and a phone). FiiO Control hides the factory reset (command 0x21); Contour offers FACTORY RESET with a saved copy first (proven on a phone 2026-10-22: replug, six changes, restore OK).",
     "runs": ["run:2026-10-20-fiio-ka15-01", "run:2026-10-20-fiio-ka15-04-fr", "run:2026-10-20-fiio-ka15-05-fr", "run:2026-10-20-fiio-ka15-09-eqtest", "run:2026-10-21-fiio-ka15-02-phone", "run:2026-10-22-fiio-ka15-05-phone", "run:2026-10-24-fiio-ka15-02-mac", "run:2026-10-24-fiio-ka15-06-mac-eqtest", "run:2026-10-25-contour16-r7-phone-nothing", "run:2026-11-29-fiio-ka15-02-mac-uac-switch", "run:2026-11-29-fiio-ka15-03-mac-uac1", "run:2026-11-29-fiio-ka15-06-mac-uac1-quick", "run:2026-11-29-fiio-ka15-08-phone-uac1"]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-10-04",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 10610, "pid": 260, "productName": "FIIO KA15", "matchByName": false, "readOnly": false},
+      "altIds": [{"vid": 10610, "pid": 259, "productName": "FIIO KA15", "matchByName": true, "readOnly": false}]
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 0, "afterSaveMs": 2000, "returnWithinMs": 45000},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "KA15 tested.rangesAccepted, 2026-10-24-fiio-ka15-06-mac-eqtest and 2026-10-26 phone: ten bands and seven types on UAC2."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "FiiO KA15 v1 peq.freqHz: No complete register edge test in tested.rangesAccepted."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "unverified_template",
+        "evidence": "FiiO KA15 v1 peq.gainDb: No complete register edge test in tested.rangesAccepted."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "FiiO KA15 v1 peq.q: app range exceeds vendor Q 0.25 to 8. No complete register edge test in tested.rangesAccepted."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "BAND_PASS", "LOW_PASS", "HIGH_PASS", "ALL_PASS"],
+        "origin": "readback",
+        "evidence": "KA15 tested.rangesAccepted, 2026-10-24-fiio-ka15-06-mac-eqtest and 2026-10-26 phone: ten bands and seven types on UAC2."
+      },
+      "preamp": {
+        "value": {"min": -24, "max": 0, "step": 1},
+        "origin": "measured",
+        "evidence": "KA15 tested.acoustic: USER is 12 dB below Close EQ. Whole register dB with +12 offset, 2026-10-24-fiio-ka15-06-mac-eqtest and 2026-10-26 phone."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA15 tested.rangesAccepted: -4.5, -3.5 and -2.5 reset the unit. Whole dB passed on 2026-10-26."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-10-24-fiio-ka15-06-mac-eqtest and KA15 tested.acoustic: PK Q as written, shelf Q divided by sqrt(2), 44.1 kHz stream."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-10-24-fiio-ka15-06-mac-eqtest and KA15 tested.acoustic: PK Q as written, shelf Q divided by sqrt(2), 44.1 kHz stream."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-10-24-fiio-ka15-06-mac-eqtest and KA15 tested.acoustic: PK Q as written, shelf Q divided by sqrt(2), 44.1 kHz stream."
+      }
+    },
+    "wireEncoding": {
+      "format": "FiiO HID report 7, integer Hz, gain and preamp x10, Q x100, shelf Q x sqrt(2) before encoding, preamp register offset +12 dB"
+    },
+    "appPolicy": [],
+    "unknown": ["acoustic.designRateHz", "ALL_PASS phase", "stored.freqHz", "stored.gainDb", "stored.q"]
+  },
+  "settingsModel": [
+    {
+      "id": "volume",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "KA15 tested.settings, 2026-10-26 phone write, read and restore."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "volume-steps",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "KA15 tested.settings, 2026-10-26 phone write, read and restore."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "balance",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "KA15 tested.settings, 2026-10-26 phone write, read and restore."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "filter",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "KA15 tested.settings, 2026-10-26 phone write, read and restore."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "output",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "KA15 tested.settings, 2026-10-26 phone write, read and restore."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "dre",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "KA15 tested.settings, 2026-10-26 phone write, read and restore."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "uac",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "2026-11-29-fiio-ka15-08-phone-uac1: mode read after re-enumeration."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    },
+    {
+      "id": "brightness",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "KA15 tested.settings, 2026-10-26 phone write, read and restore."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "screen-off",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "KA15 tested.settings, 2026-10-26 phone write, read and restore."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "rotation",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "KA15 tested.settings, 2026-10-26 phone write, read and restore."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "language",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "KA15 tested.settings, 2026-10-26 phone write, read and restore."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

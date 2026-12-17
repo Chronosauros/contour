@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "features": [
+    {
+      "id": "cape-read",
+      "stage": "report",
+      "legacyFlag": "CAPE_READ_TESTER",
+      "area": "probe",
+      "description": "Review builds read the Synaptics CAPE version, active preset and bands for a report only."
+    },
+    {
+      "id": "cm991-read",
+      "stage": "beta",
+      "legacyFlag": "CM991_READ_TESTER",
+      "area": "ktmicro",
+      "description": "Beta and review builds read UGREEN CM991 registers for the first band report. No write test or addition is allowed."
+    },
+    {
+      "id": "echo-bp-read",
+      "stage": "beta",
+      "legacyFlag": "ECHO_BP_READ_TESTER",
+      "area": "probe",
+      "description": "Beta and review builds read Echo-BP firmware, bands and pre-gain for comparison with MOONDROP Hub."
+    },
+    {
+      "id": "kt-rate",
+      "stage": "beta",
+      "legacyFlag": "KT_RATE_TESTER",
+      "area": "ktmicro",
+      "description": "Beta and review builds offer an assumed KT design rate for a tone test when the product has no known rate."
+    },
+    {
+      "id": "kt-text-read",
+      "stage": "beta",
+      "legacyFlag": "KT_TEXT_READ_TESTER",
+      "area": "ktmicro",
+      "description": "Beta and review builds include raw frames from registers 0x34 to 0x3F when the usual KT band registers contain text."
+    },
+    {
+      "id": "kt-type8-read",
+      "stage": "beta",
+      "legacyFlag": "KT_TYPE8_READ_TESTER",
+      "area": "ktmicro",
+      "description": "Beta and review builds decode filter type bytes 8 to 15 on unknown and user-added KT devices for testing."
+    },
+    {
+      "id": "kt3016",
+      "stage": "beta",
+      "legacyFlag": "KT3016_TESTER",
+      "area": "ktmicro",
+      "description": "Beta and review builds enable the KT3016 register map for testing the Kiwi Ears S-Link after resolving its design rate."
+    },
+    {
+      "id": "octave-shelf",
+      "stage": "beta",
+      "legacyFlag": "OCTAVE_SHELF_TESTER",
+      "area": "walkplay",
+      "description": "Beta and review builds offer shelf filters for a listening test on an added NiceHCK Octave. Its shelf gain scale is unconfirmed."
+    },
+    {
+      "id": "position-read",
+      "stage": "beta",
+      "legacyFlag": "POSITION_READ_TESTER",
+      "area": "probe",
+      "description": "Beta and review builds read MOONDROP Position data for a report to compare with MOONDROP Hub."
+    },
+    {
+      "id": "scheme15",
+      "stage": "stable",
+      "legacyFlag": "SCHEME15_TESTER",
+      "area": "walkplay",
+      "description": "Release offers the WalkPlay SchemeNo15 template after a successful TEST EQ."
+    },
+    {
+      "id": "u3",
+      "stage": "beta",
+      "legacyFlag": "U3_TESTER",
+      "area": "ktmicro",
+      "description": "Beta and review builds offer the MUSE HiFi U3 design rate of 24 kHz for testing."
+    },
+    {
+      "id": "walkplay-inferred",
+      "stage": "stable",
+      "legacyFlag": "WALKPLAY_INFERRED_TESTER",
+      "area": "walkplay",
+      "description": "Release includes the list of inferred WalkPlay device identities in DAC discovery."
+    }
+  ]
+}

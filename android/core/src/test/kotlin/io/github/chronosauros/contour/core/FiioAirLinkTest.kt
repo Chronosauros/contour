@@ -1,8 +1,7 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import io.github.chronosauros.contour.core.native.FiioAirLink
-import io.github.chronosauros.contour.core.native.FiioCatalog
+import io.github.chronosauros.contour.core.native.FiioFixtures
 import io.github.chronosauros.contour.core.native.FiioCodec
 import io.github.chronosauros.contour.core.native.NativeHidReports
 import kotlin.test.Test
@@ -14,13 +13,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The record of the FiiO Air Link (2972:0158, USB name "FIIO Air Link", https://github.com/Chronosauros/contour/issues/17) behind [FiioAirLink.AIRLINK_TESTER]. The tests hold whichever value the switch has: with it true the record is the DAC (a FiiO
+ * The record of the FiiO Air Link (2972:0158, USB name "FIIO Air Link", https://github.com/Chronosauros/contour/issues/17) behind [FiioAirLink.enabled]. The tests hold whichever value the switch has: with it true the record is the DAC (a FiiO
  * with Output 7 and no Input 7, written to slots 8 and 9 in a release); with it false the record is nowhere and the unit is unrecognised, as in 1.9.2. The HID layout is the two reports of issue 17, as a synthetic descriptor.
  */
 class FiioAirLinkTest {
-    private val record = GeneratedDevices.FIIO_AIR_LINK
+    private val record = Discovery.fiio("fiio-air-link")
     private val name = record.productName
-    private val recordId = GeneratedDevices.FIIO_AIR_LINK_USB.recordId
+    private val recordId = usbCases.first { it.recordId == "fiio-air-link" }.recordId
 
     private fun bytes(s: String) = s.trim().split(Regex("\\s+")).map { it.toInt(16).toByte() }.toByteArray()
 
@@ -43,58 +42,58 @@ class FiioAirLinkTest {
 
     @Test fun `the record is found by VID, PID and its exact USB name while the switch is on, and nowhere when it is off`() {
         assertEquals("FIIO Air Link", name)
-        assertEquals(0x2972 to 0x0158, GeneratedDevices.FIIO_AIR_LINK_USB.vendorId to GeneratedDevices.FIIO_AIR_LINK_USB.productId)
-        for (other in listOf(null, "FIIO AIR LINK", "FiiO Air Link", "FIIO Air Link ", "", "FIIO KA15")) assertNull(DeviceTarget.findDevice(0x2972, 0x0158, other), "$other")
-        assertNull(DeviceTarget.find(0x2972, 0x0158)); assertNull(DeviceTarget.findDevice(0x2972, 0x0159, name)); assertNull(DeviceTarget.findDevice(0x31B2, 0x0158, name))
-        val target = DeviceTarget.findDevice(0x2972, 0x0158, name)
-        if (FiioAirLink.AIRLINK_TESTER) {
-            assertEquals(DeviceTarget.FIIO_AIR_LINK, assertNotNull(target))
-            assertEquals(target, DeviceTarget.findRecord(0x2972, 0x0158, name)); assertEquals(target, DeviceTarget.ofRecord(recordId)); assertEquals(recordId, DeviceTarget.recordIdOf(assertNotNull(target)))
-            assertTrue(FiioCatalog.rules.any { it.productName == name })
+        assertEquals(0x2972 to 0x0158, usbCases.first { it.recordId == "fiio-air-link" }.vendorId to usbCases.first { it.recordId == "fiio-air-link" }.productId)
+        for (other in listOf(null, "FIIO AIR LINK", "FiiO Air Link", "FIIO Air Link ", "", "FIIO KA15")) assertNull(TestDac.findDevice(0x2972, 0x0158, other), "$other")
+        assertNull(TestDac.find(0x2972, 0x0158)); assertNull(TestDac.findDevice(0x2972, 0x0159, name)); assertNull(TestDac.findDevice(0x31B2, 0x0158, name))
+        val target = TestDac.findDevice(0x2972, 0x0158, name)
+        if (FiioAirLink.enabled) {
+            assertEquals(TestDac.FIIO_AIR_LINK, assertNotNull(target))
+            assertEquals(target, TestDac.findRecord(0x2972, 0x0158, name)); assertEquals(target, TestDac.ofRecord(recordId)); assertEquals(recordId, TestDac.recordIdOf(assertNotNull(target)))
+            assertTrue(FiioFixtures.rules.any { it.productName == name })
         } else {
             // not recognised in any way: no target, no record id, no rule; the unit is an unknown device that can be reported
-            assertNull(target); assertNull(DeviceTarget.findRecord(0x2972, 0x0158, name)); assertNull(DeviceTarget.findRecordUnfiltered(0x2972, 0x0158, name))
-            assertNull(DeviceTarget.FIIO_AIR_LINK); assertNull(DeviceTarget.ofRecord(recordId)); assertTrue(FiioCatalog.rules.none { it.productName == name })
+            assertNull(target); assertNull(TestDac.findRecord(0x2972, 0x0158, name)); assertNull(TestDac.findRecordUnfiltered(0x2972, 0x0158, name))
+            assertNull(TestDac.FIIO_AIR_LINK); assertNull(TestDac.ofRecord(recordId)); assertTrue(FiioFixtures.rules.none { it.productName == name })
         }
     }
 
     @Test fun `the identity list of a build has the Air Link's row only while the switch is on, and nothing else changes with it`() {
-        val on = DeviceTarget.usbRows(airLink = true); val off = DeviceTarget.usbRows(airLink = false)
+        val on = TestDac.usbRows(airLink = true); val off = TestDac.usbRows(airLink = false)
         assertTrue(on.any { it.recordId == recordId }); assertTrue(off.none { it.recordId == recordId })
         assertEquals(on.filter { it.recordId != recordId }, off)
         // the generated record and its attach-filter line are in the build whatever the switch says
-        assertTrue(GeneratedDevices.USB_IDS.any { it.recordId == recordId })
+        assertTrue(usbCases.any { it.recordId == recordId })
     }
 
-    @Test fun `the config is ten bands, PEAK and both shelves at -12 to +12 dB, user slots 8 and 9, bypass 11, and a send is open in a release while the switch is on`() {
+    @Test fun `the config is ten bands, PEAK and both shelves at -12 to +12 dB, user slots 8 and 9 plus firmware aliases, bypass 11, and a send is open in a release while the switch is on`() {
         val config = record
         assertEquals(7, config.reportId); assertEquals(25, config.saveCommand); assertEquals(10, config.maxFilters); assertTrue(config.fixedBandCount)
         assertEquals(-12.0, config.minGainDb); assertEquals(12.0, config.maxGainDb); assertEquals(0.1, config.minQ); assertEquals(10.0, config.maxQ)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), config.typeCodes.keys)
         assertEquals(mapOf(FilterType.PEAK to 0, FilterType.LOW_SHELF to 1, FilterType.HIGH_SHELF to 2), config.typeCodes)
-        assertEquals(setOf(8, 9), config.userSlots); assertEquals(setOf(8, 9), config.declaredWritableSlots); assertEquals((0..7).toSet(), config.stockSlots); assertEquals(11, config.bypassSlot)
+        assertEquals(setOf(8, 9), catalog.record(recordId).slots.user); assertEquals(setOf(8, 9, 160, 161, 162), config.userSlots); assertEquals(config.userSlots, config.declaredWritableSlots); assertEquals((0..7).toSet(), config.stockSlots); assertEquals(11, config.bypassSlot)
         assertEquals(1.0, config.shelfQScale); assertEquals(1.0, config.peakQScale); assertEquals(0.0, config.preampOffsetDb); assertTrue(config.preampWholeDb)
         assertEquals(300, config.writeGapMs); assertEquals(2000, config.afterSaveMs); assertFalse(config.consumeWriteEchoes); assertFalse(config.checksumFrames); assertTrue(config.needsAudioStream)
-        assertTrue(config.hardwareVerified); assertFalse(config.userSlotPicker); assertTrue(config.settings.isEmpty()); assertFalse(config.replyOnCollectionInputs)
+        assertTrue(config.hardwareVerified); assertFalse(config.userSlotPicker); assertTrue(config.settings.isEmpty()); assertTrue(config.replyOnCollectionInputs)
         FiioCodec(config) // the configuration's invariants: user slots are neither stock nor the bypass slot
-        if (!FiioAirLink.AIRLINK_TESTER) return
-        val target = requireNotNull(DeviceTarget.FIIO_AIR_LINK)
+        if (!FiioAirLink.enabled) return
+        val target = requireNotNull(TestDac.FIIO_AIR_LINK)
         assertTrue(target.fiio!!.replyOnCollectionInputs) // the target drives the unit with FiioAirLink.CONFIG, the record with the flag
         // FiioAirLink.CONFIG: the record plus the slot rules of 09.12.2026 (USER slots 8, 9 and 160-162, the active USER slot as the destination, patient slot check, 161 when 8 is not confirmed)
         assertEquals(config.copy(replyOnCollectionInputs = true, userSlots = setOf(8, 9, 160, 161, 162), declaredWritableSlots = setOf(8, 9, 160, 161, 162),
             slotLabels = config.slotLabels + mapOf(160 to "USER1", 161 to "USER2", 162 to "USER3"), writesActiveUserSlot = true, slotConfirmQueries = 6, fallbackDestination = 161), target.fiio)
-        for (other in FiioCatalog.rules) { assertFalse(other.writesActiveUserSlot, other.productName); assertEquals(1, other.slotConfirmQueries, other.productName); assertNull(other.fallbackDestination, other.productName) }
-        assertEquals(8, target.destinationSlot); assertEquals(10, target.caps.bands); assertEquals(DeviceTarget.Family.FIIO, target.family); assertFalse(target.isTest)
+        for (other in FiioFixtures.rules.filterNot { it.productName == config.productName }) { assertFalse(other.writesActiveUserSlot, other.productName); assertEquals(1, other.slotConfirmQueries, other.productName); assertNull(other.fallbackDestination, other.productName) }
+        assertEquals(8, target.destinationSlot); assertEquals(10, target.caps.bands); assertEquals(TestDac.Family.FIIO, target.family); assertFalse(target.isTest)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), target.caps.types)
         assertEquals(-12.0, target.caps.gainMinDb); assertEquals(12.0, target.caps.gainMaxDb)
         // confirmed by an owner's unit since 1.9.6-test7 (issue 56: the send of test6 kept over an unplug, a PEAK heard): hardwareVerified, so no tester write, no risk notice, no unplug check
         assertFalse(target.fiioTesterWrite); assertFalse(FiioAirLink.testerWrite(config)); assertFalse(target.underTest)
         Proven.asChannel(BuildChannel.RELEASE) { assertFalse(target.readOnly) }
         Proven.asChannel(BuildChannel.PERF) { assertFalse(target.readOnly) }
-        for (other in listOf(DeviceTarget.KA15, DeviceTarget.K13, DeviceTarget.MELODY, DeviceTarget.TINY_A, DeviceTarget.FIIO_JA11, DeviceTarget.RETRO_NANO, DeviceTarget.FIIO_JIEZI)) {
+        for (other in listOf(TestDac.KA15, TestDac.K13, TestDac.MELODY, TestDac.TINY_A, TestDac.FIIO_JA11, TestDac.RETRO_NANO, TestDac.FIIO_JIEZI)) {
             assertFalse(other.fiioTesterWrite, other.caps.name); assertFalse(other.fiio!!.replyOnCollectionInputs, other.caps.name)
         }
-        assertTrue(FiioCatalog.rules.none { it.replyOnCollectionInputs }) // the rules are the records: the flag is in no one's but FiioAirLink.CONFIG
+        assertEquals(listOf(name), FiioFixtures.rules.filter { it.replyOnCollectionInputs }.map { it.productName })
         // a profile of PEAK and both shelves plans to the user slot 8; a stock slot (4 is devicePEQ's USER1 label, 7 its Hip-hop) is never written
         val profile = Profile("id", "t", bands = listOf(Band("a", FilterType.PEAK, 100.0, 3.0, 1.0), Band("b", FilterType.HIGH_SHELF, 8000.0, -2.0, 0.8)), preampDb = -3.0, createdAt = 0, updatedAt = 0)
         assertTrue(target.issues(profile).isEmpty(), target.issues(profile).toString())
@@ -123,7 +122,7 @@ class FiioAirLinkTest {
         assertEquals(447, shape.rawSize(7, out)); assertEquals(447, shape.rawSize(8, input)); assertEquals(447, shape.rawSize(9, input))
         assertEquals(255, shape.rawSize(1, out)); assertEquals(63, shape.rawSize(2, input)); assertEquals(63, shape.rawSize(6, input))
         assertTrue(shape.rawSizes.keys.none { it.id == 7 && it.kind == input }, "there is no Input 7")
-        val target = DeviceTarget.FIIO_AIR_LINK ?: DeviceTarget.KA15 // the descriptor rule needs a target; with the switch off the KA15's minimum (17) is the same one
+        val target = TestDac.FIIO_AIR_LINK ?: TestDac.KA15 // the descriptor rule needs a target; with the switch off the KA15's minimum (17) is the same one
         // the Input reports of Output 7's own collection, nothing of collection A (Input 2 and 6 are 62 bytes, but in the other collection)
         assertEquals(listOf(8, 9), shape.collectionInputs(target, 7))
         assertEquals(listOf(8, 9), shape.qualifyCollectionReplies(target, 7))
@@ -134,8 +133,8 @@ class FiioAirLinkTest {
         val short = NativeHidReports.parse(bytes(airLinkDescriptor.joinToString(" ") { "%02x".format(it.toInt() and 255) }.replace("96 be 01", "95 08")), undefinedDesktop = true)
         assertFailsWith<IllegalArgumentException> { short.qualifyCollectionReplies(target, 7) } // Input 8 and 9 and Output 7 are 8 bytes: below the FiiO minimum
         // the strict rule of every other FiiO: Input and Output 7 in one collection. This layout has no Input 7, so a KA15 is refused on it
-        assertFailsWith<IllegalStateException> { shape.qualify(DeviceTarget.KA15, 7) }
-        assertFailsWith<IllegalStateException> { shape.qualify(DeviceTarget.K13, 7) }
+        assertFailsWith<IllegalStateException> { shape.qualify(TestDac.KA15, 7) }
+        assertFailsWith<IllegalStateException> { shape.qualify(TestDac.K13, 7) }
         // the wire: the frame is padded to Output 7's size behind the ID, and a reply on Input 8 or 9 is parsed with that report's own size
         val payload = ByteArray(17).also { it[0] = 0xAA.toByte(); it[1] = 0x0A }
         val wire = shape.wire(7, out, payload)
@@ -169,12 +168,12 @@ class FiioAirLinkTest {
         assertEquals(65, s.rawSize(7, out)); assertEquals(65, s.rawSize(7, input)); assertEquals(s.owners.getValue(NativeHidReports.Key(7, out)), s.owners.getValue(NativeHidReports.Key(7, input)))
         assertTrue(s.rawSizes.keys.none { it.id == 8 || it.id == 9 }, "no Input 8 or 9")
         assertEquals(63, s.rawSize(1, out)); assertEquals(255, s.rawSize(5, out)); assertEquals(17, s.rawSize(2, input)); assertEquals(13, s.rawSize(6, input)); assertEquals(63, s.rawSize(3, NativeHidReports.Kind.FEATURE)); assertEquals(256, s.rawSize(0x20, NativeHidReports.Kind.FEATURE))
-        val target = DeviceTarget.FIIO_AIR_LINK ?: DeviceTarget.KA15 // the descriptor rule needs a target; with the switch off the KA15's minimum (17) is the same one
+        val target = TestDac.FIIO_AIR_LINK ?: TestDac.KA15 // the descriptor rule needs a target; with the switch off the KA15's minimum (17) is the same one
         // the reply set of Output 7 is the Input reports of its own collection: Input 7 only (Input 2 is 17 raw bytes, big enough, but sits in the other collection; Input 6 is too small anyway)
         assertEquals(listOf(7), s.collectionInputs(target, 7)); assertEquals(listOf(7), s.qualifyCollectionReplies(target, 7))
         assertEquals(listOf(2), s.collectionInputs(target, 1))
         // the strict rule of the other FiiO DACs holds on this layout too (Input and Output 7 in one collection), so a refusal is never the descriptor's
-        s.qualify(DeviceTarget.KA15, 7)
+        s.qualify(TestDac.KA15, 7)
         // the frame goes out padded to Output 7's 65 bytes, and a reply on Input 7 is parsed with that report's size; one of any other size is refused
         val payload = ByteArray(17).also { it[0] = 0xAA.toByte(); it[1] = 0x0A }
         val wire = s.wire(7, out, payload)
@@ -194,39 +193,39 @@ class FiioAirLinkTest {
         val consumer = NativeHidReports.parse(consumerDescriptor4033, undefinedDesktop = true)
         assertTrue(consumer.rawSizes.isEmpty())
         assertFailsWith<IllegalStateException> { consumer.qualifyCollectionReplies(target, 7) }
-        assertFailsWith<IllegalStateException> { consumer.qualify(DeviceTarget.KA15, 7) }
+        assertFailsWith<IllegalStateException> { consumer.qualify(TestDac.KA15, 7) }
     }
 
     @Test fun `the record is also found as 2972_4033 under the same exact USB name, in the identity list while the switch is on only, and 0158 is as it was`() {
-        val alt = GeneratedDevices.FIIO_AIR_LINK_ALT_USB.single()
+        val alt = usbCases.filter { it.recordId == "fiio-air-link" }.drop(1).single()
         assertEquals(recordId, alt.recordId); assertEquals(0x2972 to 0x4033, alt.vendorId to alt.productId); assertEquals("FIIO Air Link", alt.productName); assertTrue(alt.matchByName); assertTrue(alt.writes)
         // the identity list: both PIDs of the record while the switch is on, none while it is off, and every other row is the same
-        val on = DeviceTarget.usbRows(airLink = true); val off = DeviceTarget.usbRows(airLink = false)
+        val on = TestDac.usbRows(airLink = true); val off = TestDac.usbRows(airLink = false)
         assertEquals(listOf(0x0158, 0x4033), on.filter { it.recordId == recordId }.map { it.productId }); assertTrue(off.none { it.recordId == recordId })
         assertEquals(on.filter { it.recordId != recordId }, off)
         // the generated attach filter has its line whatever the switch says (as 0158's has)
-        assertTrue(GeneratedDevices.USB_IDS.any { it.recordId == recordId && it.productId == 0x4033 })
+        assertTrue(usbCases.any { it.recordId == recordId && it.productId == 0x4033 })
         // the lookup: only while the switch is on, only by VID, PID and the exact name; the target is the record's own and writes like it (no read-only identity)
-        for (other in listOf(null, "FIIO AIR LINK", "FiiO Air Link", "FIIO Air Link ", "", "FIIO KA15")) assertNull(DeviceTarget.findDevice(0x2972, 0x4033, other), "$other")
-        assertNull(DeviceTarget.find(0x2972, 0x4033)); assertNull(DeviceTarget.findDevice(0x2972, 0x4034, name)); assertNull(DeviceTarget.findDevice(0x31B2, 0x4033, name)); assertNull(DeviceTarget.findDevice(0x2972, 0x4032, name))
-        val target = DeviceTarget.findDevice(0x2972, 0x4033, name)
-        if (FiioAirLink.AIRLINK_TESTER) {
-            assertEquals(DeviceTarget.FIIO_AIR_LINK, assertNotNull(target)); assertEquals(target, DeviceTarget.findDevice(0x2972, 0x0158, name)); assertFalse(target.usbWritesOff)
-            assertEquals(recordId, DeviceTarget.recordIdOf(target)); assertTrue(FiioAirLink.isAirLink(target)); assertTrue(FiioAirLink.fallsBackToReport(target, firstRead = true)); assertFalse(FiioAirLink.fallsBackToReport(target, firstRead = false))
-            assertEquals(DeviceTarget.FIIO_AIR_LINK, DeviceTarget.findDevice(0x2972, 0x0158, name))
+        for (other in listOf(null, "FIIO AIR LINK", "FiiO Air Link", "FIIO Air Link ", "", "FIIO KA15")) assertNull(TestDac.findDevice(0x2972, 0x4033, other), "$other")
+        assertNull(TestDac.find(0x2972, 0x4033)); assertNull(TestDac.findDevice(0x2972, 0x4034, name)); assertNull(TestDac.findDevice(0x31B2, 0x4033, name)); assertNull(TestDac.findDevice(0x2972, 0x4032, name))
+        val target = TestDac.findDevice(0x2972, 0x4033, name)
+        if (FiioAirLink.enabled) {
+            assertEquals(TestDac.FIIO_AIR_LINK, assertNotNull(target)); assertEquals(target, TestDac.findDevice(0x2972, 0x0158, name)); assertFalse(target.usbWritesOff)
+            assertEquals(recordId, TestDac.recordIdOf(target)); assertTrue(FiioAirLink.isAirLink(target)); assertTrue(FiioAirLink.fallsBackToReport(target, firstRead = true)); assertFalse(FiioAirLink.fallsBackToReport(target, firstRead = false))
+            assertEquals(TestDac.FIIO_AIR_LINK, TestDac.findDevice(0x2972, 0x0158, name))
         } else {
-            assertNull(target); assertNull(DeviceTarget.findRecord(0x2972, 0x4033, name)); assertNull(DeviceTarget.findRecordUnfiltered(0x2972, 0x4033, name)); assertNull(DeviceTarget.findDevice(0x2972, 0x0158, name))
+            assertNull(target); assertNull(TestDac.findRecord(0x2972, 0x4033, name)); assertNull(TestDac.findRecordUnfiltered(0x2972, 0x4033, name)); assertNull(TestDac.findDevice(0x2972, 0x0158, name))
         }
     }
 
     @Test fun `only the Air Link falls back to the report path, and only on the first read of a connection`() {
-        val airLink = DeviceTarget.FIIO_AIR_LINK
+        val airLink = TestDac.FIIO_AIR_LINK
         if (airLink != null) {
             assertTrue(FiioAirLink.fallsBackToReport(airLink, firstRead = true)); assertFalse(FiioAirLink.fallsBackToReport(airLink, firstRead = false))
             assertTrue(FiioAirLink.isAirLink(airLink))
         }
-        for (other in listOf(DeviceTarget.KA15, DeviceTarget.K13, DeviceTarget.MELODY, DeviceTarget.TINY_A, DeviceTarget.FIIO_JA11, DeviceTarget.RETRO_NANO, DeviceTarget.FIIO_JIEZI,
-            DeviceTarget.MICRO, DeviceTarget.ALLEGRO_MINI, DeviceTarget.MOONDROP_DUSK)) {
+        for (other in listOf(TestDac.KA15, TestDac.K13, TestDac.MELODY, TestDac.TINY_A, TestDac.FIIO_JA11, TestDac.RETRO_NANO, TestDac.FIIO_JIEZI,
+            TestDac.MICRO, TestDac.ALLEGRO_MINI, TestDac.MOONDROP_DUSK)) {
             assertFalse(FiioAirLink.fallsBackToReport(other, firstRead = true), other.caps.name); assertFalse(FiioAirLink.isAirLink(other), other.caps.name)
         }
     }

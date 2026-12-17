@@ -87,8 +87,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.model.AppModel
+import io.github.chronosauros.contour.model.create
+import io.github.chronosauros.contour.model.overwriteSent
+import io.github.chronosauros.contour.model.restoreSent
+import io.github.chronosauros.contour.model.saveAllAsSent
+import io.github.chronosauros.contour.model.setArchived
+import io.github.chronosauros.contour.model.undo
 import io.github.chronosauros.contour.model.DacEditor
 import io.github.chronosauros.contour.model.ImportFile
 import io.github.chronosauros.contour.model.Importer
@@ -117,9 +124,9 @@ import io.github.chronosauros.contour.ui.sheets.ValueSheet
 import io.github.chronosauros.contour.ui.tune.Param
 import io.github.chronosauros.contour.ui.tune.TuneActions
 import io.github.chronosauros.contour.ui.tune.TuneScreen
-import io.github.chronosauros.contour.usb.DeviceController
-import io.github.chronosauros.contour.usb.Link
-import io.github.chronosauros.contour.usb.ResetUi
+import io.github.chronosauros.contour.model.AppSession
+import io.github.chronosauros.contour.model.Link
+import io.github.chronosauros.contour.model.ResetUi
 import io.github.chronosauros.contour.usb.UnknownDac
 import io.github.chronosauros.contour.usb.UnknownDacs
 import io.github.chronosauros.contour.ui.dac.TestDacPage
@@ -149,7 +156,7 @@ private class UndoVisuals(override val message: String, override val actionLabel
 @Composable
 fun ContourApp(
     model: AppModel,
-    device: DeviceController,
+    device: AppSession,
     sender: Sender,
     editor: DacEditor,
     initialPage: Int,
@@ -163,13 +170,13 @@ fun ContourApp(
     /** The USB audio devices Contour does not support that are attached: the NEW DAC pill and card read them. */
     unknownDacs: UnknownDacs? = null,
 ) {
-    LaunchedEffect(device.protocol) { model.protocol = device.protocol }
-    // An import with no DAC attached is fitted to the last DAC found, not to the Micro the editor falls back to (audit 10.11.2026, L7). Nothing reaches a DAC here.
+    EndpointPicker(device)
+    // Offline imports use the last connected DAC for fitting. Nothing reaches a DAC here.
     val appContext = LocalContext.current.applicationContext
-    val lastDac = remember { LastDac(appContext) }
+    val lastDac = remember { LastDac(appContext, model.editors) }
     LaunchedEffect(device.protocol, device.link) {
-        val attached = device.link != Link.NO_DAC
-        if (attached) lastDac.seen(device.protocol)
+        val attached = device.record != null
+        if (attached && device.addedDac == null) lastDac.seen(device.protocol)
         model.importTarget = if (attached) device.protocol else lastDac.target ?: device.protocol
     }
     val haptics = rememberHaptics()
@@ -200,7 +207,8 @@ fun ContourApp(
         val prefs = remember { context.getSharedPreferences("ui", Context.MODE_PRIVATE) }
         // DAC | EQ | LIBRARY while the DAC has a settings list, EQ | LIBRARY otherwise. Pages are logical ids ([Page]); the pager keys its
         // pages by id, so a DAC page appearing or going away moves no one: EQ stays EQ.
-        val hasDac = device.dacTarget != null
+        val testDac = device.addedDac ?: unknownDacs?.added?.takeIf { device.record == null }
+        val hasDac = device.settings.target != null || testDac != null
         val dacEdits = remember(device, device.link, device.protocol, device.connectionEpoch) { DacEdits() }
         val pages = remember(hasDac) { if (hasDac) listOf(Page.DAC, Page.TUNE, Page.LIBRARY) else listOf(Page.TUNE, Page.LIBRARY) }
         val pagesNow = rememberUpdatedState(pages)
@@ -230,8 +238,9 @@ fun ContourApp(
         }
         // Page requests from the model (tap on a row, a new profile) and the review hooks. Clearing the request
         // must not cancel the slide, so the slide runs in its own coroutine.
-        LaunchedEffect(pager) {
-            snapshotFlow { model.pageRequest }.filterNotNull().collect { p ->
+        LaunchedEffect(pager, device) {
+            snapshotFlow { model.pageRequest?.takeIf { it != Page.DAC || Page.DAC in pagesNow.value } }
+                .filterNotNull().collect { p ->
                 model.pageRequest = null
                 sender.leaveAb { scope.launch { pagesNow.value.indexOf(p).takeIf { it >= 0 }?.let { pager.animateScrollToPage(it) } } }
             }
@@ -271,8 +280,8 @@ fun ContourApp(
         }
         // The DAC Settings page reads the DAC when it settles with a DAC connected, and again after a (re)connect while it is open.
         val onDacPage = logicalPage(pager.settledPage) == Page.DAC
-        LaunchedEffect(onDacPage, device.link, device.connectReads, hasDac) {
-            if (onDacPage && !device.dacIsPreview && device.link == Link.CONNECTED) device.readSettings()
+        LaunchedEffect(onDacPage, device.link, device.connectionEpoch, hasDac) {
+            if (onDacPage && !device.settings.isPreview && device.link == Link.CONNECTED) device.read()
         }
         // Swipes have no page-button callback: restore as soon as the pager targets any page but EQ (Library, and the DAC page: no DAC setting is written
         // while B plays, since a setting write that ends with a flash save could store B).
@@ -394,17 +403,16 @@ fun ContourApp(
                 if (logical == Page.DAC) {
                     Column(Modifier.fillMaxSize().testTag("page_dac")) {
                         val pageTop = abRestoreWarning(sender, top)
-                        val testDac = device.protocol.added?.takeIf { device.dacIsTest }
                         if (testDac != null) {
                             // an added (TEST) DAC has no settings: SEND REPORT and REMOVE FROM CONTOUR (held), which forgets it and touches nothing on it
                             TestDacPage(testDac, pageTop, bottom, onToast = ::toast) {
-                                if (device.protocol.added != testDac || !device.dacIsTest) return@TestDacPage
+                                if ((device.addedDac ?: unknownDacs?.added) != testDac) return@TestDacPage
                                 if (!io.github.chronosauros.contour.usb.AddedStore.tryRemove(context.applicationContext, testDac)) {
                                     toast(UiText.res(R.string.app_not_saved))
                                     return@TestDacPage
                                 }
                                 io.github.chronosauros.contour.usb.TestWatch.forget(context.applicationContext, testDac)
-                                if (device.isSimulated) { device.simulate(null) } else { unknownDacs?.refresh(); device.refresh(read = true) }
+                                unknownDacs?.refresh()
                             }
                         } else {
                             DacScreen(device, dacEdits, pageTop, bottom, onNotSent = ::toast, onBack = { model.pageRequest = Page.DAC })
@@ -537,17 +545,12 @@ fun ContourApp(
             is Sheet.Value -> ValueSheet(model, s.param, close)
             is Sheet.BandActions -> BandSheet(model, s.index, close)
             is Sheet.SendFailure -> SendFailureSheet(s.reason, close)
-            is Sheet.Report -> ReportSheet(s.dac, close, { toast(it) }) { added ->
-                // ADD TO CONTOUR: the DAC is stored; it is connected like any supported one (a simulated unknown device becomes the simulated unit of its template)
-                io.github.chronosauros.contour.core.DeviceTarget.forAdded(added)?.let { t ->
-                    if (s.dac.key.startsWith("simulated:")) { unknownDacs?.simulate(null); device.simulateAdded(t) } else { unknownDacs?.refresh(); device.refresh(read = true) }
-                }
-            }
+            is Sheet.Report -> ReportSheet(s.dac, close, { toast(it) }) { unknownDacs?.refresh() }
 
             null -> Unit
         }
         // The factory reset sheet is outside the DAC SETTINGS page: the DAC leaves the bus after the reset and the page goes with it.
-        if (device.resetUi != ResetUi.Idle) FactoryResetSheet(device)
+        if (device.reset.ui != ResetUi.Idle) FactoryResetSheet(device)
         // The replug test of a DAC under test: asks for the unplug after a verified send, then shows the result with REPORT (TestWatch.guide; closing it leaves the card in the Library)
         io.github.chronosauros.contour.usb.TestWatch.guide?.let { io.github.chronosauros.contour.ui.sheets.ReplugSheet(it) { t -> toast(t) } }
 
@@ -679,7 +682,11 @@ private fun PageHalf(label: String, icon: ImageVector, color: Color, modifier: M
     Row(modifier.fillMaxHeight(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, style = Type.button, color = color, maxLines = 1)
+        // A label too wide for its third steps down until it fits instead of being cut (Japanese ライブラリ at a large font size); the English labels fit at full size
+        androidx.compose.foundation.text.BasicText(
+            label, style = Type.button.copy(color = color), maxLines = 1,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = Type.button.fontSize, stepSize = 1.sp),
+        )
     }
 }
 

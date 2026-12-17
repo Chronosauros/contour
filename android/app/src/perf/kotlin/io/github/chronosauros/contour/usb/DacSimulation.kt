@@ -1,7 +1,15 @@
 package io.github.chronosauros.contour.usb
 
-import io.github.chronosauros.contour.core.DeviceTarget
+import android.os.SystemClock
+import io.github.chronosauros.contour.core.AddedDac
+import io.github.chronosauros.contour.core.AddedDacs
+import io.github.chronosauros.contour.core.runtimeRecord
+import io.github.chronosauros.contour.core.native.UnknownTest
 import io.github.chronosauros.contour.core.native.NativePort
+import io.github.chronosauros.contour.device.*
+import io.github.chronosauros.contour.platform.*
+import io.github.chronosauros.contour.platform.storage.SessionStores
+import io.github.chronosauros.contour.session.*
 import io.github.chronosauros.contour.usb.sim.SimDusk
 import io.github.chronosauros.contour.usb.sim.SimFiio
 import io.github.chronosauros.contour.usb.sim.SimFosi
@@ -10,78 +18,138 @@ import io.github.chronosauros.contour.usb.sim.SimIo
 import io.github.chronosauros.contour.usb.sim.SimKtMicro
 import io.github.chronosauros.contour.usb.sim.SimMoondrop
 import io.github.chronosauros.contour.usb.sim.SimWalkPlay
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.*
 
-/**
- * The simulated DACs of the review builds (perf and debug; release and beta compile a stub of this object that makes none): `--es simulate <dac>` makes the app behave as if that DAC
- * were attached and connected, with no USB involved (see MainActivity and [DeviceController.simulate]). Each unit is a fake DAC speaking the real protocol, so the real sessions, the
- * real read and the real send run on it; its registers, slots and settings stay in memory for the process, so a read after a send shows what the send wrote, until the app is
- * force-stopped. Names: micro, max, trn, ka15, k13, melody, tinya, dawn, ds3, ds3-uac1, allegro, ad1pro (the Kiwi Ears AD1 Pro's record, while KtMicroCatalog.AD1PRO_TESTER; a fake KT unit with the Allegro Mini's registers), echo, ember, dusk, freedsp (the FreeDSP Mini tester entry on slot 7: it answers its three read frames, takes PEAK and shelf band writes with a commit and a save and the pre-gain with its own save into a RAM and a flash bank, and fails on any other frame), freedsp-bass (the same unit on slot 1, Bass Enhance), freedsp-odd (slot 7 with a LOW SHELF band, a band of unknown type code 9 and a PEAK at +15 dB), freedsp-loud (all PEAK, one at +15 dB), freedsp-shelf (slot 7 with a LOW SHELF 105 Hz +4.0 dB and a HIGH SHELF 8000 Hz -3.0 dB, pre-gain -4.0 dB), freedsp-drop (ignores band frame 0), freedsp-replug (replugs the freedsp unit: RAM back from flash).
- */
-object DacSimulation {
+internal object DacSimulation {
     private val units = HashMap<String, NativePort>()
 
-    /** The simulated DAC [name], or null for a name this build does not simulate. Opening it again gives the same DAC with what it holds now. */
-    /** The simulated unit of an ADDED DAC [target] (the same fake DAC as its template speaks), keyed apart from the named ones; null when its template has no simulator. */
-    fun openAdded(target: DeviceTarget): DacHandle? {
-        val dac = synchronized(units) {
-            units.getOrPut("added:${target.caps.name}") {
-                when {
-                    target.fiio != null -> SimFiio(target)
-                    target.ktMicro != null -> SimKtMicro()
-                    else -> SimWalkPlay(requireNotNull(target.walkplayProfile ?: return null), peakOnly = true)
-                }
-            }
+    fun create(request: String, host: ContourAppContainer, root: File,
+               clock: Clock = Clock { SystemClock.elapsedRealtime() },
+               scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+               environment: () -> DeviceReport.Env = { DeviceReport.Env.current() }): Pair<ContourAppContainer, ReviewLink?> {
+        val names = request.split(',').map { it.trim() }
+        val link = names.firstNotNullOfOrNull { open(it, host.catalog, units) }
+        val app = ContourAppContainer(host.catalog, host.channel, SessionStores(File(root, "review-session")),
+            clock, opener = link ?: LinkOpener { error("No simulated DAC") }, scope = scope)
+        TestWatch.useMemory()
+        val added = names.firstNotNullOfOrNull { added(it) }?.takeUnless { "keyx" in names }
+        AddedDacs.set(listOfNotNull(added))
+        app.replaceAdded(AddedDacs.list())
+        if (added != null) {
+            val dac = subject(added)
+            val passed = UnknownTest.Outcome(UnknownTest.Status.PASSED, true, true, null, false)
+            TestWatch.onAdded(null, added, DeviceReport.payloadJson(dac, environment(), null, passed))
         }
-        return DacHandle(null, target, "simulated:added") { guard -> SimIo(target, dac, guard) }
+        return app to link
     }
 
-    private fun openFosi(dac: SimFosi): DacHandle {
-        val m = dac.identity
-        val target = requireNotNull(DeviceTarget.findRecordUnfiltered(m.vendorId, m.productId, m.productName))
-        val key = "simulated:ds3:%04X:%04X".format(m.vendorId, m.productId)
-        return DacHandle(null, target, key, reattach = { openFosi(dac) }) { guard -> SimIo(target, dac, guard) }
+    private fun added(name: String) = when (name) {
+        "added-walkplay" -> AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4317, "Kart Aura Pro", 10)
+        "added-kt" -> AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Allegro Nano", 5, 24000)
+        "keyx" -> AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4321, "Truthear KEYX", 10)
+        else -> null
     }
 
-    fun open(name: String): DacHandle? {
+    private fun subject(a: AddedDac) = UnknownDacSimulation.open("keyx")!!.single().copy(
+        key = "simulated:added-${a.pid}", vid = a.vid, pid = a.pid, name = a.name, maker = null)
+
+    fun unknown(name: String) = added(name)?.let { listOf(subject(it)) }
+
+    fun open(name: String, catalog: DeviceCatalog, units: MutableMap<String, NativePort> = mutableMapOf()): ReviewLink? {
+        added(name)?.let { a ->
+            // KEYX is visible on the bus before ADD, but has no matching session record yet.
+            val channel = ReleaseChannel.REVIEW
+            val record = requireNotNull(a.runtimeRecord(catalog.enabledFeatures(channel), nameDigest(a.name)))
+            val device = RuntimeDeviceOverlay(catalog, channel, listOf(record)).bind(record.id, false)
+            val port = synchronized(units) {
+                units.getOrPut(name) { if (a.kind == AddedDac.Kind.KT_MICRO) SimKtMicro() else SimWalkPlay(device) }
+            }
+            return Bus(port) { requireNotNull(record.transports.single().usb) }
+        }
         if (name == "ds3" || name == "ds3-uac1") {
             val dac = synchronized(units) { units.getOrPut(name) { SimFosi(uac1 = name == "ds3-uac1") } }
-            return openFosi(dac as SimFosi)
+            return Bus(dac) {
+                (dac as SimFosi).endpoint
+            }
         }
-        if (name == "freedsp-replug") { (synchronized(units) { units["freedsp"] } as? SimFreeDspMini)?.replug(); return open("freedsp") }
-        val target = when (name) {
-            "micro" -> DeviceTarget.MICRO
-            "max" -> DeviceTarget.MAX
-            "trn" -> DeviceTarget.TRN
-            "ka15" -> DeviceTarget.KA15
-            "k13" -> DeviceTarget.K13
-            "melody" -> DeviceTarget.MELODY
-            "tinya" -> DeviceTarget.TINY_A
-            "dawn" -> DeviceTarget.DAWN_PRO_2
-            "freedsp", "freedsp-bass", "freedsp-odd", "freedsp-loud", "freedsp-shelf", "freedsp-drop" -> DeviceTarget.FREEDSP_MINI
-            "allegro" -> DeviceTarget.ALLEGRO_MINI
-            "ad1pro" -> DeviceTarget.KIWI_EARS_AD1_PRO ?: return null
-            "airlink", "airlink-newfw", "airlink-stuck" -> DeviceTarget.FIIO_AIR_LINK ?: return null
-            "dusk" -> DeviceTarget.MOONDROP_DUSK
-            "may" -> DeviceTarget.MOONDROP_MAY
-            "echo" -> DeviceTarget.ECHO_A
-            "ember" -> DeviceTarget.AFUL_EMBER_01
+        if (name == "freedsp-replug") {
+            (synchronized(units) { units["freedsp"] } as? SimFreeDspMini)?.replug()
+            return open("freedsp", catalog, units)
+        }
+        val id = when (name) {
+            "micro" -> "crinear-protocol-micro"
+            "max" -> "crinear-protocol-max"
+            "trn" -> "trn-black-pearl"
+            "ka15" -> "fiio-ka15"
+            "k13" -> "fiio-k13-r2r"
+            "melody" -> "snowsky-melody"
+            "tinya" -> "snowsky-tiny-a"
+            "dawn" -> "moondrop-dawn-pro-2"
+            "freedsp", "freedsp-bass", "freedsp-odd", "freedsp-loud", "freedsp-shelf", "freedsp-drop" -> "moondrop-freedsp-mini"
+            "jm12" -> "jcally-jm12"
+            "allegro" -> "kiwi-ears-allegro-mini"
+            "ad1pro" -> "kiwi-ears-ad1-pro"
+            "airlink", "airlink-newfw", "airlink-stuck" -> "fiio-air-link"
+            "dusk" -> "moondrop-dusk"
+            "may" -> "moondrop-may"
+            "echo" -> "moondrop-echo-a"
+            "octave" -> "nicehck-octave"
+            "ember" -> "aful-ember-01"
             else -> return null
         }
+        val target = catalog.bind(id, ReleaseChannel.REVIEW)
+        val preview = catalog.preview(id)
         val dac = synchronized(units) {
             units.getOrPut(name) {
                 when {
                     // the Air Link on firmware 2.3.0 as the two readings of 09.12.2026 have it: on Pop, its user slots at 160-162 (slot 8 ignored), or ignoring every switch
-                    name == "airlink-newfw" -> SimFiio(target, startSlot = 1, reachable = (0..6).toSet() + setOf(160, 161, 162))
-                    name == "airlink-stuck" -> SimFiio(target, startSlot = 1, reachable = emptySet())
-                    target.fiio != null -> SimFiio(target)
-                    target.moondrop?.freedspMini == true -> SimFreeDspMini(slot = if (name == "freedsp-bass") 1 else 7, variant = name.removePrefix("freedsp-").takeIf { it in setOf("odd", "loud", "shelf", "drop") }.orEmpty())
-                    target.moondrop != null -> SimMoondrop()
-                    target.ktMicro != null -> SimKtMicro()
-                    target.gen1 != null -> SimDusk(requireNotNull(target.gen1))
-                    else -> SimWalkPlay(requireNotNull(target.walkplayProfile))
+                    name == "airlink-newfw" -> SimFiio(target, preview, startSlot = 1, reachable = (0..6).toSet() + setOf(160, 161, 162))
+                    name == "airlink-stuck" -> SimFiio(target, preview, startSlot = 1, reachable = emptySet())
+                    name in setOf("ka15", "k13", "melody", "tinya", "airlink") -> SimFiio(target, preview)
+                    name.startsWith("freedsp") -> SimFreeDspMini(line = UsbLog::line, tx = UsbLog::tx, rx = UsbLog::rx, slot = if (name == "freedsp-bass") 1 else 7, variant = name.removePrefix("freedsp-").takeIf { it in setOf("odd", "loud", "shelf", "drop") }.orEmpty())
+                    name == "dawn" -> SimMoondrop()
+                    name in setOf("allegro", "ad1pro", "jm12") -> SimKtMicro()
+                    name == "dusk" || name == "may" -> SimDusk(target)
+                    else -> SimWalkPlay(target)
                 }
             }
         }
-        return DacHandle(null, target, "simulated:$name") { guard -> SimIo(target, dac, guard) }
+        val route = catalog.record(id).transports.single { it.kind == TransportKind.USB_HID }
+        return Bus(dac) { requireNotNull(route.usb) }
+    }
+
+    /** Closing after the terminal transfer emulates the firmware reboot. Always
+     * submit absence and a fresh enumeration through the ordinary host FIFO. */
+    private class Bus(val dac: NativePort, val identity: () -> UsbIdSpec) : ReviewLink {
+        private lateinit var app: ContourAppContainer
+        private var current: AttachedEndpoint? = null
+        override fun attach(container: ContourAppContainer) {
+            app = container
+            val usb = identity()
+            current = AttachedEndpoint(PhysicalEndpointId(UUID.randomUUID().toString()), TransportKind.USB_HID,
+                true, usb.vid, usb.pid, usb.productName, localUnitKey = "review-unit", uac2Audio = true)
+            app.simulate(TransportKind.USB_HID, listOfNotNull(current))
+        }
+
+        override suspend fun open(endpoint: AttachedEndpoint): OpenedLink {
+            check(current == endpoint)
+            return object : OpenedLink {
+                private var closed = false
+                override val link = DeviceLink.UsbHid(SimIo(dac) { check(!closed && endpoint == current) })
+                override fun close() {
+                    if (closed) return
+                    closed = true
+                    if (app.hub.state.value !is HubState.AwaitingReturn || endpoint != current) return
+                    current = null
+                    app.simulate(TransportKind.USB_HID, emptyList())
+                    app.scope.launch {
+                        delay(120)
+                        if (current == null) attach(app)
+                    }
+                }
+            }
+        }
     }
 }

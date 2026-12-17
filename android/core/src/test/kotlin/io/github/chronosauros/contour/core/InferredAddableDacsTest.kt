@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 /**
  * The two tester switches of the ADD offer for WalkPlay DACs (Contour 1.9.3): the inferred product ids of issues #41, #42, #51, #53 and #83 ([InferredAddableDacs]) and SchemeNo15
- * ([AddedDacs.SCHEME15_TESTER]). On: added with the template of their scheme and its band count only. Off: report only, as in 1.9.2.
+ * ([AddedDacs.scheme15Enabled]). On: added with the template of their scheme and its band count only. Off: report only, as in 1.9.2.
  */
 class InferredAddableDacsTest {
     @AfterTest fun clear() { AddedDacs.set(emptyList()) }
@@ -55,7 +55,7 @@ class InferredAddableDacsTest {
         val a = assertNotNull(AddedDacs.templateFor(read(10), plan(), name, 0x39A4, inferred = true))
         assertEquals(AddedDac.Kind.WALKPLAY_MAX, a.kind); assertEquals(10, a.bands)
         assertEquals(setOf(FilterType.PEAK), a.offeredTypes)
-        val t = assertNotNull(DeviceTarget.forAdded(a))
+        val t = assertNotNull(TestDac.forAdded(a))
         assertEquals(setOf(FilterType.PEAK), t.caps.types); assertEquals(10, t.caps.bands)
         val shelf = Profile("bass", "BASS BOOST", bands = listOf(Band("a", FilterType.LOW_SHELF, 105.0, 5.0, 0.7)), preampDb = null, createdAt = 0, updatedAt = 0)
         assertEquals(listOf("Band 1: outside $name supported types/ranges"), t.issues(shelf))

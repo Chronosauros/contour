@@ -94,6 +94,11 @@
     "evidenceCaveats": ["No capture file: the identity 2972:0102 \"JadeAudio JA11\" was read on the owner's unit; devicePEQ's disconnectOnSave true was confirmed on it (SAVE takes it off USB for about 2.3 s)"]
   },
   "tested": {
+    "hardwareProofs": [
+      "2026-11-11-fiio-ja11-03-mac: 14 USER1 edge writes read after SAVE.",
+      "2026-11-11-fiio-ja11-10-phone: USER1 cold read after SAVE and replug.",
+      "Issue #24, 2026-12-03: UAC1 descriptor only. PID 0101 read-only by decision of 2026-12-06."
+    ],
     "date": "2026-11-11",
     "firmware": "2.20 (FiiO JA11 firmware V2.2, bcdDevice 0x0220; command 0x0B reads 02 14)",
     "contour": "1.6.6-perf on wip/devices-batch: Mac bench jar 960424b9, phone APK 87f87f2e (0e27c6c) on a Nothing A065, Android 15",
@@ -103,5 +108,141 @@
     "settings": { "result": "pass", "note": "Mac, run 2026-11-11-fiio-ja11-03-mac T14: volume 60 to 59 and back, read back, about 1.1 s a write and no USB drop (59 plays 1.02 dB below 60, run 09); in-line mic 0 to 1 and back, read back after each re-enumeration (about 2.4 s a write). Phone, run 2026-11-11-fiio-ja11-10-phone: volume 60 to 57 and back and mic 1 to 0 and back from the DAC page, each read back (the mic after the unit's return). USB audio (0x20) is read only." },
     "beyondVendor": "FiiO Control offers PEAK, LOW_SHELF and HIGH_SHELF, its presets, volume and the in-line mic; Contour adds LOW_PASS and HIGH_PASS (they play as pass filters) and offers USER1, volume and mic; everything else equals FiiO Control (5 bands, +-12 dB, 20-20000 Hz, Q 0.1-10).",
     "runs": ["run:2026-11-11-fiio-ja11-01-mac", "run:2026-11-11-fiio-ja11-02-mac", "run:2026-11-11-fiio-ja11-03-mac", "run:2026-11-11-fiio-ja11-04-mac-eq", "run:2026-11-11-fiio-ja11-06-mac-max12", "run:2026-11-11-fiio-ja11-07-mac-hp", "run:2026-11-11-fiio-ja11-08-mac-presets", "run:2026-11-11-fiio-ja11-09-mac-volume", "run:2026-11-11-fiio-ja11-10-phone", "run:2026-11-13-fiio-ja11-01-mac-preamp", "run:2026-11-13-fiio-ja11-02-mac-preamp-offset", "run:2026-11-13-fiio-ja11-04-mac-preamp-fullscale", "run:2026-11-13-fiio-ja11-05-mac-shelf-highq"]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-11",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 10610, "pid": 258, "productName": "JadeAudio JA11", "matchByName": true, "readOnly": false},
+      "altIds": [{"vid": 10610, "pid": 257, "productName": "JadeAudio JA11", "matchByName": true, "readOnly": true}]
+    }
+  ],
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 200, "afterSaveMs": 800, "returnWithinMs": 45000},
+  "peqModel": {
+    "vendorSpec": {
+      "bands": {
+        "value": 5,
+        "origin": "vendor",
+        "evidence": "JA11 FiiO Control 4.6.2 device 109, 2026-11-11-fiio-ja11-01-mac and tested.beyondVendor."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "vendor",
+        "evidence": "JA11 FiiO Control 4.6.2 device 109, 2026-11-11-fiio-ja11-01-mac and tested.beyondVendor."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "vendor",
+        "evidence": "JA11 FiiO Control 4.6.2 device 109, 2026-11-11-fiio-ja11-01-mac and tested.beyondVendor."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "vendor",
+        "evidence": "JA11 FiiO Control 4.6.2 device 109, 2026-11-11-fiio-ja11-01-mac and tested.beyondVendor."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "vendor",
+        "evidence": "JA11 FiiO Control 4.6.2 device 109, 2026-11-11-fiio-ja11-01-mac and tested.beyondVendor."
+      }
+    },
+    "stored": {
+      "bands": {"value": 5, "origin": "readback", "evidence": "2026-11-11-fiio-ja11-03-mac: 14 USER1 edge writes read after SAVE."},
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-11-11-fiio-ja11-03-mac: 14 USER1 edge writes read after SAVE."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "readback",
+        "evidence": "2026-11-11-fiio-ja11-03-mac: 14 USER1 edge writes read after SAVE."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-11-11-fiio-ja11-03-mac: 14 USER1 edge writes read after SAVE."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS"],
+        "origin": "readback",
+        "evidence": "2026-11-11-fiio-ja11-03-mac: 14 USER1 edge writes read after SAVE. LP and HP play in 2026-11-11-fiio-ja11-04-mac-eq, 2026-11-11-fiio-ja11-06-mac-max12, 2026-11-11-fiio-ja11-07-mac-hp. BP flat and AP unproven, both excluded."
+      },
+      "preamp": {
+        "value": {"min": -24, "max": 0, "step": 0.1},
+        "origin": "measured",
+        "evidence": "2026-11-11-fiio-ja11-03-mac read -12 to +12 including -11.9. 2026-11-13-fiio-ja11-02-mac-preamp-offset, 2026-11-13-fiio-ja11-04-mac-preamp-fullscale measured the +12 dB offset."
+      },
+      "preampWholeDb": {
+        "value": false,
+        "origin": "readback",
+        "evidence": "2026-11-11-fiio-ja11-03-mac: 14 USER1 edge writes read after SAVE. Register -11.9 dB held."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-11-11-fiio-ja11-04-mac-eq, 2026-11-11-fiio-ja11-06-mac-max12, 2026-11-11-fiio-ja11-07-mac-hp and 2026-11-13-fiio-ja11-05-mac-shelf-highq: PK and shelves track register Q."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-11-11-fiio-ja11-04-mac-eq, 2026-11-11-fiio-ja11-06-mac-max12, 2026-11-11-fiio-ja11-07-mac-hp and 2026-11-13-fiio-ja11-05-mac-shelf-highq: PK and shelves track register Q."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-11-11-fiio-ja11-04-mac-eq, 2026-11-11-fiio-ja11-06-mac-max12, 2026-11-11-fiio-ja11-07-mac-hp and 2026-11-13-fiio-ja11-05-mac-shelf-highq: PK and shelves track register Q."
+      },
+      "designRateHz": {
+        "value": 192000,
+        "origin": "measured",
+        "evidence": "2026-11-11-fiio-ja11-04-mac-eq, 2026-11-11-fiio-ja11-06-mac-max12, 2026-11-11-fiio-ja11-07-mac-hp and 2026-11-13-fiio-ja11-05-mac-shelf-highq: PK and shelves track register Q."
+      }
+    },
+    "wireEncoding": {"format": "FiiO HID report 2, integer Hz, gain and preamp x10, Q x100, preamp register offset +12 dB"},
+    "appPolicy": [],
+    "unknown": []
+  },
+  "settingsModel": [
+    {
+      "id": "volume",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-11-fiio-ja11-03-mac T14 and 2026-11-11-fiio-ja11-10-phone: mic after reconnect, volume measured in 2026-11-11-fiio-ja11-09-mac-volume."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "mic",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-11-fiio-ja11-03-mac T14 and 2026-11-11-fiio-ja11-10-phone: mic after reconnect, volume measured in 2026-11-11-fiio-ja11-09-mac-volume."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    },
+    {
+      "id": "uac",
+      "storedWritable": {
+        "value": false,
+        "origin": "unverified_template",
+        "evidence": "FiiO JadeAudio JA11 tested.settings: USB AUDIO read only. Mode changes from Contour unverified."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

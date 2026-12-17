@@ -1,0 +1,133 @@
+{
+  "id": "test-ktmicro",
+  "name": "Test ktmicro",
+  "vendor": "Test",
+  "family": "ktmicro",
+  "stage": "beta",
+  "addedAt": "2026-12-15",
+  "usb": {
+    "vid": 65534,
+    "pid": 1,
+    "productName": "Test ktmicro",
+    "matchByName": true
+  },
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "beta",
+      "readOnly": false,
+      "usb": {
+        "vid": 65534,
+        "pid": 1,
+        "productName": "Test ktmicro",
+        "matchByName": true
+      }
+    }
+  ],
+  "driver": {
+    "reportId": 75,
+    "payloadBytes": 10,
+    "readOp": "0x52",
+    "writeOp": "0x57",
+    "bandRegisters": {
+      "base": "0x26",
+      "perBand": 2,
+      "layout": [
+        "gainFrequency",
+        "qType"
+      ]
+    },
+    "writeAck": 3,
+    "eqEnableRegister": "0x24",
+    "eqEnableOn": 3,
+    "eqEnableOff": 2,
+    "saveCommand": "0x53",
+    "digitalGainRegister": "0x66",
+    "globalGainRegister": "0x3B",
+    "reconnectAfterSave": true,
+    "eqEnableStatusBytes": true,
+    "sendTurnsEqOn": false,
+    "eqSwitchBit": true
+  },
+  "slots": {
+    "user": [
+      0
+    ],
+    "stock": [],
+    "bypass": null,
+    "names": "none"
+  },
+  "settingsModel": [],
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 5,
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "freqHz": {
+        "value": {
+          "min": 14,
+          "max": 19500
+        },
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "gainDb": {
+        "value": {
+          "min": -9,
+          "max": 11
+        },
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "q": {
+        "value": {
+          "min": 0.25,
+          "max": 8
+        },
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "types": {
+        "value": [
+          "PEAK"
+        ],
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      },
+      "designRateHz": {
+        "value": 48000,
+        "origin": "unverified_template",
+        "evidence": "Synthetic test only"
+      }
+    },
+    "wireEncoding": {
+      "format": "Synthetic ktmicro"
+    },
+    "appPolicy": [],
+    "unknown": []
+  },
+  "persistence": {
+    "writeMode": "save_disconnects"
+  },
+  "ab": {
+    "mode": "none",
+    "ramWrite": "unknown"
+  },
+  "timing": {
+    "minWriteGapMs": 0,
+    "afterSaveMs": 1000,
+    "returnWithinMs": 45000
+  },
+  "tested": {
+    "hardwareProofs": []
+  }
+}

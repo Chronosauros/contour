@@ -36,7 +36,7 @@ enum class Param(@StringRes val labelRes: Int, val unit: String, val scale: Scal
 
     /**
      * `20 000 Hz`, `-10.0 dB`, `10.00` - one line, never wrapped. [wholeDb]: the DAC keeps a whole-dB preamp only
-     * (DeviceTarget.preampStep 1), so a whole preamp reads `-4 dB`, not `-4.0 dB` that invites typing tenths (user report 11.11.2026).
+     * (DeviceEditorSpec.preampStep 1), so a whole preamp reads `-4 dB`, not `-4.0 dB` that invites typing tenths (user report 11.11.2026).
      */
     fun text(v: Double, wholeDb: Boolean = false): String = when (this) {
         FREQ -> "${Fmt.freq(v)} Hz"
@@ -61,7 +61,7 @@ enum class Param(@StringRes val labelRes: Int, val unit: String, val scale: Scal
         PREAMP -> fullDb(v) ?: wholeText(v, wholeDb) ?: Fmt.gain(v).removePrefix("+")
     }
 
-    /** The slider scale for the connected DAC's ranges (Micro/Max: [scale] itself; KA15: gain -12..+12 dB). */
+    /** Slider scale adjusted to the connected DAC's ranges. */
     fun scaleFor(caps: DeviceCapabilities, type: FilterType? = null): Scale? = when (this) {
         FREQ -> Scale.FREQ.bounded(caps.freqMinHz, caps.freqMaxHz)
         // a shelf of a DAC that was measured narrower (caps.shelfLimits) gets its own range; every other band and DAC keeps the device range

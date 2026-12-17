@@ -16,9 +16,9 @@ import kotlin.test.assertTrue
  * not firmware: what the real DAC erases is unknown until the bench has run it).
  */
 class FiioResetTest {
-    private val tiny = DeviceTarget.TINY_A
-    private val melody = DeviceTarget.MELODY
-    private val ka = DeviceTarget.KA15
+    private val tiny = TestDac.TINY_A
+    private val melody = TestDac.MELODY
+    private val ka = TestDac.KA15
     private val config = requireNotNull(tiny.fiio)
     private val kaConfig = requireNotNull(ka.fiio)
 
@@ -56,11 +56,11 @@ class FiioResetTest {
         assertFailsWith<IllegalArgumentException> { c.resetFrame(t) }                                  // spent
         assertFailsWith<IllegalArgumentException> { FiioCodec(requireNotNull(melody.fiio)).resetFrame(ticket(config)) } // a Tiny A ticket on a Melody
         assertFailsWith<IllegalArgumentException> { FiioCodec(kaConfig).resetFrame(ticket(config)) }   // a Tiny A ticket on the KA15
-        val k13 = FiioCodec(requireNotNull(DeviceTarget.K13.fiio))                                      // not offered: refused even with a ticket made for it
+        val k13 = FiioCodec(requireNotNull(TestDac.K13.fiio))                                      // not offered: refused even with a ticket made for it
         val e = assertFailsWith<IllegalArgumentException> { k13.resetFrame(ticket(k13.config)) }
         assertTrue(e.message!!.contains("no factory reset"), e.message)
         assertTrue(FiioReset.offered(config) && FiioReset.offered(melody.fiio) && FiioReset.offered(kaConfig)) // the KA15: owner decision 21.10.2026
-        assertFalse(FiioReset.offered(DeviceTarget.K13.fiio)); assertFalse(FiioReset.offered(null))
+        assertFalse(FiioReset.offered(TestDac.K13.fiio)); assertFalse(FiioReset.offered(null))
         // the app's flag: the KA15 (runs/2026-10-22-fiio-ka15-05-phone) and the Melody (PC runs/2026-10-22-snowsky-melody-03, phone runs/2026-10-22-snowsky-melody-01-phone) have run a reset on hardware;
         // the Tiny A stays closed (it ignores the frame)
         assertEquals(setOf(kaConfig.productName, requireNotNull(melody.fiio).productName), FiioReset.VERIFIED)
@@ -70,7 +70,7 @@ class FiioResetTest {
     @Test fun `0x21 stays impossible everywhere else - reads, settings writes, the probe, the save command and every plan frame`() {
         assertTrue(0x21 in ProbePlan.FIIO_FORBIDDEN && 0x21 in DacWrite.NEVER_SEND && 0x21 !in ProbePlan.FIIO_COMMANDS)
         assertFailsWith<IllegalArgumentException> { FiioCodec(config.copy(saveCommand = 0x21)) }
-        for (t in listOf(DeviceTarget.KA15, DeviceTarget.K13, melody, tiny)) {
+        for (t in listOf(TestDac.KA15, TestDac.K13, melody, tiny)) {
             val f = requireNotNull(t.fiio)
             val c = FiioCodec(f)
             assertFailsWith<IllegalArgumentException> { c.querySetting(0x21) }
@@ -149,7 +149,7 @@ class FiioResetTest {
         val incomplete = backup().copy(slots = backup().slots.drop(1))
         assertFailsWith<IllegalArgumentException> { flow.begin(incomplete) }                              // a backup with a hole is no backup
         assertEquals(FiioResetFlow.Step.START, flow.step)
-        assertFailsWith<IllegalArgumentException> { FiioResetFlow(requireNotNull(DeviceTarget.K13.fiio)).begin(backup()) }
+        assertFailsWith<IllegalArgumentException> { FiioResetFlow(requireNotNull(TestDac.K13.fiio)).begin(backup()) }
         flow.begin(backup())
         assertEquals(FiioResetFlow.Step.BACKED_UP, flow.step)
         assertFailsWith<IllegalArgumentException> { flow.begin(backup()) }                                 // twice
@@ -198,7 +198,7 @@ class FiioResetTest {
      * SYNTHETIC SnowSky Tiny A (or, with the KA15 as [target], a SYNTHETIC KA15): the three USER slots with names, the settings, echoes of every write, the slot
      * register always right. The SnowSky SAVE answers `00 ee` and its names go by slot id; the KA15 takes SAVE as a plain send and its names go by position.
      */
-    private class SimSnow(val target: DeviceTarget) : NativePort {
+    private class SimSnow(val target: TestDac) : NativePort {
         val c = FiioCodec(requireNotNull(target.fiio))
         private val ka = !c.config.nameBySlotId
         override val deviceKey = "snow-sim"
@@ -301,7 +301,7 @@ class FiioResetTest {
         assertTrue(writes.isNotEmpty() && writes.all { it == FiioCodec.SLOT }, writes.toString())
         assertTrue(0x21 !in dac.commands())
         assertFailsWith<IllegalArgumentException> { NativeSession(tiny, sim()).captureForReset(explicitUserAction = false, takenAtMs = 0) }
-        assertFailsWith<IllegalArgumentException> { NativeSession(DeviceTarget.K13, sim()).captureForReset(explicitUserAction = true, takenAtMs = 0) }
+        assertFailsWith<IllegalArgumentException> { NativeSession(TestDac.K13, sim()).captureForReset(explicitUserAction = true, takenAtMs = 0) }
     }
 
     @Test fun `backup, reset, read after, restore - the DAC ends as it began, every step through the one flow, and the reset frame goes out exactly once`() {
@@ -378,7 +378,7 @@ class FiioResetTest {
 
     @Test fun `a reset frame is refused for any other DAC and without a flow ticket, before a byte is sent`() {
         val other = SimSnow(tiny)
-        assertFailsWith<IllegalArgumentException> { NativeSession(DeviceTarget.K13, other).factoryReset(ticket(requireNotNull(DeviceTarget.K13.fiio))) }
+        assertFailsWith<IllegalArgumentException> { NativeSession(TestDac.K13, other).factoryReset(ticket(requireNotNull(TestDac.K13.fiio))) }
         assertFailsWith<IllegalArgumentException> { NativeSession(ka, other).factoryReset(ticket(config)) } // a Tiny A ticket on the KA15
         assertFailsWith<IllegalArgumentException> { NativeSession(melody, other).factoryReset(ticket(config)) } // a Tiny A ticket on a Melody
         assertTrue(other.tx.isEmpty())
@@ -533,8 +533,8 @@ class FiioResetTest {
         assertTrue(FiioReset.replugSeen(3, 4, 5, 5, sawMissing = true))                 // detach, and the bus listed no DAC meanwhile (the attach broadcast was missed)
         // the rule holds for every model whose reset is offered, and the flow's own order is unchanged: the reset frame is still one ticket, nothing is proven
         assertTrue(FiioReset.offered(kaConfig) && FiioReset.proven(kaConfig))
-        assertTrue(FiioReset.offered(requireNotNull(DeviceTarget.TINY_A.fiio)) && !FiioReset.proven(DeviceTarget.TINY_A.fiio))
-        assertTrue(FiioReset.offered(requireNotNull(DeviceTarget.MELODY.fiio)) && FiioReset.proven(DeviceTarget.MELODY.fiio)) // PC runs/2026-10-22-snowsky-melody-03, phone runs/2026-10-22-snowsky-melody-01-phone
+        assertTrue(FiioReset.offered(requireNotNull(TestDac.TINY_A.fiio)) && !FiioReset.proven(TestDac.TINY_A.fiio))
+        assertTrue(FiioReset.offered(requireNotNull(TestDac.MELODY.fiio)) && FiioReset.proven(TestDac.MELODY.fiio)) // PC runs/2026-10-22-snowsky-melody-03, phone runs/2026-10-22-snowsky-melody-01-phone
     }
 
     @Test fun `KA15 reset without a ticket, without the owner's yes, with a spent or a foreign ticket sends nothing`() {

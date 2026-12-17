@@ -19,7 +19,8 @@ The app ships these libraries, shrunk by R8. The Apache License 2.0 text is in `
 
 Kotlin and JetBrains, (c) JetBrains s.r.o. and contributors:
 - org.jetbrains.kotlin:kotlin-stdlib 2.4.20
-- org.jetbrains.kotlinx:kotlinx-coroutines-core, kotlinx-coroutines-android 1.9.0
+- org.jetbrains.kotlinx:kotlinx-coroutines-core 1.11.0
+- org.jetbrains.kotlinx:kotlinx-coroutines-android 1.9.0
 - org.jetbrains.kotlinx:kotlinx-serialization-core, kotlinx-serialization-json 1.11.0
 - org.jetbrains:annotations 23.0.0
 
@@ -60,7 +61,8 @@ Other:
 
 devicePEQ, https://github.com/jeromeof/devicePEQ, commit 0617f382e76629792a5933e6933e4b396a756a93.
 The WalkPlay HID PEQ protocol and the biquad coefficient maths in
-`android/core/src/main/kotlin/io/github/chronosauros/contour/core/WalkPlay.kt` and `research/protocol/walkplay.py`
+`android/family-walkplay/src/main/kotlin/io/github/chronosauros/contour/family/walkplay/WalkPlayWire.kt`,
+`android/core-model/src/main/kotlin/io/github/chronosauros/contour/core/Q30Biquad.kt` and `research/protocol/walkplay.py`
 are ports of devicePEQ's `walkplayHidHandler.js`. `research/protocol/devicepeq-ref/` keeps verbatim reference
 copies of four devicePEQ files. devicePEQ is licensed under 0BSD:
 
@@ -84,12 +86,13 @@ FreeDSP-Studio, https://github.com/EffectiveEquivalent/FreeDSP-Studio, commit 1b
 write sequence and pacing of the TRN Black Pearl (WalkPlay scheme 16) from `write_bank` and its helpers in
 `tools/app/src/dsp2.rs` - the band frame with length byte 0x21, 25 ms after each band, the coefficient commit,
 the preamp, the two flash commands and their pauses. It is used in
-`android/core/src/main/kotlin/io/github/chronosauros/contour/core/WalkPlay.kt` (`trnWriteSequence`) and was then
+`android/family-walkplay/src/main/kotlin/io/github/chronosauros/contour/family/walkplay/WalkPlayWire.kt` (`trnWriteSequence`) and was then
 checked on a real TRN Black Pearl (`research/black-pearl-pc-2026-10-19/FINDINGS.md`). The FreeDSP Mini's read frames
 and its band write (PEAK and both shelves), commit, pre-gain write, EQ save, offset save and their pacing were taken
 from `tools/app/src/dsp2.rs` (`read_*`, `write_band`, `commit`, `write_preamp`, `write_bank`) at the same commit 1b42f63;
 they are used in
-`android/core/src/main/kotlin/io/github/chronosauros/contour/core/native/FreeDspMiniCodec.kt` and `MoondropSession.kt`.
+`android/family-moondrop/src/main/kotlin/io/github/chronosauros/contour/family/moondrop/FreeDspMiniCodec.kt` and
+`android/family-moondrop/src/main/kotlin/io/github/chronosauros/contour/family/moondrop/MiniSession.kt`.
 FreeDSP-Studio is licensed under the MIT License:
 
     MIT License
@@ -124,8 +127,8 @@ Formulas and formats, no code copied:
 ## 3. Fonts, icons and images
 
 - Fonts: Geom 500, (c) 2022 The Geom Project Authors (https://github.com/ThanosPoulakidas/Geom), SIL Open
-  Font License 1.1 (`OFL-Geom.txt`, shipped next to this file): the "d" and "b" around the Soundblooms face on the
-  Google Play beta invitation (`android/app/src/main/res/font/geom_500.ttf`, the sfnt of the website's
+  Font License 1.1 (`OFL-Geom.txt`, shipped next to this file): the Soundblooms wordmark ("sound", the face,
+  "blooms") and the word "by" at the foot of the Library (`android/app/src/main/res/font/geom_500.ttf`, the sfnt of the website's
   `docs/shared/fonts/geom-500.woff`). Everything else: on Pixel phones the app asks the system for its Google Sans font by name; elsewhere it
   uses the system sans-serif. Google Sans is not part of this project and is not distributed with it.
 - Icons: Material Icons, from the AndroidX libraries in section 1 (Apache License 2.0).

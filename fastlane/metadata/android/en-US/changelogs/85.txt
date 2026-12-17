@@ -1,0 +1,1 @@
+Library: a profile opens again wherever you tap its row. Since 1.9.9, taps on the icon, the curve and parts of the name were often ignored, so it could take two or three tries. Thanks to Neku for reporting it.

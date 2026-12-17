@@ -7,13 +7,12 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.io.ByteArrayOutputStream
-import java.util.Base64
-import java.util.zip.Deflater
+import io.github.chronosauros.contour.core.RawDeflate
+import kotlin.io.encoding.Base64
 
 /**
  * The report of a USB audio device Contour does not support, in the link format v2 of `docs/shared/webhid-probe.js` (`validateReport`, `decodeFragment`) shared with the page contoureq.app/add/:
- * `#v=2&d=` and the base64url of the deflate-raw compressed JSON. Pure JVM, so a JVM test can build the link the app builds and the page's own code can decode it; the app's `DeviceReport` feeds it
+ * `#v=2&d=` and the base64url of the deflate-raw compressed JSON. Pure Kotlin, so a JVM test can build the link the app builds and the page's own code can decode it; the app's `DeviceReport` feeds it
  * with what Android tells. The link never carries personal data (no serial number, profiles, file names, accounts, name or contact).
  *
  * `probe` carries what the full read ([UnknownRead]) found: `family`, `firmware`, `slot` (index and label), `preampDb`, `bandCount`, `bands`, `frames` (every exchange: `op`, `tx`, `rx`) and `notes`.
@@ -49,7 +48,7 @@ object UnknownReport {
 
     private val BCD = Regex("^[0-9A-Za-z.]{1,8}$")
 
-    private fun hex4(v: Int) = "%04X".format(v)
+    private fun hex4(v: Int) = hexWord(v, 4)
 
     /** [s] without the control characters U+0000-U+001F and U+007F (the page rejects them), cut to [max] characters. */
     private fun clean(s: String, max: Int): String = s.filterNot { it.code <= 0x1F || it.code == 0x7F }.take(max)
@@ -81,7 +80,7 @@ object UnknownReport {
     }
 
     /** Bytes as the report writes them: two uppercase hex digits each, a space between. */
-    fun hex(b: ByteArray): String = b.joinToString(" ") { "%02X".format(it) }
+    fun hex(b: ByteArray): String = b.joinToString(" ") { hexWord(it.toInt() and 255) }
 
     /**
      * The `probe` key: `family` (the row that matched, or "none"; "none" too when the chip check did not run) and what the read found. The page rejects a report without `probe` and `frames`.
@@ -111,11 +110,12 @@ object UnknownReport {
                 })
             })
         }
+        fun payload(bytes: ByteArray) = if (frameBytes == Int.MAX_VALUE) hex(bytes) else UnknownRead.hex(bytes, frameBytes)
         put("frames", buildJsonArray {
             for (f in (r?.frames.orEmpty()).take(frameCount)) add(buildJsonObject {
                 put("op", f.op)
-                put("tx", UnknownRead.hex(f.tx, frameBytes))
-                put("rx", f.rx?.let { UnknownRead.hex(it, frameBytes) } ?: "")
+                put("tx", payload(f.tx))
+                put("rx", f.rx?.let { payload(it) } ?: "")
             })
         })
         val readNotes = (if (clamped) listOf("a value was outside the report's range and was left out or clamped") else emptyList()) +
@@ -175,7 +175,7 @@ object UnknownReport {
                     put("n", i.id); put("alt", i.alt); put("cls", i.cls); put("sub", i.sub); put("pro", i.pro)
                     put("eps", buildJsonArray {
                         for (e in i.endpoints.take(EPS_MAX)) add(buildJsonObject {
-                            put("a", "%02X".format(e.address)); put("t", typeWord(e.type)); put("d", if (e.inbound) "in" else "out"); put("m", e.maxPacket)
+                            put("a", hexWord(e.address)); put("t", typeWord(e.type)); put("d", if (e.inbound) "in" else "out"); put("m", e.maxPacket)
                         })
                     })
                 })
@@ -211,24 +211,15 @@ object UnknownReport {
         return requireNotNull(last)
     }
 
-    /** Raw deflate (no zlib header, no checksum), the best compression: what the page's `deflate-raw` inflates. */
-    private fun deflateRaw(bytes: ByteArray): ByteArray {
-        val deflater = Deflater(Deflater.BEST_COMPRESSION, true)
-        try {
-            deflater.setInput(bytes)
-            deflater.finish()
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(1024)
-            while (!deflater.finished()) out.write(buf, 0, deflater.deflate(buf))
-            return out.toByteArray()
-        } finally {
-            deflater.end()
-        }
-    }
+    /** Initial, unabridged payload for app delivery and replug storage. No link fitting here. */
+    fun fullPayload(usb: Usb, env: Env, chip: UnknownProbe.Outcome?, test: UnknownTest.Outcome?,
+                    rateNote: String?, watchNote: String? = null, answers: TesterAnswers? = null): JsonObject =
+        json(usb, env, chip, Rung(UnknownProbe.MAX_DESCRIPTOR_BYTES, Int.MAX_VALUE, Int.MAX_VALUE, IFACES_MAX),
+            IFACES_MAX, test, rateNote, watchNote, answers?.toJson())
 
     /** `#v=2&d=` and the base64url (no padding) of the deflate-raw JSON of [o]. */
     fun fragment(o: JsonObject): String =
-        "#v=2&d=" + Base64.getUrlEncoder().withoutPadding().encodeToString(deflateRaw(o.toString().toByteArray(Charsets.UTF_8)))
+        "#v=2&d=" + Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(RawDeflate(o.toString().encodeToByteArray()).encode())
 
     /** The address SEND REPORT opens: [base] (the page of this build's language) and the fragment. */
     fun link(base: String, usb: Usb, env: Env, chip: UnknownProbe.Outcome? = null, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null, answers: TesterAnswers? = null): String = base + fragment(payload(usb, env, chip, base.length, test, rateNote, watchNote, answers))

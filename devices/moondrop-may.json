@@ -15,7 +15,7 @@
     "recognisedBy": "findDevice",
     "listOrder": 24,
     "notes": [
-      "Contour's developer has no MAY and nobody has written one with Contour yet. The record holds what two MAY owners' reports read with Contour 1.9.1 (https://github.com/Chronosauros/contour/issues/26: the issue, Xiaomi 2306EPN60G on Android 16, and the comment of 2026-12-03T06:22Z, Pixel 8 on Android 17) and what FreeDSP-Studio says (MIT, commit 1b42f63, tools/app/src/dsp.rs; its README lists the MAY as tested on real hardware)",
+      "Contour's developer has no MAY. One owner wrote one with Contour: the Beta 1.9.9-test1 sent two bands and the unplug check read them back the same (https://github.com/Chronosauros/contour/issues/26, report of 2026-12-14T02:06Z, Xiaomi 2306EPN60G on Android 16; the owner confirmed it in words at 02:18). The rest of the record holds what two MAY owners' reports read with Contour 1.9.1 (the same issue: Xiaomi 2306EPN60G on Android 16, and the comment of 2026-12-03T06:22Z, Pixel 8 on Android 17) and what FreeDSP-Studio says (MIT, commit 1b42f63, tools/app/src/dsp.rs; its README lists the MAY as tested on real hardware)",
       "both reports: USB manufacturer MOONDROP, product string MAY, bcdDevice 0.01, HID interface 3 with interrupt IN 0x83; the HID report descriptor is the DUSK-SP's byte for byte (report 1 Input and Output 61 bytes each, 62 with the ID, on the Consumer page 0x0C; report 2 the inline volume keys)",
       "the protocol is the DUSK-SP's (PROTOCOL.md, \"Moondrop DUSK-SP\" and \"Moondrop MAY\"): the control pipe, the same read frames (both reports answered them), and FreeDSP-Studio drives both cables through one read_bank, write_bank and set_preset with no branch on the model (https://github.com/EffectiveEquivalent/FreeDSP-Studio/blob/1b42f63db24f7dc8e94f6897575c1c403f4d4882/tools/app/src/dsp.rs)",
       "the Custom bank read on both units: nine bands of type 1 (LOW_SHELF), 0 dB, Q 1.0 (raw 256), at 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000 and 4500 Hz; the DUSK-SP's is PEAK at 300, 1000, 1500 ... 4500 Hz. It is what Contour writes to a band a profile does not use",
@@ -36,7 +36,7 @@
     "commitCode": "0xff",
     "restartsAfterCommit": "unknown",
     "coefficientScaleBits": 22,
-    "hardwareVerified": false
+    "hardwareVerified": true
   },
   "peq": {
     "bands": 9,
@@ -93,20 +93,100 @@
     "constraintsRef": "peq9Band12dBFullShelves"
   },
   "tested": {
-    "date": null,
-    "firmware": "unknown (no version command is known for this protocol; bcdDevice 0x0001)",
-    "contour": "1.9.1 (release), read only: two owners' device reports; no Contour version has written a MAY",
+    "hardwareProofs": ["MAY issue #26 (2026-12-14): Beta 1.9.9-test1 sent PEAK and LOW_SHELF bands. Readback matched after unplugging. Two earlier read-only reports (2026-12-03)."],
+    "date": "2026-12-14",
+    "firmware": "unknown (no version command is known for this protocol; bcdDevice 0.01)",
+    "contour": "Contour Beta 1.9.9-test1 on the tester's Xiaomi 2306EPN60G (Android 16): a send of two bands and Contour's unplug check, which read them back the same (issue #26, report of 14.12.2026 02:06 UTC; the tester confirmed in words at 02:18). Earlier: two read-only reports from Contour 1.9.1. No bench run.",
     "by": "community",
-    "rangesAccepted": { "result": "not-run", "note": "Nothing written with Contour. The ranges are the DUSK-SP's, from FreeDSP-Studio and devicePEQ for this protocol; the DUSK-SP took their edges, a MAY was never asked." },
-    "acoustic": { "result": "not-run", "note": "Nothing measured and nothing heard with Contour. FreeDSP-Studio's README lists the MAY as tested on real hardware by its author." },
-    "persistence": { "result": "not-run", "note": "Not known for this cable. The DUSK-SP's commit stores the Custom EQ to flash and restarts the cable onto preset 1." },
-    "settings": { "result": "not-run", "note": "The PRESET row is the DUSK-SP's select without the commit, with the MAY's names from FreeDSP-Studio; no MAY has taken one from Contour." },
-    "beyondVendor": "No vendor tool was read for the MAY. Contour offers what it offers on the DUSK-SP: nine PK, low-shelf and high-shelf bands at 20-20000 Hz, +-12 dB and Q 0.2-10, the exact gain in the filter coefficients, and the five firmware presets by name; no preamp.",
+    "rangesAccepted": { "result": "partial", "note": "Two bands, not an edge test: PEAK 1000 Hz -6 dB Q 1 and LOW SHELF 100 Hz +4 dB Q 0.699 were sent and read back equal after the unplug. The edges of the gain, Q and frequency ranges, HIGH SHELF and the other seven bands were not tried on a MAY. The ranges are the DUSK-SP's, from FreeDSP-Studio and devicePEQ for this protocol." },
+    "acoustic": { "result": "not-run", "note": "No tone check, nothing measured and nothing heard with Contour. FreeDSP-Studio's README lists the MAY as tested on real hardware by its author." },
+    "persistence": { "result": "pass", "note": "Contour's unplug check on the tester's unit (Beta 1.9.9-test1, issue #26, 14.12.2026): the two bands sent were read back the same after the unplug, on slot 0 (Custom EQ), preamp 0 dB (the MAY has none). One unplug only; nothing longer was checked." },
+    "settings": { "result": "not-run", "note": "The PRESET row (preset select) was not used on a MAY: it is the DUSK-SP's select without the commit, with the MAY's names from FreeDSP-Studio." },
+    "beyondVendor": "No vendor tool was read for the MAY. Contour offers what it offers on the DUSK-SP: nine PK, low-shelf and high-shelf bands at 20-20000 Hz, +-12 dB and Q 0.2-10, the exact gain in the filter coefficients, and the five firmware presets by name; no preamp. Only the PEAK and LOW SHELF send above was confirmed on a unit.",
     "runs": []
   },
   "badges": {
     "community": [
       { "name": "jrequiroso", "url": "https://github.com/jrequiroso" }
     ]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-12-03",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13784, "pid": 5271, "productName": "MAY", "matchByName": true, "readOnly": false},
+      "platformLimits": {"web": ["no-write"]}
+    }
+  ],
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 6, "afterSaveMs": 10, "returnWithinMs": 15000},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 9,
+        "origin": "readback",
+        "evidence": "MAY issue #26, 2026-12-03: two read-only reports, nine low shelf records on each unit."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "MAY Gen1 v1 template (FreeDSP-Studio 1b42f63 and devicePEQ). MAY issue #26 (2026-12-14) confirmed two bands by readback (PEAK and LOW_SHELF). Range edges and HIGH_SHELF were not tested."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12, "step": 1},
+        "origin": "unverified_template",
+        "evidence": "MAY Gen1 v1 template (FreeDSP-Studio 1b42f63 and devicePEQ). MAY issue #26 (2026-12-14) confirmed two bands by readback (PEAK and LOW_SHELF). Range edges and HIGH_SHELF were not tested."
+      },
+      "q": {
+        "value": {"min": 0.2, "max": 10, "step": 0.00390625},
+        "origin": "unverified_template",
+        "evidence": "MAY Gen1 v1 template (FreeDSP-Studio 1b42f63 and devicePEQ). MAY issue #26 (2026-12-14) confirmed two bands by readback (PEAK and LOW_SHELF). Range edges and HIGH_SHELF were not tested."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "unverified_template",
+        "evidence": "MAY Gen1 v1 template (FreeDSP-Studio 1b42f63 and devicePEQ). MAY issue #26 (2026-12-14) confirmed two bands by readback (PEAK and LOW_SHELF). Range edges and HIGH_SHELF were not tested."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "MAY Gen1 v1 template (FreeDSP-Studio 1b42f63 and devicePEQ). MAY issue #26 (2026-12-14) confirmed metadata after unplugging. No acoustic measurement."
+      },
+      "shelfForm": {
+        "value": "SLOPE",
+        "origin": "unverified_template",
+        "evidence": "MAY Gen1 v1 template (FreeDSP-Studio 1b42f63 and devicePEQ). MAY issue #26 (2026-12-14) confirmed metadata after unplugging. No acoustic measurement."
+      }
+    },
+    "wireEncoding": {
+      "format": "Gen1 HID control reports, integer dB metadata, Q x256, Q22 coefficients at 44100, 48000, 96000, 192000 and 384000 Hz"
+    },
+    "appPolicy": [],
+    "unknown": [
+      "persistence.writeMode",
+      "restart and return timing",
+      "power-up preset",
+      "stored.freqHz",
+      "stored.gainDb",
+      "stored.q",
+      "stored.types",
+      "acoustic.dspExecution",
+      "acoustic.shelfForm"
+    ]
+  },
+  "settingsModel": [
+    {
+      "id": "preset",
+      "storedWritable": {"value": false, "origin": "unverified_template", "evidence": "MAY issue #26 (2026-12-14) confirmed a Custom EQ write. The separate PRESET row was not tested."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

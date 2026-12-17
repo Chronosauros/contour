@@ -52,6 +52,8 @@
     "types": { "PEAK": 2 },
     "heldTypes": { "LOW_SHELF": 1, "HIGH_SHELF": 3, "LOW_PASS": 4, "HIGH_PASS": 5 },
     "shelfQScale": "sqrt2",
+    "wrapQ30": true,
+    "qShelfFallback": true,
     "shelfForm": "q",
     "emulation": null
   },
@@ -91,14 +93,188 @@
   "reset": { "offered": false, "src": "MDHUB clearFlash (01 05 01 04) has no caller in the main bundle or the page chunk and the English locale has no reset string; not on the product page (scope-moondrop.md:68,91-95)" },
   "hwVolume": { "inScope": false, "src": "buttons only: the vendor tool has no deviceVolume feature for this model, 100 hardware steps on the product page; Windows UAC volume works but no vendor software uses it; owner question 2 (scope-moondrop.md:66,97-102,200-201)" },
   "tested": {
-    "date": "2026-10-25",
-    "firmware": "1.5 (VERSION command), bcdDevice 0x0001",
-    "contour": null,
-    "rangesAccepted": { "result": "partial", "note": "Eight PK bands (20-20000 Hz, gain 0 / -3 / -5 dB, Q 0.707-2.0) were read from the unit and the Hub's sequence was written and read back; the gain and Q edges were not tested." },
-    "acoustic": { "result": "pass", "note": "At a 48 kHz DSP: PK mix within 0.082 dB, shelves within 0.044 dB (the register plays Q / sqrt2, applied with shelfQScale), LP 8000 within 0.128 dB and HP 100 within 0.081 dB; a 96 kHz DSP fails the LP by 10.8 dB." },
+    "hardwareProofs": [
+      "run:2026-10-24-moondrop-dawn-pro-2-06-mac Hub bank 9 retained after unplug. Contour cold persistence pending.",
+      "run:2026-12-14-dawn-pro-2-204015-mac-desk-shelf-4672 Both steep shelves verified on active bank 9."
+    ],
+    "date": "2026-12-14",
+    "firmware": "1.5 (VERSION command), bcdDevice 0x0001 (earlier capture, firmware not queried on 2026-12-14)",
+    "contour": "1.9.9 bench 48121ceb (Mac, 48 kHz), EQ restored after each desk run.",
+    "rangesAccepted": { "result": "partial", "note": "Eight PK bands (20-20000 Hz, gain 0 / -3 / -5 dB, Q 0.707-2.0) were read from the unit and the Hub's sequence was written and read back; the gain and Q edges were not tested. On 2026-12-14 active bank 9 verified LS 320 Hz and HS 2560 Hz at -12 dB, Q 6 (Q8 register 2172)." },
+    "acoustic": { "result": "pass", "note": "At a 48 kHz DSP: PK mix within 0.082 dB, shelves within 0.044 dB (the register plays Q / sqrt2, applied with shelfQScale), LP 8000 within 0.128 dB and HP 100 within 0.081 dB; a 96 kHz DSP fails the LP by 10.8 dB. Bank 9 on 2026-12-14: control, steep LS and HS passed within 0.063, 0.135 and 0.051 dB using raw register Q / sqrt2. Flat repeat 0.024 dB." },
     "persistence": { "result": "partial", "note": "Bands written by the vendor tool (Write Cfg) into bank 9 survived a replug; the same check with Contour's own write is not recorded." },
-    "settings": { "result": "partial", "note": "The unit ignores a Global Gain write (register 0x03), so that row is read only in every build; the EQ write still sends 01 03 02 with the value read just before, as the Hub does, which changes nothing." },
-    "beyondVendor": "The vendor tool (MOONDROP Hub) offers PK, LS, HS, LP and HP, which Contour offers since 1.6 after the 48 kHz measurement. Contour writes the Hub's sequence to bank 7; the unit tested keeps its active EQ on bank 9, ignores the index switch and takes the writes there.",
-    "runs": ["run:2026-10-21-moondrop-dawn-pro-2-01", "run:2026-10-21-moondrop-dawn-pro-2-02", "run:2026-10-24-moondrop-dawn-pro-2-04-mac", "run:2026-10-24-moondrop-dawn-pro-2-05-mac", "run:2026-10-24-moondrop-dawn-pro-2-06-mac", "run:2026-10-25-moondrop-dawn-pro-2-08-mac-eqtest-48k"]
-  }
+    "settings": { "result": "partial", "note": "Standalone PRE GAIN (0x23) was written, read and restored, 0 to -0.1 to 0 dB (2026-10-21-moondrop-dawn-pro-2-02 T14). The unit ignores a Global Gain write (register 0x03), so that row is read only in every build; the EQ write still sends 01 03 02 with the value read just before, as the Hub does, which changes nothing." },
+    "beyondVendor": "The vendor tool (MOONDROP Hub) offers PK, LS, HS, LP and HP, which Contour offers since 1.6 after the 48 kHz measurement. Contour writes the active user bank (7 or 9). The desk unit used bank 9.",
+    "runs": ["run:2026-10-21-moondrop-dawn-pro-2-01", "run:2026-10-21-moondrop-dawn-pro-2-02", "run:2026-10-24-moondrop-dawn-pro-2-04-mac", "run:2026-10-24-moondrop-dawn-pro-2-05-mac", "run:2026-10-24-moondrop-dawn-pro-2-06-mac", "run:2026-10-25-moondrop-dawn-pro-2-08-mac-eqtest-48k", "run:2026-12-14-dawn-pro-2-204015-mac-desk-shelf-4672"]
+  },
+  "stage": "stable",
+  "addedAt": "2026-10-26",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13784, "pid": 285, "productName": "DAWN PRO2", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 35, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "vendorSpec": {
+      "bands": {"value": 8, "origin": "vendor", "evidence": "MOONDROP Hub Beta 1.6.5, PID 011D, PROTOCOL.md (Dawn Pro 2)."},
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub Beta 1.6.5, PID 011D, PROTOCOL.md (Dawn Pro 2)."
+      },
+      "gainDb": {
+        "value": {"min": -18, "max": 12},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub Beta 1.6.5, PID 011D, PROTOCOL.md (Dawn Pro 2)."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub Beta 1.6.5, PID 011D, PROTOCOL.md (Dawn Pro 2)."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS"],
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub Beta 1.6.5, PID 011D, PROTOCOL.md (Dawn Pro 2)."
+      },
+      "preamp": {
+        "value": {"min": -128, "max": 0, "step": 0.1},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub Beta 1.6.5, PID 011D, PROTOCOL.md (Dawn Pro 2)."
+      }
+    },
+    "stored": {
+      "bands": {
+        "value": 8,
+        "origin": "readback",
+        "evidence": "Dawn tested.rangesAccepted and 2026-10-24-moondrop-dawn-pro-2-05-mac. Eight bands, 20 to 20000 Hz read on the unit."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "Dawn tested.rangesAccepted and 2026-10-24-moondrop-dawn-pro-2-05-mac. Eight bands, 20 to 20000 Hz read on the unit."
+      },
+      "gainDb": {
+        "value": {"min": -18, "max": 12},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub Beta 1.6.5, PID 011D, PROTOCOL.md (Dawn Pro 2). Range edges untested. Standalone PRE GAIN verified at 0 and -0.1 dB only."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub Beta 1.6.5, PID 011D, PROTOCOL.md (Dawn Pro 2). Range edges untested. Standalone PRE GAIN verified at 0 and -0.1 dB only."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS"],
+        "origin": "measured",
+        "evidence": "2026-10-25-moondrop-dawn-pro-2-08-mac-eqtest-48k PK, shelves, LP 8000 and HP 100 measured at 48 kHz."
+      },
+      "preamp": {
+        "value": {"min": -128, "max": 0, "step": 0.1},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub Beta 1.6.5, PID 011D, PROTOCOL.md (Dawn Pro 2). Range edges untested. Standalone PRE GAIN verified at 0 and -0.1 dB only."
+      },
+      "preampWholeDb": {
+        "value": false,
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub Beta 1.6.5, PID 011D, PROTOCOL.md (Dawn Pro 2). Range edges untested. Standalone PRE GAIN verified at 0 and -0.1 dB only."
+      },
+      "shelfQ": {
+        "value": {"min": 0.07071067811865475, "max": 7.071067811865475},
+        "origin": "unverified_template",
+        "evidence": "2026-12-14-dawn-pro-2-204015-mac-desk-shelf-4672 Q 6 verified. The editor bounds use Hub Q divided by sqrt(2), endpoints untested."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-10-25-moondrop-dawn-pro-2-08-mac-eqtest-48k Shelves fit register / sqrt(2) within 0.044 dB. LP fits 48 kHz, missed by 10.8 dB at 96 kHz."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-10-25-moondrop-dawn-pro-2-08-mac-eqtest-48k Shelves fit register / sqrt(2) within 0.044 dB. LP fits 48 kHz, missed by 10.8 dB at 96 kHz."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-10-25-moondrop-dawn-pro-2-08-mac-eqtest-48k Shelves fit register / sqrt(2) within 0.044 dB. LP fits 48 kHz, missed by 10.8 dB at 96 kHz."
+      },
+      "designRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "2026-10-25-moondrop-dawn-pro-2-08-mac-eqtest-48k Shelves fit register / sqrt(2) within 0.044 dB. LP fits 48 kHz, missed by 10.8 dB at 96 kHz."
+      }
+    },
+    "wireEncoding": {
+      "format": "Moondrop HID 0x4B, LEN 33, Q8.8 gain, Q and pre-gain (0x23), signed Q30 at 96000 Hz, shelf Q register = intended Q x sqrt(2), active user bank 7 or 9",
+      "wrapQ30": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "2026-12-14-moondrop-dawn-pro-2-02-mac-eqtest-wrap verified wrapped shelf coefficients."
+      },
+      "shelfQScale": {
+        "value": 1.4142135623730951,
+        "origin": "measured",
+        "evidence": "2026-12-14-dawn-pro-2-204015-mac-desk-shelf-4672 Q 6 read as 2172."
+      },
+      "qShelfFallback": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "2026-12-14-dawn-pro-2-204015-mac-desk-shelf-4672 LS and HS at -12 dB Q 6 within 0.135 dB."
+      }
+    },
+    "appPolicy": [
+      {
+        "key": "stored.preamp.min",
+        "value": "-30",
+        "decidedAt": "2026-11-11",
+        "reason": "Contour limits the editable cut to 30 dB even when the vendor tool allows more."
+      }
+    ],
+    "unknown": ["Contour EQ persistence after unplug", "standalone pre-gain retention", "stored.shelfQ"]
+  },
+  "settingsModel": [
+    {
+      "id": "eq-index",
+      "storedWritable": {
+        "value": false,
+        "origin": "readback",
+        "evidence": "2026-10-24-moondrop-dawn-pro-2-05-mac. Bank 9 stayed active after SELECT 7."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "global-gain",
+      "storedWritable": {
+        "value": false,
+        "origin": "readback",
+        "evidence": "2026-10-21-moondrop-dawn-pro-2-02 T14. Unit ignored 0x03. EQ sends echo the existing value."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "pre-gain",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-10-21-moondrop-dawn-pro-2-02 T14. Standalone 0x23 verified 0 to -0.1 to 0 dB on the active user bank. No save or cold persistence claim."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false,
+      "persist": false
+    }
+  ]
 }

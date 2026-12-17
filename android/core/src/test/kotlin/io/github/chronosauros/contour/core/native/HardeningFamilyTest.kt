@@ -1,5 +1,8 @@
 package io.github.chronosauros.contour.core.native
 
+import io.github.chronosauros.contour.family.moondrop.FreeDspMiniCodec
+import io.github.chronosauros.contour.family.moondropgen1.Gen1Codec as MoondropGen1Codec
+import io.github.chronosauros.contour.family.fosi.FosiCodec
 import io.github.chronosauros.contour.core.*
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -21,7 +24,7 @@ class HardeningFamilyTest {
         unit.afterWrite = { if (it.u(0) == GaiaCodec.SUB_PRESET) unit.eqOn = false }
         val stale = GaiaFrame(0x8403, byteArrayOf(0, 1, 1)).encode()
         unit.chunker = { bytes -> if (unit.sent.last() == GaiaCodec.writePreset(0xA1)) listOf(bytes, stale) else listOf(bytes) }
-        val result = FiioGaiaSession(DeviceTarget.RETRO_NANO, unit).write(profile(listOf(peak)), true, 161)
+        val result = FiioGaiaSession(TestDac.RETRO_NANO, unit).write(profile(listOf(peak)), true, 161)
         assertFalse(result.verified)
         assertEquals(11, result.readback?.slot)
     }
@@ -33,7 +36,7 @@ class HardeningFamilyTest {
         unit.chunker = { bytes ->
             if (unit.preset == 0xA2 && unit.sent.last() == GaiaCodec.readEqSwitch()) listOf(bytes + stale) else listOf(bytes)
         }
-        val result = FiioGaiaSession(DeviceTarget.RETRO_NANO, unit).write(profile(listOf(peak)), true, 161)
+        val result = FiioGaiaSession(TestDac.RETRO_NANO, unit).write(profile(listOf(peak)), true, 161)
         assertFalse(result.verified)
         assertEquals(162, result.readback?.slot)
         assertEquals(1, unit.sent.count { it == GaiaCodec.readPreset() })
@@ -45,7 +48,7 @@ class HardeningFamilyTest {
         assertTrue(FiioCodec.nameFitsSlot("Żółć 4"))
     }
 
-    private val ds3 = FosiCatalog.ds3
+    private val ds3 = FosiFixtures.ds3
     private val raw = FosiCodec.plan(ds3, 7, listOf(peak)).first()
 
     private fun slot(first: FosiCodec.RawBand, gain: Int = 0): FamilyState.Fosi {
@@ -119,8 +122,8 @@ class HardeningFamilyTest {
         }
     }
 
-    private val dusk = MoondropGen1Catalog.duskSp
-    private val kt = requireNotNull(DeviceTarget.ALLEGRO_MINI.ktMicro)
+    private val dusk = Gen1Fixtures.duskSp
+    private val kt = requireNotNull(TestDac.ALLEGRO_MINI.ktMicro)
     private fun ktRead(hz: Int) = KtMicroCodec.Snapshot(kt, "kt", List(kt.bandCount) {
         KtMicroCodec.RawBand(it, 0, if (it == 0) hz else 100, 1000, 0)
     }, emptyList(), 3, null)
@@ -136,7 +139,7 @@ class HardeningFamilyTest {
     }
 
     @Test fun familyImportsRejectNonpositiveBands() {
-        val mini = MoondropCatalog.freedspMini
+        val mini = MoonFixtures.freedspMini
         val bands = List(mini.bandCount) { FreeDspMiniCodec.Band(it, 1000, if (it == 0) -1 else 256, 0, 2, 7) }
         val custom = MoondropGen1Codec.plan(dusk, emptyList()).map {
             MoondropGen1Codec.RawBand(it.index, it.meta.freqHz, if (it.index == 1) 0 else it.meta.qRaw, it.meta.type, it.meta.gainDb)
@@ -152,14 +155,14 @@ class HardeningFamilyTest {
     }
 
     @Test fun invalidSettingsStayUnknown() {
-        fun decode(target: DeviceTarget, id: String, a: Int, b: Int = 0): Int? {
+        fun decode(target: TestDac, id: String, a: Int, b: Int = 0): Int? {
             val read = target.settings.single { it.id == id }.read as SettingRead.FiioGet
             return read.decode(ByteArray(6) + byteArrayOf(a.toByte(), b.toByte()))
         }
-        assertNull(decode(DeviceTarget.KA15, "brightness", 255))
-        assertNull(decode(DeviceTarget.KA15, "balance", 0, 255))
-        assertNull(decode(DeviceTarget.FIIO_JA11, "volume", 61))
-        assertEquals(120, decode(DeviceTarget.KA15, "volume", 120))
+        assertNull(decode(TestDac.KA15, "brightness", 255))
+        assertNull(decode(TestDac.KA15, "balance", 0, 255))
+        assertNull(decode(TestDac.FIIO_JA11, "volume", 61))
+        assertEquals(120, decode(TestDac.KA15, "volume", 120))
         val badGain = KtMicroCodec.RegisterValue(KtMicroCodec.GLOBAL_GAIN_REGISTER, listOf(13, 1, 0, 0))
         assertNull(FamilyState.Allegro(kt, ktRead(100), badGain).globalGainStep)
         val sim = SimDs3()

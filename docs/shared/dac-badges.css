@@ -7,7 +7,7 @@
 
 .spr{position:absolute;width:0;height:0;overflow:hidden}
 
-/* the marks: `full` is the flat seal (shape = currentColor, tick = var(--cut), the colour under it); the others are chrome pictures
+/* the marks: `full` and `bluetooth` are the flat seals (shape = currentColor, tick or rune = var(--cut), the colour under it); the others are chrome pictures
    (.dmk) with 12 % of overhang; dac-marks.js puts a canvas with live light over the picture (.live hides the picture under it) */
 .m{display:block;flex:none;width:var(--ms,24px);height:var(--ms,24px);fill:currentColor}
 .dmk{position:relative;display:inline-block;flex:none;width:var(--ms,30px);height:var(--ms,30px);-webkit-tap-highlight-color:transparent;transition:transform .35s cubic-bezier(.2,1.7,.4,1)}
@@ -58,9 +58,9 @@
 .dacb-here .m.mc-m{--ms:68px;margin:14px 14px 0;color:var(--text);--cut:var(--bg)}
 .dacb-home .mcard .m.mc-m{color:#fff;--cut:#000}
 
-/* the seal (`full`) where it sits next to the chrome marks: its size, its colour and the colour under it */
-.dacb-home .mkb .m-full{color:#000;--cut:var(--tile)}
-.dv .dv-row .mkb .m-full{--ms:24px;margin:0 3px;color:var(--text);--cut:var(--sunken)}
-.dv .dv-row:hover .mkb .m-full,.dv .dv-row:focus-within .mkb .m-full{--cut:var(--surface)}
-.dv .dv-dev .mkb .m-full,.dacb-list .mkb .m-full{--ms:22px;margin:0 2px;color:var(--text);--cut:var(--surface)}
-.dacb-list .mkb .m-full{--cut:var(--bg)}
+/* the flat seals (`full`, `bluetooth`: .m) where they sit next to the chrome marks: their size, their colour and the colour under them */
+.dacb-home .mkb .m{color:#000;--cut:var(--tile)}
+.dv .dv-row .mkb .m{--ms:24px;margin:0 3px;color:var(--text);--cut:var(--sunken)}
+.dv .dv-row:hover .mkb .m,.dv .dv-row:focus-within .mkb .m{--cut:var(--surface)}
+.dv .dv-dev .mkb .m,.dacb-list .mkb .m{--ms:22px;margin:0 2px;color:var(--text);--cut:var(--surface)}
+.dacb-list .mkb .m{--cut:var(--bg)}

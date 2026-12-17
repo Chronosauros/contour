@@ -115,6 +115,10 @@
     "offered": false
   },
   "tested": {
+    "hardwareProofs": [
+      "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE.",
+      "2026-11-28-moondrop-chu-ii-dsp-11-phone: edge profile matched after replug."
+    ],
     "date": "2026-11-28",
     "firmware": "1.0.x (register 0x04 string, read 19.11.2026)",
     "contour": "contour-bench 33705758 (Mac) and perf 1.8.3 9486465f on wip/devices-batch-4 (Pixel 9 Pro), 28.11.2026",
@@ -132,9 +136,9 @@
     },
     "settings": {
       "result": "partial",
-      "note": "Global Gain 13 -> 12 -> 13 written with SAVE and read back on the Mac (run 2026-11-20-moondrop-chu-ii-dsp-02-mac T14) and from the phone's DAC page (20.11.2026), as was the EQ switch ON -> OFF -> ON; their effect on the sound is not measured, so both rows stay read only."
+      "note": "Global Gain 13 -> 12 -> 13 written with SAVE and read back on the Mac (run 2026-11-20-moondrop-chu-ii-dsp-02-mac T14) and from the phone's DAC page (20.11.2026), as was the EQ switch ON -> OFF -> ON; both rows allow writes. Their effect on the sound has not been measured."
     },
-    "beyondVendor": "Against Moondrop Link (5 PEAK bands, -12 to +3 dB, 40-20000 Hz, Q 0.1-10) Contour adds low and high shelves (up to +-6 dB at Q 0.7-1.0), boosts up to +12 dB (+9 dB measured as drawn) and bands down to 10 Hz, each band at the frequency the DSP really plays. The EQ switch and Global Gain rows (KT registers 0x24 and 0x3B, not in any review of Link) are written and read back but stay read only until their effect is confirmed.",
+    "beyondVendor": "Against Moondrop Link (5 PEAK bands, -12 to +3 dB, 40-20000 Hz, Q 0.1-10) Contour adds low and high shelves (up to +-6 dB at Q 0.7-1.0), boosts up to +12 dB (+9 dB measured as drawn) and bands down to 10 Hz, each band at the frequency the DSP really plays. The EQ switch and Global Gain rows (KT registers 0x24 and 0x3B, not in any review of Link) are writable with read-back after SAVE.",
     "runs": [
       "run:2026-11-19-moondrop-chu-ii-dsp-01-mac-read",
       "run:2026-11-20-moondrop-chu-ii-dsp-02-mac",
@@ -147,5 +151,106 @@
       "run:2026-11-28-moondrop-chu-ii-dsp-10-mac-m01",
       "run:2026-11-28-moondrop-chu-ii-dsp-11-phone"
     ]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-29",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 12722, "pid": 275, "productName": "Chu2 DSP", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 0, "afterSaveMs": 1000, "returnWithinMs": 45000},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 5,
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE."
+      },
+      "freqHz": {
+        "value": {"min": 10, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE."
+      },
+      "shelfGainDb": {
+        "value": {"min": -6, "max": 6},
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: both shelves +/-6 dB, Q 0.7 and 1 held. Wider limits not established."
+      },
+      "shelfQ": {
+        "value": {"min": 0.7, "max": 1.0},
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: both shelves +/-6 dB, Q 0.7 and 1 held. Wider limits not established."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-05-mac-quick, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max, 2026-11-28-moondrop-chu-ii-dsp-08-mac-boost-24, 2026-11-28-moondrop-chu-ii-dsp-09-mac-boost-36, 2026-11-28-moondrop-chu-ii-dsp-10-mac-m01: Hz and Q as written at 48 kHz, shelves within 0.29 dB. PK 18 kHz skirts up to 0.8 dB off."
+      },
+      "designRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-05-mac-quick, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max, 2026-11-28-moondrop-chu-ii-dsp-08-mac-boost-24, 2026-11-28-moondrop-chu-ii-dsp-09-mac-boost-36, 2026-11-28-moondrop-chu-ii-dsp-10-mac-m01: Hz and Q as written at 48 kHz, shelves within 0.29 dB. PK 18 kHz skirts up to 0.8 dB off."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-05-mac-quick, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max, 2026-11-28-moondrop-chu-ii-dsp-08-mac-boost-24, 2026-11-28-moondrop-chu-ii-dsp-09-mac-boost-36, 2026-11-28-moondrop-chu-ii-dsp-10-mac-m01: Hz and Q as written at 48 kHz, shelves within 0.29 dB. PK 18 kHz skirts up to 0.8 dB off."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-05-mac-quick, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max, 2026-11-28-moondrop-chu-ii-dsp-08-mac-boost-24, 2026-11-28-moondrop-chu-ii-dsp-09-mac-boost-36, 2026-11-28-moondrop-chu-ii-dsp-10-mac-m01: Hz and Q as written at 48 kHz, shelves within 0.29 dB. PK 18 kHz skirts up to 0.8 dB off."
+      }
+    },
+    "wireEncoding": {"format": "KT HID 0x4B, gain x10, Q x1000, integer register Hz"},
+    "appPolicy": [],
+    "unknown": ["shelf response beyond tested range", "settings.global-gain.calibration"]
+  },
+  "settingsModel": [
+    {
+      "id": "eq-switch",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-20-moondrop-chu-ii-dsp-02-mac T14 and 2026-11-20-moondrop-chu-ii-dsp-03-phone: ON to OFF to ON verified after SAVE and return. Effect unmeasured."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    },
+    {
+      "id": "global-gain",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-20-moondrop-chu-ii-dsp-02-mac T14 and 2026-11-20-moondrop-chu-ii-dsp-03-phone: 13 to 12 to 13 verified after SAVE and return. Effect unmeasured."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    }
+  ]
 }

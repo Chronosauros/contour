@@ -1,10 +1,11 @@
 package io.github.chronosauros.contour.core
 
+import io.github.chronosauros.contour.family.ktmicro.KtRegisterMap
 import io.github.chronosauros.contour.core.native.FamilyDevices
 import io.github.chronosauros.contour.core.native.FamilySettings
 import io.github.chronosauros.contour.core.native.FamilyState
 import io.github.chronosauros.contour.core.native.KtDesignRates
-import io.github.chronosauros.contour.core.native.KtMicroCatalog
+import io.github.chronosauros.contour.core.native.KtFixtures
 import io.github.chronosauros.contour.core.native.KtMicroCodec
 import io.github.chronosauros.contour.core.native.KtMicroSession
 import io.github.chronosauros.contour.core.native.NativeHidReports
@@ -19,9 +20,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.File
-import java.util.Base64
-import java.util.zip.Inflater
+import io.github.chronosauros.contour.device.ReleaseChannel
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,13 +30,17 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * The JCALLY PJ3 (31B2:1132, USB name "KT0231H HIFI Audio", https://github.com/Chronosauros/contour/issues/96, chip KT0231H: switch 0x34, six bands as consecutive pairs 0x35-0x40, write acknowledgement 0x4F) behind
- * [KtMicroCatalog.KT1132_TESTER], and its send behind [KtMicroCatalog.KT1132_SAVE]. The unit is the reporter's: the text of 0x24-0x2F and 0x01 = 00 03 are the frames of the report from 1.9.7, 0x34 = 1 and the twelve band registers
- * are his read (61, 122, 184, 248, 316 and 392 Hz, 0 dB, PEAK, Q 0.7). The tests look at the frames, not only at the result. The switches are given to the plan and to `forAdded` as parameters, so both of their values are tested whatever the build has.
+/** Issue #96. The DAC Adder remains in :core until the app migration.
+ * The family suite exercises the same captured pairs through WriteGuard, including RAM-only verification.
  */
 class Kt0231hTest {
-    @AfterTest fun clear() { AddedDacs.set(emptyList()) }
+    private val previous = Proven.releaseChannel
+    @kotlin.test.BeforeTest fun beta() { Proven.releaseChannel = ReleaseChannel.BETA }
+    @AfterTest fun clear() {
+        AddedDacs.setReviewRealHardware(false)
+        AddedDacs.set(emptyList())
+        Proven.releaseChannel = previous
+    }
 
     private fun unhex(s: String): ByteArray = s.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.map { it.toInt(16).toByte() }.toByteArray()
     private val descriptor = unhex(
@@ -47,8 +50,8 @@ class Kt0231hTest {
     private val name = "KT0231H HIFI Audio"
     private val peak = Profile("id", "t", bands = listOf(Band("a", FilterType.PEAK, 200.0, 2.0, 1.0), Band("b", FilterType.PEAK, 800.0, -3.0, 1.0), Band("c", FilterType.PEAK, 3000.0, 1.5, 2.0)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
 
-    private fun plan(pid: Int = 0x1132, kt1132: Boolean = true, textRead: Boolean = true) =
-        assertNotNull(UnknownProbe.plan(0x31B2, listOf(UnknownProbe.Hid(3, descriptor)), false, pid, kt3016Tester = true, ktTextReadTester = textRead, kt1132Tester = kt1132))
+    private fun plan(pid: Int = 0x1132, textRead: Boolean = true) =
+        assertNotNull(UnknownProbe.plan(0x31B2, listOf(UnknownProbe.Hid(3, descriptor)), false, pid, kt3016Tester = true, ktTextReadTester = textRead))
 
     private class MemoryStore : UnknownTest.BackupStore {
         val files = HashMap<String, String>()
@@ -101,12 +104,11 @@ class Kt0231hTest {
 
     private val factoryHz = listOf(61L, 122L, 184L, 248L, 316L, 392L)
     private val readRegisters = setOf(0x24, 0x04, 0x66, 0x01) + (0x26..0x2F) + (0x34..0x40)
-    private fun ops(read: UnknownRead.Result) = read.frames.map { it.op }
     private fun value(unit: KtUnit, reg: Int) = unit.regs.getValue(reg).map { it.toInt() and 255 }
 
-    /** The added entry of [pj3] and its target (the rate is the assumed 24 000 Hz of the tone probe); [save] is the send switch. */
+    /** The added entry of [pj3] and its target (the rate is the assumed 24 000 Hz of the tone probe). */
     private fun added() = AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x1132, name, 6, 24000)
-    private fun target(save: Boolean = true, rate: Boolean = true) = assertNotNull(DeviceTarget.forAdded(added(), ktRateTester = rate, kt3016Tester = true, kt1132Tester = true, kt1132Save = save))
+    private fun target(rate: Boolean = true) = assertNotNull(TestDac.forAdded(added(), ktRateTester = rate, kt3016Tester = true))
 
     @Test fun `the PJ3 is read at the registers of its map, the text of 0x24-0x2F stays in the frames and is no band, and only reads leave`() {
         val unit = pj3(); val plan = plan()
@@ -146,29 +148,31 @@ class Kt0231hTest {
     }
 
     @Test fun `ADD makes an entry of six bands at 24000 Hz with the PJ3 map and the 0x4F acknowledgement, the rate 48000 when a band says so, and read only without the tone probe`() {
+        Proven.releaseChannel = ReleaseChannel.REVIEW
+        AddedDacs.setReviewRealHardware(true)
         val plan = plan(); val read = UnknownRead.read(plan, pj3())
         assertNull(AddedDacs.templateFor(read, plan, name, 0x1132, ktRateTester = false), "no rate is known for this product: report only")
         val entry = assertNotNull(AddedDacs.templateFor(read, plan, name, 0x1132, ktRateTester = true))
         assertEquals(added(), entry); assertEquals(6, entry.bands); assertEquals(24000, entry.designRateHz)
-        assertEquals("design rate 24000 Hz assumed for the tone probe: not known for this product", KtDesignRates.note(0x31B2, 0x1132, name, read.bands.map { it.f.toInt() }, ktRateTester = true, kt3016Tester = true, kt1132Tester = true))
-        assertEquals(48000, KtDesignRates.rateFor(0x31B2, 0x1132, name, listOf(61, 15655), ktRateTester = true, kt1132Tester = true)?.hz)
+        assertEquals("design rate 24000 Hz assumed for the tone probe: not known for this product", KtDesignRates.note(0x31B2, 0x1132, name, read.bands.map { it.f.toInt() }, ktRateTester = true, kt3016Tester = true))
+        assertEquals(48000, KtDesignRates.rateFor(0x31B2, 0x1132, name, listOf(61, 15655), ktRateTester = true)?.hz)
         // without the probe the entry is a target with the map that is only read
-        val readOnly = assertNotNull(DeviceTarget.forAdded(entry, ktRateTester = false, kt3016Tester = true, kt1132Tester = true))
-        assertTrue(readOnly.readOnly); assertEquals(KtMicroCatalog.kt1132Map.bands, requireNotNull(readOnly.ktMicro).registers.bands)
+        val readOnly = assertNotNull(TestDac.forAdded(entry, ktRateTester = false, kt3016Tester = true))
+        assertTrue(readOnly.readOnly); assertEquals(KtRegisterMap.kt0231h.bands, requireNotNull(readOnly.ktMicro).registers.bands)
         val t = target(); val model = requireNotNull(t.ktMicro)
         assertFalse(t.readOnly); assertTrue(t.isTest); assertEquals(6, model.bandCount); assertEquals(6, t.caps.bands)
         assertEquals(0x34, model.registers.enableRegister); assertEquals(0x4F, model.registers.writeAck); assertEquals(0x66, model.registers.digitalGainRegister)
-        assertEquals(KtMicroCatalog.kt1132Map.bands, model.registers.bands)
+        assertEquals(KtRegisterMap.kt0231h.bands, model.registers.bands)
         assertEquals((0x35..0x40).toList(), model.registers.bands.flatMap { listOf(it.gainFrequency, it.qType) })
-        assertEquals("KT0231H", KtMicroCatalog.kt1132Map.name); assertTrue(model.saveOnSend); assertFalse(model.resetOffered)
+        assertEquals("KT0231H", KtRegisterMap.kt0231h.name); assertTrue(model.saveOnSend); assertFalse(model.resetOffered)
         assertEquals(0x34, FamilySettings.of(t).single().writeCommand, "the switch row is on 0x34")
         // the entry of five bands (a map of six) is no target
-        assertNull(DeviceTarget.forAdded(entry.copy(bands = 5), ktRateTester = true, kt3016Tester = true, kt1132Tester = true))
+        assertNull(TestDac.forAdded(entry.copy(bands = 5), ktRateTester = true, kt3016Tester = true))
     }
 
     @Test fun `a send is the switch when it reads OFF, the six pairs and SAVE, every frame in 0x34-0x40, and the read after it equals the plan`() {
-        val t = target(); val model = requireNotNull(t.ktMicro); val original = pj3().snapshot()
-        Proven.asChannel(BuildChannel.RELEASE) {
+        val t = assertNotNull(TestDac.ofRecord("jcally-pj3")); val model = requireNotNull(t.ktMicro); val original = pj3().snapshot()
+        Proven.asReleaseChannel(ReleaseChannel.BETA) {
             val unit = pj3(switch = 0)
             val snapshot = KtMicroSession(model, unit).read()
             assertFalse(snapshot.eqEnabled); assertNull(snapshot.writeBlocker, "0x01 = 00 03 and 0x66 empty: a single DAC at 0 dB, nothing in the way")
@@ -208,35 +212,9 @@ class Kt0231hTest {
         }
     }
 
-    @Test fun `with KT1132_SAVE false the send is the same frames without SAVE, read back in the same session, and nothing else changes`() {
-        val t = target(save = false); val model = requireNotNull(t.ktMicro)
-        assertFalse(model.saveOnSend)
-        Proven.asChannel(BuildChannel.RELEASE) {
-            val unit = pj3(switch = 0)
-            unit.frames.clear()
-            val session = KtMicroSession(model, unit)
-            val outcome = session.write(peak, explicitHold = true, eqEnabled = model.sendEqEnabled)
-            assertTrue(outcome.verified, outcome.reason ?: "not verified"); assertFalse(outcome.pending); assertNotNull(outcome.readback)
-            assertEquals(0, unit.saves); assertEquals(0, unit.frames.count { (it[4].toInt() and 255) == KtMicroCodec.SAVE })
-            assertEquals(listOf(0x34) + (0x35..0x40).toList(), unit.written)
-            assertTrue(unit.frames.indices.filter { unit.op(it) == KtMicroCodec.WRITE }.all { unit.reg(it) in 0x34..0x40 })
-            // the read in the same session comes after the last write: the six pairs and the switch are asked again
-            val lastWrite = unit.frames.indices.last { unit.op(it) == KtMicroCodec.WRITE }
-            val after = unit.frames.indices.filter { it > lastWrite }
-            assertTrue(after.isNotEmpty() && after.all { unit.op(it) == KtMicroCodec.READ })
-            assertTrue((0x34..0x40).all { r -> after.any { unit.reg(it) == r } })
-            assertTrue(KtMicroCodec.mismatches(requireNotNull(session.lastPlan), requireNotNull(outcome.readback)).isEmpty())
-            assertEquals(listOf(0x14, 0x00, 0x64, 0x00), value(unit, 0x35))
-            // the switch row too: no SAVE
-            val sw = pj3(switch = 1)
-            val swOut = KtMicroSession(model, sw).writeSwitch(false, explicitHold = true)
-            assertTrue(swOut.verified && !swOut.pending); assertEquals(listOf(0x34), sw.written); assertEquals(0, sw.saves)
-        }
-        // the default is the constant
-        assertEquals(KtMicroCatalog.KT1132_SAVE, requireNotNull(assertNotNull(DeviceTarget.forAdded(added(), ktRateTester = true, kt1132Tester = true)).ktMicro).saveOnSend)
-    }
-
     @Test fun `a unit of the Kiwi Ears Chorus layout under the same product id fails the six-band gate, so no test, no ADD and nothing written`() {
+        Proven.releaseChannel = ReleaseChannel.REVIEW
+        AddedDacs.setReviewRealHardware(true)
         for (answers40 in listOf(true, false)) {
             val unit = chorus(answers40); val plan = plan()
             val read = UnknownRead.read(plan, unit)
@@ -261,9 +239,10 @@ class Kt0231hTest {
         assertNull(AddedDacs.templateFor(textRead, plan(), name, 0x1132, ktRateTester = true))
     }
 
-    @Test fun `with KT1132_TESTER off the PJ3 is as in 1_9_8, and the other product ids of the group keep their refusal`() {
+    @Test fun `release leaves the PJ3 report only, and the other product ids of the group keep their refusal`() {
         // the switch off: read as text, no band, no register above 0x2F asked (the text read off too), TEST EQ and ADD refused, an entry stored before is no target
-        val off = plan(kt1132 = false, textRead = false); val unit = pj3()
+        Proven.releaseChannel = ReleaseChannel.RELEASE
+        val off = plan(textRead = false); val unit = pj3()
         val read = UnknownRead.read(off, unit)
         assertTrue(read.answered); assertTrue(read.bands.isEmpty()); assertFalse(read.complete); assertNull(read.bandCount)
         assertTrue(unit.frames.indices.none { unit.reg(it) in 0x34..0x40 }, "no register of 0x34-0x40 is asked")
@@ -272,26 +251,55 @@ class Kt0231hTest {
         assertNull(AddedDacs.templateFor(read, off, name, 0x1132, ktRateTester = true))
         val out = UnknownTest.run(tap, off, unit, MemoryStore(), name, 0x1132)
         assertEquals(UnknownTest.Status.SKIPPED, out.status); assertTrue(unit.written.isEmpty())
-        for (probe in listOf(false, true)) assertNull(DeviceTarget.forAdded(added(), ktRateTester = probe, kt3016Tester = true, kt1132Tester = false), "never a target: probe $probe")
-        assertNull(KtDesignRates.rateFor(0x31B2, 0x1132, name, emptyList(), ktRateTester = true, kt3016Tester = true, kt1132Tester = false))
+        for (probe in listOf(false, true)) assertNull(TestDac.forAdded(added(), ktRateTester = probe, kt3016Tester = true), "never a target: probe $probe")
+        assertNull(KtDesignRates.rateFor(0x31B2, 0x1132, name, emptyList(), ktRateTester = true, kt3016Tester = true))
+        assertNull(TestDac.ofRecord("jcally-pj3"))
+        assertNull(KtFixtures.find(0x31B2, 0x1132, name))
+        Proven.releaseChannel = ReleaseChannel.BETA
         // 31B2:3006 and the others of the group, with the PJ3's switch on: as today, even with the text read on 0x40 is never asked
         for (pid in listOf(0x3006, 0x3001, 0x3030)) {
-            val p = plan(pid = pid, kt1132 = true, textRead = true); val u = pj3()
+            val p = plan(pid = pid, textRead = true); val u = pj3()
             val r = UnknownRead.read(p, u)
             assertTrue(r.bands.isEmpty() && !r.complete, "%04X".format(pid))
             assertTrue(u.frames.indices.none { u.reg(it) in 0x40..0x65 }, "%04X: nothing above 0x3F".format(pid))
             assertEquals(UnknownTest.KT_OTHER_LAYOUT, UnknownTest.offer(r, p, name, pid), "%04X".format(pid))
             assertNull(AddedDacs.templateFor(r, p, name, pid, ktRateTester = true), "%04X".format(pid))
-            assertNull(DeviceTarget.forAdded(added().copy(pid = pid), ktRateTester = true, kt3016Tester = true, kt1132Tester = true), "%04X".format(pid))
+            assertNull(TestDac.forAdded(added().copy(pid = pid), ktRateTester = true, kt3016Tester = true), "%04X".format(pid))
         }
         // the S-Link's map is not the PJ3's: 31B2:3016 with the PJ3 switch only is still the S-Link's plan
-        assertEquals(KtMicroCatalog.kt3016Map, plan(pid = 0x3016, kt1132 = false).ktMap)
-        assertEquals(KtMicroCatalog.kt1132Map, plan().ktMap); assertNull(plan(pid = 0x0111).ktMap)
+        assertEquals(KtRegisterMap.kt3016, plan(pid = 0x3016).ktMap)
+        assertEquals(KtRegisterMap.kt0231h, plan().ktMap); assertNull(plan(pid = 0x0111).ktMap)
+    }
+
+    @Test fun knownRecordWinsAndChannelsReevaluateVisibility() {
+        val usb = added()
+        for (channel in listOf(ReleaseChannel.BETA, ReleaseChannel.REVIEW)) Proven.asReleaseChannel(channel) {
+            val t = assertNotNull(TestDac.findDevice(usb.vid, usb.pid, name))
+            assertEquals("jcally-pj3", TestDac.recordIdOf(t))
+            assertTrue(t.underTest && !t.isTest && !t.readOnly && !t.hasPreamp)
+            val model = requireNotNull(t.ktMicro)
+            assertFalse(model.hardwareVerified)
+            assertEquals(model, KtFixtures.find(usb.vid, usb.pid, name))
+            assertNull(model.globalGainUserSteps)
+            assertTrue(model.saveOnSend && model.testerWrite)
+            assertEquals(0x34, t.settings.single().writeCommand)
+            assertNull(TestDac.findDevice(usb.vid, usb.pid, "Kiwi Ears Chorus"))
+            val read = UnknownRead.read(plan(), pj3())
+            assertNull(AddedDacs.templateFor(read, plan(), name, usb.pid))
+            assertEquals(UnknownTest.KT_OTHER_LAYOUT, UnknownTest.offer(read, plan(), "Kiwi Ears Chorus", usb.pid))
+            assertNull(TestDac.forAdded(usb.copy(name = "Kiwi Ears Chorus")))
+            Proven.asReleaseChannel(ReleaseChannel.RELEASE) {
+                assertNull(editorsFor().find("jcally-pj3"))
+                assertFalse(model.testerWrite)
+                assertNull(TestDac.findDevice(usb.vid, usb.pid, name))
+                assertNull(TestDac.recordIdOf(t))
+            }
+        }
     }
 
     @Test fun `the read allow-list opens 0x40 for the PJ3 and 0x35-0x36 only for the write of its band 0, no 0x43, no 0x24, no 0x34`() {
         fun frame(reg: Int, op: Int) = byteArrayOf(0x4B) + byteArrayOf(reg.toByte(), 0, 0, 0, op.toByte(), 0, 0, 0, 0, 0).copyOf(63)
-        val pj = plan(textRead = false); val plain = plan(pid = 0x0111, kt1132 = false, textRead = false)
+        val pj = plan(textRead = false); val plain = plan(pid = 0x0111, textRead = false)
         for (reg in listOf(0x34, 0x35, 0x40)) {
             pj.gate(frame(reg, KtMicroCodec.READ).copyOf(pj.outputRawBytes))
             assertFailsWith<IllegalArgumentException> { plain.gate(frame(reg, KtMicroCodec.READ).copyOf(plain.outputRawBytes)) }
@@ -299,6 +307,10 @@ class Kt0231hTest {
         for (reg in listOf(0x41, 0x4D, 0x25, 0x43, 0x53)) assertFailsWith<IllegalArgumentException>("%02X".format(reg)) { pj.gate(frame(reg, KtMicroCodec.READ).copyOf(pj.outputRawBytes)) }
         // a write is never a read frame; 0x43 and 0x53 are no frames of the check at all
         for (op in listOf(KtMicroCodec.WRITE, KtMicroCodec.SAVE, 0x43)) assertFailsWith<IllegalArgumentException> { pj.gate(frame(0x35, op).copyOf(pj.outputRawBytes)) }
+        for (pid in listOf(0x3006, 0x3016)) {
+            val other = plan(pid)
+            assertFailsWith<IllegalArgumentException> { other.gate(frame(0x40, KtMicroCodec.READ).copyOf(other.outputRawBytes)) }
+        }
         assertEquals(0x35 to 0x36, pj.ktBand0)
         val band0 = UnknownWriteTable.Context(0x31B2, 0, emptySet(), pj.ktBand0)
         fun ok(reg: Int, op: Int = KtMicroCodec.WRITE) = runCatching { UnknownWriteTable.validate(pj.row, frame(reg, op).copyOf(pj.outputRawBytes), band0) }.isSuccess
@@ -314,12 +326,10 @@ class Kt0231hTest {
         val base = "https://contoureq.app/add/"
         val link = UnknownReport.link(base, usb, env, UnknownProbe.Outcome(listOf(UnknownProbe.Hid(plan.interfaceId, descriptor)), plan, read))
         assertTrue(link.length <= UnknownReport.LINK_MAX, "link is ${link.length}")
-        val raw = Base64.getUrlDecoder().decode(link.substring(base.length).substringAfter("&d="))
-        val inflater = Inflater(true); inflater.setInput(raw); val buf = ByteArray(1 shl 16); val n = inflater.inflate(buf); inflater.end()
+        val raw = java.util.Base64.getUrlDecoder().decode(link.substring(base.length).substringAfter("&d="))
+        val inflater = java.util.zip.Inflater(true); inflater.setInput(raw); val buf = ByteArray(1 shl 16); val n = inflater.inflate(buf); inflater.end()
         val probe = Json.parseToJsonElement(String(buf, 0, n, Charsets.UTF_8)).jsonObject.getValue("probe").jsonObject
         assertEquals(6, probe.getValue("bands").jsonArray.size); assertEquals(6, probe.getValue("bandCount").jsonPrimitive.content.toInt())
         assertEquals(read.frames.size, probe.getValue("frames").jsonArray.size)
-        // for the page's own code, in Node: node android/tools/catalog/gen_probe_golden.mjs --check-link <file>
-        System.getProperty("contour.probeLinkOut")?.let { path -> File(path).resolveSibling("link-kt0231h.txt").also { it.parentFile.mkdirs() }.writeText(link + "\n") }
     }
 }

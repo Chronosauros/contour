@@ -36,8 +36,8 @@ import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
-import io.github.chronosauros.contour.usb.DeviceController
-import io.github.chronosauros.contour.usb.Link
+import io.github.chronosauros.contour.model.AppSession
+import io.github.chronosauros.contour.model.Link
 import io.github.chronosauros.contour.usb.UnknownDac
 
 /** The status LED when the DAC is connected. */
@@ -51,7 +51,7 @@ private val LED_ON = Color(0xFF46D17A)
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DeviceStatus(device: DeviceController, onService: () -> Unit, modifier: Modifier = Modifier, unknown: UnknownDac? = null, onReport: (UnknownDac) -> Unit = {}, unknownAlways: Boolean = false) {
+fun DeviceStatus(device: AppSession, onService: () -> Unit, modifier: Modifier = Modifier, unknown: UnknownDac? = null, onReport: (UnknownDac) -> Unit = {}, unknownAlways: Boolean = false) {
     val haptics = LocalHaptics.current
     val p = pal
     val noDac = !device.busy && !device.tapToConnect && device.link == Link.NO_DAC
@@ -60,11 +60,11 @@ fun DeviceStatus(device: DeviceController, onService: () -> Unit, modifier: Modi
     // a DAC on the shared list of rejected DACs is no NEW DAC: plain USB AUDIO, no accent dot; the tap still opens its sheet with the reason
     val newDac = report?.likelyEq == true && report.rejection(androidx.compose.ui.platform.LocalContext.current) == null
     val label = stringResource(when {
-        device.busy -> R.string.status_busy
         device.tapToConnect -> R.string.status_tap_to_connect
+        device.busy -> R.string.status_busy
         report != null -> if (newDac) R.string.status_new_dac else R.string.status_usb_audio
         noDac -> R.string.status_no_dac
-        device.protocol.isTest && device.link == Link.CONNECTED -> R.string.status_test
+        device.requiresWatch && device.link == Link.CONNECTED -> R.string.status_test
         else -> R.string.status_connected
     })
     val on = device.link == Link.CONNECTED

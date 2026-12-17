@@ -97,6 +97,20 @@ import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.core.isPass
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.model.AppModel
+import io.github.chronosauros.contour.model.addBand
+import io.github.chronosauros.contour.model.beginGesture
+import io.github.chronosauros.contour.model.canRedo
+import io.github.chronosauros.contour.model.canUndo
+import io.github.chronosauros.contour.model.clearEq
+import io.github.chronosauros.contour.model.deleteBand
+import io.github.chronosauros.contour.model.endGesture
+import io.github.chronosauros.contour.model.isClear
+import io.github.chronosauros.contour.model.redo
+import io.github.chronosauros.contour.model.setPreamp
+import io.github.chronosauros.contour.model.setPreampAuto
+import io.github.chronosauros.contour.model.setType
+import io.github.chronosauros.contour.model.transformBandIfCurrent
+import io.github.chronosauros.contour.model.undo
 import io.github.chronosauros.contour.model.Page
 import io.github.chronosauros.contour.model.DacEditor
 import io.github.chronosauros.contour.model.Sender
@@ -121,12 +135,8 @@ import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.ui.sink
-import io.github.chronosauros.contour.usb.DeviceController
-import io.github.chronosauros.contour.usb.Link
-import io.github.chronosauros.contour.core.native.FamilyState
-import io.github.chronosauros.contour.core.native.FiioCodec
-import io.github.chronosauros.contour.core.native.MoondropCatalog
-import io.github.chronosauros.contour.core.native.NativeState
+import io.github.chronosauros.contour.model.AppSession
+import io.github.chronosauros.contour.model.Link
 
 /** What Tune asks of the app shell. */
 interface TuneActions {
@@ -156,10 +166,10 @@ private data class BandFlags(val enabled: List<Boolean>) {
 
 /** Tune: the current profile - graph, bands, the selected band's values, preamp, HOLD TO SEND. */
 @Composable
-fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, top: Dp, bottom: Dp) {
+fun TuneScreen(model: AppModel, device: AppSession, sender: Sender, editor: DacEditor, actions: TuneActions, top: Dp, bottom: Dp) {
     val p = model.current
     val onDac = playsOnDac(device, sender, p)
-    val slotTitle = if (onDac) device.fosiUserSlotName else editor.openedSlotName
+    val slotTitle = if (onDac) device.localSlotTitle else editor.openedSlotName
     // EQ simplified: what the DAC plays instead of the profile on screen; holding the name and ON DAC shows it on the graph
     val simplified = if (onDac && p != null) sender.simplifiedOnDac(p) else null
     var holding by remember { mutableStateOf(false) }
@@ -206,14 +216,14 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
     val bandsEnabled = !sender.bypassed && !sender.abBusy
     val slots = device.slotPicker && device.link == Link.CONNECTED
     // The block message and the button share one preflight. The controller checks again at send time.
-    val issues = if (device.link == Link.CONNECTED && (!slots || device.destinationSlot() != null || device.protocol.eqReadOnly)) {
+    val issues = if (device.link == Link.CONNECTED && (!slots || device.destinationSlot() != null || device.readOnly)) {
         remember(p, device.protocol, device.snapshot, device.destinationSlot()) { device.sendIssues(p) }
     } else emptyList()
     // Header, band strip, type, parameters and preamp. The graph adds one more item, so there are as many gaps as rows.
     val rows = 4 + BAND_PARAMS.size
     // The page is two parts: the scrolling one (header, graph, controls) and the foot (slot caption and row, HOLD TO SEND), which sits right above the page bar whatever the caption says
     // and takes its height off the scrolling part (owner, run 2026-10-23-fiio-k13-r2r-01-phone: "USER10: <name>" pushed HOLD TO SEND under the bar).
-    // The graph takes whatever height is left of the scrolling part, but never less than GRAPH_MIN; on short screens (FiiO JM21) that part scrolls instead of squashing the graph.
+    // Short screens scroll to keep at least GRAPH_MIN for the graph.
     Layout(
         contents = listOf(
             {
@@ -287,7 +297,7 @@ fun TuneScreen(model: AppModel, device: DeviceController, sender: Sender, editor
 }
 
 /** The profile on screen is what the DAC plays: ON DAC on a DAC without slots, the chosen slot (playing) holding it on one with slots. */
-internal fun playsOnDac(device: DeviceController, sender: Sender, p: Profile?): Boolean {
+internal fun playsOnDac(device: AppSession, sender: Sender, p: Profile?): Boolean {
     if (p == null || device.link != Link.CONNECTED) return false
     if (sender.isOnDac(p)) return true
     val slot = device.chosenSlot ?: return false
@@ -296,7 +306,7 @@ internal fun playsOnDac(device: DeviceController, sender: Sender, p: Profile?): 
 
 /** Everything under the graph: bands, the selected band's values, preamp, HOLD TO SEND. */
 @Composable
-private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, bandsEnabled: Boolean, spacing: Dp, issues: List<String>) {
+private fun TuneControls(model: AppModel, p: Profile, device: AppSession, sender: Sender, editor: DacEditor, actions: TuneActions, bandsEnabled: Boolean, spacing: Dp, issues: List<String>) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
         Column(Modifier.alpha(if (sender.bypassed) 0.4f else 1f), verticalArrangement = Arrangement.spacedBy(spacing)) {
             BandStrip(model, BandFlags(p.bands.map { it.enabled }), actions, bandsEnabled)
@@ -321,7 +331,7 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
                 }
             }
         }
-        // The Allegro Mini has no preamp (its Global Gain is the analog DAC gain, never written): no row for it.
+        // An analog gain register alone does not provide an EQ preamp.
         if (model.protocol.hasPreamp) PreampRow(model, p, sender, actions)
         // AUTO that needs more than the device takes: it stays AUTO (MANUAL does not swap in -30) and says why.
         if (p.preampDb == null) model.protocol.autoRefusal(p.bands)?.let {
@@ -332,7 +342,7 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
                 Text(stringResource(R.string.tune_preamp_outside_range, UiText.Core(model.protocol.preampLabel).asString(), Param.PREAMP.number(db, model.protocol.preampStep == 1.0)), color = pal.textDim, style = Type.small)
             }
         }
-        // FiiO KA15 (read, USER1-3 writes, slot names and rename tested on a Pixel 04.10.2026): why a send is blocked,
+        // Show the reason for a blocked send,
         // a note or failure from the DAC, and the USER slot row right above HOLD TO SEND (one group, so the page fits).
         // A send that did not finish stays on the page, DAC or no DAC, until a send is verified or it is tapped away.
         device.interruptedSend?.let { why ->
@@ -342,23 +352,23 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
                 modifier = Modifier.fillMaxWidth().clickable { device.dismissInterruptedSend() }.padding(vertical = 8.dp).testTag("send_interrupted"),
             )
         }
-        // The RETRO NANO over Bluetooth refuses control (DeviceController.bluetoothRefused): what to do, above TAP TO CONNECT, until it is switched off.
-        if (device.bluetoothRefused) Text(
-            stringResource(R.string.bt_refused, device.protocol.caps.name),
-            color = pal.text, style = Type.small,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("bt_refused"),
-        )
-        // Micro/Max too: a band that does not fit the DAC's filter format, or an AUTO preamp below its floor, says why.
+        device.bluetoothRefusedName?.let { name ->
+            Text(stringResource(R.string.bt_refused, name), color = pal.text, style = Type.small,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("bt_refused"))
+        }
+        if (device.verifyingSave) Text(stringResource(R.string.tune_verifying_save), color = pal.textDim, style = Type.small)
         if (device.link == Link.CONNECTED) {
-            // KA15, K13 R2R, Melody and Tiny A: read, write and persistence confirmed on hardware (FiioConfig.hardwareVerified)
-            if (Proven.channel == BuildChannel.PERF && device.protocol.fiio != null && !device.hardwareVerified) Text("Native beta recipe: not hardware tested. Readback verifies registers, not audio/persistence.", color = pal.textDim, style = Type.small)
-            FamilyNotes(device)
+            if (device.caps?.fixed48kStreamNote == true)
+                Text(stringResource(R.string.tune_allegro_note), color = pal.textDim, style = Type.small)
+            device.snapshot?.raw?.notices.orEmpty().forEach {
+                Text(UiText.Core(it).asString(), color = pal.textDim, style = Type.small)
+            }
             // CHOOSE A SLOT already covers a factory preset. Show send problems once there is a destination.
-            if ((!device.slotPicker || device.destinationSlot() != null) && (!device.protocol.eqReadOnly || device.protocol.usbWritesOff)) {
+            if ((!device.slotPicker || device.destinationSlot() != null) && !device.readOnly) {
                 issues.firstOrNull()?.let { Text(stringResource(R.string.tune_send_blocked, UiText.Core(it).asString()), color = pal.textDim, style = Type.small) }
             }
-            if (device.protocol.native) device.error?.let { Text(it.asString(), color = pal.textDim, style = Type.small) }
         }
+        device.error?.let { Text(it.asString(), color = pal.textDim, style = Type.small) }
     }
 }
 
@@ -367,21 +377,21 @@ private fun TuneControls(model: AppModel, p: Profile, device: DeviceController, 
  * (a long "USER10: <name>" is cut to one line; it never pushes the button down), the graph and the controls above it give way instead.
  */
 @Composable
-private fun TuneFoot(model: AppModel, p: Profile, device: DeviceController, sender: Sender, editor: DacEditor, actions: TuneActions, slots: Boolean, issues: List<String>) {
+private fun TuneFoot(model: AppModel, p: Profile, device: AppSession, sender: Sender, editor: DacEditor, actions: TuneActions, slots: Boolean, issues: List<String>) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GAP)) {
         // The slot row says which slot is chosen (white) and whether this profile is on it (orange, as ON DAC) - no slot text.
-        // K13 R2R: its ten slots show numbers and the DAC stores no names; the chosen slot's last verified profile is
+        // With more than five unnamed slots the chosen slot's last verified profile is
         // centred in the gap above the row (owner 14.10.2026). Only there: the caption belongs to the numbered row (the same rule as
-        // SlotRow's `numbers`), never to USER1-USER3 (owner 14.11.2026: "Tylko w K13 R2R tak miało być").
-        val numbered = !device.slotNames && (device.protocol.fiio?.userSlots?.size ?: 0) > 5
+        // SlotRow's numbers), never on a short row.
+        val numbered = !device.slotNames && device.pickerSlots.size > 5
         val remembered = if (slots && numbered) device.chosenSlot?.let { slot -> device.slotName(slot)?.let { slot to it } } else null
-        if (slots && device.protocol.fosi?.uac1 == true) {
+        if (slots && device.alternateBank) {
             Text(stringResource(R.string.ds3_uac1_eq), color = pal.textDim, style = Type.small,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
         remembered?.let { (slot, name) ->
             Text(
-                stringResource(R.string.tune_slot_remembered, device.protocol.fiio?.slotLabels?.get(slot) ?: stringResource(R.string.tune_slot_fallback_label, slot), name),
+                stringResource(R.string.tune_slot_remembered, device.slotLabels[slot] ?: stringResource(R.string.tune_slot_fallback_label, slot), name),
                 color = pal.text,
                 style = Type.small.copy(lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                     androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both)),
@@ -395,49 +405,6 @@ private fun TuneFoot(model: AppModel, p: Profile, device: DeviceController, send
         HoldToSend(model, p, device, sender, issues, actions::sendDetails, onPresets = { model.pageRequest = Page.DAC },
             modifier = Modifier.fillMaxWidth().height(ROW_H))
     }
-}
-
-/**
- * The notes of the Contour 1.6 families (Moondrop Dawn Pro 2, Kiwi Ears Allegro Mini, Moondrop Echo-A) under the controls: what a send does to the DAC and - the Dawn
- * only - the one explicit way back to the EQ index it was on. What is not verified on hardware is said in a review build only: a release offers what is proven and says
- * nothing about the gate (owner 27.10.2026: "nie powinno być nigdy takich napisów w aplikacji, która jest w stable wersji").
- */
-@Composable
-private fun FamilyNotes(device: DeviceController) {
-    val target = device.protocol
-    if (!target.isFamily) return
-    val dim = pal.textDim
-    val review = Proven.channel == BuildChannel.PERF
-    when {
-        // the FreeDSP Mini: said in every build (the user has to know what it writes): with the write switch off it only reads, with it on it writes bands and the pre-gain to Custom EQ (slot 7) only
-        target.moondrop?.writesBlocked == true -> Text(target.readOnlyIssue + ". Contour reads the unit and logs what it holds (tag ContourUsb); the DAC page shows its EQ slot and pre-gain.", color = dim, style = Type.small)
-        target.moondrop?.freedspMini == true -> Text(UiText.Core(MoondropCatalog.FREEDSP_MINI_NOTICE).asString(), color = dim, style = Type.small)
-        target.readOnly -> if (review) Text("READ ONLY - NOT VERIFIED ON HARDWARE. Contour reads ${target.caps.name} and sends nothing to it.", color = dim, style = Type.small)
-        target.echo != null -> if (review && target.echo?.hardwareVerified != true) Text("Not verified on hardware yet.", color = dim, style = Type.small)
-        target.moondrop != null -> {
-            // the held types come from the flags, not from the offered set: a review build offers them all
-            val held = listOfNotNull(
-                "LOW SHELF, HIGH SHELF".takeUnless { MoondropCatalog.SHELVES_VERIFIED },
-                "LOW PASS, HIGH PASS".takeUnless { MoondropCatalog.PASS_FILTERS_VERIFIED },
-            )
-            if (review && held.isNotEmpty()) Text("Not verified on hardware yet: ${held.joinToString(", ")}.", color = dim, style = Type.small)
-            (device.snapshot?.familyState as? FamilyState.Dawn)?.bankNotice?.let { Text(UiText.Core(it).asString(), color = dim, style = Type.small) }
-            device.returnIndex?.let { index ->
-                Text(stringResource(R.string.tune_returned_note, target.moondrop?.writableIndex ?: 0, index), color = dim, style = Type.small)
-                AppButton(stringResource(R.string.tune_return_to_index, index), { device.returnToPreviousIndex() }, Modifier.fillMaxWidth().testTag("return_index"), enabled = !device.busy)
-            }
-        }
-        // DUSK-SP (Moondrop gen 1): no text here at all (owner 11.11.2026): the foot button names the cable's preset ([Sender.presetFoot]) and the presets are buttons on the DAC page.
-        target.gen1 != null -> Unit
-        // Fosi Audio DS3: no line either (the foot button and the DAC page say what the unit plays; a review build names the gate through the read-only line above while it is read only)
-        target.fosi != null -> Unit
-        // Allegro Mini: verified on the phone 25.10.2026. The DSP designs its filters for 24 kHz and plays them at the stream rate, so Contour writes for a 48 kHz stream (owner decision 25.10.2026).
-        // The line follows the model's offered types: the Allegro Mini takes PEAK bands only, the JCally JM12 also low and high shelves.
-        else -> Text(if (review) "${target.caps.bands} ${if (target.caps.types == setOf(FilterType.PEAK)) "PEAK bands" else "bands: peak, low shelf and high shelf"}, no preamp. Contour assumes this DAC plays at 48 kHz; at 44.1 kHz every band sounds about 8 % lower. After SAVE the DAC reconnects; the send counts only after Contour has read it back."
-            else stringResource(R.string.tune_allegro_note),
-            color = dim, style = Type.small)
-    }
-    if (device.verifyingSave) Text(stringResource(R.string.tune_verifying_save), color = dim, style = Type.small)
 }
 
 @Composable
@@ -549,33 +516,31 @@ private fun HistoryButton(icon: androidx.compose.ui.graphics.vector.ImageVector,
 
 /** USER slots, a well like the filter type row: the chosen slot (the one tapped, else the one playing) sits on the pill - orange
  * when it holds the profile on screen, white when it does not - and HOLD TO SEND writes it. A tap switches the DAC to the slot
- * and puts what it holds on the graph. KA15 shows the names read from the DAC (the slot number is
- * in the rename dialog); more than five unnamed slots (K13 R2R: USER1-10) show numbers in one row, the chosen one with
+ * and puts what it holds on the graph. Named slots show the name with the slot number
+ * in the rename dialog. More than five unnamed slots show numbers in one row, the chosen one with
  * a small USER under its number. Long press = rename the slot (only where the DAC stores names). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor: DacEditor, onDac: Boolean, modifier: Modifier = Modifier) {
+private fun SlotRow(device: AppSession, p: Profile, sender: Sender, editor: DacEditor, onDac: Boolean, modifier: Modifier = Modifier) {
     val c = pal
     val haptics = LocalHaptics.current
-    val fiio = device.protocol.fiio
-    val fosi = device.protocol.fosi
+    val epoch = device.connectionEpoch
     val slots = device.pickerSlots
     if (slots.isEmpty()) return
-    val labels = fiio?.slotLabels ?: fosi?.slotLabels.orEmpty()
-    val names = if (fosi == null) (device.snapshot?.nativeState as? NativeState.Fiio)?.names.orEmpty()
-        else remember(device.snapshot, slots) { slots.associateWith { device.slotName(it) ?: fosi.slotName(it) } }
+    val labels = device.slotLabels
+    val names = slots.associateWith { device.slotName(it).orEmpty() }
     val target = device.chosenSlot
     // The chosen slot is a white pill (like MANUAL) when it does not hold the profile on screen (unsent edits, or another library
     // profile picked), orange when it does (ON DAC, or as last read or sent).
     val chosenHolds = onDac || (target != null && device.holds(target, p))
     val fill by animateColorAsState(if (chosenHolds) c.accent else c.fill, tween(220), label = "slot-fill")
     val ink by animateColorAsState(if (chosenHolds) c.onAccent else c.bg, tween(220), label = "slot-ink")
-    // The slot playing now reads bright, the others dimmed (unknown right after a SnowSky plug-in: all bright).
+    // Highlight the active slot. Show every slot at full brightness when the selection is unknown.
     val playing = device.playingSlot
-    var renaming by remember(device.protocol) { mutableStateOf<Int?>(null) }
-    if (fiio != null) renaming?.let { slot ->
+    var renaming by remember(epoch) { mutableStateOf<Int?>(null) }
+    renaming?.let { slot ->
         RenameSlotDialog(labels[slot] ?: stringResource(R.string.tune_slot_fallback_label, slot), names[slot].orEmpty(),
-            fiio.nameLength, { renaming = null }) { device.renameSlot(slot, it) }
+            device.nameLength, { renaming = null }) { if (device.connectionEpoch == epoch) device.renameSlot(slot, it) }
     }
     val named = device.slotNames
     val numbers = !named && slots.size > 5
@@ -585,11 +550,11 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
     val atState = animateFloatAsState(idx.coerceAtLeast(0).toFloat(), label = "slot")
     val at by atState
     SegmentTravel(atState, idx.coerceAtLeast(0))
-    val ds3Names = if (fosi == null) null else remember(names, slots) {
+    val localNames = if (!device.localNames) null else remember(names, slots) {
         slots.map { names.getValue(it) }
     }
     SlotWell(modifier.fillMaxWidth().height(ROW_H).clip(well).background(c.track).sink(well).padding(Grid.INSET),
-        slots.size, ds3Names, idx) { w ->
+        slots.size, localNames, idx) { w ->
         if (idx >= 0) Box(
             Modifier
                 .offset(x = w * at)
@@ -612,11 +577,11 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(pill)
-                        .pressStart(enabled = sender.sendingId == null && !sender.abBusy && !device.connecting && !device.renaming) { if (!sel) haptics.segPress(atState, i) }
+                        .pressStart(enabled = !sender.busy) { if (!sel) haptics.segPress(atState, i) }
                         .combinedClickable(
                             // DAC traffic never refuses a tap: the editor shows the slot at once and the DAC follows. Refused only while a send runs,
                             // during A/B, during the connect read and during a rename.
-                            enabled = sender.sendingId == null && !sender.abBusy && !device.connecting && !device.renaming,
+                            enabled = !sender.busy,
                             // A tap puts what the slot holds on the graph (also on the chosen slot: back from another profile).
                             // a new slot: the pair starts at the press ([pressStart]); the chosen one again only reads it back
                             onClick = {
@@ -624,7 +589,7 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
                                 sender.leaveAb { restored ->
                                     if (restored) {
                                         if (!sel) haptics.segCommit(atState, i)
-                                        editor.tapSlot(slot)
+                                        editor.tapSlot(slot, epoch)
                                     }
                                 }
                             },
@@ -644,19 +609,19 @@ private fun SlotRow(device: DeviceController, p: Profile, sender: Sender, editor
     }
 }
 
-/** FiiO keeps its fixed row. Ten DS3 names use the scrolling well from PassTypeRow, with the same pill and touch targets. */
+/** Local names use a scrolling row with the same pill and touch targets as fixed rows. */
 @Composable
-private fun SlotWell(modifier: Modifier, count: Int, ds3Names: List<String>?, idx: Int, content: @Composable (Dp) -> Unit) {
+private fun SlotWell(modifier: Modifier, count: Int, localNames: List<String>?, idx: Int, content: @Composable (Dp) -> Unit) {
     BoxWithConstraints(modifier) {
         val view = maxWidth
-        if (ds3Names == null) {
+        if (localNames == null) {
             content(view / count)
             return@BoxWithConstraints
         }
         val density = LocalDensity.current
         val measurer = rememberTextMeasurer()
-        val widest = remember(ds3Names, measurer, density) {
-            val px = ds3Names.maxOf { measurer.measure(it, Type.segment, maxLines = 1, softWrap = false).size.width }
+        val widest = remember(localNames, measurer, density) {
+            val px = localNames.maxOf { measurer.measure(it, Type.segment, maxLines = 1, softWrap = false).size.width }
             with(density) { px.toDp() } + TYPE_CELL_PAD * 2
         }
         val w = maxOf(view / count, 48.dp, widest)
@@ -672,7 +637,7 @@ private fun SlotWell(modifier: Modifier, count: Int, ds3Names: List<String>?, id
     }
 }
 
-/** FiiO counts A-Z and 0-9 characters. */
+/** The device name codec counts A-Z and 0-9 characters. */
 @Composable
 private fun RenameSlotDialog(label: String, current: String, length: Int, onDismiss: () -> Unit, onRename: (String) -> Unit) {
     var name by remember { mutableStateOf(current) }
@@ -687,7 +652,7 @@ private fun RenameSlotDialog(label: String, current: String, length: Int, onDism
         text = {
             androidx.compose.material3.OutlinedTextField(
                 value = name,
-                onValueChange = { name = FiioCodec.slotName(it, length) },
+                onValueChange = { name = io.github.chronosauros.contour.model.sanitizedSlotName(it, length) },
                 label = { Text(stringResource(R.string.tune_rename_field_label, length)) },
                 singleLine = true,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
@@ -1129,7 +1094,7 @@ private fun PreampRow(model: AppModel, p: Profile, sender: Sender, actions: Tune
     val db = if (auto) autoDb else p.preampDb?.let { stored ->
         when {
             !model.protocol.preampFits(p.bands, stored) -> stored
-            model.protocol.usesWalkPlayRules -> model.shownPreamp(p) // register rounding includes emulated HIGH SHELF gains
+            model.roundedPreamp -> model.shownPreamp(p) // register rounding includes emulated HIGH SHELF gains
             else -> model.protocol.heldPreamp(stored)
         }
     }
@@ -1153,7 +1118,7 @@ private fun PreampRow(model: AppModel, p: Profile, sender: Sender, actions: Tune
         ) {
             // AUTO: a computed value, dimmed; manual: bright
             StackedValue(
-                UiText.Core(model.protocol.preampLabel).asString(), // PREAMP; the Moondrop manufacturer's name for the same register is PRE GAIN
+                UiText.Core(model.protocol.preampLabel).asString(),
                 db?.let { Param.PREAMP.number(it, model.protocol.preampStep == 1.0) } ?: "--", // -4, not -4.0, on a whole-dB DAC
                 if (db != null) Param.PREAMP.unit else "",
                 if (auto) c.textDim else c.text,

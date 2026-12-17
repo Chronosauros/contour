@@ -1,0 +1,158 @@
+recordId	family	vid	pid	matchByName	productName	nameAliases	readOnly	eqReadOnly	findDevice
+aful-ember-01	walkplay	3302	44D9	true	AFUL EMBER-01	[]	false	false	aful-ember-01
+crinear-protocol-max	walkplay	3302	43CC	false	Protocol Max	[]	false	false	crinear-protocol-max
+crinear-protocol-micro	walkplay	3302	C20F	false	null	[]	false	false	crinear-protocol-micro
+epz-tp65	walkplay	3302	4325	true	TP65	[]	false	false	epz-tp65
+fiio-air-link	fiio	2972	0158	true	FIIO Air Link	[]	false	false	fiio-air-link
+fiio-air-link	fiio	2972	4033	true	FIIO Air Link	[]	false	false	fiio-air-link
+fiio-ja11	fiio	2972	0101	true	JadeAudio JA11	[]	true	true	fiio-ja11
+fiio-ja11	fiio	2972	0102	true	JadeAudio JA11	[]	false	false	fiio-ja11
+fiio-jiezi	fiio	2972	0150	true	JadeAudio JIEZI	[]	true	true	fiio-jiezi
+fiio-jiezi	fiio	2972	0151	true	JadeAudio JIEZI	[]	false	false	fiio-jiezi
+fiio-k13-r2r	fiio	2972	0120	false	FIIO K13 R2R	[]	false	false	fiio-k13-r2r
+fiio-ka15	fiio	2972	0103	true	FIIO KA15	[]	false	false	fiio-ka15
+fiio-ka15	fiio	2972	0104	false	FIIO KA15	[]	false	false	fiio-ka15
+fosi-audio-ds3	fosi	152A	889B	true	Fosi Audio DS3	[]	false	false	fosi-audio-ds3
+fosi-audio-ds3	fosi	20B1	80D5	true	Fosi Audio DS3	[]	false	false	fosi-audio-ds3
+hi-max	walkplay	3302	12CA	true	Hi-MAX	[]	false	false	hi-max
+jcally-jm12	ktmicro	31B2	0111	true	KT02H20 HIFI Audio	[]	false	false	jcally-jm12
+jcally-pj3	ktmicro	31B2	1132	true	KT0231H HIFI Audio	[]	null	null	null
+kiwi-ears-ad1	ktmicro	3302	20E3	true	AD1	[]	false	false	kiwi-ears-ad1
+kiwi-ears-ad1-pro	ktmicro	31B2	0113	true	Kiwi Ears AD1 Pro	[]	false	false	kiwi-ears-ad1-pro
+kiwi-ears-allegro-mini	ktmicro	31B2	0111	true	Kiwi Ears-Allegro Mini	[Kiwi Ears Allegro Mini]	false	false	kiwi-ears-allegro-mini
+letshuoer-lc01	walkplay	3302	43EF	true	LC01	[]	false	false	letshuoer-lc01
+moondrop-chu-ii-dsp	ktmicro	31B2	0113	true	Chu2 DSP	[]	false	false	moondrop-chu-ii-dsp
+moondrop-dawn-pro-2	moondrop	35D8	011D	true	DAWN PRO2	[]	false	false	moondrop-dawn-pro-2
+moondrop-dusk	moondrop-gen1	35D8	1499	true	DUSK-SP	[]	false	false	moondrop-dusk
+moondrop-echo-a	walkplay	3302	12C5	false	ECHO-A	[]	false	false	moondrop-echo-a
+moondrop-freedsp-mini	moondrop	35D8	98D4	false	FreeDSP Mini	[]	false	false	moondrop-freedsp-mini
+moondrop-may	moondrop-gen1	35D8	1497	true	MAY	[]	false	false	moondrop-may
+nicehck-octave	walkplay	3302	39C3	true	Octave	[]	false	false	nicehck-octave
+snowsky-melody	fiio	2972	0126	false	SNOWSKY Melody	[]	false	false	snowsky-melody
+snowsky-melody	fiio	2972	0127	true	SNOWSKY Melody	[]	false	false	snowsky-melody
+snowsky-retro-nano	fiio	0A12	4007	true	RETRO NANO	[]	false	false	snowsky-retro-nano
+snowsky-tiny-a	fiio	2972	0146	true	SNOWSKY TINY A	[]	false	false	snowsky-tiny-a
+snowsky-tiny-a	fiio	2972	0147	false	SNOWSKY TINY A	[]	false	false	snowsky-tiny-a
+tanchjim-space-ii	walkplay	3302	4381	true	TANCHJIM-SPACE II	[]	false	false	tanchjim-space-ii
+trn-black-pearl	walkplay	3302	43E8	false	TE-C	[]	false	false	trn-black-pearl
+truthear-keyx	walkplay	3302	4362	true	Truthear KEYX	[]	false	false	truthear-keyx
+# Near misses: recordId, vid, pid, productName, findDevice
+aful-ember-01	3302	44D9	null	null
+aful-ember-01	3302	44D9	AFUL EMBER-01!	null
+aful-ember-01	3302	44D9	aful ember-01	null
+epz-tp65	3302	4325	null	null
+epz-tp65	3302	4325	TP65!	null
+epz-tp65	3302	4325	tp65	null
+fiio-air-link	2972	0158	null	null
+fiio-air-link	2972	0158	FIIO Air Link!	null
+fiio-air-link	2972	0158	fiio air link	null
+fiio-air-link	2972	4033	null	null
+fiio-air-link	2972	4033	FIIO Air Link!	null
+fiio-air-link	2972	4033	fiio air link	null
+fiio-ja11	2972	0101	null	null
+fiio-ja11	2972	0101	JadeAudio JA11!	null
+fiio-ja11	2972	0101	jadeaudio ja11	null
+fiio-ja11	2972	0102	null	null
+fiio-ja11	2972	0102	JadeAudio JA11!	null
+fiio-ja11	2972	0102	jadeaudio ja11	null
+fiio-jiezi	2972	0150	null	null
+fiio-jiezi	2972	0150	JadeAudio JIEZI!	null
+fiio-jiezi	2972	0150	jadeaudio jiezi	null
+fiio-jiezi	2972	0151	null	null
+fiio-jiezi	2972	0151	JadeAudio JIEZI!	null
+fiio-jiezi	2972	0151	jadeaudio jiezi	null
+fiio-ka15	2972	0103	null	null
+fiio-ka15	2972	0103	FIIO KA15!	null
+fiio-ka15	2972	0103	fiio ka15	null
+fosi-audio-ds3	152A	889B	null	null
+fosi-audio-ds3	152A	889B	Fosi Audio DS3!	null
+fosi-audio-ds3	152A	889B	fosi audio ds3	null
+fosi-audio-ds3	20B1	80D5	null	null
+fosi-audio-ds3	20B1	80D5	Fosi Audio DS3!	null
+fosi-audio-ds3	20B1	80D5	fosi audio ds3	null
+hi-max	3302	12CA	null	null
+hi-max	3302	12CA	Hi-MAX!	null
+hi-max	3302	12CA	hi-max	null
+jcally-jm12	31B2	0111	null	null
+jcally-jm12	31B2	0111	KT02H20 HIFI Audio!	null
+jcally-jm12	31B2	0111	kt02h20 hifi audio	null
+jcally-pj3	31B2	1132	null	null
+jcally-pj3	31B2	1132	KT0231H HIFI Audio!	null
+jcally-pj3	31B2	1132	kt0231h hifi audio	null
+kiwi-ears-ad1	3302	20E3	null	null
+kiwi-ears-ad1	3302	20E3	AD1!	null
+kiwi-ears-ad1	3302	20E3	ad1	null
+kiwi-ears-ad1-pro	31B2	0113	null	null
+kiwi-ears-ad1-pro	31B2	0113	Kiwi Ears AD1 Pro!	null
+kiwi-ears-ad1-pro	31B2	0113	kiwi ears ad1 pro	null
+kiwi-ears-allegro-mini	31B2	0111	null	null
+kiwi-ears-allegro-mini	31B2	0111	Kiwi Ears-Allegro Mini!	null
+kiwi-ears-allegro-mini	31B2	0111	kiwi ears-allegro mini	null
+letshuoer-lc01	3302	43EF	null	null
+letshuoer-lc01	3302	43EF	LC01!	null
+letshuoer-lc01	3302	43EF	lc01	null
+moondrop-chu-ii-dsp	31B2	0113	null	null
+moondrop-chu-ii-dsp	31B2	0113	Chu2 DSP!	null
+moondrop-chu-ii-dsp	31B2	0113	chu2 dsp	null
+moondrop-dawn-pro-2	35D8	011D	null	null
+moondrop-dawn-pro-2	35D8	011D	DAWN PRO2!	null
+moondrop-dawn-pro-2	35D8	011D	dawn pro2	null
+moondrop-dusk	35D8	1499	null	null
+moondrop-dusk	35D8	1499	DUSK-SP!	null
+moondrop-dusk	35D8	1499	dusk-sp	null
+moondrop-may	35D8	1497	null	null
+moondrop-may	35D8	1497	MAY!	null
+moondrop-may	35D8	1497	may	null
+nicehck-octave	3302	39C3	null	null
+nicehck-octave	3302	39C3	Octave!	null
+nicehck-octave	3302	39C3	octave	null
+snowsky-melody	2972	0127	null	null
+snowsky-melody	2972	0127	SNOWSKY Melody!	null
+snowsky-melody	2972	0127	snowsky melody	null
+snowsky-retro-nano	0A12	4007	null	null
+snowsky-retro-nano	0A12	4007	RETRO NANO!	null
+snowsky-retro-nano	0A12	4007	retro nano	null
+snowsky-tiny-a	2972	0146	null	null
+snowsky-tiny-a	2972	0146	SNOWSKY TINY A!	null
+snowsky-tiny-a	2972	0146	snowsky tiny a	null
+tanchjim-space-ii	3302	4381	null	null
+tanchjim-space-ii	3302	4381	TANCHJIM-SPACE II!	null
+tanchjim-space-ii	3302	4381	tanchjim-space ii	null
+truthear-keyx	3302	4362	null	null
+truthear-keyx	3302	4362	Truthear KEYX!	null
+truthear-keyx	3302	4362	truthear keyx	null
+# device_filter.xml: vid, pid, product-name
+0A12	4007	null
+152A	889B	Fosi Audio DS3
+20B1	80D5	Fosi Audio DS3
+2972	0101	null
+2972	0102	null
+2972	0103	null
+2972	0104	null
+2972	0120	null
+2972	0126	null
+2972	0127	null
+2972	0146	null
+2972	0147	null
+2972	0150	null
+2972	0151	null
+2972	0158	null
+2972	4033	null
+31B2	0111	null
+31B2	0113	null
+3302	12C5	null
+3302	12CA	null
+3302	20E3	null
+3302	39C3	null
+3302	4325	null
+3302	4362	null
+3302	4381	null
+3302	43CC	null
+3302	43E8	null
+3302	43EF	null
+3302	44D9	null
+3302	C20F	null
+35D8	011D	null
+35D8	1497	null
+35D8	1499	null
+35D8	98D4	null

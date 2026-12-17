@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
  * replaces the old one. The test reports every cell in one go (DAC, function, first differing frame, expected against sent) and fails when one differs.
  */
 class ProvenLogReplayTest {
-    private class Frame(val tx: ByteArray, val rx: List<ByteArray>)
+    private class Frame(val tx: ByteArray, val rx: List<ByteArray>, var reconnected: Boolean = false)
 
     /** One proven cell: [dac] is the folder, [name] the function (`eq-pk`, `pass-lp`, `setting-volume`, `reset`). */
     private class Proof(val dac: String, val name: String, val header: Map<String, String>, val frames: List<Frame>, val input: JsonObject?) {
@@ -28,7 +28,7 @@ class ProvenLogReplayTest {
         val flags: Set<String> get() = header["flags"]?.split(' ')?.toSet() ?: emptySet()
     }
 
-    private sealed interface Outcome {
+    internal sealed interface Outcome {
         class Match(val frames: Int) : Outcome
         /** [index] is the 0-based frame; [expected] and [sent] are hex (or a note when there is no frame on one side). */
         class Differs(val index: Int, val expected: String, val sent: String) : Outcome
@@ -45,7 +45,11 @@ class ProvenLogReplayTest {
         val header = LinkedHashMap<String, String>()
         lines.filter { it.startsWith("#") }.forEach { l -> l.removePrefix("#").trim().let { header[it.substringBefore(' ').trimEnd(':')] = it.substringAfter(' ', "").trim() } }
         val frames = ArrayList<Frame>()
-        lines.map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }.forEach { line ->
+        lines.forEach { raw ->
+            // The JA11 T14 mic logs mark the USB return between SET and GET. An echo alone cannot prove it.
+            if (raw.startsWith("# reconnected after ") && ": left USB for " in raw) frames.last().reconnected = true
+            val line = raw.substringBefore('#').trim()
+            if (line.isEmpty()) return@forEach
             when (line.substringBefore(' ')) {
                 "TX" -> frames += Frame(hex(line.substringAfter(' ')), ArrayList())
                 "RX" -> (frames.last().rx as ArrayList) += hex(line.substringAfter(' '))
@@ -62,7 +66,8 @@ class ProvenLogReplayTest {
     }
 
     /** The phone's transport rules (HidTransport.requestNative) over a logged exchange; the first report that differs ends the replay. */
-    private class ReplayPort(val reportId: Int, val reportBytes: Int, val frames: List<Frame>) : NativePort {
+    private class ReplayPort(val reportId: Int, val reportBytes: Int, val frames: List<Frame>) : SettingReplayPort {
+        override val reconnectedAfterLastFrame get() = frames.getOrNull(next - 1)?.reconnected == true
         override val deviceKey = "proven-log"
         var next = 0
         override fun guard() {}
@@ -118,24 +123,23 @@ class ProvenLogReplayTest {
 
     // ---- the families ----
 
-    private val allegro = requireNotNull(KtMicroCatalog.find(0x31B2, 0x0111, "Kiwi Ears-Allegro Mini"))
+    private val allegro = requireNotNull(KtFixtures.find(0x31B2, 0x0111, "Kiwi Ears-Allegro Mini"))
     /** The JCally JM12: the same VID:PID, found by its USB name. Its proofs are the Mac runs of 10.11.2026 (the jm12 folder). */
-    private val jm12 = requireNotNull(KtMicroCatalog.find(0x31B2, 0x0111, "KT02H20 HIFI Audio"))
+    private val jm12 = requireNotNull(KtFixtures.find(0x31B2, 0x0111, "KT02H20 HIFI Audio"))
     /** The Kiwi Ears AD1 (3302:20E3, found by its USB name): the Mac runs of 13.11.2026 (the ad1 folder). */
-    private val ad1 = requireNotNull(KtMicroCatalog.find(0x3302, 0x20E3, "AD1"))
+    private val ad1 = requireNotNull(KtFixtures.find(0x3302, 0x20E3, "AD1"))
     /** The Moondrop CHU II DSP (31B2:0113, found by its USB name): the Mac run of 20.11.2026 (the chu2-dsp folder). */
-    private val chu2 = requireNotNull(KtMicroCatalog.find(0x31B2, 0x0113, "Chu2 DSP"))
+    private val chu2 = requireNotNull(KtFixtures.find(0x31B2, 0x0113, "Chu2 DSP"))
 
-    private fun fiioTarget(p: Proof): DeviceTarget {
-        val pass = "pass-filters" in p.flags
+    private fun fiioTarget(p: Proof): TestDac {
         return when (p.dac) {
-            "ka15" -> DeviceTarget.ka15(pass)
-            "k13-r2r" -> DeviceTarget.K13
-            "melody" -> DeviceTarget.melody(pass)
-            "tiny-a" -> DeviceTarget.TINY_A
-            "ja11" -> DeviceTarget.FIIO_JA11
-            "retro-nano" -> DeviceTarget.RETRO_NANO
-            "jiezi" -> DeviceTarget.FIIO_JIEZI
+            "ka15" -> TestDac.KA15
+            "k13-r2r" -> TestDac.K13
+            "melody" -> TestDac.MELODY
+            "tiny-a" -> TestDac.TINY_A
+            "ja11" -> TestDac.FIIO_JA11
+            "retro-nano" -> TestDac.RETRO_NANO
+            "jiezi" -> TestDac.FIIO_JIEZI
             else -> error("Not a FiiO cell: ${p.cell}")
         }
     }
@@ -176,8 +180,10 @@ class ProvenLogReplayTest {
                         val row = target.settings.firstOrNull { it.id == id } ?: fail("the app has no setting row $id")
                         DacWrite.checkSetting(f, row); DacWrite.checkValue(row, value)
                         val session = NativeSession(target, rp)
-                        session.readSetting(id) {}
-                        session.writeSetting(id, value) {}
+                        val before = session.readSetting(id) {}
+                        if (row.reconnectsAfterWrite) check(before != null) { "No $id value to restore before disconnect" }
+                        val result = session.writeSetting(id, value) {}
+                        if (row.reconnectsAfterWrite) check(result == SettingWriteOutcome.Verified) { "Expected $id=$value after USB return, got $result" }
                     }
                     else -> fail("command $command is not replayed for FiiO")
                 }
@@ -236,12 +242,12 @@ class ProvenLogReplayTest {
                 }
             }
             "dawn-pro-2" -> {
-                val model = MoondropCatalog.dawnPro2
+                val model = MoonFixtures.dawnPro2
                 val rp = port(model.reportId, model.reportBytes)
                 when (command) {
                     "plan" -> {
                         val profile = profileOf(input ?: fail("no .json input"))
-                        DeviceTarget.DAWN_PRO_2.issues(profile).takeIf { it.isNotEmpty() }?.let { fail("the app refuses this EQ: ${it.joinToString("; ")}") }
+                        TestDac.DAWN_PRO_2.issues(profile).takeIf { it.isNotEmpty() }?.let { fail("the app refuses this EQ: ${it.joinToString("; ")}") }
                         // As the bench plans it: the input's preamp is the PRE-GAIN, and a missing one leaves the pre-gain as it is (the app itself always writes it, from the profile's effective preamp).
                         val planned = MoondropCodec.planFor(model, profile.bands, profile.preampDb)
                         MoondropSession(model, rp).write(planned.bands, planned.preGainDb, explicitHold = true)
@@ -251,7 +257,7 @@ class ProvenLogReplayTest {
             }
             "moondrop-dusk" -> {
                 // the Moondrop gen-1 cable: every report is a request (SET_REPORT then GET_REPORT), the log has an RX for each TX
-                val model = MoondropGen1Catalog.duskSp
+                val model = Gen1Fixtures.duskSp
                 val rp = port(MoondropGen1Codec.REPORT_ID, model.reportBytes)
                 val session = MoondropGen1Session(model, rp)
                 when (command) {
@@ -266,7 +272,7 @@ class ProvenLogReplayTest {
                 }
             }
             "fosi-audio-ds3" -> {
-                val model = FosiCatalog.ds3
+                val model = FosiFixtures.ds3
                 val rp = port(FosiCodec.REPORT_ID, model.reportBytes)
                 val session = FosiSession(model, rp)
                 when (command) {
@@ -308,8 +314,9 @@ class ProvenLogReplayTest {
         }
     }
 
-    @Test fun `every proven log carries its run, firmware, date and verdict, and no personal name`() {
-        val all = proofs()
+    @Test fun `every proven log carries its run, firmware, date and verdict, and no personal name`() = validateProofs(proofs())
+
+    private fun validateProofs(all: List<Proof>) {
         assertTrue(all.size >= 10, "bench/proven holds ${all.size} logs")
         val file = File(javaClass.getResource("/bench/proven")!!.toURI())
         for (p in all) {
@@ -332,21 +339,28 @@ class ProvenLogReplayTest {
         return file.readLines().mapNotNull { Regex("^- (\\S+/\\S+): (.*)$").find(it) }.associate { it.groupValues[1] to it.groupValues[2] }
     }
 
-    @Test fun `every proven log replays byte for byte through the app's own session, apart from the listed stale cells`() {
+    /** Shared with the frame oracle so both reports exercise the same session and RX matchers. */
+    internal fun replayCells(): Map<String, Outcome> {
         val all = proofs()
+        validateProofs(all)
+        return all.associate { it.cell to replay(it) }.also { check(it.size == all.size) { "Duplicate proof cell" } }
+    }
+
+    @Test fun `every proven log replays byte for byte through the app's own session, apart from the listed stale cells`() {
+        val all = replayCells()
         val stale = stale()
-        assertTrue(stale.keys.all { k -> all.any { it.cell == k } }, "STALE.md names a cell that has no log: ${stale.keys - all.map { it.cell }.toSet()}")
+        assertTrue(stale.keys.all { k -> k in all }, "STALE.md names a cell that has no log: ${stale.keys - all.keys}")
         val matched = ArrayList<String>()
         val rows = ArrayList<String>()
         val listed = ArrayList<String>()
         val healed = ArrayList<String>()
-        for (p in all) {
-            val line = when (val r = replay(p)) {
-                is Outcome.Match -> { matched += "${p.cell} (${r.frames} frames)"; if (p.cell in stale) healed += "${p.cell} now matches: remove it from STALE.md"; continue }
-                is Outcome.Differs -> "${p.cell}: frame ${r.index} (0-based) - expected ${r.expected} - sent ${r.sent}"
-                is Outcome.Failed -> "${p.cell}: ${r.message}"
+        for ((cell, r) in all) {
+            val line = when (r) {
+                is Outcome.Match -> { matched += "$cell (${r.frames} frames)"; if (cell in stale) healed += "$cell now matches: remove it from STALE.md"; continue }
+                is Outcome.Differs -> "$cell: frame ${r.index} (0-based) - expected ${r.expected} - sent ${r.sent}"
+                is Outcome.Failed -> "$cell: ${r.message}"
             }
-            if (p.cell in stale) listed += "STALE ${line} [${stale.getValue(p.cell)}]" else rows += "DIFFERS $line"
+            if (cell in stale) listed += "STALE ${line} [${stale.getValue(cell)}]" else rows += "DIFFERS $line"
         }
         println("PROVEN REPLAY: ${matched.size} of ${all.size} cells match, ${listed.size} listed stale (awaiting re-proof on hardware)")
         matched.forEach { println("  MATCH $it") }

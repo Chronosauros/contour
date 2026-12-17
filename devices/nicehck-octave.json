@@ -125,6 +125,7 @@
     "schemeConstraintsRef": "walkplayPeq10Band10dBFullShelves"
   },
   "tested": {
+    "hardwareProofs": ["Issue #16, 2026-12-06. FW 1.6. Ten bands, -7 dB preamp, slot byte 32. Safe write matched and the owner reported persistence."],
     "date": "2026-12-06",
     "firmware": "1.6",
     "contour": "ADD TO CONTOUR (the added template) on an Octave owner's Android phone: Contour 1.9.2 for the reads and the safe write test, a send with the added DAC and the replug check reported on 06.12.2026; the four checks below are theirs, not Contour's",
@@ -152,5 +153,84 @@
     "community": [
       { "name": "jtremblant" }
     ]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-12-07",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 14787, "productName": "Octave", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "Issue #16, 2026-12-06. FW 1.6. Ten bands, -7 dB preamp, slot byte 32. Safe write matched and the owner reported persistence."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges."
+      },
+      "gainDb": {
+        "value": {"min": -10, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "unverified_template",
+        "evidence": "Issue #16 confirms a safe write only. devicePEQ SchemeNo18 lists PK and both shelves. Octave shelf gain and Q remain unknown. Release 1.9.9 offers PK only."
+      },
+      "preamp": {
+        "value": {"min": -30, "max": 0, "step": 1},
+        "origin": "unverified_template",
+        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges. Integer preamp policy only."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "unverified_template",
+        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges. Integer preamp policy only."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "Issue #16, 2026-12-06. No measured frequency response or comparison of registers with coefficient bytes."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz, whole dB preamp, added sequence with echoed slot byte and explicit flash"
+    },
+    "appPolicy": [],
+    "unknown": [
+      "acoustic.designRateHz",
+      "acoustic.shelfForm",
+      "acoustic.qScale",
+      "wireEncoding.shelfGainScale",
+      "wireEncoding.shelfQScale",
+      "wireEncoding.wrapQ30",
+      "stored.freqHz",
+      "stored.gainDb",
+      "stored.q",
+      "stored.types",
+      "stored.preamp",
+      "stored.preampWholeDb",
+      "acoustic.dspExecution"
+    ]
+  },
+  "settingsModel": []
 }

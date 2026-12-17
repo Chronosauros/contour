@@ -1,0 +1,171 @@
+package io.github.chronosauros.contour.device
+
+import io.github.chronosauros.contour.core.Band
+import io.github.chronosauros.contour.core.Dsp
+import io.github.chronosauros.contour.core.Profile
+
+interface BoundDevice {
+    val record: DeviceRecord
+    /** Additional watch requested by a driver feature, independent of channel and transport checks. */
+    val requiresTesterWatch: Boolean get() = false
+}
+
+/** Resolve the concrete enumeration before classifying a frame or opening a session. */
+interface EndpointBinding : BoundDevice {
+    fun onEndpoint(unit: UnitIdentity, route: TransportSpec, usbId: UsbIdSpec?): BoundDevice
+}
+
+/** A backup may need a USER selection before each read. No other mutation is authorized. */
+interface BackupSlotSelector {
+    fun isUserSelection(frame: WireFrame): Boolean
+}
+
+enum class SlotKind { USER, STOCK, BYPASS }
+data class SlotRef(val index: Int, val kind: SlotKind)
+
+/** A known factory selection can be the context of a device setting, never an EQ target. */
+fun SlotSpec.isStock(slot: SlotRef?): Boolean = slot != null && slot.kind == SlotKind.STOCK &&
+    slot.index in stock && slot.index !in user && slot.index !in bypass
+
+/** Optional editor curve when the playing filters differ from the raw bank representation. */
+data class PlaybackEq(val bands: List<Band>, val preampDb: Double)
+
+data class DacState(
+    val unit: UnitIdentity,
+    val activeSlot: SlotRef?,
+    val bands: List<Band>,
+    val preampDb: Double?,
+    val settings: Map<String, Int> = emptyMap(),
+    val fingerprint: String,
+    val readOnly: Boolean = false,
+    val slotNames: Map<Int, String> = emptyMap(),
+    /** Used only to migrate a local label. Never a token, profile match or verification key. */
+    val localNameKey: String? = null,
+    val importIssues: List<String> = emptyList(),
+    val notices: List<String> = emptyList(),
+    /** Display-only status by setting ID. A reply can have a note without a numeric value. */
+    val settingNotes: Map<String, String> = emptyMap(),
+    /** For display and import only. Never a source of write authority or verification. */
+    val playback: PlaybackEq? = null,
+)
+
+const val FIRMWARE_NOTE = "firmware"
+
+/** Only an answered version query can supply this display value. */
+fun firmwareNote(version: String?): Map<String, String> =
+    if (version.isNullOrBlank() || version.any { it.code !in 0x20..0x7e }) emptyMap()
+    else mapOf(FIRMWARE_NOTE to version)
+
+sealed interface WritePlan {
+    /** Fingerprint of the quantized target. Preserve the source profile and raw readback. */
+    data class Ready(
+        val slot: SlotRef,
+        val fingerprint: String,
+        val verification: VerificationPolicy,
+        val plannedDeparture: Departure.Planned? = null,
+        val summary: String = "",
+    ) : WritePlan
+
+    data class Rejected(val issues: List<String>) : WritePlan
+}
+
+data class AppliedWrite(
+    val framesSent: Int,
+    val verification: VerificationPolicy,
+    val plannedDeparture: Departure.Planned? = null,
+)
+
+open class SlotMismatchException(val actual: Int, val expected: Int, message: String = "Slot differs") :
+    IllegalArgumentException(message)
+
+enum class NotConfirmedKind { UNKNOWN, TIMEOUT, PERMISSION, SILENT }
+
+sealed interface VerificationResult {
+    data class Verified(val state: DacState) : VerificationResult
+    data class Mismatch(val reason: String, val readBack: DacState) : VerificationResult
+    data class NotConfirmed(
+        val reason: String,
+        val kind: NotConfirmedKind = NotConfirmedKind.UNKNOWN,
+        val waitedSeconds: Int? = null,
+    ) : VerificationResult
+    data object UnverifiedTempRam : VerificationResult
+}
+
+data class TempResult(val framesSent: Int)
+data class ProbeResult(val family: FamilyId, val summary: String, val frames: List<LogEntry>)
+
+data class ResetRestoreResult(val lines: List<String>, val ok: Boolean)
+class InexactBackupException : IllegalStateException("Reset backup did not round-trip")
+
+interface ResetDriver {
+    @GuardedWrite suspend fun captureBackup(): ByteArray
+    @GuardedWrite suspend fun factoryClear(onSent: () -> Unit): List<String>
+    @GuardedWrite suspend fun restore(backup: ByteArray): ResetRestoreResult
+}
+
+interface FamilyDriver {
+    val id: FamilyId
+    val transports: Set<TransportKind>
+    fun bind(record: DeviceRecord): BoundDevice
+    fun bind(record: DeviceRecord, enabledFeatures: Set<String>): BoundDevice = bind(record)
+    fun classifyFrame(device: BoundDevice, frame: WireFrame): FrameClass
+    /** Bytes containing user text. The guard zeroes them only in the diagnostic copy. */
+    fun privateBytes(frame: WireFrame): IntRange? = null
+    suspend fun probe(link: ReportLink): ProbeResult?
+    fun openSession(device: BoundDevice, link: DeviceLink): DeviceSession
+}
+
+/** Freeze the active rows before device-specific padding, counting and preamp calculation.
+ * Non-finite input is invalid even in a row that would otherwise be omitted. */
+fun Profile.forDeviceWrite(): Profile? {
+    if (preampDb?.isFinite() == false) return null
+    val active = bands.filter {
+        if (!it.freqHz.isFinite() || !it.gainDb.isFinite() || !it.q.isFinite()) return null
+        it.enabled
+    }
+    return copy(bands = active)
+}
+
+interface SlotNameWriter {
+    @GuardedWrite suspend fun renameUserSlot(slot: Int, name: String): String
+}
+
+fun DeviceSession.matchesRegisters(profile: Profile, slot: SlotRef, current: DacState): Boolean {
+    val plan = planWrite(profile, slot, current)
+    return plan is WritePlan.Ready && plan.slot == slot && plan.fingerprint == current.fingerprint
+}
+
+interface DeviceSession {
+    suspend fun readState(): DacState
+    fun planWrite(profile: Profile, slot: SlotRef, current: DacState): WritePlan
+    /** Display only. Some devices can play the profile with a different register encoding. */
+    fun matchesPlayback(profile: Profile, slot: SlotRef, current: DacState): Boolean =
+        matchesRegisters(profile, slot, current)
+    @GuardedWrite suspend fun applyWrite(plan: WritePlan.Ready): AppliedWrite
+    fun verifyWrite(plan: WritePlan.Ready, readBack: DacState): VerificationResult
+    @GuardedWrite suspend fun writeTempRam(bands: List<Band>): TempResult
+    @GuardedWrite suspend fun selectSlot(slot: SlotRef): DacState
+    fun settingDeparture(id: String, value: Int): Departure.Planned? = null
+    @GuardedWrite suspend fun writeSetting(id: String, value: Int): AppliedWrite
+    val reset: ResetDriver?
+    fun asPlayed(plan: WritePlan.Ready, streamHz: Int): List<Dsp.Biquad>
+}
+
+/** Optional continuation for a write whose readback first needs a guarded RAM selection.
+ * Only the returned session can transmit mutations. The old session holds the frozen plan. */
+interface ReturnVerifier {
+    @GuardedWrite
+    suspend fun verifyAfterReturn(plan: WritePlan.Ready, returned: DeviceSession): VerificationResult
+}
+
+/** Bus observations from the platform, relative to the instant the reset was sent. */
+data class ReplugEvidence(
+    val detachesAtSend: Int, val detachesNow: Int,
+    val attachesAtSend: Int, val attachesNow: Int, val sawMissing: Boolean,
+)
+
+/** A reset which requires a physical unplug before any comparison or restore. */
+interface ReplugResetDriver : ResetDriver {
+    @GuardedWrite
+    suspend fun compareAfterReplug(previous: ReplugResetDriver, evidence: ReplugEvidence): List<String>
+}

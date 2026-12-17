@@ -1,11 +1,11 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.native.ReplugWatch
 import io.github.chronosauros.contour.core.native.FiioAirLink
-import io.github.chronosauros.contour.core.native.KtMicroCatalog
-import io.github.chronosauros.contour.core.native.MoondropGen1Catalog
+import io.github.chronosauros.contour.core.native.KtFixtures
+import io.github.chronosauros.contour.core.native.ReplugWatch
 import io.github.chronosauros.contour.core.native.UnknownReport
 import io.github.chronosauros.contour.core.native.withReplugResult
+import io.github.chronosauros.contour.device.ReleaseChannel
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -17,7 +17,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The replug test (TestWatch, 1.9.4): what the comparison after the unplug is made with ([ReplugWatch]) and which DACs are under test ([DeviceTarget.underTest]).
+ * The replug test (TestWatch, 1.9.4): what the comparison after the unplug is made with ([ReplugWatch]) and which DACs are under test ([TestDac.underTest]).
  */
 class ReplugWatchTest {
     @Test fun `a second send before the unplug replaces the reference, so a kept EQ is not reported lost`() {
@@ -90,25 +90,26 @@ class ReplugWatchTest {
 
     @Test fun `the DACs under test are the added ones and the known ones a tester switch has opened, nothing else`() {
         val added = AddedDac(AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x4343, "KEYX", 8)
-        assertTrue(assertNotNull(DeviceTarget.forAdded(added)).underTest)
+        assertTrue(assertNotNull(TestDac.forAdded(added)).underTest)
         // confirmed by a unit: never under test, whatever the other switches say
-        assertFalse(DeviceTarget.FREEDSP_MINI.underTest)
-        assertFalse(DeviceTarget.EPZ_TP65.underTest)
-        assertFalse(DeviceTarget.KIWI_EARS_AD1.underTest)
-        assertFalse(DeviceTarget.MOONDROP_CHU_II_DSP.underTest)
-        assertFalse(DeviceTarget.SPACE_2.underTest)
+        assertFalse(TestDac.FREEDSP_MINI.underTest)
+        assertFalse(TestDac.EPZ_TP65.underTest)
+        assertFalse(TestDac.KIWI_EARS_AD1.underTest)
+        assertFalse(TestDac.MOONDROP_CHU_II_DSP.underTest)
+        assertFalse(TestDac.SPACE_2.underTest)
         // confirmed by an owner's unit since 1.9.6-test4 (issue 12): the AD1 Pro writes in every build and asks nothing of its owner
-        assertFalse(DeviceTarget.KIWI_EARS_AD1_PRO?.underTest ?: false)
+        assertFalse(TestDac.KIWI_EARS_AD1_PRO?.underTest ?: false)
         // the records on a template: supported, not under test - the Octave only while its shelf switch is on
-        assertFalse(DeviceTarget.HI_MAX.isUnderTest(octaveShelf = true))
-        assertFalse(DeviceTarget.NICEHCK_OCTAVE.isUnderTest(octaveShelf = false))
-        assertTrue(DeviceTarget.NICEHCK_OCTAVE.isUnderTest(octaveShelf = true))
-        assertEquals(AddedDacs.OCTAVE_SHELF_TESTER, DeviceTarget.NICEHCK_OCTAVE.underTest)
-        // the records a tester switch holds open follow the switch (every switch is false in a release: then none is under test)
-        assertEquals(MoondropGen1Catalog.MAY_TESTER_WRITE, DeviceTarget.MOONDROP_MAY.underTest)
-        assertFalse(DeviceTarget.MOONDROP_DUSK.underTest)
+        assertFalse(TestDac.HI_MAX.isUnderTest(octaveShelf = true))
+        assertFalse(TestDac.NICEHCK_OCTAVE.isUnderTest(octaveShelf = false))
+        assertTrue(TestDac.NICEHCK_OCTAVE.isUnderTest(octaveShelf = true))
+        assertEquals(AddedDacs.octaveShelfEnabled, TestDac.NICEHCK_OCTAVE.underTest)
+        for (channel in ReleaseChannel.entries) Proven.asReleaseChannel(channel) {
+            assertFalse(TestDac.MOONDROP_MAY.underTest, channel.name)
+        }
+        assertFalse(TestDac.MOONDROP_DUSK.underTest)
         // confirmed by an owner's unit since 1.9.6-test7 (issue 56): the Air Link writes in every build and asks nothing of its owner
-        assertFalse(DeviceTarget.FIIO_AIR_LINK?.underTest ?: false)
+        assertFalse(TestDac.FIIO_AIR_LINK?.underTest ?: false)
     }
 
     @Test fun `a report without a write test gets a skipped verify, so the result of the replug has a place in the format`() {

@@ -1,0 +1,1 @@
+Indonesian: on a phone set to Bahasa Indonesia, Contour's buttons, labels and messages are in Indonesian. On Android 13 and newer you can also pick English, Japanese or Indonesian for Contour alone: Settings > Apps > Contour > Language.

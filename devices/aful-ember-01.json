@@ -204,6 +204,11 @@
     "schemeConstraintsRef": "walkplayPeq10Band10dBFullShelves"
   },
   "tested": {
+    "hardwareProofs": [
+      "run:2026-12-04-aful-ember-01-21-mac Ten bands and PK edge readback.",
+      "run:2026-12-05-aful-ember-01-31-phone EQ and settings read back after 29 seconds off.",
+      "run:2026-12-04-aful-ember-01-18-mac-clip and 2026-12-05-aful-ember-01-32-mac-auto-final. AUTO accounts for 5 dB attenuation above +1 dB in any gain register."
+    ],
     "date": "2026-12-05",
     "firmware": "0.5",
     "contour": "contour-bench (Mac) and perf build 55 on wip/ember-01 (Pixel 9 Pro), 05.12.2026",
@@ -246,5 +251,145 @@
       "run:2026-12-05-aful-ember-01-32-mac-auto-final",
       "run:2026-12-05-aful-ember-01-33-mac-noise-level"
     ]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-12-05",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 17625, "productName": "AFUL EMBER-01", "matchByName": true, "readOnly": false},
+      "platformLimits": {"web": ["ember-filter"]}
+    }
+  ],
+  "persistence": {"writeMode": "auto_commit"},
+  "ab": {
+    "ramWrite": "disproven",
+    "mode": "none",
+    "evidence": "run:2026-12-09-aful-ember-01-43-mac-ab-ram. Band frames alone survived a power cycle without TEMP_WRITE or FLASH_EQ."
+  },
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "2026-12-04-aful-ember-01-21-mac PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-12-04-aful-ember-01-21-mac PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "readback",
+        "evidence": "2026-12-04-aful-ember-01-21-mac PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-12-04-aful-ember-01-21-mac PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS"],
+        "origin": "readback",
+        "evidence": "2026-12-04-aful-ember-01-21-mac and tested.rangesAccepted. Each offered type verified on this model."
+      },
+      "preamp": {
+        "value": {"min": -30, "max": 0, "step": 1},
+        "origin": "readback",
+        "evidence": "2026-12-04-aful-ember-01-21-mac T08 whole dB preamp readback from -30 to 0 dB."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-04-aful-ember-01-21-mac T08 whole dB preamp readback from -30 to 0 dB."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-12-04-aful-ember-01-15-mac-law HS 3000 Hz +5 dB within 0.013 dB, LS 200 Hz within 0.006 dB. The DSP uses registers at the stream rate."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-12-04-aful-ember-01-15-mac-law HS 3000 Hz +5 dB within 0.013 dB, LS 200 Hz within 0.006 dB. The DSP uses registers at the stream rate."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-12-04-aful-ember-01-15-mac-law HS 3000 Hz +5 dB within 0.013 dB, LS 200 Hz within 0.006 dB. The DSP uses registers at the stream rate."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz, whole dB preamp, half shelf gain, finite slope required. AUTO uses in-band cuts because preamp follows filters",
+      "wrapQ30": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "2026-12-04-aful-ember-01-15-mac-law Wrapped HS boost matched the intended response."
+      },
+      "shelfGainScale": {
+        "value": 0.5,
+        "origin": "measured",
+        "evidence": "2026-12-04-aful-ember-01-15-mac-law and usb.notes. Shelf output gain is twice the register gain."
+      },
+      "shelfQScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-12-04-aful-ember-01-14-mac-eqtest and 2026-12-04-aful-ember-01-15-mac-law confirmed direct shelf Q."
+      }
+    },
+    "appPolicy": [],
+    "unknown": []
+  },
+  "settingsModel": [
+    {
+      "id": "ember-filter",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-05-aful-ember-01-30-mac-controls and tested.settings. Filter 1 to 6 retained. Full volume transient requires quiet audio."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": true,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "balance",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-04-aful-ember-01-08-mac-settings-effect and tested.settings. Channel 1 is left, 8 steps cut 8.02 dB."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "volume",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "EMBER-01 tested.settings and 2026-12-05-aful-ember-01-31-phone. USB Audio Feature Unit 0x0A follows both channels and resets on unplug."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "mic",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-04-aful-ember-01-20-mac-mic-save and tested.settings. Signed -15 to +15 dB read back. No input level measurement."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

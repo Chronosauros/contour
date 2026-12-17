@@ -20,6 +20,15 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "contour"
+include(":core-model")
+include(":core-device")
+include(":family-walkplay")
+include(":family-fiio")
+include(":family-ktmicro")
+include(":family-moondrop")
+include(":family-moondrop-gen1")
+include(":family-fosi")
+include(":core-session")
 include(":core")
 include(":app")
 // Bench tool for the measuring rig (maintainer only): android/tools is local-only, the public export drops it.

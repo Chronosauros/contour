@@ -7,7 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * TRN Black Pearl read and send from a state the editor caps (+-10 dB) refuse: the eight band records that a tester's
+ * TRN Black Pearl read and send from a state the former editor caps (+-10 dB) refused: the eight band records that a tester's
  * Black Pearl returned on 11.10.2026 (adb logcat, advBeta 1.4.1-advbeta3). Band 8 holds 9300 Hz, Q 2.0, -10.4 dB;
  * a read that checks the editor caps ended in "Malformed TRN registers" there and every send failed with it.
  * The records, the version reply and the slot byte are the capture; slots 9 and 10 (never reached by that read)
@@ -30,7 +30,7 @@ class TrnReadbackTest {
     )
     private val versionReply = report("4b 80 0c 00 30 2e 35")          // "0.5"
     private val synthPreamp = report("4b 80 03 02 00 fc")             // SYNTHETIC: -4 dB
-    private val trn = DeviceProtocol.TRN
+    private val trn = WalkCase.TRN
 
     private class State(val firmware: String, val slot: Int, val bands: List<WalkPlay.DeviceBand>, val preampDb: Int)
 
@@ -85,7 +85,7 @@ class TrnReadbackTest {
     }
 
     @Test
-    fun `the captured Black Pearl records decode and only band 8 gain is outside the editor caps`() {
+    fun `the captured Black Pearl records decode and band 8 gain fits the editor caps`() {
         val decoded = captured.map { trn.parseBand(report(it.hex), it.index) }
         captured.zip(decoded).forEach { (rec, b) ->
             assertEquals(WalkPlay.Registers(rec.index, rec.freq, rec.q256, rec.gain256, rec.type), b.registers, "record ${rec.index}")
@@ -94,9 +94,8 @@ class TrnReadbackTest {
         assertEquals("0.5", trn.parseVersion(versionReply))
         assertEquals(101, trn.parseSlot(report(captured[0].hex)))
         assertTrue(captured.all { report(it.hex)[36].toInt() == 101 })
-        // a cap-checking read: records 0-6 pass, record 7 (band 8) fails on its gain, -2662/256 = -10.398 dB
         val refused = decoded.mapIndexedNotNull { i, b -> refusedByCaps(b)?.let { i to it } }
-        assertEquals(listOf(7 to "gain"), refused)
+        assertTrue(refused.isEmpty())
         assertEquals(-10.3984375, decoded[7].registers.gain256 / 256.0)
     }
 
@@ -108,9 +107,8 @@ class TrnReadbackTest {
         assertEquals(10, state.bands.size)
         assertEquals(-4, state.preampDb)
         assertEquals(-2662, state.bands[7].registers.gain256)
-        // reading changes nothing about what may be sent: the same value is still refused by the planner
         val held = Band("held", FilterType.PEAK, 9300.0, -2662 / 256.0, 2.0)
-        assertTrue(trn.plan(listOf(held), -4.0) is DevicePlan.Rejected)
+        assertTrue(trn.plan(listOf(held), -4.0) is DevicePlan.Ready)
     }
 
     @Test
@@ -131,7 +129,7 @@ class TrnReadbackTest {
     }
 
     @Test
-    fun `FROM DAC loads the captured Black Pearl with its real minus 10 point 4 dB band and a send of it stays blocked`() {
+    fun `FROM DAC loads the captured Black Pearl with its real minus 10 point 4 dB band and reproduces the captured gain`() {
         val state = read(capturedDac(), synthPreamp)
         val imported = trn.importExact(state.bands, state.preampDb) as DacImport.Ready
         assertEquals(8, imported.eq.bands.size) // the two factory-flat spares are not bands
@@ -139,11 +137,9 @@ class TrnReadbackTest {
         assertEquals(captured.map { it.freq.toDouble() }, imported.eq.bands.map { it.freqHz })
         assertEquals(captured.map { it.gain256 / 256.0 }, imported.eq.bands.map { it.gainDb })
         assertEquals(-10.3984375, imported.eq.bands[7].gainDb) // the stored value, not clamped to -10
-        assertTrue(imported.warning!!.startsWith("Band 8: outside TRN Black Pearl supported types/ranges."), imported.warning)
-        assertTrue(imported.warning!!.contains("Sending it back stays blocked until you change the band."), imported.warning)
-        // sending it as it is stays refused (the caps are unchanged); the same profile at -10.0 dB is sendable
-        val asLoaded = trn.plan(imported.eq.bands, imported.eq.preampDb)
-        assertEquals(listOf("Band 8: outside TRN Black Pearl supported types/ranges"), (asLoaded as DevicePlan.Rejected).issues)
+        assertEquals(null, imported.warning)
+        val asLoaded = trn.plan(imported.eq.bands, imported.eq.preampDb) as DevicePlan.Ready
+        assertEquals(-2662, asLoaded.bands[7].registers().gain256)
         val fitted = imported.eq.bands.mapIndexed { i, b -> if (i == 7) b.copy(gainDb = -10.0) else b }
         assertTrue(trn.plan(fitted, imported.eq.preampDb) is DevicePlan.Ready)
     }
@@ -195,8 +191,8 @@ class TrnReadbackTest {
 
     @Test
     fun `FROM DAC on the Protocol Max is untouched, a flat state still loads`() {
-        val flat = DeviceProtocol.MAX.flatPlan().bands.map { DeviceProtocol.MAX.parseBand(WalkPlay.bandWriteReport(it, 0).also { r -> r[1] = WalkPlay.READ.toByte(); r[3] = 0 }, it.index) }
-        assertTrue(DeviceProtocol.MAX.importExact(flat, 0) is DacImport.Ready)
+        val flat = WalkCase.MAX.flatPlan().bands.map { WalkCase.MAX.parseBand(WalkPlay.bandWriteReport(it, 0).also { r -> r[1] = WalkPlay.READ.toByte(); r[3] = 0 }, it.index) }
+        assertTrue(WalkCase.MAX.importExact(flat, 0) is DacImport.Ready)
     }
 
     @Test
@@ -218,7 +214,7 @@ class TrnReadbackTest {
 
     @Test
     fun `the Protocol Max read has the TRN's register-format tolerance, the plan keeps the caps`() {
-        val max = DeviceProtocol.MAX
+        val max = WalkCase.MAX
         fun reply(w: WalkPlay.BandWrite) = WalkPlay.bandWriteReport(w, 0).also { it[1] = WalkPlay.READ.toByte(); it[3] = 0 }
         // what a unit can hold: 9300 Hz Q 2.0 -10.4 dB (the TRN tester's band) and bands past the offered +-12 dB: all read, the ones outside the offered ranges are not sent back as they are
         for (w in listOf(WalkPlay.BandWrite(7, 9300.0, -2662 / 256.0, 2.0, WalkPlay.TYPE_PK), WalkPlay.BandWrite(7, 1000.0, 13.0, 1.0, WalkPlay.TYPE_PK),
@@ -244,14 +240,19 @@ class TrnReadbackTest {
         val dac = capturedDac()
         val before = read(dac, fw05)
         assertEquals(1, before.preampDb)
-        // +1 dB is outside the TRN preamp policy: FROM DAC says so, the read itself does not fail
-        assertEquals(DacImport.Rejected(listOf("DAC preamp outside supported policy")), trn.importExact(before.bands, before.preampDb))
+        // The firmware 0.5 capture contains a +1 dB register. Keep it through import.
+        val imported = trn.importExact(before.bands, before.preampDb) as DacImport.Ready
+        assertEquals(1.0, imported.eq.preampDb)
+        assertTrue(imported.warning.orEmpty().contains("Preamp"))
+        assertTrue(trn.plan(imported.eq.bands, imported.eq.preampDb) is DevicePlan.Rejected)
+        assertTrue(trn.importExact(before.bands, 1, asHeld = true) is DacImport.Rejected)
+        assertTrue(trn.importExact(before.bands, 2) is DacImport.Rejected)
 
         // a send writes 01 03 02 00 g over it and verifies, also from a DAC that keeps answering with the stray byte
         val bands = before.bands.take(8).map { b ->
             val r = b.registers
             Band("b${r.index}", FilterType.PEAK, r.freq.toDouble(), r.gain256 / 256.0, r.q256 / 256.0)
-        }.mapIndexed { i, b -> if (i == 7) b.copy(gainDb = trn.caps.gainMinDb) else b }
+        }.mapIndexed { i, b -> if (i == 7) b.copy(gainDb = -10.0) else b }
         val plan = trn.plan(bands, -4.0) as DevicePlan.Ready
         val sent = trn.writeSequence(plan, before.slot).map { it.report }
         sent.filter { it[1].toInt() == WalkPlay.WRITE && it[2].toInt() == WalkPlay.CMD_PEQ }
@@ -267,7 +268,7 @@ class TrnReadbackTest {
         // still no preamp reply: a write-direction report, another command's reply; the Max keeps its strict header
         assertFailsWith<IllegalArgumentException> { trn.parsePreamp(report("4b 01 03 02 00 fc")) }
         assertFailsWith<IllegalArgumentException> { trn.parsePreamp(report("4b 80 19 02 00 01")) }
-        assertEquals("Invalid preamp header", assertFailsWith<IllegalArgumentException> { DeviceProtocol.MAX.parsePreamp(fw05) }.message)
+        assertEquals("Invalid preamp header", assertFailsWith<IllegalArgumentException> { WalkCase.MAX.parsePreamp(fw05) }.message)
     }
 
     @Test
@@ -278,7 +279,7 @@ class TrnReadbackTest {
         val bands = before.bands.take(8).map { b ->
             val r = b.registers
             Band("b${r.index}", FilterType.PEAK, r.freq.toDouble(), r.gain256 / 256.0, r.q256 / 256.0)
-        }.mapIndexed { i, b -> if (i == 7) b.copy(gainDb = trn.caps.gainMinDb) else b }
+        }.mapIndexed { i, b -> if (i == 7) b.copy(gainDb = -10.0) else b }
         val plan = trn.plan(bands, -4.0) as DevicePlan.Ready
         assertEquals(10, plan.bands.size)
 

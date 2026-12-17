@@ -26,18 +26,18 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 class ProtocolParityTest {
     @Test
     fun `Protocol Max discovery is strict`() {
-        assertEquals(DeviceProtocol.MAX, DeviceProtocol.find(0x3302, 0x43CC))
-        assertNull(DeviceProtocol.find(0x262A, 0x0001))
-        assertNull(DeviceProtocol.find(0x3302, 0x43CD))
-        assertEquals(DeviceProtocol.MICRO, DeviceProtocol.find(0x3302, 0xC20F))
+        assertEquals(WalkCase.MAX, WalkCase.find(0x3302, 0x43CC))
+        assertNull(WalkCase.find(0x262A, 0x0001))
+        assertNull(WalkCase.find(0x3302, 0x43CD))
+        assertEquals(WalkCase.MICRO, WalkCase.find(0x3302, 0xC20F))
         // The TRN Black Pearl (43E8) is the third entry; other SchemeNo16 products stay unsupported.
-        assertEquals(DeviceProtocol.TRN, DeviceProtocol.find(0x3302, 0x43E8))
-        assertNull(DeviceProtocol.find(0x3302, 0x43E9))
+        assertEquals(WalkCase.TRN, WalkCase.find(0x3302, 0x43E8))
+        assertNull(WalkCase.find(0x3302, 0x43E9))
     }
 
     @Test
     fun `Micro dispatch is exactly the 1_2_2 code`() {
-        val m = DeviceProtocol.MICRO
+        val m = WalkCase.MICRO
         val hs = Band("hs", FilterType.HIGH_SHELF, 4000.0, 3.0, 0.71)
         val pk = Band("pk", FilterType.PEAK, 120.0, 4.0, 1.2)
         for (pre in listOf(null, -4.0)) {
@@ -61,15 +61,22 @@ class ProtocolParityTest {
 
     @Test
     fun `Protocol Max ten bands native shelves and complete deterministic spare slots`() {
-        val max = DeviceProtocol.MAX
+        val max = WalkCase.MAX
         // 8 kHz: a positive native shelf below about 5.5 kHz (Q 0.71, +3 dB) does not fit signed Q30: the Max sends it wrapped to int32 (devicePEQ's bytes; the unit plays the registers, dac-lab run
         // 2026-11-10-crinear-protocol-max-16) since ProtocolMax.CANDIDATES_VERIFIED, and without that the planner refuses it as before.
         val hs = Band("hs", FilterType.HIGH_SHELF, 8000.0, 3.0, 0.71)
         assertTrue(max.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0) is DevicePlan.Ready)
         val refused = max.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0, ProtocolMax.capabilities(passFilters = true, wideGain = true, wrapQ30 = false)) as DevicePlan.Rejected
         assertEquals(listOf("Max band 1 cannot be represented safely. Reduce the boost, raise the shelf frequency or adjust Q."), refused.issues)
-        // a shelf with no finite biquad at all (a low shelf of -10 dB at the top of the shelf Q range) is blocked, wrapped or not
-        assertTrue(max.plan(listOf(Band("ls", FilterType.LOW_SHELF, 100.0, -10.0, 7.07)), -4.0) is DevicePlan.Rejected)
+        // Desk run 2026-12-14-max-215943: only the high shelf passed at -12 dB Q 6.
+        val steep = listOf(Band("hs", FilterType.HIGH_SHELF, 2560.0, -12.0, 6.0))
+        assertTrue(max.plan(listOf(Band("ls", FilterType.LOW_SHELF, 320.0, -12.0, 6.0)), -6.0) is DevicePlan.Rejected)
+        assertTrue(max.plan(steep, -6.0, max.caps.copy(qHighShelfFallback = false)) is DevicePlan.Rejected)
+        assertTrue(max.plan(steep, -6.0, max.caps.copy(wrapQ30 = false)) is DevicePlan.Rejected)
+        val native = (max.plan(steep, -6.0) as DevicePlan.Ready).bands.first()
+        assertEquals(WalkPlay.TYPE_HSQ, native.typeCode)
+        assertEquals(2172, native.registers().q256)
+        assertEquals(-3072, native.registers().gain256)
         // AUTO that needs more than -30 dB is refused with the number (it used to be sent as -30); an explicit -30 still sends.
         val stacked = List(5) { Band("p$it", FilterType.PEAK, 1000.0, 10.0, 0.7) }
         val tooLow = "this EQ needs -50 dB; Contour supports down to -30 dB for this device. Reduce the combined boosts."
@@ -102,7 +109,7 @@ class ProtocolParityTest {
 
     @Test
     fun `Protocol Max parser rejects wrong direction length index type and malformed slot`() {
-        val p = DeviceProtocol.MAX
+        val p = WalkCase.MAX
         val good = maxReply(p.flatPlan().bands[9])
         assertEquals(9, p.parseBand(good, 9).registers.index)
         assertFailsWith<IllegalArgumentException> { p.parseBand(good.copyOf(36), 9) }
@@ -119,7 +126,7 @@ class ProtocolParityTest {
 
     @Test
     fun `Protocol Max exact import and matching include the tenth slot`() {
-        val p = DeviceProtocol.MAX
+        val p = WalkCase.MAX
         val bands = List(10) { Band("b$it", FilterType.PEAK, 1000.0 + it * 100, -1.0, 0.75) }.toMutableList()
         bands[9] = bands[9].copy(type = FilterType.HIGH_SHELF, freqHz = 8000.0, gainDb = 3.0) // 1.9 kHz +3 dB no longer fits Q30
         val plan = p.plan(bands, -5.0) as DevicePlan.Ready
@@ -305,6 +312,18 @@ class ProtocolParityTest {
         toB.forEachIndexed { i, step -> println("  ${i + 1}: ${hex(step.report)}; delay ${step.delayAfterMs} ms") }
     }
 
+    @Test fun apoWithoutPreampFormatsWithExplicitZero() {
+        val first = ApoText.parse("""
+            Filter 1: ON PK Fc 250 Hz Gain -2.5 dB Q 0.85
+            Filter 2: ON PK Fc 5000 Hz Gain 3 dB Q 1
+        """.trimIndent())
+        assertNull(first.preampDb)
+        assertEquals(2, first.bands.size)
+        val second = ApoText.parse(ApoText.format(first.bands, 0.0))
+        assertEquals(0.0, second.preampDb)
+        assertEquals(first.bands, second.bands)
+    }
+
     @Test
     fun `4 - APO text round trip is lossless and Nightfall's auto preamp is -3 dB`() {
         needLibrary()
@@ -318,7 +337,7 @@ class ProtocolParityTest {
             assertTrue(first.bands.isNotEmpty(), "${f.name}: no bands")
             val text = ApoText.format(first.bands, first.preampDb ?: 0.0)
             val second = ApoText.parse(text)
-            assertEquals(first, second, "${f.parentFile.name}/${f.name}")
+            assertEquals(first.copy(preampDb = first.preampDb ?: 0.0), second, "${f.parentFile.name}/${f.name}")
             println("  ${f.parentFile.name}/${f.name}: ${first.bands.size} bands, preamp ${first.preampDb}, auto ${Preamp.auto(first.bands, ShelfForm.SLOPE)}")
             ok++
         }
@@ -450,7 +469,7 @@ class ProtocolParityTest {
     /** The vendor's formula at its own 96 kHz is still [WalkPlay.computeIir]'s default; only the Micro's and the Echo-A's records move the rate (peq.coefficientRateHz). */
     @Test
     fun `computeIir at the vendor's 96 kHz equals devicePEQ's bytes and the Micro's rate is 93750`() {
-        assertEquals(93750.0, DeviceProtocol.MICRO.caps.coefficientRateHz)
+        assertEquals(93750.0, WalkCase.MICRO.caps.coefficientRateHz)
         assertEquals(96000.0, WalkPlay.DESIGN_FS)
         for ((f, g, q) in listOf(Triple(6900.0, -5.0, 10.0), Triple(1000.0, 5.0, 2.0), Triple(20.0, -1.8, 0.5), Triple(16000.0, 3.0, 0.7))) {
             val vendor = hangoutPkBiquad(f, g, q)
@@ -532,11 +551,11 @@ class ProtocolParityTest {
         assertTrue(ProtocolMicro.importExact(disabled, 0) is DacImport.Rejected)
     }
 
-    private fun register(p: DeviceProtocol, bands: List<Band>, pre: Double?): Int? = (p.plan(bands, pre) as? DevicePlan.Ready)?.preampDb
+    private fun register(p: WalkCase, bands: List<Band>, pre: Double?): Int? = (p.plan(bands, pre) as? DevicePlan.Ready)?.preampDb
 
     /**
      * Round 6: what is stored and sent is never louder than what the file, the typed number or AUTO asks for.
-     * One device rule: register = floor(d + 1e-6) must be in -30..0 (0 < d < 1 sends 0, d >= 1 is refused).
+     * The register floor is -30. The Micro accepts up to +6, the Max up to 0.
      */
     @Test
     fun `preamp is rounded down and never louder than asked`() {
@@ -545,10 +564,10 @@ class ProtocolParityTest {
         val hsDown = listOf(Band("h", FilterType.HIGH_SHELF, 8000.0, -4.0, 0.7))
         val hs394 = listOf(Band("h", FilterType.HIGH_SHELF, 8000.0, 3.94, 0.7))
         val hs396 = listOf(Band("h", FilterType.HIGH_SHELF, 8000.0, 3.96, 0.7))
-        val max = DeviceProtocol.MAX; val micro = DeviceProtocol.MICRO
-        fun ok(p: DeviceProtocol, b: List<Band>, pre: Double) = p.plan(b, pre) is DevicePlan.Ready
+        val max = WalkCase.MAX; val micro = WalkCase.MICRO
+        fun ok(p: WalkCase, b: List<Band>, pre: Double) = p.plan(b, pre) is DevicePlan.Ready
         // (protocol, bands, file value, stored value, register or null when refused)
-        class Case(val p: DeviceProtocol, val bands: List<Band>, val x: Double, val stored: Double, val reg: Int?)
+        class Case(val p: WalkCase, val bands: List<Band>, val x: Double, val stored: Double, val reg: Int?)
         val cases = listOf(
             Case(max, flat, -30.04, -30.1, null), Case(max, flat, -30.4, -30.4, null),
             Case(max, flat, -29.6, -29.6, -30), Case(max, flat, -12.3, -12.3, -13),
@@ -558,7 +577,7 @@ class ProtocolParityTest {
             Case(micro, hsUp, -34.04, -34.1, null), Case(micro, hsUp, -33.6, -33.6, -30),
             Case(micro, hsDown, -26.4, -26.4, null), Case(micro, hsDown, -25.6, -25.6, -30),
             Case(micro, hsDown, 3.5, 3.5, -1), // round 5 sent register 0 here
-            Case(micro, hsDown, 5.0, 5.0, null),
+            Case(micro, hsDown, 5.0, 5.0, 1),
             Case(micro, flat, -40.0, -40.0, null),
             Case(micro, hs394, -3.95, -4.0, -1), Case(micro, hs394, -3.94, -4.0, -1), Case(micro, hs394, -3.9, -3.9, 0),
             Case(micro, hs396, -33.96, -34.0, null), // flooring would flip the verdict: the exact value is kept (see below)
@@ -577,7 +596,7 @@ class ProtocolParityTest {
         assertEquals(true, micro.preampFits(hs396, -33.96)); assertEquals(false, micro.preampFits(hs396, -34.0))
         assertEquals(-30, register(micro, hs396, -33.96))
         // refusal texts
-        val microText = "Preamp -34.1 dB needs device preamp -30.1 dB (HIGH SHELF adjustment +4 dB), outside -30..0 dB range"
+        val microText = "Preamp -34.1 dB needs device preamp -30.1 dB (HIGH SHELF adjustment +4 dB), outside -30..6 dB range"
         assertEquals(listOf(microText), (micro.plan(hsUp, -34.1) as DevicePlan.Rejected).issues)
         assertEquals(microText, micro.preampRefusal(hsUp, -34.1))
         assertEquals("Preamp -30.04 dB outside -30..0 dB policy", max.preampRefusal(flat, -30.04))
@@ -634,7 +653,7 @@ class ProtocolParityTest {
             val eq = ApoText.parse("Preamp: $sign$big dB\nFilter 1: ON PK Fc 1000 Hz Gain 1 dB Q 0.7\n")
             val x = eq.preampDb!!
             assertEquals(true, x.isFinite()); assertEquals(x, Preamp.floorTo(x))
-            for (p in listOf(DeviceProtocol.MICRO, DeviceProtocol.MAX)) {
+            for (p in listOf(WalkCase.MICRO, WalkCase.MAX)) {
                 val stored = p.fitImportedPreamp(eq.bands, x)
                 assertEquals(true, stored.isFinite()); assertEquals(false, p.preampFits(eq.bands, stored))
                 assertEquals(true, p.plan(eq.bands, stored) is DevicePlan.Rejected)
@@ -656,7 +675,7 @@ class ProtocolParityTest {
         assertEquals(true, "Gain -2.344 dB" in text && "Preamp: -30.0000005 dB" in text, text)
         val back = ApoText.parse(text)
         assertEquals(-30.0000005, back.preampDb); assertEquals(-2.344, back.bands[0].gainDb)
-        assertEquals(DeviceProtocol.MAX.preampFits(flat, -30.0000005), DeviceProtocol.MAX.preampFits(flat, back.preampDb!!))
+        assertEquals(WalkCase.MAX.preampFits(flat, -30.0000005), WalkCase.MAX.preampFits(flat, back.preampDb!!))
         val rnd = java.util.Random(5)
         repeat(1000) {
             val g = Math.round((rnd.nextDouble() * 24 - 12) * 10000) / 10000.0; val pre = Math.round((rnd.nextDouble() * 35 - 30) * 10000) / 10000.0
@@ -666,9 +685,9 @@ class ProtocolParityTest {
         }
         // AUTO to MANUAL: the lowest tenth, also at the tolerance edge (R6-4)
         val hsEdge = listOf(Band("h", FilterType.HIGH_SHELF, 8000.0, 3.9999995, 0.7))
-        assertEquals(0, register(DeviceProtocol.MICRO, hsEdge, null))
-        assertEquals(-4.0, DeviceProtocol.MICRO.manualForAuto(hsEdge)); assertEquals(0, register(DeviceProtocol.MICRO, hsEdge, -4.0))
-        assertEquals(-3.9, DeviceProtocol.MICRO.manualForAuto(listOf(Band("h", FilterType.HIGH_SHELF, 8000.0, 3.94, 0.7))))
+        assertEquals(0, register(WalkCase.MICRO, hsEdge, null))
+        assertEquals(-4.0, WalkCase.MICRO.manualForAuto(hsEdge)); assertEquals(0, register(WalkCase.MICRO, hsEdge, -4.0))
+        assertEquals(-3.9, WalkCase.MICRO.manualForAuto(listOf(Band("h", FilterType.HIGH_SHELF, 8000.0, 3.94, 0.7))))
     }
 
     private fun fromDacBand(w: WalkPlay.BandWrite, type: FilterType) =
@@ -677,7 +696,7 @@ class ProtocolParityTest {
     /** Round 5: a DAC that already holds a band the guard refuses to send still loads, with a warning; sending stays blocked. */
     @Test
     fun `FROM DAC loads a band the guard refuses with a warning and sending stays blocked`() {
-        val max = DeviceProtocol.MAX
+        val max = WalkCase.MAX
         val hsBad = WalkPlay.BandWrite(0, 1000.0, 13.0, 0.71, WalkPlay.TYPE_HSQ)   // 13 dB: outside the offered +-12
         val reads = max.flatPlan().bands.map { fromDacBand(it, FilterType.PEAK) }.toMutableList()
         assertEquals(null, (max.importExact(reads, -3) as DacImport.Ready).warning) // a normal DAC state: no warning
@@ -730,13 +749,13 @@ class ProtocolParityTest {
     @Test
     fun `manual preamp rejects out of range HS adjusted register without silent clamp`() {
         val shelf = Band("hs", FilterType.HIGH_SHELF, 8000.0, 4.0, 0.7)
-        val tooHigh = ProtocolMicro.plan(listOf(shelf), 0.0)
+        val tooHigh = ProtocolMicro.plan(listOf(shelf), 3.0)
         assertTrue(tooHigh is DevicePlan.Rejected)
         assertTrue(tooHigh.issues.any { it.contains("HIGH SHELF adjustment") })
         assertEquals(-30, (ProtocolMicro.plan(listOf(shelf), -34.0) as DevicePlan.Ready).preampDb)
         assertTrue(ProtocolMicro.plan(listOf(shelf), -34.1) is DevicePlan.Rejected)
         assertEquals(0, (ProtocolMicro.plan(listOf(shelf), -3.9) as DevicePlan.Ready).preampDb) // +0.1 is sent as 0, never louder
-        assertTrue(ProtocolMicro.plan(listOf(shelf), -2.9) is DevicePlan.Rejected) // +1.1 is refused
+        assertEquals(1, (ProtocolMicro.plan(listOf(shelf), -2.9) as DevicePlan.Ready).preampDb)
     }
 
     // ---- 6: which profile is on the DAC -----------------------------------------------------------

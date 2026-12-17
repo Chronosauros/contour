@@ -181,10 +181,11 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
                 .clickable(enabled = !checking, role = Role.Button) {
                     if (checking) return@clickable
                     haptics.tap()
-                    val url = DeviceReport.link(baseUrl, dac, env, chip, answers = TesterAnswers(model, makerApp))
-                    if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
+                    val delivery = DeviceReport.delivery(baseUrl, dac, env, chip, answers = TesterAnswers(model, makerApp))
+                    if (Proven.channel == BuildChannel.PERF && delivery is io.github.chronosauros.contour.session.TesterReport.Delivery.Url)
+                        UsbLog.line("report link: ${delivery.url}")
                     // no INTERNET permission here: the browser takes the page, or the share menu the link when no browser did (1.9.6); neither = the snackbar
-                    ReportLink.message(ReportLink.open(context, url), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
+                    ReportLink.message(ReportLink.open(context, delivery), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
                 }
                 .padding(horizontal = 16.dp)
                 .testTag("report_send"),

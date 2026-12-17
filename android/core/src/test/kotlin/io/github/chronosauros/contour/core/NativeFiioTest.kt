@@ -20,7 +20,7 @@ class NativeFiioTest {
     private fun resource(name: String): ByteArray = requireNotNull(javaClass.getResourceAsStream("/fiio/$name")).use { it.readBytes() }
     private fun json(name: String) = Json.parseToJsonElement(resource(name).decodeToString())
     private fun bytes(data: JsonArray) = data.map { it.jsonPrimitive.int.also { value -> require(value in 0..255) }.toByte() }.toByteArray()
-    private fun codec(name: String) = FiioCodec(FiioCatalog.rules.single { it.productName == name })
+    private fun codec(name: String) = FiioCodec(FiioFixtures.rules.single { it.productName == name })
     private fun peak(n: Int = 0) = Band("b$n", FilterType.PEAK, 1000.0, 0.0, 0.71)
     private fun plan(c: FiioCodec, bands: List<Band> = listOf(peak()), preamp: Double? = 0.0, slot: Int = c.config.userSlots.first()) =
         c.planOnExplicitSend(bands, preamp, slot, explicitUserAction = true)
@@ -57,7 +57,7 @@ class NativeFiioTest {
 
     @Test fun `fixture provenance hashes and literal capture identity`() {
         val manifest = json("provenance.json").jsonObject
-        assertEquals(FiioCatalog.PINNED_COMMIT, manifest.getValue("pinnedCommit").jsonPrimitive.content)
+        assertEquals(FiioFixtures.PINNED_COMMIT, manifest.getValue("pinnedCommit").jsonPrimitive.content)
         val files = manifest.getValue("files").jsonArray
         assertEquals(1, files.size)
         for (file in files) {
@@ -65,22 +65,22 @@ class NativeFiioTest {
             val name = f.getValue("name").jsonPrimitive.content
             val digest = MessageDigest.getInstance("SHA-256").digest(resource(name)).joinToString("") { "%02x".format(it.toInt() and 255) }
             assertEquals(f.getValue("sha256").jsonPrimitive.content, digest)
-            assertTrue(f.getValue("url").jsonPrimitive.content.contains(FiioCatalog.PINNED_COMMIT))
+            assertTrue(f.getValue("url").jsonPrimitive.content.contains(FiioFixtures.PINNED_COMMIT))
             val d = json(name).jsonObject.getValue("device").jsonObject
-            val c = assertNotNull(FiioCatalog.capturedRoute(d.getValue("vendorId").jsonPrimitive.int,
+            val c = assertNotNull(FiioFixtures.capturedRoute(d.getValue("vendorId").jsonPrimitive.int,
                 d.getValue("productId").jsonPrimitive.int, d.getValue("productName").jsonPrimitive.content))
             assertEquals(d.getValue("productName").jsonPrimitive.content, c.productName)
         }
     }
     @Test fun `stable catalog is exactly the KA15, K13 R2R, Melody, Tiny A, JA11, RETRO NANO and JIEZI rules not a VID fallback`() {
         val oracle = json("catalog-oracle.json").jsonArray
-        // The oracle holds the upstream rows of the KA15 and K13 R2R; Melody and Tiny A are measured on hardware (see FiioCatalog).
-        assertEquals(if (FiioAirLink.AIRLINK_TESTER) 8 else 7, FiioCatalog.rules.size) // the JA11, the RETRO NANO and the JIEZI come after the Tiny A: found by their USB names, not in the oracle; the Air Link last, while its switch is on
-        assertEquals(oracle.map { it.jsonObject.getValue("productName").jsonPrimitive.content }.toSet(), FiioCatalog.rules.take(2).map { it.productName }.toSet())
+        // The oracle holds the upstream rows of the KA15 and K13 R2R; Melody and Tiny A are measured on hardware (see FiioFixtures).
+        assertEquals(if (FiioAirLink.enabled) 8 else 7, FiioFixtures.rules.size) // the JA11, the RETRO NANO and the JIEZI come after the Tiny A: found by their USB names, not in the oracle; the Air Link last, while its switch is on
+        assertEquals(oracle.map { it.jsonObject.getValue("productName").jsonPrimitive.content }.toSet(), FiioFixtures.rules.take(2).map { it.productName }.toSet())
         for (row in oracle) {
             val r = row.jsonObject
             val name = r.getValue("productName").jsonPrimitive.content
-            val c = FiioCatalog.rules.single { it.productName == name }
+            val c = FiioFixtures.rules.single { it.productName == name }
             assertEquals(r.getValue("vendorIds").jsonArray.map { it.jsonPrimitive.int }.toSet(), c.vendorIds)
             assertEquals(r.getValue("maxFilters").jsonPrimitive.int, c.maxFilters)
             assertEquals(r.getValue("minGain").jsonPrimitive.double, c.minGainDb)
@@ -88,7 +88,7 @@ class NativeFiioTest {
             assertEquals(r.getValue("userSlots").jsonArray.map { it.jsonPrimitive.int }.toSet(), c.userSlots)
             assertEquals(r.getValue("bestGuess").jsonPrimitive.boolean, c.bestGuessProductName)
             assertTrue(c.userSlots.intersect(c.stockSlots).isEmpty())
-            assertTrue(c.sourceUrl.contains(FiioCatalog.PINNED_COMMIT))
+            assertTrue(c.sourceUrl.contains(FiioFixtures.PINNED_COMMIT))
             assertEquals("beta-unverified", c.status)
             // KA15: the three types of its capture; K13 R2R: all seven (FiiO web app capture, 14.10.2026, FINDINGS.md).
             val three = setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF)
@@ -96,16 +96,16 @@ class NativeFiioTest {
             assertEquals(if (name == "FIIO KA15") three else three + pass, c.typeCodes.keys, name)
             FiioCodec(c) // Configuration invariants.
         }
-        assertEquals(0, FiioCatalog.rules.count { it.codecBlockers.isNotEmpty() })
-        assertEquals(1, FiioCatalog.rules.count { it.capture != null }) // K13 R2R, Melody and Tiny A have no capture: their identity is the measured product ID
-        assertNull(FiioCatalog.capturedRoute(0x0A12, 0x4005, "Qudelix-5K USB DAC 48KHz"))
-        assertNull(FiioCatalog.capturedRoute(0x2972, 0xFFFF, "FIIO QX13"))
-        assertNull(FiioCatalog.capturedRoute(0x2972, 0x0104, "Unknown"))
-        assertEquals(7, assertNotNull(FiioCatalog.capturedRoute(0x2972, 0x0104, "FIIO KA15")).reportId)
-        assertNull(FiioCatalog.capturedRoute(0x2972, 0x0104, "FIIO QX13"))
+        assertEquals(0, FiioFixtures.rules.count { it.codecBlockers.isNotEmpty() })
+        assertEquals(1, FiioFixtures.rules.count { it.capture != null }) // K13 R2R, Melody and Tiny A have no capture: their identity is the measured product ID
+        assertNull(FiioFixtures.capturedRoute(0x0A12, 0x4005, "Qudelix-5K USB DAC 48KHz"))
+        assertNull(FiioFixtures.capturedRoute(0x2972, 0xFFFF, "FIIO QX13"))
+        assertNull(FiioFixtures.capturedRoute(0x2972, 0x0104, "Unknown"))
+        assertEquals(7, assertNotNull(FiioFixtures.capturedRoute(0x2972, 0x0104, "FIIO KA15")).reportId)
+        assertNull(FiioFixtures.capturedRoute(0x2972, 0x0104, "FIIO QX13"))
     }
     @Test fun `KA15 capture decodes a complete native snapshot with exact inverse import`() {
-        for (c in FiioCatalog.rules.filter { it.capture != null }.map { FiioCodec(it) }) {
+        for (c in FiioFixtures.rules.filter { it.capture != null }.map { FiioCodec(it) }) {
             val fixture = c.config.capture!!.fixturePath.substringAfterLast('/')
             val s = capturedSnapshot(c, fixture)
             assertTrue(s.count <= c.config.maxFilters)
@@ -140,17 +140,17 @@ class NativeFiioTest {
         assertEquals(2, c.config.reportId)
     }
     @Test fun `JA11 offers PEAK, both shelves, LOW PASS and HIGH PASS in every build and never BAND PASS or ALL PASS, is written in every build (hardwareVerified after the phone run), and a send selects USER1 before its five bands and ends at SAVE`() {
-        val t = DeviceTarget.FIIO_JA11
+        val t = TestDac.FIIO_JA11
         val five = setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS)
         val codes = mapOf(FilterType.PEAK to 0, FilterType.LOW_SHELF to 1, FilterType.HIGH_SHELF to 2, FilterType.LOW_PASS to 4, FilterType.HIGH_PASS to 5)
         for (channel in BuildChannel.entries) Proven.asChannel(channel) {
             assertEquals(five, t.caps.types, "$channel"); assertEquals(codes, t.fiio!!.typeCodes, "$channel"); assertEquals(3, t.destinationSlot)
             assertFalse(t.readOnly, "$channel") // hardwareVerified 11.11.2026 (phone run 2026-11-11-fiio-ja11-10-phone)
         }
-        assertTrue(FiioJa11.PASS_FILTERS_VERIFIED && FiioJa11.passFiltersOn)
+        assertTrue((FilterType.LOW_PASS in TestDac.FIIO_JA11.caps.types) && (FilterType.LOW_PASS in TestDac.FIIO_JA11.caps.types))
         assertTrue(FilterType.BAND_PASS !in t.caps.types && FilterType.ALL_PASS !in t.caps.types) // BP plays flat (checked twice), AP is indistinguishable from an ignored type
         // the four proven FiiO targets are never read only
-        for (other in listOf(DeviceTarget.KA15, DeviceTarget.K13, DeviceTarget.MELODY, DeviceTarget.TINY_A)) assertFalse(other.readOnly, other.caps.name)
+        for (other in listOf(TestDac.KA15, TestDac.K13, TestDac.MELODY, TestDac.TINY_A)) assertFalse(other.readOnly, other.caps.name)
         val c = codec("JadeAudio JA11")
         assertEquals(5, c.config.maxFilters); assertEquals(setOf(3), c.config.userSlots); assertEquals(4, c.config.bypassSlot); assertTrue(c.config.disconnectOnSave)
         val p = plan(c, List(5) { peak(it) })
@@ -272,7 +272,7 @@ class NativeFiioTest {
         }
     }
     @Test fun `each model preserves capacity range save command and denies every forbidden slot`() {
-        for (c in FiioCatalog.rules.filter { it.codecBlockers.isEmpty() }.map { FiioCodec(it) }) {
+        for (c in FiioFixtures.rules.filter { it.codecBlockers.isEmpty() }.map { FiioCodec(it) }) {
             val bands = List(c.config.maxFilters) { peak(it) }
             val p = plan(c, bands, c.config.preampMinDb)
             assertEquals(c.config.maxFilters, p.expected.count)
@@ -292,7 +292,7 @@ class NativeFiioTest {
         assertEquals(0x19, plan(codec("FIIO KA15")).save.bytes[4])
     }
     @Test fun `the bypass select is the select frame with the model's bypass number, and no write path takes the bypass`() {
-        for ((config, bypass) in listOf(FiioCatalog.K13 to 240, FiioCatalog.MELODY to 240, FiioCatalog.TINY_A to 240, FiioCatalog.KA15 to 10)) {
+        for ((config, bypass) in listOf(FiioFixtures.K13 to 240, FiioFixtures.MELODY to 240, FiioFixtures.TINY_A to 240, FiioFixtures.KA15 to 10)) {
             val c = FiioCodec(config)
             val f = c.selectBypassSlot()
             assertEquals(bypass, config.bypassSlot, config.productName)
@@ -308,11 +308,11 @@ class NativeFiioTest {
             for (preset in config.stockSlots) assertFailsWith<IllegalArgumentException> { c.selectUserSlot(preset) }
         }
         // the K13 R2R's frame is in the 8-bit AA/BB family, command 0x16
-        assertEquals(0xAA, FiioCodec(FiioCatalog.K13).selectBypassSlot().bytes[0])
+        assertEquals(0xAA, FiioCodec(FiioFixtures.K13).selectBypassSlot().bytes[0])
     }
     @Test fun `a written USER name is the full NUL padded field on every FiiO with slot names, so a 5 letter name reads back as written`() {
-        val named = FiioCatalog.rules.filter { it.userSlotNames }
-        assertEquals(setOf(FiioCatalog.KA15.productName, FiioCatalog.MELODY.productName, FiioCatalog.TINY_A.productName, FiioCatalog.JIEZI.productName), named.map { it.productName }.toSet()) // the K13 and the RETRO NANO have a slot picker, no names on the DAC
+        val named = FiioFixtures.rules.filter { it.userSlotNames }
+        assertEquals(setOf(FiioFixtures.KA15.productName, FiioFixtures.MELODY.productName, FiioFixtures.TINY_A.productName, FiioFixtures.JIEZI.productName), named.map { it.productName }.toSet()) // the K13 and the RETRO NANO have a slot picker, no names on the DAC
         for (config in named) {
             val c = FiioCodec(config)
             val slot = config.userSlots.min()
@@ -330,11 +330,11 @@ class NativeFiioTest {
         }
     }
     @Test fun `the wait after the flash save is per model - the KA15 about 2 s, the others 800 ms - and the plan carries the model's own`() {
-        val waits = FiioCatalog.rules.associate { it.productName to it.afterSaveMs }
+        val waits = FiioFixtures.rules.associate { it.productName to it.afterSaveMs }
         assertEquals(2000, waits.getValue("FIIO KA15"))
         for ((name, ms) in waits) if (name != "FIIO KA15" && name != "FIIO Air Link") assertEquals(800, ms, name)
-        if (FiioAirLink.AIRLINK_TESTER) assertEquals(2000, waits.getValue("FIIO Air Link")) // the Air Link takes the KA15's wait (the quieter choice, nothing measured on it)
-        for (c in FiioCatalog.rules.filter { it.userSlots.isNotEmpty() }.map { FiioCodec(it) }) assertEquals(c.config.afterSaveMs, plan(c).delayAfterSaveMs, c.config.productName)
+        if (FiioAirLink.enabled) assertEquals(2000, waits.getValue("FIIO Air Link")) // the Air Link takes the KA15's wait (the quieter choice, nothing measured on it)
+        for (c in FiioFixtures.rules.filter { it.userSlots.isNotEmpty() }.map { FiioCodec(it) }) assertEquals(c.config.afterSaveMs, plan(c).delayAfterSaveMs, c.config.productName)
     }
     @Test fun `NaN infinity range unsupported type missing preamp and implicit action rejected atomically`() {
         val c = codec("FIIO KA15")
@@ -404,11 +404,11 @@ class NativeFiioTest {
         assertFalse(c.config.shelfAlphaCompensation)
         // Only the KA15, the JA11 and the Melody carry the preamp offset (the Tiny A and the K13 R2R measured 0 on 13.11.2026); the shelf Q scale is the KA15's, the Melody's and the Tiny A's (acoustic runs 20.10 and 24.10.2026; the JIEZI takes the Tiny A's, offset 0 included, until step 2; the RETRO NANO measured offset 0 and shelf Q = register), the peak Q scale the K13 R2R's (25.10.2026).
         val shelfScaled = setOf("FIIO KA15", "SNOWSKY Melody", "SNOWSKY TINY A", "JadeAudio JIEZI") // the JIEZI: the Tiny A's scale as a starting assumption, to be measured at step 2; the RETRO NANO measured Q = register (13.11.2026)
-        assertTrue(FiioCatalog.rules.all { (it.shelfQScale == kotlin.math.sqrt(2.0)) == (it.productName in shelfScaled) && (it.shelfQScale == 1.0) == (it.productName !in shelfScaled) })
-        assertTrue(FiioCatalog.rules.all { (it.peakQScale == kotlin.math.sqrt(2.0)) == (it.productName == "FIIO K13 R2R") && (it.peakQScale == 1.0) == (it.productName != "FIIO K13 R2R") })
-        assertTrue(FiioCatalog.rules.filter { it.productName != "FIIO KA15" && it.productName != "JadeAudio JA11" && it.productName != "SNOWSKY Melody" }.all { it.preampOffsetDb == 0.0 })
-        assertEquals(12.0, FiioCatalog.rules.single { it.productName == "JadeAudio JA11" }.preampOffsetDb) // the JA11 plays USER presets 12 dB below Close EQ like the KA15 (13.11.2026)
-        assertEquals(12.0, FiioCatalog.rules.single { it.productName == "SNOWSKY Melody" }.preampOffsetDb) // the Melody plays USER presets 12 dB below Close EQ like the KA15 and the JA11 (13.11.2026)
+        assertTrue(FiioFixtures.rules.all { (it.shelfQScale == kotlin.math.sqrt(2.0)) == (it.productName in shelfScaled) && (it.shelfQScale == 1.0) == (it.productName !in shelfScaled) })
+        assertTrue(FiioFixtures.rules.all { (it.peakQScale == kotlin.math.sqrt(2.0)) == (it.productName == "FIIO K13 R2R") && (it.peakQScale == 1.0) == (it.productName != "FIIO K13 R2R") })
+        assertTrue(FiioFixtures.rules.filter { it.productName != "FIIO KA15" && it.productName != "JadeAudio JA11" && it.productName != "SNOWSKY Melody" }.all { it.preampOffsetDb == 0.0 })
+        assertEquals(12.0, FiioFixtures.rules.single { it.productName == "JadeAudio JA11" }.preampOffsetDb) // the JA11 plays USER presets 12 dB below Close EQ like the KA15 (13.11.2026)
+        assertEquals(12.0, FiioFixtures.rules.single { it.productName == "SNOWSKY Melody" }.preampOffsetDb) // the Melody plays USER presets 12 dB below Close EQ like the KA15 and the JA11 (13.11.2026)
         val neutral = FiioCodec(c.config.copy(shelfQScale = 1.0, preampOffsetDb = 0.0))
         assertEquals(71, plan(neutral, listOf(peak().copy(type = FilterType.LOW_SHELF)), 0.0).expected.bands.single().qHundredths)
         for (bad in listOf(c.config.copy(shelfAlphaCompensation = true), c.config.copy(shelfQScale = 0.0),
@@ -457,9 +457,9 @@ class NativeFiioTest {
             assertTrue(assertFailsWith<IllegalArgumentException> { plan(c, preamp = x) }.message!!.contains("[-24.0, 0.0]"))
         }
 
-        // The same limits block HOLD TO SEND with a message before any write (DeviceTarget.issues).
+        // The same limits block HOLD TO SEND with a message before any write (TestDac.issues).
         fun profile(b: Band, preamp: Double?) = Profile("p", "p", bands = listOf(b), preampDb = preamp, createdAt = 0, updatedAt = 0)
-        val t = DeviceTarget.KA15
+        val t = TestDac.KA15
         assertTrue(t.issues(profile(shelf, 0.0)).isEmpty())
         for (q in listOf(10, 1000)) { // the extreme shelf registers read back stay sendable
             val eq = c.importExact(FiioSnapshot("FIIO KA15", 7, 1, -120, listOf(FiioRegisters(0, 2000, -100, q, 2))))
@@ -541,7 +541,7 @@ class NativeFiioTest {
         assertEquals(-40, expected.preampTenths) // KA15 would write 80 here (-4 dB + 12 dB)
         assertEquals(0, plan(c, listOf(peak()), 0.0).expected.preampTenths) // KA15: 120
         // Shelf Q 8 and pregain -20 dB are legal on the K13 R2R (KA15: shelf Q <= 7.07, pregain -24..0 after its offset); a peak is held to 7.07 here, shelves are not.
-        val t = DeviceTarget.K13
+        val t = TestDac.K13
         assertEquals(24.0, -t.preampMin)
         val profile = Profile("p", "p", bands = listOf(Band("hs", FilterType.HIGH_SHELF, 9000.0, 2.0, 8.0)), preampDb = -20.0, createdAt = 0, updatedAt = 0)
         assertEquals(emptyList(), t.issues(profile))
@@ -574,26 +574,26 @@ class NativeFiioTest {
 
     /** The K13 R2R carries of the KA15 flags only what its own hardware tests showed (fixed band count 10.10.2026, Q readback drift 25.10.2026) and the slot picker. */
     @Test fun `K13 R2R has the slot picker and of the KA15 hardware flags only the fixed band count and the Q readback drift, the KA15 keeps its named picker`() {
-        val k = FiioCatalog.K13; val a = FiioCatalog.KA15
+        val k = FiioFixtures.K13; val a = FiioFixtures.KA15
         assertTrue(k.userSlotPicker && !k.userSlotNames)
         assertTrue(k.fixedBandCount)
         assertFalse(k.needsAudioStream || k.consumeWriteEchoes || k.checksumFrames)
         assertTrue(k.qReadbackSlack) // since the phone run 25.10.2026 (990 -> 989, 424 -> 423)
         assertEquals(setOf(160, 161, 162, 163, 164, 165, 166, 167, 168, 169), k.userSlots)
-        assertEquals(160, DeviceTarget.K13.destinationSlot)
+        assertEquals(160, TestDac.K13.destinationSlot)
         assertEquals(240, k.bypassSlot); assertEquals(25, k.saveCommand); assertEquals(7, k.reportId); assertEquals(10, k.maxFilters)
         assertEquals(listOf(-24.0, 12.0, 0.1, 10.0), listOf(k.minGainDb, k.maxGainDb, k.minQ, k.maxQ))
         // KA15 as in 1.4.0: named slots, no separate picker flag, USER1-3, USER1 as the default destination
         assertTrue(a.userSlotNames && !a.userSlotPicker)
         assertTrue(a.needsAudioStream && a.consumeWriteEchoes && a.fixedBandCount && a.qReadbackSlack && a.checksumFrames)
         assertEquals(setOf(7, 8, 9), a.userSlots)
-        assertEquals(7, DeviceTarget.KA15.destinationSlot)
-        assertEquals(DeviceTarget.KA15, DeviceTarget.find(0x2972, 0x0104))
+        assertEquals(7, TestDac.KA15.destinationSlot)
+        assertEquals(TestDac.KA15, TestDac.find(0x2972, 0x0104))
     }
 
     /** Reddit 2026-10-04: nine bands plus a tenth of zeros blocked HOLD TO SEND with no reason. The reason is now the first issue. */
     @Test fun `K13 R2R names the band and value that block a send`() {
-        val t = DeviceTarget.K13
+        val t = TestDac.K13
         val nine = List(9) { peak(it).copy(freqHz = 100.0 * (it + 1), gainDb = 1.0) }
         fun profile(bands: List<Band>, preamp: Double = 0.0) = Profile("p", "p", bands = bands, preampDb = preamp, createdAt = 0, updatedAt = 0)
         val zero = Band("b9", FilterType.PEAK, 0.0, 0.0, 0.0)
@@ -602,18 +602,18 @@ class NativeFiioTest {
         assertEquals("Band 10: freq 0 Hz outside 20-20000 Hz", issues.first())
         assertEquals(2, issues.size)
         assertTrue(issues[1].startsWith("Band 10: peak Q 0.00 outside 0.07-7.07"), issues[1]) // a peak's register Q is Q x sqrt2 on the K13 R2R
-        assertEquals("BAND 10: FREQ 0 HZ - EDIT BAND", DeviceTarget.blockLabel(issues))
-        assertEquals("BAND 1: GAIN 13 DB - EDIT BAND", DeviceTarget.blockLabel(t.issues(profile(listOf(peak().copy(gainDb = 13.0))))))
-        assertEquals("BAND 1: PEAK Q 0.05", DeviceTarget.blockLabel(t.issues(profile(listOf(peak().copy(q = 0.05))))))
-        assertEquals("PREAMP OUT OF RANGE", DeviceTarget.blockLabel(t.issues(profile(nine, 13.0))))
-        assertEquals("BAND 2: FREQ 25000 HZ", DeviceTarget.blockLabel(t.issues(profile(listOf(peak(), peak(1).copy(freqHz = 25000.0))))))
-        assertEquals("11 BANDS - MAX 10", DeviceTarget.blockLabel(t.issues(profile(List(11) { peak(it) }))))
-        assertEquals("INVALID EQ - EDIT BAND", DeviceTarget.blockLabel(listOf("something else")))
-        assertEquals("INVALID EQ - EDIT BAND", DeviceTarget.blockLabel(emptyList()))
+        assertEquals("BAND 10: FREQ 0 HZ - EDIT BAND", TestDac.blockLabel(issues))
+        assertEquals("BAND 1: GAIN 13 DB - EDIT BAND", TestDac.blockLabel(t.issues(profile(listOf(peak().copy(gainDb = 13.0))))))
+        assertEquals("BAND 1: PEAK Q 0.05", TestDac.blockLabel(t.issues(profile(listOf(peak().copy(q = 0.05))))))
+        assertEquals("PREAMP OUT OF RANGE", TestDac.blockLabel(t.issues(profile(nine, 13.0))))
+        assertEquals("BAND 2: FREQ 25000 HZ", TestDac.blockLabel(t.issues(profile(listOf(peak(), peak(1).copy(freqHz = 25000.0))))))
+        assertEquals("11 BANDS - MAX 10", TestDac.blockLabel(t.issues(profile(List(11) { peak(it) }))))
+        assertEquals("INVALID EQ - EDIT BAND", TestDac.blockLabel(listOf("something else")))
+        assertEquals("INVALID EQ - EDIT BAND", TestDac.blockLabel(emptyList()))
         // every problem is listed, not only the first
         assertEquals(4, t.issues(profile(listOf(zero, zero.copy(id = "b10")))).size)
         // the KA15 gets the same precise wording; WalkPlay targets keep their own issue lists
-        assertEquals("BAND 1: GAIN 13 DB - EDIT BAND", DeviceTarget.blockLabel(DeviceTarget.KA15.issues(profile(listOf(peak().copy(gainDb = 13.0))))))
+        assertEquals("BAND 1: GAIN 13 DB - EDIT BAND", TestDac.blockLabel(TestDac.KA15.issues(profile(listOf(peak().copy(gainDb = 13.0))))))
     }
 
     @Test fun `a profile name in another script never becomes a USER slot name`() {
@@ -630,7 +630,7 @@ class NativeFiioTest {
     /** LS 100 Hz +6 dB Q 3 peaks at +11.09 dB in the Q form the FiiO DACs play (+7.16 dB in the slope form): AUTO is -12 dB, and the register is that plus the DAC's own preamp offset. */
     @Test fun `FiiO AUTO uses the Q form the DAC plays - K13 R2R (offset 0) writes register minus 12, KA15 and JA11 (offset 12) write register 0`() {
         val p = Profile("p", "p", bands = listOf(Band("ls", FilterType.LOW_SHELF, 100.0, 6.0, 3.0)), preampDb = null, createdAt = 0, updatedAt = 0)
-        for ((target, name, tenths) in listOf(Triple(DeviceTarget.K13, "FIIO K13 R2R", -120), Triple(DeviceTarget.KA15, "FIIO KA15", 0), Triple(DeviceTarget.FIIO_JA11, "JadeAudio JA11", 0))) {
+        for ((target, name, tenths) in listOf(Triple(TestDac.K13, "FIIO K13 R2R", -120), Triple(TestDac.KA15, "FIIO KA15", 0), Triple(TestDac.FIIO_JA11, "JadeAudio JA11", 0))) {
             val c = codec(name)
             assertEquals(ShelfForm.Q, c.config.shelfForm, name)
             assertEquals(-12.0, p.effectivePreampDb(c.config.shelfForm), name)

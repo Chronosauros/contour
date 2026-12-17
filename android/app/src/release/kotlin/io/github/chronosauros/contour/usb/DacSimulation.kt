@@ -1,11 +1,11 @@
 package io.github.chronosauros.contour.usb
 
-/**
- * The release and beta builds simulate no DAC: this stub is all they have of `--es simulate` (the perf and debug builds compile the real object from src/perf), and it never
- * returns one, whatever extra an intent carries.
- */
-object DacSimulation {
-    fun open(name: String): DacHandle? = null
+import io.github.chronosauros.contour.platform.ContourAppContainer
+import io.github.chronosauros.contour.platform.ReviewLink
+import io.github.chronosauros.contour.session.DeviceCatalog
+import java.io.File
 
-    fun openAdded(target: io.github.chronosauros.contour.core.DeviceTarget): DacHandle? = null
+internal object DacSimulation {
+    fun open(name: String, catalog: DeviceCatalog): ReviewLink? = null
+    fun create(request: String, host: ContourAppContainer, root: File): Pair<ContourAppContainer, ReviewLink?>? = null
 }

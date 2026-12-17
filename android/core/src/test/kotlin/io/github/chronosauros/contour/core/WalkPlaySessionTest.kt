@@ -33,7 +33,7 @@ class WalkPlaySessionTest {
         var firmware = "0.6"
         /** Byte d[3] of the preamp reply: 0 on the units Contour was tested on, 0x32 on a tester's Black Pearl on firmware 0.5 (09.11.2026). */
         var gainHeader = 0x00
-        private val lenByte = if (profile.protocol == DeviceProtocol.TRN) WalkPlay.TRN_BAND_LEN else WalkPlay.BAND_LEN
+        private val lenByte = if (profile.protocol == WalkCase.TRN) WalkPlay.TRN_BAND_LEN else WalkPlay.BAND_LEN
 
         init {
             val flat = profile.protocol.flatPlan()
@@ -89,11 +89,11 @@ class WalkPlaySessionTest {
         Band("c", FilterType.PEAK, 1000.0, -3.0, 2.0)), preampDb = preamp, createdAt = 0, updatedAt = 0)
 
     /** DacClient.read as a list of request reports. */
-    private fun readFrames(p: DeviceProtocol): List<String> = listOf(WalkPlay.versionRequest(), WalkPlay.slotRequest()).map(::hex) +
+    private fun readFrames(p: WalkCase): List<String> = listOf(WalkPlay.versionRequest(), WalkPlay.slotRequest()).map(::hex) +
         (0 until p.caps.bands).map { hex(WalkPlay.bandRequest(it)) } + hex(WalkPlay.preampRequest())
 
     /** DacClient.writePlan + write for [p]: the slot first (Micro: version and slot; Max, TRN: the whole state), the sequence with its pauses, the read-back. */
-    private fun appEvents(p: DeviceProtocol, plan: DevicePlan.Ready, slot: Int): List<String> {
+    private fun appEvents(p: WalkCase, plan: DevicePlan.Ready, slot: Int): List<String> {
         val out = ArrayList<String>()
         out += if (p.experimental) readFrames(p).map { "tx:$it" } else listOf(WalkPlay.versionRequest(), WalkPlay.slotRequest()).map { "tx:${hex(it)}" }
         for (step in p.writeSequence(plan, slot)) {
@@ -134,8 +134,8 @@ class WalkPlaySessionTest {
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), p.types)
         assertEquals(p.types, p.caps.types)
         assertEquals(p, WalkPlayProfiles.find(0x3302, 0x12C5))
-        // the stable app does not know it: the profile is the bench's, DeviceTarget (and so the app) stays as it was
-        assertNull(DeviceTarget.find(0x3302, 0x12C5))
+        // the stable app does not know it: the profile is the bench's, TestDac (and so the app) stays as it was
+        assertNull(TestDac.find(0x3302, 0x12C5))
         parity(p, 101)
         val s = WalkPlaySession(p, FakeDac(p))
         for (type in listOf(FilterType.BAND_PASS, FilterType.ALL_PASS)) {
@@ -220,7 +220,7 @@ class WalkPlaySessionTest {
         assertEquals(first + 10, commit) // ten band frames, then the commit
         assertEquals(tail, tx.subList(commit, commit + 4))
         // the write ends with these four, then only the read-back requests follow
-        assertEquals(readFrames(DeviceProtocol.TRN), tx.drop(commit + 4))
+        assertEquals(readFrames(WalkCase.TRN), tx.drop(commit + 4))
         assertEquals("pause:25", port.events[port.events.indexOf("tx:$band0") + 1]) // the proven 25 ms after each band frame
     }
 
@@ -317,10 +317,10 @@ class WalkPlaySessionTest {
         assertFalse(state.holds(eq())); assertFalse(state.matches(eq()))
         assertFailsWith<IllegalStateException> { state.importExact() }
         // the target: no session of any family is behind it, every profile is refused, HOLD TO SEND says READ ONLY - NOT VERIFIED
-        val t = DeviceTarget.forEcho(ro)
+        val t = TestDac.forEcho(ro)
         assertTrue(t.readOnly && t.isFamily)
         assertNull(t.walkplay); assertNull(t.fiio); assertNull(t.moondrop); assertNull(t.ktMicro)
-        val refusal = listOf(DeviceTarget.READ_ONLY_ISSUE.format(t.caps.name))
+        val refusal = listOf(TestDac.READ_ONLY_ISSUE.format(t.caps.name))
         assertEquals(refusal, t.issues(eq()))
         assertEquals(refusal, FamilyDevices.stateIssues(t, state))
         assertEquals(refusal, FamilyDevices.stateIssues(t, null))
@@ -370,7 +370,7 @@ class WalkPlaySessionTest {
             assertEquals(-3.01, magnitudeDb(got, 1000.0), 0.1)
             assertEquals(0.0, magnitudeDb(got, if (low) 100.0 else 10000.0), 0.1)
             assertTrue(magnitudeDb(got, if (low) 10000.0 else 100.0) < -35.0)
-            // the Micro takes them too since the desk run of 25.10.2026 (PASS_FILTERS_VERIFIED); the Max does not
+            // the Micro takes them too since the desk run of 25.10.2026 (passFiltersStored); the Max does not
             assertTrue(WalkPlaySession(micro, FakeDac(micro)).plan(e) is DevicePlan.Ready)
             // write, read back, import: the band comes back as the same pass filter at 0 dB
             val dac = FakeDac(echo, 101)
@@ -385,10 +385,10 @@ class WalkPlaySessionTest {
     }
 
     @Test fun `with the flag on the Echo-A target plans, compares and imports like the Micro with its own limits, with it off it is read only`() {
-        val roTarget = DeviceTarget.forEcho(WalkPlayProfiles.echoA.copy(hardwareVerified = false))
+        val roTarget = TestDac.forEcho(WalkPlayProfiles.echoA.copy(hardwareVerified = false))
         assertTrue(roTarget.readOnly)
         val on = WalkPlayProfiles.echoA.copy(hardwareVerified = true)
-        val t = DeviceTarget.forEcho(on)
+        val t = TestDac.forEcho(on)
         assertFalse(t.readOnly); assertTrue(t.isFamily); assertNull(t.walkplay)
         assertEquals(emptyList(), t.issues(eq()))
         assertTrue(t.issues(eq().copy(bands = listOf(Band("x", FilterType.PEAK, 1000.0, 10.5, 1.0)))).single().contains("10.5 dB outside"))
@@ -416,7 +416,7 @@ class WalkPlaySessionTest {
         val off = FamilyState.EchoA(offProfile, r.readback!!)
         assertFalse(off.importable); assertFalse(off.matches(eq())); assertFalse(off.holds(eq()))
         assertFailsWith<IllegalStateException> { off.importExact() }
-        assertEquals(listOf(DeviceTarget.READ_ONLY_ISSUE.format("Moondrop Echo-A")), FamilyDevices.stateIssues(DeviceTarget.forEcho(offProfile), off))
+        assertEquals(listOf(TestDac.READ_ONLY_ISSUE.format("Moondrop Echo-A")), FamilyDevices.stateIssues(TestDac.forEcho(offProfile), off))
     }
 
     /** A bench log (`TX <report>` then its `RX <report>`) as a port that only answers requests: the host must send exactly the logged requests. */
@@ -530,7 +530,7 @@ class WalkPlaySessionTest {
         // AUTO for a boost (-3 dB) and a manual -3 dB: refused by the plan, nothing at all on the wire
         for (eq in listOf(tp65Eq(preamp = null) { if (it == 5) 3.0 else 0.0 }, tp65Eq(preamp = -3.0) { 0.0 })) {
             val plan = s.plan(eq)
-            assertTrue(plan is DevicePlan.Rejected && plan.issues.single() == DeviceProtocol.TP65_PREAMP_REFUSAL.format(-3), plan.toString())
+            assertTrue(plan is DevicePlan.Rejected && plan.issues.single() == WalkCase.TP65_PREAMP_REFUSAL.format(-3), plan.toString())
             val d = tp65Unit()
             assertFailsWith<IOException> { WalkPlaySession(WalkPlayProfiles.tp65, d).write(eq, explicitHold = true) }
             assertTrue(d.events.isEmpty())
@@ -551,14 +551,14 @@ class WalkPlaySessionTest {
         assertTrue(s.write(tp65Eq { if (it == 5 || it == 7) -1.5 else 0.0 }, explicitHold = true).verified)
         assertEquals(3, writesTo(d).size)
         d.events.clear()
-        val r = s.writePlan(DeviceProtocol.EPZ_TP65.flatPlan(), explicitHold = true)
+        val r = s.writePlan(WalkCase.EPZ_TP65.flatPlan(), explicitHold = true)
         assertTrue(r.verified, r.reason)
         val w = writesTo(d)
         assertEquals(listOf("4b 01 09 18 00 05 00 00", "4b 01 09 18 00 07 00 00"), w.dropLast(1).map { it.take(23) })
         assertEquals(hex(WalkPlay.TP65_APPLY), w.last())
         // a send that changes nothing is the RAM apply alone
         d.events.clear()
-        assertTrue(s.writePlan(DeviceProtocol.EPZ_TP65.flatPlan(), explicitHold = true).verified)
+        assertTrue(s.writePlan(WalkCase.EPZ_TP65.flatPlan(), explicitHold = true).verified)
         assertEquals(listOf(hex(WalkPlay.TP65_APPLY)), writesTo(d))
     }
 
@@ -574,7 +574,7 @@ class WalkPlaySessionTest {
             for (h in never) assertNotNull(WalkPlayGuard.refusal(payload(h), tp65, ctx), "$h in $ctx")
             for (h in listOf("4b 80 0c 00", "4b 80 09 00", "4b 80 09 00 00 09 00", "4b 80 03 01", "4b 01 0a 04 00 00 ff ff"))
                 assertNull(WalkPlayGuard.refusal(payload(h), tp65, ctx), "$h in $ctx")
-            val band = WalkPlay.bandWriteReport(DeviceProtocol.EPZ_TP65.flatPlan().bands[9], 0)
+            val band = WalkPlay.bandWriteReport(WalkCase.EPZ_TP65.flatPlan().bands[9], 0)
             assertNull(WalkPlayGuard.refusal(band.copyOfRange(1, WalkPlay.REPORT_SIZE), tp65, ctx), "band frame in $ctx")
         }
         // the other WalkPlay DACs keep their own rules: 01 05 00 and the preamp write are steps of the Space II's and the Max's commit
@@ -615,17 +615,17 @@ class WalkPlaySessionTest {
     }
 
     @Test fun `the TP65 offers PEAK and both shelves, no pass filter, and never wraps a biquad`() {
-        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), DeviceProtocol.EPZ_TP65.caps.types.toSet())
-        assertFalse(DeviceProtocol.EPZ_TP65.caps.wrapQ30)
-        assertEquals(1.0, DeviceProtocol.EPZ_TP65.caps.qScale(FilterType.LOW_SHELF)); assertEquals(1.0, DeviceProtocol.EPZ_TP65.caps.qScale(FilterType.HIGH_SHELF))
-        val lp = DeviceProtocol.EPZ_TP65.plan(tp65Rows { i -> if (i == 9) Band("lp", FilterType.LOW_PASS, 16000.0, 0.0, 0.71) else null }.bands, 0.0)
+        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), WalkCase.EPZ_TP65.caps.types.toSet())
+        assertFalse(WalkCase.EPZ_TP65.caps.wrapQ30)
+        assertEquals(1.0, WalkCase.EPZ_TP65.caps.qScale(FilterType.LOW_SHELF)); assertEquals(1.0, WalkCase.EPZ_TP65.caps.qScale(FilterType.HIGH_SHELF))
+        val lp = WalkCase.EPZ_TP65.plan(tp65Rows { i -> if (i == 9) Band("lp", FilterType.LOW_PASS, 16000.0, 0.0, 0.71) else null }.bands, 0.0)
         assertTrue(lp is DevicePlan.Rejected, lp.toString())
     }
 
     @Test fun `the TP65 shelf cuts go out as two band frames and the RAM apply, read back VERIFIED`() = Proven.asChannel(BuildChannel.RELEASE) {
         // the suggested send needs no preamp at AUTO or at 0 dB
         for (pre in listOf(null, 0.0)) {
-            val plan = DeviceProtocol.EPZ_TP65.plan(tp65ShelfCuts(pre).bands, pre)
+            val plan = WalkCase.EPZ_TP65.plan(tp65ShelfCuts(pre).bands, pre)
             assertTrue(plan is DevicePlan.Ready && plan.preampDb == 0, plan.toString())
         }
         val d = tp65Unit()
@@ -649,7 +649,7 @@ class WalkPlaySessionTest {
         // back to flat: the two rows go out again as the factory PEAKs (62 Hz and 4000 Hz, 0 dB, 0x00B6, type 02) and nothing else
         d.events.clear()
         val s = WalkPlaySession(WalkPlayProfiles.tp65, d)
-        assertTrue(s.writePlan(DeviceProtocol.EPZ_TP65.flatPlan(), explicitHold = true).verified)
+        assertTrue(s.writePlan(WalkCase.EPZ_TP65.flatPlan(), explicitHold = true).verified)
         val back = writesTo(d)
         assertEquals(listOf("4b 01 09 18 00 01 00 00", "4b 01 09 18 00 07 00 00"), back.dropLast(1).map { it.take(23) })
         assertEquals("3e 00 b6 00 00 00 02 00 00", hex(report(back[0]).copyOfRange(28, 37)))
@@ -662,9 +662,9 @@ class WalkPlaySessionTest {
         val tooSteep = tp65Rows { i -> if (i == 7) Band("hs", FilterType.HIGH_SHELF, 1000.0, -10.0, 9.0) else null }
         val overflow = tp65Rows { i -> if (i == 0) Band("hs", FilterType.HIGH_SHELF, 20.0, 10.0, 0.1) else null }
         assertTrue(WalkPlay.shelfQCeiling(10.0)!! < 9.0)
-        val p0 = DeviceProtocol.EPZ_TP65.plan(boost.bands, null)
-        assertTrue(p0 is DevicePlan.Rejected && p0.issues.single() == DeviceProtocol.TP65_PREAMP_REFUSAL.format(-6), p0.toString())
-        for (eq in listOf(tooSteep, overflow)) assertTrue(DeviceProtocol.EPZ_TP65.plan(eq.bands, eq.preampDb) is DevicePlan.Rejected, eq.bands.toString())
+        val p0 = WalkCase.EPZ_TP65.plan(boost.bands, null)
+        assertTrue(p0 is DevicePlan.Rejected && p0.issues.single() == WalkCase.TP65_PREAMP_REFUSAL.format(-6), p0.toString())
+        for (eq in listOf(tooSteep, overflow)) assertTrue(WalkCase.EPZ_TP65.plan(eq.bands, eq.preampDb) is DevicePlan.Rejected, eq.bands.toString())
         for (eq in listOf(boost, tooSteep, overflow)) {
             val d = tp65Unit()
             assertFailsWith<IOException> { WalkPlaySession(WalkPlayProfiles.tp65, d).write(eq, explicitHold = true) }

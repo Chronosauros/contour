@@ -27,7 +27,7 @@ class VolumeTrimTest {
 
     @Test fun `no trim is the plan as before, byte for byte`() {
         for (p in profiles) assertEquals(ProtocolMicro.plan(p), ProtocolMicro.plan(p, trimDb = 0), p.name)
-        for (p in profiles) assertEquals(DeviceProtocol.MICRO.plan(p), DeviceProtocol.MICRO.plan(p, 0), p.name)
+        for (p in profiles) assertEquals(WalkCase.MICRO.plan(p), WalkCase.MICRO.plan(p, 0), p.name)
     }
 
     @Test fun `a trim moves only the preamp register, by the trim`() {
@@ -67,7 +67,10 @@ class VolumeTrimTest {
     }
 
     @Test fun `a trim never makes a refused profile fit, nor refuses one that fits`() {
-        val loud = prof("loud", "MANUAL +1", listOf(pk(0.0)), 1.0)
+        val up = prof("up", "MANUAL +6", listOf(pk(0.0)), 6.0)
+        assertEquals(6, ready(ProtocolMicro.plan(up)).preampDb)
+        assertEquals(-20, ready(ProtocolMicro.plan(up, trimDb = -20)).preampDb)
+        val loud = prof("loud", "MANUAL +7", listOf(pk(0.0)), 7.0)
         assertIs<DevicePlan.Rejected>(ProtocolMicro.plan(loud))
         assertIs<DevicePlan.Rejected>(ProtocolMicro.plan(loud, trimDb = -20))
         val tooDeep = prof("deep", "AUTO", listOf(pk(10.0), pk(10.0, 1100.0), pk(10.0, 900.0), pk(10.0, 1050.0)), null)
@@ -80,14 +83,14 @@ class VolumeTrimTest {
         val p = profiles[1]
         val cut = ready(ProtocolMicro.plan(p, trimDb = -20))
         val regs = cut.bands.map { it.registers() }
-        assertTrue(DeviceProtocol.MICRO.matches(p, regs, cut.preampDb, -20))
-        assertFalse(DeviceProtocol.MICRO.matches(p, regs, cut.preampDb, 0))
-        assertFalse(DeviceProtocol.MICRO.matches(p, regs, cut.preampDb, -19))
+        assertTrue(WalkCase.MICRO.matches(p, regs, cut.preampDb, -20))
+        assertFalse(WalkCase.MICRO.matches(p, regs, cut.preampDb, 0))
+        assertFalse(WalkCase.MICRO.matches(p, regs, cut.preampDb, -19))
     }
 
     @Test fun `a read comes back without the trim, so sending it back does not cut twice`() {
         val cut = ready(ProtocolMicro.plan(profiles[0], trimDb = -20)) // AUTO -3 -> register -23
-        val eq = assertIs<DacImport.Ready>(DeviceProtocol.MICRO.importExact(reads(cut), cut.preampDb, trimDb = -20)).eq
+        val eq = assertIs<DacImport.Ready>(WalkCase.MICRO.importExact(reads(cut), cut.preampDb, trimDb = -20)).eq
         assertEquals(-3.0, eq.preampDb)
         val back = prof("back", "FROM DAC", eq.bands, eq.preampDb)
         assertEquals(cut, ready(ProtocolMicro.plan(back, trimDb = -20)))
@@ -96,7 +99,7 @@ class VolumeTrimTest {
     @Test fun `a read at the floor comes back as the loudest preamp that writes the same register`() {
         val deep = prof("deep", "AUTO -12", listOf(pk(10.0), pk(2.0)), null)
         val cut = ready(ProtocolMicro.plan(deep, trimDb = -20)) // -12 under -20 -> -30
-        val eq = assertIs<DacImport.Ready>(DeviceProtocol.MICRO.importExact(reads(cut), cut.preampDb, trimDb = -20)).eq
+        val eq = assertIs<DacImport.Ready>(WalkCase.MICRO.importExact(reads(cut), cut.preampDb, trimDb = -20)).eq
         assertEquals(-10.0, eq.preampDb)
         assertEquals(cut, ready(ProtocolMicro.plan(prof("back", "FROM DAC", eq.bands, eq.preampDb), trimDb = -20)))
     }
@@ -104,18 +107,18 @@ class VolumeTrimTest {
     @Test fun `a DAC not written under the trim is read as it is, not refused`() {
         // the trim set and nothing sent since: the register (0) is above anything a send under -20 writes
         val own = ready(ProtocolMicro.plan(profiles[3])) // MANUAL 0
-        val eq = assertIs<DacImport.Ready>(DeviceProtocol.MICRO.importExact(reads(own), own.preampDb, trimDb = -20)).eq
+        val eq = assertIs<DacImport.Ready>(WalkCase.MICRO.importExact(reads(own), own.preampDb, trimDb = -20)).eq
         assertEquals(0.0, eq.preampDb)
         val regs = own.bands.map { it.registers() }
-        assertTrue(DeviceProtocol.MICRO.matches(profiles[3], regs, own.preampDb, 0))
-        assertFalse(DeviceProtocol.MICRO.matches(profiles[3], regs, own.preampDb, -20)) // ON DAC only after a send under the trim
+        assertTrue(WalkCase.MICRO.matches(profiles[3], regs, own.preampDb, 0))
+        assertFalse(WalkCase.MICRO.matches(profiles[3], regs, own.preampDb, -20)) // ON DAC only after a send under the trim
         // a whole factory-flat DAC still opens
-        assertIs<DacImport.Ready>(DeviceProtocol.MICRO.importExact(reads(ProtocolMicro.flatPlan()), 0, trimDb = -20))
+        assertIs<DacImport.Ready>(WalkCase.MICRO.importExact(reads(ProtocolMicro.flatPlan()), 0, trimDb = -20))
     }
 
     @Test fun `MAX VOLUME is the Micro's only, in whole dB from -30 to 0`() {
-        assertEquals(listOf(DeviceProtocol.MICRO), DeviceProtocol.entries.filter { it.takesVolumeTrim })
-        assertFailsWith<IllegalArgumentException> { DeviceProtocol.MAX.plan(profiles[0], -1) }
+        assertEquals(listOf(WalkCase.MICRO), WalkCase.entries.filter { it.takesVolumeTrim })
+        assertFailsWith<IllegalArgumentException> { WalkCase.MAX.plan(profiles[0], -1) }
         assertFailsWith<IllegalArgumentException> { ProtocolMicro.plan(profiles[0], trimDb = -31) }
         assertFailsWith<IllegalArgumentException> { ProtocolMicro.plan(profiles[0], trimDb = 1) }
         assertEquals(-30, ProtocolMicro.TRIM_MIN_DB)

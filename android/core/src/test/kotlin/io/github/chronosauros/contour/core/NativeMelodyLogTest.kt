@@ -58,7 +58,7 @@ class NativeMelodyLogTest {
 
     @Test fun `Tiny A cold plug with a boot slot reply of 00 and a closing reply of 09 reads as a USER slot of unknown number`() {
         val port = ReplayPort(requests, rx.map(::frame))
-        val state = NativeSession(DeviceTarget.TINY_A, port).read() as NativeState.Fiio // 1.5.0: "Active bank changed during read"
+        val state = NativeSession(TestDac.TINY_A, port).read() as NativeState.Fiio // 1.5.0: "Active bank changed during read"
         assertEquals(requests.size, port.next, "every request of the log was made, in order")
         assertEquals(9, state.slot)
         assertEquals("USER slot (number unknown; DAC reports 9)", state.slotDescription)

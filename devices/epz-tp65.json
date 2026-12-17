@@ -195,6 +195,9 @@
     "schemeConstraintsRef": "peq10Band10dBFullShelves"
   },
   "tested": {
+    "hardwareProofs": [
+      "Issue #6, 2026-11-27. FW 0.4. Ten bands read, PEAK and both shelves matched. Changed bands plus apply persisted after replug."
+    ],
     "date": "2026-11-27",
     "firmware": "0.4",
     "contour": "1.8.1-tp65test4 (43), run by a TP65 owner on their Android phone; the four checks below are theirs, not Contour's",
@@ -222,5 +225,74 @@
     "community": [
       { "name": "jrequiroso", "url": "https://github.com/jrequiroso" }
     ]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-27",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 17189, "productName": "TP65", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "auto_commit"},
+  "ab": {
+    "ramWrite": "disproven",
+    "mode": "none",
+    "evidence": "Issue #6, TP65 tested.persistence. Changed bands with RAM apply survived unplug without a flash command."
+  },
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 250, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "Issue #6, 2026-11-27. FW 0.4. Ten bands read, PEAK and both shelves matched. Changed bands plus apply persisted after replug."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "EPZ TP65 SchemeNo16 template. Issue #6 did not verify range edges."
+      },
+      "gainDb": {
+        "value": {"min": -10, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "EPZ TP65 SchemeNo16 template. Issue #6 did not verify range edges."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "EPZ TP65 SchemeNo16 template. Issue #6 did not verify range edges."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "readback",
+        "evidence": "Issue #6, tp65test3 and tp65test4. PK and LS/HS -6 dB at Q 0.71 read back byte for byte."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "Issue #6, 2026-11-27. No measured frequency response or comparison of registers with coefficient bytes."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, signed Q30 at 96000 Hz, LEN 24. Changed bands and apply only. Preamp read only, reject changes before sending."
+    },
+    "appPolicy": [],
+    "unknown": [
+      "acoustic.designRateHz",
+      "acoustic.shelfForm",
+      "acoustic.qScale",
+      "preamp limits",
+      "shelf Q convention",
+      "stored.freqHz",
+      "stored.gainDb",
+      "stored.q",
+      "acoustic.dspExecution"
+    ]
+  },
+  "settingsModel": []
 }

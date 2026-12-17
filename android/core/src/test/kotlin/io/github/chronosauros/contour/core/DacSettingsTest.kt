@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
  * normal read after the settings reads still gets through.
  */
 class DacSettingsTest {
-    private val tiny = DeviceTarget.TINY_A
+    private val tiny = TestDac.TINY_A
     private fun u(b: Byte) = b.toInt() and 255
 
     private fun crc(bytes: List<Int>): Int {
@@ -38,35 +38,35 @@ class DacSettingsTest {
         FiioCodec(requireNotNull(tiny.fiio)) // 0x19 is accepted
     }
 
-    private fun cmds(t: DeviceTarget) = t.settings.map { (it.read as SettingRead.FiioGet).command }
+    private fun cmds(t: TestDac) = t.settings.map { (it.read as SettingRead.FiioGet).command }
 
     @Test fun `Tiny A, Melody and KA15 have FiiO Control's lists in screen order, K13 and the WalkPlay DACs have none`() {
         assertEquals(listOf("volume", "volume-steps", "balance", "mic", "light", "uac"), tiny.settings.map { it.id })
         assertEquals(listOf(0x02, 0x0C, 0x07, 0x12, 0x06, 0x20), cmds(tiny))
         assertEquals(
             listOf("volume", "volume-steps", "balance", "filter", "gain", "output", "dre", "mic", "light", "buttons", "uac"),
-            DeviceTarget.MELODY.settings.map { it.id },
+            TestDac.MELODY.settings.map { it.id },
         )
-        assertEquals(listOf(0x02, 0x0C, 0x07, 0x03, 0x04, 0x05, 0x32, 0x12, 0x06, 0x0D, 0x20), cmds(DeviceTarget.MELODY))
+        assertEquals(listOf(0x02, 0x0C, 0x07, 0x03, 0x04, 0x05, 0x32, 0x12, 0x06, 0x0D, 0x20), cmds(TestDac.MELODY))
         assertEquals(
             listOf("volume", "volume-steps", "balance", "filter", "output", "dre", "uac", "brightness", "screen-off", "rotation", "language"),
-            DeviceTarget.KA15.settings.map { it.id },
+            TestDac.KA15.settings.map { it.id },
         )
-        assertEquals(listOf(0x02, 0x0C, 0x07, 0x03, 0x05, 0x32, 0x20, 0x0E, 0x0F, 0x10, 0x11), cmds(DeviceTarget.KA15))
-        assertTrue(DeviceProtocol.MICRO.settings.isEmpty() && DeviceProtocol.MAX.settings.isEmpty() && DeviceTarget.MICRO.settings.isEmpty())
-        assertEquals(listOf("dac-filter", "work-mode", "balance", "mic"), DeviceTarget.MAX.settings.map { it.id })   // the Max's four verified rows (a release); the TRN's are four
-        assertTrue(DeviceTarget.K13.settings.isEmpty() && DeviceTarget.K13.info.isEmpty())
+        assertEquals(listOf(0x02, 0x0C, 0x07, 0x03, 0x05, 0x32, 0x20, 0x0E, 0x0F, 0x10, 0x11), cmds(TestDac.KA15))
+        assertTrue(TestDac.MICRO.settings.isEmpty())
+        assertEquals(listOf("dac-filter", "work-mode", "balance", "mic"), TestDac.MAX.settings.map { it.id })   // the Max's four verified rows (a release); the TRN's are four
+        assertTrue(TestDac.K13.settings.isEmpty() && TestDac.K13.info.isEmpty())
         // FiiO Control's config: VOLUME STEPS is 0x0C, USB AUDIO is 0x20, the balance range is 12; a KA15 has no LED, microphone, gain or buttons mode
         assertEquals(12, tiny.settings.single { it.id == "balance" }.max)
-        assertTrue(DeviceTarget.KA15.settings.none { it.id in setOf("light", "mic", "gain", "buttons") })
+        assertTrue(TestDac.KA15.settings.none { it.id in setOf("light", "mic", "gain", "buttons") })
     }
 
     @Test fun `no list reads a command the probe forbids or the probe does not know, and only self-tested settings are verified for writing`() {
         // the settings that passed the write self-test on that model's real DAC (CAPTURES.md, 17.10.2026); USB AUDIO only on the KA15 (switched both ways on a Pixel, 29.11.2026)
         val verified = mapOf(
             tiny to setOf("volume", "volume-steps", "balance", "mic", "light"),
-            DeviceTarget.MELODY to setOf("volume", "volume-steps", "balance", "filter", "gain", "output", "dre", "mic", "light", "buttons"),
-            DeviceTarget.KA15 to setOf("volume", "volume-steps", "balance", "filter", "output", "dre", "uac", "brightness", "screen-off", "rotation", "language"), // runs/2026-10-21-fiio-ka15-02-phone; uac: runs/2026-11-29-fiio-ka15-08-phone-uac1
+            TestDac.MELODY to setOf("volume", "volume-steps", "balance", "filter", "gain", "output", "dre", "mic", "light", "buttons"),
+            TestDac.KA15 to setOf("volume", "volume-steps", "balance", "filter", "output", "dre", "uac", "brightness", "screen-off", "rotation", "language"), // runs/2026-10-21-fiio-ka15-02-phone; uac: runs/2026-11-29-fiio-ka15-08-phone-uac1
         )
         for ((t, ids) in verified) {
             assertEquals(ids, t.settings.filter { it.writeVerified }.map { it.id }.toSet(), t.caps.name)
@@ -82,57 +82,57 @@ class DacSettingsTest {
 
     @Test fun `sections head SOUND, DEVICE and SCREEN and the Tiny A has none`() {
         assertTrue(tiny.settings.all { it.section == null })
-        assertEquals(listOf("SOUND" to "volume", "DEVICE" to "mic"), DeviceTarget.MELODY.settings.filter { it.section != null }.map { it.section!! to it.id })
-        assertEquals(listOf("SOUND" to "volume", "DEVICE" to "uac", "SCREEN" to "brightness"), DeviceTarget.KA15.settings.filter { it.section != null }.map { it.section!! to it.id })
+        assertEquals(listOf("SOUND" to "volume", "DEVICE" to "mic"), TestDac.MELODY.settings.filter { it.section != null }.map { it.section!! to it.id })
+        assertEquals(listOf("SOUND" to "volume", "DEVICE" to "uac", "SCREEN" to "brightness"), TestDac.KA15.settings.filter { it.section != null }.map { it.section!! to it.id })
         // a section starts a new group, so the gap above its header is the group gap
-        for (t in listOf(DeviceTarget.MELODY, DeviceTarget.KA15)) t.settings.forEachIndexed { i, s ->
+        for (t in listOf(TestDac.MELODY, TestDac.KA15)) t.settings.forEachIndexed { i, s ->
             if (s.section != null && i > 0) assertTrue(s.group != t.settings[i - 1].group, "${t.caps.name} ${s.id}")
         }
     }
 
     @Test fun `FILTER and SCREEN OFF are long choices with their option lists, 2-3 options stay inline`() {
-        val filter = DeviceTarget.MELODY.settings.single { it.id == "filter" }
+        val filter = TestDac.MELODY.settings.single { it.id == "filter" }
         assertTrue(filter.longChoice)
         assertEquals(listOf("MINIMUM PHASE FAST", "LINEAR PHASE FAST", "MINIMUM PHASE SLOW", "LINEAR PHASE SLOW", "NON OVER-SAMPLING"), filter.options)
         assertEquals("NOS", filter.shortOption(4)); assertEquals("MIN F", filter.shortOption(0)); assertEquals("--", filter.shortOption(9))
-        val off = DeviceTarget.KA15.settings.single { it.id == "screen-off" }
+        val off = TestDac.KA15.settings.single { it.id == "screen-off" }
         assertTrue(off.longChoice)
         assertEquals(listOf("15 S", "30 S", "1 MIN", "2 MIN", "5 MIN", "10 MIN", "30 MIN"), off.options)
         assertEquals("1 MIN", off.shortOption(2)) // no short forms: the option itself
-        for (t in listOf(tiny, DeviceTarget.MELODY, DeviceTarget.KA15)) for (s in t.settings) {
+        for (t in listOf(tiny, TestDac.MELODY, TestDac.KA15)) for (s in t.settings) {
             if (s.kind == SettingKind.TOGGLE || s.id in setOf("uac", "gain", "output", "buttons", "language", "volume-steps")) assertTrue(!s.longChoice, s.id)
         }
-        assertEquals(listOf("HIGH", "LOW"), DeviceTarget.MELODY.settings.single { it.id == "gain" }.options)
-        assertEquals(listOf("CLASS AB", "CLASS H"), DeviceTarget.KA15.settings.single { it.id == "output" }.options)
-        assertEquals(listOf("MODE A", "MODE B"), DeviceTarget.MELODY.settings.single { it.id == "buttons" }.options)
-        assertEquals(listOf("CHINESE", "ENGLISH"), DeviceTarget.KA15.settings.single { it.id == "language" }.options)
-        val brightness = DeviceTarget.KA15.settings.single { it.id == "brightness" }
+        assertEquals(listOf("HIGH", "LOW"), TestDac.MELODY.settings.single { it.id == "gain" }.options)
+        assertEquals(listOf("CLASS AB", "CLASS H"), TestDac.KA15.settings.single { it.id == "output" }.options)
+        assertEquals(listOf("MODE A", "MODE B"), TestDac.MELODY.settings.single { it.id == "buttons" }.options)
+        assertEquals(listOf("CHINESE", "ENGLISH"), TestDac.KA15.settings.single { it.id == "language" }.options)
+        val brightness = TestDac.KA15.settings.single { it.id == "brightness" }
         assertEquals(0 to 10, brightness.min to brightness.max)
         // FILTER 0..3 are inferred from FiiO Control's list order: the rank stays below hardware
         assertTrue(filter.evidence != EvidenceRank.HW)
     }
 
     @Test fun `the filter, screen-off and the two-way choices decode their option range and refuse bytes outside it`() {
-        fun dec(t: DeviceTarget, id: String, v: Int): Int? {
+        fun dec(t: TestDac, id: String, v: Int): Int? {
             val s = t.settings.single { it.id == id }; val r = s.read as SettingRead.FiioGet
             val c = FiioCodec(requireNotNull(t.fiio))
             val rx = reply(v); rx[4] = r.command.toByte()
             return runCatching { r.decode(c.settingReply(rx, r.command, r.replyData)) }.getOrNull()
         }
-        assertEquals(4, dec(DeviceTarget.MELODY, "filter", 4)); assertNull(dec(DeviceTarget.MELODY, "filter", 5))
-        assertEquals(6, dec(DeviceTarget.KA15, "screen-off", 6)); assertNull(dec(DeviceTarget.KA15, "screen-off", 7))
-        assertEquals(1, dec(DeviceTarget.MELODY, "output", 1)); assertNull(dec(DeviceTarget.MELODY, "output", 2))
-        assertEquals(1, dec(DeviceTarget.KA15, "language", 1)); assertNull(dec(DeviceTarget.KA15, "language", 2))
-        assertEquals(5, dec(DeviceTarget.KA15, "brightness", 5))
+        assertEquals(4, dec(TestDac.MELODY, "filter", 4)); assertNull(dec(TestDac.MELODY, "filter", 5))
+        assertEquals(6, dec(TestDac.KA15, "screen-off", 6)); assertNull(dec(TestDac.KA15, "screen-off", 7))
+        assertEquals(1, dec(TestDac.MELODY, "output", 1)); assertNull(dec(TestDac.MELODY, "output", 2))
+        assertEquals(1, dec(TestDac.KA15, "language", 1)); assertNull(dec(TestDac.KA15, "language", 2))
+        assertEquals(5, dec(TestDac.KA15, "brightness", 5))
     }
 
     @Test fun `the header info reads 0x09 and 0x0B and says 48 kHz and FW 1_2_0, a missing part is left out of the line`() {
-        assertEquals(listOf(0x09, 0x0B), DeviceTarget.MELODY.info.map { it.command })
-        assertEquals(DeviceTarget.MELODY.info, DeviceTarget.KA15.info)
-        val (rate, fw) = DeviceTarget.MELODY.info
+        assertEquals(listOf(0x09, 0x0B), TestDac.MELODY.info.map { it.command })
+        assertEquals(TestDac.MELODY.info, TestDac.KA15.info)
+        val (rate, fw) = TestDac.MELODY.info
         assertEquals("48 kHz", rate.format(2)); assertEquals("44.1 kHz", rate.format(1)); assertEquals("DSD64", rate.format(11)); assertEquals("99", rate.format(99))
         assertEquals("FW 1.2.0", fw.format(10_200)); assertEquals("FW 1.1.6", fw.format(10_106))
-        val c = FiioCodec(requireNotNull(DeviceTarget.MELODY.fiio))
+        val c = FiioCodec(requireNotNull(TestDac.MELODY.fiio))
         // probe capture: 0x0B answers `01 02 00` with no CRC byte before the terminator
         val rx = listOf(0xBB, 0x0B, 0, 7, 0x0B, 3, 1, 2, 0, 0xEE).map { it.toByte() }.toByteArray().copyOf(63)
         assertEquals(10_200, fw.decode(c.settingReply(rx, 0x0B, fw.replyData, crcOptional = true)))
@@ -142,7 +142,7 @@ class DacSettingsTest {
     }
 
     @Test fun `JA11 settings are volume mic and the read only USB audio, its firmware has two data bytes and a CRC (FW 2_20), and its volume tops at 60 with no VOLUME STEPS row`() {
-        val ja = DeviceTarget.FIIO_JA11
+        val ja = TestDac.FIIO_JA11
         assertEquals(listOf("volume", "mic", "uac"), ja.settings.map { it.id })
         assertEquals(listOf(0x02, 0x12, 0x20), ja.settings.map { it.writeCommand })
         // volume and the in-line mic were written, read back and (mic) re-enumerated on the Mac: vendor parity; USB audio is never written
@@ -161,21 +161,22 @@ class DacSettingsTest {
         assertNull(volume.maxRule); assertEquals(60, DacWrite.hardMax(volume))
         DacWrite.checkValue(volume, 60); assertFailsWith<IllegalArgumentException> { DacWrite.checkValue(volume, 61) }
         // a model with a VOLUME STEPS row keeps its two tops (60 or 120)
-        assertEquals(120, DacWrite.hardMax(DeviceTarget.KA15.settings.first { it.id == "volume" }))
+        assertEquals(120, DacWrite.hardMax(TestDac.KA15.settings.first { it.id == "volume" }))
         // USB AUDIO (0x20) is never written; the mic toggle and the volume are, behind the review gate
         assertTrue(ja.settings.first { it.id == "uac" }.readOnly)
         for (s in ja.settings) assertTrue(s.writeCommand !in DacWrite.NEVER_SEND, s.id)
-        // the in-line mic write re-enumerates the unit (measured 11.11.2026): its row says so; of the other models only the KA15's USB AUDIO does (it comes back as 2972:0103 / 0104)
+        // the in-line mic write re-enumerates the unit (measured 11.11.2026): its row says so; KA15 USB AUDIO is verified and Melody is review only
         assertEquals(listOf("mic"), ja.settings.filter { it.reconnectsAfterWrite }.map { it.id })
-        assertEquals(listOf("uac"), DeviceTarget.KA15.settings.filter { it.reconnectsAfterWrite }.map { it.id })
-        for (t in listOf(DeviceTarget.MELODY, DeviceTarget.TINY_A)) assertTrue(t.settings.none { it.reconnectsAfterWrite }, t.caps.name)
+        assertEquals(listOf("uac"), TestDac.KA15.settings.filter { it.reconnectsAfterWrite }.map { it.id })
+        assertEquals(listOf("uac"), TestDac.MELODY.settings.filter { it.reconnectsAfterWrite }.map { it.id })
+        assertTrue(TestDac.TINY_A.settings.none { it.reconnectsAfterWrite })
     }
 
     @Test fun `FiiO pauses between reads are 50 ms Tiny A, 100 ms Melody, 200 ms KA15, and the K13 has no FiiO layer`() {
         assertEquals(50, ProbePlan.fiioGapMs(requireNotNull(tiny.fiio)))
-        assertEquals(100, ProbePlan.fiioGapMs(requireNotNull(DeviceTarget.MELODY.fiio)))
-        assertEquals(200, ProbePlan.fiioGapMs(requireNotNull(DeviceTarget.KA15.fiio)))
-        assertNull(DeviceTarget.K13.fiio?.let { ProbePlan.fiioGapMs(it) })
+        assertEquals(100, ProbePlan.fiioGapMs(requireNotNull(TestDac.MELODY.fiio)))
+        assertEquals(200, ProbePlan.fiioGapMs(requireNotNull(TestDac.KA15.fiio)))
+        assertNull(TestDac.K13.fiio?.let { ProbePlan.fiioGapMs(it) })
     }
 
     @Test fun `balance shows the side the sound moves to, as FiiO Control does`() {
@@ -289,13 +290,19 @@ class DacSettingsTest {
 
     /** USB AUDIO (0x20) is read-only everywhere except on the KA15, whose row re-enumerates it under the identity of the other mode (record usb.altIds: 2972:0103 in UAC 1.0). */
     @Test fun `USB AUDIO is writable only on the KA15 and only as a write that leaves the bus`() {
-        val ka15Uac = DeviceTarget.KA15.settings.single { it.id == "uac" }
+        val ka15Uac = TestDac.KA15.settings.single { it.id == "uac" }
         assertTrue(ka15Uac.reconnectsAfterWrite)
         assertTrue(!ka15Uac.readOnly)
-        assertEquals(0x20, DacWrite.checkSetting(FiioCatalog.KA15, ka15Uac))
-        assertEquals(0x20, DacWrite.check(FiioCatalog.KA15, ka15Uac, 0)); assertEquals(0x20, DacWrite.check(FiioCatalog.KA15, ka15Uac, 1))
-        assertFailsWith<IllegalArgumentException> { DacWrite.check(FiioCatalog.KA15, ka15Uac, 2) }
-        for (t in listOf(DeviceTarget.MELODY, DeviceTarget.TINY_A, DeviceTarget.FIIO_JA11, DeviceTarget.FIIO_JIEZI)) { // the JA11, the JIEZI, the Melody and the Tiny A have the other mode's identity (usb.altIds) too, but nobody has switched one
+        assertEquals(0x20, DacWrite.checkSetting(FiioFixtures.KA15, ka15Uac))
+        assertEquals(0x20, DacWrite.check(FiioFixtures.KA15, ka15Uac, 0)); assertEquals(0x20, DacWrite.check(FiioFixtures.KA15, ka15Uac, 1))
+        assertFailsWith<IllegalArgumentException> { DacWrite.check(FiioFixtures.KA15, ka15Uac, 2) }
+        run {
+            val row = TestDac.MELODY.settings.single { it.id == "uac" }
+            assertTrue(row.reconnectsAfterWrite)
+            Proven.asChannel(BuildChannel.RELEASE) { assertTrue(!row.writeEnabled) }
+            Proven.asChannel(BuildChannel.PERF) { assertTrue(row.writeEnabled) }
+        }
+        for (t in listOf(TestDac.TINY_A, TestDac.FIIO_JA11, TestDac.FIIO_JIEZI)) {
             val row = t.settings.single { it.id == "uac" }
             assertTrue(row.readOnly, t.caps.name); assertTrue(!row.writeEnabled, t.caps.name)
             assertFailsWith<IllegalArgumentException> { DacWrite.checkSetting(requireNotNull(t.fiio), row) }

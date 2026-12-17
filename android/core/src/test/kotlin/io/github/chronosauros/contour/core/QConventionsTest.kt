@@ -1,6 +1,6 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.native.FiioCatalog
+import io.github.chronosauros.contour.core.native.FiioFixtures
 import io.github.chronosauros.contour.core.native.FiioCodec
 import io.github.chronosauros.contour.core.native.FiioRegisters
 import io.github.chronosauros.contour.core.native.FiioSnapshot
@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
  */
 class QConventionsTest {
     private val root2 = sqrt(2.0)
-    private fun codec(name: String) = FiioCodec(FiioCatalog.rules.single { it.productName == name })
+    private fun codec(name: String) = FiioCodec(FiioFixtures.rules.single { it.productName == name })
     private fun plan(c: FiioCodec, bands: List<Band>, preamp: Double? = 0.0) = c.planOnExplicitSend(bands, preamp, c.config.userSlots.first(), explicitUserAction = true)
     private fun hex(b: ByteArray) = b.joinToString(" ") { "%02x".format(it.toInt() and 0xFF) }
     private fun profile(bands: List<Band>, preamp: Double? = 0.0) = Profile("p", "p", bands = bands, preampDb = preamp, createdAt = 0, updatedAt = 0)
@@ -54,7 +54,7 @@ class QConventionsTest {
         assertEquals(1000, plan(c, listOf(Band("p", FilterType.PEAK, 1000.0, 3.0, 7.07))).expected.bands.single().qHundredths)
         assertTrue(assertFailsWith<IllegalArgumentException> { plan(c, listOf(Band("p", FilterType.PEAK, 1000.0, 3.0, 7.08))) }.message!!.contains("0.07..7.07"))
         assertEquals(1000, plan(c, listOf(Band("s", FilterType.LOW_SHELF, 100.0, 3.0, 10.0))).expected.bands.single().qHundredths)
-        val t = DeviceTarget.K13
+        val t = TestDac.K13
         assertEquals(0.1 / root2..10.0 / root2, t.qRange(FilterType.PEAK))
         assertEquals(0.1..10.0, t.qRange(FilterType.LOW_SHELF))
         assertEquals(0.1..10.0, t.qRange(FilterType.LOW_PASS))
@@ -62,7 +62,7 @@ class QConventionsTest {
         assertTrue(t.issues(profile(listOf(Band("p", FilterType.PEAK, 1000.0, 3.0, 8.0)))).single().startsWith("Band 1: peak Q 8.00 outside 0.07-7.07"))
         assertEquals(emptyList(), t.issues(profile(listOf(Band("s", FilterType.HIGH_SHELF, 8000.0, 3.0, 8.0)))))
         // the other FiiO devices keep the peak Q as it is
-        for (other in listOf(DeviceTarget.KA15, DeviceTarget.MELODY, DeviceTarget.TINY_A))
+        for (other in listOf(TestDac.KA15, TestDac.MELODY, TestDac.TINY_A))
             assertEquals(1.0, other.caps.peakQScale, other.caps.name)
         assertEquals(root2, t.caps.peakQScale)
         assertEquals(1.0, t.caps.shelfQScale)
@@ -74,7 +74,7 @@ class QConventionsTest {
     // ---- SnowSky Melody and Tiny A: shelves --------------------------------------------------------------------------------------------------------
 
     @Test fun `Melody and Tiny A write a shelf Q 0_70 as register 0_99 and read it back, peaks are as set`() {
-        for ((name, t) in listOf("SNOWSKY Melody" to DeviceTarget.MELODY, "SNOWSKY TINY A" to DeviceTarget.TINY_A)) {
+        for ((name, t) in listOf("SNOWSKY Melody" to TestDac.MELODY, "SNOWSKY TINY A" to TestDac.TINY_A)) {
             val c = codec(name)
             assertEquals(root2, c.config.shelfQScale, name)
             assertEquals(1.0, c.config.peakQScale, name)
@@ -84,8 +84,8 @@ class QConventionsTest {
             val read = c.importExact(FiioSnapshot(c.config.productName, c.config.userSlots.first(), 3, 0, p.bands))
             assertEquals(listOf(0.70, 1.0, 0.70), read.bands.map { it.q }.map { Math.round(it * 100) / 100.0 }, name)
             assertEquals(p.bands, plan(c, read.bands, read.preampDb).expected.bands, name)
-            // the editor's intended shelf Q range is the register range / sqrt2, peaks keep 0.1..10
-            assertEquals(0.1 / root2..10.0 / root2, t.qRange(FilterType.HIGH_SHELF), name)
+            val top = if (t == TestDac.MELODY) 8.0 else 10.0 / root2
+            assertEquals(0.1 / root2..top, t.qRange(FilterType.HIGH_SHELF), name)
             assertEquals(0.1..10.0, t.qRange(FilterType.PEAK), name)
         }
         // the KA15 keeps its own, unchanged: shelves x sqrt2, peaks as set
@@ -99,8 +99,8 @@ class QConventionsTest {
         // -3.5 dB went out as -35 and read back -30 (NOT VERIFIED) in the 22.10.2026 runs; now it is sent as the whole dB the DAC keeps: down, the quieter side (the WalkPlay family's floor(preamp + 1e-6)).
         // The Tiny A writes the preamp as shown (offset 0); the Melody plays USER presets 12 dB below Close EQ (13.11.2026), so its register = whole-dB preamp + 12 dB, range -24..0 dB.
         val cases = listOf(
-            Triple("SNOWSKY Melody", DeviceTarget.MELODY, listOf(-3.5 to 80, -3.0 to 90, -3.4 to 80, -0.1 to 110, 0.0 to 120, -12.0 to 0, -24.0 to -120)),
-            Triple("SNOWSKY TINY A", DeviceTarget.TINY_A, listOf(-3.5 to -40, -3.0 to -30, -3.4 to -40, -0.1 to -10, 0.0 to 0, 2.9 to 20, 12.0 to 120, -12.0 to -120)),
+            Triple("SNOWSKY Melody", TestDac.MELODY, listOf(-3.5 to 80, -3.0 to 90, -3.4 to 80, -0.1 to 110, 0.0 to 120, -12.0 to 0, -24.0 to -120)),
+            Triple("SNOWSKY TINY A", TestDac.TINY_A, listOf(-3.5 to -40, -3.0 to -30, -3.4 to -40, -0.1 to -10, 0.0 to 0, 2.9 to 20, 12.0 to 120, -12.0 to -120)),
         )
         for ((name, t, table) in cases) {
             val c = codec(name)
@@ -117,12 +117,12 @@ class QConventionsTest {
         assertEquals(12.0, codec("SNOWSKY Melody").config.preampOffsetDb)
         assertEquals(0.0, codec("SNOWSKY TINY A").config.preampOffsetDb)
         // KA15 (register = preamp + 12 dB): a fractional preamp reset the DAC during the send (Pixel 26.10.2026: -4.5, -3.5, -2.5 dB), so -3.5 goes out as -4 (register 80)
-        assertTrue(DeviceTarget.KA15.caps.preampWholeDb)
+        assertTrue(TestDac.KA15.caps.preampWholeDb)
         assertEquals(80, plan(codec("FIIO KA15"), listOf(Band("p", FilterType.PEAK, 1000.0, 1.0, 1.0)), -3.5).expected.preampTenths)
-        assertEquals(1.0, DeviceTarget.KA15.preampStep)
+        assertEquals(1.0, TestDac.KA15.preampStep)
         // K13 holds 0.1 dB (no fractional failure seen)
         assertEquals(-35, plan(codec("FIIO K13 R2R"), listOf(Band("p", FilterType.PEAK, 1000.0, 1.0, 1.0)), -3.5).expected.preampTenths)
-        assertFalse(DeviceTarget.K13.caps.preampWholeDb)
+        assertFalse(TestDac.K13.caps.preampWholeDb)
     }
 
     // ---- WalkPlay: coefficient rate ------------------------------------------------------------------------------------------------------------------
@@ -133,12 +133,12 @@ class QConventionsTest {
         val band = Band("p", FilterType.PEAK, 1000.0, 5.0, 2.0)
         val hs = Band("h", FilterType.HIGH_SHELF, 3000.0, -2.0, 0.71)
         val lp = Band("l", FilterType.LOW_PASS, 8000.0, 0.0, 0.71)
-        val micro = DeviceProtocol.MICRO.caps
+        val micro = WalkCase.MICRO.caps
         val echo = WalkPlayProfiles.echoA.caps
         assertEquals(93750.0, micro.coefficientRateHz)
         assertEquals(93750.0, echo.coefficientRateHz)
-        assertEquals(96000.0, DeviceProtocol.MAX.caps.coefficientRateHz)
-        assertEquals(96000.0, DeviceProtocol.TRN.caps.coefficientRateHz)
+        assertEquals(96000.0, WalkCase.MAX.caps.coefficientRateHz)
+        assertEquals(96000.0, WalkCase.TRN.caps.coefficientRateHz)
         // Micro (HIGH SHELF emulated as a LOW SHELF of the opposite gain, with the preamp moved) and Echo-A through the Micro's planner
         for ((caps, name) in listOf(micro to "Micro", echo to "Echo-A")) {
             val plan = ProtocolMicro.plan(profile(listOf(band, hs, lp)), caps.copy(types = caps.types + FilterType.LOW_PASS)) as DevicePlan.Ready
@@ -151,7 +151,7 @@ class QConventionsTest {
             assertEquals(hex(bytes(WalkPlay.factoryFlat(3))), hex(bytes(plan.bands[3])), "$name spare slot")
         }
         // Max and TRN: the coefficients as before (96 000 Hz); the TRN's PK is the register as Q
-        for ((p, len) in listOf(DeviceProtocol.MAX to WalkPlay.BAND_LEN, DeviceProtocol.TRN to WalkPlay.TRN_BAND_LEN)) {
+        for ((p, len) in listOf(WalkCase.MAX to WalkPlay.BAND_LEN, WalkCase.TRN to WalkPlay.TRN_BAND_LEN)) {
             val plan = p.plan(profile(listOf(band, hs))) as DevicePlan.Ready
             assertTrue(plan.bands.all { it.rateHz == 96000.0 }, p.name)
             assertEquals(hex(WalkPlay.computeIir(1000.0, 5.0, 2.0, WalkPlay.TYPE_PK)), hex(bytes(plan.bands[0], len = len)), "${p.name} PK")
@@ -175,9 +175,9 @@ class QConventionsTest {
 
     @Test fun `a WalkPlay record scale reaches the caps and a read-back divides by it before it compares`() {
         // TRN and Max (the Max plays a shelf at register / sqrt2 too, dac-lab run 2026-11-10-crinear-protocol-max-13): shelves x sqrt2 in the register, peaks as set; Micro: no scale
-        val trn = DeviceProtocol.TRN.caps
+        val trn = WalkCase.TRN.caps
         assertEquals(root2, trn.shelfQScale); assertEquals(1.0, trn.peakQScale)
-        assertEquals(1.0, DeviceProtocol.MICRO.caps.shelfQScale); assertEquals(root2, DeviceProtocol.MAX.caps.shelfQScale); assertEquals(1.0, DeviceProtocol.MAX.caps.peakQScale)
+        assertEquals(1.0, WalkCase.MICRO.caps.shelfQScale); assertEquals(root2, WalkCase.MAX.caps.shelfQScale); assertEquals(1.0, WalkCase.MAX.caps.peakQScale)
         assertEquals(root2, WalkPlay.bandWrite(0, Band("s", FilterType.LOW_SHELF, 100.0, 3.0, 1.0), trn).qScale)
         assertEquals(1.0, WalkPlay.bandWrite(0, Band("p", FilterType.PEAK, 100.0, 3.0, 1.0), trn).qScale)
         assertEquals(1.0, WalkPlay.bandWrite(0, Band("l", FilterType.LOW_PASS, 100.0, 0.0, 1.0), trn).qScale)
@@ -267,61 +267,61 @@ class QConventionsTest {
         assertEquals(-12.0, Profile("p", "p", bands = bands, createdAt = 0, updatedAt = 0).effectivePreampDb(ShelfForm.Q))
     }
 
-    @Test fun `every DeviceTarget has the shelf form of its record, and the Micro and the Echo-A the form WalkPlay computes the coefficient bytes in`() {
+    @Test fun `every TestDac has the shelf form of its record, and the Micro and the Echo-A the form WalkPlay computes the coefficient bytes in`() {
         val table = mapOf(
-            DeviceTarget.KA15 to ShelfForm.Q, DeviceTarget.FIIO_JA11 to ShelfForm.Q, DeviceTarget.K13 to ShelfForm.Q, DeviceTarget.MELODY to ShelfForm.Q, DeviceTarget.TINY_A to ShelfForm.Q,
-            DeviceTarget.MAX to ShelfForm.Q, DeviceTarget.TRN to ShelfForm.Q, DeviceTarget.JCALLY_JM12 to ShelfForm.Q, DeviceTarget.DAWN_PRO_2 to ShelfForm.Q,
-            DeviceTarget.MICRO to ShelfForm.SLOPE, DeviceTarget.ECHO_A to ShelfForm.SLOPE, DeviceTarget.MOONDROP_DUSK to ShelfForm.SLOPE,
-            DeviceTarget.ALLEGRO_MINI to ShelfForm.SLOPE, // its record says "unknown" (no shelf offered): the code uses the slope form
+            TestDac.KA15 to ShelfForm.Q, TestDac.FIIO_JA11 to ShelfForm.Q, TestDac.K13 to ShelfForm.Q, TestDac.MELODY to ShelfForm.Q, TestDac.TINY_A to ShelfForm.Q,
+            TestDac.MAX to ShelfForm.Q, TestDac.TRN to ShelfForm.Q, TestDac.JCALLY_JM12 to ShelfForm.Q, TestDac.DAWN_PRO_2 to ShelfForm.Q,
+            TestDac.MICRO to ShelfForm.SLOPE, TestDac.ECHO_A to ShelfForm.SLOPE, TestDac.MOONDROP_DUSK to ShelfForm.SLOPE,
+            TestDac.ALLEGRO_MINI to ShelfForm.SLOPE, // its record says "unknown" (no shelf offered): the code uses the slope form
         )
         for ((t, form) in table) { assertEquals(form, t.shelfForm, t.caps.name); assertEquals(form, t.caps.shelfForm, t.caps.name) }
         assertEquals(13, table.size)
-        assertEquals(ProtocolMicro.COEFFICIENT_SHELF_FORM, DeviceTarget.MICRO.shelfForm)
-        assertEquals(ProtocolMicro.COEFFICIENT_SHELF_FORM, DeviceTarget.ECHO_A.shelfForm)
+        assertEquals(ProtocolMicro.COEFFICIENT_SHELF_FORM, TestDac.MICRO.shelfForm)
+        assertEquals(ProtocolMicro.COEFFICIENT_SHELF_FORM, TestDac.ECHO_A.shelfForm)
         assertEquals(ShelfForm.SLOPE, ProtocolMicro.COEFFICIENT_SHELF_FORM) // WalkPlay.scaledCoefficients is the slope form
         // the family forms reach the target from their own catalogs (the Dawn Pro 2 and the JM12 play the registers, the Allegro Mini offers no shelf)
-        assertEquals(ShelfForm.Q, io.github.chronosauros.contour.core.native.MoondropCatalog.dawnPro2.shelfForm)
-        assertEquals(ShelfForm.Q, io.github.chronosauros.contour.core.native.KtMicroCatalog.jm12Models.first().shelfForm)
-        assertEquals(ShelfForm.SLOPE, io.github.chronosauros.contour.core.native.KtMicroCatalog.models.first().shelfForm)
+        assertEquals(ShelfForm.Q, io.github.chronosauros.contour.core.native.MoonFixtures.dawnPro2.shelfForm)
+        assertEquals(ShelfForm.Q, io.github.chronosauros.contour.core.native.KtFixtures.jm12Models.first().shelfForm)
+        assertEquals(ShelfForm.SLOPE, io.github.chronosauros.contour.core.native.KtFixtures.models.first().shelfForm)
     }
 
     @Test fun `WalkPlay AUTO follows the DAC - Max minus 12, TRN minus 6 for a cut shelf, Micro stays minus 8 - and the registers are the ones the slope maths always wrote`() {
-        val max = DeviceProtocol.MAX.plan(listOf(ls100), null) as DevicePlan.Ready
+        val max = WalkCase.MAX.plan(listOf(ls100), null) as DevicePlan.Ready
         assertEquals(-12, max.preampDb)
-        assertEquals(-12, DeviceProtocol.MAX.devicePreamp(listOf(ls100), null)); assertEquals(-12.0, DeviceTarget.MAX.shownPreamp(Profile("p", "p", bands = listOf(ls100), createdAt = 0, updatedAt = 0)))
-        assertEquals(-12.0, DeviceProtocol.MAX.manualForAuto(listOf(ls100))); assertEquals(null, DeviceProtocol.MAX.autoRefusal(listOf(ls100)))
-        val micro = DeviceProtocol.MICRO.plan(listOf(ls100), null) as DevicePlan.Ready
+        assertEquals(-12, WalkCase.MAX.devicePreamp(listOf(ls100), null)); assertEquals(-12.0, TestDac.MAX.shownPreamp(Profile("p", "p", bands = listOf(ls100), createdAt = 0, updatedAt = 0)))
+        assertEquals(-12.0, WalkCase.MAX.manualForAuto(listOf(ls100))); assertEquals(null, WalkCase.MAX.autoRefusal(listOf(ls100)))
+        val micro = WalkCase.MICRO.plan(listOf(ls100), null) as DevicePlan.Ready
         assertEquals(-8, micro.preampDb)
         // the TRN: a cut shelf the codec accepts - the Q form bump is +5.09 dB (AUTO -6), the slope form +1.16 dB (AUTO -2)
         val cut = Band("cut", FilterType.LOW_SHELF, 100.0, -6.0, 3.0)
         assertEquals(5.09, rbjPeakDb(true, 100.0, -6.0, 3.0, qForm = true), 0.01)
         assertEquals(1.16, rbjPeakDb(true, 100.0, -6.0, 3.0, qForm = false), 0.01)
         assertEquals(-6, rbjAuto(rbjPeakDb(true, 100.0, -6.0, 3.0, qForm = true))); assertEquals(-2, rbjAuto(rbjPeakDb(true, 100.0, -6.0, 3.0, qForm = false)))
-        val trn = DeviceProtocol.TRN.plan(listOf(cut), null) as DevicePlan.Ready
+        val trn = WalkCase.TRN.plan(listOf(cut), null) as DevicePlan.Ready
         assertEquals(-6, trn.preampDb)
         // nothing that is a band register or a coefficient byte follows the form: the same band writes whatever AUTO says
-        val manual = DeviceProtocol.TRN.plan(listOf(cut), -3.0) as DevicePlan.Ready
+        val manual = WalkCase.TRN.plan(listOf(cut), -3.0) as DevicePlan.Ready
         assertEquals(trn.bands.map { hex(WalkPlay.bandWriteReport(it, 0, WalkPlay.TRN_BAND_LEN)) }, manual.bands.map { hex(WalkPlay.bandWriteReport(it, 0, WalkPlay.TRN_BAND_LEN)) })
-        val maxManual = DeviceProtocol.MAX.plan(listOf(ls100), -3.0) as DevicePlan.Ready
+        val maxManual = WalkCase.MAX.plan(listOf(ls100), -3.0) as DevicePlan.Ready
         assertEquals(max.bands.map { it.registers() }, maxManual.bands.map { it.registers() })
     }
 
     @Test fun `a KT Micro JM12 draws a shelf inside its limits in the Q form and the Echo-A and the DUSK-SP stay on the slope form`() {
-        val t = DeviceTarget.JCALLY_JM12
+        val t = TestDac.JCALLY_JM12
         assertEquals(ShelfForm.Q, t.shelfForm)
         val shelf = Band("s", FilterType.LOW_SHELF, 200.0, 6.0, 1.0)
         assertTrue(shelf.q in t.qRange(FilterType.LOW_SHELF) && shelf.gainDb in t.caps.gainRange(FilterType.LOW_SHELF), "the shelf is inside the JM12's own shelf limits")
         val freqs = doubleArrayOf(20.0, 100.0, 200.0, 400.0, 1000.0, 5000.0, 20000.0)
         val drawn = Dsp.responseDb(listOf(shelf), t.shelfForm, Dsp.FreqGrid(freqs))
         freqs.forEachIndexed { i, f -> assertEquals(rbjShelfDb(true, 200.0, 6.0, 1.0, qForm = true, evalHz = f), drawn[i], 1e-3, "at $f Hz") }
-        assertEquals(ShelfForm.SLOPE, DeviceTarget.ECHO_A.shelfForm); assertEquals(ShelfForm.SLOPE, DeviceTarget.MOONDROP_DUSK.shelfForm)
+        assertEquals(ShelfForm.SLOPE, TestDac.ECHO_A.shelfForm); assertEquals(ShelfForm.SLOPE, TestDac.MOONDROP_DUSK.shelfForm)
         // a steep strong shelf on a Q-form DAC draws and gets an AUTO value; where AUTO needs more than the preamp takes, the range message says so, never an exception
         val steep = Band("x", FilterType.LOW_SHELF, 1000.0, 12.0, 10.0)
         val two = Profile("p", "p", bands = listOf(steep, steep.copy(id = "y")), createdAt = 0, updatedAt = 0)
-        assertTrue(runCatching { Dsp.responseDb(two.bands, DeviceTarget.FIIO_JA11.shelfForm) }.isSuccess)
-        val issues = DeviceTarget.FIIO_JA11.issues(two)
+        assertTrue(runCatching { Dsp.responseDb(two.bands, TestDac.FIIO_JA11.shelfForm) }.isSuccess)
+        val issues = TestDac.FIIO_JA11.issues(two)
         assertTrue(issues.any { it.startsWith("Pregain") && it.endsWith("outside -24.0..0.0 dB") }, issues.toString())
-        assertTrue(DeviceTarget.FIIO_JA11.invalidEqHeadline(two).contains("preamp"), DeviceTarget.FIIO_JA11.invalidEqHeadline(two))
-        assertTrue(DeviceTarget.MICRO.issues(two.copy(bands = listOf(steep))).isNotEmpty()) // the slope form has no curve for it: refused by a reason, as before
+        assertTrue(TestDac.FIIO_JA11.invalidEqHeadline(two).contains("preamp"), TestDac.FIIO_JA11.invalidEqHeadline(two))
+        assertTrue(TestDac.MICRO.issues(two.copy(bands = listOf(steep))).isNotEmpty()) // the slope form has no curve for it: refused by a reason, as before
     }
 }

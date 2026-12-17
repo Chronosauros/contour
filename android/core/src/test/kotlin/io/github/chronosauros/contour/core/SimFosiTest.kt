@@ -1,8 +1,8 @@
 package io.github.chronosauros.contour.core
 
 import io.github.chronosauros.contour.core.native.FamilyState
-import io.github.chronosauros.contour.core.native.FosiCatalog
-import io.github.chronosauros.contour.core.native.FosiCodec
+import io.github.chronosauros.contour.core.native.FosiFixtures
+import io.github.chronosauros.contour.family.fosi.FosiCodec
 import io.github.chronosauros.contour.core.native.FosiSession
 import io.github.chronosauros.contour.core.native.NativePort
 import io.github.chronosauros.contour.core.native.WriteRefused
@@ -15,7 +15,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class SimFosiTest {
-    private val model = FosiCatalog.ds3
+    private val model = FosiFixtures.ds3
 
     @Test fun `perf DS3 starts at the captured factory state and a whole send persists across sessions`() {
         val port = SimFosi()
@@ -191,7 +191,8 @@ class SimFosiTest {
         assertFailsWith<IllegalArgumentException> { session.sendSettingThenLeave("usb-mode", 1, false) }
         session.sendSettingThenLeave("usb-mode", 1, true)
         val alt = port.identity
-        assertEquals(FosiCatalog.ds3Uac1, alt)
+        assertEquals(FosiFixtures.ds3Uac1.usb, alt.usb)
+        assertTrue(alt.uac1)
         val returned = FosiSession(alt, port, simulated = true)
         val snap = returned.readPicker()
         assertEquals(before.bands.take(8), snap.bands)
@@ -215,7 +216,8 @@ class SimFosiTest {
             assertEquals(game, FosiSession(port.identity, port).readPicker().settings.game)
         }
         returned.sendSettingThenLeave("usb-mode", 0, true)
-        assertEquals(model, port.identity)
+        assertEquals(model.usb, port.identity.usb)
+        assertFalse(port.identity.uac1)
         val after = FosiSession(port.identity, port).readPicker()
         assertTrue(after.eqSwitch.on)
         assertEquals(before.active, after.active)

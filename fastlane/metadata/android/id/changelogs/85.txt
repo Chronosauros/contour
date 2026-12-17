@@ -1,0 +1,1 @@
+Koleksi: mengetuk bagian mana pun pada baris profil kini akan membuka profil tersebut. Sejak versi 1.9.9, ketukan pada ikon, kurva, dan sebagian nama sering diabaikan, sehingga kadang perlu mengetuk dua atau tiga kali. Terima kasih kepada Neku yang telah melaporkannya.

@@ -1,13 +1,14 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.devices.GeneratedDevices
+import io.github.chronosauros.contour.family.moondropgen1.Gen1BoundDevice
 import io.github.chronosauros.contour.core.native.FamilySettings
 import io.github.chronosauros.contour.core.native.FamilyState
-import io.github.chronosauros.contour.core.native.MoondropGen1Catalog
-import io.github.chronosauros.contour.core.native.MoondropGen1Codec
+import io.github.chronosauros.contour.core.native.Gen1Fixtures
+import io.github.chronosauros.contour.family.moondropgen1.Gen1Codec as MoondropGen1Codec
 import io.github.chronosauros.contour.core.native.MoondropGen1Session
 import io.github.chronosauros.contour.core.native.NativeHidReports
 import io.github.chronosauros.contour.core.native.NativePort
+import io.github.chronosauros.contour.device.ReleaseChannel
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +27,7 @@ import kotlin.test.assertTrue
  * written out, run apart from Contour's `Dsp`); the codec takes the same numbers through [Dsp.biquad].
  */
 class MoondropGen1Test {
-    private val model = MoondropGen1Catalog.duskSp
+    private val model = Gen1Fixtures.duskSp
     private val c = MoondropGen1Codec
 
     private fun hex(b: ByteArray) = b.joinToString(" ") { "%02x".format(it.toInt() and 255) }
@@ -259,13 +260,13 @@ class MoondropGen1Test {
     }
 
     @Test fun `the target is gen 1, has no preamp, and writes in every build (hardware verified)`() {
-        val t = DeviceTarget.MOONDROP_DUSK
-        assertEquals(DeviceTarget.Family.MOONDROP_GEN1, t.family)
+        val t = TestDac.MOONDROP_DUSK
+        assertEquals(TestDac.Family.MOONDROP_GEN1, t.family)
         assertTrue(t.isFamily); assertFalse(t.hasPreamp); assertEquals(9, t.caps.bands)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), t.caps.types)
         assertEquals(-12.0, t.caps.gainMinDb); assertEquals(12.0, t.caps.gainMaxDb); assertEquals(0.2, t.caps.qMin); assertEquals(10.0, t.caps.qMax)
-        assertEquals(DeviceTarget.findDevice(0x35D8, 0x1499, "DUSK-SP"), t)
-        assertNull(DeviceTarget.findDevice(0x35D8, 0x1499, "DUSK-SP2")); assertNull(DeviceTarget.findDevice(0x35D8, 0x1499, null)); assertNull(DeviceTarget.find(0x35D8, 0x1499))
+        assertEquals(TestDac.findDevice(0x35D8, 0x1499, "DUSK-SP"), t)
+        assertNull(TestDac.findDevice(0x35D8, 0x1499, "DUSK-SP2")); assertNull(TestDac.findDevice(0x35D8, 0x1499, null)); assertNull(TestDac.find(0x35D8, 0x1499))
         assertTrue(model.hardwareVerified) // a phone wrote and read back the Custom EQ, run 2026-11-11-moondrop-dusk-09-phone
         Proven.asChannel(BuildChannel.RELEASE) {
             assertFalse(t.readOnly)
@@ -275,11 +276,11 @@ class MoondropGen1Test {
             assertFalse(t.readOnly)
             assertEquals(emptyList(), t.issues(Profile("p", "p", bands = profile, createdAt = 0, updatedAt = 0)))
         }
-        assertTrue(DeviceTarget.MOONDROP_DUSK in DeviceTarget.FAMILIES, "FAMILIES holds the families that write in every build")
+        assertTrue(TestDac.MOONDROP_DUSK in TestDac.FAMILIES, "FAMILIES holds the families that write in every build")
     }
 
     @Test fun `the preset row offers the Custom EQ and the five firmware presets, written in every build`() {
-        val row = DeviceTarget.MOONDROP_DUSK.settings.single()
+        val row = TestDac.MOONDROP_DUSK.settings.single()
         assertEquals(FamilySettings.PRESET, row.id)
         assertEquals(listOf("CUSTOM EQ", "DUSK-DEFAULT", "DUSK-V", "DUSK-HARMAN", "DUSK-BASS+", "DUSK-DIFFUSE-TILTED"), row.options)
         Proven.asChannel(BuildChannel.RELEASE) { assertTrue(row.writeEnabled) }
@@ -366,7 +367,7 @@ class MoondropGen1Test {
 
     // ---- the Moondrop MAY (35D8:1497, issue 26): the DUSK-SP's driver with its own record ----
 
-    private val may = MoondropGen1Catalog.may
+    private val may = Gen1Fixtures.may
     /** An owner's report as the MAY answered it ([preset] 1 in the issue, 0 in the comment; the nine band replies of the two reports are the same), replayed in the order of the log. */
     private class Report(private val preset: Int) : NativePort {
         private fun lines(tag: String) = requireNotNull(Report::class.java.getResourceAsStream("/bench/may-read-issue26.log")).use { it.readBytes() }.decodeToString().lines()
@@ -385,36 +386,54 @@ class MoondropGen1Test {
     }
     private fun eq(vararg b: Band) = Profile("p", "p", bands = b.toList(), createdAt = 0, updatedAt = 0)
 
-    @Test fun `the MAY is found by VID, PID and its exact name, and one switch decides whether a release writes it`() {
-        val t = DeviceTarget.MOONDROP_MAY
-        if (MoondropGen1Catalog.MAY_TESTER_WRITE) {
-            assertEquals(t, DeviceTarget.findDevice(0x35D8, 0x1497, "MAY")); assertEquals(may, MoondropGen1Catalog.find(0x35D8, 0x1497, "MAY")); assertEquals("moondrop-may", DeviceTarget.recordIdOf(t))
-        } else {
-            // the switch off: the MAY is NO DAC, not a read-only DAC (a DAC nobody confirmed never ships)
-            assertNull(DeviceTarget.findDevice(0x35D8, 0x1497, "MAY")); assertNull(MoondropGen1Catalog.find(0x35D8, 0x1497, "MAY")); assertNull(DeviceTarget.recordIdOf(t)); assertNull(DeviceTarget.ofRecord("moondrop-may"))
+    @Test fun `verified MAY requires its exact USB name and allows writes in every channel`() {
+        for (channel in ReleaseChannel.entries) Proven.asReleaseChannel(channel) {
+            val t = TestDac.MOONDROP_MAY
+            assertEquals(t, TestDac.findDevice(0x35D8, 0x1497, "MAY"))
+            assertEquals(may.record, Gen1Fixtures.find(0x35D8, 0x1497, "MAY")?.record)
+            assertEquals("moondrop-may", TestDac.recordIdOf(t))
+            for (name in listOf("may", "MAY ", "MAY-SP", "DUSK-SP", "", null)) assertNull(TestDac.findDevice(0x35D8, 0x1497, name), "name $name")
+            assertNull(TestDac.findDevice(0x35D8, 0x1499, "MAY")); assertNull(TestDac.find(0x35D8, 0x1497))
+            assertEquals("Moondrop MAY", t.caps.name); assertEquals(0x1497, t.caps.productId); assertFalse(t.hasPreamp)
+            assertEquals(TestDac.MOONDROP_DUSK.caps.copy(name = "Moondrop MAY", productId = 0x1497), t.caps, "the ranges are the DUSK-SP's")
+            assertTrue(may.hardwareVerified)
+            assertFalse(may.testerWrite)
+            assertTrue(may.writesInRelease)
+            assertFalse(t.underTest)
+            assertFalse(t.readOnly)
+            assertTrue(t.settings.single().writeEnabled)
+            assertTrue(t.settings.single().writeVerified)
+            assertFalse(model.testerWrite)
+            assertTrue(model.writesInRelease)
+            assertEquals(listOf("CUSTOM EQ", "STANDARD", "BASS HEAD", "REFERENCE", "NO BASS", "HARMAN STYLE"), t.settings.single().options)
+            assertTrue(TestDac.MOONDROP_DUSK.settings.single().options.contains("DUSK-V"), "each cable keeps its own names")
         }
-        for (name in listOf("may", "MAY ", "MAY-SP", "DUSK-SP", "", null)) assertNull(DeviceTarget.findDevice(0x35D8, 0x1497, name), "name $name")
-        assertNull(DeviceTarget.findDevice(0x35D8, 0x1499, "MAY")); assertNull(DeviceTarget.find(0x35D8, 0x1497))
-        assertEquals("Moondrop MAY", t.caps.name); assertEquals(0x1497, t.caps.productId); assertFalse(t.hasPreamp)
-        assertEquals(DeviceTarget.MOONDROP_DUSK.caps.copy(name = "Moondrop MAY", productId = 0x1497), t.caps, "the ranges are the DUSK-SP's")
-        // nobody has written a MAY with Contour: its record says so, and only MAY_TESTER_WRITE opens a release (the EQ and the preset row together); the DUSK-SP needs no switch
-        assertFalse(may.hardwareVerified); assertEquals(MoondropGen1Catalog.MAY_TESTER_WRITE, may.testerWrite); assertFalse(model.testerWrite); assertTrue(model.writesInRelease)
-        Proven.asChannel(BuildChannel.RELEASE) { assertEquals(!MoondropGen1Catalog.MAY_TESTER_WRITE, t.readOnly); assertEquals(MoondropGen1Catalog.MAY_TESTER_WRITE, t.settings.single().writeEnabled) }
-        Proven.asChannel(BuildChannel.PERF) { assertFalse(t.readOnly) }
-        assertEquals(listOf("CUSTOM EQ", "STANDARD", "BASS HEAD", "REFERENCE", "NO BASS", "HARMAN STYLE"), t.settings.single().options)
-        assertTrue(DeviceTarget.MOONDROP_DUSK.settings.single().options.contains("DUSK-V"), "each cable keeps its own names")
     }
 
-    @Test fun `MAY_TESTER_WRITE decides whether the MAY is in the build at all, and nothing else`() {
-        // both states, whatever the constant is: the identity and the gen-1 lookup go together, the DUSK-SP and the AD1 Pro do not move
-        val mayId = GeneratedDevices.MOONDROP_MAY_USB.recordId
-        assertTrue(DeviceTarget.usbRows(may = true).any { it.recordId == mayId })
-        assertTrue(DeviceTarget.usbRows(may = false).none { it.recordId == mayId })
-        assertEquals(DeviceTarget.usbRows(may = true).filter { it.recordId != mayId }, DeviceTarget.usbRows(may = false))
-        assertEquals(may, MoondropGen1Catalog.find(0x35D8, 0x1497, "MAY", mayOn = true))
-        assertNull(MoondropGen1Catalog.find(0x35D8, 0x1497, "MAY", mayOn = false))
-        assertEquals(model, MoondropGen1Catalog.find(0x35D8, 0x1499, "DUSK-SP", mayOn = false))
-        assertEquals(DeviceTarget.MOONDROP_DUSK, DeviceTarget.findDevice(0x35D8, 0x1499, "DUSK-SP"))
+    @Test fun `release refuses every mutating session path for an unverified MAY before IO`() {
+        val cable = Cable()
+        val unverified = object : io.github.chronosauros.contour.family.moondropgen1.Gen1ModelSpec by may {
+            override val writeOn get() = Proven.on(false)
+        }
+        val session = Proven.asReleaseChannel(ReleaseChannel.REVIEW) { MoondropGen1Session(unverified, cable) }
+        Proven.asReleaseChannel(ReleaseChannel.RELEASE) {
+            assertFailsWith<IllegalStateException> { session.write(profile, explicitHold = true) }
+            assertFailsWith<IllegalStateException> { session.selectPreset(0, explicitUserAction = true) }
+            assertFailsWith<IllegalStateException> { session.verifyAfterReturn(c.plan(unverified, profile)) }
+            assertTrue(cable.sent.isEmpty())
+        }
+    }
+
+    @Test fun `MAY discovery overrides affect only the MAY identity`() {
+        // both states, whatever the channel is: the identity and the gen-1 lookup go together, the DUSK-SP and the AD1 Pro do not move
+        val mayId = usbCases.first { it.recordId == "moondrop-may" }.recordId
+        assertTrue(TestDac.usbRows(may = true).any { it.recordId == mayId })
+        assertTrue(TestDac.usbRows(may = false).none { it.recordId == mayId })
+        assertEquals(TestDac.usbRows(may = true).filter { it.recordId != mayId }, TestDac.usbRows(may = false))
+        assertEquals(may, Gen1Fixtures.find(0x35D8, 0x1497, "MAY", mayOn = true))
+        assertNull(Gen1Fixtures.find(0x35D8, 0x1497, "MAY", mayOn = false))
+        assertEquals(model, Gen1Fixtures.find(0x35D8, 0x1499, "DUSK-SP", mayOn = false))
+        assertEquals(TestDac.MOONDROP_DUSK, TestDac.findDevice(0x35D8, 0x1499, "DUSK-SP"))
     }
 
     @Test fun `both owners' reports of the MAY read as they were sent`() {
@@ -435,7 +454,7 @@ class MoondropGen1Test {
     }
 
     @Test fun `a MAY send is the DUSK-SP's byte for byte, an unused band is the MAY's own factory band`() {
-        fun frames(m: MoondropGen1Catalog.Model, b: List<Band>) = c.writeSteps(m, c.plan(m, b)).map { Triple(it.what, hex(it.report), it.delayAfterMs) }
+        fun frames(m: Gen1BoundDevice, b: List<Band>) = c.writeSteps(m, c.plan(m, b)).map { Triple(it.what, hex(it.report), it.delayAfterMs) }
         val types = listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF)
         val nine = List(9) { band(it, types[it % 3], 60.0 * (it + 1) * (it + 1), it * 1.3 - 5.2, 0.6 + it * 0.1) }
         assertEquals(frames(model, nine), frames(may, nine))
@@ -452,7 +471,7 @@ class MoondropGen1Test {
         assertEquals(listOf("10 bands; Moondrop MAY accepts 9; no truncation"), c.issues(may, List(10) { band(it, FilterType.PEAK, 1000.0, 0.0, 1.0) }))
     }
 
-    @Test fun `a MAY send is proven after the commit whatever preset the cable comes back on`() {
+    @Test fun `a MAY send is proven after the commit whatever preset the cable comes back on`() = Proven.asReleaseChannel(ReleaseChannel.REVIEW) {
         assertNull(may.powerUpPreset) // one report found the cable on 1, the other on 0
         for (back in listOf(1, 0, 4)) {
             val cable = Cable(preset = 1)
@@ -475,7 +494,7 @@ class MoondropGen1Test {
         assertEquals(62, shape.rawSize(1, NativeHidReports.Kind.INPUT)); assertEquals(62, shape.rawSize(1, NativeHidReports.Kind.OUTPUT)); assertEquals(61, shape.payloadSize(1, NativeHidReports.Kind.OUTPUT))
         // every other family still parses vendor pages only: the Consumer-page report 1 is not seen, so no other family could open this interface
         assertFailsWith<IllegalStateException> { NativeHidReports.parse(descriptor, undefinedDesktop = true).rawSize(1, NativeHidReports.Kind.OUTPUT) }
-        assertEquals(62, NativeHidReports.minimumRawBytes(DeviceTarget.MOONDROP_DUSK, NativeHidReports.Kind.INPUT))
+        assertEquals(62, NativeHidReports.minimumRawBytes(TestDac.MOONDROP_DUSK, NativeHidReports.Kind.INPUT))
         // a report of another size, or a missing Output, is refused
         val short = descriptor.copyOf().also { it[descriptor.indexOf(0x3d.toByte())] = 0x3c }
         assertTrue(assertFailsWith<IllegalArgumentException> { NativeHidReports.parseGen1(short).qualifyGen1() }.message.orEmpty().contains("exactly 62"))

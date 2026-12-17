@@ -1,6 +1,6 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.devices.GeneratedDevices
+import io.github.chronosauros.contour.device.ReleaseChannel
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
@@ -21,7 +21,7 @@ class RejectedDevices(json: String) {
     private val byIdentity = entries.associateBy { Triple(it.vid, it.pid, it.name) }
 
     fun find(vid: Int, pid: Int, name: String?, added: List<AddedDac>): Entry? {
-        if (GeneratedDevices.USB_IDS.any { it.matches(vid, pid, name) }) return null
+        if (Discovery.resolve(vid, pid, name, ReleaseChannel.REVIEW) != null) return null
         if (added.any { it.vid == vid && it.pid == pid && it.name == name }) return null
         return byIdentity[Triple(vid, pid, name)] ?: byIdentity[Triple(vid, pid, null)]
     }

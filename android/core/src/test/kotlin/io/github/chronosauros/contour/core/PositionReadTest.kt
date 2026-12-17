@@ -19,7 +19,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The MOONDROP Position (35D8:0123, issue 66), READ ONLY: its report 0x4B sits on the Consumer page 0x0C, so the WalkPlay row's vendor-page gate never matched it. While [UnknownProbe.POSITION_READ_TESTER] the pair gets a plan of the WalkPlay row with
+ * The MOONDROP Position (35D8:0123, issue 66), READ ONLY: its report 0x4B sits on the Consumer page 0x0C, so the WalkPlay row's vendor-page gate never matched it. While [UnknownProbe.positionReadEnabled] the pair gets a plan of the WalkPlay row with
  * [UnknownProbe.Plan.positionRead]: the Dawn Pro 2's read frames and no others, and no write of any kind, no TEST EQ, no ADD. The descriptors are the two HID interfaces of the report of the issue.
  */
 class PositionReadTest {
@@ -92,7 +92,7 @@ class PositionReadTest {
         assertNull(plan(position = false))
         // the constant of this build decides the default: on in the Beta, off in a release (1.9.6), where the Position is family none as in 1.9.4
         assertEquals(setOf(0x35D8 to 0x0123), UnknownProbe.POSITION_PRODUCTS)
-        if (UnknownProbe.POSITION_READ_TESTER) assertNotNull(UnknownProbe.plan(0x35D8, hids, false, 0x0123)) else assertNull(UnknownProbe.plan(0x35D8, hids, false, 0x0123))
+        if (UnknownProbe.positionReadEnabled) assertNotNull(UnknownProbe.plan(0x35D8, hids, false, 0x0123)) else assertNull(UnknownProbe.plan(0x35D8, hids, false, 0x0123))
         // the same descriptor under another product id of the vendor, no product id, a DFU interface, another vendor: nothing
         for (pid in listOf(0x0122, 0x0124, 0x0F05, 0x011D, 0x98D4, 0x0000, 0xFFFF)) assertNull(plan(pid = pid), "PID %04X".format(pid))
         assertNull(plan(pid = null))

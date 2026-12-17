@@ -114,6 +114,10 @@
     "offered": false
   },
   "tested": {
+    "hardwareProofs": [
+      "AD1 Pro issue #12, 2026-12-03: five PK bands read. 1 kHz -1 dB Q 1 written, read and restored.",
+      "Issue #12, 2026-12-07 and 2026-12-09: user confirmed EQ, settings and replug on Beta before 1.9.6-test4. No edge or acoustic tests."
+    ],
     "date": "2026-12-09",
     "firmware": "1.0. (register 0x04 string, read in the reports of 01.12.2026 and 03.12.2026)",
     "contour": "Contour 1.9.1 (release) for the reads and TEST EQ (reports of 01.12.2026 and 03.12.2026), then v1.9.3 (as the tester wrote it), the Beta 1.9.4-test1 and the Beta 1.9.6-test1 on an AD1 Pro owner's Android phone for EQ sends, Global Gain, the EQ switch and the unplug check (issue 12, 07.12 and 09.12.2026); the checks below are theirs, not Contour's",
@@ -141,5 +145,119 @@
     "community": [
       { "name": "xicor22" }
     ]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-12-09",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 12722, "pid": 275, "productName": "Kiwi Ears AD1 Pro", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 0, "afterSaveMs": 1000, "returnWithinMs": 45000},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 5,
+        "origin": "readback",
+        "evidence": "AD1 Pro issue #12, 2026-12-03: five PK bands read. 1 kHz -1 dB Q 1 written, read and restored."
+      },
+      "freqHz": {
+        "value": {"min": 10, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "AD1 Pro v1 freqHz template. Issue #12 confirms one PEAK, no range or shelf tests."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "unverified_template",
+        "evidence": "AD1 Pro v1 gainDb template. Issue #12 confirms one PEAK, no range or shelf tests."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "AD1 Pro v1 q template. Issue #12 confirms one PEAK, no range or shelf tests."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "unverified_template",
+        "evidence": "AD1 Pro v1 types template. Issue #12 confirms one PEAK, no range or shelf tests."
+      },
+      "shelfGainDb": {
+        "value": {"min": -6, "max": 6},
+        "origin": "unverified_template",
+        "evidence": "AD1 Pro v1 shelfGainDb template. Issue #12 confirms one PEAK, no range or shelf tests."
+      },
+      "shelfQ": {
+        "value": {"min": 0.7, "max": 1.0},
+        "origin": "unverified_template",
+        "evidence": "AD1 Pro v1 shelfQ template. Issue #12 confirms one PEAK, no range or shelf tests."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "AD1 Pro v1 KT template, issue #12: no response measurement on this model. The design rate and shelf convention are assumptions."
+      },
+      "designRateHz": {
+        "value": 48000,
+        "origin": "unverified_template",
+        "evidence": "AD1 Pro v1 KT template, issue #12: no response measurement on this model. The design rate and shelf convention are assumptions."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "unverified_template",
+        "evidence": "AD1 Pro v1 KT template, issue #12: no response measurement on this model. The design rate and shelf convention are assumptions."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "unverified_template",
+        "evidence": "AD1 Pro v1 KT template, issue #12: no response measurement on this model. The design rate and shelf convention are assumptions."
+      }
+    },
+    "wireEncoding": {"format": "KT HID 0x4B, gain x10, Q x1000, integer register Hz"},
+    "appPolicy": [],
+    "unknown": [
+      "persistence.disconnectAfterSave",
+      "settings.global-gain.calibration",
+      "stored.freqHz",
+      "stored.gainDb",
+      "stored.q",
+      "stored.types",
+      "stored.shelfGainDb",
+      "stored.shelfQ",
+      "acoustic.dspExecution",
+      "acoustic.designRateHz",
+      "acoustic.qScale",
+      "acoustic.shelfForm"
+    ]
+  },
+  "settingsModel": [
+    {
+      "id": "eq-switch",
+      "storedWritable": {
+        "value": true,
+        "origin": "unverified_template",
+        "evidence": "Issue #12, 2026-12-07: user reports this control works in 1.9.4-test1. No setting register comparison supplied."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    },
+    {
+      "id": "global-gain",
+      "storedWritable": {
+        "value": true,
+        "origin": "unverified_template",
+        "evidence": "Issue #12, 2026-12-07: user reports this control works in 1.9.4-test1. No setting register comparison supplied."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    }
+  ]
 }

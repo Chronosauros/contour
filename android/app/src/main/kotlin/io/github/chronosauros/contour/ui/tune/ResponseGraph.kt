@@ -39,6 +39,9 @@ import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.isPass
 import io.github.chronosauros.contour.model.AppModel
+import io.github.chronosauros.contour.model.addBand
+import io.github.chronosauros.contour.model.transformBandIfCurrent
+import io.github.chronosauros.contour.model.update
 import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.Radii
@@ -59,7 +62,7 @@ import kotlin.math.hypot
 import kotlin.math.ln
 
 /**
- * Plot mapping: log frequency 20 Hz - 20 kHz across, [gainLo]..[gainHi] dB down (-12..+12 unless the DAC's own gain range is wider: the K13 R2R takes -24..+12), inside [PAD] on every side
+ * Plot frequency logarithmically from 20 Hz to 20 kHz and gain from [gainLo] to [gainHi], inside [PAD] on every side
  * (so the nodes at the edges stay whole). tools/ scripts use the same numbers to find nodes (-12..+12 DACs).
  */
 class PlotMap(private val w: Float, private val h: Float, private val pad: Float, private val gainLo: Double = -12.0, private val gainHi: Double = 12.0) {
@@ -126,7 +129,7 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
     // the DAC's own gain bounds (device record) for the plot, the nodes and a new band
     val protocol = model.protocol
     val caps = protocol.caps
-    // the curve is drawn the way the attached DAC builds its shelves (no DAC: the Protocol Micro's, as before)
+    // Use the effective shelf form of the editor target.
     val shelfForm = model.protocol.shelfForm
     val (gainLo, gainHi) = PlotMap.range(caps)
     val gridLines = remember(gainLo, gainHi) { gridDb(gainLo, gainHi) }

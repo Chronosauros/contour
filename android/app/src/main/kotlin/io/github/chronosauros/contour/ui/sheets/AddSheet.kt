@@ -71,7 +71,6 @@ import io.github.chronosauros.contour.usb.ReportLink
 import io.github.chronosauros.contour.usb.TestWatch
 import io.github.chronosauros.contour.usb.DacCheck
 import io.github.chronosauros.contour.usb.DacChecks
-import io.github.chronosauros.contour.core.native.KtDesignRates
 import io.github.chronosauros.contour.usb.DeviceReport
 import io.github.chronosauros.contour.usb.EqControl
 import io.github.chronosauros.contour.usb.UnknownDac
@@ -126,18 +125,19 @@ fun AddSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onA
     val test = (state as? DacCheck.State.Finished)?.test ?: notOffered?.let { UnknownTest.Outcome(UnknownTest.Status.SKIPPED, null, null, it, false) }
     // after a passed test, a DAC whose chip Contour knows can be added at once (marked TEST); the others send the report only
     val finished = state as? DacCheck.State.Finished
-    // a KT Micro report says which design rate was used and whether it is measured on this product id, taken from the chip name or assumed for the tone probe, or why it is report only (KtDesignRates)
-    val rateNote = if (outcome?.plan?.family == UnknownProbe.Family.KT_MICRO) KtDesignRates.note(dac.vid, dac.pid, dac.name, outcome.read?.bands.orEmpty().map { it.f.toInt() }) else null
+    // Explain the source of the design rate and any restriction to reporting.
+    val rateNote = io.github.chronosauros.contour.usb.designRateNote(dac, outcome)
     val template: AddedDac? = finished?.takeIf { it.test.passed }?.let { f ->
         val plan = f.outcome.plan; val read = f.outcome.read
         if (plan != null && read != null) AddedDacs.templateFor(read, plan, dac.name, dac.pid) else null
     }
 
     fun sendReport() {
-        val url = DeviceReport.link(baseUrl, dac, env, outcome, test, rateNote, template?.let { TestWatch.noteOf(it.vid, it.pid, it.name) }, TesterAnswers(model, makerApp))
-        if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
+        val delivery = DeviceReport.delivery(baseUrl, dac, env, outcome, test, rateNote, template?.let { TestWatch.noteOf(it.vid, it.pid, it.name) }, TesterAnswers(model, makerApp))
+        if (Proven.channel == BuildChannel.PERF && delivery is io.github.chronosauros.contour.session.TesterReport.Delivery.Url)
+            UsbLog.line("report link: ${delivery.url}")
         // no INTERNET permission here: the browser takes the page, or the share menu the link when no browser did (1.9.6); neither = the snackbar
-        ReportLink.message(ReportLink.open(context, url), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
+        ReportLink.message(ReportLink.open(context, delivery), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
     }
 
     SheetFrame(onDone, doneHandle = true) {
@@ -333,7 +333,7 @@ private fun Works(outcome: UnknownProbe.Outcome) {
     }
 }
 
-/** The notice of the ADD flow: a DAC nobody has tested is used at the person's own risk. Under TEST EQ and ADD TO CONTOUR, on the DAC page of an added DAC under TEST, and on the DAC page of a supported cable whose write is open for its testers only ([io.github.chronosauros.contour.core.native.MoondropGen1Catalog.MAY_TESTER_WRITE]). */
+/** Risk notice shared by TEST EQ, ADD TO CONTOUR and the DAC page for devices under test. */
 @Composable
 internal fun OwnRiskNotice(modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center) {
     Text(stringResource(R.string.add_own_risk), style = Type.notice, color = pal.text, textAlign = align, modifier = modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("add_own_risk"))

@@ -22,11 +22,11 @@ class HardeningCoreTest {
         assertFalse(ProtocolMicro.matches(profile(listOf(shelf), -22.0), ready.bands.map { it.registers() }, ready.preampDb))
         val cuts = List(3) { Band("c$it", FilterType.PEAK, 650.0, -10.0, 0.7) }
         assertTrue(ProtocolMicro.plan(cuts + shelf, null) is DevicePlan.Rejected)
-        assertTrue(DeviceFit.blockIssues(DeviceTarget.MICRO, profile(passes(7) + peak + shelf, -22.0)).isNotEmpty())
-        assertTrue(DeviceTarget.MOONDROP_DUSK.issues(profile(listOf(shelf))).isNotEmpty())
+        assertTrue(DeviceFit.blockIssues(TestDac.MICRO, profile(passes(7) + peak + shelf, -22.0)).isNotEmpty())
+        assertTrue(TestDac.MOONDROP_DUSK.issues(profile(listOf(shelf))).isNotEmpty())
         // The Mini rounds 6.87 to 1759/256 before designing the coefficients.
-        assertTrue(DeviceTarget.FREEDSP_MINI.issues(profile(listOf(edge), -22.0)).isNotEmpty())
-        assertTrue(DeviceTarget.KA15.issues(profile(listOf(shelf), -22.0)).isEmpty())
+        assertTrue(TestDac.FREEDSP_MINI.issues(profile(listOf(edge), -22.0)).isNotEmpty())
+        assertTrue(TestDac.KA15.issues(profile(listOf(shelf), -22.0)).isEmpty())
     }
 
     @Test fun exactShelfQ() {
@@ -49,7 +49,7 @@ class HardeningCoreTest {
     }
 
     @Test fun noAliasedFit() {
-        val target = DeviceTarget.MICRO
+        val target = TestDac.MICRO
         for (hz in listOf(48000.0, 97000.0)) {
             val p = profile(listOf(peak.copy(freqHz = hz, gainDb = 6.0, q = 1.0)), -6.0)
             assertTrue(DeviceFit.blockIssues(target, p).isNotEmpty())
@@ -67,17 +67,17 @@ class HardeningCoreTest {
     @Test fun impossibleFitBlocksHold() {
         val full = profile(passes(8) + peak)
         val badPreamp = profile(List(11) { peak.copy(id = "p$it") }, -13.0)
-        for ((target, p) in listOf(DeviceTarget.MICRO to full, DeviceTarget.TINY_A to badPreamp)) {
+        for ((target, p) in listOf(TestDac.MICRO to full, TestDac.TINY_A to badPreamp)) {
             val reasons = DeviceFit.blockIssues(target, p)
             assertTrue(reasons.isNotEmpty())
             assertEquals(reasons, (DeviceFit.forSend(target, p) as DeviceFit.Out.Refused).issues)
         }
-        assertEquals("PREAMP OUT OF RANGE", DeviceTarget.blockLabel(DeviceFit.blockIssues(DeviceTarget.TINY_A, badPreamp)))
+        assertEquals("PREAMP OUT OF RANGE", TestDac.blockLabel(DeviceFit.blockIssues(TestDac.TINY_A, badPreamp)))
     }
 
     @Test fun peakBetweenGridPoints() {
         val p = profile(passes(7) + peak + peak.copy(id = "p2"), -20.0)
-        val fit = DeviceFit.forSend(DeviceTarget.MICRO, p) as DeviceFit.Out.Simplified
+        val fit = DeviceFit.forSend(TestDac.MICRO, p) as DeviceFit.Out.Simplified
         val form = ShelfForm.SLOPE
         val centre = Dsp.FreqGrid(doubleArrayOf(peak.freqHz))
         val error = abs(Dsp.responseDb(p.bands, form, centre).single() - Dsp.responseDb(fit.profile.bands, form, centre).single())
@@ -97,7 +97,7 @@ class HardeningCoreTest {
     }
 
     @Test fun microAutoRoundTrip() = Proven.asChannel(BuildChannel.RELEASE) {
-        val target = DeviceTarget.MICRO
+        val target = TestDac.MICRO
         for ((hz, gain) in listOf(20000.0 to 10.0, 15000.0 to 6.0)) {
             val p = profile(listOf(Band("hs", FilterType.HIGH_SHELF, hz, gain, 0.7)))
             val plan = ProtocolMicro.plan(p) as DevicePlan.Ready
@@ -119,7 +119,7 @@ class HardeningCoreTest {
     }
 
     @Test fun trnFitWarning() {
-        val trn = DeviceProtocol.TRN
+        val trn = WalkCase.TRN
         val held = trn.flatPlan().bands.mapIndexed { i, flat ->
             val w = if (i == 0) flat.copy(freq = 21000.0, gainDb = 2.0, q = 1.0) else flat
             WalkPlay.parseBand(WalkPlay.bandWriteReport(w, 0, WalkPlay.TRN_BAND_LEN))
@@ -127,6 +127,6 @@ class HardeningCoreTest {
         val imported = trn.importExact(held, -4) as DacImport.Ready
         val warning = assertNotNull(imported.warning)
         assertTrue("will be fitted" in warning && "blocked" !in warning)
-        assertTrue(DeviceFit.forSend(DeviceTarget.TRN, profile(imported.eq.bands, imported.eq.preampDb)) is DeviceFit.Out.Simplified)
+        assertTrue(DeviceFit.forSend(TestDac.TRN, profile(imported.eq.bands, imported.eq.preampDb)) is DeviceFit.Out.Simplified)
     }
 }

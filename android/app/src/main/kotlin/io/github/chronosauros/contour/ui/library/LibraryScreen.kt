@@ -3,7 +3,6 @@ package io.github.chronosauros.contour.ui.library
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -40,6 +39,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Immutable
@@ -82,17 +83,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -105,6 +103,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -125,6 +125,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
@@ -136,6 +137,12 @@ import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.model.AppModel
+import io.github.chronosauros.contour.model.canRevertToSent
+import io.github.chronosauros.contour.model.moveActive
+import io.github.chronosauros.contour.model.overwriteSent
+import io.github.chronosauros.contour.model.restoreSent
+import io.github.chronosauros.contour.model.savedBands
+import io.github.chronosauros.contour.model.savedProfile
 import io.github.chronosauros.contour.model.Sender
 import io.github.chronosauros.contour.ui.DeviceStatus
 import io.github.chronosauros.contour.ui.Grid
@@ -145,7 +152,10 @@ import io.github.chronosauros.contour.ui.simplifiedNote
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.ResponseThumb
+import io.github.chronosauros.contour.ui.SoundbloomsBy
+import io.github.chronosauros.contour.ui.SoundbloomsWordmark
 import io.github.chronosauros.contour.ui.Type
+import io.github.chronosauros.contour.ui.openSoundblooms
 import io.github.chronosauros.contour.ui.UsbAttachRow
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.kit.ProfileIcons
@@ -158,9 +168,9 @@ import io.github.chronosauros.contour.ui.rememberShadowSteps
 import io.github.chronosauros.contour.ui.sink
 import io.github.chronosauros.contour.ui.steppedShadow
 import io.github.chronosauros.contour.ui.kit.DongleIcon
-import io.github.chronosauros.contour.usb.DeviceController
+import io.github.chronosauros.contour.model.AppSession
 import io.github.chronosauros.contour.usb.DeviceReport
-import io.github.chronosauros.contour.usb.Link
+import io.github.chronosauros.contour.model.Link
 import io.github.chronosauros.contour.usb.UnknownDac
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -204,7 +214,6 @@ private val ROW_PAD = 16.dp
 private const val NEW_SLOT_ID = "library-new-slot"
 /** The index of SOFTER VOCALS among the first-run profiles ([io.github.chronosauros.contour.model.ProfileNames.seeds]) and the name it had before 1.6.1: the profile that hints the swipe. */
 private const val SEED_SOFTER_VOCALS = 1
-private const val LEGACY_HINT_NAME = "DUSK"
 private val SIDE = Grid.SIDE
 private val BLOCK = RoundedCornerShape(Radii.L)
 private val PILL = RoundedCornerShape(Radii.L)
@@ -226,7 +235,7 @@ private val ROW_NAME = Type.rowName.copy(fontSize = 17.sp)
 @Composable
 fun LibraryScreen(
     model: AppModel,
-    device: DeviceController,
+    device: AppSession,
     sender: Sender,
     actions: LibraryActions,
     archiveOpen: Boolean,
@@ -246,7 +255,7 @@ fun LibraryScreen(
     val listState = rememberLazyListState()
     var openId by remember { mutableStateOf<String?>(null) }
     var openSide by remember { mutableStateOf(Side.RIGHT) }
-    // The shipped SOFTER VOCALS profile (DUSK before 1.6.1) hints the swipe until someone swipes a row once - remembered
+    // The shipped SOFTER VOCALS profile (including its legacy name) hints the swipe until the first swipe, remembered
     // for good (app data survives updates), so the hint never returns, whatever happens to that profile.
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
@@ -254,7 +263,7 @@ fun LibraryScreen(
     var nudge by remember { mutableIntStateOf(0) }
     // the one width of an option of every well of the bottom (the OFF | ON well and the HAPTIC FEEDBACK menu are both two of them)
     val optionW = rememberOptionWidth()
-    val hintId = if (swiped) null else model.active.firstOrNull { it.name == model.names.seeds[SEED_SOFTER_VOCALS] || it.name == LEGACY_HINT_NAME }?.id
+    val hintId = if (swiped) null else model.active.firstOrNull { it.name == model.names.seeds[SEED_SOFTER_VOCALS] || model.legacyHint(it) }?.id
     // not while the cards are apart in REORDER (the hop and the strip behind it belong to the glued block; review 18.11.2026)
     val reorderNow = rememberUpdatedState(reorder)
     LaunchedEffect(visible, hintId) {
@@ -652,6 +661,40 @@ private fun LibraryBottom(optionW: Dp, onReorder: () -> Unit, onBackup: () -> Un
                 style = Type.small, color = c.textMute, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
         }
+        SoundbloomsFoot()
+    }
+}
+
+/**
+ * The very bottom of the Library, under the ABOUT line (owner 14.12.2026: "Contour by soundblooms - nasze logo", under it "see more: www.soundblooms.com"): the lockup of
+ * contoureq.app's header - Contour, "by" and the Soundblooms wordmark with its living face (skill soundblooms-mark) - and a line that opens soundblooms.com in the browser.
+ */
+@Composable
+private fun SoundbloomsFoot() {
+    val c = pal
+    val context = LocalContext.current
+    val url = stringResource(R.string.soundblooms_url)
+    // the two lines sit close together (owner 14.12.2026: "to powinno być blisko siebie, te dwa wiersze"); the whole block is the one tap target, so it stays over 48 dp
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = SIDE).padding(top = Grid.GAP).clip(BLOCK).clickable { openSoundblooms(context, url) }.padding(vertical = 8.dp).testTag("library_soundblooms"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // the lockup is a brand line, "Contour by soundblooms" in this order on a right-to-left phone too
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row {
+                Text("Contour", style = Type.rowName, color = c.text, maxLines = 1, modifier = Modifier.alignByBaseline())
+                SoundbloomsBy(15.sp, c.textDim, Modifier.alignByBaseline().padding(start = 8.dp, end = 6.dp))
+                SoundbloomsWordmark(15.sp, c.textDim, Modifier.alignByBaseline())
+            }
+        }
+        Text(
+            buildAnnotatedString {
+                append(stringResource(R.string.library_see_more))
+                append(' ')
+                withStyle(SpanStyle(color = c.accent)) { append(stringResource(R.string.library_see_more_site)) }
+            },
+            style = Type.small, color = c.textMute, maxLines = 1, modifier = Modifier.padding(top = 4.dp).testTag("library_soundblooms_link"),
+        )
     }
 }
 
@@ -792,7 +835,7 @@ private fun FootHairline() {
  * under the title, only while a DAC is connected, its name and the profile on it ("TANCHJIM SPACE II · NIGHTFALL ON DAC", the profile part in accent).
  */
 @Composable
-private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<String>, actions: LibraryActions, reorder: Boolean, unknown: UnknownDac?, unknownAlways: Boolean) {
+private fun LibraryHeader(model: AppModel, device: AppSession, onDac: Set<String>, actions: LibraryActions, reorder: Boolean, unknown: UnknownDac?, unknownAlways: Boolean) {
     val c = pal
     Row(
         // Same header height as Tune; the chip ends at the block's edge.
@@ -816,7 +859,7 @@ private fun LibraryHeader(model: AppModel, device: DeviceController, onDac: Set<
     } else if (connected) {
         val dac = device.protocol.caps.name.uppercase()
         // twins (the same EQ under two names) are all ON DAC: the current one when it is among them, else the first in the library
-        val profile = if (onDac.isEmpty()) null else device.fosiUserSlotName
+        val profile = if (onDac.isEmpty()) null else device.localSlotTitle
             ?: (model.current?.takeIf { it.id in onDac } ?: model.profiles.firstOrNull { it.id in onDac })?.name
         val onDacWord = stringResource(R.string.library_on_dac)
         val profilePart = profile?.let { stringResource(R.string.library_header_on_dac, it, onDacWord) }
@@ -1039,7 +1082,7 @@ private fun SwipeRow(
         }
     }
 
-    // the swipe hint: the closed row hops left twice, a small bounce, and the actions behind it peek out
+    // the swipe hint: the closed row hops left twice, a small bounce, and the pill at the edge peeks out (it stands popped in while [nudging], ActionsLayer.peek)
     LaunchedEffect(nudge) {
         if (nudge == 0 || reorder || open != Side.NONE || offset != 0f || anim?.isActive == true) return@LaunchedEffect
         anim = scope.launch {
@@ -1285,6 +1328,7 @@ private fun SwipeRow(
             actions = rowActions,
             offset = { offset },
             arm = { arm.value },
+            peek = { nudging },
             enabled = open == Side.RIGHT,
             name = name,
             onRun = { a ->
@@ -1372,11 +1416,19 @@ private fun SwipeRow(
 }
 
 private val ICON = 20.dp
+/** The icon's top inside its pill: its middle 10 dp above the row's middle, as before 14.12.2026. */
+private val ICON_TOP = ROW_H / 2 - 10.dp - ICON / 2 - PILL_INSET
+/** The label's top inside its pill: 5 dp under the row's middle. */
+private val LABEL_TOP = ROW_H / 2 + 5.dp - PILL_INSET
+/** The spring a pill pops in and out with (variant C of contour-refs/releases/1.9.9/icons-sketch): a small overshoot, about 0.3 s. */
+private val POP = spring<Float>(dampingRatio = 0.65f, stiffness = 1000f)
 
 /**
- * The row's actions behind the sliding content, laid out from the swipe alone: as the row slides, each icon travels to the middle of its own share
- * of the revealed width, growing and taking its colour, while the pills and labels settle in under them - everything flies into place, as in
- * Quick Settings. Past the full-action point the first action takes the whole width. [offset] is how far the row has slid away from this strip
+ * The row's actions behind the sliding content. Since 1.9.9 (owner 14.12.2026, variant C "po kolei"; before, the icons flew in from the row's side
+ * gap, which the Library has not had since variant D of 16.11.2026): each pill stands in its final place at the row's edge, under the row, with its
+ * icon above its label in its own colours, and pops in - fades in and grows from 0.8 to 1 on the [POP] spring - when the row's edge passes its
+ * middle, the edge one first; sliding back pops them out the other way. Dragged past the open strip the pills widen with what is revealed, and
+ * past the full-action point the first one takes the whole width while the others fade. [offset] is how far the row has slid away from this strip
  * (negative = revealed). [mirrored] is the strip on the left edge: the same layout flipped. [live] says whether the actions would change anything:
  * null = always (ARCHIVE / DELETE), true = they would, false = they would not (the whole strip fades). The pills stand [PILL_INSET] inside the
  * row's top and bottom edge.
@@ -1392,58 +1444,62 @@ private fun ActionsLayer(
     modifier: Modifier = Modifier,
     mirrored: Boolean = false,
     live: Boolean? = null,
+    /** The swipe hint is running: the pill at the edge stands popped in, so the hint's 20 dp hop shows its edge as the old hint showed the icons. */
+    peek: () -> Boolean = { false },
 ) {
     val c = pal
     val density = LocalDensity.current
     val n = actions.size
     val g = remember(density, n) { Geo(density, n) }
-    val restTint = if (live == true) c.accent else c.textMute.copy(alpha = 0.75f)
     val fade = if (live == false) 0.35f else 1f
     val vInset = with(density) { PILL_INSET.roundToPx() }
+    // one pop per pill: 1 once the row's edge has passed the pill's middle, back to 0 when it slides back over it
+    val pops = remember(n) { List(n) { Animatable(0f) } }
+    pops.forEachIndexed { i, pop ->
+        LaunchedEffect(pop, g) {
+            snapshotFlow { g.revealed(offset()) >= g.popAt(i) || (i == n - 1 && peek()) }.distinctUntilChanged().collectLatest { shown ->
+                pop.animateTo(if (shown) 1f else 0f, POP)
+            }
+        }
+    }
     Layout(
         modifier = modifier,
         content = {
             actions.forEachIndexed { i, a ->
                 val bg = if (i == n - 1) c.text else c.surface2
+                val fg = if (i == n - 1) c.bg else c.text
                 val label = stringResource(a.descriptionRes)
                 Box(
                     Modifier
+                        .graphicsLayer {
+                            val p = pops[i].value
+                            alpha = p.coerceIn(0f, 1f) * g.rest(i, arm()) * fade
+                            scaleX = 0.8f + 0.2f * p
+                            scaleY = scaleX
+                        }
                         .clip(PILL)
-                        .drawBehind { drawRect(bg, alpha = g.pillAlpha(i, offset(), arm()) * fade) }
-                        .clickable(enabled = enabled) { onRun(a) }
+                        .drawBehind { drawRect(bg) }
+                        // Only an open strip's pills take touches. Since 1.9.9 the pills stand at full size under a closed row too, and a
+                        // disabled clickable still swallows the down and the up, so a tap over a hidden pill never reached the row: about half
+                        // of every row ignored taps (1.9.9-1.9.11, Discord 16.12.2026).
+                        .then(if (enabled) Modifier.clickable { onRun(a) } else Modifier)
                         // Closed strip: no node for a screen reader - the row offers the same actions itself (customActions) - instead of an
                         // unnamed, disabled button at each edge (Google Play pre-launch report 1.8.3: "This item may not have a label readable by
                         // screen readers"); open strip: the button with the action's name.
                         .semantics { if (enabled) contentDescription = label else hideFromAccessibility() }
                         .testTag("row_${name}_${a.tag}"),
-                )
-            }
-            actions.forEachIndexed { i, a ->
-                val painter = rememberVectorPainter(a.icon)
-                val fg = if (i == n - 1) c.bg else c.text
-                Spacer(
-                    Modifier.size(ICON).drawBehind {
-                        val o = offset()
-                        val s = g.iconSize(i, o)
-                        val tint = lerp(restTint, fg, g.colour(i, o))
-                        translate((size.width - s) / 2, (size.height - s) / 2) {
-                            with(painter) { draw(Size(s, s), g.iconAlpha(i, o, arm()) * fade, ColorFilter.tint(tint)) }
-                        }
-                    },
-                )
-            }
-            actions.forEachIndexed { i, a ->
-                Text(
-                    stringResource(a.labelRes),
-                    style = Type.segment,
-                    color = if (i == n - 1) c.bg else c.text,
-                    maxLines = 1,
-                    modifier = Modifier.graphicsLayer {
-                        val v = g.labelAlpha(i, offset(), arm())
-                        alpha = v * fade
-                        translationY = (1f - v) * g.settle
-                    },
-                )
+                ) {
+                    Icon(a.icon, contentDescription = null, tint = fg, modifier = Modifier.align(Alignment.TopCenter).padding(top = ICON_TOP).size(ICON))
+                    // a pill narrower than its label (the fading ones of an armed strip) cuts it at its edges instead of wrapping it
+                    Text(
+                        stringResource(a.labelRes),
+                        style = Type.segment,
+                        color = fg,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = LABEL_TOP).wrapContentWidth(unbounded = true),
+                    )
+                }
             }
         },
     ) { measurables, cs ->
@@ -1454,80 +1510,47 @@ private fun ActionsLayer(
         val pills = (0 until n).map { i ->
             measurables[i].measure(Constraints.fixed(g.pillWidth(i, o, ar).roundToInt().coerceAtLeast(0), (h - 2 * vInset).coerceAtLeast(0)))
         }
-        val icons = (0 until n).map { measurables[n + it].measure(Constraints()) }
-        val labels = (0 until n).map { measurables[2 * n + it].measure(Constraints()) }
         layout(w, h) {
             // laid out as for the right edge, then flipped for the left one; placed relative, so on a right-to-left phone the whole layer
             // mirrors with the row (the end strip at the left edge, the start strip at the right)
-            fun x(v: Float) = if (mirrored) w - v else v
             for (i in 0 until n) {
                 val left = g.pillLeft(i, w, o, ar)
                 pills[i].placeRelative((if (mirrored) w - (left + pills[i].width) else left).roundToInt(), vInset)
-                val cx = x(left + pills[i].width / 2f)
-                val (ix, iy) = g.iconCentre(i, w, h, o, left + pills[i].width / 2f)
-                icons[i].placeRelative((x(ix) - icons[i].width / 2f).roundToInt(), (iy - icons[i].height / 2f).roundToInt())
-                labels[i].placeRelative((cx - labels[i].width / 2f).roundToInt(), (h / 2f + g.labelTop).roundToInt())
             }
         }
     }
 }
 
-/** The geometry of [ActionsLayer]: everything is a function of the row's offset and the full-action arm. The row has no resting gap: nothing shows at rest. */
+/** The geometry of [ActionsLayer]: where the pills stand, from the row's offset and the full-action arm. The row has no resting gap: nothing shows at rest. */
 private class Geo(d: Density, val n: Int) {
-    private val open = with(d) { (ACTION_WIDTH * n).toPx() }
-    private val inset = with(d) { 6.dp.toPx() }
-    private val startSize = with(d) { 13.dp.toPx() }
-    private val iconSize = with(d) { ICON.toPx() }
-    private val raise = with(d) { 10.dp.toPx() }
-    val labelTop = with(d) { 5.dp.toPx() }
-    val settle = with(d) { 6.dp.toPx() }
+    private val slot = with(d) { ACTION_WIDTH.toPx() }
+    private val open = slot * n
+    private val inset = with(d) { PILL_INSET.toPx() }
 
-    private fun revealed(o: Float) = -o.coerceAtMost(0f)
-    private fun progress(o: Float) = (revealed(o) / open).coerceIn(0f, 1f)
-    private fun rest(i: Int, ar: Float) = if (i == 0) 1f else 1f - ar
+    /** How much of the strip the row has uncovered. */
+    fun revealed(o: Float) = -o.coerceAtMost(0f)
 
-    /**
-     * How far icon [i] has moved, 0..1. The first one goes farthest, so it leaves the edge at once and is in
-     * place by half the reveal instead of lingering next to the others; the rest follow a beat later.
-     */
-    private fun travel(i: Int, o: Float): Float {
-        if (i == 0) return LinearOutSlowInEasing.transform((progress(o) / 0.5f).coerceIn(0f, 1f))
-        val lead = 0.08f * i
-        return FastOutSlowInEasing.transform(((progress(o) - lead) / (1f - lead)).coerceIn(0f, 1f))
-    }
+    /** The width the pills are laid out across: the open strip while the row covers part of it, then what is revealed. */
+    private fun span(o: Float) = maxOf(revealed(o), open)
+
+    /** The revealed width at which pill [i] pops in: the row's edge at the pill's middle, so the pill at the screen edge comes first. */
+    fun popAt(i: Int) = open - slot * i - (inset + (slot - inset) / 2)
+
+    /** Past the full-action point only the first pill stays. */
+    fun rest(i: Int, ar: Float) = if (i == 0) 1f else 1f - ar
 
     private fun slotWidth(i: Int, o: Float, ar: Float): Float {
-        val r = revealed(o)
+        val r = span(o)
         if (n == 1) return r
         val first = r / n + (r - r / n) * ar
         return if (i == 0) first else (r - first) / (n - 1)
     }
 
     fun pillLeft(i: Int, w: Int, o: Float, ar: Float): Float {
-        var x = w - revealed(o)
+        var x = w - span(o)
         for (k in 0 until i) x += slotWidth(k, o, ar)
         return x + inset
     }
 
     fun pillWidth(i: Int, o: Float, ar: Float) = slotWidth(i, o, ar) - inset
-    fun pillAlpha(i: Int, o: Float, ar: Float) = smooth(0.05f, 0.55f, progress(o)) * rest(i, ar)
-    fun labelAlpha(i: Int, o: Float, ar: Float) = smooth(0.55f, 0.95f, progress(o)) * rest(i, ar)
-    /** The icons only appear as the row slides off. */
-    fun iconAlpha(i: Int, o: Float, ar: Float) = rest(i, ar) * smooth(0.02f, 0.2f, progress(o))
-    fun iconSize(i: Int, o: Float) = startSize + (iconSize - startSize) * travel(i, o)
-    fun colour(i: Int, o: Float) = smooth(0.1f, 0.65f, travel(i, o))
-
-    /** From the middle of what is revealed so far to the top half of its pill. */
-    fun iconCentre(i: Int, w: Int, h: Int, o: Float, pillCentre: Float): Pair<Float, Float> {
-        val t = travel(i, o)
-        val hx = w - revealed(o) / 2
-        val hy = h / 2f
-        val ty = h / 2f - raise
-        return (hx + (pillCentre - hx) * t) to (hy + (ty - hy) * t)
-    }
-
-    private fun smooth(a: Float, b: Float, x: Float): Float {
-        val t = ((x - a) / (b - a)).coerceIn(0f, 1f)
-        return t * t * (3f - 2f * t)
-    }
 }

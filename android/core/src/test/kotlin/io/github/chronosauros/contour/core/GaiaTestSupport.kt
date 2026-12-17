@@ -12,7 +12,7 @@ internal object GaiaFixtures {
 
     fun bytes(hex: String): ByteArray = hex.replace(" ", "").chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
-    fun load(name: String): List<Ev> = requireNotNull(GaiaFixtures::class.java.getResourceAsStream("/gaia/$name")) { "missing fixture $name" }.use { it.readBytes() }.decodeToString()
+    fun load(name: String): List<Ev> = gaiaRecording(name)
         .lines().filter { it.isNotBlank() }.map { line ->
             val parts = line.split(" ", limit = 3)
             Ev(parts[1], parts[2])
@@ -141,4 +141,4 @@ internal class GaiaFakeUnit : RecordingPort() {
     }
 }
 
-internal fun hexOf(b: ByteArray) = b.joinToString(" ") { "%02x".format(it.toInt() and 255) }
+internal fun hexOf(b: ByteArray) = b.joinToString(" ") { it.toHexString() }

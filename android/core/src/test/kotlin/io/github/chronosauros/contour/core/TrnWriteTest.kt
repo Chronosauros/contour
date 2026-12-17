@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.core
 
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -12,7 +13,7 @@ import kotlin.test.assertTrue
  * LOW PASS and HIGH PASS (matrix bands 6 and 7) are left out: they are not part of the stable build.
  */
 class TrnWriteTest {
-    private val trn = DeviceProtocol.TRN
+    private val trn = WalkCase.TRN
 
     private fun report(hex: String): ByteArray =
         hex.trim().split(Regex("\\s+")).map { it.toInt(16).toByte() }.toByteArray().copyOf(WalkPlay.REPORT_SIZE)
@@ -29,7 +30,7 @@ class TrnWriteTest {
             "4b 01 09 21 00 00 00 00 12 21 21 40 41 c5 a0 80 1e 30 3f 3f 31 80 5f 7f 42 f4 9f c0 69 00 b5 00 00 06 01 00 00"),
         Case(w(1, 250.0, 10.0, 1.0, WalkPlay.TYPE_PK),
             "4b 01 09 21 00 01 00 00 78 3b a2 40 54 6c 9a 80 fa b5 c7 3e ac 93 65 7f 8e 0e 96 c0 fa 00 00 01 00 0a 02 00 00"),
-        // -10.4 dB, Q 0.1: past the +-10 dB the editor offers, stored as sent (the TRN's own tool stores -10.4 too)
+        // -10.4 dB, Q 0.1: past the former +-10 dB limit, stored as sent (the TRN's own tool stores -10.4 too)
         Case(w(2, 500.0, -10.4, 0.1, WalkPlay.TYPE_PK),
             "4b 01 09 21 00 02 00 00 5c 86 c0 35 a5 96 6a 9d 08 68 e2 2c 5b 69 95 62 9c 11 5d dd f4 01 1a 00 9a f5 02 00 00"),
         Case(w(3, 1000.0, -10.0, 10.0, WalkPlay.TYPE_PK),
@@ -112,12 +113,12 @@ class TrnWriteTest {
         val pk = trn.plan(listOf(Band("p", FilterType.PEAK, 1000.0, 2.0, 2.0)), -3.0) as DevicePlan.Ready
         assertEquals(512, pk.bands.first().registers().q256)
         assertEquals(1.0, trn.caps.peakQScale)
-        // the editor's intended shelf Q range is the register range / sqrt2; a peak keeps 0.1..10
+        // The desk run reached shelf Q 8 (register 2896). Peaks keep 0.1..10.
         assertEquals(Math.sqrt(2.0), trn.caps.shelfQScale)
-        assertEquals(0.1 / Math.sqrt(2.0)..10.0 / Math.sqrt(2.0), DeviceTarget.TRN.qRange(FilterType.HIGH_SHELF))
-        assertEquals(0.1..10.0, DeviceTarget.TRN.qRange(FilterType.PEAK))
-        assertTrue(trn.plan(listOf(Band("s", FilterType.LOW_SHELF, 100.0, 1.0, 7.07)), -3.0) is DevicePlan.Ready)
-        assertTrue(trn.plan(listOf(Band("s", FilterType.LOW_SHELF, 100.0, 1.0, 7.1)), -3.0) is DevicePlan.Rejected)
+        assertEquals(0.1 / Math.sqrt(2.0)..8.0, TestDac.TRN.qRange(FilterType.HIGH_SHELF))
+        assertEquals(0.1..10.0, TestDac.TRN.qRange(FilterType.PEAK))
+        assertTrue(trn.plan(listOf(Band("s", FilterType.LOW_SHELF, 100.0, 1.0, 8.0)), -3.0) is DevicePlan.Ready)
+        assertTrue(trn.plan(listOf(Band("s", FilterType.LOW_SHELF, 100.0, 1.0, 8.01)), -3.0) is DevicePlan.Rejected)
         assertTrue(trn.plan(listOf(Band("p", FilterType.PEAK, 1000.0, 1.0, 9.0)), -3.0) is DevicePlan.Ready)
     }
 
@@ -146,7 +147,7 @@ class TrnWriteTest {
         assertEquals(flat.bands.drop(1).map { it.registers() }, one.bands.drop(1).map { it.registers() })
         assertEquals(1000, one.bands[0].registers().freq)
         // the Max's own factory flat, read on a unit (2026-11-10), is the same: PK, 0 dB, register Q 182/256 on 31 - 16000 Hz
-        assertEquals(DeviceProtocol.MAX.flatPlan().bands.map { it.registers() }, flat.bands.map { it.registers() })
+        assertEquals(WalkCase.MAX.flatPlan().bands.map { it.registers() }, flat.bands.map { it.registers() })
         // the factory slot is also what a disabled band leaves behind
         val withDisabled = trn.plan(listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0), Band("b", FilterType.PEAK, 2000.0, 3.0, 1.0, enabled = false)), -4.0) as DevicePlan.Ready
         assertEquals(flat.bands[1].registers(), withDisabled.bands[1].registers())
@@ -170,26 +171,35 @@ class TrnWriteTest {
         assertEquals(10, trn.caps.bands)
         assertEquals(0x43E8, trn.caps.productId)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), trn.caps.types)
-        // beyond the editor caps, pass filters and a preamp above 0 stay refused
-        assertTrue(trn.plan(listOf(Band("x", FilterType.PEAK, 500.0, -10.4, 0.1)), -4.0) is DevicePlan.Rejected)
+        // The PC capture at -10.4 dB fits. Pass filters still need the phone check.
+        assertTrue(trn.plan(listOf(Band("x", FilterType.PEAK, 500.0, -10.4, 0.1)), -4.0) is DevicePlan.Ready)
         assertTrue(trn.plan(listOf(Band("x", FilterType.LOW_PASS, 18000.0, 0.0, 0.707)), -4.0) is DevicePlan.Rejected)
         assertTrue(trn.plan(listOf(Band("x", FilterType.HIGH_PASS, 30.0, 0.0, 0.707)), -4.0) is DevicePlan.Rejected)
+        for (type in listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF)) {
+            val b = Band("cut", type, 1000.0, -12.0, 0.71)
+            val cut = trn.plan(listOf(b), -6.0) as DevicePlan.Ready
+            assertEquals(-3072, cut.bands.first().registers().gain256)
+            for (g in listOf(-12.1, 10.1)) assertTrue(trn.plan(listOf(b.copy(gainDb = g)), -6.0) is DevicePlan.Rejected)
+        }
         assertTrue(trn.plan(profile, 1.0) is DevicePlan.Rejected)
+        assertTrue(trn.plan(profile, 2.0) is DevicePlan.Rejected)
         assertTrue(trn.plan(profile + List(8) { Band("n$it", FilterType.PEAK, 1000.0, 1.0, 1.0) }, -4.0) is DevicePlan.Rejected) // 11 bands
         assertTrue(trn.supportsAb.not() && trn.experimental)
     }
 
     @Test
-    fun `a TRN high shelf boost at a low corner is refused before anything is sent - there is no exact emulation, the preamp stops at 0 dB - and a higher corner or a cut is sent`() {
-        val trn = DeviceProtocol.TRN
-        assertEquals(0, trn.preampMax)                                       // a boost cannot be moved into a positive overall gain, as the Micro's emulation does
-        fun hs(freq: Double, gain: Double, q: Double = 0.707) = trn.plan(listOf(Band("hs", FilterType.HIGH_SHELF, freq, gain, q)), -4.0)
-        val refused = hs(1000.0, 3.0) as DevicePlan.Rejected
-        assertEquals(listOf(SendBlocked.band(trn.caps.name, 1, FilterType.HIGH_SHELF)), refused.issues)
-        assertTrue(refused.issues.all { SendBlocked.isBandRefusal(it) })
-        // the number is the editor's row: a disabled band before it counts
-        val second = trn.plan(listOf(Band("off", FilterType.PEAK, 500.0, 1.0, 1.0, enabled = false), Band("hs", FilterType.HIGH_SHELF, 1000.0, 3.0, 0.707)), -4.0) as DevicePlan.Rejected
-        assertTrue(second.issues.single().contains("band 2 "), second.issues.toString())
+    fun `a TRN high shelf boost at a low corner is sent with its coefficients wrapped, as on the Max - the TRN plays the registers - and a higher corner or a cut is native`() {
+        val trn = WalkCase.TRN
+        assertEquals(0, trn.preampMax)
+        assertTrue(trn.caps.wrapQ30)
+        fun hs(freq: Double, gain: Double, q: Double = 0.707) = trn.plan(listOf(Band("hs", FilterType.HIGH_SHELF, freq, gain, q)), -6.0)
+        // refused before 1.9.9: a tester's 3000 Hz +5 dB Q 0.35 (Discord, 14.12.2026) and the shipped TREBLE BOOST (7000 Hz +4 dB Q 0.7)
+        for ((f, g, q) in listOf(Triple(1000.0, 3.0, 0.707), Triple(3000.0, 5.0, 0.35), Triple(7000.0, 4.0, 0.7))) {
+            val plan = hs(f, g, q) as DevicePlan.Ready
+            val report = WalkPlay.bandWriteReport(plan.bands[0], 0, WalkPlay.TRN_BAND_LEN)
+            assertContentEquals(WalkPlay.computeIir(plan.bands[0].freq, plan.bands[0].gainDb, plan.bands[0].q, plan.bands[0].typeCode, plan.bands[0].rateHz, wrapQ30 = true), report.copyOfRange(8, 28), "$f Hz")
+            assertTrue(trn.matches(plan, plan.bands.map { it.registers() }, plan.preampDb), "$f Hz")
+        }
         assertTrue(hs(10000.0, 3.0) is DevicePlan.Ready)                     // the same shelf at a high corner is native
         assertTrue(hs(1000.0, -3.0) is DevicePlan.Ready)                     // a cut at the low corner is native too
     }
@@ -199,7 +209,7 @@ class TrnWriteTest {
         val band = w(0, 1000.0, 3.0, 1.0, WalkPlay.TYPE_PK)
         assertEquals(0x18, WalkPlay.bandWriteReport(band, 0)[3].toInt())
         assertEquals(0x21, WalkPlay.bandWriteReport(band, 0, WalkPlay.TRN_BAND_LEN)[3].toInt())
-        for (p in listOf(DeviceProtocol.MICRO, DeviceProtocol.MAX)) {
+        for (p in listOf(WalkCase.MICRO, WalkCase.MAX)) {
             val plan = p.plan(listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0)), -4.0) as DevicePlan.Ready
             val old = WalkPlay.writeSequence(plan.bands, plan.preampDb.toDouble(), 101, commit = true)
             val now = p.writeSequence(plan, 101)
@@ -207,8 +217,8 @@ class TrnWriteTest {
             assertEquals(old.map { it.delayAfterMs }, now.map { it.delayAfterMs }, p.name)
             assertTrue(now.filter { it.report[2].toInt() == WalkPlay.CMD_PEQ }.all { it.report[3].toInt() == 0x18 })
         }
-        assertEquals(DeviceTarget.TRN, DeviceTarget.of(DeviceProtocol.TRN))
-        assertEquals(DeviceTarget.MAX, DeviceTarget.of(DeviceProtocol.MAX))
-        assertEquals(DeviceTarget.MICRO, DeviceTarget.of(DeviceProtocol.MICRO))
+        assertEquals(TestDac.TRN, TestDac.of(WalkCase.TRN))
+        assertEquals(TestDac.MAX, TestDac.of(WalkCase.MAX))
+        assertEquals(TestDac.MICRO, TestDac.of(WalkCase.MICRO))
     }
 }

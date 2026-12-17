@@ -19,7 +19,7 @@ class NativeHidMinimumTest {
         "05 0c 09 01 a1 01 85 01 15 00 25 01 75 01 95 02 09 e9 09 ea 81 02 95 02 09 cd 09 cf 81 02 95 04 81 01 06 01 ff 85 4b 75 08 95 0a 09 01 81 03 " +
             "95 0a 09 02 91 02 85 54 75 08 95 0a 09 03 81 03 95 0a 09 04 91 02 c0")
     private val shape = NativeHidReports.parse(allegroDescriptor, undefinedDesktop = true)
-    private val allegro = DeviceTarget.ALLEGRO_MINI
+    private val allegro = TestDac.ALLEGRO_MINI
 
     /** The same descriptor with report 0x4B declared [n] bytes long each way (the `95 0a` count items of 0x4B are the first two). */
     private fun shapeWith(n: Int): NativeHidReports.Shape {
@@ -45,26 +45,26 @@ class NativeHidMinimumTest {
     }
 
     @Test fun `the same small report still fails for FiiO, the Dawn Pro 2 and the Echo-A, FiiO at its 17`() {
-        val fiio = assertFailsWith<IllegalArgumentException> { shape.qualify(DeviceTarget.KA15, 0x4B) }
+        val fiio = assertFailsWith<IllegalArgumentException> { shape.qualify(TestDac.KA15, 0x4B) }
         assertTrue("at least 17" in fiio.message!!, fiio.message)
-        assertEquals(17, NativeHidReports.minimumRawBytes(DeviceTarget.KA15, NativeHidReports.Kind.INPUT))
-        assertFailsWith<IllegalArgumentException> { shape.qualify(DeviceTarget.DAWN_PRO_2, 0x4B) }
-        assertFailsWith<IllegalArgumentException> { shape.qualify(DeviceTarget.ECHO_A, 0x4B) }
+        assertEquals(17, NativeHidReports.minimumRawBytes(TestDac.KA15, NativeHidReports.Kind.INPUT))
+        assertFailsWith<IllegalArgumentException> { shape.qualify(TestDac.DAWN_PRO_2, 0x4B) }
+        assertFailsWith<IllegalArgumentException> { shape.qualify(TestDac.ECHO_A, 0x4B) }
         // the edge of FiiO's proof: 16 bytes with the ID fails, 17 passes (and the Allegro still takes both)
-        assertFailsWith<IllegalArgumentException> { shapeWith(15).qualify(DeviceTarget.KA15, 0x4B) }
-        shapeWith(16).qualify(DeviceTarget.KA15, 0x4B)
+        assertFailsWith<IllegalArgumentException> { shapeWith(15).qualify(TestDac.KA15, 0x4B) }
+        shapeWith(16).qualify(TestDac.KA15, 0x4B)
         shapeWith(16).qualify(allegro, 0x4B)
     }
 
     @Test fun `every FiiO target keeps 17, the Dawn Pro 2 its band frames and the Echo-A its 64`() {
-        for (t in listOf(DeviceTarget.KA15, DeviceTarget.K13, DeviceTarget.MELODY, DeviceTarget.TINY_A))
+        for (t in listOf(TestDac.KA15, TestDac.K13, TestDac.MELODY, TestDac.TINY_A))
             for (k in listOf(NativeHidReports.Kind.INPUT, NativeHidReports.Kind.OUTPUT)) assertEquals(17, NativeHidReports.minimumRawBytes(t, k))
-        assertEquals(1 + 36, NativeHidReports.minimumRawBytes(DeviceTarget.DAWN_PRO_2, NativeHidReports.Kind.INPUT))
-        assertEquals(1 + 37, NativeHidReports.minimumRawBytes(DeviceTarget.DAWN_PRO_2, NativeHidReports.Kind.OUTPUT))
-        for (k in listOf(NativeHidReports.Kind.INPUT, NativeHidReports.Kind.OUTPUT)) assertEquals(64, NativeHidReports.minimumRawBytes(DeviceTarget.ECHO_A, k))
+        assertEquals(1 + 36, NativeHidReports.minimumRawBytes(TestDac.DAWN_PRO_2, NativeHidReports.Kind.INPUT))
+        assertEquals(1 + 37, NativeHidReports.minimumRawBytes(TestDac.DAWN_PRO_2, NativeHidReports.Kind.OUTPUT))
+        for (k in listOf(NativeHidReports.Kind.INPUT, NativeHidReports.Kind.OUTPUT)) assertEquals(64, NativeHidReports.minimumRawBytes(TestDac.ECHO_A, k))
         // the Dawn Pro 2's real descriptor (64 bytes each way, 21.10.2026) is accepted
         val dawnHex = requireNotNull(NativeHidMinimumTest::class.java.getResourceAsStream("/bench/dawn-pro-2-descriptor.hex")).use { it.readBytes() }.decodeToString()
-        NativeHidReports.parse(bytes(dawnHex.lines().filterNot { it.startsWith("#") }.joinToString(" ")), undefinedDesktop = true).qualify(DeviceTarget.DAWN_PRO_2, 0x4B)
+        NativeHidReports.parse(bytes(dawnHex.lines().filterNot { it.startsWith("#") }.joinToString(" ")), undefinedDesktop = true).qualify(TestDac.DAWN_PRO_2, 0x4B)
     }
 
     @Test fun `the Echo-A's real descriptor from the phone (63 data bytes each way, run 2026-10-22-moondrop-echo-a-01-phone) is accepted at the 64 the session needs`() {
@@ -72,13 +72,13 @@ class NativeHidMinimumTest {
             "95 3f 09 02 91 02 85 54 75 08 95 3f 09 03 81 03 95 3f 09 04 91 02 c0")
         val s = NativeHidReports.parse(echo, undefinedDesktop = true)
         assertEquals(64, s.rawSize(0x4B, NativeHidReports.Kind.INPUT)); assertEquals(64, s.rawSize(0x4B, NativeHidReports.Kind.OUTPUT))
-        s.qualify(DeviceTarget.ECHO_A, 0x4B)
+        s.qualify(TestDac.ECHO_A, 0x4B)
         // the Allegro Mini's 11 bytes would not do for the Echo-A, and the Echo-A's 64 is more than the Allegro Mini needs
         s.qualify(allegro, 0x4B)
     }
 
     @Test fun `a Micro, Max or TRN is not opened through a descriptor`() {
-        assertFailsWith<IllegalStateException> { NativeHidReports.minimumRawBytes(DeviceTarget.MICRO, NativeHidReports.Kind.INPUT) }
+        assertFailsWith<IllegalStateException> { NativeHidReports.minimumRawBytes(TestDac.MICRO, NativeHidReports.Kind.INPUT) }
     }
 
     @Test fun `every frame the KT session builds fits the 10-byte wire, and a 10-byte reply is a valid input report`() {

@@ -1,0 +1,301 @@
+package io.github.chronosauros.contour.model
+
+import android.content.Context
+import androidx.compose.runtime.*
+import io.github.chronosauros.contour.R
+import io.github.chronosauros.contour.core.*
+import io.github.chronosauros.contour.device.*
+import io.github.chronosauros.contour.platform.ContourAppContainer
+import io.github.chronosauros.contour.session.*
+import io.github.chronosauros.contour.ui.UiText
+import io.github.chronosauros.contour.ui.text
+import io.github.chronosauros.contour.usb.TestWatch
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+
+enum class Link { NO_DAC, NEEDS_PERMISSION, CONNECTED }
+
+/** Process-owned Compose projection. The hub, including its scope and journal, outlives every screen. */
+class AppSession internal constructor(
+    internal val app: ContourAppContainer,
+    internal val model: AppModel,
+    internal val scope: CoroutineScope,
+    context: Context? = null,
+    val isSimulated: Boolean = false,
+    internal val planner: CoroutineDispatcher = Dispatchers.Default,
+) {
+    internal val hub get() = app.hub
+    internal val profiles = SessionProfiles(hub, context?.getSharedPreferences("slot_records", 0), isSimulated, planner)
+    internal val trims = VolumeTrims(context.takeUnless { isSimulated })
+    internal val actions = SessionActions(this, context)
+    val settings = SessionSettings(this, context)
+    val reset = ResetActions(this)
+    val sender = Sender(model, this, scope)
+    val editor = DacEditor(model, this)
+
+    var state by mutableStateOf(hub.uiState.value)
+        private set
+    val caps get() = state.capabilities
+    val connected get() = state.hub as? HubState.Connected
+    val connectionEpoch get() = connected?.epoch ?: -1L
+    var snapshot by mutableStateOf<DacRead?>(null)
+        private set
+    var protocol by mutableStateOf(model.editors.default)
+        private set
+    var record by mutableStateOf<DeviceRecord?>(null)
+        private set
+    var addedDac by mutableStateOf<AddedDac?>(null)
+        private set
+    var onPermission: ((AttachedEndpoint) -> Unit)? = null
+        set(value) {
+            field = value
+            requestReplugPermission()
+        }
+    private val requested = mutableSetOf<PhysicalEndpointId>()
+
+    internal fun requestReplugPermission() {
+        val ask = onPermission ?: return
+        val e = permission ?: return
+        if (e.transport != TransportKind.USB_HID || e.id in requested) return
+        val wait = state.hub as? HubState.AwaitingReturn
+        // Android may withhold the product name until the grant. Limit automatic
+        // requests to the planned USB identities. The hub still verifies the return.
+        val expected = wait != null && wait.departure.returnsAs.any {
+            it.recordId == wait.unit.recordId && (e.vid to e.pid) in it.usbIds
+        }
+        val pending = app.pendingAdded(e)
+        if (expected || pending != null && (verifyingSave && pending == addedDac ||
+                TestWatch.awaitsReplug(TestWatch.Id(pending.vid, pending.pid, pending.name)))) {
+            requested.add(e.id)
+            ask(e)
+        }
+    }
+    var picking by mutableStateOf(false)
+    var inspected by mutableStateOf<DacState?>(null)
+        private set
+    var interruptedSend by mutableStateOf<UiText?>(null)
+        private set
+    var interruptedReadAgain by mutableStateOf(false)
+        private set
+    fun dismissInterruptedSend() {
+        interruptedSend = null
+        interruptedReadAgain = false
+    }
+
+    internal fun interrupted(reason: UiText, revision: Long) {
+        interruptedSend = reason
+        interruptedReadAgain = snapshot != null && state.readRevision > revision
+    }
+
+    private var refusedName by mutableStateOf<String?>(null)
+    val bluetoothRefusedName get() = refusedName?.takeIf {
+        state.hub == HubState.Disconnected || state.hub is HubState.Error
+    }
+    val permission get() = (state.hub as? HubState.NeedsPermission)?.endpoint ?:
+        (state.hub as? HubState.AwaitingReturn)?.needsPermission
+    val verifyingSave get() = state.hub is HubState.AwaitingReturn
+    val tapToConnect get() = bluetoothRefusedName != null || permission != null || state.hub is HubState.Ambiguous || state.hub is HubState.Error
+    val link get() = when {
+        tapToConnect -> Link.NEEDS_PERMISSION
+        state.hub == HubState.Disconnected -> Link.NO_DAC
+        else -> Link.CONNECTED
+    }
+    val viaBluetooth get() = connected?.unit?.routeId == "bt-rfcomm" || permission?.transport == TransportKind.BT_RFCOMM
+    val connecting get() = state.hub is HubState.Connecting
+    val scanning get() = state.busy == BusyKind.SCAN
+    val transferring get() = connecting || state.busy in setOf(BusyKind.SELECT, BusyKind.RENAME, BusyKind.READ, BusyKind.VERIFY)
+    val busy get() = state.busy != null || connecting || verifyingSave || settings.pending ||
+        actions.active || reset.running || sender.sendingId != null || sender.abBusy
+    val error get() = if (bluetoothRefusedName == null) state.failure?.text(abDeviceName) else null
+    internal val abDeviceName get() = record?.name?.takeUnless {
+        snapshot?.bands?.any { b -> b.enabled && b.type.isPass } == true
+    }
+    val requiresWatch get() = caps?.requiresTesterWatch == true
+    val abBypassed get() = (state.ab as? AbState.Active)?.playingB == true
+    val slotPicker get() = caps?.canSelect == true && pickerSlots.size > 1
+    val pickerSlots get() = caps?.slots?.user?.sorted().orEmpty()
+    val slotLabels get() = caps?.slots?.labels.orEmpty()
+    // Some banks retain the manufacturer's own names on the wire and use ledger labels in Tune.
+    val localNames get() = snapshot?.raw?.localNameKey != null
+    val slotNames get() = localNames || caps?.slots?.namesMode == NamesMode.DEVICE
+    val playingSlot get() = snapshot?.raw?.activeSlot?.takeIf { it.kind == SlotKind.USER }?.index
+    val chosenSlot get() = playingSlot?.takeIf { slotPicker }
+    val destinationActive get() = playingSlot != null && snapshot != null
+    private val customSlot get() = caps?.slots?.user?.singleOrNull()?.takeIf {
+        snapshot?.raw?.settings?.get("preset") != null && caps?.canSelect == true && caps?.readOnly == false
+    }
+    val readOnly get() = caps?.readOnly == true || (destinationActive && caps?.canWrite == false) ||
+        (snapshot != null && !destinationActive && !slotPicker && customSlot == null)
+    val nameLength get() = protocol.nameLength
+    val localSlotTitle get() = if (localNames) chosenSlot?.let(::slotName) else null
+    val presetLabel get() = snapshot?.raw?.settings?.get("preset")?.let { index ->
+        slotLabels[index] ?: settings.rows.firstOrNull { it.id == "preset" }?.options?.getOrNull(index)
+    }?.uppercase()
+    val alternateBank get() = connected?.unit?.routeId == "usb-hid-uac1"
+    fun destinationSlot() = playingSlot ?: customSlot
+    fun canRenameSlot(slot: Int) = caps?.canRename == true && slot in pickerSlots && nameLength > 0
+    fun slotName(slot: Int): String? {
+        val raw = snapshot?.raw
+        val stored = ledger?.takeIf { it.recordId == raw?.unit?.recordId && it.routeId == raw.unit.routeId }
+        val stamp = stored?.fingerprints?.get(slot)
+        val valid = raw?.activeSlot?.index != slot || stamp == null ||
+            stamp == raw.fingerprint || stamp == raw.localNameKey
+        return raw?.slotNames?.get(slot)?.takeIf { it.isNotBlank() }
+            ?: stored?.names?.get(slot)?.takeIf { valid } ?: slotLabels[slot]
+    }
+    fun holds(slot: Int, profile: Profile) = slot == playingSlot && sender.isOnDac(profile)
+    fun sendIssues(profile: Profile) = DeviceFit.blockIssues(protocol, profile)
+    fun blockLabel(issues: List<String>) = UiText.Core(DeviceFit.blockLabel(issues))
+    private var ledger by mutableStateOf<SlotLedger?>(null)
+    private var lastEpoch: Long? = null
+    private var lastReadTarget: DeviceEditorSpec? = null
+    private var firstRead: DacRead? = null
+    private var comparison: Job? = null
+
+    init {
+        app.bt?.let { host -> scope.launch { host.refusedDeviceName.collect { refusedName = it } } }
+        scope.launch { hub.uiState.collect { present(it) } }
+        scope.launch {
+            snapshotFlow { model.profiles.flatMap { listOf(it, model.savedProfile(it)) } to model.loading }
+                .collectLatest { (_, loading) -> if (!loading) compare() }
+        }
+    }
+
+    /** Called after an operation too, since its receipt can arrive before the Main collector. */
+    internal fun present(next: SessionUiState = hub.uiState.value) {
+        val prior = state
+        state = next
+        val h = next.hub
+        if (h !is HubState.Ambiguous) picking = false
+        if (h !is HubState.Ambiguous || (prior.hub as? HubState.Ambiguous)?.endpoints != h.endpoints)
+            inspected = null
+        val unit = when (h) {
+            is HubState.Connected -> h.unit
+            is HubState.Connecting -> h.unit
+            is HubState.AwaitingReturn -> h.unit
+            else -> null
+        }
+        val id = unit?.recordId ?: permission?.let(::entry)?.id
+        val restricted = next.capabilities?.readOnly ?: (permission?.uac2Audio == false)
+        val spec = id?.let { app.editors.find(it, unit?.routeId ?: "usb-hid", restricted) }
+        if (spec == null) protocol = model.editors.default
+        else if (protocol.record != spec.record || protocol.routeId != spec.routeId) protocol = spec
+        record = spec?.record
+        addedDac = record?.let { app.addedDac(it.id) }
+        model.protocol = protocol
+        if (record != null) model.importTarget = protocol
+        val newConnection = h is HubState.Connected && lastEpoch != h.epoch
+        if (h is HubState.Connected && newConnection) {
+            lastEpoch = h.epoch
+            requested.clear()
+            ledger = runCatching { app.stores.ledger.read(h.unit.recordId, h.unit.routeId) }.getOrNull()
+            h.reconciled?.let {
+                if (it is VerificationResult.Verified) dismissInterruptedSend()
+                else interrupted(it.text(), prior.readRevision)
+            }
+        }
+        (next.scan as? SlotScanState.Complete)?.ledger?.let { ledger = it }
+        if (h is HubState.Ambiguous && prior.hub != h)
+            h.reconciled?.let { interrupted(it.text(), next.readRevision) }
+        if (prior.ab is AbState.Active && (h !is HubState.Connected || newConnection))
+            model.abRestoreFailure = UiText.res(R.string.reason_dac_detached)
+        val raw = connected?.dacState
+        val trim = trims.of(protocol)
+        val before = snapshot
+        if (raw != before?.raw || raw != null && (before?.trim != trim || newConnection)) {
+            snapshot = raw?.let { DacRead(it, protocol, trim) }
+            val s = snapshot
+            if (s != null) {
+                val changedBank = lastReadTarget?.let {
+                    it.record.id == s.target.record.id && it.routeId != s.target.routeId
+                } == true
+                lastReadTarget = s.target
+                if ((newConnection || before == null || firstRead === before) && sender.sendingId == null &&
+                    (!settings.pending || changedBank) && !reset.running)
+                    firstRead = s
+                if (s.raw.settings["preset"] != before?.raw?.settings?.get("preset")) {
+                    sender.presetRead()
+                    if (sender.sendingId == null) firstRead = s
+                }
+                settings.read(s)
+                compare()
+            } else {
+                firstRead = null
+                ledger = null
+                settings.clear()
+            }
+        }
+        if (snapshot == null) interruptedReadAgain = false
+        else if (interruptedSend != null && next.readRevision > prior.readRevision) interruptedReadAgain = true
+        reset.observe(next)
+        actions.watch(next)
+        requestReplugPermission()
+    }
+
+    internal fun compare(force: Boolean = false) {
+        val s = snapshot ?: return
+        val epoch = connectionEpoch
+        comparison?.cancel()
+        comparison = scope.launch {
+            if (model.loading) snapshotFlow { model.loading }.first { !it }
+            if (model.loadError || snapshot !== s) return@launch
+            try {
+                profiles.compare(s, epoch, model.profiles.flatMap { listOf(it, model.savedProfile(it)) }, force)
+                if (firstRead === s && snapshot === s && hub.state.value == connected) {
+                    firstRead = null
+                    editor.connected(s)
+                }
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                if (snapshot === s && connected == hub.state.value) model.notice = Notice(SessionFailure.from(e).code.text())
+            }
+        }
+    }
+
+    internal fun entry(e: AttachedEndpoint): CatalogEntry? {
+        val resolver = DeviceResolver(app.catalog)
+        return if (e.transport == TransportKind.BT_RFCOMM)
+            (resolver.resolveBluetooth(e.name, e.sdpUuid, app.channel) as? BtResolution.Matched)?.entry
+        else (hub.overlay.resolveUsb(e) as? UsbResolution.Matched)?.entry
+    }
+
+    fun connect(): Boolean {
+        permission?.let { onPermission?.invoke(it); return true }
+        if (state.hub is HubState.Ambiguous) { picking = true; return true }
+        if (busy) return false
+        if (connected != null) read() else {
+            app.usb?.refresh()
+            app.bt?.retry()
+            refusedName = app.bt?.refusedDeviceName?.value
+        }
+        return true
+    }
+
+    fun inspect(endpoint: AttachedEndpoint) {
+        val selection = state.hub as? HubState.Ambiguous ?: return
+        if (!endpoint.permitted) { onPermission?.invoke(endpoint); return }
+        actions.run {
+            val read = hub.readSelected(endpoint.id, selection.epoch)
+            if ((hub.state.value as? HubState.Ambiguous)?.endpoints == selection.endpoints) inspected = read
+        }
+    }
+
+    fun read() {
+        val epoch = connectionEpoch
+        if (epoch >= 0 && !busy && !abBypassed) actions.run { ReadFlow(hub).read(epoch) }
+    }
+
+    fun renameSlot(slot: Int, name: String) {
+        if (!canRenameSlot(slot) || busy || abBypassed || name.isBlank() ||
+            name != sanitizedSlotName(name, nameLength)) return
+        val epoch = connectionEpoch
+        actions.run {
+            val result = hub.slots.rename(SlotRef(slot, SlotKind.USER), name, epoch, explicitUserAction = true)
+            if (result !is VerificationResult.Verified) model.notice = Notice(hub.uiState.value.failure?.text() ?: result.text())
+        }
+    }
+}
+
+internal fun sanitizedSlotName(text: String, length: Int) =
+    Families.sanitizeSlotName(text, length)

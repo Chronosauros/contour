@@ -103,6 +103,7 @@
     ]
   },
   "tested": {
+    "hardwareProofs": ["Issue #2, 2026-12-03. FW 0.7. Eight bands on slot 7. Owner confirmed PEAK, both shelves and -5 dB pre-gain after unplug."],
     "date": "2026-12-03",
     "firmware": "0.7",
     "contour": "1.8.3-freedsptest2 (47) and 1.8.5-freedsptest3 (51), run by a Mini owner on their Android phone; the four checks below are theirs, not Contour's",
@@ -131,5 +132,137 @@
       { "name": "ajmalabdulla93-sudo", "url": "https://github.com/ajmalabdulla93-sudo" },
       { "name": "riedel", "url": "https://github.com/riedel" }
     ]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-12-02",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13784, "pid": 39124, "productName": "FreeDSP Mini", "matchByName": false, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 25, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "vendorSpec": {
+      "bands": {"value": 8, "origin": "vendor", "evidence": "MOONDROP Hub PID 98D4, class defaults on 2026-12-02 (usb.notes)."},
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub PID 98D4, class defaults on 2026-12-02 (usb.notes)."
+      },
+      "gainDb": {
+        "value": {"min": -18, "max": 12},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub PID 98D4, class defaults on 2026-12-02 (usb.notes)."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub PID 98D4, class defaults on 2026-12-02 (usb.notes)."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS"],
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub PID 98D4, class defaults on 2026-12-02 (usb.notes)."
+      },
+      "preamp": {
+        "value": {"min": -128, "max": 0, "step": 0.1},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub PID 98D4, class defaults on 2026-12-02 (usb.notes)."
+      }
+    },
+    "stored": {
+      "bands": {
+        "value": 8,
+        "origin": "readback",
+        "evidence": "Issue #2, 2026-12-03. FW 0.7. Eight bands on slot 7. Owner confirmed PEAK, both shelves and -5 dB pre-gain after unplug."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub PID 98D4, class defaults on 2026-12-02 (usb.notes). The owner verified selected values only."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "unverified_template",
+        "evidence": "FreeDSP-Studio and devicePEQ Mini profiles. Issue #2 lacks endpoint tests. Hub permits cuts to -18 dB."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub PID 98D4, class defaults on 2026-12-02 (usb.notes). The owner verified selected values only."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "readback",
+        "evidence": "Issue #2 test 2 and test 3 checklists confirmed PEAK, LS +4 dB and HS -3 dB. HS boost and pass filters untested."
+      },
+      "preamp": {
+        "value": {"min": -30, "max": 0, "step": 0.1},
+        "origin": "unverified_template",
+        "evidence": "Contour Mini send range on slot 7. Issue #2 verified -5 dB, endpoints untested."
+      },
+      "preampWholeDb": {
+        "value": false,
+        "origin": "vendor",
+        "evidence": "MOONDROP Hub PID 98D4, class defaults on 2026-12-02 (usb.notes). The owner verified selected values only."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "Issue #2, 2026-12-03. No measured frequency response or comparison of registers with coefficient bytes."
+      }
+    },
+    "wireEncoding": {
+      "format": "Moondrop HID 0x4B, LEN 33, Q8.8 gain, Q and pre-gain (0x23), signed Q30 at 96000 Hz, Hub slope S = Q, no wrap. Read eight bands and pre-gain before both saves on slot 7 only"
+    },
+    "appPolicy": [
+      {
+        "key": "stored.preamp.min",
+        "value": "-30",
+        "decidedAt": "2026-11-11",
+        "reason": "Contour limits the editable cut to 30 dB even when the vendor tool allows more."
+      }
+    ],
+    "unknown": [
+      "acoustic.designRateHz",
+      "acoustic.shelfForm",
+      "acoustic.qScale",
+      "independent verification of post-save readback",
+      "HIGH_SHELF boost",
+      "stored.gainDb",
+      "stored.preamp",
+      "acoustic.dspExecution"
+    ]
+  },
+  "settingsModel": [
+    {
+      "id": "eq-index",
+      "storedWritable": {
+        "value": false,
+        "origin": "readback",
+        "evidence": "Issue #2 read slot 7 from band replies. No slot-switch command on the Mini."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "pre-gain",
+      "storedWritable": {
+        "value": false,
+        "origin": "readback",
+        "evidence": "Issue #2 verified -5 dB with EQ. Read only as a standalone row per FamilySettings."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

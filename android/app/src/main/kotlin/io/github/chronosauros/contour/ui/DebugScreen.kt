@@ -45,8 +45,8 @@ import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.kit.NodeFeel
 import io.github.chronosauros.contour.ui.kit.PreampFeel
 import io.github.chronosauros.contour.ui.kit.QFeel
-import io.github.chronosauros.contour.usb.DeviceController
-import io.github.chronosauros.contour.usb.Link
+import io.github.chronosauros.contour.model.AppSession
+import io.github.chronosauros.contour.model.Link
 import io.github.chronosauros.contour.usb.UsbLog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DebugScreen(device: DeviceController, onClose: () -> Unit) {
+fun DebugScreen(device: AppSession, onClose: () -> Unit) {
     var licences by remember { mutableStateOf(false) }
     var hapticsLab by remember { mutableStateOf(false) }
     if (licences) {
@@ -70,11 +70,8 @@ fun DebugScreen(device: DeviceController, onClose: () -> Unit) {
     }
     BackHandler(onBack = onClose)
     val snapshot = device.snapshot
-    val lastWrite = device.lastWrite
+    val lastWrite = device.state.verification
     val onRead = device::read
-    val onTestWrite = device::serviceTestWrite
-    val onRestoreFlat = device::serviceRestoreFlat
-    var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     val lines by UsbLog.lines.collectAsState()
     val connected = device.link == Link.CONNECTED && !device.busy
 
@@ -94,54 +91,14 @@ fun DebugScreen(device: DeviceController, onClose: () -> Unit) {
                         device.busy -> "DAC: busy"
                         device.link == Link.NO_DAC -> "DAC: not connected"
                         device.link == Link.NEEDS_PERMISSION -> "DAC: needs permission"
-                        else -> "DAC: connected" + (snapshot?.firmware?.let { ", firmware $it" } ?: "")
+                        else -> "DAC: connected"
                     } + (device.error?.let { " - error: ${it.asString()}" } ?: ""),
                 )
-                if (device.protocol.isFamily) {
-                    val verified = device.protocol.run { moondrop?.hardwareVerified == true || ktMicro?.hardwareVerified == true || gen1?.hardwareVerified == true || fosi?.hardwareVerified == true || echo?.hardwareVerified == true } // Dawn Pro 2 and Allegro Mini since 25.10.2026
-                    Text(device.protocol.caps.name + if (device.protocol.readOnly) " - READ ONLY, not verified on hardware" else if (verified) "" else " - not verified on hardware")
-                } else if (device.protocol.experimental) {
-                    Text(device.protocol.caps.name)
-                    Text(
-                        "${device.protocol.caps.bands}-band PEQ with native shelves. A/B is unavailable on the ${device.protocol.caps.name}.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if (device.link == Link.NEEDS_PERMISSION) Button(onClick = device::requestPermission) { Text("Ask for USB permission") }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onRead, enabled = connected) { Text("Read from DAC") }
-                    Button(
-                        onClick = { confirm = "Write band 1 gain -0.5 dB to the DAC and save it to its flash?" to onTestWrite },
-                        enabled = connected && !device.protocol.experimental,
-                    ) { Text("Send test: band 1 -0.5 dB") }
-                    Button(
-                        onClick = {
-                            confirm = (if (device.protocol.experimental) "Write the flat EQ (${device.protocol.caps.bands} x 0 dB, preamp 0) to the DAC and save it to its flash?"
-                                else "Write the factory flat EQ (8 x 0 dB, preamp 0) to the DAC and save it to its flash?") to onRestoreFlat
-                        },
-                        enabled = connected && !device.protocol.native,
-                    ) { Text("Restore flat") }
-                }
-                snapshot?.let { s ->
-                    Text(
-                        "slot ${s.slot}, preamp ${s.preampDb ?: s.shownPreamp} dB, read ${s.readMs} ms\n" + (s.familyState?.describe() ?: s.nativeState?.describe() ?: s.bands.joinToString("\n") { b ->
-                            val r = b.registers
-                            "%d  %s %7.1f Hz %6.2f dB Q %.3f   raw f=%d q=%d g=%d t=%d".format(
-                                r.index + 1, b.type.name.take(2), b.freqHz, b.gainDb, b.q, r.freq, r.q256, r.gain256, r.typeCode,
-                            )
-                        }),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                    )
-                }
-                lastWrite?.let { w ->
-                    Text(
-                        "last write: verified ${if (w.verified) "YES" else if (w.pending != null) "PENDING" else "NO"}, write ${w.writeMs} ms, read-back ${w.readBackMs} ms" +
-                            w.mismatches.joinToString("") { "\n  $it" },
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                    )
-                }
+                device.record?.let { Text(it.name) }
+                if (device.tapToConnect) Button(onClick = { device.connect() }) { Text("Connect") }
+                Button(onClick = onRead, enabled = connected) { Text("Read from DAC") }
+                snapshot?.let { Text(it.describe(), fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+                lastWrite?.let { Text(it.text().asString()) }
                 HorizontalDivider()
                 val listState = rememberLazyListState()
                 LaunchedEffect(lines.lastOrNull()) { if (lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex) }
@@ -152,15 +109,6 @@ fun DebugScreen(device: DeviceController, onClose: () -> Unit) {
         }
     }
 
-    confirm?.let { (question, action) ->
-        AlertDialog(
-            onDismissRequest = { confirm = null },
-            title = { Text("Write to the DAC?") },
-            text = { Text(question) },
-            confirmButton = { TextButton(onClick = { confirm = null; action() }) { Text("Write") } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
-        )
-    }
 }
 
 /**

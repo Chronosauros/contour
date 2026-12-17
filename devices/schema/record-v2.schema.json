@@ -1,0 +1,306 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Contour device record v2",
+  "description": "One DAC model. Run RecordV2Validator as well to check numeric ordering and disjoint slot sets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "id", "name", "vendor", "family", "stage", "addedAt", "transports", "peq",
+    "slots", "settings", "persistence", "ab", "timing", "tested", "driver"
+  ],
+  "properties": {
+    "schemaVersion": {"const": 2},
+    "id": {"$ref": "#/$defs/text"},
+    "name": {"$ref": "#/$defs/text"},
+    "shortName": {"type": ["string", "null"]},
+    "vendor": {"$ref": "#/$defs/text"},
+    "family": {"enum": ["walkplay", "fiio", "ktmicro", "moondrop", "moondrop-gen1", "fosi"]},
+    "variant": {"type": ["string", "null"]},
+    "stage": {"$ref": "#/$defs/stage"},
+    "addedAt": {"type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "transports": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/transport"}},
+    "peq": {"$ref": "#/$defs/peq"},
+    "slots": {"$ref": "#/$defs/slots"},
+    "settings": {"type": "array", "items": {"$ref": "#/$defs/setting"}},
+    "persistence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["writeMode"],
+      "properties": {"writeMode": {"enum": ["ram_only", "explicit_save", "save_disconnects", "auto_commit"]}}
+    },
+    "ab": {"$ref": "#/$defs/ab"},
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minWriteGapMs", "afterSaveMs", "returnWithinMs"],
+      "properties": {
+        "minWriteGapMs": {"$ref": "#/$defs/int"},
+        "afterSaveMs": {"$ref": "#/$defs/int"},
+        "returnWithinMs": {"$ref": "#/$defs/int"}
+      }
+    },
+    "tested": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {"hardwareProofs": {"type": "array", "items": {"type": "string"}}}
+    },
+    "driver": {"type": "object", "description": "Decoded and validated by the selected family."}
+  },
+  "if": {
+    "anyOf": [
+      {"$ref": "#/$defs/stable"},
+      {"properties": {"transports": {"type": "array", "contains": {"$ref": "#/$defs/stable"}}}}
+    ]
+  },
+  "then": {
+    "properties": {
+      "tested": {
+        "type": "object",
+        "required": ["hardwareProofs"],
+        "properties": {"hardwareProofs": {"type": "array", "contains": {"$ref": "#/$defs/text"}}}
+      },
+      "peq": {
+        "type": "object",
+        "allOf": [
+          {
+            "if": {"properties": {"stored": {"type": "object", "required": ["bands"], "properties": {"bands": {"$ref": "#/$defs/template"}}}}},
+            "then": {"properties": {"unknown": {"type": "array", "contains": {"const": "stored.bands"}}}}
+          },
+          {
+            "if": {"properties": {"stored": {"type": "object", "required": ["freqHz"], "properties": {"freqHz": {"$ref": "#/$defs/template"}}}}},
+            "then": {"properties": {"unknown": {"type": "array", "contains": {"const": "stored.freqHz"}}}}
+          },
+          {
+            "if": {"properties": {"stored": {"type": "object", "required": ["gainDb"], "properties": {"gainDb": {"$ref": "#/$defs/template"}}}}},
+            "then": {"properties": {"unknown": {"type": "array", "contains": {"const": "stored.gainDb"}}}}
+          },
+          {
+            "if": {"properties": {"stored": {"type": "object", "required": ["q"], "properties": {"q": {"$ref": "#/$defs/template"}}}}},
+            "then": {"properties": {"unknown": {"type": "array", "contains": {"const": "stored.q"}}}}
+          },
+          {
+            "if": {"properties": {"stored": {"type": "object", "required": ["types"], "properties": {"types": {"$ref": "#/$defs/template"}}}}},
+            "then": {"properties": {"unknown": {"type": "array", "contains": {"const": "stored.types"}}}}
+          },
+          {
+            "if": {"properties": {"stored": {"type": "object", "required": ["shelfGainDb"], "properties": {"shelfGainDb": {"$ref": "#/$defs/template"}}}}},
+            "then": {"properties": {"unknown": {"type": "array", "contains": {"const": "stored.shelfGainDb"}}}}
+          },
+          {
+            "if": {"properties": {"stored": {"type": "object", "required": ["shelfQ"], "properties": {"shelfQ": {"$ref": "#/$defs/template"}}}}},
+            "then": {"properties": {"unknown": {"type": "array", "contains": {"const": "stored.shelfQ"}}}}
+          },
+          {
+            "if": {"properties": {"stored": {"type": "object", "required": ["preamp"], "properties": {"preamp": {"$ref": "#/$defs/template"}}}}},
+            "then": {"properties": {"unknown": {"type": "array", "contains": {"const": "stored.preamp"}}}}
+          },
+          {
+            "if": {"properties": {"stored": {"type": "object", "required": ["preampWholeDb"], "properties": {"preampWholeDb": {"$ref": "#/$defs/template"}}}}},
+            "then": {"properties": {"unknown": {"type": "array", "contains": {"const": "stored.preampWholeDb"}}}}
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "int": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
+    "strings": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "integers": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/int"}},
+    "stage": {"enum": ["report", "beta", "stable"]},
+    "stable": {"type": "object", "required": ["stage"], "properties": {"stage": {"const": "stable"}}},
+    "template": {"type": "object", "properties": {"origin": {"const": "unverified_template"}}},
+    "limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "origin", "evidence"],
+      "properties": {
+        "value": true,
+        "origin": {"enum": ["measured", "readback", "vendor", "owner_policy", "unverified_template"]},
+        "evidence": {"$ref": "#/$defs/text"}
+      }
+    },
+    "booleanLimit": {
+      "type": "object", "$ref": "#/$defs/limit",
+      "properties": {"value": {"type": "boolean"}}
+    },
+    "numberLimit": {
+      "type": "object", "$ref": "#/$defs/limit",
+      "properties": {"value": {"type": "number"}}
+    },
+    "rangeLimit": {
+      "type": "object", "$ref": "#/$defs/limit",
+      "properties": {
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {
+            "min": {"type": "number"},
+            "max": {"type": "number"},
+            "step": {"type": ["number", "null"]}
+          }
+        }
+      }
+    },
+    "optionalRange": {"anyOf": [{"$ref": "#/$defs/rangeLimit"}, {"type": "null"}]},
+    "optionalBoolean": {"anyOf": [{"$ref": "#/$defs/booleanLimit"}, {"type": "null"}]},
+    "optionalNumber": {"anyOf": [{"$ref": "#/$defs/numberLimit"}, {"type": "null"}]},
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bands", "freqHz", "gainDb", "q", "types"],
+      "properties": {
+        "bands": {"type": "object", "$ref": "#/$defs/limit", "properties": {"value": {"$ref": "#/$defs/int"}}},
+        "freqHz": {"$ref": "#/$defs/rangeLimit"},
+        "gainDb": {"$ref": "#/$defs/rangeLimit"},
+        "q": {"$ref": "#/$defs/rangeLimit"},
+        "types": {
+          "type": "object", "$ref": "#/$defs/limit",
+          "properties": {
+            "value": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {"enum": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS", "BAND_PASS", "ALL_PASS", "NOTCH", "BAND_STOP"]}
+            }
+          }
+        },
+        "shelfGainDb": {"$ref": "#/$defs/optionalRange"},
+        "shelfQ": {"$ref": "#/$defs/optionalRange"},
+        "preamp": {"$ref": "#/$defs/optionalRange"},
+        "preampWholeDb": {"$ref": "#/$defs/optionalBoolean"}
+      }
+    },
+    "acoustic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dspExecution"],
+      "properties": {
+        "dspExecution": {
+          "type": "object", "$ref": "#/$defs/limit",
+          "properties": {"value": {"enum": ["REGISTERS", "COEFFICIENTS", "HYBRID", "UNKNOWN"]}}
+        },
+        "qScale": {"$ref": "#/$defs/optionalNumber"},
+        "shelfForm": {
+          "anyOf": [
+            {"type": "object", "$ref": "#/$defs/limit", "properties": {"value": {"enum": ["SLOPE", "Q"]}}},
+            {"type": "null"}
+          ]
+        },
+        "designRateHz": {"$ref": "#/$defs/optionalNumber"}
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value", "decidedAt", "reason"],
+      "properties": {
+        "key": {"type": "string"},
+        "value": {"type": "string"},
+        "decidedAt": {"type": "string"},
+        "reason": {"type": "string"}
+      }
+    },
+    "peq": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stored", "acoustic", "wireEncoding", "appPolicy", "unknown"],
+      "properties": {
+        "vendorSpec": {"anyOf": [{"$ref": "#/$defs/bounds"}, {"type": "null"}]},
+        "stored": {"$ref": "#/$defs/bounds"},
+        "acoustic": {"$ref": "#/$defs/acoustic"},
+        "wireEncoding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["format"],
+          "properties": {
+            "format": {"type": "string"},
+            "wrapQ30": {"$ref": "#/$defs/optionalBoolean"},
+            "shelfQScale": {"$ref": "#/$defs/optionalNumber"},
+            "shelfGainScale": {"$ref": "#/$defs/optionalNumber"},
+            "qShelfFallback": {"$ref": "#/$defs/optionalBoolean"},
+            "qHighShelfFallback": {"$ref": "#/$defs/optionalBoolean"}
+          }
+        },
+        "appPolicy": {"type": "array", "items": {"$ref": "#/$defs/policy"}},
+        "unknown": {"$ref": "#/$defs/strings"}
+      }
+    },
+    "usbId": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vid", "pid"],
+      "properties": {
+        "vid": {"$ref": "#/$defs/int"},
+        "pid": {"$ref": "#/$defs/int"},
+        "productName": {"type": ["string", "null"]},
+        "nameAliases": {"$ref": "#/$defs/strings"},
+        "matchByName": {"type": "boolean"},
+        "readOnly": {"type": "boolean"}
+      }
+    },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "stage", "readOnly"],
+      "properties": {
+        "kind": {"enum": ["usb-hid", "bt-rfcomm", "ble-gatt"]},
+        "stage": {"$ref": "#/$defs/stage"},
+        "readOnly": {"type": "boolean"},
+        "usb": {"anyOf": [{"$ref": "#/$defs/usbId"}, {"type": "null"}]},
+        "altIds": {"type": "array", "items": {"$ref": "#/$defs/usbId"}},
+        "platformLimits": {"type": "object", "additionalProperties": {"$ref": "#/$defs/strings"}},
+        "idleCloseMs": {"anyOf": [{"$ref": "#/$defs/int"}, {"type": "null"}]}
+      }
+    },
+    "slots": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["user", "stock", "bypass", "namesMode"],
+      "properties": {
+        "user": {"$ref": "#/$defs/integers"},
+        "stock": {"$ref": "#/$defs/integers"},
+        "bypass": {"$ref": "#/$defs/integers"},
+        "labels": {
+          "type": "object",
+          "propertyNames": {"pattern": "^-?(0|[1-9][0-9]*)$"},
+          "additionalProperties": {"type": "string"}
+        },
+        "namesMode": {"enum": ["device", "app", "none"]}
+      }
+    },
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "storedWritable", "acousticVerified", "quietAudioRequired", "reconnectsAfterWrite"],
+      "properties": {
+        "id": {"type": "string"},
+        "storedWritable": {"$ref": "#/$defs/booleanLimit"},
+        "acousticVerified": {"type": "boolean"},
+        "quietAudioRequired": {"type": "boolean"},
+        "reconnectsAfterWrite": {"type": "boolean"},
+        "persist": {"type": ["boolean", "null"]}
+      }
+    },
+    "ab": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ramWrite", "mode"],
+      "properties": {
+        "ramWrite": {"enum": ["unknown", "candidate", "proven", "disproven"]},
+        "mode": {"enum": ["none", "ram", "slot_opt_in"]},
+        "evidence": {"type": ["string", "null"]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"ramWrite": {"const": "proven"}}},
+          "then": {"required": ["evidence"], "properties": {"evidence": {"$ref": "#/$defs/text"}}}
+        },
+        {
+          "if": {"properties": {"mode": {"const": "ram"}}},
+          "then": {"properties": {"ramWrite": {"const": "proven"}}}
+        }
+      ]
+    }
+  }
+}

@@ -27,7 +27,8 @@ const DEFAULT_REPO = 'Chronosauros/contour';
 const DEFAULT_CONTACT_REPO = 'Chronosauros/contour-dev';
 const LABEL = 'device-report';
 const CONTACT_LABEL = 'tester-contact';
-const MAX_BODY = 32 * 1024;
+const { checkReplay } = require('../shared/webhid-probe.js');
+const MAX_BODY = 256 * 1024;
 const RATE_MAX = 5;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const LOOKUP_RATE_MAX = 30;
@@ -48,7 +49,8 @@ const CHANNELS = ['release', 'beta', 'cn', 'perf'];
 const EP_TYPES = ['ctl', 'iso', 'bulk', 'int'];
 const HID_REPORT_KINDS = ['in', 'out', 'feat'];
 const VERIFY_STATUSES = ['passed', 'ok', 'failed', 'readback-mismatch', 'restore-mismatch', 'error', 'skipped'];
-const PII_KEYS = new Set(['contact', 'email', 'serial', 'serialnumber', 'profiles', 'credit']);
+const PII_KEYS = new Set(['contact', 'email', 'serial', 'serialnumber', 'profiles', 'credit',
+  'mac', 'macaddress', 'btaddress', 'address', 'slotnames', 'path', 'filepath', 'proto']);
 
 // Origins that may post: the site, the project's own vercel.app names (contour-lac, contour-chronosauros-projects,
 // contour-git-<branch>-chronosauros-projects, contour-<id>-chronosauros-projects) and nothing else.
@@ -482,6 +484,10 @@ function validateV2(r, credit) {
   if (replug !== undefined) report.replug = replug;
   if (answers !== undefined) report.answers = answers;
   report.env = env;
+  if (r.replay !== undefined) {
+    try { report.replay = checkReplay(r.replay); }
+    catch { bad('bad_replay'); }
+  }
 
   return { version: 2, v2: report, vid: usb.vid, pid: usb.pid, usbName: usb.name, credit };
 }
@@ -517,7 +523,7 @@ const code = (s) => '`' + s + '`';
 
 // Escapes any backticks or angle brackets inside serialized JSON so it can never break out of ```json or </details>.
 function safeJsonBlock(obj) {
-  const raw = JSON.stringify(obj, null, 2)
+  const raw = JSON.stringify(obj, null, obj.replay ? 0 : 2)
     .replace(/`/g, '\\u0060')
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e');
@@ -964,6 +970,34 @@ async function closeNohid(token, repo, issueNumber) {
   }
 }
 
+// Reserve room for Markdown within one issue/comment. Split only between frames,
+// keeping the initial v2 report and numbering its continuations in posting order.
+function publicParts(parsed, body) {
+  const max = 60000;
+  const report = parsed.v2;
+  if (!report?.replay || body.length <= max) return [body];
+  const prefix = body.slice(0, body.lastIndexOf('<details>'));
+  const empty = { ...report, replay: { format: report.replay.format, frames: [] } };
+  const sets = [[]];
+  let room = max - prefix.length - safeJsonBlock(empty).length - 100;
+  if (room < 0) bad('too_large', 413);
+  for (const frame of report.replay.frames) {
+    const size = JSON.stringify(frame).length + 1;
+    if (size > room) {
+      room = max - 512;
+      if (size > room) bad('too_large', 413);
+      sets.push([]);
+    }
+    sets[sets.length - 1].push(frame);
+    room -= size;
+  }
+  return sets.map((frames, i) => {
+    const replay = { format: report.replay.format, frames };
+    const part = i ? { v: 2, replay } : { ...report, replay };
+    return (i ? '' : prefix) + 'Replay ' + (i + 1) + '/' + sets.length + '\n\n' + safeJsonBlock(part);
+  });
+}
+
 async function file(token, parsed) {
   const repo = repoName();
   const title = buildPublicIssue(parsed).title;
@@ -975,10 +1009,12 @@ async function file(token, parsed) {
   let issueState;
   let stateReason;
 
+  let parts;
   if (existing) {
+    parts = publicParts(parsed, buildPublicComment(parsed));
     const c = await gh(token, `/repos/${repo}/issues/${existing.number}/comments`, {
       method: 'POST',
-      body: JSON.stringify({ body: buildPublicComment(parsed) }),
+      body: JSON.stringify({ body: parts[0] }),
     });
     url = c && typeof c.html_url === 'string' && c.html_url.startsWith('https://github.com/')
       ? c.html_url
@@ -990,9 +1026,10 @@ async function file(token, parsed) {
   } else {
     const sameId = parsed.version === 2 && found ? otherSameId(found.items, parsed.vid, parsed.pid, parsed.usbName, title) : [];
     const issue = buildPublicIssue(parsed, sameId);
+    parts = publicParts(parsed, issue.body);
     const created = await gh(token, `/repos/${repo}/issues`, {
       method: 'POST',
-      body: JSON.stringify({ title: issue.title, body: issue.body, labels: [LABEL] }),
+      body: JSON.stringify({ title: issue.title, body: parts[0], labels: [LABEL] }),
     });
     if (!created || typeof created.html_url !== 'string' || !created.html_url.startsWith('https://github.com/')) {
       throw new Reject(502, 'github');
@@ -1002,6 +1039,12 @@ async function file(token, parsed) {
     issueNumber = extractIssueNumber(created);
   }
 
+  for (const body of parts.slice(1)) {
+    if (!issueNumber) bad('github', 502);
+    await gh(token, '/repos/' + repo + '/issues/' + issueNumber + '/comments', {
+      method: 'POST', body: JSON.stringify({ body }),
+    });
+  }
   const out = { url, duplicate };
   if (issueNumber !== null) out.issueNumber = issueNumber;
   if (issueState) out.issueState = issueState;

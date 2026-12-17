@@ -111,6 +111,18 @@ class ProbeReportLinkTest {
             (0 until 16).map { UnknownReport.Interface(it, 0, 1, 2, 0, List(8) { e -> UnknownReport.Endpoint(0x81 + e, 1, true, rnd.nextInt(1000)) }) },
         )
         val fatChip = UnknownProbe.Outcome(List(8) { UnknownProbe.Hid(it, rnd.nextBytes(512)) }, plan, fat)
+        // App delivery must retain even the last padding byte and exchanges past the legacy link cap.
+        val complete = UnknownRead.Result(
+            fat.family, fat.vid, true, fat.firmware, fat.slot, fat.slotLabel, fat.preampDb, fat.bandCount,
+            fat.bands, true, fat.backup, List(120) { UnknownRead.Frame("READ", rnd.nextBytes(64), ByteArray(64)) },
+            fat.notes,
+        )
+        val full = UnknownReport.fullPayload(fatUsb, env, UnknownProbe.Outcome(emptyList(), plan, complete), null, null)
+        val frames = full.getValue("probe").jsonObject.getValue("frames").jsonArray
+        assertEquals(120, frames.size)
+        assertEquals(UnknownReport.hex(complete.frames.last().tx), frames.last().jsonObject.getValue("tx").jsonPrimitive.content)
+        assertEquals(UnknownReport.hex(ByteArray(64)), frames.last().jsonObject.getValue("rx").jsonPrimitive.content)
+
         val fatLink = UnknownReport.link(base, fatUsb, env, fatChip)
         assertTrue(fatLink.length <= UnknownReport.LINK_MAX, "worst case link is ${fatLink.length}")
         val fatProbe = Json.parseToJsonElement(inflate(fatLink.substring(base.length))).jsonObject.getValue("probe").jsonObject

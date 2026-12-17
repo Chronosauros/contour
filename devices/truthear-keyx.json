@@ -122,6 +122,9 @@
     "schemeConstraintsRef": "walkplayPeq8Band10dBFullShelves"
   },
   "tested": {
+    "hardwareProofs": [
+      "Issue #23, 2026-12-09. FW 0.8. Eight PEAK bands, -6 dB preamp, slot byte 23. PK -1 dB test matched, original restored and a send survived unplug."
+    ],
     "date": "2026-12-09",
     "firmware": "0.8",
     "contour": "Contour Beta 1.9.6, issue #23. A community tester ran TEST EQ, sent a profile and checked it after unplugging their unit. No bench run.",
@@ -149,5 +152,87 @@
     "community": [
       { "name": "andreostrovsky", "url": "https://github.com/andreostrovsky" }
     ]
-  }
+  },
+  "stage": "stable",
+  "addedAt": "2026-12-13",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 17250, "productName": "Truthear KEYX", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 8,
+        "origin": "readback",
+        "evidence": "Issue #23, 2026-12-09. FW 0.8. Eight PEAK bands, -6 dB preamp, slot byte 23. PK -1 dB test matched, original restored and a send survived unplug."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges."
+      },
+      "gainDb": {
+        "value": {"min": -10, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "unverified_template",
+        "evidence": "Issue #23, 2026-12-09. PK read back. Both shelf types come from the added template and lack independent validation."
+      },
+      "preamp": {
+        "value": {"min": -30, "max": 0, "step": 1},
+        "origin": "unverified_template",
+        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges. Integer preamp policy only."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "unverified_template",
+        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges. Integer preamp policy only."
+      },
+      "shelfQ": {
+        "value": {"min": 0.07071067811865475, "max": 7.071067811865475},
+        "origin": "unverified_template",
+        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges. Template encodes register Q as intended Q times sqrt(2)."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "Issue #23, 2026-12-09. No measured frequency response or comparison of registers with coefficient bytes."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz, whole dB preamp, added sequence with echoed slot byte and explicit flash, template shelf Q x sqrt(2)"
+    },
+    "appPolicy": [],
+    "unknown": [
+      "acoustic.designRateHz",
+      "acoustic.shelfForm",
+      "acoustic.qScale",
+      "stored.freqHz",
+      "stored.gainDb",
+      "stored.q",
+      "stored.types",
+      "stored.preamp",
+      "stored.preampWholeDb",
+      "stored.shelfQ",
+      "acoustic.dspExecution"
+    ]
+  },
+  "settingsModel": []
 }

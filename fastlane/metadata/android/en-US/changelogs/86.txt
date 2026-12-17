@@ -1,0 +1,5 @@
+First Beta of the rebuilt Contour. I rewrote the part that talks to your DAC, so please check yours: send a profile, unplug the DAC, plug it back in and see if the EQ stayed.
+
+Import: Contour now keeps every filter from your file exactly as it is. If your DAC cannot take one of them, Contour says so and blocks sending until you change it.
+
+JCALLY PJ3 and FreeDSP Mini owners: I don't have these two DACs, so your report helps the most.

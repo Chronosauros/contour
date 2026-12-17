@@ -8,6 +8,7 @@ import android.net.Uri
 import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.R
+import io.github.chronosauros.contour.session.TesterReport.Delivery
 
 /**
  * Opens a report link: the browser takes the page; when nothing takes it (no browser, a link the browser refuses), the same link goes to the system share menu,
@@ -16,7 +17,12 @@ import io.github.chronosauros.contour.R
  * A [Context] that is not an Activity starts both in a new task (up to 1.9.6-test2 the application context without it made Android refuse the page, GitHub #12).
  */
 object ReportLink {
-    enum class Opened { PAGE, SHARED, NONE }
+    enum class Opened { PAGE, SHARED, FILE, NONE }
+
+    fun open(context: Context, delivery: Delivery): Opened = when (delivery) {
+        is Delivery.Url -> open(context, delivery.url)
+        is Delivery.File -> ReportFileExport.open(context, delivery, context.activity() == null)
+    }
 
     /** Review hook only (`--es reportpage none`, perf builds): the page is treated as not opened, so the share menu shows. */
     @Volatile var reviewNoPage = false
@@ -33,7 +39,7 @@ object ReportLink {
 
     /** The message after a REPORT: none when the page opened, [R.string.report_link_shared] when the link went to the share menu, [none] when nothing opened. */
     fun message(opened: Opened, none: Int): Int? = when (opened) {
-        Opened.PAGE -> null
+        Opened.PAGE, Opened.FILE -> null
         Opened.SHARED -> R.string.report_link_shared
         Opened.NONE -> none
     }

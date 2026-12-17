@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.core
 
+import io.github.chronosauros.contour.family.moondrop.MoondropCodec
 import io.github.chronosauros.contour.core.native.*
 import io.github.chronosauros.contour.core.native.KtMicroCodec.RegisterValue
 import java.io.IOException
@@ -33,7 +34,7 @@ private fun gFrames(text: String): List<Pair<ByteArray, List<ByteArray>>> {
 class FamilyGainWriteTest {
     // ---- Allegro Mini: Global Gain 0x3B -----------------------------------------------------------------------------------------------------------------
 
-    private val allegro = requireNotNull(KtMicroCatalog.find(0x31B2, 0x0111, "Kiwi Ears-Allegro Mini"))
+    private val allegro = requireNotNull(KtFixtures.find(0x31B2, 0x0111, "Kiwi Ears-Allegro Mini"))
 
     /** The KT register store of the Allegro read log, SAVE drops it off the bus; a write is acknowledged with `03 00 00 00`. */
     private class FakeKt(step: List<Int>? = listOf(13, 0, 0, 0)) : NativePort {
@@ -79,7 +80,7 @@ class FamilyGainWriteTest {
         assertEquals(13, KtMicroCodec.GLOBAL_GAIN_STEP_DEFAULT)
         for (bad in listOf(0, -1, 16, 99)) assertFailsWith<IllegalArgumentException> { KtMicroCodec.globalGainDb(bad) }
         assertTrue(assertFailsWith<IllegalArgumentException> { KtMicroCodec.requireGlobalGainStep(0) }.message!!.contains("step 0"))
-        val rows = DeviceTarget.ALLEGRO_MINI.settings.single { it.id == FamilySettings.GLOBAL_GAIN }
+        val rows = TestDac.ALLEGRO_MINI.settings.single { it.id == FamilySettings.GLOBAL_GAIN }
         assertEquals(KtMicroCodec.GLOBAL_GAIN_STEP_MIN..KtMicroCodec.GLOBAL_GAIN_STEP_MAX, rows.min..rows.max) // the page can never offer step 0
     }
 
@@ -180,7 +181,7 @@ class FamilyGainWriteTest {
 
     // ---- Dawn Pro 2: Pre Gain 0x23, Global Gain 0x03 ------------------------------------------------------------------------------------------------------
 
-    private val dawn = requireNotNull(MoondropCatalog.find(0x35D8, 0x011D, "DAWN PRO2"))
+    private val dawn = requireNotNull(MoonFixtures.find(0x35D8, 0x011D, "DAWN PRO2"))
     private val G = MoondropCodec.GainRegister.GLOBAL
     private val P = MoondropCodec.GainRegister.PRE
 
@@ -304,6 +305,7 @@ class FamilyGainWriteTest {
         // persist belongs to the active bank: refused (nothing sent) on a preset index (3), allowed on Contour's banks (7 and 9)
         val off = FakeDawn(index = 3).also { it.banks[3] = it.banks.getValue(9).map { b -> b.copyOf().also { x -> x[35] = 3 } }.toTypedArray() }
         assertFailsWith<IllegalArgumentException> { MoondropSession(dawn, off).writeGain(G, -9.0, explicitHold = true, persist = true) }
+        assertFailsWith<IllegalArgumentException> { MoondropSession(dawn, off).writeGain(P, -0.1, explicitHold = true) }
         assertTrue(off.writes().isEmpty())
         val on7 = FakeDawn(index = 7)
         val p = MoondropSession(dawn, on7).writeGain(G, -9.0, explicitHold = true, persist = true)
@@ -334,17 +336,17 @@ class FamilyGainWriteTest {
         assertNotNull(bad.readback)
     }
 
-    @Test fun `the DAC Settings gain rows - the Allegro Global Gain is proven on the phone, the Dawn Pre Gain is not, the Dawn Global Gain has no write at all, and enabling one is the one flag`() {
-        for (t in listOf(DeviceTarget.DAWN_PRO_2, DeviceTarget.ALLEGRO_MINI)) {
+    @Test fun `the DAC Settings gain rows - the Allegro Global Gain is proven on the phone, the Dawn Pre Gain passed T14, the Dawn Global Gain has no write at all, and enabling one is the one flag`() {
+        for (t in listOf(TestDac.DAWN_PRO_2, TestDac.ALLEGRO_MINI)) {
             for (s in t.settings.filter { it.id == FamilySettings.GLOBAL_GAIN || it.id == FamilySettings.PRE_GAIN }) {
-                // the Allegro Mini Global Gain passed the PC bench (runs/2026-10-21-kiwi-ears-allegro-mini-02 T14) and the phone (Pixel run 2026-10-24-kiwi-ears-allegro-mini-04-phone: steps 1, 15, 13 VERIFIED); the Dawn Pre Gain is unproven
-                assertEquals(t === DeviceTarget.ALLEGRO_MINI, s.writeVerified, "${t.caps.name} ${s.id}")
+                // the Allegro Mini Global Gain passed the PC bench (runs/2026-10-21-kiwi-ears-allegro-mini-02 T14) and the phone (Pixel run 2026-10-24-kiwi-ears-allegro-mini-04-phone: steps 1, 15, 13 VERIFIED); the Dawn Pre Gain passed the standalone round trip in T14
+                assertEquals(t === TestDac.ALLEGRO_MINI || s.id == FamilySettings.PRE_GAIN, s.writeVerified, "${t.caps.name} ${s.id}")
                 // the Dawn Global Gain is read only in every build: the unit ignores 01 03 02 (RUN-DP3), so the row has no write command at all
-                assertEquals(t === DeviceTarget.DAWN_PRO_2 && s.id == FamilySettings.GLOBAL_GAIN, s.writeCommand == null, "${t.caps.name} ${s.id}")
+                assertEquals(t === TestDac.DAWN_PRO_2 && s.id == FamilySettings.GLOBAL_GAIN, s.writeCommand == null, "${t.caps.name} ${s.id}")
                 assertEquals(s.copy(writeVerified = !s.writeVerified).copy(writeVerified = s.writeVerified), s)
             }
         }
-        val global = DeviceTarget.DAWN_PRO_2.settings.single { it.id == FamilySettings.GLOBAL_GAIN }
+        val global = TestDac.DAWN_PRO_2.settings.single { it.id == FamilySettings.GLOBAL_GAIN }
         for (b in listOf(BuildChannel.RELEASE, BuildChannel.PERF)) Proven.asChannel(b) {
             assertFalse(global.writeEnabled, "$b"); assertFalse(global.copy(writeVerified = true).writeEnabled, "$b")
         }

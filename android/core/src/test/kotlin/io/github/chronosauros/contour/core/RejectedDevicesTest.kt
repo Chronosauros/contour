@@ -1,6 +1,5 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import io.github.chronosauros.contour.core.native.AddableDacs
 import io.github.chronosauros.contour.core.native.InferredAddableDacs
 import java.io.File
@@ -34,7 +33,7 @@ class RejectedDevicesTest {
         val pids = AddableDacs.SCHEME_11 + AddableDacs.SCHEME_15 + AddableDacs.SCHEME_16 + AddableDacs.SCHEME_18 +
             InferredAddableDacs.SCHEME_11 + InferredAddableDacs.SCHEME_16 + InferredAddableDacs.SCHEME_18
         for (e in list.entries) {
-            assertTrue(GeneratedDevices.USB_IDS.none { row ->
+            assertTrue(usbCases.none { row ->
                 row.vendorId == e.vid && row.productId == e.pid && (e.name == null || row.matches(e.vid, e.pid, e.name))
             }, e.toString())
             assertFalse(e.vid == 0x3302 && e.pid in pids, e.toString())
