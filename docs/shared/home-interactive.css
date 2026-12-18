@@ -285,7 +285,6 @@ h2{letter-spacing:-.037em}
 .knot-btn[aria-pressed=true]{z-index:1}.knot-btn[aria-pressed=true] span{background:var(--orange);color:var(--on)}
 .knot-btn:hover span,.dragging .knot-btn[aria-pressed=true] span{box-shadow:0 0 0 5px #f07a3a44,var(--up)}
 .dragging .knot-btn{cursor:grabbing}
-.graph .add-first{position:absolute;inset:50% auto auto 50%;background:var(--track0);transform:translate(-50%,-50%);padding:12px 16px;box-shadow:var(--lift);border-radius:14px;font-size:12px}
 .well{background:var(--track0);box-shadow:var(--sink);border-radius:16px;padding:3px}
 .well button{height:100%;border-radius:13px;flex-shrink:0;line-height:1.05;font-size:17px;display:flex;align-items:center;justify-content:center;gap:6px}
 .well button:hover:not([aria-pressed=true]):not(:disabled){background:#ffffff0b}

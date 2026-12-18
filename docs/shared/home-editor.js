@@ -18,6 +18,8 @@ const demo=$('.sim'),phone=$('.livephone'),graph=$('.graph'),hold=$('.press'),fo
 const clone=v=>JSON.parse(JSON.stringify(v));
 const clip=(v,l,h)=>Math.max(l,Math.min(h,v)),round=(v,n=1)=>Number(v.toFixed(n));
 const band=(freqHz=1000,gainDb=0,q=1,type='PEAK')=>({type,freqHz,gainDb,q});
+// One flat band, as the app's flatBand(): a profile always keeps at least one band.
+const flat=()=>band(1000,0,.71);
 const low=(f,g,q=.71)=>band(f,g,q,'LOW_SHELF'), high=(f,g,q=.71)=>band(f,g,q,'HIGH_SHELF');
 const profile=(name,sub,icon,bands)=>({name,sub,icon,bands,pre:null});
 const seeds=[
@@ -27,7 +29,7 @@ const seeds=[
  profile('TREBLE BOOST','Extra air & detail','sun',[high(7000,4,.7)]),
  profile('LATE NIGHT','Low-volume balance','moon',[low(165,3),band(2600,-2,.8),high(6700,2.5)]),
  profile('VOCAL FOCUS','Voices & podcasts','mic',[band(1300,2.6,.68),band(3700,1.3,1.7)]),
- profile('FLAT','Reference','wave',[])
+ profile('FLAT','Reference','wave',[flat()])
 ];
 let lib,current,selected,sent,page,busy=false,history=[],future=[],held=null,timer,drag,editStart;
 const currentProfile=()=>lib[current],active=()=>currentProfile().bands[selected];
@@ -179,8 +181,9 @@ function drawEditor(){
  $('#eq-name').textContent=p.name;$('#eq-name').style.fontSize=p.name.length>11?'13px':p.name.length>7?'16px':'22px';
  $('.knots').innerHTML=p.bands.map((v,k)=>'<button type="button" class="knot-btn" tabindex="0"><span>'+(k+1)+'</span></button>').join('');
  $('.chips').innerHTML=p.bands.map((v,k)=>'<button aria-label="'+t('Select band')+' '+(k+1)+'">'+(k+1)+'</button>').join('');
- $('.removeband').disabled=$('.clear-eq').disabled=!p.bands.length;
- $('.addband').disabled=p.bands.length>=10;$('.add-first').hidden=!!p.bands.length;
+ // The last band stays, as in the app: "-" is off while it is the only band.
+ $('.removeband').disabled=p.bands.length<=1;
+ $('.addband').disabled=p.bands.length>=10;
  all('.chips button').forEach((b,k)=>b.onclick=()=>choose(k));
  all('.knot-btn').forEach((n,k)=>{
   n.onclick=()=>choose(k);
@@ -197,9 +200,10 @@ function change(fn,rebuild=true){
  const prev=grab();fn();record(prev);if(rebuild)drawEditor();else sync();hint()
 }
 $('.automode').onclick=()=>change(()=>{const p=currentProfile();p.pre=p.pre===null?Math.max(-30,dsp.autoPreamp(p.bands)):null},false);
-$('.clear-eq').onclick=()=>change(()=>{currentProfile().bands=[];selected=0});
-$('.removeband').onclick=()=>change(()=>{currentProfile().bands.splice(selected,1);selected=Math.max(0,selected-1)});
-$('.add-first').onclick=$('.addband').onclick=()=>change(()=>{
+// CLEAR EQ: back to one flat band and AUTO preamp, as the app's clearEq.
+$('.clear-eq').onclick=()=>change(()=>{const p=currentProfile();p.bands=[flat()];p.pre=null;selected=0});
+$('.removeband').onclick=()=>change(()=>{const bs=currentProfile().bands;if(bs.length<=1)return;bs.splice(selected,1);selected=Math.max(0,selected-1)});
+$('.addband').onclick=()=>change(()=>{
  const bs=currentProfile().bands;if(bs.length>=10)return;
  const f=[20,...bs.map(b=>b.freqHz).sort((a,b)=>a-b),20000];let freq=1000,max=0;
  if(bs.length) for(let j=1;j<f.length;j++)if(f[j]/f[j-1]>max){max=f[j]/f[j-1];freq=Math.round(Math.sqrt(f[j]*f[j-1]))}
@@ -209,7 +213,7 @@ all('.type-picker button').forEach(el=>el.onclick=()=>change(()=>{
  const b=active();b.type=el.dataset.filter;if(b.type!=='PEAK')b.q=Math.min(8,b.q)
 },false));
 graph.onpointerdown=e=>{
- if(reviewing()||busy||e.button!==0||!e.isPrimary||e.target.closest('.add-first'))return;
+ if(reviewing()||busy||e.button!==0||!e.isPrimary)return;
  const n=e.target.closest('.knot-btn');if(!n)return;
  const k=all('.knot-btn').indexOf(n);
  choose(k);n.setPointerCapture(e.pointerId);const r=graph.getBoundingClientRect();
