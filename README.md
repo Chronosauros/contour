@@ -7,6 +7,19 @@ DAC in, pick one and send it. Plug in, send, unplug - that is the whole routine.
 
 **Website: [contoureq.app](https://contoureq.app/)** - a 1.5-minute demo film, the full guide film and the install page.
 
+## Release pause: Contour 2.0 rebuild
+
+Contour 1.9.12 (16 Dec 2026) is the latest stable release. It stays available and keeps working. New stable releases are paused until the Contour 2.0 rebuild is done. No date is promised. A 2.0.0 beta pre-release is on GitHub for testers.
+
+What is changing:
+- One shared core engine for profiles, DSP maths, codecs and device protocols.
+- Isolated modules per DAC protocol family behind a common driver contract, so new DACs touch only their family.
+- Evidence-backed device data records for limits, slots, and settings, without copying unmeasured limits between models.
+- One safe write path: explicit user action only, read-back verification of persistent writes, no blind retries, factory/bypass slots untouched.
+- Byte-for-byte parity checks against previous behaviour and reproducible builds (F-Droid friendly).
+
+For users: fewer regressions, safer writes and faster support for new DACs.
+
 **Brands:** happy to [test your DAC with Contour](mailto:chronosaur@soundblooms.com?subject=Device%20for%20Contour) or [review your IEMs](mailto:chronosaur@soundblooms.com?subject=Review%20sample) on [Soundblooms](https://soundblooms.com/) - just write to chronosaur@soundblooms.com :)
 
 品牌方：我很乐意测试你的解码器能否适配 Contour，或在 Soundblooms 上评测你的耳机。欢迎来信：chronosaur@soundblooms.com
