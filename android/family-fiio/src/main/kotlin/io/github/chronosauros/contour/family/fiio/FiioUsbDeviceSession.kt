@@ -17,11 +17,49 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
     private var departed = false
     override val mutations get() = wire.mutations
 
-    override suspend fun readDevice(): DacState {
+    private var coldHistory = emptyMap<Int, String>()
+    private var inferredSlot: SlotRef? = null
+
+    override fun useColdSlotHistory(fingerprints: Map<Int, String>) {
+        if (config.snowskyExchange && latest == null) coldHistory = fingerprints
+    }
+
+    private fun identifyUser(read: FiioSnapshot, history: Map<Int, String>): SlotRef? {
+        if (read.count != config.maxFilters || !history.keys.containsAll(config.userSlots)) return null
+        // A missing or malformed bank could be a second match.
+        return try {
+            config.userSlots.filter { index ->
+                val fields = history.getValue(index).split(':')
+                require(fields.size == 5 && fields[0] == "fiio" && fields[1] == index.toString())
+                require(fields[2].toInt() == config.maxFilters)
+                val bands = fields[4].split('|').map { row ->
+                    val r = row.split(',').map { it.toInt() }
+                    require(r.size == 5)
+                    FiioRegisters(r[0], r[1], r[2], r[3], r[4])
+                }
+                val stored = FiioSnapshot(config.productName, index, config.maxFilters, fields[3].toInt(), bands)
+                codec.matches(stored, read.copy(activeSlot = index))
+            }.singleOrNull()?.let { SlotRef(it, SlotKind.USER) }
+        } catch (_: IllegalArgumentException) { null }
+    }
+
+    override suspend fun readDevice(beforeSetting: FiioSnapshot?): DacState {
         check(!departed) { "A new USB session is required" }
+        val history = coldHistory
+        coldHistory = emptyMap()
         val read = wire.read()
         val settings = wire.readSettings().mapNotNull { row -> row.value?.let { row.id to it } }.toMap()
-        return state(read, settings)
+        if (!config.snowskyExchange || read.slot !in 7..9) return state(read, settings)
+        if (beforeSetting != null) {
+            val current = read.raw.copy(activeSlot = beforeSetting.activeSlot)
+            if (!codec.matches(beforeSetting, current)) return state(read, settings)
+            if (beforeSetting.activeSlot in config.userSlots) return state(read.copy(raw = current), settings)
+        } else {
+            inferredSlot = identifyUser(read.raw, history)
+        }
+        // Keep 7..9 in the raw fingerprint so a hint cannot skip SELECT on an identical send.
+        val observed = state(read, settings)
+        return if (inferredSlot == null || observed.bands.isEmpty()) observed else observed.copy(activeSlot = inferredSlot)
     }
 
     override suspend fun send(profile: Profile, slot: Int): FiioWriteResult {
@@ -80,13 +118,11 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
             wire.sendSettingThenLeave(id, value)
             return AppliedWrite(1, VerificationPolicy.RECONNECT_THEN_VERIFY, leave)
         }
-        val back = when (val result = wire.writeSetting(id, value)) {
-            SettingWriteOutcome.Verified -> value
-            is SettingWriteOutcome.Mismatch -> result.read
-            else -> null
+        when (val result = wire.writeSetting(id, value)) {
+            SettingWriteOutcome.Verified -> verifiedSetting(before, snapshot, id, value)
+            is SettingWriteOutcome.Mismatch -> selected(state(FiioReadback(codec, snapshot), mapOf(id to result.read)))
+            else -> selected(state(FiioReadback(codec, snapshot)))
         }
-        val values = if (back == null) emptyMap() else mapOf(id to back)
-        selected(state(FiioReadback(codec, snapshot), values))
         return AppliedWrite(1, VerificationPolicy.READ_BACK_AND_COMPARE)
     }
 
@@ -97,13 +133,35 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
         private var generation = 0L
 
         @GuardedWrite
-        override suspend fun captureBackup(): ByteArray {
+        override suspend fun captureBackup(): ByteArray = captureBackup {}
+
+        @GuardedWrite
+        override suspend fun captureBackup(onUnconfirmed: (ByteArray) -> Unit): ByteArray {
             flow = null
-            val before = wire.captureForReset(true, ++generation)
-            require(before.unreadSettings.isEmpty() && before.activeSlot == latest?.activeSlot?.index)
+            beforeSetting = null // Backup visits other USER slots.
+            val approved = latest?.activeSlot?.index
+            val before = wire.readResetImage(true, ++generation)
+            val back = requireNotNull(before.activeSlot?.takeIf { it in config.userSlots })
+            // Attempt the return even if a setting was unreadable. Never retry a selection.
+            try {
+                val actual = wire.selectSlot(back, explicitUserAction = true)
+                if (actual != back) throw SlotMismatchException(actual, back)
+            } catch (failure: Exception) {
+                invalidate()
+                if (back == approved && before.unreadSettings.isEmpty() && before.problems(config).isEmpty()) {
+                    exactBytes(before)?.let(onUnconfirmed)
+                }
+                throw failure
+            }
+            require(before.unreadSettings.isEmpty() && back == approved)
+            val bytes = exactBytes(before) ?: throw InexactBackupException()
             flow = FiioResetFlow(config).also { it.begin(before) }
-            val text = before.toText()
-            if (runCatching { FiioResetBackup.parse(text) }.getOrNull() != before) throw InexactBackupException()
+            return bytes
+        }
+
+        private fun exactBytes(image: FiioResetBackup): ByteArray? {
+            val text = image.toText()
+            if (runCatching { FiioResetBackup.parse(text) }.getOrNull() != image) return null
             return text.encodeToByteArray()
         }
 

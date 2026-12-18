@@ -38,9 +38,11 @@ import io.github.chronosauros.contour.model.ProfileNames
 import io.github.chronosauros.contour.model.ProfileStore
 import io.github.chronosauros.contour.ui.ContourApp
 import io.github.chronosauros.contour.ui.ContourTheme
+import io.github.chronosauros.contour.ui.ReportPageChoice
 import io.github.chronosauros.contour.ui.fitDensity
 import io.github.chronosauros.contour.ui.kit.latinDigitLocales
 import io.github.chronosauros.contour.ui.sheets.Sheet
+import io.github.chronosauros.contour.usb.ReportFileExport
 import io.github.chronosauros.contour.usb.UnknownDacs
 import io.github.chronosauros.contour.usb.UsbLog
 import java.util.UUID
@@ -82,6 +84,7 @@ class MainActivity : ComponentActivity() {
         UsbLog.line("bt: BLUETOOTH_CONNECT ${if (granted) "granted" else "denied"}")
         device.app.bt?.refresh()
     }
+    internal val reportFiles = ReportFileExport(this, persistenceScope)
     internal val reviewBuild: Boolean
         get() = app.review
 
@@ -133,6 +136,7 @@ class MainActivity : ComponentActivity() {
         applyReviewExtras(intent, first = true)
         if (savedInstanceState == null) runReviewChecks(intent)
         documents.restore(savedInstanceState)
+        reportFiles.restore(savedInstanceState)
         if (savedInstanceState == null) {
             clearIncoming(pendingIncoming)
             readIncoming(intent)
@@ -168,6 +172,9 @@ class MainActivity : ComponentActivity() {
                             onRestoreBackup = documents::startRestore,
                             unknownDacs = unknownDacs,
                         )
+                        reportFiles.pageChoice?.let { choice ->
+                            key(choice) { ReportPageChoice(choice::answer) }
+                        }
                     }
                 }
             }
@@ -241,6 +248,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         documents.save(outState)
+        reportFiles.save(outState)
         pendingIncoming?.let { request ->
             outState.putString(KEY_IN_ID, request.id)
             val source = request.source

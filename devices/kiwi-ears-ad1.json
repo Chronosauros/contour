@@ -2,17 +2,10 @@
   "id": "kiwi-ears-ad1",
   "name": "Kiwi Ears AD1",
   "shortName": "AD1",
-  "productName": "AD1",
   "vendor": "Kiwi Ears",
-  "status": "stable",
   "family": "ktmicro",
-  "usb": {
-    "vid": "0x3302",
-    "pid": "0x20E3",
-    "productName": "AD1",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 16,
     "notes": [
@@ -53,67 +46,67 @@
     "sendTurnsEqOn": true,
     "eqSwitchBit": true
   },
-  "peq": {
-    "bands": 5,
-    "freqHz": [
-      10,
-      20000
-    ],
-    "designRateHz": 24000,
-    "assumedStreamHz": 48000,
-    "gainDb": [
-      -12,
-      12
-    ],
-    "q": [
-      0.2,
-      10
-    ],
-    "types": {
-      "PEAK": 0,
-      "LOW_SHELF": 3,
-      "HIGH_SHELF": 4
-    },
-    "heldTypes": {},
-    "shelfQScale": 1,
-    "shelfForm": "q",
-    "shelfGainDb": [
-      -6,
-      6
-    ],
-    "shelfQ": [
-      0.7,
-      1.0
-    ]
-  },
-  "preamp": {
-    "present": false,
-    "globalGain": {
-      "register": "0x3B",
-      "steps": 16,
-      "rangeDb": [
-        -18,
-        3
+  "peqMetadata": {
+    "value": {
+      "registerFreqHz": [
+        10,
+        20000
       ],
-      "stepDb": 1.5,
-      "defaultStep": 13,
-      "defaultDb": 0,
-      "userSteps": [
-        1,
-        15
-      ]
-    }
+      "designRateHz": 24000,
+      "assumedStreamHz": 48000,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 3,
+        "HIGH_SHELF": 4
+      },
+      "heldTypes": {},
+      "shelfQScale": 1,
+      "shelfForm": "q"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/kiwi-ears-ad1.json#peq. No new measurements."
+  },
+  "preampMetadata": {
+    "value": {
+      "present": false,
+      "editable": false,
+      "globalGain": {
+        "register": "0x3B",
+        "steps": 16,
+        "rangeDb": [
+          -18,
+          3
+        ],
+        "stepDb": 1.5,
+        "defaultStep": 13,
+        "defaultDb": 0,
+        "userSteps": [
+          1,
+          15
+        ]
+      }
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/kiwi-ears-ad1.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
       "Custom"
     ],
     "bypass": "EQ switch, register 0x24 (2 = off)",
-    "picker": false,
-    "names": "none"
+    "namesMode": "none"
   },
-  "reset": {
-    "offered": false
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/kiwi-ears-ad1.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false
+      },
+      "reset": {
+        "offered": false
+      }
+    }
   },
   "tested": {
     "hardwareProofs": [
@@ -145,6 +138,9 @@
       "run:2026-11-13-kiwi-ears-ad1-02-mac-eqtest",
       "run:2026-11-13-kiwi-ears-ad1-03-mac-max"
     ]
+  },
+  "presentation": {
+    "soundbloomsSlug": "kiwi-ears-ad1"
   },
   "stage": "stable",
   "addedAt": "2026-11-14",

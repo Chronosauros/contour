@@ -8,8 +8,8 @@ enum class PendingKind { PROFILE, SETTING }
 
 @Serializable
 data class PendingRoute(val id: String, val usbIds: Set<Long> = emptySet()) {
-    internal fun accepts(state: DacState, endpoint: AttachedEndpoint): Boolean {
-        if (state.unit.routeId != id) return false
+    internal fun accepts(unit: UnitIdentity, endpoint: AttachedEndpoint): Boolean {
+        if (unit.routeId != id) return false
         if (usbIds.isEmpty()) return true
         return usbKey(endpoint.vid ?: return false, endpoint.pid ?: return false) in usbIds
     }
@@ -30,6 +30,8 @@ data class PendingWriteRecord(
     val localUnitKey: String? = null,
     val requiresKey: Boolean = false,
     val returnsAs: Set<PendingRoute> = setOf(PendingRoute(routeId)),
+    // Older intents have no evidence of support. Only ancillary queries may be absent.
+    val answeredOptional: Set<String> = emptySet(),
 ) {
     override fun toString() = "PendingWriteRecord($recordId, $routeId, $slot, $kind)"
 }
@@ -63,6 +65,7 @@ class PendingWriteJournal(private val store: JournalStore, private val clock: Cl
             if (settingId == null) PendingKind.PROFILE else PendingKind.SETTING,
             clock.nowMs(), departure?.withinMs ?: connection.binding.device.record.timing.returnWithinMs,
             settingId, settingValue, endpoint.localUnitKey, !endpoint.serial.isNullOrBlank(), routes,
+            answeredOptional = connection.guard.readbackEvidence.answeredOptional,
         ))
     }
 
@@ -75,15 +78,29 @@ class PendingWriteJournal(private val store: JournalStore, private val clock: Cl
     }
 
     /** Called only for a unique cold read. It never has access to a guard or link. */
-    fun reconcileOnColdRead(state: DacState, endpoint: AttachedEndpoint): VerificationResult? {
+    fun reconcileOnColdRead(
+        state: DacState, endpoint: AttachedEndpoint, evidence: ReadbackEvidence? = null,
+    ): VerificationResult? = reconcile(state.unit, endpoint, state, evidence)
+
+    /** A required GET can time out before there is a state to compare. */
+    internal fun silentColdRead(unit: UnitIdentity, endpoint: AttachedEndpoint): VerificationResult? =
+        reconcile(unit, endpoint, null, null)
+
+    private fun reconcile(
+        unit: UnitIdentity, endpoint: AttachedEndpoint, state: DacState?, evidence: ReadbackEvidence?,
+    ): VerificationResult? {
         val saved = store.read() ?: return null
         val elapsed = clock.nowMs() - saved.startedAtMs
         val result = when {
             elapsed < 0 || elapsed >= saved.returnWithinMs ->
                 VerificationResult.NotConfirmed("Write confirmation expired")
-            saved.recordId != state.unit.recordId || saved.returnsAs.none { it.accepts(state, endpoint) } ||
+            saved.recordId != unit.recordId || saved.returnsAs.none { it.accepts(unit, endpoint) } ||
                 saved.localUnitKey != endpoint.localUnitKey || saved.requiresKey && saved.localUnitKey == null ->
                 VerificationResult.NotConfirmed("Cannot identify the previous device")
+            state == null || evidence?.silent(saved.answeredOptional, saved.settingId) == true ->
+                VerificationResult.NotConfirmed("Missing readback reply", NotConfirmedKind.SILENT)
+            saved.kind == PendingKind.SETTING && saved.slot != null && state.activeSlot == null ->
+                VerificationResult.NotConfirmed("Slot unavailable")
             saved.slot != state.activeSlot?.index || state.activeSlot?.kind == SlotKind.BYPASS ||
                 state.activeSlot?.kind == SlotKind.STOCK && saved.kind != PendingKind.SETTING ->
                 VerificationResult.Mismatch("Slot differs", state)

@@ -106,6 +106,26 @@ class FiioSuspendSessionTest {
         assertEquals(listOf(22 to 161), h.writes)
     }
 
+    @Test fun coldMelodyReadAllowsQDriftOnlyForPlayback() = runSteps {
+        val d = bound("snowsky-melody")
+        val h = FiioTestLink(d).apply { drift = 1 }
+        val g = h.guard()
+        val state = g.session.readState()
+        val slot = requireNotNull(state.activeSlot)
+        val peak = profile.bands.single()
+        val sent = profile.copy(bands = listOf(peak.copy(q = 3.66)))
+        val plan = assertIs<WritePlan.Ready>(g.session.planWrite(sent, slot, state))
+        val outcome = g.applyWrite(h.token(plan.fingerprint), 1, d.unit, d.usb, "android", plan, state, g.session)
+        assertIs<VerificationResult.Verified>(assertIs<GuardedWriteOutcome.Completed>(outcome).verification)
+
+        val session = h.guard(2).session
+        val read = session.readState()
+        assertEquals(3.67, read.bands.first().q)
+        assertTrue(session.matchesPlayback(sent, slot, read))
+        assertFalse(session.matchesRegisters(sent, slot, read))
+        assertFalse(session.matchesPlayback(profile.copy(bands = listOf(peak.copy(q = 3.63))), slot, read))
+    }
+
     @Test fun qSlackIsBoundedAndRamForbidden() = runSteps {
         val d = bound("fiio-ka15")
         for (delta in listOf(1, 2)) {
@@ -168,6 +188,50 @@ class FiioSuspendSessionTest {
         })
         assertFailsWith<IllegalArgumentException> { FiioSuspendSession(legacy, h).sendSettingThenLeave("uac", 0) }
         assertTrue(h.events.isEmpty())
+    }
+
+    @Test fun melodyKeepsTheKnownUserAndOtherSettingsAcrossLightAndScaleChanges() = runSteps {
+        val d = bound("snowsky-melody")
+        val h = FiioTestLink(d)
+        val g = h.guard()
+        val before = g.session.readState()
+        val slot = requireNotNull(before.activeSlot)
+        suspend fun change(id: String, state: DacState): DacState {
+            val result = g.writeSetting(h.token(WriteGuard.settingFingerprint(id, 1), slot.index),
+                1, d.unit, d.usb, "android", id, 1, state, g.session)
+            return assertIs<VerificationResult.Verified>(assertIs<GuardedWriteOutcome.Completed>(result).verification).state
+        }
+        val light = change("light", before)
+        assertEquals(before.copy(settings = before.settings + ("light" to 1)), light)
+        assertEquals(listOf("set 6", "get 6"), h.events.takeLast(2))
+        h.active = 9
+        val read = g.session.readState()
+        assertEquals(light, read)
+        val scale = change("volume-steps", read)
+        assertEquals(slot, scale.activeSlot)
+        assertFalse("volume" in scale.settings)
+        val refreshed = g.session.readState()
+        assertEquals(slot, refreshed.activeSlot)
+        assertEquals(light.settings + ("volume-steps" to 1), refreshed.settings)
+        assertEquals(listOf(6 to 1, 12 to 1), h.writes)
+        assertNull(h.guard(2).session.readState().activeSlot)
+    }
+
+    @Test fun melodyDoesNotCarryTheUserAcrossDifferentBandsAfterASetting() = runSteps {
+        val d = bound("snowsky-melody")
+        val h = FiioTestLink(d)
+        val wire = FiioSuspendSession(d.config, h)
+        assertTrue(wire.write(profile.copy(preampDb = -12.0), true, h.active).verified)
+        val g = h.guard()
+        val before = g.session.readState()
+        val result = g.writeSetting(h.token(WriteGuard.settingFingerprint("light", 1)),
+            1, d.unit, d.usb, "android", "light", 1, before, g.session)
+        assertIs<VerificationResult.Verified>(assertIs<GuardedWriteOutcome.Completed>(result).verification)
+        h.active = 9
+        val read = g.session.readState()
+        assertEquals(before.preampDb, read.preampDb)
+        assertNotEquals(before.bands, read.bands)
+        assertNull(read.activeSlot)
     }
 
     @Test fun ka15FilterOnlyReadIsRepeated() = runSteps {

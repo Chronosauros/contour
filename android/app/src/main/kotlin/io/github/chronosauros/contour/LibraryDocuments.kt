@@ -1,11 +1,9 @@
 package io.github.chronosauros.contour
 
-import android.content.ContentResolver
 import android.content.Context
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
-import android.provider.DocumentsContract
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -82,16 +80,10 @@ internal class LibraryDocuments(
             val text = id?.let(model::byId)?.let {
                 runCatching { ApoText.fileText(it, capturedTarget ?: model.protocol) }.getOrNull()
             }
-            var opened = false
-            val ok = text != null && withContext(Dispatchers.IO) {
-                runCatching {
-                    val out = resolver.openOutputStream(uri, "wt")!!
-                    opened = true // "wt" has truncated the document: a half-written file must not stay
-                    out.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-                }.isSuccess
+            val ok = withContext(Dispatchers.IO) {
+                DocumentWriter(resolver, uri).write(text?.toByteArray(Charsets.UTF_8))
             }
-            if (!ok) withContext(Dispatchers.IO) { if (opened || isEmptyDocument(resolver, uri)) runCatching { DocumentsContract.deleteDocument(resolver, uri) } }
-            Toast.makeText(app, app.getString(if (ok) R.string.save_txt_saved else R.string.save_txt_failed), Toast.LENGTH_SHORT).show()
+            app.showFileResult(ok)
         }
     }
     private val backupFile = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> finishBackup(uri) }
@@ -111,18 +103,15 @@ internal class LibraryDocuments(
             val exportedAt = System.currentTimeMillis()
             val entries = model.libraryBackupSnapshot()
             val error = withContext(Dispatchers.IO) {
-                var opened = false
-                val error = runCatching {
-                    if (entries == null) return@runCatching R.string.backup_failed
-                    val bytes = LibraryFile.encodeBackup(entries, BuildConfig.VERSION_NAME, exportedAt)
-                        ?: return@runCatching R.string.backup_too_big
-                    val out = resolver.openOutputStream(uri, "wt")!!
-                    opened = true // "wt" has truncated the document: a half-written file must not stay
-                    out.use { it.write(bytes) }
-                    null
-                }.getOrElse { R.string.backup_failed }
-                if (error != null && (opened || isEmptyDocument(resolver, uri))) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
-                error
+                val backup = entries?.let {
+                    runCatching { LibraryFile.encodeBackup(it, BuildConfig.VERSION_NAME, exportedAt) }
+                }
+                val bytes = backup?.getOrNull()
+                when {
+                    DocumentWriter(resolver, uri).write(bytes) -> null
+                    backup?.isSuccess == true && bytes == null -> R.string.backup_too_big
+                    else -> R.string.backup_failed
+                }
             }
             val words = textContext(app)
             val n = entries?.size ?: 0
@@ -130,9 +119,6 @@ internal class LibraryDocuments(
             Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
         }
     }
-
-    private fun isEmptyDocument(resolver: ContentResolver, uri: Uri): Boolean =
-        runCatching { resolver.openInputStream(uri)?.use { it.read() == -1 } ?: false }.getOrDefault(false)
 
     fun startRestore() {
         if (model.loading || model.loadError) return

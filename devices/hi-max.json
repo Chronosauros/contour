@@ -2,16 +2,9 @@
   "id": "hi-max",
   "name": "TTGK Technology Hi-MAX",
   "shortName": "Hi-MAX",
-  "productName": "Hi-MAX",
   "vendor": "TTGK Technology",
-  "status": "stable",
-  "usb": {
-    "vid": "0x3302",
-    "pid": "0x12CA",
-    "productName": "Hi-MAX",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 35,
     "notes": [
@@ -36,25 +29,32 @@
     "ab": false,
     "designRateHz": 96000
   },
-  "peq": {
-    "bands": 8,
-    "fixedBandCount": true,
-    "freqHz": [20, 20000],
-    "gainDb": [-10, 10],
-    "q": [0.1, 10],
-    "types": { "PEAK": 2, "LOW_SHELF": 1, "HIGH_SHELF": 1 },
-    "heldTypes": {},
-    "shelfQScale": 1.0,
-    "shelfForm": "slope",
-    "coefficientRateHz": 93750,
-    "emulation": "micro-hs-as-ls"
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 1
+      },
+      "heldTypes": {},
+      "shelfQScale": 1.0,
+      "shelfForm": "slope",
+      "coefficientRateHz": 93750,
+      "emulation": "micro-hs-as-ls"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/hi-max.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": true,
-    "db": [-30, 0],
-    "step": 0.1,
-    "wholeDb": true,
-    "registerOffsetDb": 0
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/hi-max.json#preamp. No new measurements."
   },
   "slots": {
     "user": [0],
@@ -62,47 +62,54 @@
     "stock": [],
     "bypass": null,
     "labels": { "0": "Custom" },
-    "picker": false,
-    "names": "none",
-    "slotByte": "echo-read-value",
-    "factoryFlat": [
-      [31, 0.75, "PEAK"],
-      [62, 0.75, "PEAK"],
-      [125, 0.75, "PEAK"],
-      [250, 0.75, "PEAK"],
-      [500, 0.75, "PEAK"],
-      [1000, 0.75, "PEAK"],
-      [2000, 0.75, "PEAK"],
-      [4000, 0.75, "PEAK"]
-    ]
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": 20,
-    "consumeEchoes": false,
-    "checksum": false,
-    "needsAudioStream": false,
-    "probeGapMs": null,
-    "afterSaveMs": 200,
-    "sequence": [
-      "every band write, 20 ms after it (120 ms after the last band)",
-      "preamp write 01 03 02 00 g, 50 ms",
-      "commit TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, then 200 ms; no 01 05 and no 01 17",
-      "then a read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
-    ]
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": null,
+      "sequence": [
+        "every band write, 20 ms after it (120 ms after the last band)",
+        "preamp write 01 03 02 00 g, 50 ms",
+        "commit TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, then 200 ms; no 01 05 and no 01 17",
+        "then a read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
+      ]
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/hi-max.json#pacing. No new measurements."
   },
-  "readback": {
-    "qSlack": "none"
-  },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": {
-    "offered": false,
-    "src": "no reset frame is ever sent to it"
-  },
-  "hwVolume": {
-    "inScope": "unknown",
-    "src": "nothing recorded about a vendor volume control or a UAC Feature Unit of the Hi-MAX"
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/hi-max.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "slotByte": "echo-read-value",
+        "factoryFlat": [
+          [31, 0.75, "PEAK"],
+          [62, 0.75, "PEAK"],
+          [125, 0.75, "PEAK"],
+          [250, 0.75, "PEAK"],
+          [500, 0.75, "PEAK"],
+          [1000, 0.75, "PEAK"],
+          [2000, 0.75, "PEAK"],
+          [4000, 0.75, "PEAK"]
+        ]
+      },
+      "readback": {
+        "qSlack": "none"
+      },
+      "reset": {
+        "offered": false,
+        "src": "no reset frame is ever sent to it"
+      },
+      "hwVolume": {
+        "inScope": "unknown",
+        "src": "nothing recorded about a vendor volume control or a UAC Feature Unit of the Hi-MAX"
+      }
+    }
   },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L690",
@@ -151,6 +158,9 @@
     "community": [
       { "name": "jtremblant" }
     ]
+  },
+  "presentation": {
+    "soundbloomsSlug": "hi-max"
   },
   "stage": "stable",
   "addedAt": "2026-12-07",

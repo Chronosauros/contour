@@ -48,7 +48,7 @@ internal class MiniSession(
         var lastLogged: ByteArray? = null
         try {
             io.retryTimeouts(attempts = 2, gapMs = 50) {
-                val bytes = io.request(model.reportId, q.payload) { p ->
+                val bytes = io.miniRequest(q) { p ->
                     val last = lastLogged
                     if (last == null || !last.contentEquals(p)) { lastLogged = p.copyOf(); io.log("FreeDSP Mini RX ${q.label}: ${p.joinToString(" ") { it.hexByte() }}") }
                     runCatching { parse(p) }.onFailure { io.log("FreeDSP Mini ${q.label}: the reply does not parse (${it.message})") }.isSuccess

@@ -84,6 +84,7 @@ class ResetActions internal constructor(private val d: AppSession) {
                 sent = backup?.resetSent == true
                 fail(when {
                     sent -> afterResetFailure()
+                    e is UnconfirmedBackupSavedException -> UiText.res(R.string.reset_failure_copy_unconfirmed)
                     e is BackupSaveException -> UiText.res(R.string.reset_failure_copy_unsaved)
                     e is InexactBackupException -> UiText.res(R.string.reset_failure_copy_inexact)
                     else -> beforeResetFailure(d.hub.uiState.value, SessionFailure.from(e))

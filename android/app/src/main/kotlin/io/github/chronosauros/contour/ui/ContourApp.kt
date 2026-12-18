@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -62,6 +63,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,11 +80,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Dp
@@ -226,6 +232,8 @@ fun ContourApp(
         // REORDER PROFILES (owner 16.11.2026): the library's cards come apart, the page bar becomes DONE, the pager stands still
         var reorder by remember { mutableStateOf(false) }
         val snackbar = remember { SnackbarHostState() }
+        // Keep Library information out of the queue for UNDO and operation notices.
+        val libraryInfo = remember { SnackbarHostState() }
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val bottom = nav + BAR_EDGE + BAR_H + Grid.GAP
@@ -316,10 +324,14 @@ fun ContourApp(
             scope.launch { snackbar.showSnackbar(text.resolve(context), duration = SnackbarDuration.Short) }
         }
 
+        fun showLibraryInfo(text: UiText) {
+            scope.launch { libraryInfo.showSnackbar(text.resolve(context), duration = SnackbarDuration.Short) }
+        }
+
         // Library RESTORE / SAVE: nothing to do says so; a change can be taken back with UNDO. True when something changed.
         fun sentChange(r: AppModel.SentChange, done: UiText): Boolean = when (r) {
-            AppModel.SentChange.NoCheckpoint -> { toast(UiText.res(R.string.library_no_saved_version)); false }
-            AppModel.SentChange.AlreadyThere -> { toast(UiText.res(R.string.library_already_saved)); false }
+            AppModel.SentChange.NoCheckpoint -> { showLibraryInfo(UiText.res(R.string.library_no_saved_version)); false }
+            AppModel.SentChange.AlreadyThere -> { showLibraryInfo(UiText.res(R.string.library_already_saved)); false }
             is AppModel.SentChange.Changed -> { undoable(done, onUndo = r.undo, onGone = {}); true }
         }
 
@@ -329,6 +341,11 @@ fun ContourApp(
         LaunchedEffect(notice) {
             if (notice != null) {
                 model.notice = null
+                val id = (notice.text as? UiText.Plural)?.id
+                if (!notice.long && (id == R.plurals.import_imported || id == R.plurals.restore_added)) {
+                    showLibraryInfo(notice.text)
+                    return@LaunchedEffect
+                }
                 snackbar.currentSnackbarData?.dismiss()
                 // A bare "IMPORTED n FILTERS" stays 4 s instead of 10; a line with an import report has to be readable, so it keeps the long time ([Notice.long]).
                 scope.launch { snackbar.showSnackbar(notice.text.resolve(context), duration = if (notice.long) SnackbarDuration.Long else SnackbarDuration.Short) }
@@ -400,8 +417,20 @@ fun ContourApp(
                 key = { pagesNow.value.getOrNull(it) ?: (-1 - it) },
             ) { page ->
                 val logical = pagesNow.value.getOrNull(page)
+                // Neighbours stay composed for swipes. Block entry into the whole group, including nested lists.
+                val active = page == pager.settledPage && !pager.isScrollInProgress
+                val focusManager = LocalFocusManager.current
+                var pageHasFocus by remember { mutableStateOf(false) }
+                if (!active) SideEffect {
+                    if (pageHasFocus) focusManager.clearFocus(force = true)
+                }
+                val pageModifier = Modifier.fillMaxSize()
+                    .onFocusChanged { pageHasFocus = it.hasFocus }
+                    .focusProperties { onEnter = { if (!active) cancelFocusChange() } }
+                    .focusGroup()
+                    .then(if (active) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() })
                 if (logical == Page.DAC) {
-                    Column(Modifier.fillMaxSize().testTag("page_dac")) {
+                    Column(pageModifier.testTag("page_dac")) {
                         val pageTop = abRestoreWarning(sender, top)
                         if (testDac != null) {
                             // an added (TEST) DAC has no settings: SEND REPORT and REMOVE FROM CONTOUR (held), which forgets it and touches nothing on it
@@ -419,11 +448,11 @@ fun ContourApp(
                         }
                     }
                 } else if (logical == Page.TUNE) {
-                    Box(Modifier.fillMaxSize().testTag("page_tune")) {
+                    Box(pageModifier.testTag("page_tune")) {
                         TuneScreen(model, device, sender, editor, tuneActions, top, bottom)
                     }
                 } else {
-                    Column(Modifier.fillMaxSize().testTag("page_library")) {
+                    Column(pageModifier.testTag("page_library")) {
                         val pageTop = abRestoreWarning(sender, top)
                         LibraryScreen(
                             model, device, sender, libraryActions,
@@ -461,7 +490,7 @@ fun ContourApp(
             // Every snackbar sits at the top, right under the header row of the page (all three headers are Grid.ROW tall, from the status bar down), over the top edge of the
             // content and never over the header controls (owner 25.10.2026: at the bottom it covered HOLD TO SEND).
             SnackbarHost(
-                snackbar,
+                if (snackbar.currentSnackbarData != null) snackbar else libraryInfo,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = top + Grid.ROW),
             ) { data ->
                 // SnackbarHost keeps the outgoing content composed during its fade.
@@ -514,10 +543,7 @@ fun ContourApp(
                             confirmSync = false
                             val count = model.saveAllAsSent()
                             if (count > 0) {
-                                snackbar.currentSnackbarData?.dismiss()
-                                scope.launch {
-                                    snackbar.showSnackbar(context.resources.getQuantityString(R.plurals.library_profiles_saved, count, count), duration = SnackbarDuration.Short)
-                                }
+                                showLibraryInfo(UiText.plural(R.plurals.library_profiles_saved, count, count))
                             }
                         },
                     ) { Text(stringResource(R.string.library_save_all), style = Type.segment, color = pal.accent) }
@@ -545,7 +571,17 @@ fun ContourApp(
             is Sheet.Value -> ValueSheet(model, s.param, close)
             is Sheet.BandActions -> BandSheet(model, s.index, close)
             is Sheet.SendFailure -> SendFailureSheet(s.reason, close)
-            is Sheet.Report -> ReportSheet(s.dac, close, { toast(it) }) { unknownDacs?.refresh() }
+            is Sheet.Report -> {
+                val dac = s.dac
+                val live = unknownDacs?.devices.orEmpty()
+                // Never carry an open ADD or report across a change of DFU mode.
+                val replaced = dac !in live && live.any {
+                    it.passiveOnly != dac.passiveOnly &&
+                        (it.key == dac.key || (it.vid == dac.vid && it.pid == dac.pid && it.name == dac.name))
+                }
+                if (replaced) LaunchedEffect(s) { close() }
+                else ReportSheet(dac, close, { toast(it) }) { unknownDacs?.refresh() }
+            }
 
             null -> Unit
         }

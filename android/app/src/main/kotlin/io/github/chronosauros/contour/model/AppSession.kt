@@ -117,14 +117,13 @@ class AppSession internal constructor(
     val pickerSlots get() = caps?.slots?.user?.sorted().orEmpty()
     val slotLabels get() = caps?.slots?.labels.orEmpty()
     // Some banks retain the manufacturer's own names on the wire and use ledger labels in Tune.
-    val localNames get() = snapshot?.raw?.localNameKey != null
+    val localNames get() = caps?.slots?.namesMode != NamesMode.APP && snapshot?.raw?.localNameKey != null
     val slotNames get() = localNames || caps?.slots?.namesMode == NamesMode.DEVICE
     val playingSlot get() = snapshot?.raw?.activeSlot?.takeIf { it.kind == SlotKind.USER }?.index
     val chosenSlot get() = playingSlot?.takeIf { slotPicker }
     val destinationActive get() = playingSlot != null && snapshot != null
-    private val customSlot get() = caps?.slots?.user?.singleOrNull()?.takeIf {
-        snapshot?.raw?.settings?.get("preset") != null && caps?.canSelect == true && caps?.readOnly == false
-    }
+    private val customSlot get() = caps?.takeIf { it.canSelect && !it.readOnly }
+        ?.slots?.customDestination(snapshot?.raw?.activeSlot)
     val readOnly get() = caps?.readOnly == true || (destinationActive && caps?.canWrite == false) ||
         (snapshot != null && !destinationActive && !slotPicker && customSlot == null)
     val nameLength get() = protocol.nameLength
@@ -299,3 +298,8 @@ class AppSession internal constructor(
 
 internal fun sanitizedSlotName(text: String, length: Int) =
     Families.sanitizeSlotName(text, length)
+
+// HOLD can select the sole USER bank without claiming that it is already playing.
+internal fun SlotSpec.customDestination(active: SlotRef?): Int? =
+    if (isStock(active) || active?.kind == SlotKind.BYPASS && active.index in bypass) user.singleOrNull()
+    else null

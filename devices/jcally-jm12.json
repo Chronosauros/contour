@@ -2,17 +2,10 @@
   "id": "jcally-jm12",
   "name": "JCally JM12",
   "shortName": "JM12",
-  "productName": "KT02H20 HIFI Audio",
   "vendor": "JCally",
-  "status": "stable",
   "family": "ktmicro",
-  "usb": {
-    "vid": "0x31B2",
-    "pid": "0x0111",
-    "productName": "KT02H20 HIFI Audio",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 11,
     "notes": [
@@ -46,31 +39,64 @@
     "sendTurnsEqOn": true,
     "eqSwitchBit": true
   },
-  "peq": {
-    "bands": 5,
-    "freqHz": [10, 20000],
-    "designRateHz": 24000,
-    "assumedStreamHz": 48000,
-    "gainDb": [-12, 12],
-    "q": [0.2, 10],
-    "types": { "PEAK": 0, "LOW_SHELF": 3, "HIGH_SHELF": 4 },
-    "heldTypes": {},
-    "shelfQScale": 1,
-    "shelfForm": "q",
-    "shelfGainDb": [-6, 6],
-    "shelfQ": [0.7, 1.0]
+  "peqMetadata": {
+    "value": {
+      "registerFreqHz": [
+        10,
+        20000
+      ],
+      "designRateHz": 24000,
+      "assumedStreamHz": 48000,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 3,
+        "HIGH_SHELF": 4
+      },
+      "heldTypes": {},
+      "shelfQScale": 1,
+      "shelfForm": "q"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/jcally-jm12.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": false,
-    "globalGain": { "register": "0x3B", "steps": 16, "rangeDb": [-18, 3], "stepDb": 1.5, "defaultStep": 13, "defaultDb": 0, "userSteps": [1, 15] }
+  "preampMetadata": {
+    "value": {
+      "present": false,
+      "editable": false,
+      "globalGain": {
+        "register": "0x3B",
+        "steps": 16,
+        "rangeDb": [
+          -18,
+          3
+        ],
+        "stepDb": 1.5,
+        "defaultStep": 13,
+        "defaultDb": 0,
+        "userSteps": [
+          1,
+          15
+        ]
+      }
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/jcally-jm12.json#preamp. No new measurements."
   },
   "slots": {
     "user": ["Custom"],
     "bypass": "EQ switch, register 0x24 (2 = off)",
-    "picker": false,
-    "names": "none"
+    "namesMode": "none"
   },
-  "reset": { "offered": false },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/jcally-jm12.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false
+      },
+      "reset": { "offered": false }
+    }
+  },
   "tested": {
     "hardwareProofs": [
       "JM12 tested.rangesAccepted, 2026-11-10 Mac: five bands, PK and shelf codes 3/4, PK +/-12 dB, register 10 to 10000 Hz for 20 to 20000 Hz at 48 kHz.",
@@ -85,6 +111,9 @@
     "settings": { "result": "pass", "note": "EQ switch OFF and ON from the phone and Global Gain 9 -> 8 -> 9 on the Mac, each with SAVE and a read after the reconnect. Global Gain measured at 1.5 dB per step. Register 0x66 takes values but changes nothing, so it is not offered." },
     "beyondVendor": "JCally publishes no EQ tool. Against devicePEQ's five peaking bands Contour adds low and high shelves (up to +-6 dB), Q up to 10 and the Global Gain output level (15 steps of 1.5 dB; the unit ships at step 9, about 6 dB below step 13).",
     "runs": ["run:2026-11-10-jcally-jm12-02-mac", "run:2026-11-10-jcally-jm12-03-mac-eqtest-48k", "run:2026-11-10-jcally-jm12-05-mac-eqtest-max", "run:2026-11-10-jcally-jm12-07-mac-eqtest-edge", "run:2026-11-10-jcally-jm12-06-mac-gain-probe", "run:2026-11-10-jcally-jm12-10-mac", "run:2026-11-10-jcally-jm12-11-phone"]
+  },
+  "presentation": {
+    "soundbloomsSlug": "jcally-jm12"
   },
   "stage": "stable",
   "addedAt": "2026-11-11",

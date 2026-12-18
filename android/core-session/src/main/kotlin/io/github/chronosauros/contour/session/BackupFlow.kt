@@ -37,11 +37,12 @@ class BackupFlow {
 
     suspend fun captureBackup(
         guard: WriteGuard, token: ActionToken, epoch: Long, unit: UnitIdentity,
+        onUnconfirmed: (ByteArray) -> Unit = {},
     ): DeviceBackup {
         if (guard.session.reset == null) refuse(FRAME_FORBIDDEN)
         if (step != Step.START) refuse(TOKEN_USED)
         val state = guard.lastReadTarget ?: refuse(SLOT_MISMATCH)
-        val bytes = guard.captureBackup(token, epoch, unit)
+        val bytes = guard.captureBackup(token, epoch, unit, onUnconfirmed)
         val backup = DeviceBackup(unit, epoch, state, bytes)
         owner = guard
         captured = backup

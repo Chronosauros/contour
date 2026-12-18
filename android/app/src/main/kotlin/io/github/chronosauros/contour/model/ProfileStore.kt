@@ -21,6 +21,7 @@ data class SavedState(
 
 /** Per-profile JSON and state.json. All methods are invoked by the process-owned IO worker. */
 class ProfileStore(filesDir: File) {
+    internal var checkpoint: (String) -> Unit = {}
     private val root = filesDir
     private val dir = File(root, "profiles")
     private val stateFile = File(root, "state.json")
@@ -46,7 +47,16 @@ class ProfileStore(filesDir: File) {
         return confined(File(dir, "$id.json"), dir)
     }
 
-    fun loadState(): SavedState? {
+    private val transaction = LibraryTransaction(root) { checkpoint(it) }
+
+    internal fun <T> readLibrary(block: () -> T): T = synchronized(LibraryTransaction.lock) {
+        transaction.recover()
+        block()
+    }
+
+    fun loadState(): SavedState? = readLibrary { readState() }
+
+    private fun readState(): SavedState? {
         if (!root.isDirectory || root.listFiles() == null) throw IOException("Cannot read app storage")
         val statePath = confined(stateFile, root)
         val state = if (!statePath.exists()) null else
@@ -85,10 +95,36 @@ class ProfileStore(filesDir: File) {
         atomicWrite(profileFile(p.id), json.encodeToString(Profile.serializer(), p))
     }
 
-    fun delete(id: String) {
-        val file = profileFile(id)
-        if (dir.exists() && dir.listFiles() == null) throw IOException("Cannot inspect profiles directory")
-        if (file.exists() && !file.delete()) throw IOException("Cannot delete profile $id")
+    /** Publish one complete editor snapshot, including tombstones and SAVED checkpoints. */
+    internal fun commit(
+        state: SavedState,
+        changes: Map<String, Profile?>,
+        history: Map<String, ProfileHistory>?,
+        restoring: Boolean = false,
+    ) = synchronized(LibraryTransaction.lock) {
+        transaction.recover()
+        if (restoring && !historyWritable) throw IOException("Cannot store restored checkpoints")
+        val files = linkedMapOf<String, ByteArray?>()
+        for ((id, profile) in changes) {
+            val file = profileFile(id)
+            if (profile == null) {
+                require(id in state.deletedIds)
+                if (!java.nio.file.Files.notExists(file.toPath())) files["p-${file.name}"] = null
+            } else {
+                require(id == profile.id)
+                if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create profiles directory")
+                files["p-${file.name}"] = json.encodeToString(Profile.serializer(), profile).encodeToByteArray()
+            }
+        }
+        (state.order + state.deletedIds + listOfNotNull(state.lastOpen, state.lastSent)).forEach(::validate)
+        val next = json.encodeToString(SavedState.serializer(), state)
+        if (!confined(stateFile, root).isFile || stateFile.readText() != next)
+            files[stateFile.name] = next.encodeToByteArray()
+        if (history != null && historyWritable) {
+            history.keys.forEach(::validate)
+            files[historyFile.name] = json.encodeToString(HistoryFile.serializer(), HistoryFile(history)).encodeToByteArray()
+        }
+        transaction.commit(files)
     }
 
     fun saveState(s: SavedState) {

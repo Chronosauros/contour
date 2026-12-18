@@ -2,15 +2,9 @@
   "id": "moondrop-freedsp-mini",
   "name": "Moondrop FreeDSP Mini",
   "shortName": "FreeDSP Mini",
-  "productName": "FreeDSP Mini",
   "vendor": "Moondrop",
-  "status": "stable",
-  "usb": {
-    "vid": "0x35D8",
-    "pid": "0x98D4",
-    "productName": "FreeDSP Mini",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": false,
     "recognisedBy": "findDevice",
     "listOrder": 20,
     "notes": [
@@ -45,52 +39,65 @@
     "forbiddenCommands": ["01 0F (EQ slot switch)", "01 03 (global gain)", "01 05 (flash clear)", "01 FF (firmware upgrade)", "a pre-gain write (01 23) outside -30..0 dB", "a band frame with slot other than 7, a type other than 1, 2 or 3, or LEN other than 0x21", "80 0F and 80 03 (the Dawn Pro 2's reads)", "every frame with OP 0x01 while MoondropCatalog.FREEDSP_MINI_TESTER_WRITE is false"],
     "designRateHz": 96000
   },
-  "peq": {
-    "bands": 8,
-    "fixedBandCount": "unknown",
-    "freqHz": [20, 20000],
-    "gainDb": [-12, 12],
-    "q": [0.1, 10],
-    "types": { "PEAK": 2, "LOW_SHELF": 1, "HIGH_SHELF": 3 },
-    "heldTypes": {},
-    "shelfQScale": 1.0,
-    "shelfForm": "slope",
-    "emulation": null
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": "unknown",
+      "types": {
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 3
+      },
+      "heldTypes": {},
+      "shelfQScale": 1.0,
+      "shelfForm": "slope",
+      "emulation": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-freedsp-mini.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": true,
-    "db": [-30, 0],
-    "step": 0.1,
-    "wholeDb": false,
-    "registerOffsetDb": "unknown",
-    "globalGain": null
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": "unknown",
+      "globalGain": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-freedsp-mini.json#preamp. No new measurements."
   },
   "slots": {
     "user": [7],
     "declaredWritable": [7],
-    "writableIndexes": [7],
     "stock": [0, 1, 2, 3, 4],
     "bypass": null,
     "labels": { "0": "Default", "1": "Bass Enhance", "2": "Bass Enhance+", "3": "Space", "4": "Treble Enhance", "7": "Custom EQ" },
-    "picker": false,
-    "names": "none"
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": 25,
-    "consumeEchoes": "unknown",
-    "checksum": false,
-    "needsAudioStream": "unknown",
-    "probeGapMs": null,
-    "afterSelectMs": 150,
-    "afterSaveMs": 200,
-    "opGapMs": 50
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": "unknown",
+      "checksum": false,
+      "needsAudioStream": "unknown",
+      "probeGapMs": null,
+      "afterSelectMs": 150,
+      "opGapMs": 50
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-freedsp-mini.json#pacing. No new measurements."
   },
-  "readback": { "qSlack": "unknown" },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": { "offered": false, "src": "no reset: 01 05 and 01 FF are never sent to a Mini; Contour sends only band frames to slot 7, the commit, the pre-gain and the two saves" },
-  "hwVolume": { "inScope": "unknown", "src": "nothing recorded about a vendor volume control or a UAC Feature Unit of the Mini" },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/moondrop-freedsp-mini.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false
+      },
+      "readback": { "qSlack": "unknown" },
+      "reset": { "offered": false, "src": "no reset: 01 05 and 01 FF are never sent to a Mini; Contour sends only band frames to slot 7, the commit, the pre-gain and the two saves" },
+      "hwVolume": { "inScope": "unknown", "src": "nothing recorded about a vendor volume control or a UAC Feature Unit of the Mini" }
+    }
+  },
   "upstream": {
     "sourceUrl": "https://github.com/EffectiveEquivalent/FreeDSP-Studio",
     "source": "tools/app/src/dsp2.rs (MIT, (c) 2026 EffectiveEquivalent), upstream HEAD 1b42f63: Mini profile 231-256, frame() 336-344, field offsets 47-58, read_version 483-499, read_slot and band_reply 501-520, read_band 532-540, read_preamp 625-640, test note 727-729",
@@ -132,6 +139,9 @@
       { "name": "ajmalabdulla93-sudo", "url": "https://github.com/ajmalabdulla93-sudo" },
       { "name": "riedel", "url": "https://github.com/riedel" }
     ]
+  },
+  "presentation": {
+    "soundbloomsSlug": "moondrop-freedsp-mini"
   },
   "stage": "stable",
   "addedAt": "2026-12-02",

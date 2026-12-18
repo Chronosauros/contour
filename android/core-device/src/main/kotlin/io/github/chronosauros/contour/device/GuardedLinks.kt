@@ -4,6 +4,29 @@ import io.github.chronosauros.contour.device.WriteRefusalCode.*
 
 enum class WireMode { READ_ONLY, PERSISTENT, TEMP_RAM, BACKUP }
 
+/** Only stable, family-local query IDs cross a reconnect. Never retain report bytes. */
+class ReadbackEvidence internal constructor(
+    val answeredOptional: Set<String>,
+    private val missingOptional: Set<String>,
+    private val unansweredRequest: Boolean,
+) {
+    fun silent(previous: Set<String> = emptySet(), settingId: String? = null): Boolean =
+        unansweredRequest || missingOptional.any { it == settingId || it in previous || it in answeredOptional }
+}
+
+/** Mark one best-effort query (including any read retries). The driver still
+ * handles the timeout. A completed request, even with no display value, is
+ * evidence that this unit has answered the query. */
+suspend fun <T> ReportLink.optionalRead(id: String, request: suspend () -> T): T {
+    if (this !is GuardedReportLink) return request()
+    return try {
+        request().also { optionalReply(id, answered = true) }
+    } catch (e: LinkTimeoutException) {
+        optionalReply(id, answered = false)
+        throw e
+    }
+}
+
 /** Shared by all calls on one serialized endpoint, including reads between two writes. */
 internal class FrameGate(
     private val driver: FamilyDriver,
@@ -15,10 +38,31 @@ internal class FrameGate(
     private var op = FrameClass.READ
     private var setting = false
     private var reset = false
+    // The matcher may see unrelated input. Only completion or an explicitly
+    // optional timeout moves this request out of the required path.
+    var unansweredRequest = false
+    private var mutated = false
+    val unansweredReadback get() = mutated && op == FrameClass.READ && unansweredRequest
+    private val answered = mutableSetOf<String>()
+    private val missing = mutableSetOf<String>()
+    val evidence get() = ReadbackEvidence(answered.toSet(), missing.toSet(), unansweredRequest)
+
+    fun optionalReply(id: String, received: Boolean) {
+        // A later reply to a different query cannot make this one complete.
+        unansweredRequest = false
+        if (received) {
+            answered += id
+            missing -= id
+        } else missing += id
+    }
 
     suspend fun <T> during(operation: WireMode, forSetting: Boolean = false, forReset: Boolean = false, block: suspend () -> T): T {
         check(mode == WireMode.READ_ONLY) { "Nested write operation" }
         mode = operation
+        // Keep only positive evidence across gestures on this enumeration.
+        unansweredRequest = false
+        missing.clear()
+        mutated = false
         setting = forSetting
         reset = forReset
         try {
@@ -56,6 +100,7 @@ internal class FrameGate(
                 }
             }
             pacer.beforeWrite(wait)
+            mutated = true
         }
         op = type
         record(WireDirection.TX, frame)
@@ -66,6 +111,7 @@ internal class FrameGate(
 
 internal class GuardedReportLink(private val raw: ReportLink, private val gate: FrameGate) : ReportLink {
     override val capabilities get() = raw.capabilities
+    fun optionalReply(id: String, answered: Boolean) = gate.optionalReply(id, answered)
 
     private fun report(id: Int, bytes: ByteArray): WireFrame {
         require(id in 0..255)
@@ -86,10 +132,11 @@ internal class GuardedReportLink(private val raw: ReportLink, private val gate: 
     ): ByteArray {
         val bytes = payload.copyOf()
         gate.tx(report(reportId, bytes), raw::pause)
+        gate.unansweredRequest = true
         return raw.request(reportId, bytes, timeoutMs) { candidate ->
             gate.rx(report(reportId, candidate))
             matches(candidate)
-        }
+        }.also { gate.unansweredRequest = false }
     }
 
     override suspend fun getReport(reportId: Int, kind: ReportKind): ByteArray? {
@@ -102,8 +149,10 @@ internal class GuardedReportLink(private val raw: ReportLink, private val gate: 
         // A suspension (including pacing) must not change the bytes approved for OUT.
         val transfer = req.copy(data = req.data.copyOf())
         gate.tx(transfer.frame(), raw::pause)
+        if (req.input) gate.unansweredRequest = true
         val count = raw.classRequest(transfer)
         require(count <= req.length)
+        if (req.input) gate.unansweredRequest = count != req.length
         if (req.input && count >= 0) {
             transfer.data.copyInto(req.data, endIndex = count)
             gate.rx(WireFrame(TransportKind.USB_HID, null, transfer.data.copyOf(count)))

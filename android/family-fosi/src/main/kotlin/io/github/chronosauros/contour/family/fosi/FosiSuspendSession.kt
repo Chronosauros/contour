@@ -67,7 +67,11 @@ class FosiSuspendSession(
     }
 
     /** A read that may stay unanswered (the DAC page values): null after the attempts, the session goes on. */
-    private suspend fun askOrNull(frame: FosiCodec.Frame): ByteArray? = try { ask(frame) } catch (e: LinkTimeoutException) {
+    private suspend fun askOrNull(frame: FosiCodec.Frame): ByteArray? = try {
+        val cmd = frame.payload[1].toInt() and 255
+        val row = FosiControls.rows.singleOrNull { it.read == cmd }
+        if (row == null) ask(frame) else link.optionalRead(row.id) { ask(frame) }
+    } catch (e: LinkTimeoutException) {
         guard()
         note("DS3 ${frame.what}: no valid reply, left unknown")
         null

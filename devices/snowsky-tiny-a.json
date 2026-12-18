@@ -2,24 +2,13 @@
   "id": "snowsky-tiny-a",
   "name": "SnowSky Tiny A",
   "shortName": "Tiny A",
-  "productName": "SNOWSKY TINY A",
   "vendor": "SnowSky",
-  "status": "stable",
-  "usb": {
-    "vid": "0x2972",
-    "pid": "0x0147",
-    "productName": "SNOWSKY TINY A",
+  "usbMetadata": {
     "hidInterface": 0,
-    "matchByName": false,
     "recognisedBy": "find",
     "listOrder": 7,
     "altIds": [
-      {
-        "pid": "0x0146",
-        "productName": "SNOWSKY TINY A",
-        "listOrder": 40,
-        "note": "the same unit with USB AUDIO set to UAC 1.0 (FiiO Control, setting 0x20 = 0): read on our unit from a Pixel on 06.12.2026 and again on 12.12.2026 (bcdDevice 0x0130, firmware 1.30): UAC 1.0 audio interfaces (bInterfaceProtocol 0x00; UAC 2.0 has 0x20), the same USB name, HID on interface 0 with OUT 0x05 and IN 0x86, 64-byte reports, as in UAC 2.0. On 12.12.2026 a Pixel 9 Pro (perf with this record) read it under 0146 (USER slots, preamp, DAC page with USB AUDIO = UAC 1.0), wrote a 4-band profile to USER3 (VERIFIED in 3.6 s), wrote LIGHT off and on with read-back, and after an unplug and replug read the same profile back (ON DAC); the owner's USER3 and EQ off were then restored and the unit put back in UAC 2.0 (run:2026-12-12-snowsky-tiny-a-uac1-01-phone)"
-      }
+      { "listOrder": 40, "note": "the same unit with USB AUDIO set to UAC 1.0 (FiiO Control, setting 0x20 = 0): read on our unit from a Pixel on 06.12.2026 and again on 12.12.2026 (bcdDevice 0x0130, firmware 1.30): UAC 1.0 audio interfaces (bInterfaceProtocol 0x00; UAC 2.0 has 0x20), the same USB name, HID on interface 0 with OUT 0x05 and IN 0x86, 64-byte reports, as in UAC 2.0. On 12.12.2026 a Pixel 9 Pro (perf with this record) read it under 0146 (USER slots, preamp, DAC page with USB AUDIO = UAC 1.0), wrote a 4-band profile to USER3 (VERIFIED in 3.6 s), wrote LIGHT off and on with read-back, and after an unplug and replug read the same profile back (ON DAC); the owner's USER3 and EQ off were then restored and the unit put back in UAC 2.0 (run:2026-12-12-snowsky-tiny-a-uac1-01-phone)" }
     ],
     "notes": [
       "USB product id measured on the unit 13.10.2026 (core/native/FiioCatalog.kt:126-128)",
@@ -37,6 +26,11 @@
   "family": "fiio",
   "driver": {
     "reportId": 7,
+    "outputReportBytesWithId": {
+      "value": 64,
+      "origin": "measured",
+      "evidence": "Padded TX length, fiio-usb.sha256 (tiny-a/)."
+    },
     "saveCommand": 25,
     "snowskyExchange": true,
     "disconnectOnSave": false,
@@ -45,44 +39,69 @@
     "hardwareVerified": true,
     "capture": null
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [20, 20000],
-    "gainDb": [-12, 12],
-    "q": [0.1, 10],
-    "types": { "PEAK": 0, "LOW_SHELF": 1, "HIGH_SHELF": 2, "BAND_PASS": 3, "LOW_PASS": 4, "HIGH_PASS": 5, "ALL_PASS": 6 },
-    "heldTypes": {},
-    "shelfQScale": "sqrt2",
-    "shelfForm": "q",
-    "peakQScale": 1.0,
-    "emulation": null
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 2,
+        "BAND_PASS": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5,
+        "ALL_PASS": 6
+      },
+      "heldTypes": {},
+      "shelfQScale": "sqrt2",
+      "shelfForm": "q",
+      "peakQScale": 1.0,
+      "emulation": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/snowsky-tiny-a.json#peq. No new measurements."
   },
-  "preamp": { "present": true, "db": [-12, 12], "step": 0.1, "wholeDb": true, "registerOffsetDb": 0 },
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/snowsky-tiny-a.json#preamp. No new measurements."
+  },
   "slots": {
     "user": [160, 161, 162],
     "declaredWritable": [160, 161, 162],
     "stock": [0, 1, 2, 3, 4, 5, 6],
     "bypass": 240,
     "labels": { "0": "Jazz", "1": "Pop", "2": "Rock", "3": "Dance", "4": "R&B", "5": "Classic", "6": "Hip-hop", "160": "USER1", "161": "USER2", "162": "USER3", "240": "Close EQ" },
-    "picker": true,
-    "names": "device-by-slot",
-    "nameLength": 8
+    "namesMode": "device"
   },
-  "pacing": { "writeGapMs": 0, "afterSaveMs": 800, "consumeEchoes": true, "checksum": false, "needsAudioStream": false, "probeGapMs": 50 },
-  "readback": { "qSlack": "fiio-1+q/250" },
-  "settings": [
-    { "id": "volume", "section": null, "group": 0, "writeVerified": true },
-    { "id": "volume-steps", "section": null, "group": 0, "writeVerified": true },
-    { "id": "balance", "section": null, "group": 0, "writeVerified": true },
-    { "id": "mic", "section": null, "group": 1, "writeVerified": true },
-    { "id": "light", "section": null, "group": 1, "writeVerified": true },
-    { "id": "uac", "section": null, "group": 1, "writeVerified": false }
-  ],
-  "info": ["rate", "fw"],
-  "preview": { "volume": 60, "volume-steps": 0, "balance": -3, "mic": 0, "light": 1, "uac": 1, "rate": 2, "fw": 10200 },
-  "reset": { "offered": true, "src": "FiiO Control shows Restore default settings (command 0x21); wipe scope unknown; Contour ships none for any device (scope-fiio.md:208,214-215,244)" },
-  "hwVolume": { "inScope": true, "src": "vendor HID volume 0x02 write verified on hardware (scope-fiio.md:201,218); UAC Feature Unit id not recorded and not used by vendor software" },
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": true,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": 50
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/snowsky-tiny-a.json#pacing. No new measurements."
+  },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/snowsky-tiny-a.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "names": "device-by-slot",
+        "picker": true,
+        "nameLength": 8
+      },
+      "readback": { "qSlack": "fiio-1+q/250" },
+      "reset": { "offered": true, "src": "FiiO Control shows Restore default settings (command 0x21); wipe scope unknown; Contour ships none for any device (scope-fiio.md:208,214-215,244)" },
+      "hwVolume": { "inScope": true, "src": "vendor HID volume 0x02 write verified on hardware (scope-fiio.md:201,218); UAC Feature Unit id not recorded and not used by vendor software" }
+    }
+  },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L457",
     "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json#L1167",
@@ -112,6 +131,19 @@
     "settings": { "result": "pass", "note": "Volume, volume steps, balance, mic and light written, read back and restored on a Pixel; the USB audio row is never written. FiiO Control has no filter, DRE or gain item for the Tiny A." },
     "beyondVendor": "The FiiO web app wrote PK, LS, HS, BP, LP, HP and AP on the Tiny A and every write echoed; Contour offers all seven (devicePEQ lists five bands, the unit has ten). Names of up to 8 characters (A-Z, 0-9) work as in the web app.",
     "runs": ["run:2026-10-22-snowsky-tiny-a-01-phone", "run:2026-10-22-snowsky-tiny-a-02", "run:2026-10-24-snowsky-tiny-a-05-mac-eqtest", "run:2026-11-13-snowsky-tiny-a-08-mac-eqoff", "run:2026-12-12-snowsky-tiny-a-uac1-01-phone"]
+  },
+  "presentation": {
+    "soundbloomsSlug": "snowsky-tiny-a",
+    "placements": [
+      { "id": "volume", "section": null, "group": 0 },
+      { "id": "volume-steps", "section": null, "group": 0 },
+      { "id": "balance", "section": null, "group": 0 },
+      { "id": "mic", "section": null, "group": 1 },
+      { "id": "light", "section": null, "group": 1 },
+      { "id": "uac", "section": null, "group": 1 }
+    ],
+    "info": ["rate", "fw"],
+    "preview": { "volume": 60, "volume-steps": 0, "balance": -3, "mic": 0, "light": 1, "uac": 1, "rate": 2, "fw": 10200 }
   },
   "stage": "stable",
   "addedAt": "2026-10-14",

@@ -2,25 +2,13 @@
   "id": "fiio-air-link",
   "name": "FiiO Air Link",
   "shortName": null,
-  "productName": "FIIO Air Link",
   "vendor": "FiiO",
-  "status": "stable",
-  "usb": {
-    "vid": "0x2972",
-    "pid": "0x0158",
-    "productName": "FIIO Air Link",
+  "usbMetadata": {
     "hidInterface": "unknown",
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 33,
     "altIds": [
-      {
-        "pid": "0x4033",
-        "productName": "FIIO Air Link",
-        "listOrder": 36,
-        "note": "the Air Link on firmware 2.3.0 (issue 56): another PID, the same exact USB name, a different HID layout - Output 7 AND Input 7 of 64 bytes in one collection, no Input 8 or 9; the reply rule of FiioConfig.replyOnCollectionInputs reads the descriptor and takes the replies on Input 7 there"
-      }
+      { "listOrder": 36, "note": "the Air Link on firmware 2.3.0 (issue 56): another PID, the same exact USB name, a different HID layout - Output 7 AND Input 7 of 64 bytes in one collection, no Input 8 or 9; the reply rule of FiioConfig.replyOnCollectionInputs reads the descriptor and takes the replies on Input 7 there" }
     ],
     "notes": [
       "identity from two web reports (contoureq.app/add) of https://github.com/Chronosauros/contour/issues/17, identical: VID 0x2972, PID 0x0158, USB product name exactly \"FIIO Air Link\", firmware 1.4.0; the reporter says the PEQ works in FiiO's own app. Found by VID, PID and that exact name (findDevice); no other FiiO record has this PID",
@@ -41,6 +29,12 @@
   "family": "fiio",
   "driver": {
     "reportId": 7,
+    "outputReportBytesWithId": {
+      "byPid": {
+        "0158": {"value": 447, "origin": "readback", "evidence": "Issue #17, HID descriptor: Output 7, 446 data bytes plus ID."},
+        "4033": {"value": 65, "origin": "readback", "evidence": "Issue #56, HID descriptor: Output 7, 64 data bytes plus ID."}
+      }
+    },
     "saveCommand": 25,
     "snowskyExchange": false,
     "disconnectOnSave": false,
@@ -49,46 +43,37 @@
     "hardwareVerified": true,
     "capture": null
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [
-      20,
-      20000
-    ],
-    "gainDb": [
-      -12,
-      12
-    ],
-    "q": [
-      0.1,
-      10
-    ],
-    "types": {
-      "PEAK": 0,
-      "LOW_SHELF": 1,
-      "HIGH_SHELF": 2
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 2
+      },
+      "heldTypes": {
+        "BAND_PASS": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5,
+        "ALL_PASS": 6
+      },
+      "shelfQScale": 1.0,
+      "shelfForm": "q",
+      "peakQScale": 1.0,
+      "emulation": null
     },
-    "heldTypes": {
-      "BAND_PASS": 3,
-      "LOW_PASS": 4,
-      "HIGH_PASS": 5,
-      "ALL_PASS": 6
-    },
-    "shelfQScale": 1.0,
-    "shelfForm": "q",
-    "peakQScale": 1.0,
-    "emulation": null
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/fiio-air-link.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": true,
-    "db": [
-      -12,
-      12
-    ],
-    "step": 0.1,
-    "wholeDb": true,
-    "registerOffsetDb": 0
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/fiio-air-link.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
@@ -123,31 +108,38 @@
       "9": "USER3",
       "11": "Close EQ"
     },
-    "picker": false,
-    "names": "none",
-    "nameLength": 7
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": 300,
-    "afterSaveMs": 2000,
-    "consumeEchoes": false,
-    "checksum": false,
-    "needsAudioStream": true,
-    "probeGapMs": 200
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": true,
+      "probeGapMs": 200
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/fiio-air-link.json#pacing. No new measurements."
   },
-  "readback": {
-    "qSlack": "fiio-1+q/250"
-  },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": {
-    "offered": false,
-    "src": "never sent: no frame of this unit is known, and FiiO's factory reset (command 0x21) is not part of this record"
-  },
-  "hwVolume": {
-    "inScope": false,
-    "src": "no HID volume read or write is known for this unit"
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/fiio-air-link.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "nameLength": 7
+      },
+      "readback": {
+        "qSlack": "fiio-1+q/250"
+      },
+      "reset": {
+        "offered": false,
+        "src": "never sent: no frame of this unit is known, and FiiO's factory reset (command 0x21) is not part of this record"
+      },
+      "hwVolume": {
+        "inScope": false,
+        "src": "no HID volume read or write is known for this unit"
+      }
+    }
   },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L236",
@@ -197,6 +189,12 @@
         "name": "jtremblant"
       }
     ]
+  },
+  "presentation": {
+    "soundbloomsSlug": "fiio-air-link",
+    "placements": [],
+    "info": [],
+    "preview": {}
   },
   "stage": "stable",
   "addedAt": "2026-12-09",

@@ -70,6 +70,7 @@ class ChipCheck(private val context: Context) {
 
     /** The permission, the HID lock, the connection and the claim; [work] runs on the IO dispatcher with them (null = the device has no HID interface to use, or a DFU one). */
     private suspend fun <T> access(dac: UnknownDac, exact: Boolean = false, work: (Opened?) -> T): Access<T> {
+        if (dac.passiveOnly) return Access.Failed
         val device = runCatching { findDevice(dac, exact) }.getOrNull()
         if (device == null || !DeviceIdentity.unknown(context, device)) { log("device ${dac.key} is not on the bus"); return Access.Failed }
         log("start %04X:%04X".format(device.vendorId, device.productId))
@@ -184,7 +185,9 @@ class ChipCheck(private val context: Context) {
     private fun findDevice(dac: UnknownDac, exact: Boolean): UsbDevice? {
         val all = manager.deviceList.values
         val same = all.filter { it.vendorId == dac.vid && it.productId == dac.pid && it.productName == dac.name }
-        return same.firstOrNull { it.deviceName == dac.key } ?: if (exact) null else same.singleOrNull()
+        val device = same.firstOrNull { it.deviceName == dac.key } ?: if (exact) null else same.singleOrNull()
+        // Both resolutions, before permission and again under the HID lock, must exclude every FE interface.
+        return device?.takeUnless { it.dfuInterfaces().any() }
     }
 
     /** The review build logs every step under ContourUsb; a release logs nothing of the check but what [UsbLog] always keeps. */

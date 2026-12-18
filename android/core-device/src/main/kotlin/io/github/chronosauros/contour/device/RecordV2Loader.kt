@@ -12,7 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** Transitional reader. Identity, driver and slot ownership have a single source in the v1 envelope. */
+/** Transitional reader. USB identities come from transports, with legacy copies checked when present. */
 object RecordV2Loader {
     fun load(text: String, expectedId: String? = null): DeviceRecord {
         val source = Json.parseToJsonElement(text).jsonObject
@@ -23,18 +23,11 @@ object RecordV2Loader {
                 put(key, source.required(key))
             }
             for (key in listOf("shortName", "variant")) source[key]?.let { put(key, it) }
-            // Preserve the RFCOMM dialling and register maps for family validation.
-            // Evidence and run notes remain in the source envelope.
             val driver = source.required("driver").jsonObject
-            val bt = source["bluetooth"] as? JsonObject
             val slots = source.required("slots").jsonObject
-            val presets = slots["presetBands"] as? JsonObject
-            require("bluetooth" !in driver && "presetBands" !in driver)
-            put("driver", buildJsonObject {
-                for ((key, value) in driver) put(key, value)
-                if (bt != null) put("bluetooth", JsonObject(bt - setOf("notes", "tested")))
-                if (presets != null) put("presetBands", presets.required("bands").jsonObject)
-            })
+            require("bluetooth" !in source && "presetBands" !in slots)
+            require("presetBands" !in driver || driver["presetBands"] is JsonObject)
+            put("driver", driver)
             put("slots", projectSlots(slots))
             put("peq", source.required("peqModel"))
             put("settings", source.required("settingsModel"))
@@ -44,11 +37,14 @@ object RecordV2Loader {
         }
         val record = Json.decodeFromJsonElement<DeviceRecord>(projected)
         require(expectedId == null || record.id == expectedId) { "Expected $expectedId, found ${record.id}" }
-        checkUsb(source.required("usb").jsonObject, record)
-        if (source["bluetooth"]?.jsonObject?.get("transport") == JsonPrimitive("rfcomm")) {
-            require(record.transports.count { it.kind == TransportKind.BT_RFCOMM } == 1) {
-                "${record.id}: bluetooth requires one RFCOMM transport"
-            }
+        checkUsb(source, record)
+        val bt = record.driver["bluetooth"]?.jsonObject
+        if (bt != null) {
+            require(bt["transport"] == JsonPrimitive("rfcomm") && "notes" !in bt && "tested" !in bt)
+        }
+        val rfcomm = record.transports.count { it.kind == TransportKind.BT_RFCOMM }
+        require(rfcomm == if (bt == null) 0 else 1) {
+            "${record.id}: bluetooth requires one RFCOMM transport"
         }
         val report = RecordV2Validator.validate(record)
         require(report.isValid) { "${record.id}: ${report.errors.joinToString()}" }
@@ -66,26 +62,50 @@ object RecordV2Loader {
         return number
     }
 
-    private fun checkUsb(usb: JsonObject, record: DeviceRecord) {
+    private fun checkUsb(source: JsonObject, record: DeviceRecord) {
         val route = requireNotNull(record.transports.singleOrNull { it.kind == TransportKind.USB_HID }) {
             "${record.id}: expected one USB HID transport"
         }
+        require(record.transports.all { it === route || (it.usb == null && it.altIds.isEmpty()) })
+        val primary = requireNotNull(route.usb) { "Missing usb-hid.usb" }
+        val identities = listOf(primary) + route.altIds
+        // The JSON decoder can coerce quoted numbers and booleans. Only legacy IDs accept strings.
+        val hid = source.required("transports").jsonArray[record.transports.indexOf(route)].jsonObject
+        require(!hid.required("readOnly").jsonPrimitive.isString)
+        for (row in listOf(hid.required("usb")) + hid["altIds"]?.jsonArray.orEmpty()) {
+            for (key in listOf("vid", "pid", "matchByName", "readOnly")) {
+                require(row.jsonObject[key]?.jsonPrimitive?.isString != true) { "Invalid USB $key" }
+            }
+        }
+        require(identities.all { it.vid in 0..65535 && it.pid in 0..65535 })
+        require(route.altIds.all { it.matchByName }) { "Alternate USB identity requires matchByName" }
+        require(identities.none { it.matchByName && (it.productName.isNullOrBlank() || it.productName == "unknown") }) {
+            "Name matching requires usb.productName"
+        }
+
+        val usb = source["usb"]?.jsonObject ?: return
         val vid = usbNumber(usb.required("vid").jsonPrimitive.content)
+        fun JsonObject.flag(key: String, default: Boolean): Boolean = when (this[key]) {
+            null -> default
+            JsonPrimitive(true) -> true
+            JsonPrimitive(false) -> false
+            else -> throw IllegalArgumentException("Invalid usb.$key")
+        }
         fun identity(row: JsonObject, alternate: Boolean) = UsbIdSpec(
             vid = row["vid"]?.let { usbNumber(it.jsonPrimitive.content) } ?: vid,
             pid = usbNumber(row.required("pid").jsonPrimitive.content),
             productName = row["productName"]?.let { Json.decodeFromJsonElement<String?>(it) }
                 ?.takeUnless { it == "unknown" },
             nameAliases = row["nameAliases"]?.let { Json.decodeFromJsonElement<Set<String>>(it) }.orEmpty(),
-            matchByName = alternate || row["matchByName"] == JsonPrimitive(true),
-            readOnly = row["writes"] == JsonPrimitive(false),
+            matchByName = row.flag("matchByName", false) || alternate,
+            readOnly = !row.flag("writes", true),
         )
-        require(listOfNotNull(route.usb).plus(route.altIds).none {
-            it.matchByName && it.productName.isNullOrBlank()
-        }) { "Name matching requires usb.productName" }
-        val alternatives = usb["altIds"]?.jsonArray.orEmpty().map { identity(it.jsonObject, true) }
-        require(route.usb == identity(usb, false) && route.altIds.size == alternatives.size &&
-            route.altIds.toSet() == alternatives.toSet()) {
+        val alternatives = usb["altIds"]?.jsonArray.orEmpty().map {
+            require("altIds" !in it.jsonObject)
+            identity(it.jsonObject, true)
+        }
+        require(primary == identity(usb, false) &&
+            route.altIds.groupingBy { it }.eachCount() == alternatives.groupingBy { it }.eachCount()) {
             "${record.id}: usb/altIds disagree with transports"
         }
     }
@@ -98,11 +118,7 @@ object RecordV2Loader {
         val bypass = slots.required("bypass")
         val unknown = JsonPrimitive("unknown")
         require(bypass != unknown || user == unknown) { "Unknown slots.bypass with declared user slots" }
-        val names = when (val value = slots.required("names").jsonPrimitive.content) {
-            "unknown" -> "none"
-            "device-by-slot", "device-by-index" -> "device"
-            else -> value
-        }
+        require("names" !in slots)
         // A single named Custom bank has logical index zero. An EQ switch is not a slot.
         // Never synthesize writable indices for an unknown slot map.
         val users = when (user) {
@@ -129,7 +145,7 @@ object RecordV2Loader {
             put("user", users)
             put("stock", if (stock == unknown) empty else stock.jsonArray)
             put("bypass", bypassSlots)
-            put("namesMode", names)
+            put("namesMode", slots.required("namesMode"))
             slots["labels"]?.takeUnless { it == unknown }?.let { put("labels", it.jsonObject) }
         }
     }

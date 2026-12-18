@@ -11,9 +11,12 @@ data class SlotLedger(
     val routeId: String,
     val names: Map<Int, String> = emptyMap(),
     val fingerprints: Map<Int, String> = emptyMap(),
+    val localUnitKey: String? = null,
+    val usbPid: Int? = null,
 )
 
-/** History and local labels only. Never authorize a write from a stored fingerprint. */
+/** A unique match in complete USER history may indicate playback, never refresh itself.
+ * Never authorize a write from a stored fingerprint. */
 interface LedgerStore {
     fun read(recordId: String, routeId: String): SlotLedger?
     fun write(ledger: SlotLedger)
@@ -32,9 +35,25 @@ sealed interface SlotScanState {
 }
 
 class SlotScanFlow internal constructor(private val hub: DeviceHub, private val store: LedgerStore) {
-    private fun ledger(c: Connection) = with(c.unit) {
-        store.read(recordId, routeId)?.takeIf { it.recordId == recordId && it.routeId == routeId }
-            ?: SlotLedger(recordId, routeId)
+    private fun ledger(c: Connection): SlotLedger = with(c.unit) {
+        val old = store.read(recordId, routeId)?.takeIf { it.recordId == recordId && it.routeId == routeId }
+        if (!Families.usesSlotHistory(c.binding.device)) return@with old ?: SlotLedger(recordId, routeId)
+        val endpoint = c.candidate.endpoint
+        old?.takeIf { it.localUnitKey == endpoint.localUnitKey && it.usbPid == endpoint.pid }
+            ?: SlotLedger(recordId, routeId, localUnitKey = endpoint.localUnitKey, usbPid = endpoint.pid)
+    }
+
+    internal fun prepareColdRead(c: Connection) {
+        if (!Families.usesSlotHistory(c.binding.device)) return
+        if (c.unit.serial != null && c.candidate.endpoint.localUnitKey == null) return
+        val history = runCatching { ledger(c).fingerprints }.getOrNull() ?: return
+        c.guard.session.useColdSlotHistory(history)
+    }
+
+    internal fun recordVerifiedSend(c: Connection, read: DacState) {
+        if (read.slotReadback == null) return
+        // Local history is optional. A storage failure cannot undo a verified SAVE.
+        runCatching { record(c, listOf(read)) }
     }
 
     suspend fun renameLocal(slot: Int, name: String, expectedEpoch: Long): SlotLedger =
@@ -52,7 +71,9 @@ class SlotScanFlow internal constructor(private val hub: DeviceHub, private val 
 
     private fun record(c: Connection, reads: List<DacState>): SlotLedger {
         val known = reads.mapNotNull { state ->
-            state.activeSlot?.takeIf { it.kind == SlotKind.USER }?.let { it.index to state.fingerprint }
+            state.activeSlot?.takeIf { it.kind == SlotKind.USER && !state.slotInferred }?.let {
+                it.index to (state.slotReadback?.fingerprint ?: state.fingerprint)
+            }
         }.toMap()
         val old = ledger(c)
         val names = old.names.filterKeys { index ->
@@ -66,11 +87,12 @@ class SlotScanFlow internal constructor(private val hub: DeviceHub, private val 
     /** Record a local label only for the exact verified bank, even if another tap was queued. */
     suspend fun rememberName(read: DacState, name: String, expectedEpoch: Long) =
         hub.run(expectedEpoch) { c ->
-            if (read != c.current) refuse(FINGERPRINT_MISMATCH)
+            if (read != c.current || read.slotInferred) refuse(FINGERPRINT_MISMATCH)
             val slot = read.activeSlot?.takeIf { it.kind == SlotKind.USER } ?: refuse(SLOT_NOT_USER)
             val old = ledger(c)
+            val stamp = read.slotReadback?.fingerprint ?: read.fingerprint
             old.copy(names = old.names + (slot.index to name),
-                fingerprints = old.fingerprints + (slot.index to read.fingerprint)).also { save(it, setOf(slot.index)) }
+                fingerprints = old.fingerprints + (slot.index to stamp)).also { save(it, setOf(slot.index)) }
         }
 
     suspend fun rename(slot: SlotRef, name: String, expectedEpoch: Long, explicitUserAction: Boolean) =

@@ -28,8 +28,139 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="/images/icon-512.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
+
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script>
+try {
+  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
+    document.documentElement.dataset.mode = "dark";
+    document.addEventListener("DOMContentLoaded", () => {
+      const button = document.getElementById("theme");
+      if (document.documentElement.dataset.mode === "dark") {
+        button.querySelector("use").setAttribute("href", "#sun");
+        button.setAttribute("aria-label", button.dataset.light);
+      }
+    });
+  }
+} catch { /* Storage is optional. */ }
+</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
+<link rel="stylesheet" href="/shared/site.css">
+<link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
+<script defer src="/shared/site.js"></script>
+<script defer src="/install/theme.js"></script>
+<style>
+/* Guide, EN / JA / ZH. Keep the two films at their native proportions. */
+.film{
+  display:grid;
+  grid-template-columns:minmax(0,2.7fr) minmax(0,1fr);
+  grid-template-areas:"guide note" "guide demo";
+  grid-template-rows:1fr auto;
+  gap:14px clamp(22px,3vw,44px);
+  align-items:center;
+  padding-top:clamp(28px,3.8vw,56px);
+}
+.film video{
+  display:block;
+  width:100%;
+  height:auto;
+  object-fit:contain;
+  border-radius:var(--r-row);
+  background:var(--alt);
+  box-shadow:0 0 0 1px var(--line);
+  scroll-margin-top:12px;
+}
+#guide-video{grid-area:guide;aspect-ratio:16/9}
+#short-video{grid-area:demo;aspect-ratio:4/5}
+.film-note{grid-area:note;font-size:16px;line-height:1.45;color:var(--dim);text-wrap:pretty}
+
+/* Keep navigation scrollable on short screens and time labels aligned. */
+.read-nav.chapters h2{
+  margin:0 0 12px;
+  font-size:17px;
+  line-height:1.35;
+  letter-spacing:-.01em;
+}
+.read-nav.chapters ol+h2{margin-top:24px}
+.chapters a{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:7px 10px;
+}
+.chapters .t,.plain a.t{
+  display:inline-flex;
+  flex:none;
+  align-items:center;
+  justify-content:center;
+  min-width:3.75em;
+  padding:5px 7px;
+  background:var(--alt);
+  color:var(--ink);
+  border-radius:var(--r-tag);
+  font-size:13px;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:0;
+  line-height:1.35;
+  white-space:nowrap;
+  text-decoration:none;
+}
+.chapters a[aria-current="true"] .t,.plain a.t:is(:hover,:focus-visible){
+  color:var(--on-accent);
+  background:var(--accent);
+}
+.plain{scroll-margin-top:16px}
+.plain+.plain{margin-top:clamp(36px,4vw,60px);padding-top:clamp(30px,3vw,44px);border-top:1px solid var(--line)}
+.prose .plain>h2{display:flex;align-items:center;gap:14px;margin-top:0}
+.plain a.t{min-height:40px;font-size:15px;border-radius:var(--r-option)}
+.plain .muted{color:var(--dim);font-size:.92em}
+.plain .body>:last-child{margin-bottom:0}
+.plain .tw{max-width:100%;overflow-x:auto;margin:1.25em 0}
+.plain .tw table{
+  display:table;
+  width:100%;
+  min-width:40em;
+  margin:0;
+  font-size:15px;
+  line-height:1.45;
+  overflow-wrap:normal;
+}
+.plain .tw :is(td,th){padding:11px 9px}
+.plain .tw td:first-child{font-weight:600}
+
+@media (max-width:950px){
+  .film{
+    grid-template-columns:minmax(0,1fr) min(42%,240px);
+    grid-template-areas:"guide guide" "note demo";
+    grid-template-rows:auto auto;
+    row-gap:24px;
+  }
+  .chapters ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+  .chapters a{height:100%}
+}
+@media (max-width:620px){
+  .chapters ol{grid-template-columns:1fr}
+  .prose .plain>h2{gap:10px}
+  .plain .tw table{font-size:14px}
+}
+@media (max-width:480px){
+  .film{grid-template-columns:1fr;grid-template-areas:"guide" "note" "demo";row-gap:12px}
+  .film-note{margin-top:10px}
+  #short-video{max-width:280px;justify-self:center}
+}
+@media print{
+  .film,.chapters{display:none}
+  .plain .tw{overflow:visible}
+  .plain .tw table{min-width:0;font-size:9pt}
+  .plain .tw tr{break-inside:avoid}
+}
+</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -56,163 +187,38 @@
   ]
 }
 </script>
-<style>
-/*
-  Look = the install page (same tokens, font, column, hero and footer), which follows the Contour app
-  (android/.../ui/Theme.kt). 1 dp = 1 CSS px. Colors: only Palette roles (light here, dark under prefers-color-scheme).
-  Shadows: CARD r10 y3 a.42 -> 0 3px 12.5px | RAISED r6 y2 a.55 -> 0 2px 8px.
-*/
-@font-face{
-  font-family:"Google Sans Flex";
-  src:url("/shared/fonts/google-sans-flex-latin.woff") format("woff");
-  font-weight:400 700; font-style:normal; font-display:swap;
-}
-:root{
-  --bg:#EFECE8; --surface:#FAF8F5; --surface2:#E7E3DE;
-  --text:#1D1B19; --text-dim:#6E6963; --text-mute:#9A948D;
-  --accent:#F07A3A; --on-accent:#2B1A10;
-  --sunken:#E6E2DD; --shadow:#2B2118;
-  --k-card:12.6%; --k-high:16.5%;
-  --led-on:#46D17A;
-
-  --lift-card:0 3px 12.5px color-mix(in srgb, var(--shadow) var(--k-card), transparent);
-  --lift-raised:0 2px 8px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-  --lift-raised-held:0 0.6px 3.8px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-
-  --font:"Google Sans Flex","Google Sans","Google Sans Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;
-  --r-card:20px;
-  --r-chip:14px;
-  --r-option:12px;
-  --r-tag:8px;
-  --gap:8px;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#171615; --surface:#242220; --surface2:#2E2B29;
-    --text:#F3F0EC; --text-dim:#A39E98; --text-mute:#77726C;
-    --accent:#F07A3A; --on-accent:#2B1A10;
-    --sunken:#121110; --shadow:#000000;
-    --k-card:42%; --k-high:55%;
-  }
-}
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;font-weight:400;overflow-x:hidden;font-optical-sizing:auto}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px}
-a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}
-h1,h2,h3{margin:0}
-p{margin:0 0 .75em}
-strong{font-weight:600}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-
-/* top line */
-.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
-.top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
-.top a{white-space:nowrap}
-@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
-
-/* hero */
-.hero{padding:24px 0 8px}
-.hero img.icon{width:88px;height:88px;border-radius:var(--r-card);display:block;margin-bottom:20px;box-shadow:var(--lift-card)}
-.hero h1{font-size:38px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
-.hero .lede{color:var(--text-dim);margin:12px 0 18px;max-width:34em;font-size:17px}
-.ver{display:inline-flex;align-items:center;gap:10px;background:var(--surface);color:var(--text-dim);border-radius:999px;box-shadow:var(--lift-card);padding:10px 14px 10px 16px;margin:0 0 24px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-feature-settings:"tnum";line-height:1.3}
-.ver .dot{order:2;width:8px;height:8px;border-radius:50%;background:var(--led-on);flex:none}
-
-/* film */
-.film{margin:0}
-#guide-video{display:block;width:100%;aspect-ratio:16/9;height:auto;background:var(--sunken);border-radius:var(--r-card);box-shadow:var(--lift-card);scroll-margin-top:16px}
-.film-note{color:var(--text-dim);font-size:15px;margin:14px 6px 0}
-#short-video{display:block;width:min(100%,420px);aspect-ratio:4/5;height:auto;margin:10px 0 0;background:var(--sunken);border-radius:var(--r-card);box-shadow:var(--lift-card)}
-
-/* chapter list: library rows - surface, radius 20, CARD lift; the time is a chip */
-nav.chapters{margin:32px 0 0}
-nav.chapters > h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:0 6px;margin-bottom:12px}
-nav.chapters ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap)}
-nav.chapters a{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 18px 8px 10px;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);text-decoration:none;font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
-nav.chapters a .t{flex:none}
-nav.chapters a[aria-current="true"] .t{background:var(--accent);color:var(--on-accent)}
-
-/* time chip = the band chip: surface2, radius 14, RAISED */
-.t{display:inline-flex;align-items:center;justify-content:center;min-width:60px;min-height:36px;padding:4px 12px;border-radius:var(--r-chip);background:var(--surface2);color:var(--text);box-shadow:var(--lift-raised);font-size:15px;font-weight:600;font-feature-settings:"tnum";letter-spacing:0;line-height:1.2;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:box-shadow .12s}
-.t:active{box-shadow:var(--lift-raised-held)}
-
-/* chapter text */
-section.plain{margin:32px 0;scroll-margin-top:16px}
-section.plain > h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:0 6px;margin-bottom:12px}
-section.plain > h2 .t{letter-spacing:0;text-transform:none}
-.body{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);padding:18px 22px 10px 20px}
-.body > :last-child{margin-bottom:.75em}
-.body ul{margin:0 0 .75em;padding-left:1.2em}
-.body li{margin:6px 0}
-.body li::marker{color:var(--text-mute)}
-.muted{color:var(--text-dim);font-size:15px;margin:0 6px 12px}
-.body .muted{margin:0 0 .75em}
-
-/* limits table (same look as the tables on the devices page) */
-.tw{overflow-x:auto;margin:6px 0 10px;max-width:100%}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--surface2)}
-th{color:var(--text-dim);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
-td:last-child,th:last-child{padding-right:0}
-@media (max-width:520px){
-  table{font-size:13px}
-  th,td{padding-right:5px}
-  th{font-size:10px;letter-spacing:.04em;white-space:normal}
-}
-
-/* footer */
-footer.fv{display:block;padding:clamp(56px,9vw,88px) 6px 72px;color:var(--text-dim);font-size:14px;line-height:1.5}
-footer.fv p{margin:0}
-.fv a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
-.fv-sentence{max-width:21em;color:var(--text);font-size:clamp(25px,6.6vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
-.fv-sentence a{text-decoration-thickness:3px;text-underline-offset:6px;padding:.22em 0}
-@media (min-width:1000px){.fv-sentence{font-size:40px;max-width:23em}}
-.fv-quiet{margin-top:clamp(56px,9vw,96px)}
-.fv-legal{display:flex;flex-wrap:wrap;gap:0 22px;font-size:13px}
-.fv-legal > *{display:inline-flex;align-items:center;gap:.3em;min-height:44px}
-.fv .fv-legal a{color:var(--text-dim);text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--accent) 65%,transparent)}
-@media (max-width:480px){.fv-legal{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
-.fv-note{max-width:46em;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
-
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
-@media print{
-  :root{--bg:#EFECE8;--surface:#FAF8F5;--surface2:#E7E3DE;--text:#1D1B19;--text-dim:#6E6963;--text-mute:#9A948D;--sunken:#E6E2DD;--accent:#F07A3A}
-  body{background:var(--surface);color:var(--text)}
-  *{box-shadow:none!important}
-  #guide-video,#short-video,.film-note,nav.chapters{display:none!important}
-}
-
-/* ja: Japanese line-height; no positive letter-spacing on Japanese text; table headers do not break inside a word; the h1 fits one line on a 360 px phone */
-body{line-height:1.7}
-.hero h1{font-size:clamp(28px,8.6vw,38px)}
-.ver,nav.chapters > h2,section.plain > h2,th{letter-spacing:0}
-th{word-break:keep-all}
-</style>
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
-<body>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+</defs></svg>
+<div class="mast">
+<header class="wrap bar">
+<div class="identity"><a class="word" href="/ja/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<nav aria-label="メインナビゲーション"><a href="/ja/install/#dacs">デバイス <span class="device-number">29</span></a><a aria-current="page" href="/ja/guide/">ガイド</a><a href="/ja/#testing">テスト方法</a><a class="brandLink" href="/ja/install/#brands">ブランドの方へ</a></nav>
+<div class="tools"><details class="lang"><summary>日本語 <svg class="ico"><use href="#chev"/></svg></summary><div><a href="/guide/" hreflang="en" lang="en">English</a><a href="/zh/guide/" hreflang="zh-CN" lang="zh-CN">中文</a></div></details><button id="theme" hidden data-dark="ダークモードに切り替え" data-light="ライトモードに切り替え" aria-label="ダークモードに切り替え"><svg class="ico"><use href="#moon"/></svg></button></div>
+</header></div>
+<main class="reading">
+<div class="hero">
 <div class="wrap">
-
-<p class="top"><span class="lockup"><a href="/ja/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="/ja/guide/">ガイド</a><a href="/ja/install/#dacs">デバイス</a><a href="/ja/install/">インストール</a><a class="lang-switch" href="/guide/" hreflang="en" lang="en">English</a><a class="lang-switch" href="/zh/guide/" hreflang="zh-CN" lang="zh-CN">中文</a></span></p>
-
-<header class="hero">
-  <img class="icon" src="/images/icon-512.png" width="88" height="88" alt="Contour のアプリアイコン">
+  <p class="overline"><span class="signal" aria-hidden="true"></span>1.2.2 で撮影 · 6 分 21 秒</p>
   <h1>Contour の使い方</h1>
-  <p class="lede">アプリ全体を 1 本の動画で、チャプターに分けて紹介します。動画は英語で、英語表示のアプリを映しています。スマートフォンかアプリの言語が日本語なら、アプリのボタン、表示、メッセージも日本語になります。どちらの動画も、USER スロット、DAC ページ、DAC の追加機能、そして現在対応しているほとんどの DAC が追加される前に撮影したものです。文章は 1.9.8 に合わせて更新しています。</p>
-  <p class="ver"><span class="dot" aria-hidden="true"></span><span>1.2.2 で撮影 · 6 分 21 秒</span></p>
-</header>
+  <p class="lead">アプリ全体を 1 本の動画で、チャプターに分けて紹介します。動画は英語で、英語表示のアプリを映しています。スマートフォンかアプリの言語が日本語なら、アプリのボタン、表示、メッセージも日本語になります。どちらの動画も、USER スロット、DAC ページ、DAC の追加機能、そして現在対応しているほとんどの DAC が追加される前に撮影したものです。文章は 1.9.8 に合わせて更新しています。</p>
+</div>
+</div>
 
+<div class="wrap">
 <div class="film">
   <video id="guide-video" controls playsinline preload="metadata" poster="/media/guide-poster.jpg" aria-label="Contour の使い方の動画、6 分 21 秒、英語のナレーション付き"><source src="/media/guide.mp4" type="video/mp4"></video>
   <p class="film-note">時間がないときは、こちらの動画で 1 分半でアプリ全体を見られます。</p>
   <video id="short-video" controls playsinline preload="none" poster="/media/film-poster.jpg" aria-label="Contour のデモ動画、1 分 30 秒"><source src="/media/film.mp4" type="video/mp4"></video>
 </div>
+</div>
 
-<nav class="chapters" aria-label="チャプター">
+<div class="wrap read-body with-nav">
+<nav class="read-nav chapters" aria-label="チャプター">
   <h2>チャプター</h2>
   <ol>
     <li><a href="#what-contour-does" data-t="0"><span class="t">0:00</span><span>Contour でできること</span></a></li>
@@ -228,7 +234,7 @@ th{word-break:keep-all}
     <li><a href="#limits" data-t="327"><span class="t">5:27</span><span>制限とトラブルシューティング</span></a></li>
     <li><a href="#next" data-t="365"><span class="t">6:05</span><span>今後について</span></a></li>
   </ol>
-  <h2 style="margin-top:20px">新しい機能（テキストのみ）</h2>
+  <h2>新しい機能（テキストのみ）</h2>
   <ol>
     <li><a href="#add-a-dac"><span class="t">テキスト</span><span>Contour がまだ対応していない DAC を追加する</span></a></li>
     <li><a href="#library-more"><span class="t">テキスト</span><span>ライブラリのその他の機能（インポート、バックアップ、並べ替え、触覚フィードバック）</span></a></li>
@@ -236,6 +242,7 @@ th{word-break:keep-all}
   </ol>
 </nav>
 
+<article class="prose">
 <section class="plain" id="what-contour-does">
   <h2><a class="t" href="#what-contour-does" data-t="0">0:00</a><span>Contour でできること</span></h2>
   <div class="body">
@@ -290,7 +297,7 @@ th{word-break:keep-all}
     <p><strong>SnowSky Melody と Tiny A：</strong>どちらもユーザースロットが 3 つあります。「長押しで書き込み」の上の列で USER1、USER2、USER3 のどれかを選ぶと、Contour はプロファイルをそのスロットに書き込んで確認し、そのスロットを有効にします。常に 10 バンドを保持するため、バンド数の少ないプロファイルはフラットなバンドで埋められます。1.9.8 からは、Tiny A は UAC 1.0 でも同じように動作し、このときは USB 2972:0146 として認識されます。Tiny A の「USB オーディオ」は FiiO Control で切り替えてください。Contour は表示するだけです。</p>
     <p><strong>SnowSky RETRO NANO：</strong>使い方は同じで、USER1、USER2、USER3 と 10 バンドですが、Q は 0.25〜8 で、スロットの名前は Contour がアプリ内に保存します。USB で使うときは、いずれかの USB モードにしてください。1.9.9 からは、Contour は Bluetooth でも EQ を変更できます。Android の Bluetooth 設定でスマートフォンとペアリングし、「タップして接続」をタップして、付近のデバイスの権限を許可してください（Android 12 以降）。Bluetooth ではプリアンプが 0.1 dB 刻みになり、オールパスは使えません。USB ではプリアンプは 1 dB 単位のままです。操作を受け付けていないと Contour に表示された場合は、FiiO Control が接続している可能性があります。電源を切って 1 分待ち、もう一度電源を入れてください。挿したときに Close EQ になっていると、Contour は有効な EQ がないと表示し、最初の書き込みで選んだスロットに切り替えます。</p>
     <p><strong>TANCHJIM SPACE II：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、ローパス、ハイパス、プリアンプは -30〜0 dB（1 dB 単位）です。書き込み後、Contour はすべてのバンドとプリアンプを読み戻し、すべて一致した場合にだけ「DAC に適用中」と表示します。抜いた後も、EQ は SPACE II に残ります。</p>
-    <p><strong>EPZ TP65：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフです。書き込み後、Contour はすべてのバンドを読み戻し、すべて一致した場合にだけ「DAC に適用中」と表示します。プリアンプは読み取り専用です。Contour はプリアンプを読み込みますが（テストした個体では 0 dB）、まだ書き込めないため 0 dB のままで、ほかの値のプリアンプを持つプロファイルは書き込みません。これには、ブーストのある「自動」と、AutoEQ などからインポートした、プリアンプがマイナスのファイルも含まれます。その場合は Contour が理由を表示します。ブーストの代わりにカットを使うか、「自動」をオフにしてプリアンプを 0 dB にしてください（この場合ブーストに余裕がなく、クリップすることがあります）。この DAC をテストしたのは開発者ではなく、自分の TP65 で Contour のテスト版を使ったユーザーです。測定は行っていません。その個体では、抜いた後も EQ が残りました。</p>
+    <p><strong>EPZ TP65：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフです。書き込み後、Contour はすべてのバンドを読み戻し、すべて一致した場合にだけ「DAC に適用中」と表示します。プリアンプは読み取り専用です。Contour は書き込み前に、プロファイルの最終的なプリアンプ値と TP65 から読み取った値がどちらも 0 dB であることを確認します。インポートしたファイルのプリアンプがマイナスの場合や、「自動」が EQ カーブ全体から減衰が必要と判断した場合は書き込めません。「自動」で 0 dB になるまでブーストを抑えるか、「自動」をオフにしてプリアンプを 0 dB にしてください。手動で 0 dB にすると、ブーストによって音がクリップすることがあります。この DAC をテストしたのは開発者ではなく、自分の TP65 で Contour のテスト版を使ったユーザーです。測定は行っていません。その個体では、抜いた後も EQ が残りました。</p>
     <p><strong>AFUL EMBER-01：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、ローパス、ハイパス、プリアンプは -30〜0 dB（1 dB 単位）です。書き込み後、Contour はすべてのバンドとプリアンプを確認し、すべて一致した場合にだけ「DAC に適用中」と表示します。どれかのバンドで約 1 dB を超えるブーストがあると、EMBER-01 自身が全体を 5 dB 下げます。EQ がさらに必要とする場合は、ブーストで音が歪まないように「自動」がさらに下げます。プリアンプの数値は、Contour がこの 5 dB に加える分です。10 バンドすべてを使うと、同じ EQ でも 9 バンドのときより最大 5 dB 小さく鳴ることがあります。手動で設定したプリアンプで歪みを防げるのは、「自動」の値と同じかそれより低い場合だけです。抜いた後も、EQ は EMBER-01 に残ります。</p>
     <p><strong>Truthear KEYX：</strong>ピーク、ローシェルフ、ハイシェルフを最大 8 バンドと、-30〜0 dB（1 dB 単位）のプリアンプが使えます。EQ は 1 つで、選ぶスロットはありません。Contour は各バンドについて KEYX が返すスロット番号を使い、プリアンプは別に書き込みます。読み戻したときに、すべてのバンド、プリアンプ、スロット番号が一致した場合にだけ「DAC に適用中」と表示します。KEYX の持ち主の個体では、抜いた後も EQ が残りました。</p>
     <p><strong>LETSHUOER LC01：</strong>ピーク、ローシェルフ、ハイシェルフを最大 10 バンドと、-30〜0 dB（1 dB 単位）のプリアンプが使えます。EQ は 1 つで、選ぶスロットはありません。Contour は各バンドについて LC01 が返すスロット番号を使い、プリアンプは別に書き込みます。読み戻したときに、すべてのバンド、プリアンプ、スロット番号が一致した場合にだけ「DAC に適用中」と表示します。LC01 の持ち主の個体では、抜いた後も EQ が残りました。</p>
@@ -301,7 +308,7 @@ th{word-break:keep-all}
     <p><strong>Moondrop MAY：</strong>このイヤホンの USB-C ケーブルに入っている DSP は、DUSK-SP と同じプロトコルを使います：9 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。Contour はプロファイルを CUSTOM EQ に入れ、ケーブルをそれに切り替えて読み戻し、5 つのプリセットは変更しません。書き込み後にケーブルが USB から切断された場合は、Android から USB へのアクセス許可を再度求められることがあります。許可してください。MAY がプリセットのどれかを再生しているときは、EQ ページの一番下のボタンにその名前が表示されます。書き込むと、ケーブルは CUSTOM EQ に戻ります。MAY をテストしたのは開発者ではなく、自分の MAY で Contour のテスト版を使ったユーザーです。ピーク 1 つとローシェルフ 1 つが抜いた後も残りました。測定は行っていません。</p>
     <p><strong>Moondrop FreeDSP Mini：</strong>8 バンドで、Contour はピーク、ローシェルフ、ハイシェルフ、プリゲインを Custom EQ（スロット 7）に書き込みます。シェルフとプリゲインは 1.9.3 から対応しています。Moondrop の 5 つのプリセットを上書きすることはなく、Mini がそのどれかになっている間は何も書き込まないので、先に Moondrop のアプリで Custom EQ に切り替えてください。書き込み後、Contour はバンドとプリゲインを読み戻し、すべて一致した場合にだけ DAC のメモリに保存します。一致しなければ何も保存せず、抜くと元の EQ に戻ります。この DAC をテストしたのは開発者ではなく、自分の Mini で Contour のテスト版を使った 2 人のユーザーです。測定は行っていません。書き込みを受け付けた個体では、ピークのバンド、ローシェルフ 1 つ、ハイシェルフのカット 1 つ、プリゲインが、抜いた後も残りました。Contour で Mini にハイシェルフのブーストを書き込んだ例はまだありません。</p>
     <p><strong>Moondrop CHU II DSP：</strong>このイヤホンのケーブルの DSP は 5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6 dB、Q は 0.7〜1.0 で、バンドは 10 Hz まで下げられます。EQ がオフなら、書き込みでオンになります。書き込みのたびに CHU II DSP は約 1.5 秒間 USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。Allegro Mini、AD1、JM12 とは違い、再生している 48 kHz のストリームに合わせてフィルターを計算するので、Contour は各バンドを表示どおりの周波数で書き込みます。</p>
-    <p><strong>Kiwi Ears Allegro Mini：</strong>5 バンドでピークのみ、プリアンプはありません。プリアンプのあるプロファイルや、ピークとシェルフ以外の種類のフィルターを含むプロファイルは、変更するまで書き込めません。何を変えればよいかは、「長押しで書き込み」の下の赤い行に表示されます。余分なバンドとシェルフは、書き込むときに 5 つのピークのバンドに合わせて調整されます。書き込みのたびに Allegro Mini は約 1 秒間 USB から切断され、自動で再接続されます。この DAC はストリームが 24 kHz であるかのようにフィルターを計算するので、Contour は一般的な 48 kHz のストリームを想定し、それに合わせて換算した周波数を書き込みます。</p>
+    <p><strong>Kiwi Ears Allegro Mini：</strong>5 バンドでピークのみ、プリアンプはありません。Contour はプリアンプの設定をライブラリに残し、各バンドだけを書き込みます。プリアンプで音量を下げていた場合は、クリッピングを防ぐためにブーストを抑えてください。バンドが 5 つを超える場合やシェルフを使う場合は、5 つのピークフィルターで元のカーブを近似できます。それ以外の非対応フィルターがあると、書き込めないことがあります。書き込みのたびに Allegro Mini は約 1 秒間 USB から切断され、自動で再接続されます。この DAC はストリームが 24 kHz であるかのようにフィルターを計算するので、Contour は一般的な 48 kHz のストリームを想定し、それに合わせて換算した周波数を書き込みます。</p>
     <p><strong>Kiwi Ears AD1：</strong>5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6 dB、Q は 0.7〜1.0 です。新品の AD1 は EQ がオフの状態で届き、最初の書き込みでオンになります。書き込みのたびに AD1 は約 1 秒間 USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。ストリームが 24 kHz であるかのようにフィルターを計算するので、Contour は一般的な 48 kHz のストリームに合わせて換算した周波数を書き込みます。</p>
     <p><strong>Kiwi Ears AD1 Pro：</strong>AD1 とは別のドングルで、Moondrop CHU II DSP と同じチップを使っています。5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6 dB、Q は 0.7〜1.0 で、バンドは 10 Hz まで下げられます。EQ がオフなら、書き込みでオンになります。書き込みのたびに AD1 Pro は USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。Contour は 48 kHz のストリームに合わせて各バンドを書き込みます。これは CHU II DSP で測定したレートで、AD1 Pro ではまだ確認していません。この DAC をテストしたのは開発者ではなく、自分の AD1 Pro で Contour のテスト版を使ったユーザーです。測定は行っていません。その個体では、抜いた後も EQ が残りました。</p>
     <p><strong>JCally JM12：</strong>5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6 dB、Q は 0.7〜1.0 です。新品の JM12 は EQ がオフの状態で届き、最初の書き込みでオンになります。書き込みのたびに JM12 は約 1 秒間 USB から切断され、自動で再接続されます。再接続されない場合は、いったん抜いて挿し直すよう Contour が案内します。Allegro Mini と同じく、ストリームが 24 kHz であるかのようにフィルターを計算するので、Contour は一般的な 48 kHz のストリームに合わせて換算した周波数を書き込みます。</p>
@@ -458,16 +465,23 @@ th{word-break:keep-all}
     <p>ほかのドングルも、誰かが実機で確認すれば対応する可能性があります。Contour はオープンソースです。コードとリリースは <a href="https://github.com/Chronosauros/contour">GitHub</a> にあり、質問やバグ報告は <a href="https://github.com/Chronosauros/contour/issues">GitHub Issues</a> で受け付けています。</p>
   </div>
 </section>
-
-<footer class="fv">
-  <p class="fv-sentence">Contour は無料で、一人で作っています。Contour で使える DAC は <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a>（英語）で探せます。お使いの DAC への対応は <a href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank">Discord</a> でリクエストできます。</p>
-  <div class="fv-quiet">
-    <p class="fv-legal"><span>開発者 <a href="https://soundblooms.com/about" rel="noopener" target="_blank">Chronosaur</a></span><a href="https://github.com/Chronosauros/contour">ソースコード</a><span>Apache 2.0</span><a href="/ja/privacy/">プライバシーポリシー</a></p>
-    <p class="fv-note">Contour は非公式のプロジェクトです。CrinEar、FiiO、SnowSky、TRN、Moondrop、Kiwi Ears、JCally、Tanchjim、EPZ、AFUL、Truthear、LETSHUOER、Fosi Audio とは提携しておらず、承認も受けていません。製品名の権利は各所有者に帰属します。</p>
-  </div>
-</footer>
-
+</article>
 </div>
+</main>
+<footer><div class="wrap">
+<a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · もっと見る： www.soundblooms.com">
+<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="site-address">もっと見る： <span dir="ltr">www.soundblooms.com</span></span>
+</a>
+<div><strong>Contour を入手</strong>
+<a href="/ja/install/">Contour をインストール</a>
+<a href="/ja/install/#install">Google Play</a><a href="/ja/install/#apk">APK をダウンロード</a><a href="/ja/install/#stores">F-Droid</a>
+<a href="/ja/install/#help">インストールガイド</a></div>
+<div><strong>使い方</strong><a href="/ja/guide/">動画ガイド（英語）</a><a href="/eq-in-the-dongle/" hreflang="en">DAC で EQ を使う</a><a href="/autoeq-to-dongle/" hreflang="en">AutoEQ をインポート</a></div>
+<div><strong>コミュニティ</strong><a href="https://github.com/Chronosauros/contour">GitHub</a><a href="https://discord.gg/msgvnUG7js">Discord</a><a href="https://ko-fi.com/chronosaur">Ko-fi で支援</a></div>
+<div><strong>Soundblooms</strong><a href="https://soundblooms.com/dacs">DAC カタログ</a><a href="https://eqsweep.app/">EQ Sweep</a><a href="https://soundblooms.com/about">Chronosaur について</a></div>
+<small>Contour EQ · Apache 2.0 <a href="/ja/privacy/">プライバシー</a><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">クレジット</a></small>
+</div></footer>
 <script>
 (function(){
   "use strict";

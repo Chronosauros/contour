@@ -9,10 +9,12 @@ import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.text
 import kotlinx.coroutines.*
 
+internal class SendRejected : IllegalArgumentException("Invalid profile")
+
 internal suspend fun SendResult.verdict(current: DacState): VerificationResult = when (this) {
     is SendResult.AwaitingReturn -> awaitVerification()
     is SendResult.Completed -> verification
-    is SendResult.Rejected -> throw IllegalArgumentException("Invalid profile")
+    is SendResult.Rejected -> throw SendRejected()
     SendResult.SkippedIdentical -> VerificationResult.Verified(current)
 }
 

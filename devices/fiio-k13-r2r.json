@@ -2,15 +2,9 @@
   "id": "fiio-k13-r2r",
   "name": "FiiO K13 R2R",
   "shortName": null,
-  "productName": "FIIO K13 R2R",
   "vendor": "FiiO",
-  "status": "stable",
-  "usb": {
-    "vid": "0x2972",
-    "pid": "0x0120",
-    "productName": "FIIO K13 R2R",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": false,
     "recognisedBy": "find",
     "listOrder": 5,
     "notes": [
@@ -27,6 +21,11 @@
   "family": "fiio",
   "driver": {
     "reportId": 7,
+    "outputReportBytesWithId": {
+      "value": 33,
+      "origin": "measured",
+      "evidence": "Padded TX length, fiio-usb.sha256 (k13-r2r/)."
+    },
     "saveCommand": 25,
     "snowskyExchange": false,
     "disconnectOnSave": false,
@@ -35,37 +34,68 @@
     "hardwareVerified": true,
     "capture": null
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [20, 20000],
-    "gainDb": [-24, 12],
-    "q": [0.1, 10],
-    "types": { "PEAK": 0, "LOW_SHELF": 1, "HIGH_SHELF": 2, "BAND_PASS": 3, "LOW_PASS": 4, "HIGH_PASS": 5, "ALL_PASS": 6 },
-    "heldTypes": {},
-    "shelfQScale": 1.0,
-    "shelfForm": "q",
-    "peakQScale": "sqrt2",
-    "emulation": null
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 2,
+        "BAND_PASS": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5,
+        "ALL_PASS": 6
+      },
+      "heldTypes": {},
+      "shelfQScale": 1.0,
+      "shelfForm": "q",
+      "peakQScale": "sqrt2",
+      "emulation": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/fiio-k13-r2r.json#peq. No new measurements."
   },
-  "preamp": { "present": true, "db": [-24, 12], "step": 0.1, "wholeDb": false, "registerOffsetDb": 0 },
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/fiio-k13-r2r.json#preamp. No new measurements."
+  },
   "slots": {
     "user": [160, 161, 162, 163, 164, 165, 166, 167, 168, 169],
     "declaredWritable": [160, 161, 162, 163, 164, 165, 166, 167, 168, 169],
     "stock": [0, 1, 2, 3, 4, 5, 6, 8],
     "bypass": 240,
     "labels": { "0": "Jazz", "1": "Pop", "2": "Rock", "3": "Dance", "4": "R&B", "5": "Classic", "6": "Hip-hop", "8": "Retro", "9": "sDamp-1", "10": "sDamp-2", "160": "USER1", "161": "USER2", "162": "USER3", "163": "USER4", "164": "USER5", "165": "USER6", "166": "USER7", "167": "USER8", "168": "USER9", "169": "USER10", "240": "BYPASS" },
-    "picker": true,
-    "names": "app",
-    "nameLength": 7
+    "namesMode": "app"
   },
-  "pacing": { "writeGapMs": 300, "afterSaveMs": 800, "consumeEchoes": false, "checksum": false, "needsAudioStream": false, "probeGapMs": null },
-  "readback": { "qSlack": "fiio-1+q/250" },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": { "offered": false, "src": "FiiO Control resetDefault 0x110301 with show:false; only Clear pairing is shown, over Bluetooth (scope-fiio.md:39-40,134)" },
-  "hwVolume": { "inScope": false, "src": "UAC path has no Feature Unit and no vendor app has a volume item (scope-fiio.md:138)" },
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/fiio-k13-r2r.json#pacing. No new measurements."
+  },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/fiio-k13-r2r.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": true,
+        "nameLength": 7
+      },
+      "readback": { "qSlack": "fiio-1+q/250" },
+      "reset": { "offered": false, "src": "FiiO Control resetDefault 0x110301 with show:false; only Clear pairing is shown, over Bluetooth (scope-fiio.md:39-40,134)" },
+      "hwVolume": { "inScope": false, "src": "UAC path has no Feature Unit and no vendor app has a volume item (scope-fiio.md:138)" }
+    }
+  },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L375",
     "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json#L994",
@@ -92,6 +122,12 @@
     "settings": { "result": "not-run", "note": "Contour offers no DAC Settings rows for the K13 R2R: FiiO Control reaches it over Bluetooth only, and over USB the only vendor path is PEQ in the FiiO web app." },
     "beyondVendor": "The FiiO web app offers USER1-USER10 with no rename and the seven filter types (it wrote BP, LP, HP and AP, and a read after HP returned type 5). Contour offers the same; its Q range 0.1-10 is wider than the 0.25-8 the vendor apps list.",
     "runs": ["run:2026-10-25-fiio-k13-r2r-02-mac-eqtest", "run:2026-10-25-fiio-k13-r2r-phone-nothing", "run:2026-11-13-fiio-k13-r2r-04-mac-eqoff"]
+  },
+  "presentation": {
+    "soundbloomsSlug": "fiio-k13-r2r",
+    "placements": [],
+    "info": [],
+    "preview": {}
   },
   "stage": "stable",
   "addedAt": "2026-10-10",

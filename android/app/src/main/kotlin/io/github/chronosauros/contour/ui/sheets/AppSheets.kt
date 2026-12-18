@@ -795,7 +795,11 @@ fun FactoryResetSheet(device: AppSession) {
                 SheetTitle(stringResource(R.string.reset_stopped_title))
                 Text(state.reason.asString(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("reset_failed"))
                 Text(
-                    stringResource(if (state.sent) R.string.reset_stopped_sent else R.string.reset_stopped_nothing_sent),
+                    stringResource(when {
+                        state.sent -> R.string.reset_stopped_sent
+                        device.reset.needsReplug -> R.string.reset_stopped_not_sent
+                        else -> R.string.reset_stopped_nothing_sent
+                    }),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 state.backupFile?.let {

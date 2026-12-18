@@ -50,12 +50,12 @@ val Gen1BoundDevice.reportBytes get() = record.driver.getValue("reportBytes").js
 val Gen1BoundDevice.stockPicker get() = record.slots.stock.isNotEmpty()
 val Gen1BoundDevice.stockPickerInline get() = editorsFor()[record.id].settings.single { it.id == "preset" }.inlineChoice
 
-// Playback tables and boot state from the two individual reads are outside the compiled session projection.
-private val Gen1BoundDevice.slots get() = Json.parseToJsonElement(
+// Read playback tables and boot state directly from each device file.
+private fun Gen1BoundDevice.section(key: String) = Json.parseToJsonElement(
     File(System.getProperty("contour.repoRoot"), "devices/" + record.id + ".json").readText()
-).jsonObject.getValue("slots").jsonObject
-val Gen1BoundDevice.powerUpPreset get() = slots["powerUpPreset"]?.jsonPrimitive?.intOrNull
-fun Gen1BoundDevice.presetBands(index: Int) = (slots["presetBands"] as? JsonObject)?.get("bands")?.jsonObject
+).jsonObject.getValue(key).jsonObject
+val Gen1BoundDevice.powerUpPreset get() = section("bench").getValue("powerUpPreset").jsonObject.getValue("value").jsonPrimitive.intOrNull
+fun Gen1BoundDevice.presetBands(index: Int) = section("driver")["presetBands"]?.jsonObject
     ?.get(index.toString())?.jsonArray?.mapIndexed { i, b ->
         val (hz, gain, q) = b.jsonArray.map { it.jsonPrimitive.double }
         Band("preset-$i", FilterType.PEAK, hz, gain, q)

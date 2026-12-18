@@ -2,17 +2,10 @@
   "id": "moondrop-chu-ii-dsp",
   "name": "Moondrop CHU II DSP",
   "shortName": "CHU II DSP",
-  "productName": "Chu2 DSP",
   "vendor": "Moondrop",
-  "status": "stable",
   "family": "ktmicro",
-  "usb": {
-    "vid": "0x31B2",
-    "pid": "0x0113",
-    "productName": "Chu2 DSP",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 19,
     "notes": [
@@ -52,67 +45,63 @@
     "sendTurnsEqOn": true,
     "eqSwitchBit": true
   },
-  "peq": {
-    "bands": 5,
-    "freqHz": [
-      10,
-      20000
-    ],
-    "designRateHz": 48000,
-    "assumedStreamHz": 48000,
-    "gainDb": [
-      -12,
-      12
-    ],
-    "q": [
-      0.1,
-      10
-    ],
-    "types": {
-      "PEAK": 0,
-      "LOW_SHELF": 3,
-      "HIGH_SHELF": 4
+  "peqMetadata": {
+    "value": {
+      "designRateHz": 48000,
+      "assumedStreamHz": 48000,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 3,
+        "HIGH_SHELF": 4
+      },
+      "heldTypes": {},
+      "shelfQScale": 1,
+      "shelfForm": "q"
     },
-    "heldTypes": {},
-    "shelfQScale": 1,
-    "shelfForm": "q",
-    "shelfGainDb": [
-      -6,
-      6
-    ],
-    "shelfQ": [
-      0.7,
-      1.0
-    ]
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-chu-ii-dsp.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": false,
-    "globalGain": {
-      "register": "0x3B",
-      "steps": 16,
-      "rangeDb": [
-        -18,
-        3
-      ],
-      "stepDb": 1.5,
-      "defaultStep": 13,
-      "defaultDb": 0,
-      "userSteps": [
-        1,
-        15
-      ]
-    }
+  "preampMetadata": {
+    "value": {
+      "present": false,
+      "editable": false,
+      "globalGain": {
+        "register": "0x3B",
+        "steps": 16,
+        "rangeDb": [
+          -18,
+          3
+        ],
+        "stepDb": 1.5,
+        "defaultStep": 13,
+        "defaultDb": 0,
+        "userSteps": [
+          1,
+          15
+        ]
+      }
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-chu-ii-dsp.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
       "Custom"
     ],
     "bypass": "EQ switch, register 0x24 (2 = off)",
-    "picker": false,
-    "names": "none"
+    "namesMode": "none"
   },
-  "reset": {
-    "offered": false
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/moondrop-chu-ii-dsp.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false
+      },
+      "reset": {
+        "offered": false
+      }
+    }
   },
   "tested": {
     "hardwareProofs": [
@@ -151,6 +140,9 @@
       "run:2026-11-28-moondrop-chu-ii-dsp-10-mac-m01",
       "run:2026-11-28-moondrop-chu-ii-dsp-11-phone"
     ]
+  },
+  "presentation": {
+    "soundbloomsSlug": "moondrop-chu-ii-dsp"
   },
   "stage": "stable",
   "addedAt": "2026-11-29",

@@ -125,29 +125,54 @@ private fun AppModel.shapeOf(p: Profile, saved: EqState = history[p.id]?.sent ?:
  * profile makes the first added active one current. Nothing here goes near the DAC.
  */
 fun AppModel.restoreLibrary(read: LibraryRead.Library) {
-    if (loading || loadError) return
+    if (loading || loadError || restorePending) return
     val noActive = profiles.none { !it.archived }
-    val known = profiles.mapTo(HashSet()) { shapeOf(it) }
-    var added = 0
+    // Match each existing row only once. Two identical rows in one backup are two user profiles.
+    val known = profiles.groupingBy { shapeOf(it) }.eachCount().toMutableMap()
+    val additions = mutableListOf<Profile>()
+    val checkpoints = mutableMapOf<String, ProfileHistory>()
     var already = 0
     var firstActive: Profile? = null
     for (e in read.entries) {
         val src = e.profile
         val ids = src.bands.associate { it.id to bandId() }
         val bands = src.bands.map { it.copy(id = ids.getValue(it.id)) }
-        val name = src.name.trim().take(AppModel.NAME_MAX).ifEmpty { nextDefaultName() }
-        val p = Profile(newId(), name, src.subtitle.take(40), src.icon, bands, src.preampDb, src.createdAt, src.updatedAt, src.archived)
+        // Preserve imported text even when it exceeds the limits for typing a new name.
+        val p = src.copy(id = newId(), bands = bands)
         val saved = e.saved?.let { s -> EqState(s.bands.map { it.copy(id = ids[it.id] ?: bandId()) }, s.preampDb) } ?: EqState(p)
-        if (!known.add(shapeOf(p, saved))) { already++; continue }
-        profiles.add(p)
-        history[p.id] = ProfileHistory(sent = saved)
-        scheduleSave(p, p.id)
-        added++
+        val shape = shapeOf(p, saved)
+        val remaining = known[shape] ?: 0
+        if (remaining > 0) {
+            known[shape] = remaining - 1
+            already++
+            continue
+        }
+        additions.add(p)
+        checkpoints[p.id] = ProfileHistory(sent = saved)
         if (firstActive == null && !p.archived) firstActive = p
     }
-    if (noActive) firstActive?.let { currentId = it.id; selectedBand = 0; clampSelection() }
-    if (added > 0) saveStateNow(restore = true)
-    notice = restoreNotice(added, already, read.skipped, read.entries.size)
+    val report = restoreNotice(additions.size, already, read.skipped, read.entries.size)
+    if (additions.isEmpty()) notice = report
+    else enqueueRestore(LibraryRestore(additions, checkpoints, firstActive?.id?.takeIf { noActive }, report))
+}
+
+/** A restore remains private to the writer until the library and its SAVED curves commit. */
+internal class LibraryRestore(
+    val rows: List<Profile>,
+    val history: Map<String, ProfileHistory>,
+    val select: String?,
+    private val report: Notice,
+) {
+    fun publish(model: AppModel) {
+        val choose = select != null && model.active.isEmpty()
+        model.history.putAll(history)
+        model.profiles.addAll(rows)
+        if (choose) {
+            model.currentId = select
+            model.selectedBand = 0
+        }
+        model.notice = report
+    }
 }
 
 private fun AppModel.restoreNotice(added: Int, already: Int, unreadable: Int, entries: Int): Notice {

@@ -28,6 +28,8 @@ internal abstract class AppSessionFixture {
     protected var beforeSend: suspend () -> Unit = {}
     protected var onReply: (ByteArray) -> Unit = {}
     protected var beforeRead: suspend () -> Unit = {}
+    protected lateinit var store: ProfileStore
+    protected lateinit var root: java.io.File
     protected lateinit var model: AppModel
     protected lateinit var app: ContourAppContainer
     protected lateinit var device: AppSession
@@ -40,7 +42,7 @@ internal abstract class AppSessionFixture {
                                   bluetooth: AndroidBtHost? = null, cable: ReviewLink? = null) {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val scope = CoroutineScope(SupervisorJob() + dispatcher)
-        val root = folder.newFolder()
+        root = folder.newFolder()
         val fake = cable ?: name?.let { assertNotNull(DacSimulation.open(it, catalog), name) }
         link = fake
         val opener = LinkOpener { ep ->
@@ -73,7 +75,8 @@ internal abstract class AppSessionFixture {
         app = ContourAppContainer(catalog, ReleaseChannel.REVIEW,
             if (backups == null) stores else SessionStores(stores.journal, stores.ledger, backups, stores.optIn),
             Clock { testScheduler.currentTime }, bluetooth ?: opener, scope = scope, bluetooth = bluetooth)
-        model = AppModel(ProfileStore(root), scope, ProfileNames(listOf("Low", "Mid", "Top"),
+        store = ProfileStore(root)
+        model = AppModel(store, scope, ProfileNames(listOf("Low", "Mid", "Top"),
             { "Profile $it" }, "FROM DAC"), app.editors, dispatcher)
         device = AppSession(app, model, scope, isSimulated = true, planner = dispatcher)
         scope.launch { app.start(); fake?.attach(app) }

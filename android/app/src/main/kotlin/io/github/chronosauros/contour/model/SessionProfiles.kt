@@ -70,8 +70,19 @@ internal class SessionProfiles(
         else if (value == null) memory.remove(key) else memory[key] = value
     }
 
-    fun link(s: DacRead) = s.slot?.let { get(key(s, "link", it)) }?.split('\n', limit = 2)
-        ?.takeIf { it.size == 2 && it[1] == s.fingerprint }?.first()
+    fun link(s: DacRead): String? {
+        val slot = s.raw.activeSlot?.takeIf { it.kind == SlotKind.USER }?.index ?: return null
+        val legacy = s.raw.legacyProfileLink
+        val current = get(key(s, "link", slot))
+        // Never revive an old tag if a newer association exists, even after a mismatch.
+        val record = current ?: legacy?.takeIf { it.slot != slot }?.let { get(key(s, "link", it.slot)) } ?: return null
+        val comparison = record.substringAfter('\n', "")
+        if (comparison.isEmpty()) return null
+        if (current != null && comparison == s.fingerprint ||
+            legacy != null && (current == null || legacy.slot == slot) && comparison == legacy.comparison)
+            return record.substringBefore('\n')
+        return null
+    }
 
     fun associate(s: DacRead, id: String) {
         if (s.raw.activeSlot?.kind == SlotKind.USER)

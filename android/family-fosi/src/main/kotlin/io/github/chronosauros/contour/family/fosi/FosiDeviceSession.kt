@@ -63,7 +63,15 @@ internal class FosiDeviceSession(private val device: FosiBoundDevice, link: Repo
             bands, info.gainDb.toDouble(), settings,
             fingerprint(read.bands, info.gainDb, info.nameBytes, read.eqSwitch.on, read.rateHz),
             device.writesBlocked || incompatible,
-            localNameKey = "v1:${info.gainDb}|${read.rateHz}|${read.bands}", importIssues = importIssues,
+            // Android 1.9.12 recordFosiRead stored gain and the six register words per band.
+            // This is label metadata only. The verification fingerprint above still includes rate.
+            localNameKey = "v1:${info.gainDb}|" + read.bands.joinToString(";") {
+                "${it.index},${it.nativeType},${it.frequencyBits},${it.qBits},${it.bandwidthBits},${it.gainBits}"
+            },
+            // The profile link used a different, rate-sensitive key in FamilyState.Fosi.
+            legacyProfileLink = if (read.onUserSlot)
+                LegacyProfileLink(slot, "${info.gainDb}|${read.rateHz}|${read.bands}") else null,
+            importIssues = importIssues,
             settingNotes = notes)
     }
 

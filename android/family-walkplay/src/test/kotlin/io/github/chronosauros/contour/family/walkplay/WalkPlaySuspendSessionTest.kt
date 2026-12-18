@@ -145,6 +145,18 @@ class WalkPlaySuspendSessionTest {
         assertEquals(20, ember.sent.count { it[1].toInt() == 9 })
     }
 
+    @Test fun emberDoesNotRetryWhenTheSlotByteDiffersEvenIfABandWasLost() = run {
+        val ember = WalkPlayTestLink(bind("aful-ember-01"))
+        ember.drop = 9 // Band 0 keeps its original slot byte (1).
+        val s = WalkPlaySuspendSession(ember.d, ember)
+        val result = s.writePlan(assertIs<WalkPlayPlan.Ready>(s.plan(profile())), true, slotByte = 0)
+        assertFalse(result.verified)
+        assertContains(requireNotNull(result.reason), "slot: wrote 0, read 1")
+        assertEquals(10, ember.sent.count { it[1].toInt() == 9 })
+        val flashEq = Wire.ADDED_COMMIT.last().copyOfRange(1, Wire.REPORT_SIZE)
+        assertEquals(1, ember.sent.count { it.contentEquals(flashEq) })
+    }
+
     @Test fun coefficientsAtDesignRateAndRegistersAtStreamRate() = run {
         for (id in listOf("crinear-protocol-micro", "crinear-protocol-max")) {
             val g = WalkPlayTestLink(bind(id)).guard()

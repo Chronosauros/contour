@@ -1,8 +1,8 @@
 # Privacy policy
 
-Last updated: 15 December 2026
+Last updated: 17 December 2026
 
-Contour is an offline Android app. It collects no personal data and sends nothing anywhere.
+Contour is an offline Android app. It has no network access. You choose when to share a profile or report.
 
 - **No internet.** The app does not request the internet permission, so it cannot send or receive data over
   a network.
@@ -15,8 +15,9 @@ Contour is an offline Android app. It collects no personal data and sends nothin
   Existing copies are not deleted by this policy. Uninstalling the app normally deletes app-specific data,
   including those local copies.
 - **USB.** Over USB, the app talks only to the DAC you plug in, and only after you allow access in Android's USB permission
-  dialog. It reads the EQ settings of the DAC and changes them only when you ask it to. If Contour does not support
-  your DAC yet, the app does not open it until you tap ADD or CHECK.
+  dialog. It reads the DAC's EQ settings and changes them only when you ask. It can also show the USB Audio
+  mode reported by the DAC or listed in its USB descriptors, and the firmware version if the DAC provides it.
+  If Contour does not support your DAC yet, the app does not open it until you tap ADD or CHECK.
 - **Bluetooth.** Contour can change the EQ of a SnowSky RETRO NANO over Bluetooth. For that it asks for Android's
   Nearby devices permission (Bluetooth connect) the first time you tap TAP TO CONNECT, not when the app starts. It
   looks for the RETRO NANO only among the devices you paired in Android's Bluetooth settings, opens a connection to it
@@ -42,21 +43,35 @@ Contour is an offline Android app. It collects no personal data and sends nothin
   storage permission.
 - **Permissions.** Vibration, for haptic feedback. Nearby devices (Bluetooth connect), only for the RETRO NANO over Bluetooth (see
   Bluetooth above). Access to the DAC is granted in Android's USB dialog (see USB above). Nothing else.
-- **Device reports.** When Contour does not support a DAC you plug in, it can help you report it through the Add a DAC
-  page at contoureq.app/add. On a phone, ADD TO CONTOUR, SEND REPORT and REPORT open that page in your browser. The
-  link carries the report: the hardware details, the EQ that Contour read from the DAC and the result of TEST EQ.
-  There are no contact details in it. Nothing leaves the phone until you press Send report on the web page. The app
-  itself still has no internet access: your browser sends the report. On a computer, pressing Check DAC reads hardware
-  details through the browser; if you choose to run the optional safe write test, the page backs up your current EQ
-  first, temporarily writes a small cut to a single band and checks read-back, then restores your original EQ. When
-  sent, the website posts a public GitHub issue in the public repository `Chronosauros/contour` with the DAC's name,
-  maker, USB ID, USB and HID descriptors, chip family, currently read EQ bands and preamp, optional write-test result,
-  your phone model and Android version (or browser details), the Contour version and the optional public name you
-  typed; there is no serial number and no profile library in it. If you also optionally enter contact details (email
-  address or Discord handle), that contact is never included in the public issue: it is stored separately in the
-  private repository `Chronosauros/contour-dev`. Each comment the developer posts on your report is e-mailed to that
-  address through the Brevo e-mail service, together with test builds for your DAC. The contact is deleted once the DAC
-  is added or whenever you ask (reply STOP, email privacy@contoureq.app or open an issue in `Chronosauros/contour`).
+- **Device reports.** You can report an unsupported DAC at contoureq.app/add. ADD TO CONTOUR keeps the report
+  on your phone so you can include the result of unplugging and reconnecting the DAC.
+  - **On your phone.** Tap REPORT or SEND REPORT to review the report in your browser. A short report travels
+    in the part of the link after the `#` sign. If the link would exceed 6,000 characters or the report includes
+    a replay, Android asks where to save a JSON file instead. After saving, choose that file on the page that
+    opens. Cancelling the save dialog opens no page and shares nothing. You can delete the saved file yourself.
+    If Android has no file picker, you can share the file with an app you choose. A cloud folder or another
+    app may transfer your file under its own privacy policy. Contour keeps a temporary copy in its private cache
+    during the save and removes it afterwards. For sharing, it gives the chosen app temporary read access
+    through Android's FileProvider and clears the cached copy the next time you export a report file.
+  - **What's in the report.** The link and file can include the DAC's name, maker, USB ID, USB and HID
+    descriptors, chip family, firmware, diagnostic messages exchanged with the DAC, EQ bands and preamp,
+    test results and your answers about the DAC. They also include your phone model, Android version and
+    Contour version. A file can include a filtered recording of the commands and replies
+    (`contour-replay-v1`), with details such as their order, timing and transport. It contains no audio.
+    Contour leaves out serial number and Bluetooth address fields, slot names, local file paths, your
+    profile library and contact details. Keep personal information out of your answers.
+  - **On a computer.** Check DAC reads hardware details through your browser. If you choose the optional
+    write test, the page backs up your EQ, applies a small cut to one band, reads it back and restores your
+    EQ. A computer report includes browser details instead of phone details.
+  - **When you send.** Your browser sends the report to the website only when you press Send report on the
+    page. The website publishes the report, including any replay and the public name you choose to enter,
+    in a public GitHub issue or comments in `Chronosauros/contour`. Anyone can read it.
+  - **Private contact.** If you also optionally enter contact details (email address or Discord handle), that
+    contact is never included in the public issue: it is stored separately in the private repository
+    `Chronosauros/contour-dev`. Each comment the developer posts on your report is e-mailed to that address
+    through the Brevo e-mail service, together with test builds for your DAC. The contact is deleted once the
+    DAC is added or whenever you ask (reply STOP, email privacy@contoureq.app or open an issue in
+    `Chronosauros/contour`).
 - **Links to soundblooms.com.** The About screen and the foot of the Library link to soundblooms.com, the developer's own website
   about audio gear, and the DAC page of a supported DAC links to that DAC's page there. A tap opens the page in your browser
   and tells the site only that the visit comes from Contour: `?ref=contour-app` at the end of the address, and the app's

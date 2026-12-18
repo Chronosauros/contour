@@ -7,6 +7,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.security.SecureRandom
+import java.util.UUID
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.serialization.json.Json
@@ -19,7 +20,7 @@ internal fun File.child(name: String): File {
     return file
 }
 
-private fun File.replace(bytes: ByteArray) {
+private fun File.replace(bytes: ByteArray, verify: Boolean = false) {
     val directory = requireNotNull(parentFile)
     if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Storage unavailable")
     val temp = File.createTempFile(".$name.", ".tmp", directory)
@@ -28,6 +29,7 @@ private fun File.replace(bytes: ByteArray) {
             out.write(bytes)
             out.fd.sync()
         }
+        if (verify && !bytes.contentEquals(temp.readBytes())) throw IOException("Backup differs")
         Files.move(temp.toPath(), toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
     } finally {
         temp.delete()
@@ -74,15 +76,30 @@ internal class AndroidLedgerStore(private val root: File) : LedgerStore {
 }
 
 internal class AndroidBackupStore(private val root: File) : BackupStore {
-    private fun file(recordId: String): File {
+    private fun file(recordId: String, unconfirmed: Boolean = false): File {
         require(recordId.matches(Regex("[a-z0-9][a-z0-9-]*")))
-        return root.child("reset-backups").child("$recordId.bin")
+        // The extra dot cannot occur in a record ID. Never fall back between the two files.
+        val suffix = if (unconfirmed) ".unconfirmed.bin" else ".bin"
+        return root.child("reset-backups").child(recordId + suffix)
     }
 
+    private fun File.load() = if (Files.notExists(toPath())) null else readBytes()
+
     override fun save(recordId: String, bytes: ByteArray) = file(recordId).replace(bytes)
-    override fun read(recordId: String) = file(recordId).let {
-        if (Files.notExists(it.toPath())) null else it.readBytes()
+    override fun saveKeepingPrevious(recordId: String, bytes: ByteArray) {
+        val current = file(recordId)
+        // Keep the active file intact until both the archive and its replacement are durable.
+        current.load()?.let { previous ->
+            val archive = requireNotNull(current.parentFile).child("$recordId.${UUID.randomUUID()}.bin")
+            archive.replace(previous, verify = true)
+        }
+        current.replace(bytes, verify = true)
     }
+
+    override fun read(recordId: String) = file(recordId).load()
+    override fun saveUnconfirmed(recordId: String, bytes: ByteArray) =
+        file(recordId, unconfirmed = true).replace(bytes, verify = true)
+    override fun readUnconfirmed(recordId: String) = file(recordId, unconfirmed = true).load()
 }
 
 internal class AndroidAbOptInStore(private val root: File) : AbOptInStore {

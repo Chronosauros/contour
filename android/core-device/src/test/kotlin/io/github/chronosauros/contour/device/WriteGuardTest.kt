@@ -240,7 +240,9 @@ class WriteGuardTest {
             refused(EPOCH_MISMATCH) { select(slot, token().copy(epoch = 6)) }
             refused(EPOCH_MISMATCH) { setting("gain", token().copy(epoch = 6)) }
             refused(FINGERPRINT_MISMATCH) { select(slot, token()) }
-            assertIs<VerificationResult.Mismatch>(assertIs<Completed>(setting("gain")).verification)
+            readBack = before.copy(settings = mapOf("gain" to 2))
+            val different = assertIs<VerificationResult.Mismatch>(assertIs<Completed>(setting("gain")).verification)
+            assertEquals(readBack, different.readBack)
             readBack = before.copy(settings = mapOf("gain" to 1))
             assertIs<VerificationResult.Verified>(assertIs<Completed>(setting("gain")).verification)
             assertIs<VerificationResult.Verified>(select(slot))

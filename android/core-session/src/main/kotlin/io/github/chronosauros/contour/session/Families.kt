@@ -66,6 +66,9 @@ object Families {
     internal fun eqAvailable(device: BoundDevice, state: DacState) =
         device !is FosiBoundDevice || device.eqWrites && state.settings["upsampling"] == 0
 
+    internal fun usesSlotHistory(device: BoundDevice) =
+        device is FiioBoundDevice && device.config.snowskyExchange
+
     internal fun canSelect(device: BoundDevice) =
         device is FiioBoundDevice || device is FosiBoundDevice || device is Gen1BoundDevice
 
@@ -146,6 +149,7 @@ object Families {
         return when (device) {
             is FiioBoundDevice -> {
                 val proven = FiioReset.proven(device.config)
+                // BETA hides reset until a missed replug can still write the saved copy back.
                 val offered = channel != ReleaseChannel.BETA && FiioReset.inApp(device.config)
                 ResetPolicy(offered, proven, offered && (review || proven))
             }

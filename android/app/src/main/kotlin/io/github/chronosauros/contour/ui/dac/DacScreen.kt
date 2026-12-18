@@ -51,6 +51,7 @@ import io.github.chronosauros.contour.ui.openSoundblooms
 import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.asString
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -125,6 +126,8 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
     val settings = device.settings.rows
     val name = target.caps.name
     val preview = device.settings.isPreview
+    val reading = !preview && device.link == Link.CONNECTED && device.settings.reading
+    val showReading = showDacReading(reading)
     // a review build names the gate ("not verified"); a release only says the setting is read only (owner 27.10.2026: no gating wording in stable)
     val review = Proven.channel == BuildChannel.PERF
     val soundblooms = remember(target) { target.soundbloomsUrl }
@@ -183,7 +186,7 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
                 if (pending[s.id] == v) pending.remove(s.id)
             }
         }
-        device.settings.writeSetting(s.id, v, confirmed = confirmed, onDropped = { settle() }) { outcome ->
+        device.settings.writeSettingWithReason(s.id, v, confirmed = confirmed, onDropped = { settle() }) { outcome, reason ->
             if (outcome == SettingWriteOutcome.NoReply) {
                 // Remember only the readings still shown. The controller decides whether a retry actually needs a SET.
                 device.settings.values[s.id]?.let { edits.noReply[s.id] = it }
@@ -202,9 +205,9 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
             when (outcome) {
                 SettingWriteOutcome.Verified -> Unit
                 is SettingWriteOutcome.Mismatch -> onNotSent(UiText.res(R.string.dac_not_set_reads, UiText.Core(s.label), format(context, s, outcome.read)))
-                SettingWriteOutcome.NoReply -> onNotSent(UiText.res(R.string.dac_not_set_no_reply, name))
+                SettingWriteOutcome.NoReply -> onNotSent(UiText.res(R.string.dac_change_not_confirmed))
                 SettingWriteOutcome.NotQuiet -> onNotSent(UiText.res(if (device.settings.alarmVolumeFixed) R.string.dac_not_set_not_quiet_no_alarm else R.string.dac_not_set_not_quiet, UiText.Core(s.label)))
-                null -> onNotSent(UiText.res(R.string.dac_not_set_busy, name))
+                null -> onNotSent(reason ?: UiText.res(R.string.dac_not_set_busy, name))
             }
         }
     }
@@ -239,6 +242,7 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
                     Text(header, style = Type.small, color = c.textDim, maxLines = 1, modifier = Modifier.testTag("dac_header"))
                 }
             }
+            if (!preview && device.link == Link.CONNECTED) DacReading(showReading)
             if (device.readOnly) Text(stringResource(R.string.dac_read_only),
                 style = Type.small, color = c.textDim, modifier = Modifier.padding(start = 6.dp).testTag("dac_read_only_note"))
             if (device.requiresWatch) OwnRiskNotice(Modifier.padding(start = 6.dp), align = TextAlign.Start)
@@ -265,7 +269,7 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
                         else -> Shown.PENDING
                     }
                 }
-                val dim = shown == Shown.NONE || (shown == Shown.PENDING && device.link != Link.CONNECTED)
+                val dim = !showReading && (shown == Shown.NONE || (shown == Shown.PENDING && device.link != Link.CONNECTED))
                 // The slider maximum can follow VOLUME STEPS. Fall back to the row maximum.
                 val levelMax = s.maxFor { id -> valueOf(id) }
                 val epoch = device.connectionEpoch
@@ -279,13 +283,16 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
                     CoreText.translate(context, section), style = Type.small, color = c.textDim, maxLines = 1,
                     modifier = Modifier.padding(start = 6.dp, top = groupGap).testTag("dac_section_${section.lowercase()}"),
                 )
+                val row = Modifier.padding(top = if (section != null) 0.dp else groupGap)
+                    .then(if (reading) Modifier.semantics { disabled() } else Modifier)
+                    .alpha(if (showReading) 0.4f else 1f)
                 if (s.kind == EditorKind.CHOICE && s.inlineChoice) InlineChoice(
-                    s, value, preview || writable, dim,
+                    s, value, preview || writable, dim, enabled = !reading,
                     onPick = { v -> pick(s, v) },
                     onBlocked = { onNotSent(blocked(s.label)) },
-                    modifier = Modifier.padding(top = if (section != null) 0.dp else groupGap),
+                    modifier = row,
                 ) else SettingRow(
-                    s, value, shown, dim, preview || writable, levelMax,
+                    s, value, shown, dim, preview || writable, levelMax, enabled = !reading,
                     detail = when {
                         s.noteAsValue -> device.settings.values[s.id]?.note
                         s.id == EditorSetting.UPSAMPLING -> stringResource(R.string.ds3_upsampling)
@@ -295,12 +302,11 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
                     canDrag = check@{
                         if (device.connectionEpoch != epoch || device.settings.isPreview != preview || device.settings.target != target) return@check false
                         if (preview) return@check true
-                        if (device.link != Link.CONNECTED) return@check false
-                        val reading = device.settings.values[s.id] ?: return@check false
-                        val read = reading.value ?: return@check false
+                        if (device.link != Link.CONNECTED || device.settings.reading) return@check false
+                        val read = device.settings.values[s.id]?.value ?: return@check false
                         val rule = s.maxRule ?: return@check true
                         val steps = device.settings.values[rule.settingId]?.value ?: return@check false
-                        scaleChange == edits.scaleChange && rule.settingId !in pending && !device.settings.reading &&
+                        scaleChange == edits.scaleChange && rule.settingId !in pending &&
                             settingsPass > edits.volumeHeldThroughPass && rule.maxima.getOrNull(steps) == levelMax && read in s.min..levelMax
                     },
                     onMove = { v -> if (preview) local[s.id] = v else pending[s.id] = v },
@@ -311,7 +317,7 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
                     onPick = { v -> pick(s, v) },
                     onBlocked = { onNotSent(blocked(s.label)) },
                     onOpen = { choosing = s.id },
-                    modifier = Modifier.padding(top = if (section != null) 0.dp else groupGap),
+                    modifier = row,
                 )
                 // MAX VOLUME is not a register of its own: one line says what it does (owner's sketch A, 25.11.2026)
                 if (s.id == EditorSetting.TRIM) Text(
@@ -370,7 +376,7 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
         val line = when {
             preview -> "PREVIEW - NOTHING IS SENT" // review hook only
             device.tapToConnect -> stringResource(R.string.dac_footer_tap_to_connect)
-            device.link == Link.CONNECTED && device.settings.reading -> stringResource(R.string.dac_footer_reading)
+            reading -> null
             // a review build writes rows no unit has proven yet: the page keeps saying so
             device.link == Link.CONNECTED && settings.any { it.writeEnabled && !it.writeVerified } -> "WRITES NOT VERIFIED ON HARDWARE"
             else -> null
@@ -407,13 +413,14 @@ private fun format(context: Context, s: EditorSetting, v: Int): String = when (s
  * One tap selects the value.
  */
 @Composable
-private fun InlineChoice(s: EditorSetting, value: Int?, live: Boolean, dim: Boolean, onPick: (Int) -> Unit, onBlocked: () -> Unit, modifier: Modifier) {
+private fun InlineChoice(s: EditorSetting, value: Int?, live: Boolean, dim: Boolean, enabled: Boolean, onPick: (Int) -> Unit, onBlocked: () -> Unit, modifier: Modifier) {
     Column(modifier.fillMaxWidth().alpha(if (dim) 0.4f else 1f).testTag("dac_inline_${s.id}"), verticalArrangement = Arrangement.spacedBy(Grid.GAP)) {
         s.options.forEachIndexed { i, label ->
             AppButton(
                 label,
                 { if (live) onPick(i) else if (i != value) onBlocked() },
                 Modifier.fillMaxWidth().testTag("dac_inline_${s.id}_$i"),
+                enabled = enabled,
                 primary = i == value,
             )
         }
@@ -423,7 +430,7 @@ private fun InlineChoice(s: EditorSetting, value: Int?, live: Boolean, dim: Bool
 /** A row in the language of TuneScreen's ParamRow: the label over the value on the left, the control in a well on the right. */
 @Composable
 private fun SettingRow(
-    s: EditorSetting, value: Int?, shown: Shown, dim: Boolean, live: Boolean, max: Int, detail: String?, canDrag: () -> Boolean,
+    s: EditorSetting, value: Int?, shown: Shown, dim: Boolean, live: Boolean, max: Int, enabled: Boolean, detail: String?, canDrag: () -> Boolean,
     onMove: (Int) -> Unit, onCommit: (Int) -> Unit, onCancel: () -> Unit, onPick: (Int) -> Unit, onBlocked: () -> Unit, onOpen: () -> Unit, modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -462,9 +469,9 @@ private fun SettingRow(
             if (s.readOnly) ReadOnlyWell(s, detail.takeUnless { s.noteAsValue })
             else when (s.kind) {
                 EditorKind.TOGGLE, EditorKind.CHOICE ->
-                    if (s.longChoice) ChoiceButton(s, value, onOpen) else OptionWell(s, value, live, onPick, onBlocked)
-                EditorKind.LEVEL -> DacSlider(s, value, s.min, max, false, live, canDrag, onMove, onCommit, onCancel, onBlocked)
-                EditorKind.BALANCE -> DacSlider(s, value, -s.max, s.max, true, live, canDrag, onMove, onCommit, onCancel, onBlocked)
+                    if (s.longChoice) ChoiceButton(s, value, enabled, onOpen) else OptionWell(s, value, live, enabled, onPick, onBlocked)
+                EditorKind.LEVEL -> DacSlider(s, value, s.min, max, false, live, enabled, canDrag, onMove, onCommit, onCancel, onBlocked)
+                EditorKind.BALANCE -> DacSlider(s, value, -s.max, s.max, true, live, enabled, canDrag, onMove, onCommit, onCancel, onBlocked)
             }
         }
     }
@@ -524,7 +531,7 @@ private fun TapRow(label: String, onClick: () -> Unit, modifier: Modifier, dim: 
 
 /** A choice with more options than fit side by side: a pressed-in well with the current option in full; a tap opens the list. */
 @Composable
-private fun ChoiceButton(s: EditorSetting, value: Int?, onOpen: () -> Unit) {
+private fun ChoiceButton(s: EditorSetting, value: Int?, enabled: Boolean, onOpen: () -> Unit) {
     val context = LocalContext.current
     val c = pal
     val haptics = LocalHaptics.current
@@ -535,7 +542,7 @@ private fun ChoiceButton(s: EditorSetting, value: Int?, onOpen: () -> Unit) {
             .clip(well)
             .background(c.track)
             .sink(well)
-            .clickable { haptics.tap(); onOpen() }
+            .clickable(enabled = enabled) { haptics.tap(); onOpen() }
             .padding(horizontal = Grid.TEXT)
             .testTag("dac_choice_${s.id}"),
         verticalAlignment = Alignment.CenterVertically,
@@ -562,7 +569,7 @@ private fun ReadOnlyWell(s: EditorSetting, detail: String?) {
 
 /** OFF | ON, or the 2-3 options: a pressed-in well with a raised orange pill on the chosen one (the filter type row's language). */
 @Composable
-private fun OptionWell(s: EditorSetting, value: Int?, live: Boolean, onPick: (Int) -> Unit, onBlocked: () -> Unit) {
+private fun OptionWell(s: EditorSetting, value: Int?, live: Boolean, enabled: Boolean, onPick: (Int) -> Unit, onBlocked: () -> Unit) {
     val context = LocalContext.current
     val c = pal
     val haptics = LocalHaptics.current
@@ -584,8 +591,8 @@ private fun OptionWell(s: EditorSetting, value: Int?, live: Boolean, onPick: (In
                         .fillMaxHeight()
                         .clip(pill)
                         // the pair: the start at the press, the end 120 ms later (the pick may reach the well late or not at all)
-                        .pressStart(live) { if (i != value) haptics.segTap() }
-                        .clickable {
+                        .pressStart(enabled && live) { if (i != value) haptics.segTap() }
+                        .clickable(enabled = enabled) {
                             if (live) onPick(i)
                             else if (i != value) { haptics.reject(); onBlocked() }
                         }
@@ -612,7 +619,7 @@ private fun OptionWell(s: EditorSetting, value: Int?, live: Boolean, onPick: (In
  */
 @Composable
 private fun DacSlider(
-    s: EditorSetting, value: Int?, min: Int, max: Int, centered: Boolean, live: Boolean, canDrag: () -> Boolean,
+    s: EditorSetting, value: Int?, min: Int, max: Int, centered: Boolean, live: Boolean, enabled: Boolean, canDrag: () -> Boolean,
     onMove: (Int) -> Unit, onCommit: (Int) -> Unit, onCancel: () -> Unit, onBlocked: () -> Unit,
 ) {
     val p = pal
@@ -636,12 +643,17 @@ private fun DacSlider(
         Modifier
             .fillMaxSize()
             .testTag("dac_slider_${s.id}")
-            .semantics { contentDescription = description }
+            .semantics {
+                contentDescription = description
+                if (!enabled) disabled()
+            }
             // a drag that starts at the screen edge (the volume slider reaches it) must not become the system back gesture (hardware 21.10.2026: start at x > 1200 of 1280)
-            .systemGestureExclusion()
-            .holdsPager(pagerLock)
-            .pointerInput(Unit) { detectTapGestures(onTap = { if (!applies.value) blocked.value() }) }
-            .pointerInput(s.id, min, max, sign) {
+            .then(if (enabled) Modifier.systemGestureExclusion().holdsPager(pagerLock) else Modifier)
+            .pointerInput(enabled) {
+                if (enabled) detectTapGestures(onTap = { if (!applies.value) blocked.value() })
+            }
+            .pointerInput(s.id, min, max, sign, enabled) {
+                if (!enabled) return@pointerInput
                 val guard = LiftGuard<Int>(density, s.label)
                 var raw = 0.0
                 val feel = DacFeel(haptics, min, max, centered)

@@ -14,6 +14,7 @@ import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.LibraryFile
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.ui.UiText
+import io.github.chronosauros.contour.R
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -85,7 +86,10 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         private set
     private var stateJob: Job? = null
     private val dirty = HashMap<String, Profile?>() // null = delete the file
-    private data class WriteRequest(val state: SavedState, val changes: Map<String, Profile?>, val history: Map<String, ProfileHistory>, val restore: Boolean)
+    private data class WriteRequest(val state: SavedState, val changes: Map<String, Profile?>, val history: Map<String, ProfileHistory>, val restore: LibraryRestore?)
+    internal var restorePending = false
+        private set
+    private var saveAfterRestore = false
     private val writes = Channel<WriteRequest>(Channel.UNLIMITED)
     internal val pendingDeletes = HashMap<String, () -> Unit>()
     var recentlyDeleted by mutableStateOf<Profile?>(null)
@@ -103,45 +107,36 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         // This scope is process-owned, not Activity-owned. One channel reader serializes writes;
         // initial/retry load completes before it ever enqueues one, and the same model survives recreation.
         scope.launch(storage) {
-            val outstanding = HashMap<String, Profile?>()
             var writtenHistory: Map<String, ProfileHistory>? = null
-            var restorePending = false
             for (request in writes) {
-                outstanding.putAll(request.changes)
-                restorePending = restorePending || request.restore
-                var failed = false
-                try {
-                    // A restart finds even profiles absent from state.order. Stage their SAVED curves first, also on retries.
-                    if (restorePending && request.history != writtenHistory) {
-                        store.saveHistory(request.history)
-                        writtenHistory = request.history
-                    }
-                    // A state.order entry is never published before its profile file exists.
-                    outstanding.filterValues { it != null }.toMap().forEach { (id, p) ->
-                        store.save(p!!)
-                        outstanding.remove(id)
-                    }
-                    store.saveState(request.state)
-                    restorePending = false
-                    if (request.history != writtenHistory) {
-                        store.saveHistory(request.history)
-                        writtenHistory = request.history
-                    }
-                    // Physical deletes come only AFTER a durable tombstone, even on retries.
-                    outstanding.filterValues { it == null }.keys.toList().forEach { id ->
-                        store.delete(id)
-                        outstanding.remove(id)
-                    }
+                val restore = request.restore
+                val failed = try {
+                    // Dirty entries remain on the main thread until the whole batch commits.
+                    val previous = writtenHistory ?: loadedHistory
+                    store.commit(request.state, request.changes, request.history.takeUnless { it == previous }, restore != null)
+                    writtenHistory = request.history
+                    false
                 } catch (e: Exception) {
-                    Log.e(ProfileStore.TAG, "Library save failed", e)
-                    failed = true
+                    if (restore == null) Log.e(ProfileStore.TAG, "Library save failed", e)
+                    true
                 }
                 withContext(Dispatchers.Main) {
-                    if (failed) saveError = true else {
+                    if (restore != null) {
+                        restorePending = false
+                        if (failed) notice = Notice(UiText.res(R.string.app_not_saved), long = true)
+                        else restore.publish(this@AppModel)
+                    }
+                    if (failed) {
+                        if (restore == null || dirty.isNotEmpty()) saveError = true
+                    } else {
                         request.changes.forEach { (id, value) -> if (dirty.containsKey(id) && dirty[id] == value) dirty.remove(id) }
                         saveError = false
                         request.state.deletedIds.forEach { id -> pendingDeletes.remove(id)?.invoke() }
                         deleting = pendingDeletes.isNotEmpty()
+                    }
+                    if (restore != null && saveAfterRestore) {
+                        saveAfterRestore = false
+                        enqueueWrite()
                     }
                 }
             }
@@ -158,8 +153,8 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
             // Backup, reads and any first-run writes must stay off the main thread.
             val loaded = try {
                 withContext(storage) {
-                    beforeLoad()
-                    val saved = store.loadState()
+                    store.readLibrary { beforeLoad() }
+                    var saved = store.loadState()
                     loadedHistory = store.loadHistory()
                     var list = store.loadProfiles(saved?.deletedIds.orEmpty())
                     if (saved == null && list.size != list.map { it.id }.toSet().size)
@@ -173,11 +168,16 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
                         val seeds = EXAMPLES.mapIndexed { i, (icon, bands) ->
                             Profile(newId(), names.seeds[i], "", icon, bands.map { it.copy(id = bandId()) }, null, now, now + i)
                         }
-                        for (seed in seeds) if (list.none { it.name == seed.name }) {
-                            store.save(seed)
-                            list = list + seed
-                        }
+                        val missing = seeds.filter { seed -> list.none { it.name == seed.name } }
+                        list = list + missing
                         list = seeds.map { seed -> list.first { it.name == seed.name } }
+                        saved = SavedState(list.map { it.id }, list.first().id, seeded = true)
+                        val initial = list.associate { p ->
+                            val old = loadedHistory[p.id] ?: ProfileHistory()
+                            p.id to old.copy(sent = old.sent ?: EqState(p))
+                        }
+                        store.commit(saved, missing.associateBy { it.id }, initial)
+                        loadedHistory = initial
                     }
                     saved to list
                 }
@@ -207,9 +207,8 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
             clampSelection()
             loading = false
             // Normalize only after all referenced files have been verified/read.
-            saveStateNow()
             deletedIds.forEach { id -> dirty[id] = null }
-            if (deletedIds.isNotEmpty()) enqueueWrite()
+            if (deletedIds.isNotEmpty() || savedState() != saved || history != loadedHistory) saveStateNow()
         }
     }
 
@@ -231,8 +230,21 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         currentId?.takeUnless { it in pendingDeletes }, selectedBand, lastSentId, seeded,
         deletedIds + pendingDeletes.keys)
 
-    private fun enqueueWrite(restore: Boolean = false) {
-        if (!loading && !loadError) writes.trySend(WriteRequest(savedState(), dirty.toMap(), history.toMap(), restore))
+    private fun enqueueWrite() {
+        if (loading || loadError) return
+        // Edits can continue while storage is busy. Take their snapshot after restore
+        // resolves so a queued flush cannot drop the new rows or revive a failed batch.
+        if (restorePending) saveAfterRestore = true
+        else writes.trySend(WriteRequest(savedState(), dirty.toMap(), history.toMap(), null))
+    }
+
+    internal fun enqueueRestore(batch: LibraryRestore) {
+        val state = savedState()
+        val additions = batch.rows.associateBy { it.id }
+        val next = state.copy(order = state.order + additions.keys,
+            lastOpen = batch.select ?: state.lastOpen, lastBand = if (batch.select != null) 0 else state.lastBand)
+        restorePending = true
+        writes.trySend(WriteRequest(next, dirty + additions, history + batch.history, batch))
     }
 
     internal fun scheduleSave(p: Profile?, id: String) {
@@ -373,9 +385,9 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         enqueueWrite()
     }
 
-    internal fun saveStateNow(restore: Boolean = false) {
+    internal fun saveStateNow() {
         stateJob?.cancel()
-        enqueueWrite(restore)
+        enqueueWrite()
     }
 
     companion object {

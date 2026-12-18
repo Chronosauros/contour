@@ -17,7 +17,8 @@ eq-full predates frequency scaling. Keep its original-input mismatch visible.
 - KT0231H (PJ3, #96) needs the exact name and six plausible pairs at
   0x35–0x40. Chorus shares the PID. Switch 0x34 uses bit 0, ACK is 0x4F.
   Here 0x3B belongs to a band. Never send Global Gain or CLEAR to PJ3.
-  SAVE and the assumed design rate still need hardware confirmation.
+  After SAVE and a replug, one PJ3 retained one PEAK setting in
+  1.9.9-test1-beta (#96). Automatic restart and the design rate remain unconfirmed.
 - Separate register values from playback. A measured 24 kHz design rate
   on one model cannot establish another model's rate. Check its evidence.
 - Leave digital gain 0x66 untouched. Keep analog Global Gain 0x3B separate

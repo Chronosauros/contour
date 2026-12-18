@@ -9,7 +9,9 @@ GaiaCodec under core/native as references.
 - KA15 can return on another USB ID after a UAC change. JA11 can leave on
   SAVE. Declare the expected return before sending the command.
 - K13 R2R, Melody and Tiny A have distinct capability records. On SnowSky
-  preserve the quiet-input interval and never guess a stale USER slot.
+  preserve the quiet-input interval and treat stale 7–9 as unnumbered USER
+  unless the known bank still matches after a setting or exactly one bank
+  matches a complete USER history on connection, for indication only.
 - JA11 uses this protocol despite its KT chip. Keep JIEZI read-only routes
   read-only. Check Air Link descriptor and firmware before choosing slots.
 - Complete the slot query and backup before mutation. Match report, command

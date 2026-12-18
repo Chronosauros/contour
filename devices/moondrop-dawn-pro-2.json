@@ -2,15 +2,9 @@
   "id": "moondrop-dawn-pro-2",
   "name": "Moondrop Dawn Pro 2",
   "shortName": "Dawn Pro 2",
-  "productName": "DAWN PRO2",
   "vendor": "Moondrop",
-  "status": "stable",
-  "usb": {
-    "vid": "0x35D8",
-    "pid": "0x011D",
-    "productName": "DAWN PRO2",
+  "usbMetadata": {
     "hidInterface": 0,
-    "matchByName": true,
     "recognisedBy": "findDevice",
     "listOrder": 8,
     "notes": [
@@ -43,55 +37,76 @@
     "forbiddenCommands": ["01 05 01 04 (flash clear)", "01 FF 00 (firmware upgrade)"],
     "designRateHz": 96000
   },
-  "peq": {
-    "bands": 8,
-    "fixedBandCount": "unknown",
-    "freqHz": [20, 20000],
-    "gainDb": [-18, 12],
-    "q": [0.1, 10],
-    "types": { "PEAK": 2 },
-    "heldTypes": { "LOW_SHELF": 1, "HIGH_SHELF": 3, "LOW_PASS": 4, "HIGH_PASS": 5 },
-    "shelfQScale": "sqrt2",
-    "wrapQ30": true,
-    "qShelfFallback": true,
-    "shelfForm": "q",
-    "emulation": null
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": "unknown",
+      "types": {
+        "PEAK": 2
+      },
+      "heldTypes": {
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5
+      },
+      "shelfForm": "q",
+      "emulation": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-dawn-pro-2.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": true,
-    "db": [-128, 0],
-    "step": 0.1,
-    "wholeDb": false,
-    "registerOffsetDb": "unknown",
-    "globalGain": { "register": "0x03", "rangeDb": [-18, 0], "stepDb": 0.1 }
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": "unknown",
+      "globalGain": {
+        "register": "0x03",
+        "rangeDb": [
+          -18,
+          0
+        ],
+        "stepDb": 0.1
+      }
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-dawn-pro-2.json#preamp. No new measurements."
   },
   "slots": {
     "user": [7, 9],
     "declaredWritable": [7, 9],
-    "writableIndexes": [7, 9],
     "stock": "unknown",
     "bypass": null,
     "labels": { "7": "PEQ", "9": "PEQ (the owner's unit)" },
-    "picker": false,
-    "names": "none",
-    "activeBankObserved": 9
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": 25,
-    "consumeEchoes": "unknown",
-    "checksum": false,
-    "needsAudioStream": "unknown",
-    "probeGapMs": null,
-    "afterSelectMs": 150,
-    "afterSaveMs": 200,
-    "opGapMs": 50
+  "timingMetadata": {
+    "value": {
+      "writeGapMs": 25,
+      "consumeEchoes": "unknown",
+      "checksum": false,
+      "needsAudioStream": "unknown",
+      "probeGapMs": null,
+      "afterSelectMs": 150,
+      "opGapMs": 50
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-dawn-pro-2.json#pacing. No new measurements. The band delay is max(25, 35) ms in both versions."
   },
-  "readback": { "qSlack": "q256" },
-  "settings": [],
-  "info": ["fw"],
-  "preview": {},
-  "reset": { "offered": false, "src": "MDHUB clearFlash (01 05 01 04) has no caller in the main bundle or the page chunk and the English locale has no reset string; not on the product page (scope-moondrop.md:68,91-95)" },
-  "hwVolume": { "inScope": false, "src": "buttons only: the vendor tool has no deviceVolume feature for this model, 100 hardware steps on the product page; Windows UAC volume works but no vendor software uses it; owner question 2 (scope-moondrop.md:66,97-102,200-201)" },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/moondrop-dawn-pro-2.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "activeBankObserved": 9
+      },
+      "readback": { "qSlack": "q256" },
+      "reset": { "offered": false, "src": "MDHUB clearFlash (01 05 01 04) has no caller in the main bundle or the page chunk and the English locale has no reset string; not on the product page (scope-moondrop.md:68,91-95)" },
+      "hwVolume": { "inScope": false, "src": "buttons only: the vendor tool has no deviceVolume feature for this model, 100 hardware steps on the product page; Windows UAC volume works but no vendor software uses it; owner question 2 (scope-moondrop.md:66,97-102,200-201)" }
+    }
+  },
   "tested": {
     "hardwareProofs": [
       "run:2026-10-24-moondrop-dawn-pro-2-06-mac Hub bank 9 retained after unplug. Contour cold persistence pending.",
@@ -106,6 +121,10 @@
     "settings": { "result": "partial", "note": "Standalone PRE GAIN (0x23) was written, read and restored, 0 to -0.1 to 0 dB (2026-10-21-moondrop-dawn-pro-2-02 T14). The unit ignores a Global Gain write (register 0x03), so that row is read only in every build; the EQ write still sends 01 03 02 with the value read just before, as the Hub does, which changes nothing." },
     "beyondVendor": "The vendor tool (MOONDROP Hub) offers PK, LS, HS, LP and HP, which Contour offers since 1.6 after the 48 kHz measurement. Contour writes the active user bank (7 or 9). The desk unit used bank 9.",
     "runs": ["run:2026-10-21-moondrop-dawn-pro-2-01", "run:2026-10-21-moondrop-dawn-pro-2-02", "run:2026-10-24-moondrop-dawn-pro-2-04-mac", "run:2026-10-24-moondrop-dawn-pro-2-05-mac", "run:2026-10-24-moondrop-dawn-pro-2-06-mac", "run:2026-10-25-moondrop-dawn-pro-2-08-mac-eqtest-48k", "run:2026-12-14-dawn-pro-2-204015-mac-desk-shelf-4672"]
+  },
+  "presentation": {
+    "info": ["fw"],
+    "soundbloomsSlug": "moondrop-dawn-pro-2"
   },
   "stage": "stable",
   "addedAt": "2026-10-26",

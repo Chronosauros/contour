@@ -265,7 +265,7 @@ class ReturnDecisionTest {
 
     @Test fun resetNeedsAbsenceBeforeComparisonAndPermissionLossDoesNotCount() = runTest {
         for (absent in listOf(false, true)) {
-            val f = HubFixture(this)
+            val f = HubFixture(this, channel = ReleaseChannel.REVIEW)
             val old = f.usb("fiio-ka15")
             val link = f.fiio()
             f.attach(old, link)

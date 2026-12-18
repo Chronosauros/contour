@@ -30,6 +30,9 @@ fun SlotSpec.isStock(slot: SlotRef?): Boolean = slot != null && slot.kind == Slo
 /** Optional editor curve when the playing filters differ from the raw bank representation. */
 data class PlaybackEq(val bands: List<Band>, val preampDb: Double)
 
+/** 1.9 editor association only. Never use for write authorization, verification or ON DAC. */
+data class LegacyProfileLink(val slot: Int, val comparison: String)
+
 data class DacState(
     val unit: UnitIdentity,
     val activeSlot: SlotRef?,
@@ -47,7 +50,12 @@ data class DacState(
     val settingNotes: Map<String, String> = emptyMap(),
     /** For display and import only. Never a source of write authority or verification. */
     val playback: PlaybackEq? = null,
-)
+    val legacyProfileLink: LegacyProfileLink? = null,
+    /** Original observation when a driver can infer a USER number or normalize Q after SAVE. */
+    val slotReadback: ExpectedState? = null,
+) {
+    val slotInferred get() = slotReadback != null && slotReadback.slot != activeSlot?.index
+}
 
 const val FIRMWARE_NOTE = "firmware"
 
@@ -99,6 +107,11 @@ class InexactBackupException : IllegalStateException("Reset backup did not round
 
 interface ResetDriver {
     @GuardedWrite suspend fun captureBackup(): ByteArray
+
+    /** On a failed return only, pass out a complete image for separate storage, then
+     * rethrow the failure (including cancellation). Only a normal return can arm reset. */
+    @GuardedWrite
+    suspend fun captureBackup(onUnconfirmed: (ByteArray) -> Unit): ByteArray = captureBackup()
     @GuardedWrite suspend fun factoryClear(onSent: () -> Unit): List<String>
     @GuardedWrite suspend fun restore(backup: ByteArray): ResetRestoreResult
 }
@@ -136,6 +149,8 @@ fun DeviceSession.matchesRegisters(profile: Profile, slot: SlotRef, current: Dac
 }
 
 interface DeviceSession {
+    /** Optional history for the opening read only. Never substitutes for destination selection. */
+    fun useColdSlotHistory(fingerprints: Map<Int, String>) {}
     suspend fun readState(): DacState
     fun planWrite(profile: Profile, slot: SlotRef, current: DacState): WritePlan
     /** Display only. Some devices can play the profile with a different register encoding. */

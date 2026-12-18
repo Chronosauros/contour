@@ -129,7 +129,7 @@ class SessionReplayMatrixTest {
     }
 
     /** Preserve each GAIA register independently. ACKs never supply readback data. */
-    private class RetroRegisters : PacketLink {
+    internal class RetroRegisters : PacketLink {
         override val maxPacket = 263
         private val bank = mutableMapOf<List<Byte>, ByteArray>()
         private var reply: ByteArray? = null

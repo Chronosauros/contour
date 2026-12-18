@@ -2,9 +2,11 @@ package io.github.chronosauros.contour.model
 
 import android.content.Context
 import androidx.compose.runtime.*
+import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.native.*
 import io.github.chronosauros.contour.device.*
 import io.github.chronosauros.contour.session.*
+import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.usb.QuietMusic
 import kotlinx.coroutines.*
 
@@ -80,16 +82,20 @@ class SessionSettings internal constructor(private val d: AppSession, private va
     internal fun clear() { values = emptyMap() }
     fun trimNeedsSend() = d.snapshot?.let { d.sender.trimSource(it) == null } != false
 
-    /** Debounce only gestures still waiting on Main. Never cancel a dequeued write or quiet-audio guard. */
     fun writeSetting(id: String, value: Int, confirmed: Boolean = false, onDropped: () -> Unit = {},
-                     onDone: (SettingWriteOutcome?) -> Unit) {
+                     onDone: (SettingWriteOutcome?) -> Unit) =
+        writeSettingWithReason(id, value, confirmed, onDropped) { outcome, _ -> onDone(outcome) }
+
+    /** Debounce only gestures still waiting on Main. Never cancel a dequeued write or quiet-audio guard. */
+    internal fun writeSettingWithReason(id: String, value: Int, confirmed: Boolean, onDropped: () -> Unit,
+                                        onDone: (SettingWriteOutcome?, UiText?) -> Unit) {
         val epoch = d.connectionEpoch
         val s = d.snapshot
         val row = rows.singleOrNull { it.id == id && it.writeEnabled && enabled(it) }
         val conflict = switchesOff(id, value)?.let { values[it]?.value == 1 } == true
         if (s == null || row == null || isPreview || d.sender.sendingId != null || d.sender.abBusy ||
             d.abBypassed || d.actions.active || d.reset.running || (!confirmed && (conflict || confirmRestart(row)))) {
-            onDone(null)
+            onDone(null, null)
             return
         }
         waiting.remove(id)?.let { it.job.cancel(); it.drop() }
@@ -99,14 +105,20 @@ class SessionSettings internal constructor(private val d: AppSession, private va
             waiting.remove(id)
             try {
                 if (epoch != d.connectionEpoch || s.raw.activeSlot != d.snapshot?.raw?.activeSlot)
-                    return@launch onDone(null)
+                    return@launch onDone(null, null)
                 val result = apply(row, value, epoch, s)
                 d.present()
-                if (result == null) onDropped() else onDone(result)
+                when (result) {
+                    Attempt.Dropped -> onDropped()
+                    Attempt.NeedsProfile -> onDone(null, UiText.res(R.string.dac_max_volume_send_first, s.target.caps.name))
+                    is Attempt.Done -> onDone(result.outcome, null)
+                }
             } catch (_: CancellationException) {
                 onDropped()
+            } catch (_: SendRejected) {
+                onDone(null, UiText.res(R.string.reset_stopped_nothing_sent))
             } catch (_: Exception) {
-                onDone(SettingWriteOutcome.NoReply)
+                onDone(SettingWriteOutcome.NoReply, null)
             } finally {
                 active--
                 d.present()
@@ -116,16 +128,23 @@ class SessionSettings internal constructor(private val d: AppSession, private va
         job.start()
     }
 
-    private suspend fun apply(row: EditorSetting, value: Int, epoch: Long, s: DacRead): SettingWriteOutcome? {
+    // quietWrite reserves null for a guard that did not run the action.
+    private sealed interface Attempt {
+        data object Dropped : Attempt
+        data object NeedsProfile : Attempt
+        data class Done(val outcome: SettingWriteOutcome) : Attempt
+    }
+
+    private suspend fun apply(row: EditorSetting, value: Int, epoch: Long, s: DacRead): Attempt {
         val id = row.key
         val verdict = if (id == EditorSetting.TRIM) {
-            val p = d.sender.trimSource(s) ?: return SettingWriteOutcome.NoReply
+            val p = d.sender.trimSource(s) ?: return Attempt.NeedsProfile
             d.sender.write(s, p, requireNotNull(s.slot), epoch, value)
         } else {
             val quiet = row.quietWrite || d.caps?.settings?.singleOrNull { it.spec.id == id }?.quietAudioRequired == true
-            suspend fun send(): SettingWriteOutcome {
+            suspend fun send(): Attempt {
                 val sent = d.hub.settings.write(id, value, expectedEpoch = epoch, explicitUserAction = true,
-                    quietAudioConfirmed = quiet) ?: return SettingWriteOutcome.NoReply
+                    quietAudioConfirmed = quiet) ?: return Attempt.Dropped
                 val verdict = sent.verdict(s.raw)
                 // Some drivers return only the changed register. Read the other controls again,
                 // especially the coupled volume scale, before allowing a subsequent slider write.
@@ -138,16 +157,16 @@ class SessionSettings internal constructor(private val d: AppSession, private va
                 }
                 return outcome(verdict, id)
             }
-            return if (quiet && !d.isSimulated) d.app.usb?.quietWrite { send() } ?: SettingWriteOutcome.NotQuiet
+            return if (quiet && !d.isSimulated) d.app.usb?.quietWrite { send() } ?: Attempt.Done(SettingWriteOutcome.NotQuiet)
                 else send()
         }
         return outcome(verdict, id)
     }
 
-    private fun outcome(v: VerificationResult, id: String): SettingWriteOutcome = when (v) {
+    private fun outcome(v: VerificationResult, id: String) = Attempt.Done(when (v) {
         is VerificationResult.Verified -> SettingWriteOutcome.Verified
         is VerificationResult.Mismatch -> v.readBack.settings[id]?.let { SettingWriteOutcome.Mismatch(it) }
             ?: SettingWriteOutcome.NoReply
         VerificationResult.UnverifiedTempRam, is VerificationResult.NotConfirmed -> SettingWriteOutcome.NoReply
-    }
+    })
 }

@@ -35,6 +35,17 @@ internal class MoondropIo(
         return link.request(id, bytes, 200, matches)
     }
 
+    suspend fun miniRequest(query: FreeDspMiniCodec.Query, matches: (ByteArray) -> Boolean): ByteArray {
+        // Mini tolerates partial display reads. Every band and the pre-gain
+        // must already have answered to pass its write preflight.
+        val id = when (query.kind) {
+            FreeDspMiniCodec.Kind.VERSION -> "firmware"
+            FreeDspMiniCodec.Kind.BAND -> "band-${query.index}"
+            FreeDspMiniCodec.Kind.PRE_GAIN -> "pre-gain"
+        }
+        return link.optionalRead(id) { request(model.reportId, query.payload, matches) }
+    }
+
     suspend fun pause(ms: Long) = link.pause(ms.toInt())
 
     /** Only idempotent reads may be retried. */

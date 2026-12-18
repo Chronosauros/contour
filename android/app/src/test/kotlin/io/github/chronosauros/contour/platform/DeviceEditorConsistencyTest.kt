@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.platform
 
 import io.github.chronosauros.contour.core.*
 import io.github.chronosauros.contour.device.*
+import io.github.chronosauros.contour.model.customDestination
 import io.github.chronosauros.contour.session.*
 import kotlin.test.*
 
@@ -18,6 +19,13 @@ class DeviceEditorConsistencyTest {
     @Test fun release() = compare(ReleaseChannel.RELEASE)
     @Test fun beta() = compare(ReleaseChannel.BETA)
     @Test fun review() = compare(ReleaseChannel.REVIEW)
+
+    @Test fun ja11CloseEqAndVocalLeaveUser1AsTheSendDestination() {
+        val slots = catalog.record("fiio-ja11").slots
+        // JA11 firmware 2.20, 0x16 replies in runs 2026-11-11-fiio-ja11-01-mac and -08-mac-presets.
+        assertEquals(3, slots.customDestination(SlotRef(4, SlotKind.BYPASS)))
+        assertEquals(3, slots.customDestination(SlotRef(0, SlotKind.STOCK)))
+    }
 
     private fun compare(channel: ReleaseChannel) = Proven.asReleaseChannel(channel) {
         val editors = DeviceEditors(catalog, channel)

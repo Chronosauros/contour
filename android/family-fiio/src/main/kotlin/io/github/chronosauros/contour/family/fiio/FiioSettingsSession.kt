@@ -59,7 +59,10 @@ private suspend fun FiioSuspendSession.readOne(c: FiioCodec, id: String, cmd: In
     val tx = f.payload()
     log("settings $id TX ${hex(tx)}")
     try {
-        val rx = request(f.reportId, tx) { p -> p.size >= 7 && (p[0].toInt() and 255) == 0xBB && (p[1].toInt() and 255) == 0x0B && (p[4].toInt() and 255) == cmd }
+        val rx = link.optionalRead(id) {
+            request(f.reportId, tx) { p -> p.size >= 7 && (p[0].toInt() and 255) == 0xBB &&
+                (p[1].toInt() and 255) == 0x0B && (p[4].toInt() and 255) == cmd }
+        }
         val logical = runCatching { c.settingReply(rx, cmd, replyData, crcOptional) }
         log("settings $id RX ${hex(logical.getOrDefault(rx))}")
         val value = logical.getOrNull()?.let { runCatching { decode(it) }.getOrNull() }

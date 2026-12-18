@@ -15,13 +15,13 @@
 <meta property="og:url" content="https://contoureq.app/zh/privacy/">
 <meta property="og:title" content="Contour 隐私政策">
 <meta property="og:description" content="Contour 是一款离线 Android 应用，不收集任何个人数据，也不向任何地方发送任何内容。本网站统计匿名访问，不使用 Cookie。">
-<meta property="og:image" content="https://contoureq.app/images/og-card.png">
+<meta property="og:image" content="https://contoureq.app/images/og-card-a4.png">
 <meta property="og:site_name" content="Contour">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Android 上的 Contour EQ：左侧为 EQ 曲线界面，右侧为飞傲 KA15 的 DAC 设置界面">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://contoureq.app/images/og-card.png">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card-a4.png">
 <meta name="twitter:title" content="Contour 隐私政策">
 <meta name="twitter:description" content="Contour 是一款离线 Android 应用，不收集任何个人数据，也不向任何地方发送任何内容。本网站统计匿名访问，不使用 Cookie。">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
@@ -29,113 +29,53 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="/images/icon-512.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
-<link rel="stylesheet" href="/shared/soundblooms.css">
-<script defer src="/shared/soundblooms.js"></script>
-<style>
-/*
-  Look = the guide page (same tokens, font, column, top line, hero and footer), which follows the Contour app
-  (android/.../ui/Theme.kt). 1 dp = 1 CSS px. Colors: only Palette roles (light here, dark under prefers-color-scheme).
-  Shadows: CARD r10 y3 a.42 -> 0 3px 12.5px.
-*/
-@font-face{
-  font-family:"Google Sans Flex";
-  src:url("/shared/fonts/google-sans-flex-latin.woff") format("woff");
-  font-weight:400 700; font-style:normal; font-display:swap;
-}
-:root{
-  --bg:#EFECE8; --surface:#FAF8F5; --surface2:#E7E3DE;
-  --text:#1D1B19; --text-dim:#6E6963; --text-mute:#9A948D;
-  --accent:#F07A3A; --on-accent:#2B1A10;
-  --sunken:#E6E2DD; --shadow:#2B2118;
-  --k-card:12.6%;
-
-  --lift-card:0 3px 12.5px color-mix(in srgb, var(--shadow) var(--k-card), transparent);
-
-  --font:"Google Sans Flex","Google Sans","Google Sans Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC",system-ui,sans-serif;
-  --r-card:20px;
-  --r-tag:8px;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#171615; --surface:#242220; --surface2:#2E2B29;
-    --text:#F3F0EC; --text-dim:#A39E98; --text-mute:#77726C;
-    --accent:#F07A3A; --on-accent:#2B1A10;
-    --sunken:#121110; --shadow:#000000;
-    --k-card:42%;
-  }
-}
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;font-weight:400;overflow-x:hidden;font-optical-sizing:auto}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px}
-a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}
-h1,h2,h3{margin:0}
-p{margin:0 0 .75em}
-strong{font-weight:600}
-code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);padding:.05em .4em;border-radius:var(--r-tag);overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-
-/* top line */
-.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
-.top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
-.top a{white-space:nowrap}
-@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
-
-/* hero */
-.hero{padding:24px 0 8px}
-.hero img.icon{width:88px;height:88px;border-radius:var(--r-card);display:block;margin-bottom:20px;box-shadow:var(--lift-card)}
-.hero h1{font-size:38px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
-.hero .lede{color:var(--text-dim);margin:12px 0 18px;max-width:34em;font-size:17px}
-
-/* policy text */
-section.plain{margin:24px 0 32px}
-.body{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);padding:18px 22px 10px 20px}
-.body > :last-child{margin-bottom:.75em}
-.body ul{margin:0 0 .75em;padding-left:1.2em}
-.body li{margin:6px 0}
-.body li::marker{color:var(--text-mute)}
-
-/* footer */
-footer.fv{display:block;padding:clamp(56px,9vw,88px) 6px 72px;color:var(--text-dim);font-size:14px;line-height:1.5}
-footer.fv p{margin:0}
-.fv a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
-.fv-sentence{max-width:21em;color:var(--text);font-size:clamp(25px,6.6vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
-.fv-sentence a{text-decoration-thickness:3px;text-underline-offset:6px;padding:.22em 0}
-@media (min-width:1000px){.fv-sentence{font-size:40px;max-width:23em}}
-.fv-quiet{margin-top:clamp(56px,9vw,96px)}
-.fv-legal{display:flex;flex-wrap:wrap;gap:0 22px;font-size:13px}
-.fv-legal > *{display:inline-flex;align-items:center;gap:.3em;min-height:44px}
-.fv .fv-legal a{color:var(--text-dim);text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--accent) 65%,transparent)}
-@media (max-width:480px){.fv-legal{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
-.fv-note{max-width:46em;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
-
-@media print{
-  :root{--bg:#EFECE8;--surface:#FAF8F5;--surface2:#E7E3DE;--text:#1D1B19;--text-dim:#6E6963;--text-mute:#9A948D;--sunken:#E6E2DD;--accent:#F07A3A}
-  body{background:var(--surface);color:var(--text)}
-  *{box-shadow:none!important}
-}
-
-/* zh: Chinese text needs more line-height (glossary: about 1.7) */
-body{line-height:1.7}
-</style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script>
+try {
+  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
+    document.documentElement.dataset.mode = "dark";
+    document.addEventListener("DOMContentLoaded", () => {
+      const button = document.getElementById("theme");
+      if (document.documentElement.dataset.mode === "dark") {
+        button.querySelector("use").setAttribute("href", "#sun");
+        button.setAttribute("aria-label", button.dataset.light);
+      }
+    });
+  }
+} catch { /* Storage is optional. */ }
+</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/shared/tokens.css">
+<link rel="stylesheet" href="/shared/soundblooms.css">
+<link rel="stylesheet" href="/shared/site.css">
+<link rel="stylesheet" href="/shared/reading.css">
+<script defer src="/shared/soundblooms.js"></script>
+<script defer src="/shared/site.js"></script>
+<script defer src="/install/theme.js"></script>
 </head>
-<body>
-<div class="wrap">
-
-<p class="top"><span class="lockup"><a href="/zh/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="Soundblooms 出品"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="/zh/guide/">使用指南</a><a href="/zh/devices/">设备</a><a href="/zh/install/">安装</a><a class="lang-switch" href="/privacy/" hreflang="en" lang="en">English</a><a class="lang-switch" href="/ja/privacy/" hreflang="ja" lang="ja">日本語</a></span></p>
-
-<header class="hero">
-  <img class="icon" src="/images/icon-512.png" width="88" height="88" alt="Contour 应用图标">
-  <h1>隐私政策</h1>
-  <p class="lede">最后更新：2026 年 12 月 15 日</p>
-</header>
-
-<section class="plain">
-  <div class="body">
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+</defs></svg>
+<div class="mast">
+<header class="wrap bar">
+<div class="identity"><a class="word" href="/zh/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<nav aria-label="主导航"><a href="/zh/devices/">设备 <span class="device-number">29</span></a><a href="/zh/guide/">使用指南</a><a href="/zh/#testing">测试方法</a><a class="brandLink" href="/zh/devices/#brands">品牌合作</a></nav>
+<div class="tools"><details class="lang"><summary>中文 <svg class="ico"><use href="#chev"/></svg></summary><div><a href="/privacy/" hreflang="en" lang="en">English</a><a href="/ja/privacy/" hreflang="ja" lang="ja">日本語</a></div></details><button id="theme" hidden data-dark="切换到深色模式" data-light="切换到浅色模式" aria-label="切换到深色模式"><svg class="ico"><use href="#moon"/></svg></button></div>
+</header></div>
+<main class="reading">
+<div class="hero">
+  <div class="wrap">
+    <p class="overline"><span class="signal" aria-hidden="true"></span>Contour</p>
+    <h1>隐私政策</h1>
+    <p class="lead">最后更新：2026 年 12 月 15 日</p>
+  </div>
+</div>
+<div class="wrap read-body">
+  <article class="prose">
     <p>Contour 是一款离线 Android 应用。它不收集任何个人数据，也不向任何地方发送任何内容。</p>
     <ul>
       <li><strong>不联网。</strong>本应用不申请联网权限，因此无法通过网络发送或接收数据。</li>
@@ -149,21 +89,26 @@ body{line-height:1.7}
       <li><strong>文件。</strong>“保存为 .txt”（SAVE .TXT）会把配置写入你在 Android 文件对话框中选择的文件和位置，“备份配置库”（BACKUP）则会把你的全部配置写入一个文件，同样保存在你在那里选择的位置。当你用 Contour 打开 .txt 文件，或把 .txt 文件分享给 Contour 时，它只读取该文件，向你显示读取到的内容，并在你确认后导入；新建配置面板中的“打开文件”（OPEN FILE）会读取你选择的文件，它下方的“从备份恢复”（RESTORE FROM BACKUP）只读取你选择的备份文件。本应用没有存储权限。</li>
       <li><strong>权限。</strong>振动，用于触感反馈。“附近的设备”（蓝牙连接），仅用于通过蓝牙控制 RETRO NANO（见上文“蓝牙”）。对解码器的访问权限在 Android 的 USB 对话框中授予（见上文“USB”）。除此之外没有其他权限。</li>
       <li><strong>指向 soundblooms.com 的链接。</strong>“关于”页面和配置库底部链接到开发者自己的音频设备网站 <a href="https://soundblooms.com/">soundblooms.com</a>，已支持 DAC 的 DAC 页链接到这款 DAC 在该网站上的页面。点按后会在浏览器中打开该页面，并且只告诉该网站这次访问来自 Contour：地址末尾带有 <code>?ref=contour-app</code>，同时应用的包名（例如 <code>android-app://io.github.chronosauros.contour.cn</code>）可能会由浏览器作为来源（referrer）传递。这两项对每位点按的用户都完全相同，不包含任何关于你、你的手机或你的 DAC 的信息，只用于让 soundblooms.com 统计有多少次访问来自本应用。soundblooms.com 使用 Vercel Web Analytics 统计匿名访问，不使用 Cookie；它自己的隐私政策见 <a href="https://soundblooms.com/privacy">soundblooms.com/privacy</a>。</li>
-      <li><strong>本网站。</strong>contoureq.app 使用 Vercel Web Analytics 统计匿名访问，不使用 Cookie。根据 Vercel 的说明，访客仅通过由请求生成的哈希值来识别，该哈希值会在 24 小时后被丢弃，且统计数据不会与任何个人或 IP 地址相关联。</li>
+      <li><strong>本网站。</strong>contoureq.app 使用 Vercel Web Analytics 统计匿名访问，不使用 Cookie。根据 Vercel 的说明，访客仅通过由请求生成的哈希值来识别，该哈希值会在 24 小时后被丢弃，且统计数据不会与任何个人或 IP 地址相关联。本网站会在此浏览器中记住你选择的语言，手动选择的主题则只保留到当前标签页关闭。</li>
     </ul>
     <p>如有疑问，请在 <a href="https://github.com/Chronosauros/contour/issues">https://github.com/Chronosauros/contour/issues</a> 提交 issue。</p>
     <p>本页为英文隐私政策的中文译文，如有出入，以<a href="/privacy/" hreflang="en">英文版本</a>为准。</p>
-  </div>
-</section>
-
-<footer class="fv">
-  <p class="fv-sentence">Contour 免费，由一个人独立开发。在 <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a> 上可以找到能搭配它使用的解码器。</p>
-  <div class="fv-quiet">
-    <p class="fv-legal"><span>由 <a href="https://soundblooms.com/about" rel="noopener" target="_blank">Chronosaur</a> 制作</span><a href="https://github.com/Chronosauros/contour">源代码</a><span>Apache 2.0</span><a href="/zh/privacy/">隐私政策</a></p>
-    <p class="fv-note">Contour 是非官方项目，与 CrinEar、飞傲（FiiO）、雪漫天（SnowSky）、TRN、水月雨（Moondrop）、Kiwi Ears、JCally、天使吉米（Tanchjim）、EPZ、AFUL、Truthear、LETSHUOER 和 Fosi Audio 均无隶属关系，也未获得其认可。产品名称归各自所有者所有。</p>
-  </div>
-</footer>
-
+  </article>
 </div>
+</main>
+<footer><div class="wrap">
+<a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · 查看更多： www.soundblooms.com">
+<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="site-address">查看更多： <span dir="ltr">www.soundblooms.com</span></span>
+</a>
+<div><strong>获取 Contour</strong>
+<a href="/zh/install/">安装 Contour</a>
+<a href="/zh/install/#apk">下载 Contour 中文版</a>
+<a href="/zh/install/#help">安装指南</a></div>
+<div><strong>了解</strong><a href="/zh/guide/">视频指南（英文）</a><a href="/eq-in-the-dongle/" hreflang="en">在解码器上使用 EQ</a><a href="/autoeq-to-dongle/" hreflang="en">导入 AutoEQ</a></div>
+<div><strong>社区</strong><a href="https://github.com/Chronosauros/contour">GitHub</a><a href="https://discord.gg/msgvnUG7js">Discord</a><a href="https://ko-fi.com/chronosaur">在 Ko-fi 上支持</a></div>
+<div><strong>Soundblooms</strong><a href="https://soundblooms.com/dacs">解码器目录</a><a href="https://eqsweep.app/">EQ Sweep</a><a href="https://soundblooms.com/about">关于 Chronosaur</a></div>
+<small>Contour EQ · Apache 2.0 <a href="/zh/privacy/">隐私</a><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">致谢</a></small>
+</div></footer>
 </body>
 </html>

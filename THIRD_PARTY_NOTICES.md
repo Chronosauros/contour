@@ -15,32 +15,43 @@ Summary:
 
 ## 1. Libraries inside the app (all Apache License 2.0)
 
-The app ships these libraries, shrunk by R8. The Apache License 2.0 text is in `LICENSE`.
+These are the resolved release and cn runtime dependencies, including BOMs and platform variants.
+R8 shrinks the shipped code. The Apache License 2.0 text is in `LICENSE`.
 
 Kotlin and JetBrains, (c) JetBrains s.r.o. and contributors:
-- org.jetbrains.kotlin:kotlin-stdlib 2.4.20
-- org.jetbrains.kotlinx:kotlinx-coroutines-core 1.11.0
+- org.jetbrains.kotlin (kotlin-stdlib, kotlin-stdlib-common) 2.4.20
+- org.jetbrains.kotlinx (kotlinx-coroutines-core, kotlinx-coroutines-core-jvm) 1.11.0
 - org.jetbrains.kotlinx:kotlinx-coroutines-android 1.9.0
-- org.jetbrains.kotlinx:kotlinx-serialization-core, kotlinx-serialization-json 1.11.0
+- org.jetbrains.kotlinx (kotlinx-serialization-bom, kotlinx-serialization-core, kotlinx-serialization-core-jvm,
+  kotlinx-serialization-json, kotlinx-serialization-json-jvm) 1.11.0
 - org.jetbrains:annotations 23.0.0
 
 Android Jetpack (AndroidX), (c) The Android Open Source Project:
-- Compose BOM 2026.09.00: androidx.compose.ui (ui, ui-geometry, ui-graphics, ui-text, ui-unit, ui-util) 1.12.1;
-  androidx.compose.foundation (foundation, foundation-layout) 1.12.1; androidx.compose.animation (animation,
-  animation-core) 1.12.1; androidx.compose.runtime (runtime, runtime-annotation, runtime-retain,
-  runtime-saveable) 1.12.1; androidx.compose.material3:material3 1.4.0;
-  androidx.compose.material:material-ripple 1.12.1
-- androidx.compose.material:material-icons-core, material-icons-extended 1.7.8 (Material Icons by Google,
-  the icons in the profile icon picker and the + and chevron icons)
+- androidx.compose:compose-bom 2026.09.00
+- androidx.compose.ui (ui, ui-android, ui-geometry, ui-geometry-android, ui-graphics, ui-graphics-android,
+  ui-text, ui-text-android, ui-unit, ui-unit-android, ui-util, ui-util-android) 1.12.1
+- androidx.compose.foundation (foundation, foundation-android, foundation-layout, foundation-layout-android) 1.12.1
+- androidx.compose.animation (animation, animation-android, animation-core, animation-core-android) 1.12.1
+- androidx.compose.runtime (runtime, runtime-android, runtime-annotation, runtime-annotation-android,
+  runtime-retain, runtime-retain-android, runtime-saveable, runtime-saveable-android) 1.12.1
+- androidx.compose.material3 (material3, material3-android) 1.4.0
+- androidx.compose.material (material-ripple, material-ripple-android) 1.12.1
+- androidx.compose.material (material-icons-core, material-icons-core-android, material-icons-extended,
+  material-icons-extended-android) 1.7.8 (Material Icons by Google, the icons in the profile icon picker and
+  the + and chevron icons)
 - androidx.activity (activity, activity-ktx, activity-compose) 1.13.0
-- androidx.lifecycle (common, common-java8, runtime, runtime-ktx, runtime-compose, livedata-core, process,
-  viewmodel, viewmodel-ktx, viewmodel-savedstate) 2.11.0
-- androidx.savedstate (savedstate, savedstate-ktx, savedstate-compose) 1.4.0
-- androidx.navigationevent (navigationevent, navigationevent-compose) 1.0.0
+- androidx.lifecycle (lifecycle-common, lifecycle-common-java8, lifecycle-common-jvm, lifecycle-livedata-core,
+  lifecycle-process, lifecycle-runtime, lifecycle-runtime-android, lifecycle-runtime-compose,
+  lifecycle-runtime-compose-android, lifecycle-runtime-ktx, lifecycle-runtime-ktx-android, lifecycle-viewmodel,
+  lifecycle-viewmodel-android, lifecycle-viewmodel-ktx, lifecycle-viewmodel-savedstate,
+  lifecycle-viewmodel-savedstate-android) 2.11.0
+- androidx.savedstate (savedstate, savedstate-android, savedstate-ktx, savedstate-compose, savedstate-compose-android) 1.4.0
+- androidx.navigationevent (navigationevent, navigationevent-android, navigationevent-compose,
+  navigationevent-compose-android) 1.0.0
 - androidx.core (core, core-ktx) 1.19.0, androidx.core:core-viewtree 1.0.0
 - androidx.arch.core (core-common, core-runtime) 2.2.0
-- androidx.annotation:annotation 1.10.0, androidx.annotation:annotation-experimental 1.4.1
-- androidx.collection (collection, collection-ktx) 1.5.0
+- androidx.annotation (annotation, annotation-jvm) 1.10.0, androidx.annotation:annotation-experimental 1.4.1
+- androidx.collection (collection, collection-jvm, collection-ktx) 1.5.0
 - androidx.autofill:autofill 1.0.0
 - androidx.concurrent:concurrent-futures 1.1.0
 - androidx.customview:customview-poolingcontainer 1.0.0
@@ -51,7 +62,7 @@ Android Jetpack (AndroidX), (c) The Android Open Source Project:
 - androidx.startup:startup-runtime 1.1.1
 - androidx.tracing:tracing 1.2.0
 - androidx.versionedparcelable:versionedparcelable 1.1.1
-- androidx.window (window, window-core) 1.5.0
+- androidx.window (window, window-core, window-core-android) 1.5.0
 
 Other:
 - com.google.guava:listenablefuture 1.0 (an empty placeholder artifact), (c) Google
@@ -125,6 +136,8 @@ Formulas and formats, no code copied:
 - squig.link: Contour shows the preamp the same way, as a reference for users who know it.
 
 ## 3. Fonts, icons and images
+
+- Website only, GitHub Sponsors and Ko-fi icons from [Simple Icons v14](https://github.com/simple-icons/simple-icons/tree/14.0.0), CC0 1.0. The respective owners retain their trademarks.
 
 - Fonts: Geom 500, (c) 2022 The Geom Project Authors (https://github.com/ThanosPoulakidas/Geom), SIL Open
   Font License 1.1 (`OFL-Geom.txt`, shipped next to this file): the Soundblooms wordmark ("sound", the face,

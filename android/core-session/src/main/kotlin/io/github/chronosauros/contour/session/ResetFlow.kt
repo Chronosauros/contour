@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.session
 
 import io.github.chronosauros.contour.device.*
 import io.github.chronosauros.contour.device.WriteRefusalCode.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -10,13 +11,31 @@ import kotlinx.coroutines.ensureActive
 interface BackupStore {
     fun save(recordId: String, bytes: ByteArray)
     fun read(recordId: String): ByteArray?
+    fun saveKeepingPrevious(recordId: String, bytes: ByteArray) {
+        check(read(recordId) == null) { "Cannot retain previous backup" }
+        save(recordId, bytes)
+    }
+
+    /** One separate image per record. These bytes cannot participate in a reset cycle. */
+    fun saveUnconfirmed(recordId: String, bytes: ByteArray): Unit = error("Separate storage unavailable")
+    fun readUnconfirmed(recordId: String): ByteArray? = null
 }
 
 class MemoryBackupStore : BackupStore {
-    private val saved = mutableMapOf<String, ByteArray>()
-    override fun save(recordId: String, bytes: ByteArray) { saved[recordId] = bytes.copyOf() }
-    override fun read(recordId: String) = saved[recordId]?.copyOf()
+    private val saved = mutableMapOf<String, MutableList<ByteArray>>()
+    override fun save(recordId: String, bytes: ByteArray) { saved[recordId] = mutableListOf(bytes.copyOf()) }
+    override fun saveKeepingPrevious(recordId: String, bytes: ByteArray) {
+        saved.getOrPut(recordId) { mutableListOf() }.add(bytes.copyOf())
+    }
+    override fun read(recordId: String) = saved[recordId]?.last()?.copyOf()
+
+    private val unconfirmed = mutableMapOf<String, ByteArray>()
+    override fun saveUnconfirmed(recordId: String, bytes: ByteArray) { unconfirmed[recordId] = bytes.copyOf() }
+    override fun readUnconfirmed(recordId: String) = unconfirmed[recordId]?.copyOf()
 }
+
+/** Terminal COPY failure. A complete image was read back separately, without reset rights. */
+class UnconfirmedBackupSavedException(cause: Exception) : RuntimeException("Preset return unconfirmed", cause)
 
 class BackupSaveException(cause: Exception) : RuntimeException("Backup not saved", cause)
 
@@ -76,11 +95,16 @@ class ResetFlow internal constructor(private val hub: DeviceHub, private val sto
             val token = hub.token(c, ExpectedState(read.activeSlot?.index, WriteGuard.backupFingerprint(read)),
                 explicitUserAction)
             val flow = BackupFlow()
+            var unconfirmed: ByteArray? = null
             try {
-                val backup = flow.captureBackup(c.guard, token, c.epoch, c.unit)
+                val backup = flow.captureBackup(c.guard, token, c.epoch, c.unit) { unconfirmed = it.copyOf() }
                 currentCoroutineContext().ensureActive()
                 try {
-                    store.save(c.unit.recordId, backup.bytes())
+                    if (c.guard.session.reset is ReplugResetDriver) {
+                        store.saveKeepingPrevious(c.unit.recordId, backup.bytes())
+                    } else {
+                        store.save(c.unit.recordId, backup.bytes())
+                    }
                 } catch (error: Exception) {
                     throw BackupSaveException(error)
                 }
@@ -91,9 +115,28 @@ class ResetFlow internal constructor(private val hub: DeviceHub, private val sto
             } catch (error: Exception) {
                 disconnected()
                 hub.forgetRead(c)
+                unconfirmed?.let { saveUnconfirmed(c.unit.recordId, it, error) }
                 throw error
             }
         }
+
+    // Detach can cancel the last slot query after the complete image has arrived.
+    // Finish local storage only. Never publish success into a retired session.
+    private fun saveUnconfirmed(recordId: String, bytes: ByteArray, failure: Exception): Nothing {
+        try {
+            store.saveUnconfirmed(recordId, bytes.copyOf())
+            check(bytes.contentEquals(store.readUnconfirmed(recordId)))
+        } catch (error: Exception) {
+            if (failure is CancellationException) {
+                failure.addSuppressed(BackupSaveException(error))
+                throw failure
+            }
+            if (error is CancellationException) throw error
+            throw BackupSaveException(error)
+        }
+        if (failure is CancellationException) throw failure
+        throw UnconfirmedBackupSavedException(failure)
+    }
 
     suspend fun factoryClear(backup: DeviceBackup, expectedEpoch: Long, explicitUserAction: Boolean): ResetState =
         hub.run(expectedEpoch, BusyKind.RESET) { c ->
@@ -142,6 +185,7 @@ class ResetFlow internal constructor(private val hub: DeviceHub, private val sto
     private suspend fun afterClear(active: Cycle, c: Connection, changes: List<String>): DacState {
         val read = c.guard.session.readState()
         currentCoroutineContext().ensureActive()
+        c.guard.requireCompletedReadback(active.owner.guard)
         check(read.unit == c.unit)
         validate(active.owner, active.backup)
         active.owner = c
@@ -168,7 +212,8 @@ class ResetFlow internal constructor(private val hub: DeviceHub, private val sto
             disconnected()
             try {
                 ReadFlow(hub).read(c, cold = false)
-                state = ResetState.Restored
+                c.guard.requireCompletedReadback()
+                if (result.ok) state = ResetState.Restored
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
                 // A failed refresh must not erase the partial report or imply a successful restore.

@@ -78,6 +78,25 @@ class FosiFamilyDriverTest {
         WriteGuard(driver, bank, DeviceLink.UsbHid(link), 1, bank.unit, route, "android", bank.usb,
             registerDeparture = register)
 
+    @Test fun localLabelMatchesThe1912RegisterKeyInBothModes() = runSync {
+        for (bank in listOf(device, alt)) {
+            val link = FosiTestLink(if (bank.uac1) 1 else 0)
+            val band = FosiCodec.RawBand(7, 0, 2, 1148846080, 1060437492, 0, -1073741824)
+            link.hold(band)
+            val legacy = "v1:0|0,2,1148846080,1060437492,0,-1073741824" +
+                (1 until bank.bandCount).joinToString("") { ";$it,0,0,0,0,0" }
+            val session = guard(bank, link).session
+            val read = session.readState()
+            assertEquals(legacy, read.localNameKey)
+            link.rate = 44100
+            val otherRate = session.readState()
+            assertEquals(legacy, otherRate.localNameKey)
+            assertNotEquals(read.fingerprint, otherRate.fingerprint)
+            link.hold(band.copy(gainBits = 0))
+            assertNotEquals(legacy, session.readState().localNameKey)
+        }
+    }
+
     @Test fun invalidOctaveWidthSurvivesAsAnImportIssue() = runSync {
         val mailbox = FosiTestLink()
         val raw = FosiCodec.unusedBand(device, 7, 0).copy(

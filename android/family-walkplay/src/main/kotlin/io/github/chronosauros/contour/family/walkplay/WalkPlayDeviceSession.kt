@@ -32,7 +32,10 @@ internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, li
         raw = read
         return DacState(device.unit, slot, read.bands.map { band(it.registers, it.enabled) },
             read.preampDb.toDouble(), settings, fingerprint(read.slot, read.preampDb, read.bands.map { it.registers }),
-            model.readOnly, settingNotes = firmwareNote(read.firmware))
+            model.readOnly, settingNotes = firmwareNote(read.firmware),
+            // 1.9 used the echo tag in the preference key, not the logical Custom slot.
+            legacyProfileLink = LegacyProfileLink(read.slot,
+                read.bands.joinToString(";") { it.registers.toString() } + "|${read.preampDb}"))
     }
 
     private fun invalidate() {

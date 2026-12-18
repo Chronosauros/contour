@@ -131,8 +131,35 @@ class AbResetTest {
         refused(TOKEN_USED) { flow.restore(copy, f.epoch, true) }
     }
 
+    @Test fun ka15AndMelodyOfferResetInReleaseButRequireConsentBeforeAnyTransfer() = runTest {
+        for (id in listOf("fiio-ka15", "snowsky-melody")) {
+            val f = HubFixture(this, channel = ReleaseChannel.RELEASE)
+            val link = f.fiio(id)
+            f.attach(f.usb(id), link)
+            link.events.clear()
+            val caps = assertNotNull(f.hub.uiState.value.capabilities)
+            assertTrue(caps.canReset && caps.resetPolicy.enabled && caps.resetPolicy.proven, id)
+            refused(PLATFORM_BLOCKED) { f.hub.reset.captureBackup(f.epoch, false) }
+            assertTrue(link.events.isEmpty(), id)
+        }
+    }
+
+    // Owner decision D241: beta 2 ships without FACTORY RESET on KA15 and Melody, as beta 1 did.
+    @Test fun ka15AndMelodyResetHiddenAndBlockedBeforeAnyTransferInBeta() = runTest {
+        for (id in listOf("fiio-ka15", "snowsky-melody")) {
+            val f = HubFixture(this, channel = ReleaseChannel.BETA)
+            val link = f.fiio(id)
+            f.attach(f.usb(id), link)
+            link.events.clear()
+            val caps = assertNotNull(f.hub.uiState.value.capabilities)
+            assertFalse(caps.canReset || caps.resetPolicy.offered || caps.resetPolicy.enabled, id)
+            refused(PLATFORM_BLOCKED) { f.hub.reset.captureBackup(f.epoch, true) }
+            assertTrue(link.events.isEmpty(), id)
+        }
+    }
+
     @Test fun ka15RequiresAnObservedReplugAndFreshRestoreGesture() = runTest {
-        val f = HubFixture(this)
+        val f = HubFixture(this, channel = ReleaseChannel.REVIEW)
         val link = f.fiio()
         val e = f.usb("fiio-ka15")
         f.attach(e, link)
@@ -159,7 +186,7 @@ class AbResetTest {
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test fun expiredManualReplugCannotReadOldHandleOrRestoreOnReplacement() = runTest {
-        val f = HubFixture(this)
+        val f = HubFixture(this, channel = ReleaseChannel.REVIEW)
         val link = f.fiio()
         val e = f.usb("fiio-ka15")
         f.attach(e, link)
@@ -182,7 +209,7 @@ class AbResetTest {
 
     @Test fun ka15AmbiguityOrSerialLossInvalidatesResetBeforeComparison() = runTest {
         for (ambiguous in listOf(false, true)) {
-            val f = HubFixture(this)
+            val f = HubFixture(this, channel = ReleaseChannel.REVIEW)
             val e = f.usb("fiio-ka15").copy(serial = "known")
             f.attach(e, f.fiio())
             val flow = f.hub.reset

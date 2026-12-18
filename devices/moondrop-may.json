@@ -2,16 +2,9 @@
   "id": "moondrop-may",
   "name": "Moondrop MAY",
   "shortName": "MAY",
-  "productName": "MAY",
   "vendor": "Moondrop",
-  "status": "stable",
-  "usb": {
-    "vid": "0x35D8",
-    "pid": "0x1497",
-    "productName": "MAY",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 24,
     "notes": [
@@ -38,22 +31,37 @@
     "coefficientScaleBits": 22,
     "hardwareVerified": true
   },
-  "peq": {
-    "bands": 9,
-    "fixedBandCount": true,
-    "freqHz": [20, 20000],
-    "gainDb": [-12, 12],
-    "q": [0.2, 10],
-    "types": { "PEAK": 0, "LOW_SHELF": 1, "HIGH_SHELF": 2 },
-    "heldTypes": {},
-    "shelfQScale": 1.0,
-    "shelfForm": "slope",
-    "coefficientRatesHz": [44100, 48000, 96000, 192000, 384000],
-    "emulation": null
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 2
+      },
+      "heldTypes": {},
+      "shelfQScale": 1.0,
+      "shelfForm": "slope",
+      "coefficientRatesHz": [
+        44100,
+        48000,
+        96000,
+        192000,
+        384000
+      ],
+      "emulation": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-may.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": false,
-    "src": "the protocol has no preamp register: FreeDSP-Studio folds one into a single band's numerator, which cannot be read back, so Contour offers none (as on the DUSK-SP)"
+  "preampMetadata": {
+    "value": {
+      "present": false,
+      "editable": false,
+      "src": "the protocol has no preamp register: FreeDSP-Studio folds one into a single band's numerator, which cannot be read back, so Contour offers none (as on the DUSK-SP)"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-may.json#preamp. No new measurements."
   },
   "slots": {
     "user": [0],
@@ -61,32 +69,34 @@
     "stock": [1, 2, 3, 4, 5],
     "bypass": null,
     "labels": { "0": "Custom EQ", "1": "Standard", "2": "Bass Head", "3": "Reference", "4": "No Bass", "5": "Harman Style" },
-    "stockPicker": true,
-    "stockPickerInline": true,
-    "powerUpPreset": "unknown",
-    "presetBands": "unknown",
-    "picker": false,
-    "names": "none",
-    "factoryBank": [[500, 1.0, "LOW_SHELF"], [1000, 1.0, "LOW_SHELF"], [1500, 1.0, "LOW_SHELF"], [2000, 1.0, "LOW_SHELF"], [2500, 1.0, "LOW_SHELF"], [3000, 1.0, "LOW_SHELF"], [3500, 1.0, "LOW_SHELF"], [4000, 1.0, "LOW_SHELF"], [4500, 1.0, "LOW_SHELF"]]
+    "namesMode": "none"
   },
-  "pacing": {
-    "replyWaitMs": 12,
-    "writeGapMs": 6,
-    "afterCommitMs": 10,
-    "afterSelectMs": 12,
-    "restartLeavesAfterMs": "unknown",
-    "restartAwayMs": "unknown",
-    "reconnectGoneWaitMs": 3000,
-    "reconnectBackWaitMs": 15000
+  "presetMetadata": {
+    "presetBands": "unknown"
   },
-  "readback": {
-    "compares": "the nine meta records (type, integer Hz, Q x 256, whole-dB gain) and the active preset index; the coefficients cannot be read"
+  "timingMetadata": {
+    "value": {
+      "afterCommitMs": 10,
+      "afterSelectMs": 12
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-may.json#pacing. No new measurements. afterCommitMs describes the commit step."
   },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": { "offered": false, "src": "no reset command is known for this protocol; Contour sends only the select, band and commit frames of the DUSK-SP" },
-  "hwVolume": { "inScope": false, "src": "the inline volume keys are HID report 2 (consumer keys); no volume register is known" },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/moondrop-may.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "factoryBank": [[500, 1.0, "LOW_SHELF"], [1000, 1.0, "LOW_SHELF"], [1500, 1.0, "LOW_SHELF"], [2000, 1.0, "LOW_SHELF"], [2500, 1.0, "LOW_SHELF"], [3000, 1.0, "LOW_SHELF"], [3500, 1.0, "LOW_SHELF"], [4000, 1.0, "LOW_SHELF"], [4500, 1.0, "LOW_SHELF"]]
+      },
+      "readback": {
+        "compares": "the nine meta records (type, integer Hz, Q x 256, whole-dB gain) and the active preset index; the coefficients cannot be read"
+      },
+      "reset": { "offered": false, "src": "no reset command is known for this protocol; Contour sends only the select, band and commit frames of the DUSK-SP" },
+      "hwVolume": { "inScope": false, "src": "the inline volume keys are HID report 2 (consumer keys); no volume register is known" }
+    }
+  },
   "upstream": {
     "sourceUrl": "https://github.com/EffectiveEquivalent/FreeDSP-Studio",
     "source": "tools/app/src/dsp.rs at commit 1b42f63db24f7dc8e94f6897575c1c403f4d4882 (MIT, (c) 2026 EffectiveEquivalent): nine bands, Q 0.2-10, PK, LSQ and HSQ, gain -12..+3 dB and up to +12 dB in its \"+6 dB mode\"; devicePEQ does not list the MAY, its ranges for the same protocol (the FreeDSP and ECHO-B, handler conexantUsbHidHandler.js) are peq9Band12dBFullShelves: nine bands, -12..+12 dB, both shelves",
@@ -110,6 +120,11 @@
       { "name": "jrequiroso", "url": "https://github.com/jrequiroso" }
     ]
   },
+  "presentation": {
+    "soundbloomsSlug": "moondrop-may",
+    "picker": true,
+    "inline": true
+  },
   "stage": "stable",
   "addedAt": "2026-12-03",
   "transports": [
@@ -124,6 +139,14 @@
   "persistence": {"writeMode": "save_disconnects"},
   "ab": {"ramWrite": "unknown", "mode": "none"},
   "timing": {"minWriteGapMs": 6, "afterSaveMs": 10, "returnWithinMs": 15000},
+  "bench": {
+    "replyWaitMs": {"value": 12, "origin": "unverified_template", "evidence": "Historical MAY host delay from Contour 1.9.12 (85), 3f7771f3, pacing.replyWaitMs. No bench run."},
+    "reconnectGoneWaitMs": {"value": 3000, "origin": "unverified_template", "evidence": "Historical MAY host timeout from Contour 1.9.12 (85), 3f7771f3, pacing.reconnectGoneWaitMs. No bench run."},
+    "reconnectBackWaitMs": {"value": 15000, "origin": "unverified_template", "evidence": "Historical MAY host timeout from Contour 1.9.12 (85), 3f7771f3, pacing.reconnectBackWaitMs. No bench run."},
+    "restartLeavesAfterMs": {"value": "unknown", "origin": "unverified_template", "evidence": "MAY issue #26 confirmed readback after unplugging. No disconnect timing was recorded."},
+    "restartAwayMs": {"value": "unknown", "origin": "unverified_template", "evidence": "MAY issue #26 confirmed readback after unplugging. No USB return timing was recorded."},
+    "powerUpPreset": {"value": "unknown", "origin": "unverified_template", "evidence": "MAY issue #26, 2026-12-03. The two reports showed different active presets and did not establish a boot preset."}
+  },
   "peqModel": {
     "stored": {
       "bands": {

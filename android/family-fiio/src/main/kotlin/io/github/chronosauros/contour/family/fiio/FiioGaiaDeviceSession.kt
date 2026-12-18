@@ -10,7 +10,7 @@ internal class FiioGaiaDeviceSession(device: FiioBoundDevice, link: PacketLink) 
     private val wire = FiioGaiaSuspendSession(config, link)
     override val mutations get() = wire.mutations
     override val reset: ResetDriver? = null
-    override suspend fun readDevice() = state(wire.read())
+    override suspend fun readDevice(beforeSetting: FiioSnapshot?) = state(wire.read())
     override suspend fun send(profile: Profile, slot: Int) = wire.write(profile, true, slot)
 
     @GuardedWrite

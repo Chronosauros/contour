@@ -148,12 +148,13 @@ internal object VerifyAfterReturnFlow {
         if (previous.guard.hasReturnVerifier) return guard.verifyAfterReturn(previous.guard, plan)
 
         val read = guard.session.readState()
-        return when {
+        val compared = when {
             read.unit != returned.unit -> VerificationResult.NotConfirmed("Unexpected unit after return")
             read.activeSlot != plan.slot || read.fingerprint != plan.fingerprint ->
                 VerificationResult.Mismatch("Slot or profile differs after return", read)
             else -> guard.session.verifyWrite(plan, read)
         }
+        return guard.confirmation(compared, previous.guard)
     }
 }
 

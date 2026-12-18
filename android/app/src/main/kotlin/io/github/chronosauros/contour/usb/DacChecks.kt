@@ -68,7 +68,7 @@ object DacChecks {
      * A test that was interrupted leaves its band on the DAC (the band is NOT always RAM only: the Tiny A kept one written without SAVE over a power cycle once another slot was saved, and the Space II and the TP65 are
      * noted the same way) and the backup in the app's files until the sheet restores it. True when that backup is owed for [dac]: its Library card then says TEST DID NOT FINISH with RESTORE EQ.
      */
-    fun restoreOwed(context: Context, dac: UnknownDac): Boolean = of(dac).restoreOwed
+    fun restoreOwed(dac: UnknownDac): Boolean = !dac.passiveOnly && of(dac).restoreOwed
 
     private fun hasBackup(context: Context, dac: UnknownDac): Boolean =
         if (dac.key.startsWith("simulated:")) dac.key.endsWith("-owed")
@@ -76,6 +76,7 @@ object DacChecks {
 
     /** Load on attachment. A read or test that starts meanwhile owns the next update. */
     internal fun loadBackup(context: Context, dac: UnknownDac) {
+        if (dac.passiveOnly) return
         val check = of(dac)
         val app = context.applicationContext
         val before = check.state

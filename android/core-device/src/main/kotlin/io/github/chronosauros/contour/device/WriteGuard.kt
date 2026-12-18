@@ -83,6 +83,23 @@ class WriteGuard(
         }
     }
 
+    val readbackEvidence get() = gate.evidence
+    val unansweredReadback get() = gate.unansweredReadback
+
+    /** Missing data is not a measured difference. The written row always needs
+     * its own reply, even if this unit never answered it in ordinary reads. */
+    fun confirmation(
+        result: VerificationResult, previous: WriteGuard? = null, settingId: String? = null,
+    ): VerificationResult =
+        if (gate.evidence.silent(previous?.readbackEvidence?.answeredOptional.orEmpty(), settingId))
+            VerificationResult.NotConfirmed("Missing readback reply", NotConfirmedKind.SILENT)
+        else result
+
+    fun requireCompletedReadback(previous: WriteGuard? = null) {
+        if (gate.evidence.silent(previous?.readbackEvidence?.answeredOptional.orEmpty()))
+            throw LinkTimeoutException("Missing readback reply")
+    }
+
     fun requireWritableTransport() {
         if (route.readOnly || usbId?.readOnly == true || lastRead?.readOnly == true) refuse(READ_ONLY_TRANSPORT)
     }
@@ -165,7 +182,8 @@ class WriteGuard(
         val verifier = previous.delegate as? ReturnVerifier ?: refuse(UNVERIFIABLE_PLATFORM)
         previous.awaiting = null
         lastRead = null
-        val result = gate.during(WireMode.PERSISTENT) { verifier.verifyAfterReturn(plan, delegate) }
+        val compared = gate.during(WireMode.PERSISTENT) { verifier.verifyAfterReturn(plan, delegate) }
+        val result = confirmation(compared, previous)
         if (result is VerificationResult.Verified) {
             if (result.state.unit != unit || result.state.activeSlot != plan.slot || result.state.readOnly)
                 return VerificationResult.NotConfirmed("Unexpected state after return")
@@ -207,10 +225,22 @@ class WriteGuard(
             }) refuse(UNIT_MISMATCH)
         previous.pendingSetting = null
         val read = session.readState()
-        return if (read.unit == unit && read.activeSlot?.index == pending.leave.expected.slot &&
-            read.settings[pending.id] == pending.value) VerificationResult.Verified(read)
-        else VerificationResult.Mismatch("Setting or slot differs after reconnect", read)
+        val compared = when {
+            read.unit != unit -> VerificationResult.Mismatch("Setting or slot differs after reconnect", read)
+            pending.leave.expected.slot != null && read.activeSlot == null ->
+                VerificationResult.NotConfirmed("Slot unavailable")
+            read.activeSlot?.index != pending.leave.expected.slot -> VerificationResult.Mismatch("Slot differs", read)
+            else -> compareSetting(read, pending.id, pending.value)
+        }
+        return confirmation(compared, previous, pending.id)
     }
+
+    private fun compareSetting(read: DacState, id: String, value: Int): VerificationResult =
+        when (read.settings[id]) {
+            null -> VerificationResult.NotConfirmed("Setting unavailable")
+            value -> VerificationResult.Verified(read)
+            else -> VerificationResult.Mismatch("Setting differs", read)
+        }
 
     suspend fun writeSetting(
         token: ActionToken, currentEpoch: Long, currentUnit: UnitIdentity,
@@ -234,9 +264,8 @@ class WriteGuard(
             refuse(UNVERIFIABLE_PLATFORM)
         validatePolicy(policy, plannedDeparture, ExpectedState(token.slot, fingerprint))
         pendingSetting = null
-        val result = persistent(plannedDeparture, { session.writeSetting(id, value) }, forSetting = true) { readBack ->
-            if (readBack.settings[id] == value) VerificationResult.Verified(readBack)
-            else VerificationResult.Mismatch("Setting differs", readBack)
+        val result = persistent(plannedDeparture, { session.writeSetting(id, value) }, settingId = id) { readBack ->
+            compareSetting(readBack, id, value)
         }
         if (result is GuardedWriteOutcome.AwaitingReturn) pendingSetting = PendingSetting(id, value, result.departure)
         return result
@@ -250,7 +279,10 @@ class WriteGuard(
         if (!cleared) backup = null
     }
 
-    suspend fun captureBackup(token: ActionToken, currentEpoch: Long, currentUnit: UnitIdentity): ByteArray {
+    suspend fun captureBackup(
+        token: ActionToken, currentEpoch: Long, currentUnit: UnitIdentity,
+        onUnconfirmed: (ByteArray) -> Unit = {},
+    ): ByteArray {
         val state = lastRead ?: refuse(SLOT_MISMATCH)
         authorize(token, currentEpoch, currentUnit, route, platform, session, state.activeSlot,
             backupFingerprint(state), "reset", state)
@@ -258,7 +290,14 @@ class WriteGuard(
         backup = null
         cleared = false
         // Backup accepts reads and explicitly classified USER selections only.
-        return gate.during(WireMode.BACKUP) { reset.captureBackup() }.also { backup = it.copyOf() }
+        val bytes = try {
+            gate.during(WireMode.BACKUP) { reset.captureBackup(onUnconfirmed) }
+        } catch (failure: Exception) {
+            lastRead = null
+            throw failure
+        }
+        backup = bytes.copyOf()
+        return bytes
     }
 
     suspend fun factoryClear(token: ActionToken, currentEpoch: Long, currentUnit: UnitIdentity, onSent: () -> Unit = {}): List<String> {
@@ -352,13 +391,13 @@ class WriteGuard(
     private suspend fun persistent(
         departure: Departure.Planned?,
         write: suspend () -> AppliedWrite,
-        forSetting: Boolean = false,
+        settingId: String? = null,
         compare: (DacState) -> VerificationResult,
     ): GuardedWriteOutcome {
         lastRead = null
         discardPendingReset()
         if (departure != null) checkNotNull(registerDeparture)(departure)
-        val applied = gate.during(WireMode.PERSISTENT, forSetting = forSetting, block = write)
+        val applied = gate.during(WireMode.PERSISTENT, forSetting = settingId != null, block = write)
         val policy = if (departure == null) READ_BACK_AND_COMPARE else RECONNECT_THEN_VERIFY
         if (applied.verification != policy || applied.plannedDeparture != departure) {
             return GuardedWriteOutcome.Completed(applied, VerificationResult.NotConfirmed("Driver changed policy"))
@@ -373,7 +412,7 @@ class WriteGuard(
             VerificationResult.UnverifiedTempRam -> VerificationResult.NotConfirmed("Persistent write requires comparison")
             else -> compared
         }
-        return GuardedWriteOutcome.Completed(applied, result)
+        return GuardedWriteOutcome.Completed(applied, confirmation(result, settingId = settingId))
     }
     private fun refuse(code: WriteRefusalCode): Nothing = throw WriteRefusedException(code, "Write refused: $code")
 

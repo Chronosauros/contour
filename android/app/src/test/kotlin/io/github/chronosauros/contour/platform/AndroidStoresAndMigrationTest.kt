@@ -112,6 +112,28 @@ class AndroidStoresAndMigrationTest {
         assertNull(journal.reconcileOnColdRead(state, endpoint))
     }
 
+    @Test fun unconfirmedResetCopyStaysSeparateAcrossReopenAndNextConfirmedSave() {
+        val id = "fiio-ka15"
+        val store = AndroidBackupStore(root)
+        val good = asset("catalog/families/fiio.json").encodeToByteArray()
+        val other = asset("catalog/index.json").encodeToByteArray()
+        store.save(id, good)
+        store.saveUnconfirmed(id, other)
+        val reopened = AndroidBackupStore(root)
+        assertContentEquals(good, reopened.read(id))
+        assertContentEquals(other, reopened.readUnconfirmed(id))
+        reopened.saveUnconfirmed("snowsky-melody", other)
+        assertNull(AndroidBackupStore(root).read("snowsky-melody"))
+        val next = asset("catalog/features.json").encodeToByteArray()
+        reopened.saveKeepingPrevious(id, next)
+        val after = AndroidBackupStore(root)
+        assertContentEquals(next, after.read(id))
+        assertContentEquals(other, after.readUnconfirmed(id))
+        assertTrue(root.resolve("reset-backups").listFiles()!!.any {
+            it.name.startsWith("$id.") && it.readBytes().contentEquals(good)
+        })
+    }
+
     @Test fun backupAndOptInReplaceAtomicallyAndRejectEscapingPaths() {
         val backup = AndroidBackupStore(root)
         backup.save(ds3, byteArrayOf(1))

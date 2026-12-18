@@ -673,7 +673,7 @@
 
     var doc = canvas.ownerDocument || (wObj && wObj.document) || null;
     var style = (wObj && doc && doc.documentElement && typeof wObj.getComputedStyle === "function")
-      ? wObj.getComputedStyle(doc.documentElement)
+      ? wObj.getComputedStyle(canvas)
       : null;
     function token(name, fallback) {
       var v = style && typeof style.getPropertyValue === "function" ? String(style.getPropertyValue(name) || "").trim() : "";
@@ -1117,6 +1117,7 @@
     var h = dom.el;
 
     var card = options.rootCard || doc.getElementById("add-card");
+    var siteTheme = doc.getElementById("theme");
     var themeBtn = options.themeButton || doc.getElementById("btn-theme");
 
     var state = {
@@ -1186,6 +1187,7 @@
     }
 
     function toggleTheme() {
+      if (siteTheme) return siteTheme.click();
       applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
     }
 
@@ -2717,7 +2719,7 @@
       var request = ++hashRequest;
       var checked;
       try {
-        if (!file || !/^contour-report-[\w-]+\.json$/i.test(file.name) || file.size > 256 * 1024)
+        if (!file || !/^contour-report-[\w-]+(?: ?\((?:[1-9]|[12][0-9]|3[0-2])\))?\.json$/i.test(file.name) || file.size > 256 * 1024)
           throw new Error("Invalid report file");
         var text = await new Promise(function (resolve, reject) {
           var reader = new win.FileReader();
@@ -2769,6 +2771,8 @@
       return state;
     }
 
+    // A4 owns data-mode. Repaint the canvas without rebuilding the form or probe session.
+    if (siteTheme) siteTheme.addEventListener("click", scheduleRedraw);
     if (themeBtn) {
       themeBtn.addEventListener("click", toggleTheme);
       syncThemeButton();

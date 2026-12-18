@@ -17,6 +17,7 @@ import io.github.chronosauros.contour.session.UsbResolution
 import io.github.chronosauros.contour.ContourApplication
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.AddedDacs
+import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,10 @@ data class UsbInterfaceInfo(val id: Int, val alt: Int, val cls: Int, val sub: In
 
 /** What a USB audio device that Contour does not know can say about its EQ channel, see [UnknownDac.eqControl]. */
 enum class EqControl { HID_REPORTS, HID, BUTTONS_ONLY, NO_HID }
+
+// Android lists interfaces across all configurations. A later one can also rule out active access.
+internal fun UsbDevice.dfuInterfaces() = (0 until interfaceCount).asSequence()
+    .map { getInterface(it) }.filter { it.interfaceClass == UnknownProbe.CLASS_DFU }
 
 /**
  * A USB audio device that Contour does not support, as far as Android tells without the USB permission: ids, names, version, interfaces and endpoints. Never the serial number (that call
@@ -65,6 +70,8 @@ data class UnknownDac(
      */
     val likelyEq: Boolean get() = interruptEndpoints.any { !it.inbound || it.maxPacket >= EQ_REPORT_MIN }
 
+    val passiveOnly: Boolean get() = interfaces.any { it.cls == UnknownProbe.CLASS_DFU }
+
     val eqControl: EqControl get() = when {
         hid.isEmpty() -> EqControl.NO_HID
         interruptEndpoints.isEmpty() -> EqControl.HID
@@ -74,10 +81,8 @@ data class UnknownDac(
 
     companion object {
         const val EQ_REPORT_MIN = 16
-        /** Interface class of a DFU (firmware update) device: application specific. */
-        private const val CLASS_DFU = 0xFE
 
-        /** The device as a report subject, or null when it is not a USB audio device Contour is unaware of (a supported DAC, no Audio interface, a DFU device). */
+        /** Only unknown USB audio can report DFU runtime, using Android's metadata alone. */
         fun of(context: Context, device: UsbDevice, includeSupported: Boolean = false): UnknownDac? {
             // a TEST DAC (added after a passed TEST EQ) is a DAC of the app: no card, in the review hook too
             if (AddedDacs.find(device.vendorId, device.productId, device.productName) != null) return null
@@ -95,8 +100,12 @@ data class UnknownDac(
                     },
                 )
             }
-            if (interfaces.none { it.cls == UsbConstants.USB_CLASS_AUDIO } || interfaces.any { it.cls == CLASS_DFU }) return null
-            return UnknownDac(device.deviceName, device.vendorId, device.productId, device.productName, device.manufacturerName, device.version, interfaces)
+            if (interfaces.none { it.cls == UsbConstants.USB_CLASS_AUDIO }) return null
+            val dac = UnknownDac(device.deviceName, device.vendorId, device.productId, device.productName, device.manufacturerName, device.version, interfaces)
+            for (dfu in device.dfuInterfaces()) {
+                if (includeSupported || !dac.passiveOnly || dfu.interfaceSubclass != 1 || dfu.interfaceProtocol != 1) return null
+            }
+            return dac
         }
     }
 }

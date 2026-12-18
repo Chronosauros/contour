@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>How to use Contour EQ - 6-minute film with full text</title>
-<meta name="description" content="How to use Contour, the EQ manager for CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, NiceHCK, Truthear, LETSHUOER and Fosi Audio USB DACs: a 6-minute film with full text.">
+<title>How to use Contour EQ on Android | Fosi Audio DS3 video guide</title>
+<meta name="description" content="Learn to switch Custom slots, import profiles and save EQ on the Fosi Audio DS3 with Contour 1.9.12. Watch 17 chapters with English narration and captions.">
 <link rel="canonical" href="https://contoureq.app/guide/">
 <link rel="alternate" hreflang="en" href="https://contoureq.app/guide/">
 <link rel="alternate" hreflang="zh-CN" href="https://contoureq.app/zh/guide/">
@@ -12,503 +12,486 @@
 <link rel="alternate" hreflang="x-default" href="https://contoureq.app/guide/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://contoureq.app/guide/">
-<meta property="og:title" content="How to use Contour EQ - 6-minute film with full text">
-<meta property="og:description" content="How to use Contour, the EQ manager for CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, NiceHCK, Truthear, LETSHUOER and Fosi Audio USB DACs: a 6-minute film with full text.">
-<meta property="og:image" content="https://contoureq.app/media/guide-poster.jpg">
+<meta property="og:title" content="How to use Contour EQ on Android | Fosi Audio DS3 video guide">
+<meta property="og:description" content="Learn to switch Custom slots, import profiles and save EQ on the Fosi Audio DS3 with Contour 1.9.12. Watch 17 chapters with English narration and captions.">
+<meta property="og:image" content="https://contoureq.app/media/guide-ds3-poster.jpg">
 <meta property="og:site_name" content="Contour">
-<meta property="og:image:width" content="1920">
-<meta property="og:image:height" content="1080">
-<meta property="og:image:alt" content="Contour guide film poster: the Library screen of the Contour app with the headline What Contour does">
+<meta property="og:image:alt" content="Contour 1.9.12 video guide for the Fosi Audio DS3">
+<meta name="twitter:image" content="https://contoureq.app/media/guide-ds3-poster.jpg">
+<meta name="twitter:image:alt" content="Contour 1.9.12 video guide for the Fosi Audio DS3">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="How to use Contour EQ - 6-minute film with full text">
-<meta name="twitter:description" content="How to use Contour, the EQ manager for CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, NiceHCK, Truthear, LETSHUOER and Fosi Audio USB DACs: a 6-minute film with full text.">
+<meta name="twitter:title" content="How to use Contour EQ on Android | Fosi Audio DS3 video guide">
+<meta name="twitter:description" content="Learn to switch Custom slots, import profiles and save EQ on the Fosi Audio DS3 with Contour 1.9.12. Watch 17 chapters with English narration and captions.">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="../images/icon-512.png">
 <link rel="apple-touch-icon" href="../images/icon-512.png">
-<link rel="stylesheet" href="../shared/soundblooms.css">
-<script defer src="../shared/soundblooms.js"></script>
+
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script>
+try {
+  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
+    document.documentElement.dataset.mode = "dark";
+    document.addEventListener("DOMContentLoaded", () => {
+      const button = document.getElementById("theme");
+      if (document.documentElement.dataset.mode === "dark") {
+        button.querySelector("use").setAttribute("href", "#sun");
+        button.setAttribute("aria-label", button.dataset.light);
+      }
+    });
+  }
+} catch { /* Storage is optional. */ }
+</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/shared/tokens.css">
+<link rel="stylesheet" href="/shared/soundblooms.css">
+<link rel="stylesheet" href="/shared/site.css">
+<link rel="stylesheet" href="/shared/reading.css">
+<script defer src="/shared/soundblooms.js"></script>
+<script defer src="/shared/site.js"></script>
+<script defer src="/install/theme.js"></script>
+<style>
+/* Guide · player and chapter list */
+.guide .hero>.wrap{padding-block:clamp(28px,3vw,46px) clamp(32px,4vw,60px)}
+.guide h1{margin-top:0}
+.guide .lead{max-width:76ch;font-size:clamp(17px,1.45vw,19px);margin-top:12px}
+.film{display:grid;grid-template-columns:minmax(0,1fr) clamp(292px,27%,340px);gap:clamp(20px,2.4vw,36px);margin-top:26px}
+#guide-video{width:100%;height:auto;aspect-ratio:16/9;display:block;background:var(--ink);border-radius:var(--r-row);box-shadow:var(--lift-hero);scroll-margin-top:12px}
+.chapters{position:relative;min-width:0}
+.chapter-panel{position:absolute;inset:0;display:flex;flex-direction:column}
+.chapter-title{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 6px 12px}
+.chapter-title h2{font-size:21px;letter-spacing:-.02em}
+.chapter-title span,.chapters .t{font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim)}
+.chapters ol{margin:0;padding:0 4px 0 0;list-style:none;overflow-y:auto;scrollbar-color:var(--wave) transparent;scrollbar-width:thin}
+.chapters a{display:flex;align-items:center;gap:11px;min-height:36px;padding:4px 9px;border-radius:var(--r-option);font-size:15px;line-height:1.28;font-weight:520}
+.chapters a:focus-visible{outline-offset:-3px}
+.chapters .t{min-width:3.4em;background:var(--surface);text-align:center;border-radius:var(--r-tag);padding:4px 6px}
+.chapters a:is(:hover,:focus-visible){background:var(--alt)}
+.chapters [aria-current]{background:var(--surface);font-weight:650}
+.chapters [aria-current] .t{background:var(--accent);color:var(--on-accent);font-weight:650}
+
+#recording{color:var(--dim);font-size:14px;margin-top:16px;text-wrap:pretty}
+.quick .back-to-film{display:block;width:fit-content;padding:9px 0;font-size:15px}
+.chapters .t{flex:none}
+/* Current release */
+.quick{padding-block:clamp(40px,5vw,76px)}
+.quick h2{font-size:clamp(30px,3.2vw,44px);margin:12px 0 26px}
+.quick h3{font-size:22px;letter-spacing:-.025em;line-height:1.2;margin-bottom:12px}
+.quick p:not(.overline){color:var(--dim);line-height:1.55;text-wrap:pretty}
+.quick strong,.quick a{color:var(--ink);font-weight:620}
+.quick a{text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:3px}
+.quick a:hover{ text-decoration-color:var(--accent) }
+.quick [id]{scroll-margin-top:22px}
+.quick :target{outline:2px solid var(--accent);outline-offset:6px;border-radius:var(--r-tag)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;gap:16px;margin:0;padding:0;counter-reset:step}
+.steps li{counter-increment:step;background:var(--hero);padding:clamp(18px,2vw,28px);border-radius:var(--r-card)}
+.steps h3{display:flex;align-items:center;gap:12px}
+.steps h3::before{content:counter(step);display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;font-size:16px;background:var(--button);color:var(--cta)}
+.shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,60px);margin-block:clamp(36px,4vw,60px)}
+.shortcuts h3{margin-bottom:20px}
+.shortcuts p+p{margin-top:14px}
+.models{border-block:1px solid var(--line)}
+.models summary{justify-content:space-between;padding:18px 0;font-weight:620;font-size:18px}
+.models summary::after{content:"+";font-size:24px;line-height:1}
+.models[open] summary::after{content:"−"}
+.models ul{list-style:none;padding:0 0 18px;columns:4;column-gap:24px}
+.models li{break-inside:avoid}
+.models a{display:block;padding:9px 0;font-weight:500;font-size:15px}
+@media(max-width:950px){
+  .film{grid-template-columns:1fr;gap:20px}
+  .chapter-panel{position:static}
+  .chapters ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:232px;column-gap:10px}
+  .chapters a{min-height:44px;height:100%}
+  .models ul{columns:3}
+  .steps,.shortcuts{gap:12px}
+  .steps h3{font-size:19px;gap:8px}
+  .shortcuts{column-gap:22px}
+}
+@media(max-width:760px){
+  .steps,.shortcuts{grid-template-columns:1fr}
+  .shortcuts{gap:28px}
+  .shortcuts h3{margin-bottom:12px}
+  .shortcuts p+p{margin-top:10px}
+  .models ul{columns:2}
+}
+@media(max-width:680px){
+  .chapters ol{display:block;max-height:242px}
+  .chapters a{height:auto}
+  .film{margin-top:20px}
+  .models ul{column-gap:14px}
+}
+@media(max-width:380px){.models ul{columns:1}}
+@media print{
+  .film,.models{display:none}
+  .steps,.shortcuts{display:block}
+  .steps li,.shortcuts section{break-inside:avoid;margin-bottom:18px;padding:0}
+}
+</style>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
-  "name": "Contour guide",
-  "description": "How to use Contour, the EQ manager for CrinEar Protocol, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, NiceHCK, Truthear, LETSHUOER and Fosi Audio USB DACs: a 6-minute film with full text.",
-  "thumbnailUrl": "https://contoureq.app/media/guide-poster.jpg",
-  "uploadDate": "2026-10-02",
-  "duration": "PT6M21S",
-  "contentUrl": "https://contoureq.app/media/guide.mp4",
+  "name": "Contour EQ on Android – Fosi Audio DS3 video guide",
+  "description": "Switch Custom slots, edit and save EQ on the Fosi Audio DS3, import profiles and back up your Library in Contour 1.9.12. Follow the WARM profile from the Library to the DAC on a Pixel 9 Pro. English narration and captions.",
+  "inLanguage": "en",
+  "thumbnailUrl": "https://contoureq.app/media/guide-ds3-poster.jpg",
+  "uploadDate": "2026-12-17T00:00:00+01:00",
+  "duration": "PT7M13S",
+  "contentUrl": "https://contoureq.app/media/guide-ds3.mp4",
   "hasPart": [
-    {"@type": "Clip", "name": "What Contour does", "startOffset": 0, "endOffset": 26, "url": "https://contoureq.app/guide/#what-contour-does"},
-    {"@type": "Clip", "name": "Connecting", "startOffset": 26, "endOffset": 57, "url": "https://contoureq.app/guide/#connecting"},
-    {"@type": "Clip", "name": "Sending a profile", "startOffset": 57, "endOffset": 89, "url": "https://contoureq.app/guide/#sending"},
-    {"@type": "Clip", "name": "A new profile", "startOffset": 89, "endOffset": 114, "url": "https://contoureq.app/guide/#new-profile"},
-    {"@type": "Clip", "name": "Filter types and sliders", "startOffset": 114, "endOffset": 143, "url": "https://contoureq.app/guide/#filters"},
-    {"@type": "Clip", "name": "Name and icon", "startOffset": 143, "endOffset": 167, "url": "https://contoureq.app/guide/#name-and-icon"},
-    {"@type": "Clip", "name": "Bands up close", "startOffset": 167, "endOffset": 196, "url": "https://contoureq.app/guide/#bands"},
-    {"@type": "Clip", "name": "Exact values and preamp", "startOffset": 196, "endOffset": 226, "url": "https://contoureq.app/guide/#exact-values"},
-    {"@type": "Clip", "name": "Compare, undo, go back", "startOffset": 226, "endOffset": 306, "url": "https://contoureq.app/guide/#compare-undo"},
-    {"@type": "Clip", "name": "Organise, share, import", "startOffset": 306, "endOffset": 327, "url": "https://contoureq.app/guide/#organise"},
-    {"@type": "Clip", "name": "Limits and troubleshooting", "startOffset": 327, "endOffset": 365, "url": "https://contoureq.app/guide/#limits"},
-    {"@type": "Clip", "name": "Where to go next", "startOffset": 365, "endOffset": 381, "url": "https://contoureq.app/guide/#next"}
+    {
+      "@type": "Clip",
+      "name": "What Contour does",
+      "startOffset": 0.0,
+      "endOffset": 15.6,
+      "url": "https://contoureq.app/guide/?t=0.0#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Connect your DAC",
+      "startOffset": 15.6,
+      "endOffset": 31.567,
+      "url": "https://contoureq.app/guide/?t=15.6#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Choose the right slot",
+      "startOffset": 31.567,
+      "endOffset": 49.233,
+      "url": "https://contoureq.app/guide/?t=31.567#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Send a profile",
+      "startOffset": 49.233,
+      "endOffset": 85.633,
+      "url": "https://contoureq.app/guide/?t=49.233#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Build a profile",
+      "startOffset": 85.633,
+      "endOffset": 108.0,
+      "url": "https://contoureq.app/guide/?t=85.633#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Filters and sliders",
+      "startOffset": 108.0,
+      "endOffset": 135.267,
+      "url": "https://contoureq.app/guide/?t=108.0#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Work with individual bands",
+      "startOffset": 135.267,
+      "endOffset": 165.5,
+      "url": "https://contoureq.app/guide/?t=135.267#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Exact values and preamp",
+      "startOffset": 165.5,
+      "endOffset": 188.033,
+      "url": "https://contoureq.app/guide/?t=165.5#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Undo, clear and compare",
+      "startOffset": 188.033,
+      "endOffset": 217.0,
+      "url": "https://contoureq.app/guide/?t=188.033#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Name your profiles",
+      "startOffset": 217.0,
+      "endOffset": 233.767,
+      "url": "https://contoureq.app/guide/?t=217.0#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Keep a version you like",
+      "startOffset": 233.767,
+      "endOffset": 260.8,
+      "url": "https://contoureq.app/guide/?t=233.767#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Organise your Library",
+      "startOffset": 260.8,
+      "endOffset": 284.133,
+      "url": "https://contoureq.app/guide/?t=260.8#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Import and share",
+      "startOffset": 284.133,
+      "endOffset": 312.9,
+      "url": "https://contoureq.app/guide/?t=284.133#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Back up and restore",
+      "startOffset": 312.9,
+      "endOffset": 330.8,
+      "url": "https://contoureq.app/guide/?t=312.9#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "DS3 controls",
+      "startOffset": 330.8,
+      "endOffset": 370.5,
+      "url": "https://contoureq.app/guide/?t=330.8#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "When a profile does not fit",
+      "startOffset": 370.5,
+      "endOffset": 405.067,
+      "url": "https://contoureq.app/guide/?t=370.5#guide-video"
+    },
+    {
+      "@type": "Clip",
+      "name": "Other devices and settings",
+      "startOffset": 405.067,
+      "endOffset": 433.0,
+      "url": "https://contoureq.app/guide/?t=405.067#guide-video"
+    }
   ]
 }
 </script>
-<style>
-/*
-  Look = the install page (same tokens, font, column, hero and footer), which follows the Contour app
-  (android/.../ui/Theme.kt). 1 dp = 1 CSS px. Colors: only Palette roles (light here, dark under prefers-color-scheme).
-  Shadows: CARD r10 y3 a.42 -> 0 3px 12.5px | RAISED r6 y2 a.55 -> 0 2px 8px.
-*/
-@font-face{
-  font-family:"Google Sans Flex";
-  src:url("../shared/fonts/google-sans-flex-latin.woff") format("woff");
-  font-weight:400 700; font-style:normal; font-display:swap;
-}
-:root{
-  --bg:#EFECE8; --surface:#FAF8F5; --surface2:#E7E3DE;
-  --text:#1D1B19; --text-dim:#6E6963; --text-mute:#9A948D;
-  --accent:#F07A3A; --on-accent:#2B1A10;
-  --sunken:#E6E2DD; --shadow:#2B2118;
-  --k-card:12.6%; --k-high:16.5%;
-  --led-on:#46D17A;
-
-  --lift-card:0 3px 12.5px color-mix(in srgb, var(--shadow) var(--k-card), transparent);
-  --lift-raised:0 2px 8px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-  --lift-raised-held:0 0.6px 3.8px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-
-  --font:"Google Sans Flex","Google Sans","Google Sans Text",system-ui,sans-serif;
-  --r-card:20px;
-  --r-chip:14px;
-  --r-option:12px;
-  --r-tag:8px;
-  --gap:8px;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#171615; --surface:#242220; --surface2:#2E2B29;
-    --text:#F3F0EC; --text-dim:#A39E98; --text-mute:#77726C;
-    --accent:#F07A3A; --on-accent:#2B1A10;
-    --sunken:#121110; --shadow:#000000;
-    --k-card:42%; --k-high:55%;
-  }
-}
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;font-weight:400;overflow-x:hidden;font-optical-sizing:auto}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px}
-a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}
-h1,h2,h3{margin:0}
-p{margin:0 0 .75em}
-strong{font-weight:600}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-
-/* top line */
-.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
-.top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
-.top a{white-space:nowrap}
-@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
-
-/* hero */
-.hero{padding:24px 0 8px}
-.hero img.icon{width:88px;height:88px;border-radius:var(--r-card);display:block;margin-bottom:20px;box-shadow:var(--lift-card)}
-.hero h1{font-size:38px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
-.hero .lede{color:var(--text-dim);margin:12px 0 18px;max-width:34em;font-size:17px}
-.ver{display:inline-flex;align-items:center;gap:10px;background:var(--surface);color:var(--text-dim);border-radius:999px;box-shadow:var(--lift-card);padding:10px 14px 10px 16px;margin:0 0 24px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-feature-settings:"tnum";line-height:1.3}
-.ver .dot{order:2;width:8px;height:8px;border-radius:50%;background:var(--led-on);flex:none}
-
-/* film */
-.film{margin:0}
-#guide-video{display:block;width:100%;aspect-ratio:16/9;height:auto;background:var(--sunken);border-radius:var(--r-card);box-shadow:var(--lift-card);scroll-margin-top:16px}
-.film-note{color:var(--text-dim);font-size:15px;margin:14px 6px 0}
-#short-video{display:block;width:min(100%,420px);aspect-ratio:4/5;height:auto;margin:10px 0 0;background:var(--sunken);border-radius:var(--r-card);box-shadow:var(--lift-card)}
-
-/* chapter list: library rows - surface, radius 20, CARD lift; the time is a chip */
-nav.chapters{margin:32px 0 0}
-nav.chapters > h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:0 6px;margin-bottom:12px}
-nav.chapters ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap)}
-nav.chapters a{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 18px 8px 10px;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);text-decoration:none;font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
-nav.chapters a .t{flex:none}
-nav.chapters a[aria-current="true"] .t{background:var(--accent);color:var(--on-accent)}
-
-/* time chip = the band chip: surface2, radius 14, RAISED */
-.t{display:inline-flex;align-items:center;justify-content:center;min-width:60px;min-height:36px;padding:4px 12px;border-radius:var(--r-chip);background:var(--surface2);color:var(--text);box-shadow:var(--lift-raised);font-size:15px;font-weight:600;font-feature-settings:"tnum";letter-spacing:0;line-height:1.2;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:box-shadow .12s}
-.t:active{box-shadow:var(--lift-raised-held)}
-
-/* chapter text */
-section.plain{margin:32px 0;scroll-margin-top:16px}
-section.plain > h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:0 6px;margin-bottom:12px}
-section.plain > h2 .t{letter-spacing:0;text-transform:none}
-.body{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);padding:18px 22px 10px 20px}
-.body > :last-child{margin-bottom:.75em}
-.body ul{margin:0 0 .75em;padding-left:1.2em}
-.body li{margin:6px 0}
-.body li::marker{color:var(--text-mute)}
-.muted{color:var(--text-dim);font-size:15px;margin:0 6px 12px}
-.body .muted{margin:0 0 .75em}
-
-/* limits table (same look as the tables on the devices page) */
-.tw{overflow-x:auto;margin:6px 0 10px;max-width:100%}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--surface2)}
-th{color:var(--text-dim);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
-td:last-child,th:last-child{padding-right:0}
-@media (max-width:520px){
-  table{font-size:13px}
-  th,td{padding-right:5px}
-  th{font-size:10px;letter-spacing:.04em;white-space:normal}
-}
-
-/* footer */
-footer.fv{display:block;padding:clamp(56px,9vw,88px) 6px 72px;color:var(--text-dim);font-size:14px;line-height:1.5}
-footer.fv p{margin:0}
-.fv a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
-.fv-sentence{max-width:21em;color:var(--text);font-size:clamp(25px,6.6vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
-.fv-sentence a{text-decoration-thickness:3px;text-underline-offset:6px;padding:.22em 0}
-@media (min-width:1000px){.fv-sentence{font-size:40px;max-width:23em}}
-.fv-quiet{margin-top:clamp(56px,9vw,96px)}
-.fv-legal{display:flex;flex-wrap:wrap;gap:0 22px;font-size:13px}
-.fv-legal > *{display:inline-flex;align-items:center;gap:.3em;min-height:44px}
-.fv .fv-legal a{color:var(--text-dim);text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--accent) 65%,transparent)}
-@media (max-width:480px){.fv-legal{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
-.fv-note{max-width:46em;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
-
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
-@media print{
-  :root{--bg:#EFECE8;--surface:#FAF8F5;--surface2:#E7E3DE;--text:#1D1B19;--text-dim:#6E6963;--text-mute:#9A948D;--sunken:#E6E2DD;--accent:#F07A3A}
-  body{background:var(--surface);color:var(--text)}
-  *{box-shadow:none!important}
-  #guide-video,#short-video,.film-note,nav.chapters{display:none!important}
-}
-</style>
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
-<body>
-<div class="wrap">
-
-<p class="top"><span class="lockup"><a href="../">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="../guide/">Guide</a><a href="../install/#dacs">Devices</a><a href="../install/">Install</a><a class="lang-switch" href="/zh/guide/" hreflang="zh-CN" lang="zh-CN">中文</a><a class="lang-switch" href="/ja/guide/" hreflang="ja" lang="ja">日本語</a></span></p>
-
-<header class="hero">
-  <img class="icon" src="../images/icon-512.png" width="88" height="88" alt="Contour app icon">
-  <h1>Contour guide</h1>
-  <p class="lede">The app in one film, with chapters. The films predate USER slots, the DAC page, DAC Adder and most of the supported DACs; the text below is current for 1.9.8.</p>
-  <p class="ver"><span class="dot" aria-hidden="true"></span><span>Filmed on release 1.2.2 - 6 min 21 s</span></p>
-</header>
-
-<div class="film">
-  <video id="guide-video" controls playsinline preload="metadata" poster="../media/guide-poster.jpg" aria-label="Contour guide film, 6 minutes 21 seconds, with voice-over"><source src="../media/guide.mp4" type="video/mp4"></video>
-  <p class="film-note">Short on time? This is the app in a minute and a half.</p>
-  <video id="short-video" controls playsinline preload="none" poster="../media/film-poster.jpg" aria-label="Contour demo film, 1 minute 30 seconds"><source src="../media/film.mp4" type="video/mp4"></video>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+</defs></svg>
+<div class="mast">
+<header class="wrap bar">
+<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a aria-current="page" href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
+<div class="tools"><details class="lang"><summary>EN <svg class="ico"><use href="#chev"/></svg></summary><div><a href="/ja/guide/" hreflang="ja" lang="ja">日本語</a><a href="/zh/guide/" hreflang="zh-CN" lang="zh-CN">中文</a></div></details><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
+</header></div>
+<main class="reading guide">
+<div class="hero">
+  <div class="wrap">
+    <h1>Contour guide</h1>
+    <p class="lead" id="what-contour-does">Choose a slot and save EQ to a Fosi Audio DS3 with Contour 1.9.12. <a href="#quick">Quick steps</a></p>
+    <div class="film" id="short-video">
+      <video id="guide-video" controls playsinline preload="metadata" poster="/media/guide-ds3-poster.jpg" aria-label="Contour EQ on the Fosi Audio DS3, English video guide" aria-describedby="recording" data-duration="433.0">
+        <source src="/media/guide-ds3.mp4" type="video/mp4">
+        <track kind="captions" label="English" srclang="en" src="/media/guide-ds3.vtt">
+      </video>
+      <nav class="chapters" aria-labelledby="chapter-label">
+        <div class="chapter-panel">
+          <div class="chapter-title">
+            <h2 id="chapter-label">17 chapters</h2>
+            <span><span id="elapsed">0:00</span> / 7:13</span>
+          </div>
+          <ol>
+            <li><a href="#what-contour-does" data-t="0.0" data-end="15.6"><span class="t">0:00</span><span>What Contour does</span></a></li>
+            <li><a href="#connecting" data-t="15.6" data-end="31.567"><span class="t">0:15</span><span>Connect your DAC</span></a></li>
+            <li><a href="#slots" data-t="31.567" data-end="49.233"><span class="t">0:31</span><span>Choose the right slot</span></a></li>
+            <li><a href="#sending" data-t="49.233" data-end="85.633"><span class="t">0:49</span><span>Send a profile</span></a></li>
+            <li><a href="#new-profile" data-t="85.633" data-end="108.0"><span class="t">1:25</span><span>Build a profile</span></a></li>
+            <li><a href="#filters" data-t="108.0" data-end="135.267"><span class="t">1:48</span><span>Filters and sliders</span></a></li>
+            <li><a href="#bands" data-t="135.267" data-end="165.5"><span class="t">2:15</span><span>Work with individual bands</span></a></li>
+            <li><a href="#exact-values" data-t="165.5" data-end="188.033"><span class="t">2:45</span><span>Exact values and preamp</span></a></li>
+            <li><a href="#compare-undo" data-t="188.033" data-end="217.0"><span class="t">3:08</span><span>Undo, clear and compare</span></a></li>
+            <li><a href="#name-and-icon" data-t="217.0" data-end="233.767"><span class="t">3:37</span><span>Name your profiles</span></a></li>
+            <li><a href="#saved" data-t="233.767" data-end="260.8"><span class="t">3:53</span><span>Keep a version you like</span></a></li>
+            <li><a href="#organise" data-t="260.8" data-end="284.133"><span class="t">4:20</span><span>Organise your Library</span></a></li>
+            <li><a href="#import" data-t="284.133" data-end="312.9"><span class="t">4:44</span><span>Import and share</span></a></li>
+            <li><a href="#backup" data-t="312.9" data-end="330.8"><span class="t">5:12</span><span>Back up and restore</span></a></li>
+            <li><a href="#dac-page" data-t="330.8" data-end="370.5"><span class="t">5:30</span><span>DS3 controls</span></a></li>
+            <li><a href="#limits" data-t="370.5" data-end="405.067"><span class="t">6:10</span><span>When a profile does not fit</span></a></li>
+            <li><a href="#next" data-t="405.067" data-end="433.0"><span class="t">6:45</span><span>Other devices and settings</span></a></li>
+          </ol>
+        </div>
+      </nav>
+    </div>
+    <p id="recording">Recorded on a Pixel 9 Pro with a Fosi Audio DS3. English narration and captions.</p>
+  </div>
 </div>
 
-<nav class="chapters" aria-label="Chapters">
-  <h2>Chapters</h2>
-  <ol>
-    <li><a href="#what-contour-does" data-t="0"><span class="t">0:00</span><span>What Contour does</span></a></li>
-    <li><a href="#connecting" data-t="26"><span class="t">0:26</span><span>Connecting</span></a></li>
-    <li><a href="#sending" data-t="57"><span class="t">0:57</span><span>Sending a profile</span></a></li>
-    <li><a href="#new-profile" data-t="89"><span class="t">1:29</span><span>A new profile</span></a></li>
-    <li><a href="#filters" data-t="114"><span class="t">1:54</span><span>Filter types and sliders</span></a></li>
-    <li><a href="#name-and-icon" data-t="143"><span class="t">2:23</span><span>Name and icon</span></a></li>
-    <li><a href="#bands" data-t="167"><span class="t">2:47</span><span>Bands up close</span></a></li>
-    <li><a href="#exact-values" data-t="196"><span class="t">3:16</span><span>Exact values and preamp</span></a></li>
-    <li><a href="#compare-undo" data-t="226"><span class="t">3:46</span><span>Compare, undo, go back</span></a></li>
-    <li><a href="#organise" data-t="306"><span class="t">5:06</span><span>Organise, share, import</span></a></li>
-    <li><a href="#limits" data-t="327"><span class="t">5:27</span><span>Limits and troubleshooting</span></a></li>
-    <li><a href="#next" data-t="365"><span class="t">6:05</span><span>Where to go next</span></a></li>
+<section class="wrap quick" id="quick" aria-labelledby="quick-title">
+  <p class="overline"><span class="signal" aria-hidden="true"></span>Contour 1.9.12</p>
+  <h2 id="quick-title">Save EQ to your DAC</h2>
+  <ol class="steps">
+    <li id="connecting">
+      <h3>Connect</h3>
+      <p>Plug your DAC into your Android phone. Allow USB access. Look for <strong>CONNECTED</strong> in the Library.</p>
+    </li>
+    <li id="slots">
+      <h3>Pick a slot</h3>
+      <p>If slots appear, tap the one you want to replace. This switches to its EQ. On DS3, choose Custom1, Custom2 or Custom3.</p>
+    </li>
+    <li id="sending">
+      <h3>Send a profile</h3>
+      <p>Now tap a Library profile to edit it without sending. Press <strong>HOLD TO SEND</strong> until it fills. Wait for <strong>ON DAC</strong> after Contour reads back the EQ.</p>
+    </li>
   </ol>
-  <h2 style="margin-top:20px">Newer features (text only)</h2>
-  <ol>
-    <li><a href="#add-a-dac"><span class="t">TEXT</span><span>Add a DAC that Contour doesn't support yet</span></a></li>
-    <li><a href="#library-more"><span class="t">TEXT</span><span>More in the Library (import, backup, reorder, haptics)</span></a></li>
-    <li><a href="#dac-page"><span class="t">TEXT</span><span>DAC page and factory reset</span></a></li>
-  </ol>
-</nav>
 
-<section class="plain" id="what-contour-does">
-  <h2><a class="t" href="#what-contour-does" data-t="0">0:00</a><span>What Contour does</span></h2>
-  <div class="body">
-    <p>Contour is an EQ manager for the CrinEar <a href="/devices/crinear-protocol-micro/">Protocol Micro</a> and <a href="/devices/crinear-protocol-max/">Max</a>, FiiO <a href="/devices/fiio-ka15/">KA15</a>, <a href="/devices/fiio-k13-r2r/">K13 R2R</a>, <a href="/devices/fiio-ja11/">JadeAudio JA11</a>, <a href="/devices/fiio-jiezi/">JIEZI</a> and <a href="/devices/fiio-air-link/">Air Link</a>, SnowSky <a href="/devices/snowsky-melody/">Melody</a>, <a href="/devices/snowsky-tiny-a/">Tiny A</a> and <a href="/devices/snowsky-retro-nano/">RETRO NANO</a>, TRN <a href="/devices/trn-black-pearl/">Black Pearl</a>, Moondrop <a href="/devices/moondrop-dawn-pro-2/">Dawn Pro 2</a>, <a href="/devices/moondrop-echo-a/">Echo-A</a>, <a href="/devices/moondrop-dusk/">DUSK-SP</a>, <a href="/devices/moondrop-may/">MAY</a>, <a href="/devices/moondrop-freedsp-mini/">FreeDSP Mini</a> and <a href="/devices/moondrop-chu-ii-dsp/">CHU II DSP</a>, Kiwi Ears <a href="/devices/kiwi-ears-allegro-mini/">Allegro Mini</a>, <a href="/devices/kiwi-ears-ad1/">AD1</a> and <a href="/devices/kiwi-ears-ad1-pro/">AD1 Pro</a>, JCally <a href="/devices/jcally-jm12/">JM12</a>, Tanchjim <a href="/devices/tanchjim-space-ii/">SPACE II</a>, EPZ <a href="/devices/epz-tp65/">TP65</a>, AFUL <a href="/devices/aful-ember-01/">EMBER-01</a>, NiceHCK <a href="/devices/nicehck-octave/">Octave</a>, Truthear <a href="/devices/truthear-keyx/">KEYX</a>, LETSHUOER <a href="/devices/letshuoer-lc01/">LC01</a>, Fosi Audio <a href="/devices/fosi-audio-ds3/">DS3</a> and the <a href="/devices/hi-max/">Hi-MAX</a>. The dongle keeps its EQ inside, so the EQ works with every app and every device you plug it into.</p>
-    <p>The film was shot with the Protocol Micro, which has 8 bands; the bands and filters of every DAC are under <a href="#limits">Limits and troubleshooting</a> below.</p>
-    <p>Contour changes that EQ from an Android phone, with no account and no internet. A fresh install comes with three profiles to start from: BASS BOOST, SOFTER VOCALS and TREBLE BOOST.</p>
-    <p>How this differs from an EQ app on the phone, such as Wavelet or Poweramp: <a href="/eq-in-the-dongle/">EQ in the dongle vs EQ app on the phone</a>.</p>
+  <div class="shortcuts">
+    <section aria-labelledby="edit-title">
+      <h3 id="edit-title">Shape the sound</h3>
+      <p id="new-profile">Start with <strong>+ → FLAT</strong> in the Library. Long-press the graph to add a band.</p>
+      <p id="bands">Drag sideways for frequency, vertically for gain. Pinch to adjust peak width.</p>
+      <p id="filters">Choose a filter below the graph. <span id="exact-values">Tap a number for exact values. <strong>PREAMP → AUTO</strong> leaves room for boosts.</span></p>
+      <p id="compare-undo">Use the arrows to undo or redo. Switch Custom slots to compare profiles on DS3.</p>
+    </section>
+    <section aria-labelledby="library-title">
+      <h3 id="library-title">Manage your Library</h3>
+      <p id="import">Use <strong>+ → OPEN FILE</strong> or <strong>PASTE</strong> for <a href="/autoeq-to-dongle/">AutoEQ or squig.link filters</a>. Check the curve before sending.</p>
+      <p id="name-and-icon">Long-press a card to rename it, change its icon, duplicate it or share it.</p>
+      <p><span id="saved">Swipe a card partway right for <strong>SAVE</strong> or <strong>RESTORE</strong>. A full swipe right saves immediately.</span> <span id="organise">Swipe partway left for <strong>ARCHIVE</strong> or <strong>DELETE</strong>. A full swipe left archives immediately.</span></p>
+      <p id="library-more"><span id="backup">Before uninstalling, tap <strong>BACKUP</strong> below your profiles.</span> Restore with <strong>+ → RESTORE FROM BACKUP</strong>.</p>
+    </section>
+    <section aria-labelledby="help-title">
+      <h3 id="help-title">Settings and help</h3>
+      <p id="dac-page">Open <strong>DAC</strong> for device settings. On DS3, disable upsampling before sending. <span id="service">Check your version beside <strong>ABOUT · PRIVACY · LICENCES</strong> in the Library.</span></p>
+      <p id="limits">Send blocked? Read the warning. <a href="/install/#dacs">Compare bands and filters</a> or check your model below for gain limits.</p>
+      <p><strong>NO DAC?</strong> Reconnect directly. See <a href="/install/#troubleshooting">USB troubleshooting</a>.</p>
+      <p id="next"><span id="add-a-dac"><strong>NEW DAC?</strong> Tap <strong>ADD</strong> in the Library. Test at low volume. <a href="/add/">Check on desktop</a>.</span></p>
+      <p>Still stuck? <a href="https://github.com/Chronosauros/contour/issues">Ask on GitHub Issues</a>.</p>
+    </section>
   </div>
-</section>
 
-<section class="plain" id="connecting">
-  <h2><a class="t" href="#connecting" data-t="26">0:26</a><span>Connecting</span></h2>
-  <div class="body">
-    <p>Plug in your DAC. A TRN Black Pearl needs your headphones plugged into it first. The pill in the top right corner of the Library shows its status:</p>
+  <details class="models">
+    <summary>Device guides and EQ limits (29)</summary>
     <ul>
-      <li><strong>NO DAC</strong> - nothing is plugged in. Tap it to check again.</li>
-      <li><strong>TAP TO CONNECT</strong> - the dongle is there, but Android hasn't allowed access yet. Tap it, and allow.</li>
-      <li><strong>CONNECTED</strong>, with a green dot - you're ready.</li>
-      <li><strong>NEW DAC</strong> - this DAC is not supported by Contour yet. You can add it yourself, see below.</li>
-      <li><strong>TEST</strong>, with a green dot - a DAC that you added yourself, ready to use.</li>
+      <li><a href="/devices/aful-ember-01/">AFUL EMBER-01</a></li>
+      <li><a href="/devices/crinear-protocol-max/">CrinEar Protocol Max</a></li>
+      <li><a href="/devices/crinear-protocol-micro/">CrinEar Protocol Micro</a></li>
+      <li><a href="/devices/epz-tp65/">EPZ TP65</a></li>
+      <li><a href="/devices/fiio-air-link/">FiiO Air Link</a></li>
+      <li><a href="/devices/fiio-ja11/">FiiO JadeAudio JA11</a></li>
+      <li><a href="/devices/fiio-jiezi/">FiiO JadeAudio JIEZI</a></li>
+      <li><a href="/devices/fiio-k13-r2r/">FiiO K13 R2R</a></li>
+      <li><a href="/devices/fiio-ka15/">FiiO KA15</a></li>
+      <li><a href="/devices/fosi-audio-ds3/">Fosi Audio DS3</a></li>
+      <li><a href="/devices/jcally-jm12/">JCally JM12</a></li>
+      <li><a href="/devices/kiwi-ears-ad1/">Kiwi Ears AD1</a></li>
+      <li><a href="/devices/kiwi-ears-ad1-pro/">Kiwi Ears AD1 Pro</a></li>
+      <li><a href="/devices/kiwi-ears-allegro-mini/">Kiwi Ears Allegro Mini</a></li>
+      <li><a href="/devices/letshuoer-lc01/">LETSHUOER LC01</a></li>
+      <li><a href="/devices/moondrop-chu-ii-dsp/">Moondrop CHU II DSP</a></li>
+      <li><a href="/devices/moondrop-dawn-pro-2/">Moondrop Dawn Pro 2</a></li>
+      <li><a href="/devices/moondrop-dusk/">Moondrop DUSK-SP</a></li>
+      <li><a href="/devices/moondrop-echo-a/">Moondrop Echo-A</a></li>
+      <li><a href="/devices/moondrop-freedsp-mini/">Moondrop FreeDSP Mini</a></li>
+      <li><a href="/devices/moondrop-may/">Moondrop MAY</a></li>
+      <li><a href="/devices/nicehck-octave/">NiceHCK Octave</a></li>
+      <li><a href="/devices/snowsky-melody/">SnowSky Melody</a></li>
+      <li><a href="/devices/snowsky-retro-nano/">SnowSky RETRO NANO</a></li>
+      <li><a href="/devices/snowsky-tiny-a/">SnowSky Tiny A</a></li>
+      <li><a href="/devices/tanchjim-space-ii/">Tanchjim SPACE II</a></li>
+      <li><a href="/devices/trn-black-pearl/">TRN Black Pearl</a></li>
+      <li><a href="/devices/truthear-keyx/">Truthear KEYX</a></li>
+      <li><a href="/devices/hi-max/">TTGK Technology Hi-MAX</a></li>
     </ul>
-    <p>Tip: when Android offers to open Contour, tick "always", and next time it connects by itself.</p>
-    <p>If you would rather Android did not ask at all, turn off OPEN CONTOUR WHEN A DAC IS PLUGGED IN at the bottom of the Library (it is on by default). Then open Contour yourself after plugging in and tap TAP TO CONNECT.</p>
-  </div>
+  </details>
 </section>
-
-<section class="plain" id="add-a-dac">
-  <h2>Add a DAC that Contour doesn't support yet</h2>
-  <div class="body">
-    <ol>
-      <li>Plug your DAC in and open the Library. Tap <strong>ADD</strong> on the card with its name and allow USB access. Contour shows the EQ that is on the DAC now.</li>
-      <li>Tap <strong>TEST EQ</strong>. Contour saves your EQ, sends a test EQ, checks that the DAC took it and puts your EQ back.</li>
-      <li>Tap <strong>ADD TO CONTOUR</strong>. Now you can send your profiles to this DAC.</li>
-    </ol>
-    <p><strong>Check if the EQ stays.</strong> Send a profile with HOLD TO SEND. Contour asks you to unplug the DAC and plug it back in, then shows if the EQ stayed or was lost. Tap REPORT and send the report on the page that opens: you don't need an account, and the report is public. If you closed that screen, the same result waits on a card in the Library.</p>
-    <p><strong>What TEST means.</strong> A DAC you added says TEST instead of CONNECTED in the top right corner. Contour can send EQ to it, but the developer has not tested it. It may stop working or play too loud, so start with the volume low. You use it at your own risk and, as far as the law allows, the developer is not liable for any damage.</p>
-    <p><strong>Only SEND REPORT, no ADD TO CONTOUR?</strong> Then your DAC has a chip that Contour can't use yet. Please send the report, it is what I need to add your DAC in a later version.</p>
-    <p><strong>TEST DID NOT FINISH.</strong> The card says this when the test was interrupted, for example when the DAC was unplugged in the middle. Plug it in and tap RESTORE EQ to get your EQ back.</p>
-    <p><strong>Remove a DAC you added.</strong> Open its DAC page and hold REMOVE FROM CONTOUR.</p>
-  </div>
-</section>
-
-<section class="plain" id="sending">
-  <h2><a class="t" href="#sending" data-t="57">0:57</a><span>Sending a profile</span></h2>
-  <div class="body">
-    <p>Tap a profile to open it on the EQ page. HOLD TO SEND is the only button that sends a profile to the dongle. Hold it until it fills; a tap does nothing. Contour writes every band and the preamp, reads them back, and stores them only if everything matches.</p>
-    <p>ON DAC means this profile is now in the dongle's memory. Unplug it and use it anywhere. The Library marks it ON DAC too, so you always know what the dongle holds.</p>
-    <p><strong>FiiO KA15.</strong> The KA15 has three user slots. Pick USER1, USER2 or USER3 in the row above HOLD TO SEND; the row shows the name each slot holds. Contour writes the profile to that slot and names the slot after the profile (up to 7 letters and digits). Long-press a slot to rename it without changing its EQ. While it reads or writes, Contour plays a silent stream to the KA15, because the KA15 answers only while audio is streaming to it; your music keeps playing.</p>
-    <p><strong>FiiO K13 R2R.</strong> The K13 R2R has ten user slots. Pick a slot from 1 to 10 in the row above HOLD TO SEND (the chosen one shows USER under its number); Contour writes the profile to that slot and makes it the active one. The slots keep their USER names. The K13 always holds ten bands, so a shorter profile is filled up with flat bands. A send takes about five seconds, because the K13 needs a short pause after each write to keep it after you turn it off. Switch to BYPASS or a stock preset on the K13 itself.</p>
-    <p><strong>FiiO JadeAudio JA11.</strong> It has 5 bands, with PEAK, LOW SHELF, HIGH SHELF, LOW PASS and HIGH PASS, and a preamp from -24 to 0 dB, where 0 dB plays at the level of the JA11 with its EQ off. Contour always writes the profile to USER1, its one user slot, and makes it the active one, so there is no slot to pick; the JA11's own presets stay as they are. After each send the JA11 drops off USB for about two seconds and comes back on its own, and Android may ask for USB access again: allow it.</p>
-    <p><strong>FiiO JadeAudio JIEZI.</strong> It has three user slots and always holds ten bands. Pick USER1, USER2 or USER3 in the row above HOLD TO SEND; Contour writes the profile to that slot, reads it back and makes it the active one, and a shorter profile is filled up with flat bands. The slot names are read from the JIEZI, and a name you give a slot is written to it.</p>
-    <p><strong>FiiO Air Link.</strong> It has 10 bands, with PEAK, LOW SHELF and HIGH SHELF, and a preamp from -12 to +12 dB in whole dB. There is no slot to pick: Contour writes the profile to the USER slot the Air Link is on, Custom1, Custom2 or Custom3 in FiiO Control, and reads it back; on one of FiiO's presets, the send switches it to Custom2 first. While it reads or writes, Contour plays a silent stream to the Air Link; your music keeps playing. It was tested by an Air Link owner on firmware 2.3.0 with test versions of Contour, not by the developer, and nothing was measured; on that unit a 10-band PEAK profile and the preamp stayed after unplugging. On firmware 1.4.0 the Air Link is recognised, but nothing has been written to it yet.</p>
-    <p><strong>SnowSky Melody and Tiny A.</strong> Both have three user slots. Pick USER1, USER2 or USER3 in the row above HOLD TO SEND; Contour writes the profile to that slot, checks it and makes it the active one. They always hold ten bands, so a shorter profile is filled up with flat bands. Since 1.9.8 the Tiny A works this way in UAC 1.0 too, where it shows up as USB 2972:0146; switch its USB AUDIO in FiiO Control, because Contour only shows it.</p>
-    <p><strong>SnowSky RETRO NANO.</strong> It works the same way, with USER1, USER2 or USER3 and ten bands, but Q goes from 0.25 to 8, and Contour keeps the slot names in the app. Over USB, use it in one of its USB modes. Since 1.9.9 Contour also changes its EQ over Bluetooth: pair it with the phone in Android's Bluetooth settings, tap TAP TO CONNECT and allow Nearby devices (Android 12 or newer). Over Bluetooth the preamp moves in 0.1 dB steps and ALL PASS is not offered; over USB the preamp keeps whole dB. If Contour says it is not accepting control, FiiO Control may be connected to it: turn it off for a minute and on again. If it is on Close EQ when you plug it in, Contour shows that no EQ is active, and the first send switches it to the slot you picked.</p>
-    <p><strong>TANCHJIM SPACE II.</strong> It has 10 bands, with PEAK, LOW SHELF, HIGH SHELF, LOW PASS and HIGH PASS, and a preamp from -30 to 0 dB in whole dB. Contour reads every band and the preamp back after a send and shows ON DAC only if all of them match. The EQ stays in the SPACE II after unplugging.</p>
-    <p><strong>EPZ TP65.</strong> It has 10 bands, with PEAK, LOW SHELF and HIGH SHELF. Contour reads every band back after a send and shows ON DAC only if all of them match. The preamp is read only: Contour reads it (0 dB on the tested unit) but does not write it yet, so it stays at 0 dB, and a profile with any other preamp is not sent. That covers AUTO with any boost and an imported file, such as one from AutoEQ, with a negative preamp; Contour says why. Use cuts instead of boosts, or switch AUTO off and set the preamp to 0 dB (boosts then have no headroom and may clip). It was tested by a TP65 owner on their own unit with test versions of Contour, not by the developer, and nothing was measured; on that unit the EQ stayed after unplugging.</p>
-    <p><strong>AFUL EMBER-01.</strong> It has 10 bands, with PEAK, LOW SHELF, HIGH SHELF, LOW PASS and HIGH PASS, and a preamp from -30 to 0 dB in whole dB. Contour checks every band and the preamp after a send and shows ON DAC only if all of them match. When a band boosts by more than about 1 dB, the EMBER-01 lowers everything by 5 dB on its own, and AUTO lowers it more when the EQ needs it, so that boosts don't distort. The number at PREAMP is what Contour adds to those 5 dB, and with all ten bands in use the same EQ can play up to 5 dB quieter than with nine. A preamp set by hand protects only when it is at least as low as AUTO. The EQ stays in the EMBER-01 after unplugging.</p>
-    <p><strong>Truthear KEYX.</strong> Use up to 8 bands of PEAK, LOW SHELF and HIGH SHELF and a preamp from -30 to 0 dB in whole dB. There is one EQ and no slot to choose. Contour uses the slot number the KEYX reports for each band and writes the preamp separately. It shows ON DAC only when every band, the preamp and the slot number match on read-back. The EQ stayed after unplugging on the owner's unit.</p>
-    <p><strong>LETSHUOER LC01.</strong> Use up to 10 bands of PEAK, LOW SHELF and HIGH SHELF and a preamp from -30 to 0 dB in whole dB. There is one EQ and no slot to choose. Contour uses the slot number the LC01 reports for each band and writes the preamp separately. It shows ON DAC only when every band, the preamp and the slot number match on read-back. The EQ stayed after unplugging on the owner's unit.</p>
-    <p><strong>Fosi Audio DS3.</strong> It has three user slots, Custom1, Custom2 and Custom3, each with 32 bands and a preamp from -30 to 0 dB in whole dB, and seven factory presets: JAZZ, POP, ROCK, CLASSIC, R&amp;B, 3A GAME and FPS. The row above HOLD TO SEND lists all ten; tap one to switch the DS3 to it and see its curve. A send goes to the Custom slot you picked, makes it the active one and turns EQ on, and the presets are never changed. The slot then shows the name of the profile you sent, which your phone remembers. A send needs firmware 1.4.15 or later and UPSAMPLING off, because the DS3 can't use its EQ and upsampling at once. It has nine filter types: PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, NOTCH, BAND STOP, BAND PASS and ALL PASS. Contour adjusts peak Q and shelf corners so the DS3 plays the curve on the graph, flags any band the DS3 cannot hold before sending, and checks every band, the preamp, the active slot and the EQ switch afterwards. In UAC 1.0, which you pick with USB MODE on the DAC page, each Custom slot keeps its own 8-band EQ, separate from UAC 2.0. The EQ stays after unplugging in both modes.</p>
-    <p><strong>Moondrop Dawn Pro 2.</strong> It has 8 bands and a custom EQ, the one the Moondrop app (Moondrop Hub) uses; Contour writes the profile to the DAC's active PEQ bank, reads it back, and never writes over one of the DAC's own presets. The custom EQ has to be switched on in the DAC: according to Moondrop it is off after every plug-in, and both volume buttons held for 2 seconds toggle it.</p>
-    <p><strong>Moondrop Echo-A.</strong> It has 8 bands, with PEAK, LOW SHELF, LOW PASS and HIGH PASS filters. A HIGH SHELF is made from a low shelf and the preamp, so its gain goes in whole dB, and Contour may lower the preamp to fit it (for example from -6 to -9 dB).</p>
-    <p><strong>Moondrop DUSK-SP.</strong> This DSP cable has 9 bands, with PEAK, LOW SHELF and HIGH SHELF, and no preamp. Contour writes the profile to its CUSTOM EQ and never writes over the five Moondrop presets. After each send the cable restarts, which takes about a second, and Android may ask for USB access again: allow it. After every plug-in the cable plays DUSK-DEFAULT, while your CUSTOM EQ stays stored. Until you pick or change a profile, the button at the bottom of the EQ page then shows the preset that is playing; tap it to open the DAC page and tap CUSTOM EQ. A send switches the cable back to CUSTOM EQ too.</p>
-    <p><strong>Moondrop MAY.</strong> The DSP in the USB-C cable of these IEMs speaks the DUSK-SP's protocol: 9 bands, with PEAK, LOW SHELF and HIGH SHELF, and no preamp. Contour puts the profile in its CUSTOM EQ, switches the cable to it, reads it back and never changes the five presets. If the cable drops off USB after a send, Android may ask for USB access again: allow it. If the MAY plays one of its presets, the button at the bottom of the EQ page shows its name; a send switches the cable back to CUSTOM EQ. It was tested by a MAY owner on their own unit with a test version of Contour, not by the developer: a PEAK and a LOW SHELF stayed after unplugging, and nothing was measured.</p>
-    <p><strong>Moondrop FreeDSP Mini.</strong> It has 8 bands, and Contour writes PEAK, LOW SHELF, HIGH SHELF and PRE GAIN to Custom EQ (slot 7); the shelves and PRE GAIN since 1.9.3. It never writes over the five Moondrop presets and sends nothing while the Mini is on one of them, so switch it to Custom EQ in Moondrop's app first. Contour reads the bands and PRE GAIN back after a send and saves them to the DAC's memory only if all of them match; otherwise it saves nothing, and unplugging brings the old EQ back. It was tested by two Mini owners on their own units with test versions of Contour, not by the developer, and nothing was measured; on the unit that took sends, PEAK bands, a LOW SHELF, a HIGH SHELF cut and PRE GAIN stayed after unplugging. No HIGH SHELF boost has been sent to a Mini with Contour yet.</p>
-    <p><strong>Moondrop CHU II DSP.</strong> The DSP in this IEM cable has 5 bands, with PEAK, LOW SHELF and HIGH SHELF, and no preamp. A shelf goes from -6 to +6 dB, with Q from 0.7 to 1.0, and the bands go down to 10 Hz. A send switches its EQ on if it is off. After each send the CHU II DSP drops off USB for about 1.5 seconds and comes back on its own, and Android may ask for USB access again: allow it. Unlike the Allegro Mini, AD1 and JM12, it works out its filters for the 48 kHz stream it plays, so Contour writes each band at the frequency shown.</p>
-    <p><strong>Kiwi Ears Allegro Mini.</strong> It has 5 bands, PEAK only, and no preamp. A profile with a preamp, or with a filter type other than PEAK and the shelves, can't be sent until you change it; the red line under HOLD TO SEND says what to change. Extra bands and shelves are fitted to its 5 PEAK bands when you send it. After each send the Allegro Mini drops off USB for about a second and comes back on its own. The DAC works out its filters as if the stream ran at 24 kHz, so Contour assumes the usual 48 kHz stream and writes the frequencies converted for it.</p>
-    <p><strong>Kiwi Ears AD1.</strong> It has 5 bands, with PEAK, LOW SHELF and HIGH SHELF, and no preamp. A shelf goes from -6 to +6 dB, with Q from 0.7 to 1.0. A new AD1 comes with its EQ switched off; the first send switches it on. After each send the AD1 drops off USB for about a second and comes back on its own, and Android may ask for USB access again: allow it. It works out its filters as if the stream ran at 24 kHz, so Contour writes the frequencies converted for the usual 48 kHz stream.</p>
-    <p><strong>Kiwi Ears AD1 Pro.</strong> A different dongle from the AD1, with the chip of the Moondrop CHU II DSP. It has 5 bands, with PEAK, LOW SHELF and HIGH SHELF, and no preamp. A shelf goes from -6 to +6 dB, with Q from 0.7 to 1.0, and the bands go down to 10 Hz. A send switches its EQ on if it is off. After each send the AD1 Pro drops off USB and comes back on its own, and Android may ask for USB access again: allow it. Contour writes each band for a 48 kHz stream, the rate measured on the CHU II DSP; on an AD1 Pro it has not been checked yet. It was tested by an AD1 Pro owner on their own unit with test versions of Contour, not by the developer, and nothing was measured; on that unit the EQ stayed after unplugging.</p>
-    <p><strong>JCally JM12.</strong> It has 5 bands, with PEAK, LOW SHELF and HIGH SHELF, and no preamp. A shelf goes from -6 to +6 dB, with Q from 0.7 to 1.0. A new JM12 comes with its EQ switched off; the first send switches it on. After each send the JM12 drops off USB for about a second and comes back on its own; if it doesn't, Contour asks you to unplug it and plug it back in. Like the Allegro Mini, it works out its filters as if the stream ran at 24 kHz, so Contour writes the frequencies converted for the usual 48 kHz stream.</p>
-    <p><strong>USER slots.</strong> When the USER slot picker appears, tap a slot to switch the DAC to it and see the EQ it holds. If that EQ is already in your Library, Contour opens that profile; if not, it adds it as a new one. After you plug the DAC in, Contour reads every USER slot and goes back to the one that was playing. Nothing on the DAC changes until you hold HOLD TO SEND.</p>
-  </div>
-</section>
-
-<section class="plain" id="new-profile">
-  <h2><a class="t" href="#new-profile" data-t="89">1:29</a><span>A new profile</span></h2>
-  <div class="body">
-    <p>To make a new profile, tap the empty card with the plus. FLAT gives you one flat band at 1 kHz.</p>
-    <p>The white line is what your EQ does to the sound. Each numbered dot is a band: drag it sideways for frequency, up and down for gain. Long-press an empty spot to add a band right there.</p>
-  </div>
-</section>
-
-<section class="plain" id="filters">
-  <h2><a class="t" href="#filters" data-t="114">1:54</a><span>Filter types and sliders</span></h2>
-  <div class="body">
-    <p>Under the graph, pick the filter type: PEAK works around the frequency, LOW SHELF below it, HIGH SHELF above it. Some DACs also have HIGH PASS, which cuts below the frequency, LOW PASS, which cuts above it, and, on the FiiO KA15 and K13 R2R, on SnowSky and on the Fosi Audio DS3, BAND PASS and ALL PASS. The DS3 also has NOTCH and BAND STOP, which cut around the frequency. Contour shows only the types your DAC has.</p>
-    <p>The FREQ, GAIN and Q sliders move from where they are, so a touch never makes the value jump. Slow drags give fine steps, and when you lift your finger, the value stays.</p>
-    <p>With PREAMP on AUTO, Contour lowers it just enough to stop your boosts from clipping. Everything saves as you go.</p>
-  </div>
-</section>
-
-<section class="plain" id="name-and-icon">
-  <h2><a class="t" href="#name-and-icon" data-t="143">2:23</a><span>Name and icon</span></h2>
-  <div class="body">
-    <p>Long-press a card to edit its name and description, and to pick an icon. A good habit: one profile per pair of headphones or IEMs, named after them. Then open it and send it with HOLD TO SEND.</p>
-  </div>
-</section>
-
-<section class="plain" id="bands">
-  <h2><a class="t" href="#bands" data-t="167">2:47</a><span>Bands up close</span></h2>
-  <div class="body">
-    <p>EQ and LIBRARY are also a swipe apart.</p>
-    <p>Tap a dot or a chip to select its band. Double-tap a dot to reset its gain to 0 dB. Pinch to make the selected band narrower or wider: that's its Q.</p>
-    <p>The + chip adds a band, up to 64 whatever DAC is plugged in; the film, made on an older version, stops at the Protocol Micro's eight. A profile can have more bands than your DAC: the Library keeps them all, and Contour fits the profile to the DAC's bands only when you send it, after which ON DAC says SIMPLIFIED. Tap the selected chip once more to BYPASS the band, enable it again, or DELETE it; a bypassed band shows as an outlined chip. On FiiO and SnowSky DACs a bypassed band is sent as a flat band, whatever its type or values, so it no longer blocks a send. The minus chip next to + deletes the selected band. Undo brings it back.</p>
-  </div>
-</section>
-
-<section class="plain" id="exact-values">
-  <h2><a class="t" href="#exact-values" data-t="196">3:16</a><span>Exact values and preamp</span></h2>
-  <div class="body">
-    <p>One fast swipe on FREQ covers the whole range. For an exact value, tap the number and type it.</p>
-    <p>PREAMP has a slider like FREQ, GAIN and Q, with an AUTO chip beside it; tap AUTO to switch it on or off. With AUTO on, the slider shows the value Contour works out, dimmed. With AUTO off, drag the slider or tap the number and type a value within your DAC's preamp range (see <a href="#limits">Limits and troubleshooting</a>); on a DAC that keeps whole dB only, it moves in whole dB and reads -4, not -4.0, so the number you see is the number the DAC holds. A quieter sound after sending is the preamp making room for your boosts.</p>
-    <p>Every value that goes to the dongle is rounded toward quieter, never louder. If AUTO would need more than your DAC's lowest preamp, or a band can't be stored exactly as you set it, HOLD TO SEND is blocked with a red line that says why. Lower the boost and send again.</p>
-  </div>
-</section>
-
-<section class="plain" id="compare-undo">
-  <h2><a class="t" href="#compare-undo" data-t="226">3:46</a><span>Compare, undo, go back</span></h2>
-  <div class="body">
-    <p><strong>Compare.</strong> A/B works while the profile is ON DAC. Tap it, and the curve switches off but the preamp stays, so you hear the difference at the same volume. Tap A/B again, and your EQ is back. A/B never saves anything to the dongle. A/B is for the Protocol Micro only for now; it is not available on the other DACs yet.</p>
-    <p><strong>Undo.</strong> The two arrows by the profile name work like Ctrl+Z on a computer: undo takes back your last change, whatever it was, and redo steps forward again. One touch is one step, however far you drag. Each profile keeps up to 100 steps, even after you close the app.</p>
-    <p><strong>Clear.</strong> CLEAR EQ leaves one flat band. That's a change like any other, so undo brings it straight back.</p>
-    <p><strong>Saved version.</strong> Every profile keeps a SAVED version, and its Library card shows it. The EQ page edits a working copy, so CLEAR EQ never empties the card. HOLD TO SEND saves the profile. Swipe a card right to SAVE what you have now, or RESTORE to bring the last saved version back; a full swipe right saves. The film still shows LAST SENT, the button this replaced.</p>
-  </div>
-</section>
-
-<section class="plain" id="organise">
-  <h2><a class="t" href="#organise" data-t="306">5:06</a><span>Organise, share, import</span></h2>
-  <div class="body">
-    <p>Duplicate is handy before you experiment: long-press a card and tap DUPLICATE.</p>
-    <p>Swipe a card left to ARCHIVE or DELETE it. Both offer UNDO for five seconds.</p>
-  </div>
-</section>
-
-<section class="plain" id="library-more">
-  <h2>More in the Library</h2>
-  <p class="muted">Not in the film yet.</p>
-  <div class="body">
-    <p>Archived profiles wait in a folded section at the bottom of the Library. Open it, and swipe a card to UNARCHIVE it.</p>
-    <p>SHARE (long-press a card) sends a profile as plain text, in the Equalizer APO format. SAVE .TXT, next to it, saves the same text as a file that squig.link and graph.hangout.audio can import. A user loaded it in Topping's web interface too (DX1ii), with the peaking and shelf filters and the preamp. Keep a copy somewhere: profiles live only on your phone.</p>
-    <p>PASTE (tap the + card) reads the same format, from AutoEQ, Squiglink or an EQ by Ear export. OPEN FILE, next to it, reads a .txt file, and Contour also shows up in Open with and Share for .txt files. Empty filters that only fill a file's unused slots are skipped, and on some DACs other 0 dB filters are left out when the dongle has too few bands or lacks their filter type. Everything else comes in as the file has it, up to 64 filters: since 1.9.9 an import is no longer cut down to fit the last DAC you used. If the plugged-in DAC can't take the profile as it is, the import says so, and HOLD TO SEND shows why; extra bands are fitted to the DAC only when you send it. Check the curve before sending.</p>
-    <p>Step by step from AutoEQ or squig.link to the dongle: <a href="/autoeq-to-dongle/">load an AutoEQ or squig.link profile into your dongle</a>.</p>
-    <p>FROM DAC (tap the + card) saves what the dongle holds right now as a new profile.</p>
-    <p>Swiping the + card left offers SAVE ALL: every profile is saved as it is now, without sending anything. It asks first, and it can't be undone.</p>
-    <p>REORDER PROFILES, at the bottom of the Library, turns the profiles into cards you drag into the order you want; DONE or back ends it. BACKUP, under it, saves every profile, with their order, the archived ones and each profile's SAVED version, to one file you pick in Android's file dialog. RESTORE FROM BACKUP (tap the + card, under OPEN FILE) reads a BACKUP file you pick and adds its profiles to the Library: profiles already in the Library are skipped, nothing is deleted and nothing is sent to the DAC. In EDIT PROFILE (long-press a profile) ICON opens a board of 40 icons for the profile. HAPTIC FEEDBACK, at the very bottom, sets how firmly Contour vibrates: OFF, LOW, MEDIUM or HIGH.</p>
-  </div>
-</section>
-
-<section class="plain" id="service">
-  <h2>About</h2>
-  <p class="muted">Not in the film yet.</p>
-  <div class="body">
-    <p>ABOUT &amp; LICENCES, at the bottom of the Library, shows the version and the open-source licences.</p>
-  </div>
-</section>
-
-<section class="plain" id="dac-page">
-  <h2>DAC page and factory reset</h2>
-  <p class="muted">Not in the film yet.</p>
-  <div class="body">
-    <p>A DAC with its own settings gets a third page, DAC, next to EQ and LIBRARY. It shows only what your DAC has, with the sample rate and the firmware at the top: on the FiiO KA15 VOLUME, VOLUME STEPS, BALANCE, FILTER, OUTPUT, DRE, BRIGHTNESS, SCREEN OFF, ROTATION and LANGUAGE; on the SnowSky Melody VOLUME, VOLUME STEPS, BALANCE, FILTER, GAIN, OUTPUT, DRE, IN-LINE MIC, LIGHT and BUTTONS; on the SnowSky Tiny A VOLUME, VOLUME STEPS, BALANCE, IN-LINE MIC and LIGHT; on the FiiO JadeAudio JA11 VOLUME, from 0 to 60, and IN-LINE MIC; on the FiiO JadeAudio JIEZI VOLUME, BALANCE and IN-LINE MIC, with VOLUME STEPS shown read-only. USB AUDIO (UAC) is shown on these DACs; on the KA15 it can be switched between UAC 1.0 and UAC 2.0 since 1.8.4, and the KA15 then drops off USB for a moment and comes back in the other mode, so Android may ask for USB access again. On the JA11 a change of IN-LINE MIC makes it drop off USB for a moment, as after a send.</p>
-    <p>On the TRN Black Pearl the DAC page has FILTER (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC or NON-OS), OUTPUT (CLASS H or CLASS AB), GAIN (LOW or HIGH) and BALANCE, up to 15 steps to either side: the settings the WalkPlay web tool offers for it. Each change is read back from the DAC and stays after unplugging. The WalkPlay web tool sets the preamp to 0 dB every time it connects, so if you use it, send your profile from Contour again afterwards.</p>
-    <p>On the CrinEar Protocol Max the DAC page has FILTER (the same five as on the Black Pearl), OUTPUT (CLASS H or CLASS AB), BALANCE and MIC GAIN, from -15 to +15 dB. Each change is read back from the DAC and stays after unplugging. There is no GAIN: the Max's own Eco / Boost switch sets it, and wins every time you plug the Max in.</p>
-    <p>On the TANCHJIM SPACE II the DAC page has FILTER, GAIN and BALANCE, as on the Black Pearl, OUTPUT (CLASS AB or CLASS H, named as in the Tanchjim app), MIC GAIN, from -15 to +15 dB, DRE (OFF or ON) and VOLUME, the DAC's own volume from 0 to 60, which does not follow the phone's volume buttons. Each change is read back from the DAC and stays after unplugging, GAIN and VOLUME too: the SPACE II has no gain switch of its own. MIC GAIN is for the headset microphone on its 3.5 mm jack (CTIA).</p>
-    <p>On the AFUL EMBER-01 the DAC page has FILTER (AKM's six AK4493SEQ names since 1.9.5: SHORT DELAY SHARP ROLL-OFF, SHORT DELAY SLOW ROLL-OFF, SHARP ROLL-OFF, SLOW ROLL-OFF, SUPER SLOW ROLL-OFF and LOW DISPERSION SHORT DELAY), BALANCE, up to 15 steps to either side, VOLUME, from -80 to 0 dB in 0.5 dB steps, and MIC GAIN, from -15 to +15 dB. Each change is checked on the DAC, and FILTER, BALANCE and MIC GAIN stay after unplugging. If you turn the volume down with VOLUME in Contour, it goes back to full every time you unplug the DAC. If you turn it down with the buttons on the DAC, it stays where you set it. There is no GAIN: the switch on the case sets it, and wins every time you plug the EMBER-01 in. After a filter change the EMBER-01 plays a moment at full volume, so Contour mutes the music for about 3 seconds and changes FILTER in that time. If another player has the DAC for itself, such as USB Audio Player PRO, or the phone's alarms are off (alarm volume down, or silenced by Do Not Disturb), Contour changes nothing and tells you what to do. Unplug your headphones before you change the filter with any other tool.</p>
-    <p>On the Fosi Audio DS3 the DAC page has EQ (OFF or ON), FILTER with eight digital filters, LIGHT (OFF or ON), GAIN (LOW or HIGH), VOLUME, the DS3's own volume from 0 to 60, UPSAMPLING and USB MODE, with LED COLOUR and SAMPLE FORMAT shown read-only. Each change is read back. EQ OFF bypasses the bands and the preamp. The DS3 can't use its EQ and UPSAMPLING at once: turning one on turns the other off, and Contour asks first. On the developer's unit the sound also distorted with upsampling on. USB MODE switches between UAC 2.0 and UAC 1.0, the mode for game consoles. The DS3 restarts as another USB device, so Android may ask for USB access again, and unplugging it and plugging it back in returns it to UAC 2.0. In UAC 1.0 the page has GAME EFFECT (NONE, FPS or VIRTUAL 7.1), and only EQ, USB MODE and GAME EFFECT can be changed there; after a GAME EFFECT change the DS3 may drop off USB for a moment.</p>
-    <p>On the CrinEar Protocol Micro the DAC page has MAX VOLUME, from -30 to 0 dB in whole dB: a fixed cut under every profile's preamp, for a Micro that is too loud even at a low phone volume. The preamp and the cut together stop at -30 dB. A change sends the profile that is ON DAC again with the cut under it, so send a profile first. The Micro keeps the cut after unplugging, but Contour remembers the value only on the phone that set it: on another phone or after a reinstall the page shows 0 dB while the Micro still plays quieter.</p>
-    <p>On the Moondrop Dawn Pro 2 the DAC page shows EQ INDEX and GLOBAL GAIN, for reading only (the DAC ignores a GLOBAL GAIN change), and PRE GAIN, which since 1.9.9 you can change from -30 to 0 dB in 0.1 dB steps while bank 7 or 9 is active; the next send sets it to the preamp of the profile again. On the Moondrop FreeDSP Mini it shows EQ INDEX and PRE GAIN, for reading only, with the firmware and the eight bands the DAC holds. On the Kiwi Ears Allegro Mini it has the EQ switch (OFF or ON) and GLOBAL GAIN in steps from -18 to +3 dB; HOLD TO SEND leaves the switch where it is. The JCally JM12, the Kiwi Ears AD1 and the Kiwi Ears AD1 Pro have the same two rows, with GLOBAL GAIN in 15 steps of 1.5 dB from -18 to +3 dB; there a send switches the EQ on if it is off. The Moondrop CHU II DSP has the same two rows, which you can change since 1.9.9, and a send switches its EQ on too.</p>
-    <p>On the Moondrop DUSK-SP the DAC page lists the cable's six presets as buttons: CUSTOM EQ, which holds what Contour sends, and DUSK-DEFAULT, DUSK-V, DUSK-HARMAN, DUSK-BASS+ and DUSK-DIFFUSE-TILTED. A tap switches the cable at once, and the EQ page shows the curve of the preset you picked, from the values Crinacle, who co-tuned the DUSK, published. After the next plug-in it plays DUSK-DEFAULT again. On the Moondrop MAY the same row lists CUSTOM EQ and five presets, with the names FreeDSP-Studio gives them: STANDARD, BASS HEAD, REFERENCE, NO BASS and HARMAN STYLE. A tap switches the cable, but this row was not tried on a MAY, and the EQ page shows no curve for these presets, because nobody has published their bands.</p>
-    <p>FACTORY RESET is at the bottom of the DAC page on the FiiO KA15 and the SnowSky Melody. SAVE A COPY AND RESET first reads your USER slots, their names and the settings and keeps them on the phone, then resets the DAC and shows what changed. WRITE THE SAVED COPY BACK puts your slots and settings back. After the reset, unplug the DAC and plug it back in; on the Melody Contour waits for that with no time limit, and STOP WAITING ends the wait. The Tiny A has no reset button, because its DAC ignores the command.</p>
-  </div>
-</section>
-
-<section class="plain" id="limits">
-  <h2><a class="t" href="#limits" data-t="327">5:27</a><span>Limits and troubleshooting</span></h2>
-  <div class="body">
-    <p>Contour never lets you go past your DAC's limits, so what you see is what it plays. Q goes from 0.1 to 10 and frequency from 20 Hz to 20 kHz on every DAC unless the table says otherwise.</p>
-    <div class="tw"><table>
-<thead><tr><th>DAC</th><th>Bands</th><th>Filters</th><th>Gain (dB)</th><th>Preamp (dB)</th></tr></thead><tbody>
-<tr><td>CrinEar Protocol Micro</td><td>8</td><td>PK, LS, HS (mirrored), LP, HP</td><td>-10&nbsp;to&nbsp;+10</td><td>-30&nbsp;to&nbsp;+6, whole&nbsp;dB</td></tr>
-<tr><td>CrinEar Protocol Max</td><td>10</td><td>PK, LS, HS, LP, HP; shelf Q up to 8</td><td>-12&nbsp;to&nbsp;+12</td><td>-30&nbsp;to&nbsp;0, whole&nbsp;dB</td></tr>
-<tr><td>FiiO KA15</td><td>10</td><td>PK, LS, HS, LP, HP, BP, AP; shelf Q up to 7.07</td><td>-12&nbsp;to&nbsp;+12</td><td>-24&nbsp;to&nbsp;0, whole&nbsp;dB</td></tr>
-<tr><td>FiiO K13 R2R</td><td>10</td><td>PK, LS, HS, LP, HP, BP, AP; PK Q up to 7.07</td><td>-24&nbsp;to&nbsp;+12</td><td>-24&nbsp;to&nbsp;+12</td></tr>
-<tr><td>FiiO JadeAudio JA11</td><td>5</td><td>PK, LS, HS, LP, HP</td><td>-12&nbsp;to&nbsp;+12</td><td>-24&nbsp;to&nbsp;0</td></tr>
-<tr><td>FiiO JadeAudio JIEZI</td><td>10</td><td>PK, LS, HS, LP, HP, BP, AP; shelf Q up to 7.07</td><td>-12&nbsp;to&nbsp;+12</td><td>-12&nbsp;to&nbsp;+12, whole&nbsp;dB</td></tr>
-<tr><td>FiiO Air Link</td><td>10</td><td>PK, LS, HS</td><td>-12&nbsp;to&nbsp;+12</td><td>-12&nbsp;to&nbsp;+12, whole&nbsp;dB</td></tr>
-<tr><td>SnowSky Melody</td><td>10</td><td>PK, LS, HS, LP, HP, BP, AP; shelf Q up to 8</td><td>-24&nbsp;to&nbsp;+12</td><td>-24&nbsp;to&nbsp;0, whole&nbsp;dB</td></tr>
-<tr><td>SnowSky Tiny A</td><td>10</td><td>PK, LS, HS, LP, HP, BP, AP; shelf Q up to 7.07</td><td>-12&nbsp;to&nbsp;+12</td><td>-12&nbsp;to&nbsp;+12, whole&nbsp;dB</td></tr>
-<tr><td>SnowSky RETRO NANO</td><td>10</td><td>PK, LS, HS, LP, HP, AP (AP over USB only); Q 0.25 to 8</td><td>-12&nbsp;to&nbsp;+12</td><td>-12&nbsp;to&nbsp;+12, whole&nbsp;dB over USB, 0.1&nbsp;dB steps over Bluetooth</td></tr>
-<tr><td>TRN Black Pearl</td><td>10</td><td>PK, LS, HS; shelf Q up to 8</td><td>-12&nbsp;to&nbsp;+10</td><td>-30&nbsp;to&nbsp;0, whole&nbsp;dB</td></tr>
-<tr><td>TANCHJIM SPACE II</td><td>10</td><td>PK, LS, HS, LP, HP; shelf Q up to 7.07</td><td>-12&nbsp;to&nbsp;+12</td><td>-30&nbsp;to&nbsp;0, whole&nbsp;dB</td></tr>
-<tr><td>EPZ TP65</td><td>10</td><td>PK, LS, HS</td><td>-10&nbsp;to&nbsp;+10</td><td>read&nbsp;only (0&nbsp;dB)</td></tr>
-<tr><td>AFUL EMBER-01</td><td>10</td><td>PK, LS, HS, LP, HP</td><td>-12&nbsp;to&nbsp;+12</td><td>-30&nbsp;to&nbsp;0, whole&nbsp;dB</td></tr>
-<tr><td>Truthear KEYX</td><td>8</td><td>PK, LS, HS (shelf Q up to 7.07)</td><td>-10&nbsp;to&nbsp;+10</td><td>-30&nbsp;to&nbsp;0, whole&nbsp;dB</td></tr>
-<tr><td>LETSHUOER LC01</td><td>10</td><td>PK, LS, HS (shelf Q up to 7.07)</td><td>-10&nbsp;to&nbsp;+10</td><td>-30&nbsp;to&nbsp;0, whole&nbsp;dB</td></tr>
-<tr><td>Fosi Audio DS3</td><td>32 (8 in UAC&nbsp;1.0)</td><td>PK, LS, HS, LP, HP, BP, AP, NO, BS (Q 0.1 to 20, peak limit depends on gain, shelf Q fixed at 0.71)</td><td>-30&nbsp;to&nbsp;+30</td><td>-30&nbsp;to&nbsp;0, whole&nbsp;dB</td></tr>
-<tr><td>Moondrop Dawn Pro 2</td><td>8</td><td>PK, LS, HS, LP, HP; shelf Q up to 7.07</td><td>-18&nbsp;to&nbsp;+12</td><td>-30&nbsp;to&nbsp;0</td></tr>
-<tr><td>Moondrop Echo-A</td><td>8</td><td>PK, LS, HS (mirrored), LP, HP</td><td>-10&nbsp;to&nbsp;+10</td><td>-30&nbsp;to&nbsp;0, whole&nbsp;dB</td></tr>
-<tr><td>Moondrop DUSK-SP</td><td>9</td><td>PK, LS, HS; Q 0.2 to 10</td><td>-12&nbsp;to&nbsp;+12</td><td>none</td></tr>
-<tr><td>Moondrop MAY</td><td>9</td><td>PK, LS, HS; Q 0.2 to 10</td><td>-12&nbsp;to&nbsp;+12</td><td>none</td></tr>
-<tr><td>Moondrop FreeDSP Mini</td><td>8</td><td>PK, LS, HS; shelf Q up to 5.02 at 12&nbsp;dB</td><td>-12&nbsp;to&nbsp;+12</td><td>-30&nbsp;to&nbsp;0 (PRE&nbsp;GAIN)</td></tr>
-<tr><td>Moondrop CHU II DSP</td><td>5</td><td>PK, LS, HS; 10 Hz to 20 kHz; shelves -6 to +6&nbsp;dB, Q 0.7 to 1.0</td><td>-12&nbsp;to&nbsp;+12</td><td>none</td></tr>
-<tr><td>Kiwi Ears Allegro Mini</td><td>5</td><td>PK only; 40 Hz to 20 kHz</td><td>-12&nbsp;to&nbsp;+12</td><td>none</td></tr>
-<tr><td>Kiwi Ears AD1</td><td>5</td><td>PK, LS, HS; Q 0.2 to 10; shelves -6 to +6&nbsp;dB, Q 0.7 to 1.0</td><td>-12&nbsp;to&nbsp;+12</td><td>none</td></tr>
-<tr><td>Kiwi Ears AD1 Pro</td><td>5</td><td>PK, LS, HS; 10 Hz to 20 kHz; shelves -6 to +6&nbsp;dB, Q 0.7 to 1.0</td><td>-12&nbsp;to&nbsp;+12</td><td>none</td></tr>
-<tr><td>JCally JM12</td><td>5</td><td>PK, LS, HS; Q 0.2 to 10; shelves -6 to +6&nbsp;dB, Q 0.7 to 1.0</td><td>-12&nbsp;to&nbsp;+12</td><td>none</td></tr>
-</tbody></table></div>
-    <p class="muted">PK peak, LS / HS low / high shelf, LP / HP low / high pass, BP band pass, AP all pass, NO notch, BS band stop.</p>
-    <p>The Micro and the Echo-A have no real high shelf, so Contour sends a mirrored low shelf plus preamp: the same curve. The Max, KA15, K13 R2R, JA11, JIEZI, Air Link, Melody, Tiny A, RETRO NANO, Black Pearl, SPACE II, TP65, EMBER-01, Dawn Pro 2, DUSK-SP, MAY, FreeDSP Mini, CHU II DSP, AD1, AD1 Pro and JM12 have native shelf filters and need no mirroring. If the KA15 stops answering after a save, unplug it and plug it back in.</p>
-    <ul>
-      <li><strong>Stuck on NO DAC?</strong> Plug the dongle in again, without adapters or hubs. A TRN Black Pearl shows up only with headphones plugged into it.</li>
-      <li><strong>Sending failed?</strong> Hold the button again. Usually the dongle moved.</li>
-      <li><strong>PASTE greyed out?</strong> The clipboard holds no EQ that Contour understands. Copy the text again.</li>
-    </ul>
-    <p>Installing, updating and checking the APK are on the <a href="../install/">install page</a>.</p>
-  </div>
-</section>
-
-<section class="plain" id="next">
-  <h2><a class="t" href="#next" data-t="365">6:05</a><span>Where to go next</span></h2>
-  <div class="body">
-    <p>Other dongles may follow, once someone confirms them on real hardware. Contour is open source: the code and the releases are on <a href="https://github.com/Chronosauros/contour">GitHub</a>, and questions and bug reports go to <a href="https://github.com/Chronosauros/contour/issues">GitHub Issues</a>.</p>
-  </div>
-</section>
-
-<footer class="fv">
-  <p class="fv-sentence">Contour is free and made by one person. Find a DAC for it on <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a>, or ask for yours on <a href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank">Discord</a>.</p>
-  <div class="fv-quiet">
-    <p class="fv-legal"><span>Made by <a href="https://soundblooms.com/about" rel="noopener" target="_blank">Chronosaur</a></span><a href="https://github.com/Chronosauros/contour">Source code</a><span>Apache 2.0</span><a href="/privacy/">Privacy policy</a></p>
-    <p class="fv-note">Contour is an unofficial project, not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, Truthear, LETSHUOER or Fosi Audio. Product names belong to their owners.</p>
-  </div>
-</footer>
-
-</div>
+</main>
+<footer><div class="wrap">
+<a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
+<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
+</a>
+<div><strong>Get Contour</strong>
+<a href="/install/">Install Contour</a>
+<a href="/install/#install">Google Play</a><a href="/install/#apk">Download APK</a><a href="/install/#stores">F-Droid</a>
+<a href="/install/#help">Install guide</a></div>
+<div><strong>Learn</strong><a href="/guide/">Video guide</a><a href="/eq-in-the-dongle/" hreflang="en">EQ on your DAC</a><a href="/autoeq-to-dongle/" hreflang="en">Import AutoEQ</a></div>
+<div><strong>Community</strong><a href="https://github.com/Chronosauros/contour">GitHub</a><a href="https://discord.gg/msgvnUG7js">Discord</a><a href="https://ko-fi.com/chronosaur">Support on Ko-fi</a></div>
+<div><strong>Soundblooms</strong><a href="https://soundblooms.com/dacs">DAC catalog</a><a href="https://eqsweep.app/">EQ Sweep</a><a href="https://soundblooms.com/about">About Chronosaur</a></div>
+<small>Contour EQ · Apache 2.0 <a href="/privacy/">Privacy</a><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">Credits</a></small>
+</div></footer>
 <script>
-(function(){
-  "use strict";
-  var video = document.getElementById("guide-video");
-  if (!video) return;
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  /* ---- chapter starts, from the chapter list ---- */
-  var links = Array.prototype.slice.call(document.querySelectorAll("nav.chapters a[data-t]"));
-  var starts = links.map(function(a){ return Number(a.getAttribute("data-t")); });
-
-  /* ---- seek, play, scroll to the film ---- */
-  function seek(t){
-    var go = function(){
-      try { video.currentTime = t; } catch(e){}
-      try { var p = video.play(); if (p && p.catch) p.catch(function(){}); } catch(e){}
-    };
-    if (video.readyState >= 1) go();
-    else {
-      video.addEventListener("loadedmetadata", go, { once: true });
-      try { video.load(); } catch(e){}
+(() => {
+  const film = document.getElementById("guide-video");
+  const elapsed = document.getElementById("elapsed");
+  const list = document.querySelector(".chapters ol");
+  const chapters = Array.from(list.querySelectorAll("a[data-t]"));
+  const starts = chapters.map(link => Number(link.dataset.t));
+  let current;
+  function update() {
+    const now = film.ended ? Number(film.dataset.duration) : film.currentTime;
+    const seconds = Math.floor(now);
+    const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    if (elapsed.textContent !== clock) elapsed.textContent = clock;
+    let index = starts.length - 1;
+    while (index >= 0 && starts[index] > now) index--;
+    const active = chapters[index];
+    if (active === current) return;
+    if (current) current.removeAttribute("aria-current");
+    current = active;
+    if (!current) return;
+    current.setAttribute("aria-current", "true");
+    // Follow playback inside the chapter list, without moving the page or keyboard focus.
+    if (list.contains(document.activeElement) && document.activeElement.matches(":focus-visible") && document.activeElement !== active) return;
+    const panel = list.getBoundingClientRect();
+    const row = active.getBoundingClientRect();
+    if (row.top < panel.top || row.bottom > panel.bottom) {
+      list.scrollTop += row.top - panel.top - (panel.height - row.height) / 2;
     }
-    video.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
   }
-  document.addEventListener("click", function(e){
-    if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var a = e.target.closest && e.target.closest("a[data-t]");
-    if (!a) return;
-    e.preventDefault();
-    seek(Number(a.getAttribute("data-t")));
-  });
-
-  /* ---- mark the chapter that is playing ---- */
-  var current = -1;
-  function mark(){
-    var t = video.currentTime, idx = 0, i;
-    for (i = 0; i < starts.length; i++) { if (starts[i] <= t + 0.05) idx = i; }
-    if (idx === current) return;
-    current = idx;
-    links.forEach(function(a, n){
-      if (n === idx) a.setAttribute("aria-current", "true");
-      else a.removeAttribute("aria-current");
-    });
+  function cue(time) {
+    // Before metadata arrives, currentTime sets the default playback start position.
+    film.currentTime = time;
+    update();
   }
-  video.addEventListener("timeupdate", function(){ if (!video.paused || video.currentTime > 0) mark(); });
-  video.addEventListener("seeked", function(){ if (video.currentTime > 0) mark(); });
+  const back = document.createElement("a");
+  back.href = "#guide-video";
+  back.className = "back-to-film";
+  function fromHash() {
+    back.remove();
+    const link = chapters.find(item => item.hash === location.hash);
+    if (!link) return;
+    cue(Number(link.dataset.t));
+    const tip = document.getElementById(location.hash.slice(1));
+    if (tip && tip.closest(".quick")) {
+      back.textContent = "Back to video · " + link.querySelector(".t").textContent;
+      tip.append(back);
+    }
+  }
+  window.addEventListener("hashchange", fromHash);
+  // timeupdate alone can lag a fractional cut by several frames.
+  if (film.requestVideoFrameCallback) {
+    let pending;
+    function follow() {
+      update();
+      pending = film.requestVideoFrameCallback(follow);
+    }
+    film.addEventListener("play", follow);
+    film.addEventListener("pause", () => film.cancelVideoFrameCallback(pending));
+  }
+  film.addEventListener("timeupdate", update);
+  film.addEventListener("ended", update);
+  film.addEventListener("seeked", update);
+  chapters.forEach(link => link.addEventListener("click", event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || film.error) return;
+    event.preventDefault();
+    cue(Number(link.dataset.t));
+    film.play().catch(() => { /* Native controls remain available. */ });
+    const bounds = film.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      film.scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+    }
+  }));
+  // Clip URLs point at the player. Older fragment links still open their text tips.
+  const start = new URLSearchParams(location.search).get("t");
+  if (start && (!location.hash || location.hash === "#guide-video") &&
+      Number(start) >= 0 && Number(start) < Number(film.dataset.duration)) {
+    cue(Number(start));
+  } else {
+    fromHash();
+  }
+  update();
 })();
 </script>
 </body>

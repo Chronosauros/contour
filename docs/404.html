@@ -10,173 +10,86 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/png" href="/images/icon-512.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
-<link rel="stylesheet" href="/shared/soundblooms.css">
-<script defer src="/shared/soundblooms.js"></script>
-<style>
-/*
-  Look = /devices/ and the guide (same tokens, font, column, hero and footer), which follow the Contour app
-  (android/.../ui/Theme.kt). 1 dp = 1 CSS px. Colors: only Palette roles (light here, dark under prefers-color-scheme).
-  Generated per device by gen_device_pages.py from this template.
-*/
-@font-face{
-  font-family:"Google Sans Flex";
-  src:url("/shared/fonts/google-sans-flex-latin.woff") format("woff");
-  font-weight:400 700; font-style:normal; font-display:swap;
-}
-:root{
-  --bg:#EFECE8; --surface:#FAF8F5; --surface2:#E7E3DE;
-  --text:#1D1B19; --text-dim:#6E6963; --text-mute:#9A948D;
-  --accent:#F07A3A; --on-accent:#2B1A10;
-  --sunken:#E6E2DD; --shadow:#2B2118;
-  --k-card:12.6%; --k-high:16.5%;
-  --led-on:#46D17A;
-
-  --lift-card:0 3px 12.5px color-mix(in srgb, var(--shadow) var(--k-card), transparent);
-  --lift-raised:0 2px 8px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-  --lift-hero:0 5px 17px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-  --lift-hero-held:0 1.5px 7.4px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-  --lift-raised-held:0 0.6px 3.8px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-  --sink:inset 0 2px 7px color-mix(in srgb, var(--shadow) var(--k-high), transparent);
-
-  --font:"Google Sans Flex","Google Sans","Google Sans Text",system-ui,sans-serif;
-  --r-card:20px;
-  --r-row:16px;
-  --r-btn:24px;
-  --r-chip:14px;
-  --r-option:12px;
-  --r-tag:8px;
-  --gap:8px;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#171615; --surface:#242220; --surface2:#2E2B29;
-    --text:#F3F0EC; --text-dim:#A39E98; --text-mute:#77726C;
-    --accent:#F07A3A; --on-accent:#2B1A10;
-    --sunken:#121110; --shadow:#000000;
-    --k-card:42%; --k-high:55%;
-  }
-}
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:16px}
-@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{transition:none!important}}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;font-weight:400;overflow-x:hidden;font-optical-sizing:auto}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px}
-a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}
-h1,h2,h3{margin:0}
-p{margin:0 0 .75em}
-strong{font-weight:600}
-code{font-family:inherit;font-feature-settings:"tnum";background:var(--sunken);padding:.05em .4em;border-radius:var(--r-tag);white-space:pre-wrap;overflow-wrap:anywhere;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.mk{color:var(--text-dim);font-size:13px}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-
-.top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;padding:20px 6px 0;font-size:15px}
-.top .lockup{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-.top .by{--by-fs:15px;--by-word:var(--text-dim);--by-ink:var(--text-dim)}
-.top-links{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
-.top a{white-space:nowrap}
-@media (max-width:440px){.top{row-gap:6px}.top-links{gap:4px 14px}}
-
-/* hero */
-.hero{padding:24px 0 8px}
-.hero img.icon{width:88px;height:88px;border-radius:var(--r-card);display:block;margin-bottom:20px;box-shadow:var(--lift-card)}
-.hero h1{font-size:38px;font-weight:700;letter-spacing:-.01em;line-height:1.1;text-transform:uppercase}
-.hero .lede{color:var(--text-dim);margin:12px 0 18px;max-width:34em;font-size:17px}
-.ver{display:inline-flex;align-items:center;gap:10px;background:var(--surface);color:var(--text-dim);border-radius:999px;box-shadow:var(--lift-card);padding:10px 14px 10px 16px;margin:0 0 24px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-feature-settings:"tnum";line-height:1.3}
-.ver .dot{order:2;width:8px;height:8px;border-radius:50%;background:var(--led-on);flex:none}
-.cta{display:flex;flex-wrap:wrap;gap:var(--gap)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:58px;padding:12px 22px;border-radius:var(--r-btn);border:0;font:inherit;font-size:17px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:box-shadow .12s}
-.btn-primary{background:var(--accent);color:var(--on-accent);box-shadow:var(--lift-hero)}
-.btn-tonal{background:var(--surface2);color:var(--text);box-shadow:var(--lift-raised)}
-.btn-primary:active{box-shadow:var(--lift-hero-held)}
-.btn-tonal:active{box-shadow:var(--lift-raised-held)}
-.cta .btn{flex:1 1 220px}
-
-/* sections */
-section.plain{margin:32px 0}
-section.plain > h2{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:0 6px;margin-bottom:12px}
-.note{color:var(--text-dim);font-size:15px;margin:16px 6px 0}
-ul.plain-list{margin:0 0 .75em;padding-left:1.2em}
-ul.plain-list li{margin:6px 0}
-ul.plain-list li::marker{color:var(--text-mute)}
-
-/* facts = one raised card, a two-column table (label | value); stacked on narrow screens */
-.facts-card{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--lift-card);padding:6px 20px}
-table.facts{border-collapse:collapse;width:100%;font-size:15px}
-table.facts th,table.facts td{text-align:left;vertical-align:top;padding:12px 0;border-bottom:1px solid var(--surface2)}
-table.facts tr:last-child th,table.facts tr:last-child td{border-bottom:0}
-table.facts th{width:34%;padding-right:16px;color:var(--text-dim);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.7}
-table.facts td{overflow-wrap:anywhere;font-feature-settings:"tnum"}
-
-/* question and answer: plain visible text */
-.qa{margin:0 0 20px}
-.qa h3{font-size:18px;font-weight:700;letter-spacing:-.015em;line-height:1.3;margin:0 0 4px}
-.qa p{margin:0;color:var(--text-dim)}
-ol.plain-list{margin:0 0 .75em;padding-left:1.4em}
-ol.plain-list li{margin:8px 0}
-ol.plain-list li::marker{color:var(--text-mute);font-weight:600}
-.more{margin:6px 0 0}
-.links-block p{margin:0 0 .75em}
-.links-block h2{margin-top:28px}
-
-footer.fv{display:block;padding:clamp(56px,9vw,88px) 6px 72px;color:var(--text-dim);font-size:14px;line-height:1.5}
-footer.fv p{margin:0}
-.fv a{color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
-.fv-sentence{max-width:21em;color:var(--text);font-size:clamp(25px,6.6vw,34px);font-weight:600;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
-.fv-sentence a{text-decoration-thickness:3px;text-underline-offset:6px;padding:.22em 0}
-@media (min-width:1000px){.fv-sentence{font-size:40px;max-width:23em}}
-.fv-quiet{margin-top:clamp(56px,9vw,96px)}
-.fv-legal{display:flex;flex-wrap:wrap;gap:0 22px;font-size:13px}
-.fv-legal > *{display:inline-flex;align-items:center;gap:.3em;min-height:44px}
-.fv .fv-legal a{color:var(--text-dim);text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--accent) 65%,transparent)}
-@media (max-width:480px){.fv-legal{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
-.fv-note{max-width:46em;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--text-dim)}
-
-@media (max-width:480px){
-  .hero h1{font-size:32px}
-  .facts-card{padding:4px 16px}
-  table.facts,table.facts tbody,table.facts tr,table.facts th,table.facts td{display:block;width:100%}
-  table.facts tr{padding:10px 0;border-bottom:1px solid var(--surface2)}
-  table.facts tr:last-child{border-bottom:0}
-  table.facts th,table.facts td{padding:0;border-bottom:0}
-  table.facts th{margin-bottom:2px}
-}
-@media print{
-  :root{--bg:#EFECE8;--surface:#FAF8F5;--surface2:#E7E3DE;--text:#1D1B19;--text-dim:#6E6963;--text-mute:#9A948D;--sunken:#E6E2DD;--accent:#F07A3A}
-  html{scroll-behavior:auto}
-  body{background:var(--surface);color:var(--text)}
-  *{box-shadow:none!important}
-  .cta{display:none!important}
-}
-/* DAC badges: a small mark beside each device link (shared/dac-badges.css, markup: badges.py) */
-.dacb-list .mkb{vertical-align:middle;height:32px;margin:-5px 0 -5px 2px;--ms:28px;--mg:3px}
-</style>
 <link rel="stylesheet" href="/shared/dac-badges.css">
 <script defer src="/shared/dac-marks.js"></script>
 <script defer src="/shared/dac-badges.js"></script>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script>
+try {
+  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
+    document.documentElement.dataset.mode = "dark";
+    document.addEventListener("DOMContentLoaded", () => {
+      const button = document.getElementById("theme");
+      if (document.documentElement.dataset.mode === "dark") {
+        button.querySelector("use").setAttribute("href", "#sun");
+        button.setAttribute("aria-label", button.dataset.light);
+      }
+    });
+  }
+} catch { /* Storage is optional. */ }
+</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/shared/tokens.css">
+<link rel="stylesheet" href="/shared/soundblooms.css">
+<link rel="stylesheet" href="/shared/site.css">
+<link rel="stylesheet" href="/shared/reading.css">
+<script defer src="/shared/soundblooms.js"></script>
+<script defer src="/shared/site.js"></script>
+<script defer src="/install/theme.js"></script>
+<style>
+.not-found .device-note{margin-top:32px;color:var(--dim)}
+.not-found .recovery-links{display:flex;flex-wrap:wrap;gap:0 20px}
+.not-found .recovery-links a{display:inline-block;padding-block:8px;color:var(--ink)}
+.not-found .dacb-list{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));
+  column-gap:clamp(24px,3vw,48px);margin-top:24px;padding:0;list-style:none
+}
+.not-found .dacb-list>li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);min-height:56px}
+.not-found .dacb-list>li>a{flex:1;min-width:0;padding-block:14px;font-weight:550}
+.not-found .dacb-list>li>a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--accent)}
+.not-found .dacb-list .mkb{flex:none;--ms:28px;--mg:3px}
+.not-found .dacb-list .mkb .m{--cut:var(--surface)}
+@media (max-width:480px){
+  .not-found .actions .btn{width:100%}
+}
+</style>
 </head>
-<body>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+</defs></svg>
+<div class="mast">
+<header class="wrap bar">
+<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
+<div class="tools"><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
+</header></div>
+<main class="reading not-found">
 <!-- dac-sprite:start -->
 <svg class="spr" width="0" height="0" aria-hidden="true" focusable="false"><defs><symbol id="mk-full" viewBox="0 0 24 24"><path d="M12.00 0.70L12.29 0.74L12.58 0.84L12.86 1.01L13.13 1.23L13.38 1.49L13.62 1.78L13.84 2.07L14.05 2.34L14.26 2.59L14.47 2.80L14.68 2.96L14.90 3.06L15.15 3.11L15.41 3.11L15.70 3.06L16.02 2.98L16.35 2.88L16.70 2.78L17.06 2.69L17.41 2.63L17.76 2.60L18.09 2.63L18.38 2.71L18.64 2.86L18.86 3.06L19.03 3.32L19.16 3.62L19.24 3.96L19.29 4.31L19.32 4.68L19.33 5.04L19.34 5.39L19.36 5.71L19.40 6.00L19.48 6.26L19.60 6.47L19.77 6.66L19.99 6.81L20.25 6.94L20.55 7.06L20.88 7.18L21.22 7.30L21.56 7.44L21.89 7.60L22.18 7.78L22.43 8.00L22.62 8.24L22.75 8.51L22.80 8.80L22.79 9.11L22.72 9.43L22.59 9.75L22.42 10.07L22.22 10.38L22.02 10.68L21.82 10.97L21.65 11.24L21.51 11.50L21.43 11.75L21.40 12.00L21.43 12.25L21.51 12.50L21.65 12.76L21.82 13.03L22.02 13.32L22.22 13.62L22.42 13.93L22.59 14.25L22.72 14.57L22.79 14.89L22.80 15.20L22.75 15.49L22.62 15.76L22.43 16.00L22.18 16.22L21.89 16.40L21.56 16.56L21.22 16.70L20.88 16.82L20.55 16.94L20.25 17.06L19.99 17.19L19.77 17.34L19.60 17.53L19.48 17.74L19.40 18.00L19.36 18.29L19.34 18.61L19.33 18.96L19.32 19.32L19.29 19.69L19.24 20.04L19.16 20.38L19.03 20.68L18.86 20.94L18.64 21.14L18.38 21.29L18.09 21.37L17.76 21.40L17.41 21.37L17.06 21.31L16.70 21.22L16.35 21.12L16.02 21.02L15.70 20.94L15.41 20.89L15.15 20.89L14.90 20.94L14.68 21.04L14.47 21.20L14.26 21.41L14.05 21.66L13.84 21.93L13.62 22.22L13.38 22.51L13.13 22.77L12.86 22.99L12.58 23.16L12.29 23.26L12.00 23.30L11.71 23.26L11.42 23.16L11.14 22.99L10.87 22.77L10.62 22.51L10.38 22.22L10.16 21.93L9.95 21.66L9.74 21.41L9.53 21.20L9.32 21.04L9.10 20.94L8.85 20.89L8.59 20.89L8.30 20.94L7.98 21.02L7.65 21.12L7.30 21.22L6.94 21.31L6.59 21.37L6.24 21.40L5.91 21.37L5.62 21.29L5.36 21.14L5.14 20.94L4.97 20.68L4.84 20.38L4.76 20.04L4.71 19.69L4.68 19.32L4.67 18.96L4.66 18.61L4.64 18.29L4.60 18.00L4.52 17.74L4.40 17.53L4.23 17.34L4.01 17.19L3.75 17.06L3.45 16.94L3.12 16.82L2.78 16.70L2.44 16.56L2.11 16.40L1.82 16.22L1.57 16.00L1.38 15.76L1.25 15.49L1.20 15.20L1.21 14.89L1.28 14.57L1.41 14.25L1.58 13.93L1.78 13.62L1.98 13.32L2.18 13.03L2.35 12.76L2.49 12.50L2.57 12.25L2.60 12.00L2.57 11.75L2.49 11.50L2.35 11.24L2.18 10.97L1.98 10.68L1.78 10.38L1.58 10.07L1.41 9.75L1.28 9.43L1.21 9.11L1.20 8.80L1.25 8.51L1.38 8.24L1.57 8.00L1.82 7.78L2.11 7.60L2.44 7.44L2.78 7.30L3.12 7.18L3.45 7.06L3.75 6.94L4.01 6.81L4.23 6.66L4.40 6.47L4.52 6.26L4.60 6.00L4.64 5.71L4.66 5.39L4.67 5.04L4.68 4.68L4.71 4.31L4.76 3.96L4.84 3.62L4.97 3.32L5.14 3.06L5.36 2.86L5.62 2.71L5.91 2.63L6.24 2.60L6.59 2.63L6.94 2.69L7.30 2.78L7.65 2.88L7.98 2.98L8.30 3.06L8.59 3.11L8.85 3.11L9.10 3.06L9.32 2.96L9.53 2.80L9.74 2.59L9.95 2.34L10.16 2.07L10.38 1.78L10.62 1.49L10.87 1.23L11.14 1.01L11.42 0.84L11.71 0.74Z"/><path fill="none" stroke="var(--cut)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7" d="M7.3 12.5l3.2 3.2 6.3-6.9"/></symbol><symbol id="mk-bluetooth" viewBox="0 0 24 24"><path d="M12.00 0.70L12.29 0.74L12.58 0.84L12.86 1.01L13.13 1.23L13.38 1.49L13.62 1.78L13.84 2.07L14.05 2.34L14.26 2.59L14.47 2.80L14.68 2.96L14.90 3.06L15.15 3.11L15.41 3.11L15.70 3.06L16.02 2.98L16.35 2.88L16.70 2.78L17.06 2.69L17.41 2.63L17.76 2.60L18.09 2.63L18.38 2.71L18.64 2.86L18.86 3.06L19.03 3.32L19.16 3.62L19.24 3.96L19.29 4.31L19.32 4.68L19.33 5.04L19.34 5.39L19.36 5.71L19.40 6.00L19.48 6.26L19.60 6.47L19.77 6.66L19.99 6.81L20.25 6.94L20.55 7.06L20.88 7.18L21.22 7.30L21.56 7.44L21.89 7.60L22.18 7.78L22.43 8.00L22.62 8.24L22.75 8.51L22.80 8.80L22.79 9.11L22.72 9.43L22.59 9.75L22.42 10.07L22.22 10.38L22.02 10.68L21.82 10.97L21.65 11.24L21.51 11.50L21.43 11.75L21.40 12.00L21.43 12.25L21.51 12.50L21.65 12.76L21.82 13.03L22.02 13.32L22.22 13.62L22.42 13.93L22.59 14.25L22.72 14.57L22.79 14.89L22.80 15.20L22.75 15.49L22.62 15.76L22.43 16.00L22.18 16.22L21.89 16.40L21.56 16.56L21.22 16.70L20.88 16.82L20.55 16.94L20.25 17.06L19.99 17.19L19.77 17.34L19.60 17.53L19.48 17.74L19.40 18.00L19.36 18.29L19.34 18.61L19.33 18.96L19.32 19.32L19.29 19.69L19.24 20.04L19.16 20.38L19.03 20.68L18.86 20.94L18.64 21.14L18.38 21.29L18.09 21.37L17.76 21.40L17.41 21.37L17.06 21.31L16.70 21.22L16.35 21.12L16.02 21.02L15.70 20.94L15.41 20.89L15.15 20.89L14.90 20.94L14.68 21.04L14.47 21.20L14.26 21.41L14.05 21.66L13.84 21.93L13.62 22.22L13.38 22.51L13.13 22.77L12.86 22.99L12.58 23.16L12.29 23.26L12.00 23.30L11.71 23.26L11.42 23.16L11.14 22.99L10.87 22.77L10.62 22.51L10.38 22.22L10.16 21.93L9.95 21.66L9.74 21.41L9.53 21.20L9.32 21.04L9.10 20.94L8.85 20.89L8.59 20.89L8.30 20.94L7.98 21.02L7.65 21.12L7.30 21.22L6.94 21.31L6.59 21.37L6.24 21.40L5.91 21.37L5.62 21.29L5.36 21.14L5.14 20.94L4.97 20.68L4.84 20.38L4.76 20.04L4.71 19.69L4.68 19.32L4.67 18.96L4.66 18.61L4.64 18.29L4.60 18.00L4.52 17.74L4.40 17.53L4.23 17.34L4.01 17.19L3.75 17.06L3.45 16.94L3.12 16.82L2.78 16.70L2.44 16.56L2.11 16.40L1.82 16.22L1.57 16.00L1.38 15.76L1.25 15.49L1.20 15.20L1.21 14.89L1.28 14.57L1.41 14.25L1.58 13.93L1.78 13.62L1.98 13.32L2.18 13.03L2.35 12.76L2.49 12.50L2.57 12.25L2.60 12.00L2.57 11.75L2.49 11.50L2.35 11.24L2.18 10.97L1.98 10.68L1.78 10.38L1.58 10.07L1.41 9.75L1.28 9.43L1.21 9.11L1.20 8.80L1.25 8.51L1.38 8.24L1.57 8.00L1.82 7.78L2.11 7.60L2.44 7.44L2.78 7.30L3.12 7.18L3.45 7.06L3.75 6.94L4.01 6.81L4.23 6.66L4.40 6.47L4.52 6.26L4.60 6.00L4.64 5.71L4.66 5.39L4.67 5.04L4.68 4.68L4.71 4.31L4.76 3.96L4.84 3.62L4.97 3.32L5.14 3.06L5.36 2.86L5.62 2.71L5.91 2.63L6.24 2.60L6.59 2.63L6.94 2.69L7.30 2.78L7.65 2.88L7.98 2.98L8.30 3.06L8.59 3.11L8.85 3.11L9.10 3.06L9.32 2.96L9.53 2.80L9.74 2.59L9.95 2.34L10.16 2.07L10.38 1.78L10.62 1.49L10.87 1.23L11.14 1.01L11.42 0.84L11.71 0.74Z"/><path fill="none" stroke="var(--cut)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.8 9.25L15.2 14.75L12 17.5L12 6.5L15.2 9.25L8.8 14.75"/></symbol></defs></svg>
 <!-- dac-sprite:end -->
+<div class="hero">
 <div class="wrap">
-
-<p class="top"><span class="lockup"><a href="/">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></span><span class="top-links"><a href="/guide/">Guide</a><a href="/install/#dacs">Devices</a><a href="/install/">Install</a><a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a></span></p>
-
-<header class="hero">
-  <img class="icon" src="/images/icon-512.png" width="88" height="88" alt="Contour app icon">
+  <p class="overline"><span class="signal" aria-hidden="true"></span>404</p>
   <h1>Page not found</h1>
-  <p class="lede">There is no page at this address. Contour EQ is a free Android app that stores your parametric EQ inside a USB DAC so it works in every app.</p>
-  <div class="cta">
-    <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">Install Contour</a>
-    <a class="btn btn-tonal" href="/install/#dacs">Supported devices</a>
+  <p class="lead">There is no page at this address. Contour EQ is a free Android app that stores your parametric EQ inside a USB DAC so it works in every app.</p>
+  <div class="actions">
+    <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour">Install Contour</a>
+    <a class="btn secondary" href="/install/#dacs">Supported devices</a>
   </div>
-</header>
-
-<section class="plain links-block" id="devices">
-  <h2>DACs Contour supports</h2>
-  <ul class="plain-list dacb-list">
+  <p class="recovery-links"><a class="link" href="/">Home</a>
+    <a class="link" href="/guide/">How to use Contour</a>
+    <a class="link" href="/install/">Install guide</a>
+    <a class="link" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a>
+  </p>
+</div>
+</div>
+<div class="wrap read-body">
+<section id="devices" aria-labelledby="devices-heading">
+  <div class="prose"><h2 id="devices-heading">DACs Contour supports</h2></div>
+  <ul class="dacb-list" role="list">
     <!-- devices-list:start -->
     <li><a href="/devices/crinear-protocol-micro/">CrinEar Protocol Micro</a><button class="mkb" type="button" id="b-crinear-protocol-micro" data-id="crinear-protocol-micro" aria-expanded="false" aria-controls="c-crinear-protocol-micro" popovertarget="c-crinear-protocol-micro" aria-label="CrinEar Protocol Micro: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-crinear-protocol-micro" popover="manual" role="group" aria-label="CrinEar Protocol Micro"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
     <li><a href="/devices/crinear-protocol-max/">CrinEar Protocol Max</a><button class="mkb" type="button" id="b-crinear-protocol-max" data-id="crinear-protocol-max" aria-expanded="false" aria-controls="c-crinear-protocol-max" popovertarget="c-crinear-protocol-max" aria-label="CrinEar Protocol Max: full support"><svg class="m m-full" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg></button><div class="mcard" id="c-crinear-protocol-max" popover="manual" role="group" aria-label="CrinEar Protocol Max"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
@@ -209,17 +122,26 @@ footer.fv p{margin:0}
     <li><a href="/devices/truthear-keyx/">Truthear KEYX</a><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
     <!-- devices-list:end -->
   </ul>
-  <p><a href="/">Home</a> - <a href="/guide/">How to use Contour</a></p>
-</section>
-
-<footer class="fv">
-  <p class="fv-sentence">Contour is free and made by one person. Find a DAC for it on <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a>, or ask for yours on <a href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank">Discord</a>.</p>
-  <div class="fv-quiet">
-    <p class="fv-legal"><span>Made by <a href="https://soundblooms.com/about" rel="noopener" target="_blank">Chronosaur</a></span><a href="https://github.com/Chronosauros/contour">Source code</a><span>Apache 2.0</span><a href="/privacy/">Privacy policy</a></p>
-    <p class="fv-note">Contour is an unofficial project, not affiliated with or endorsed by CrinEar or any other brand listed here. Product names belong to their owners.</p>
+  <div class="prose device-note">
+    <p>Contour is free and made by one person. Find a DAC for it on <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a>, or ask for yours on <a href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank">Discord</a>.</p>
+    <p><small>Contour is an unofficial project, not affiliated with or endorsed by CrinEar or any other brand listed here. Product names belong to their owners.</small></p>
   </div>
-</footer>
-
+</section>
 </div>
+</main>
+<footer><div class="wrap">
+<a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
+<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
+</a>
+<div><strong>Get Contour</strong>
+<a href="/install/">Install Contour</a>
+<a href="/install/#install">Google Play</a><a href="/install/#apk">Download APK</a><a href="/install/#stores">F-Droid</a>
+<a href="/install/#help">Install guide</a></div>
+<div><strong>Learn</strong><a href="/guide/">Video guide</a><a href="/eq-in-the-dongle/" hreflang="en">EQ on your DAC</a><a href="/autoeq-to-dongle/" hreflang="en">Import AutoEQ</a></div>
+<div><strong>Community</strong><a href="https://github.com/Chronosauros/contour">GitHub</a><a href="https://discord.gg/msgvnUG7js">Discord</a><a href="https://ko-fi.com/chronosaur">Support on Ko-fi</a></div>
+<div><strong>Soundblooms</strong><a href="https://soundblooms.com/dacs">DAC catalog</a><a href="https://eqsweep.app/">EQ Sweep</a><a href="https://soundblooms.com/about">About Chronosaur</a></div>
+<small>Contour EQ · Apache 2.0 <a href="/privacy/">Privacy</a><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">Credits</a></small>
+</div></footer>
 </body>
 </html>

@@ -41,13 +41,14 @@ internal class HubFixture(
     processScope: CoroutineScope = scope.backgroundScope,
     val backups: BackupStore = MemoryBackupStore(),
     val ledger: LedgerStore = MemoryLedgerStore(),
+    journalStore: JournalStore = store,
 ) : LinkOpener {
     private val links = mutableMapOf<PhysicalEndpointId, DeviceLink>()
     val opens = mutableListOf<PhysicalEndpointId>()
     val closes = mutableListOf<PhysicalEndpointId>()
     var beforeOpen: suspend () -> Unit = {}
     val clock = Clock { scope.testScheduler.currentTime }
-    val hub = DeviceHub(catalog, channel, "android", this, clock, store, processScope, ledger, backups)
+    val hub = DeviceHub(catalog, channel, "android", this, clock, journalStore, processScope, ledger, backups)
     val send = SendFlow(hub)
     val state get() = hub.state.value
     val connected get() = assertIs<HubState.Connected>(state)

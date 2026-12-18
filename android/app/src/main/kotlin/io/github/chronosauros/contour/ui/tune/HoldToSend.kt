@@ -4,17 +4,21 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,18 +28,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.model.Sender
-import io.github.chronosauros.contour.R
-import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.asString
 import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.rememberShadowSteps
@@ -44,57 +61,35 @@ import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.model.AppSession
-import io.github.chronosauros.contour.model.Link
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-
-/** What HOLD TO SEND is: the touch handler and the colours go by the kind, never by the words of the label. */
-enum class HoldKind { TAP_TO_CONNECT, SAVING, NO_DAC, READ_ONLY, CHOOSE_SLOT, PRESET, TAP_TO_READ, BLOCKED, FAILED, ON_DAC, SEND }
-
-/**
- * What HOLD TO SEND shows for [p] now, and why. [kind] says what the button is and [eqBlocked] is the state the touch handler keys on (the EQ cannot be sent),
- * [issues] the full list behind it; the [label] is only how that is worded and never decides what a touch does.
- */
-data class HoldView(
-    val kind: HoldKind, val label: UiText, val eqBlocked: Boolean = false, val issues: List<String> = emptyList(),
-    /** [HoldKind.PRESET] only: the bank is the profile on screen (the orange style, else the neutral one). */
-    val onDac: Boolean = false,
-)
-
-fun holdView(p: Profile, device: AppSession, sender: Sender, issues: List<String>): HoldView {
-    // After a SAVE reboot, wait for a new read and offer permission if required.
-    if (device.verifyingSave) return if (device.tapToConnect) HoldView(HoldKind.TAP_TO_CONNECT, UiText.res(R.string.hold_tap_to_connect)) else HoldView(HoldKind.SAVING, UiText.res(R.string.hold_saving))
-    // A send, the DAC following a slot tap, the connect read, a rename: every DAC transfer the user can see (not the background scan alone).
-    // (SAVING: white, an orange fill grows - a send: the frames written, [Sender.sendProgress]; the rest: a time ramp.)
-    if (sender.sendingId == p.id || device.transferring) return HoldView(HoldKind.SAVING, UiText.res(R.string.hold_saving))
-    // Something to connect -> TAP TO CONNECT; nothing attached -> NO DAC (owner, 14.10.2026).
-    if (device.tapToConnect) return HoldView(HoldKind.TAP_TO_CONNECT, UiText.res(R.string.hold_tap_to_connect))
-    if (device.link == Link.NO_DAC) return HoldView(HoldKind.NO_DAC, UiText.res(R.string.hold_no_dac))
-    // Read-only EQ has no hold or send, even when some DAC settings are writable.
-    if (device.readOnly) return HoldView(HoldKind.READ_ONLY, UiText.res(R.string.dac_read_only), eqBlocked = true, issues = issues)
-    // Choose a USER slot before the first send from a factory preset.
-    if (device.slotPicker && (device.chosenSlot == null || device.destinationSlot() == null)) return HoldView(HoldKind.CHOOSE_SLOT, UiText.res(R.string.hold_choose_slot), eqBlocked = true)
-    // Show the firmware preset until the first profile selection or edit.
-    sender.presetFoot(p)?.let { return HoldView(HoldKind.PRESET, UiText.Plain(it), onDac = sender.isOnDac(p)) }
-    // A tap requests the missing read.
-    if (device.snapshot == null) return HoldView(HoldKind.TAP_TO_READ, UiText.res(R.string.hold_tap_to_read))
-    if (issues.isNotEmpty()) {
-        // The fit supplies the blocking reason.
-        val label = device.blockLabel(issues)
-        return HoldView(HoldKind.BLOCKED, label, eqBlocked = true, issues = issues)
-    }
-    return when {
-        sender.failedFor(p) -> HoldView(HoldKind.FAILED, UiText.res(R.string.hold_failed))
-        // Answers "can I unplug now?" (owner, 14.10.2026): only once nothing runs on the DAC. Still holdable to send again.
-        !device.busy && !device.scanning && playsOnDac(device, sender, p) -> HoldView(HoldKind.ON_DAC, UiText.res(if (device.viaBluetooth) R.string.tune_on_dac_marker else R.string.hold_on_dac)) // no cable to pull over Bluetooth
-        else -> HoldView(HoldKind.SEND, UiText.res(R.string.hold_send))
-    }
-}
 
 private const val HOLD_MS = 700
 
 /** A transfer that is not a send fills to this mark on its expected time; the rest of the fill comes when it ends. */
 private const val TRANSFER_RAMP_TO = 0.85f
+
+private class SendConfirmation(val profile: Profile, val epoch: Long, val slot: Int, val touches: Int)
+
+/** Open only on release, so the opening press and its repeats never reach the dialog. */
+@Composable
+private fun Modifier.activateOnRelease(activate: () -> Unit): Modifier {
+    var pressed by remember { mutableStateOf<Key?>(null) }
+    return onFocusChanged { if (!it.isFocused) pressed = null }
+        .onPreviewKeyEvent { event ->
+            when (val key = event.key) {
+                Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter -> {
+                    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) pressed = key
+                    if (event.type == KeyEventType.KeyUp && pressed == key) {
+                        pressed = null
+                        if (!event.nativeKeyEvent.isCanceled) activate()
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+}
 
 /**
  * HOLD TO SEND: hold 700 ms, a shade fills left to right while the haptics draw a bow (one composition built at the touch-down,
@@ -105,23 +100,29 @@ private const val TRANSFER_RAMP_TO = 0.85f
  * flat grey (no shadow) for NO DAC.
  */
 @Composable
-fun HoldToSend(model: AppModel, p: Profile, device: AppSession, sender: Sender, issues: List<String>, onDetails: () -> Unit, onPresets: () -> Unit = {}, modifier: Modifier = Modifier) {
+internal fun HoldToSend(
+    model: AppModel,
+    p: Profile,
+    device: AppSession,
+    sender: Sender,
+    button: TuneButton,
+    onDetails: () -> Unit,
+    onPresets: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val haptics = LocalHaptics.current
     val c = pal
     val scope = rememberCoroutineScope()
     val fill = remember { Animatable(0f) }
-    val view = holdView(p, device, sender, issues)
-    val label = view.label.asString()
-    val kindNow = rememberUpdatedState(view.kind)
-    val eqBlockedNow = rememberUpdatedState(view.eqBlocked)
-    val presetNow = rememberUpdatedState(view.kind == HoldKind.PRESET)
+    val label = button.label(device).asString()
+    val buttonNow = rememberUpdatedState(button)
     val presets = rememberUpdatedState(onPresets)
     val profile = rememberUpdatedState(p)
     val details = rememberUpdatedState(onDetails)
     // White while it can send and orange fills it as it is held; orange once the profile is on the DAC (as the slot pill, owner 14.10.2026).
-    val saving = view.kind == HoldKind.SAVING
-    val white = view.kind == HoldKind.SEND || saving
-    val orange = view.kind == HoldKind.ON_DAC || (view.kind == HoldKind.PRESET && view.onDac)
+    val saving = button == TuneButton.Saving
+    val white = button == TuneButton.Send || saving
+    val orange = button is TuneButton.OnDac || (button is TuneButton.Preset && button.onDac)
     // The fill of the saving state, never backwards within one continuous period: a send follows its real frame progress; any other
     // transfer ramps to 85 % over its expected time (chained transfers extend it), then to 100 % when it ends.
     val shown = remember { Animatable(0f) }
@@ -129,6 +130,81 @@ fun HoldToSend(model: AppModel, p: Profile, device: AppSession, sender: Sender, 
     LaunchedEffect(saving) { if (!saving) shown.snapTo(0f) }
     // The end of a send this button started (owner 14.11.2026): the thud when the DAC confirmed it, the failure pattern when it did not - once per send.
     var sendAwaited by remember(p.id) { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<SendConfirmation?>(null) }
+    DisposableEffect(device) { onDispose { pending = null } }
+    val action = button.touch(device.busy, device.tapToConnect)
+    val enabled = action != HoldAction.WAIT && action != HoldAction.REJECT
+    val sendLabel = stringResource(R.string.action_send)
+
+    fun liveAction(): HoldAction {
+        val current = model.current ?: return HoldAction.REJECT
+        if (current != p) return HoldAction.REJECT
+        val playback = tunePlayback(current, device, sender)
+        val issues = if (playback.target.checkIssues) device.sendIssues(current) else emptyList()
+        return tuneButton(playback, sendStatus(current, device, sender), issues)
+            .touch(device.busy, device.tapToConnect)
+    }
+
+    fun activate() {
+        if (pending != null || liveAction() != action) return
+        when (action) {
+            HoldAction.CONNECT -> if (!device.connect()) haptics.reject()
+            HoldAction.PRESETS -> { haptics.tap(); presets.value() }
+            HoldAction.HOLD -> {
+                if (sender.busy || device.connected == null) return
+                val slot = device.destinationSlot() ?: return
+                pending = SendConfirmation(p, device.connectionEpoch, slot, model.touches)
+            }
+            HoldAction.WAIT, HoldAction.REJECT -> Unit
+        }
+    }
+
+    pending?.let { request ->
+        fun valid() = !sender.busy && device.connectionEpoch == request.epoch &&
+            device.destinationSlot() == request.slot && model.touches == request.touches &&
+            model.current == request.profile && p == request.profile && action == HoldAction.HOLD
+
+        fun dismiss() { if (pending === request) pending = null }
+        if (!valid()) {
+            SideEffect { dismiss() }
+        } else {
+            val slot = request.slot
+            val slotLabel = device.slotLabels[slot]?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.tune_slot_fallback_label, slot)
+            val slotName = if (device.slotNames) device.slotName(slot)?.takeIf { it.isNotBlank() } ?: slotLabel else slotLabel
+            val cancel = remember { FocusRequester() }
+            fun confirm() {
+                if (pending !== request) return
+                pending = null
+                if (!valid() || liveAction() != HoldAction.HOLD) return
+                haptics.release()
+                sender.send(request.profile)
+                if (sender.sendingId == request.profile.id) sendAwaited = true
+            }
+            AlertDialog(
+                onDismissRequest = ::dismiss,
+                shape = RoundedCornerShape(Radii.L),
+                containerColor = c.surface2,
+                titleContentColor = c.text,
+                textContentColor = c.textDim,
+                title = { Text(stringResource(R.string.hold_confirm_title), style = Type.rowName) },
+                text = {
+                    Text(stringResource(R.string.hold_confirm_question, request.profile.name, slotName, device.protocol.caps.name))
+                },
+                confirmButton = {
+                    TextButton(onClick = ::confirm, modifier = Modifier.activateOnRelease(::confirm)) {
+                        Text(sendLabel, style = Type.segment, color = c.accent)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = ::dismiss, modifier = Modifier.focusRequester(cancel).activateOnRelease(::dismiss)) {
+                        Text(stringResource(R.string.action_cancel), style = Type.segment, color = c.textDim)
+                    }
+                    LaunchedEffect(cancel) { cancel.requestFocus() }
+                },
+            )
+        }
+    }
     LaunchedEffect(p.id, sending, sendAwaited) {
         if (sendAwaited && !sending) {
             sendAwaited = false
@@ -142,7 +218,7 @@ fun HoldToSend(model: AppModel, p: Profile, device: AppSession, sender: Sender, 
         if (saving && !sending && shown.value < TRANSFER_RAMP_TO)
             shown.animateTo(TRANSFER_RAMP_TO, tween(700, easing = LinearEasing))
     }
-    val flat = view.kind == HoldKind.NO_DAC
+    val flat = button == TuneButton.NoDac
     val shape = RoundedCornerShape(Radii.L)
     // a few shadow bitmaps for the whole hold, not a new one per frame (Theme.kt, ShadowSteps)
     val holdShadow = rememberShadowSteps(shape, c.shadow)
@@ -162,6 +238,14 @@ fun HoldToSend(model: AppModel, p: Profile, device: AppSession, sender: Sender, 
             .clip(shape)
             .background(if (orange) c.accent else if (white) c.fill else c.surface2)
             .testTag("hold_to_send")
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                if (enabled) onClick(label = sendLabel.takeIf { action == HoldAction.HOLD }) { activate(); true }
+                else disabled()
+            }
+            // ::activate compares equal across recompositions even when the captured action or profile changes.
+            .activateOnRelease { activate() }
+            .focusable(enabled)
             .pointerInput(device) { // reads the live profile, touches, slot and epoch at touch-down: no restart per drag step
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -171,27 +255,21 @@ fun HoldToSend(model: AppModel, p: Profile, device: AppSession, sender: Sender, 
                     val heldSlot = device.destinationSlot()
                     val heldEpoch = device.connectionEpoch
                     down.consume()
-                    if (eqBlockedNow.value) { haptics.reject(); return@awaitEachGesture }
-                    // Tapping the preset opens its controls on the DAC page.
-                    if (presetNow.value) {
-                        if (waitUp(down)) { haptics.tap(); presets.value() }
-                        return@awaitEachGesture
-                    }
-                    // A slot tap is reading the DAC: no send until it is done.
-                    if (device.busy && !device.tapToConnect && kindNow.value != HoldKind.SAVING) { haptics.reject(); return@awaitEachGesture }
-                    when (kindNow.value) {
-                        HoldKind.SAVING -> return@awaitEachGesture
-                        HoldKind.NO_DAC -> {
+                    val currentButton = buttonNow.value
+                    when (currentButton.touch(device.busy, device.tapToConnect)) {
+                        HoldAction.REJECT -> { haptics.reject(); return@awaitEachGesture }
+                        HoldAction.WAIT -> return@awaitEachGesture
+                        HoldAction.PRESETS -> {
+                            if (waitUp(down)) { haptics.tap(); presets.value() }
+                            return@awaitEachGesture
+                        }
+                        HoldAction.CONNECT -> {
                             if (waitUp(down) && !device.connect()) haptics.reject()
                             return@awaitEachGesture
                         }
-                        HoldKind.TAP_TO_CONNECT, HoldKind.TAP_TO_READ -> {
-                            if (waitUp(down) && !device.connect()) haptics.reject()
-                            return@awaitEachGesture
-                        }
-                        else -> Unit
+                        HoldAction.HOLD -> Unit
                     }
-                    val failed = kindNow.value == HoldKind.FAILED
+                    val failed = currentButton == TuneButton.Failed
                     // The whole build-up is ONE composition built now (owner 14.11.2026): a later vibrate() would cut it, so nothing ticks per frame.
                     haptics.holdStart(HOLD_MS)
                     val job: Job = scope.launch {

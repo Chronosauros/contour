@@ -1,6 +1,5 @@
 # Contour user guide
 
-The guide is now a film with chapters, with the full text under it:
-**[contoureq.app/guide](https://contoureq.app/guide/)**
+Watch the **[video guide](https://contoureq.app/guide/)** or use the quick steps to save EQ to your DAC.
 
 Installing, updating and checking the APK: [contoureq.app/install](https://contoureq.app/install/).

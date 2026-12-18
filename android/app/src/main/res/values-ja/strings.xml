@@ -91,6 +91,7 @@
     <string name="reset_failure_copy_inexact_names">DAC のコピーを正確に記録できません（スロット名にスペースか特殊な文字があります）。</string>
     <string name="reset_failure_copy_inexact">DAC のコピーを正確に記録できません。</string>
     <string name="reset_failure_copy_unsaved">DAC のコピーをスマートフォンに保存できませんでした。</string>
+    <string name="reset_failure_copy_unconfirmed">DAC が元の USER スロットに戻ったことを確認できませんでした。新しいコピーは未確認のまま別に保存しました。DAC を接続し直し、スロットを確認してからもう一度お試しください。</string>
     <string name="status_busy">処理中</string>
     <string name="status_tap_to_connect">タップして接続</string>
     <string name="status_no_dac">DAC 未接続</string>
@@ -124,6 +125,7 @@
     <string name="report_chip_shape">%1$s 形式 · 応答なし</string>
     <string name="report_chip_none">Contour が認識できないチップ</string>
     <string name="report_send">報告を送信</string>
+    <string name="report_open_page">報告ページを開く</string>
     <string name="report_copy">コピー</string>
     <string name="report_copied">報告をコピーしました</string>
     <string name="report_no_browser">ブラウザが見つかりません。「コピー」を使ってください。</string>
@@ -180,6 +182,9 @@
     <string name="param_preamp">プリアンプ</string>
     <string name="slider_description">%1$s スライダー</string>
     <string name="hold_send">長押しで書き込み</string>
+    <string name="hold_confirm_title">DAC に書き込みますか？</string>
+    <string name="hold_confirm_question">%1$s を %3$s の %2$s に書き込みますか？</string>
+    <string name="action_send">書き込む</string>
     <string name="hold_saving">DAC に書き込み中</string>
     <string name="hold_on_dac">書き込み完了 · 取り外せます</string>
     <string name="hold_failed">失敗 · 長押しで再試行</string>
@@ -321,7 +326,7 @@
     <string name="dac_footer_reading">DAC を読み込み中</string>
     <string name="dac_not_sent_read_only">送信していません：Contour では %1$s は読み取り専用です。</string>
     <string name="dac_not_set_reads">設定できませんでした：%1$s の現在の値は %2$s です。</string>
-    <string name="dac_not_set_no_reply">設定できませんでした：%1$s から応答がありません。</string>
+    <string name="dac_change_not_confirmed">変更を確認できませんでした</string>
     <string name="dac_not_set_busy">設定できませんでした：%1$s は処理中です。</string>
     <string name="dac_not_set_not_quiet">設定できませんでした：ほかの再生アプリを閉じ、アラームの音量を上げてサイレント モードをオフにしてから、%1$s を変更してください。</string>
     <string name="dac_not_set_not_quiet_no_alarm">設定できませんでした：ほかの再生アプリを閉じてから、%1$s を変更してください。</string>
@@ -445,6 +450,7 @@
     <string name="reset_restored_partial">保存どおりに読み戻されなかった項目があります：</string>
     <string name="reset_stopped_title">初期化を停止しました</string>
     <string name="reset_stopped_sent">初期化コマンドは送信済みでした。</string>
+    <string name="reset_stopped_not_sent">初期化コマンドは送信していません。</string>
     <string name="reset_stopped_nothing_sent">DAC には何も送信していません。</string>
     <string name="save_txt_saved">ファイルを保存しました</string>
     <string name="save_txt_failed">ファイルを保存できませんでした</string>
@@ -468,7 +474,7 @@
     <string name="restore_nothing_new">新しいプロファイルはありません。バックアップ内のプロファイルはすでにすべてライブラリにあります。</string>
     <string name="restore_nothing_report">何も追加していません：%1$s</string>
     <string name="restore_empty">バックアップにプロファイルがありません</string>
-    <string name="restore_not_backup">このファイルは Contour のバックアップではありません。</string>
+    <string name="restore_not_backup">Contour のバックアップが無効か、未対応の形式です。プロファイルは追加されませんでした。</string>
     <string name="restore_too_big">Contour のバックアップとしては大きすぎるファイルです（8 MB 超）。</string>
     <string name="core_label_read_dac_first">先に DAC を読み込んでください</string>
     <string name="core_label_preamp_out_of_range">プリアンプが範囲外</string>

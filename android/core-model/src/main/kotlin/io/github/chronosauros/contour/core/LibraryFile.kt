@@ -97,12 +97,20 @@ object LibraryFile {
     }
 
     /** Never throws: a text that is not a library file is [LibraryRead.NotLibrary]. */
-    fun decode(text: String): LibraryRead {
+    fun decode(text: String): LibraryRead = decode(text, strict = false)
+
+    /** Android RESTORE is all-or-nothing. Keep the tolerant decoder for identification and existing callers. */
+    fun decodeBackup(text: String): LibraryRead = decode(text, strict = true)
+
+    private fun decode(text: String, strict: Boolean): LibraryRead {
         val root = try { reader.parseToJsonElement(text) as? JsonObject } catch (e: Exception) { null } ?: return LibraryRead.NotLibrary
         val format = root["format"] as? JsonPrimitive
         if (format == null || !format.isString || format.content != FORMAT) return LibraryRead.NotLibrary
-        val items = root["profiles"] as? JsonArray ?: JsonArray(emptyList())
+        if (strict && root["version"] != JsonPrimitive(VERSION)) return LibraryRead.NotLibrary
+        val items = root["profiles"] as? JsonArray ?: if (strict) return LibraryRead.NotLibrary else JsonArray(emptyList())
         val entries = items.mapNotNull(::entry)
+        if (strict && (entries.size != items.size || entries.map { it.profile.id }.toSet().size != items.size))
+            return LibraryRead.NotLibrary
         return LibraryRead.Library(entries, items.size - entries.size)
     }
 

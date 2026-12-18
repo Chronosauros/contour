@@ -11,6 +11,19 @@ import io.github.chronosauros.contour.core.native.SettingWriteOutcome
  * Nothing is written or saved; switching the slot is what a tap on a slot does.
  */
 suspend fun FiioSuspendSession.captureForReset(explicitUserAction: Boolean, takenAtMs: Long, log: (String) -> Unit = {}): FiioResetBackup = guarded {
+    val image = readResetImage(explicitUserAction, takenAtMs, log)
+    // Post-reset comparison has its own readback. A return timeout here remains diagnostic.
+    val back = image.activeSlot?.takeIf { it in config.userSlots }
+    if (back != null) try { selectSlot(back, explicitUserAction = true) } catch (e: LinkTimeoutException) {
+        log("reset backup: the DAC did not confirm the return to slot $back")
+    }
+    image
+}
+
+/** Leaves the last USER selected. The caller must handle the return to the original slot. */
+internal suspend fun FiioSuspendSession.readResetImage(
+    explicitUserAction: Boolean, takenAtMs: Long, log: (String) -> Unit = {},
+): FiioResetBackup = guarded {
     require(explicitUserAction) { "A backup before a reset requires an explicit user action" }
     val c = codec()
     require(FiioReset.offered(c.config)) { "${c.config.productName} has no factory reset in Contour" }
@@ -23,10 +36,6 @@ suspend fun FiioSuspendSession.captureForReset(explicitUserAction: Boolean, take
     val known = config.settings.map { it.id }.toSet()
     val readings = readSettings(log).filter { it.id in known }
     val settings = readings.mapNotNull { r -> r.value?.let { r.id to it } }.toMap()
-    val back = first.slot.takeIf { it in c.config.userSlots }
-    if (back != null) try { selectSlot(back, explicitUserAction = true) } catch (e: LinkTimeoutException) {
-        log("reset backup: the DAC did not confirm the return to slot $back")
-    }
     FiioResetBackup(c.config.productName, takenAtMs, first.slot, slots, settings, readings.filter { it.value == null }.map { it.id })
 }
 
@@ -113,6 +122,11 @@ suspend fun FiioSuspendSession.restoreAfterReset(backup: FiioResetBackup, log: (
         if (!s.writeEnabled) continue // read-only on this DAC: nothing to write back
         try {
             val now = readValue(c, s, log)
+            if (now == null) {
+                lines += "$label: NOT restored: no reply"
+                ok = false
+                continue
+            }
             // Even the same volume number can be louder on a different scale.
             if (id == "volume" && (confirmedSteps == null || value !in s.min..s.maxFor { confirmedSteps })) {
                 lines += "$label: NOT restored: ${byId.getValue("volume-steps").label}"
@@ -125,7 +139,7 @@ suspend fun FiioSuspendSession.restoreAfterReset(backup: FiioResetBackup, log: (
             // A row whose write takes the DAC off the bus (the KA15's USB AUDIO) is not written here: the slot select and the rows after it would go with
             // the session. The restore says what the DAC holds instead; the DAC page switches it (DacSetting.reconnectsAfterWrite).
             if (s.reconnectsAfterWrite) {
-                lines += if (now == null) "$label: NOT restored: no reply" else "$label: NOT restored: the DAC reads $now, saved $value"
+                lines += "$label: NOT restored: the DAC reads $now, saved $value"
                 ok = false; continue
             }
             when (val o = writeOne(c, s, value, log)) {

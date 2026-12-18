@@ -50,7 +50,7 @@ you plug the DAC into - no system equaliser, no app running in the background.
 
 Contour does not process audio, does not need the internet and has no accounts. It only talks to the DAC.
 
-**See the [guide](https://contoureq.app/guide/)**: a 6-minute film of the basics, with chapters, and the steps written out.
+Watch the **[video guide](https://contoureq.app/guide/)** or use the quick steps to save EQ to your DAC.
 
 ## Supported hardware
 
@@ -84,7 +84,7 @@ Twenty-nine DACs from fifteen makers. Every one of them was tested on real hardw
 | Moondrop MAY | 9 | PK, LS, HS | -12 to +12 dB | 0.2 to 10 (shelves up to 5.02 at 12 dB of boost or cut) | 20 Hz to 20 kHz | none |
 | JCally JM12 | 5 | PK, LS, HS | -12 to +12 dB (shelves -6 to +6 dB) | 0.2 to 10 (shelves 0.7 to 1.0) | 20 Hz to 20 kHz | none |
 | TANCHJIM SPACE II | 10 | PK, LS, HS, LP, HP | -12 to +12 dB | 0.1 to 10 (shelves up to 7.07) | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
-| EPZ TP65 | 10 | PK, LS, HS | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | Read only: stays at the DAC's 0 dB |
+| EPZ TP65 | 10 | PK, LS, HS | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | Read only (0 dB on the tested unit) |
 | AFUL EMBER-01 | 10 | PK, LS, HS, LP, HP | -12 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
 | NiceHCK Octave | 10 | PK | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
 | TTGK Technology Hi-MAX | 8 | PK, LS, HS | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |

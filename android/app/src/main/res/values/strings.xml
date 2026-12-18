@@ -133,6 +133,7 @@
     <string name="reset_failure_copy_inexact_names">The copy of the DAC cannot be written down exactly (a slot name with a space or an odd character).</string>
     <string name="reset_failure_copy_inexact">The copy of the DAC cannot be written down exactly.</string>
     <string name="reset_failure_copy_unsaved">The copy of the DAC could not be saved on the phone.</string>
+    <string name="reset_failure_copy_unconfirmed">Contour could not confirm that the DAC returned to the original USER slot. The new copy was saved separately as unconfirmed. Reconnect the DAC and check the slot before trying again.</string>
 
     <!-- The status pill of the Library: what the DAC link is (the pill is as wide as CLEAR EQ for NO DAC) -->
     <string name="status_busy">BUSY</string>
@@ -176,6 +177,7 @@
     <string name="report_chip_shape">%1$s shape · no answer</string>
     <string name="report_chip_none">Not a chip Contour knows</string>
     <string name="report_send">SEND REPORT</string>
+    <string name="report_open_page">OPEN REPORT PAGE</string>
     <string name="report_copy">COPY</string>
     <string name="report_copied">Report copied</string>
     <string name="report_no_browser">No browser found. Use COPY instead.</string>
@@ -250,6 +252,9 @@
 
     <!-- The big button at the foot of Tune (hold it to send the EQ to the DAC) -->
     <string name="hold_send">HOLD TO SEND</string>
+    <string name="hold_confirm_title">SEND TO DAC?</string>
+    <string name="hold_confirm_question">Send %1$s to %2$s on %3$s?</string>
+    <string name="action_send">SEND</string>
     <string name="hold_saving">SAVING TO DAC</string>
     <string name="hold_on_dac">ON DAC · SAFE TO UNPLUG</string>
     <string name="hold_failed">FAILED - HOLD TO RETRY</string>
@@ -470,7 +475,7 @@
     <!-- Snackbars. %1$s = the setting, %2$s = its value as the DAC reads it, %1$s of the others = the DAC\'s name -->
     <string name="dac_not_sent_read_only">Not sent - %1$s is read only in Contour</string>
     <string name="dac_not_set_reads">Not set - %1$s reads %2$s</string>
-    <string name="dac_not_set_no_reply">Not set - no reply from %1$s</string>
+    <string name="dac_change_not_confirmed">Change not confirmed</string>
     <string name="dac_not_set_busy">Not set - %1$s is busy</string>
     <!-- %1$s = the setting's name (FILTER): the DAC plays a moment at full volume after it changes, so the app writes it over an inaudible sound that goes out as an alarm; with the alarm volume off, or Do Not Disturb silencing alarms, it cannot -->
     <string name="dac_not_set_not_quiet">Not set - close other players, turn the alarm volume up and Do Not Disturb off, then change %1$s</string>
@@ -626,6 +631,7 @@
     <string name="reset_restored_partial">Something did not read back as saved:</string>
     <string name="reset_stopped_title">FACTORY RESET STOPPED</string>
     <string name="reset_stopped_sent">The reset command had been sent.</string>
+    <string name="reset_stopped_not_sent">The reset command was not sent.</string>
     <string name="reset_stopped_nothing_sent">Nothing was sent to the DAC.</string>
 
     <!-- Toast after SAVE .TXT (the system file dialog) -->
@@ -660,7 +666,7 @@
     <string name="restore_nothing_new">NOTHING NEW: EVERY PROFILE IN THE BACKUP IS ALREADY IN THE LIBRARY</string>
     <string name="restore_nothing_report">NOTHING ADDED - %1$s</string>
     <string name="restore_empty">THE BACKUP HAS NO PROFILES</string>
-    <string name="restore_not_backup">That file is not a Contour backup.</string>
+    <string name="restore_not_backup">Invalid or unsupported Contour backup. No profiles added.</string>
     <string name="restore_too_big">That file is too big for a Contour backup (over 8 MB).</string>
 
     <!-- ===== Messages of :core that reach the screen. :core stays English; when `translate_core_text` is true the app finds each message (or its pattern) and shows these instead.

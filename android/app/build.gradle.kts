@@ -38,7 +38,7 @@ android {
         minSdk = 28
         targetSdk = 36
         // v0.2 (versionCode 2) is on the Pixel; `install -r` refuses a lower code, and keeps the data only on update.
-        versionCode = 86
+        versionCode = 87
         versionName = "2.0.0" // literal: F-Droid reads it for update checks
     }
 
@@ -177,8 +177,8 @@ val copyRejectedDevices = tasks.register<CopyRejectedDevices>("copyRejectedDevic
 
 /**
  * Writes the Android USB attach filter (res/xml/device_filter.xml, decimal ids as the platform requires) from the device records in <repo>/devices:
- * one `<usb-device>` per distinct VID:PID, in `usb.listOrder` (records that share a VID:PID share the line of the first). DeviceCatalog and the USB filter read the same identities
- * from the records. Offline: groovy.json.JsonSlurper ships with Gradle.
+ * one `<usb-device>` per distinct USB HID VID:PID and optional exact product name.
+ * Offline: groovy.json.JsonSlurper ships with Gradle.
  */
 abstract class GenerateUsbDeviceFilter : DefaultTask() {
     @get:Input
@@ -193,38 +193,56 @@ abstract class GenerateUsbDeviceFilter : DefaultTask() {
 
     @TaskAction
     fun generate() {
-        class Row(val order: Int, val vid: Int, val pid: Int, val name: String, val productName: String?)
-        fun usbId(v: Any?, at: String): Int = when (v) {
-            is Int -> v
-            is String -> runCatching { Integer.decode(v) }.getOrNull() ?: throw GradleException("devices/$at \"$v\" is not a number")
-            else -> throw GradleException("devices/$at must be a hex string or an integer")
-        }
+        class Row(val order: Int?, val vid: Int, val pid: Int, val name: String, val productName: String?)
+        val validStages = setOf("stable", "beta", "report")
+        // Stable sort leaves new entries after historical ones in filename and transport order.
         val rows = records.files.sortedBy { it.name }.flatMap { f ->
             val rec = groovy.json.JsonSlurper().parse(f) as? Map<*, *> ?: throw GradleException("${f.name}: not a JSON object")
-            val routes = rec["transports"] as List<*>
-            val route = routes.filterIsInstance<Map<*, *>>().single { it["kind"] == "usb-hid" }
+            if ("usb" in rec) throw GradleException("${f.name}: unexpected top-level usb, use usbMetadata")
+            fun objects(value: Any?, at: String) = (value as? List<*> ?: throw GradleException("${f.name}: $at must be an array"))
+                .mapIndexed { i, item -> item as? Map<*, *> ?: throw GradleException("${f.name}: $at[$i] must be an object") }
+            val route = objects(rec["transports"], "transports").singleOrNull { it["kind"] == "usb-hid" }
+                ?: throw GradleException("${f.name}: expected exactly one usb-hid transport")
+            if (rec["stage"] !in validStages || route["stage"] !in validStages) throw GradleException("${f.name}: invalid record or USB stage")
             if (rec["stage"] !in stages.get() || route["stage"] !in stages.get()) return@flatMap emptyList<Row>()
-            val usb = rec["usb"] as? Map<*, *> ?: throw GradleException("${f.name}: no usb section")
-            val name = rec["name"] as? String ?: throw GradleException("${f.name}: no name")
-            val vid = usbId(usb["vid"], "${f.name}: usb.vid")
+            val metadata = if ("usbMetadata" in rec) {
+                rec["usbMetadata"] as? Map<*, *> ?: throw GradleException("${f.name}: invalid USB metadata")
+            } else emptyMap<String, Any>()
+            val name = (rec["name"] as? String)?.takeIf { it.isNotBlank() } ?: throw GradleException("${f.name}: no name")
+            val primary = route["usb"] as? Map<*, *> ?: throw GradleException("${f.name}: no usb-hid.usb identity")
+            val filterByName = if ("filterByProductName" !in metadata) false else metadata["filterByProductName"] as? Boolean
+                ?: throw GradleException("${f.name}: filterByProductName must be a boolean")
             // Only opt in where the platform must also check the exact name before offering the app.
             fun filterName(identity: Map<*, *>): String? {
-                if (usb["filterByProductName"] != true) return null
-                val product = identity["productName"] as? String ?: throw GradleException("${f.name}: missing USB productName")
+                if (!filterByName) return null
+                val product = (identity["productName"] as? String)?.takeIf { it.isNotBlank() }
+                    ?: throw GradleException("${f.name}: missing USB productName")
                 return product.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;")
             }
-            // `usb.altIds`: the same unit under another VID:PID (the KA15 in UAC 1.0 mode), each with its own place in the filter; the catalogue compiler checks the rest.
-            val alts = (usb["altIds"] as? List<*>).orEmpty().mapIndexed { i, a ->
-                val alt = a as? Map<*, *> ?: throw GradleException("${f.name}: usb.altIds[$i] must be an object")
-                Row((alt["listOrder"] as? Int) ?: throw GradleException("${f.name}: usb.altIds[$i].listOrder must be an integer"),
-                    if ("vid" in alt) usbId(alt["vid"], "${f.name}: usb.altIds[$i].vid") else vid,
-                    usbId(alt["pid"], "${f.name}: usb.altIds[$i].pid"), "$name, alternate id", filterName(alt))
+            fun row(identity: Map<*, *>, info: Map<*, *>, label: String): Row {
+                fun id(key: String) = (identity[key] as? Int)?.takeIf { it in 0..65535 }
+                    ?: throw GradleException("${f.name}: $label USB $key must be an integer in 0..65535")
+                val order = if ("listOrder" in info) {
+                    info["listOrder"] as? Int ?: throw GradleException("${f.name}: $label listOrder must be an integer")
+                } else null
+                return Row(order, id("vid"), id("pid"), label, filterName(identity))
             }
-            listOf(Row((usb["listOrder"] as? Int) ?: throw GradleException("${f.name}: usb.listOrder must be an integer"),
-                vid, usbId(usb["pid"], "${f.name}: usb.pid"), name, filterName(usb))) + alts
-        }.sortedBy { it.order }
+            val alts = if ("altIds" in route) objects(route["altIds"], "usb-hid.altIds") else emptyList()
+            // Source notes and historical positions follow the transport's alternate array by index.
+            val orders = if ("altIds" in metadata) objects(metadata["altIds"], "USB metadata altIds") else emptyList()
+            if ("altIds" in metadata && alts.size != orders.size) {
+                throw GradleException("${f.name}: USB alternate metadata count mismatch")
+            }
+            buildList {
+                add(row(primary, metadata, name))
+                alts.forEachIndexed { index, alt ->
+                    add(row(alt, orders.getOrNull(index) ?: emptyMap<String, Any>(), "$name, alternate id"))
+                }
+            }
+        }.sortedWith(compareBy({ it.order == null }, { it.order }))
         if (rows.isEmpty()) throw GradleException("no device records in <repo>/devices")
-        if (rows.map { it.order }.toSet().size != rows.size) throw GradleException("usb.listOrder is not unique across the device records")
+        val positions = rows.mapNotNull { it.order }
+        if (positions.toSet().size != positions.size) throw GradleException("USB listOrder is not unique across the device records")
         // Unnamed filters share a VID:PID entry. Opt-in USB product names each need their own entry.
         val listed = rows.distinctBy { Triple(it.vid, it.pid, it.productName) }
         val out = outputDir.get().asFile.resolve("xml")
@@ -263,7 +281,7 @@ val collisionRecords = tasks.register("usbCollisionRecords") {
         val dir = directory.get().asFile
         dir.mkdirs()
         for (i in 1..2) dir.resolve("$i.json").writeText(
-            """{"name":"Test $i","stage":"stable","transports":[{"kind":"usb-hid","stage":"stable"}],"usb":{"vid":1,"pid":2,"listOrder":$i,"filterByProductName":true,"productName":"DAC $i"}}"""
+            """{"name":"Test $i","stage":"stable","transports":[{"kind":"usb-hid","stage":"stable","usb":{"vid":1,"pid":2,"productName":"DAC $i"}}],"usbMetadata":{"listOrder":$i,"filterByProductName":true}}"""
         )
     }
 }

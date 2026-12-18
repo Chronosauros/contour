@@ -145,7 +145,10 @@ internal class SessionPresentation {
 
     suspend fun <T> during(kind: BusyKind, block: suspend () -> T): T {
         val start = value.hub
-        value = value.copy(busy = kind, failure = null)
+        // Do not carry success into a new write. A/B exit still needs the RAM warning.
+        val writing = kind == BusyKind.SEND || kind == BusyKind.SETTING || kind == BusyKind.AB || kind == BusyKind.RESET
+        value = value.copy(busy = kind, failure = null,
+            verification = value.verification.takeUnless { writing && it is VerificationResult.Verified })
         try {
             return block()
         } catch (error: Exception) {

@@ -69,12 +69,18 @@ class WalkPlaySuspendSession(
         mutations++
     }
 
-    private suspend fun request(report: ByteArray, what: String, matches: (ByteArray) -> Boolean): ByteArray {
+    private suspend fun request(
+        report: ByteArray, what: String, usable: (ByteArray) -> Boolean = { true },
+        matches: (ByteArray) -> Boolean,
+    ): ByteArray {
         var last: LinkTimeoutException? = null
         checked(report)
-        repeat(ATTEMPTS) {
+        repeat(ATTEMPTS) { attempt ->
             try {
-                return full(link.request(WalkPlay.REPORT_ID, payload(report), 200) { matches(full(it)) })
+                val reply = full(link.request(WalkPlay.REPORT_ID, payload(report), 200) { matches(full(it)) })
+                // A correlated but unusable reply spends the same GET budget as a timeout.
+                // Return the final reply to the decoder even if its value is invalid.
+                if (attempt + 1 == ATTEMPTS || usable(reply)) return reply
             } catch (e: LinkTimeoutException) {
                 last = e
             }
@@ -149,7 +155,9 @@ class WalkPlaySuspendSession(
         var problems = mismatches(plan, back, slot)
         // The EMBER-01 loses an output frame now and then (dac-lab run 2026-12-04-aful-ember-01-12-mac-full-volume: about one in two hundred, sometimes two in twenty), so a send that did not read back is sent whole
         // once more and read again; what it reads then is the verdict. Only the EMBER-01: the other DACs' proven frames stay as they are.
-        if (problems.isNotEmpty() && p == DeviceProtocol.EMBER_01) {
+        // Retry only after a measured band or preamp difference with the same slot byte, never after silence,
+        // an invalid reply or a changed slot byte (owner rule 18.12.2026).
+        if (problems.isNotEmpty() && p == DeviceProtocol.EMBER_01 && back.slot == slot) {
             note("${profile.name}: ${problems.joinToString("; ")}: sent once more")
             for (step in profile.writeSequence(plan, slot, current)) {
                 send(step.report)
@@ -183,7 +191,28 @@ class WalkPlaySuspendSession(
         return count
     }
 
-    private suspend fun readValue(s: WalkPlayRow, expected: Int? = null): Int? = try {
+    // A missing reply (timeout or short stereo transfer) leaves the outer result null.
+    private sealed class SettingReply(val value: Int? = null) {
+        object Invalid : SettingReply()
+        class Measured(value: Int) : SettingReply(value)
+        object OffScaleStereo : SettingReply()
+
+        fun differsFrom(expected: Int) = when (this) {
+            Invalid -> false
+            is Measured -> value != expected
+            OffScaleStereo -> true // Both raw channels were read, but one cannot represent the target.
+        }
+    }
+
+    private suspend fun readReply(s: WalkPlayRow, expected: Int? = null, page: Boolean = false): SettingReply? = try {
+        // Only a page read is best effort. The GET after a SET must stand on its own.
+        if (page && s.read is RowRead.WalkPlayGet) link.optionalRead(s.id) { queryValue(s, null) }
+        else queryValue(s, expected)
+    } catch (e: LinkTimeoutException) {
+        if (e.message?.startsWith("the DAC did not answer") == true) null else throw e
+    }
+
+    private suspend fun queryValue(s: WalkPlayRow, expected: Int?): SettingReply? {
         val uac = s.read as? RowRead.UacVolume
         if (uac != null) {
             val channels = UAC_CHANNELS.map { ch ->
@@ -193,21 +222,25 @@ class WalkPlaySuspendSession(
             }
             // Show the louder channel on a read. After a SET, report either channel that missed the exact raw value.
             val raw = if (expected == null) channels.max() else channels.firstOrNull { it != expected * 128 } ?: channels.first()
-            (raw / 128).takeIf { it in s.min..s.max && (expected == null || raw % 128 == 0) }
-        } else if (s.id == WalkPlaySettings.BALANCE) {
-            val asks = WalkPlaySettings.readRequests(s)
-            val c0 = request(asks[0], "${s.label} channel 0") { WalkPlaySettings.isReply(s, it, 0) }
-            val c1 = request(asks[1], "${s.label} channel 1") { WalkPlaySettings.isReply(s, it, 1) }
+            if (raw / 128 !in s.min..s.max || expected != null && raw % 128 != 0) return SettingReply.OffScaleStereo
+            return SettingReply.Measured(raw / 128)
+        }
+        // Only retry bad values during verification. Each balance channel has its own GET.
+        fun usable(bytes: ByteArray) = expected == null || WalkPlaySettings.decode(s, bytes) != null
+        val asks = WalkPlaySettings.readRequests(s)
+        val value = if (s.id == WalkPlaySettings.BALANCE) {
+            val c0 = request(asks[0], "${s.label} channel 0", ::usable) { WalkPlaySettings.isReply(s, it, 0) }
+            if (!usable(c0)) return SettingReply.Invalid
+            val c1 = request(asks[1], "${s.label} channel 1", ::usable) { WalkPlaySettings.isReply(s, it, 1) }
             WalkPlaySettings.balanceValue(s, c0, c1)
         } else {
-            WalkPlaySettings.decode(s, request(WalkPlaySettings.readRequests(s).single(), s.label) { WalkPlaySettings.isReply(s, it) })
+            WalkPlaySettings.decode(s, request(asks.single(), s.label, ::usable) { WalkPlaySettings.isReply(s, it) })
         }
-    } catch (e: LinkTimeoutException) {
-        if (e.message?.startsWith("the DAC did not answer") == true) null else throw e
+        return if (value == null) SettingReply.Invalid else SettingReply.Measured(value)
     }
 
     suspend fun readSettings(rows: List<WalkPlayRow> = WalkPlaySettings.of(profile)): List<WalkPlayReading> = guarded {
-        rows.filter { it.read != null }.map { WalkPlayReading(it.id, readValue(it)) }
+        rows.filter { it.read != null }.map { WalkPlayReading(it.id, readReply(it, page = true)?.value) }
     }
 
     suspend fun writeSetting(id: String, value: Int, explicitHold: Boolean, save: Boolean = false): WalkPlayOutcome<Int> = guarded {
@@ -217,7 +250,7 @@ class WalkPlaySuspendSession(
         val uac = s.read as? RowRead.UacVolume
         require(uac == null || link.capabilities.supportsUacClassRequest) { "UAC unavailable" }
         val frames = if (uac != null) emptyList<ByteArray>().also { s.checkValue(value) } else WalkPlaySettings.writeReports(s, value)
-        lastSettingBefore = readValue(s)
+        lastSettingBefore = readReply(s)?.value
         suspend fun write() {
             if (uac != null) {
                 val raw = value * 128
@@ -244,16 +277,16 @@ class WalkPlaySuspendSession(
             }
         }
         write()
-        var back = readValue(s, value)
-        // Silence after the SPACE II volume SAVE is not evidence that the write failed.
-        val unansweredVolume = p == DeviceProtocol.SPACE_2 && id == WalkPlaySettings.VOLUME && back == null
-        if (!unansweredVolume && back != value && (p == DeviceProtocol.SPACE_2 || p == DeviceProtocol.EMBER_01)) {
-            // The Space II drops an output frame now and then (a band frame in 3 of 16 A/B switches on a phone, 16.11.2026), so a SET that did not land is sent once
-            // more, with its save, and the row read again; what it reads then is the verdict. Only the Space II and the EMBER-01 (it left a read unanswered once, 04.12.2026): the other DACs' proven frames stay as they are.
-            note("setting ${s.id}: the DAC reads ${back ?: "nothing"}, wrote $value: sent once more")
+        var reply = readReply(s, value)
+        // A different value is evidence of a dropped OUT (SPACE II, 3 of 16 A/B
+        // switches, 16.11.2026). Neither silence nor an invalid HID value can
+        // justify repeating SET or its flash save.
+        if (reply?.differsFrom(value) == true && (p == DeviceProtocol.SPACE_2 || p == DeviceProtocol.EMBER_01)) {
+            note("setting ${s.id}: the DAC reads ${reply.value ?: "off scale"}, wrote $value: sent once more")
             write()
-            back = readValue(s, value)
+            reply = readReply(s, value)
         }
+        val back = reply?.value
         WalkPlayOutcome(back == value, false, if (back == value) null else "the DAC reads ${back ?: "nothing"}, wrote $value", back)
     }
 
@@ -319,7 +352,7 @@ class WalkPlaySuspendSession(
             if (lost) { lines += "${row.label}: not restored (the DAC session ended)"; ok = false; continue }
             if (row.writeCommand == null) { lines += "${row.label}: read only, not written back"; continue }
             try {
-                val now = readValue(row)
+                val now = readReply(row)?.value
                 if (now == value) { lines += "${row.label}: unchanged"; continue }
                 val back = writeSetting(id, value, explicitHold = true)
                 lines += if (back.verified) "${row.label}: restored" else "${row.label}: NOT restored: ${back.reason}"

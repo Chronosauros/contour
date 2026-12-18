@@ -62,7 +62,7 @@ class KtSuspendSession<M : KtModelSpec>(
     }
 
     private suspend fun optionalFlags(): KtReply? = try {
-        reply(KtCodec.readRegister(KtCodec.CHANNEL_FLAGS_REGISTER))
+        link.optionalRead("channel-flags") { reply(KtCodec.readRegister(KtCodec.CHANNEL_FLAGS_REGISTER)) }
     } catch (e: LinkTimeoutException) {
         guard(); null
     } catch (e: LinkClosedException) {
@@ -123,7 +123,8 @@ class KtSuspendSession<M : KtModelSpec>(
     suspend fun readGlobalGain(): KtRegisterValue? = guarded {
         val reg = KtCodec.GLOBAL_GAIN_REGISTER
         try {
-            KtCodec.parseRegister(reply(KtCodec.readRegister(reg)), deviceKey, reg)
+            val back = link.optionalRead("global-gain") { reply(KtCodec.readRegister(reg)) }
+            KtCodec.parseRegister(back, deviceKey, reg)
         } catch (e: LinkTimeoutException) {
             guard(); null
         } catch (e: LinkClosedException) {

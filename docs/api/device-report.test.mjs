@@ -331,12 +331,13 @@ test('POST accepts KEYX, 31B2:0111, RETRO NANO and other names on 3302:29E3', as
 test('no device record, USB name alias or alternate ID is rejected', async () => {
   resetEnv();
   const dir = fileURLToPath(new URL('../../devices/', import.meta.url));
-  const hex = (id) => id.replace(/^0x/i, '').toUpperCase();
+  const hex = (id) => id.toString(16).padStart(4, '0').toUpperCase();
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
-    const { usb } = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-    for (const id of [usb, ...(usb.altIds || [])]) {
-      const pair = hex(id.vid || usb.vid) + ':' + hex(id.pid);
-      for (const name of [id.productName, ...(id.nameAliases || [])]) {
+    const { transports } = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    const { usb, altIds = [] } = transports.find((t) => t.kind === 'usb-hid');
+    for (const id of [usb, ...altIds]) {
+      const pair = hex(id.vid) + ':' + hex(id.pid);
+      for (const name of [id.productName || 'unknown', ...(id.nameAliases || [])]) {
         const res = await call({ method: 'GET', url: lookupUrl(pair, name), type: null });
         const identity = file + ' ' + pair + ' ' + name;
         assert.equal(res.status, 200, identity);

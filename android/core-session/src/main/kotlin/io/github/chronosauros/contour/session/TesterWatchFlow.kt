@@ -68,7 +68,8 @@ class TesterWatchFlow internal constructor(private val hub: DeviceHub) {
         val w = watch ?: return
         if (!w.detached || c.candidate.endpoint.id != w.returning) return invalidate()
         val settingMatches = w.setting?.let { (id, value) -> state.settings[id] == value } ?: true
-        publish(if (settingMatches && state.activeSlot?.index == w.expected.slot && state.fingerprint == w.expected.fingerprint)
+        publish(if (!state.slotInferred && settingMatches && state.activeSlot?.index == w.expected.slot &&
+            state.fingerprint == w.expected.fingerprint)
             TesterWatchState.ConfirmedAfterReplug else TesterWatchState.MismatchAfterReplug)
     }
 }

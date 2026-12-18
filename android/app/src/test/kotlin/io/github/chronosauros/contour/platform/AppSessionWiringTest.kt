@@ -204,7 +204,8 @@ internal class AppSessionWiringTest : AppSessionFixture() {
         val restored = assertIs<ResetUi.Restored>(device.reset.ui)
         assertFalse(restored.ok)
         assertTrue(restored.lines.isNotEmpty())
-        assertIs<ResetState.Restored>(device.state.reset)
+        // The partial report stays visible, but the session cannot confirm the backup.
+        assertIs<ResetState.Invalidated>(device.state.reset)
         assertNotNull(device.snapshot)
     }
 

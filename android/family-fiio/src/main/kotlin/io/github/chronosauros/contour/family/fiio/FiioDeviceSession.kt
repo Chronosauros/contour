@@ -16,13 +16,14 @@ internal abstract class FiioDeviceSession(
     private var planned: Plan? = null
     private var applied: Plan? = null
     private var pending: DacState? = null
+    protected var beforeSetting: FiioSnapshot? = null
     private var failure: String? = null
     protected var latest: DacState? = null
         private set
     protected var raw: FiioSnapshot? = null
         private set
 
-    protected abstract suspend fun readDevice(): DacState
+    protected abstract suspend fun readDevice(beforeSetting: FiioSnapshot? = null): DacState
     protected abstract suspend fun send(profile: Profile, slot: Int): FiioWriteResult
     protected abstract val mutations: Int
     protected open fun departure(expected: ExpectedState): Departure.Planned? = null
@@ -32,6 +33,7 @@ internal abstract class FiioDeviceSession(
         raw = null
         planned = null
         pending = null
+        beforeSetting = null
         applied = null
         failure = null
     }
@@ -54,8 +56,17 @@ internal abstract class FiioDeviceSession(
         val firmware = config.info.singleOrNull { it.id == "fw" || it.id == "fw2" }?.let { info ->
             settings[info.id]?.let(info.format)?.removePrefix("FW ")
         }
-        return DacState(unit, slot, eq?.bands.orEmpty(), eq?.preampDb, settings, fingerprint(s), readOnly,
-            read.names, settingNotes = firmwareNote(firmware))
+        val legacy = slot?.takeIf { it.kind == SlotKind.USER }?.let {
+            LegacyProfileLink(it.index, "${s.preampTenths}|" + s.bands.sortedBy { b -> b.index }.joinToString(";") { b ->
+                "${b.frequencyHz},${b.gainTenths},${b.qHundredths},${b.typeCode}"
+            })
+        }
+        val stamp = fingerprint(s)
+        return DacState(unit, slot, eq?.bands.orEmpty(), eq?.preampDb, settings, stamp, readOnly,
+            read.names, slotReadback = if (config.snowskyExchange) ExpectedState(slot?.index, stamp) else null,
+            settingNotes = firmwareNote(firmware), legacyProfileLink = legacy,
+            localNameKey = if (legacy != null && device.record.slots.namesMode == NamesMode.APP)
+                "v1:${legacy.comparison}" else null)
     }
 
     protected fun selected(state: DacState): DacState {
@@ -63,13 +74,22 @@ internal abstract class FiioDeviceSession(
         return state
     }
 
+    protected fun verifiedSetting(before: DacState, snapshot: FiioSnapshot, id: String, value: Int) {
+        raw = snapshot
+        if (config.snowskyExchange && before.activeSlot?.kind == SlotKind.USER) beforeSetting = snapshot
+        // Changing the scale can rescale VOLUME. Only the next full read can supply it.
+        val settings = if (id == "volume-steps") before.settings - "volume" else before.settings
+        pending = before.copy(settings = settings + (id to value))
+    }
+
     final override suspend fun readState(): DacState {
         // Consume the transport's own verified read once, including SnowSky's
         // immediately-after-SAVE slot. A second query there could be stale.
         val back = pending
         pending = null
+        val previous = beforeSetting
         if (back == null) invalidate()
-        return (back ?: readDevice()).also { latest = it }
+        return (back ?: readDevice(previous)).also { latest = it }
     }
 
     final override fun planWrite(profile: Profile, slot: SlotRef, current: DacState): WritePlan {
@@ -90,6 +110,13 @@ internal abstract class FiioDeviceSession(
         val ready = WritePlan.Ready(slot, fingerprint, verification, leave)
         planned = Plan(ready, source, expected)
         return ready
+    }
+
+    final override fun matchesPlayback(profile: Profile, slot: SlotRef, current: DacState): Boolean {
+        if (planWrite(profile, slot, current) !is WritePlan.Ready || current.activeSlot != slot) return false
+        val actual = requireNotNull(raw)
+        return codec.matches(requireNotNull(planned).expected,
+            if (current.slotInferred) actual.copy(activeSlot = slot.index) else actual)
     }
 
     @GuardedWrite

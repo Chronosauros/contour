@@ -221,7 +221,12 @@ class RecordV2CatalogTest {
             return JsonObject(if (value == null) obj - key else obj + (key to value))
         }
         val root = Json.parseToJsonElement(source("fiio-ja11")).jsonObject
-        val changed = replace(root, path.split('.'))
+        val input = if (path.startsWith("usb.")) {
+            // Original 1.9.12 USB copy from 3f7771f3:devices/fiio-ja11.json.
+            val original = requireNotNull(javaClass.getResource("/fiio-ja11-1.9.12.json")).readText()
+            JsonObject(root + ("usb" to Json.parseToJsonElement(original).jsonObject.getValue("usb")))
+        } else root
+        val changed = replace(input, path.split('.'))
         val error = assertFailsWith<IllegalArgumentException> { RecordV2Loader.load(changed.toString()) }
         assertTrue(message in error.message.orEmpty(), error.message)
     }

@@ -91,6 +91,7 @@
     <string name="reset_failure_copy_inexact_names">Salinan DAC tidak dapat ditulis secara persis (ada nama slot dengan spasi atau karakter yang tidak biasa).</string>
     <string name="reset_failure_copy_inexact">Salinan DAC tidak dapat ditulis secara persis.</string>
     <string name="reset_failure_copy_unsaved">Salinan DAC tidak dapat disimpan di ponsel.</string>
+    <string name="reset_failure_copy_unconfirmed">Contour tidak dapat memastikan bahwa DAC kembali ke slot USER semula. Salinan baru disimpan terpisah dengan status belum terkonfirmasi. Sambungkan kembali DAC dan periksa slot sebelum mencoba lagi.</string>
     <string name="status_busy">SIBUK</string>
     <string name="status_tap_to_connect">KETUK UNTUK TERHUBUNG</string>
     <string name="status_no_dac">NO DAC</string>
@@ -124,6 +125,7 @@
     <string name="report_chip_shape">Mirip %1$s · tidak ada respons</string>
     <string name="report_chip_none">Bukan chip yang dikenal Contour</string>
     <string name="report_send">KIRIM LAPORAN</string>
+    <string name="report_open_page">BUKA HALAMAN LAPORAN</string>
     <string name="report_copy">SALIN</string>
     <string name="report_copied">Laporan disalin</string>
     <string name="report_no_browser">Browser tidak ditemukan. Gunakan SALIN sebagai gantinya.</string>
@@ -180,6 +182,9 @@
     <string name="param_preamp">PREAMP</string>
     <string name="slider_description">Penggeser %1$s</string>
     <string name="hold_send">TAHAN UNTUK MENGIRIM</string>
+    <string name="hold_confirm_title">KIRIM KE DAC?</string>
+    <string name="hold_confirm_question">Kirim %1$s ke %2$s di %3$s?</string>
+    <string name="action_send">KIRIM</string>
     <string name="hold_saving">MENGIRIM KE DAC</string>
     <string name="hold_on_dac">DI DAC · AMAN DICABUT</string>
     <string name="hold_failed">GAGAL · TAHAN UNTUK COBA LAGI</string>
@@ -321,7 +326,7 @@
     <string name="dac_footer_reading">MEMBACA DAC</string>
     <string name="dac_not_sent_read_only">Tidak dikirim: %1$s hanya bisa dibaca di Contour</string>
     <string name="dac_not_set_reads">Tidak diterapkan: %1$s terbaca %2$s</string>
-    <string name="dac_not_set_no_reply">Tidak diterapkan: tidak ada respons dari %1$s</string>
+    <string name="dac_change_not_confirmed">Perubahan belum terkonfirmasi</string>
     <string name="dac_not_set_busy">Tidak diterapkan: %1$s sedang sibuk</string>
     <string name="dac_not_set_not_quiet">Tidak diterapkan: tutup aplikasi pemutar lain, naikkan volume alarm, dan nonaktifkan Jangan Ganggu, lalu ubah %1$s</string>
     <string name="dac_not_set_not_quiet_no_alarm">Tidak diterapkan: tutup aplikasi pemutar lain, lalu ubah %1$s</string>
@@ -445,6 +450,7 @@
     <string name="reset_restored_partial">Ada yang tidak terbaca ulang sesuai yang disimpan:</string>
     <string name="reset_stopped_title">RESET PABRIK DIHENTIKAN</string>
     <string name="reset_stopped_sent">Perintah reset sudah terkirim.</string>
+    <string name="reset_stopped_not_sent">Perintah reset tidak dikirim.</string>
     <string name="reset_stopped_nothing_sent">Tidak ada yang dikirim ke DAC.</string>
     <string name="save_txt_saved">FILE TERSIMPAN</string>
     <string name="save_txt_failed">GAGAL MENYIMPAN FILE</string>
@@ -468,7 +474,7 @@
     <string name="restore_nothing_new">TIDAK ADA YANG BARU: SEMUA PROFIL DI CADANGAN SUDAH ADA DI KOLEKSI</string>
     <string name="restore_nothing_report">TIDAK ADA YANG DITAMBAHKAN · %1$s</string>
     <string name="restore_empty">CADANGAN TIDAK BERISI PROFIL</string>
-    <string name="restore_not_backup">File itu bukan cadangan Contour.</string>
+    <string name="restore_not_backup">Cadangan Contour tidak valid atau tidak didukung. Tidak ada profil yang ditambahkan.</string>
     <string name="restore_too_big">File itu terlalu besar untuk cadangan Contour (lebih dari 8 MB).</string>
     <string name="core_label_read_dac_first">BACA DAC LEBIH DULU</string>
     <string name="core_label_preamp_out_of_range">PREAMP DI LUAR RENTANG</string>

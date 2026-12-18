@@ -221,14 +221,22 @@ class DeviceHub(
                 }
             } catch (failure: Exception) {
                 if (epoch == runner.epoch) {
-                    if (wait != null && session.connected != null && wait.plan != null &&
-                        (failure is LinkTimeoutException || failure is TimeoutCancellationException))
-                        settle(wait, VerificationResult.NotConfirmed("No reply after SAVE", NotConfirmedKind.SILENT))
-                    else abandon("Return could not be verified")
+                    val silentUnit = session.connected?.unit?.takeIf {
+                        failure is LinkTimeoutException || failure is TimeoutCancellationException
+                    }
+                    val verdict = if (wait != null && wait.reset == null && silentUnit != null) {
+                        VerificationResult.NotConfirmed("No reply after return", NotConfirmedKind.SILENT)
+                            .also { settle(wait, it) }
+                    } else {
+                        abandon("Return could not be verified")
+                        null
+                    }
                     disconnect()
                     testerWatch.invalidate()
                     display(HubState.Error(epoch))
-                    ui.value = ui.value.copy(failure = SessionFailure.from(failure, BusyKind.READ))
+                    val recovered = if (wait == null && silentUnit != null)
+                        journal.silentColdRead(silentUnit, next.endpoint) else verdict
+                    ui.value = ui.value.copy(verification = recovered, failure = SessionFailure.from(failure, BusyKind.READ))
                 }
                 if (failure is CancellationException) throw failure
             }

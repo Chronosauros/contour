@@ -12,6 +12,7 @@ import io.github.chronosauros.contour.core.LibraryRead
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.ui.UiText
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 /**
  * An EQ text that came from outside the app (a file picked, opened with Contour, shared to Contour), read and parsed:
@@ -52,8 +53,11 @@ object ImportFile {
     }
 
     /** The file's text, or null with the reason in the second value ([tooBig] when it is over [max] bytes). Blocking: call off the main thread. */
-    private fun read(resolver: ContentResolver, uri: Uri, max: Int = MAX_BYTES, tooBig: UiText = TOO_BIG): Pair<String?, UiText?> = try {
-        resolver.openInputStream(uri)?.use { input ->
+    private fun read(resolver: ContentResolver, uri: Uri) =
+        read(MAX_BYTES, TOO_BIG) { resolver.openInputStream(uri) }
+
+    private fun read(max: Int, tooBig: UiText, open: () -> InputStream?): Pair<String?, UiText?> = try {
+        open()?.use { input ->
             val out = ByteArrayOutputStream()
             val chunk = ByteArray(8192)
             while (true) {
@@ -103,9 +107,13 @@ object ImportFile {
      */
     fun libraryFromUri(resolver: ContentResolver, uri: Uri): Pair<LibraryRead.Library?, UiText?> {
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null to NOT_CONTENT
-        val (text, error) = read(resolver, uri, LibraryFile.MAX_BACKUP_BYTES, BACKUP_TOO_BIG)
+        return libraryFromStream { resolver.openInputStream(uri) }
+    }
+
+    internal fun libraryFromStream(open: () -> InputStream?): Pair<LibraryRead.Library?, UiText?> {
+        val (text, error) = read(LibraryFile.MAX_BACKUP_BYTES, BACKUP_TOO_BIG, open)
         if (text == null) return null to (error ?: UNREADABLE)
-        return when (val library = LibraryFile.decode(text)) {
+        return when (val library = LibraryFile.decodeBackup(text)) {
             is LibraryRead.Library -> library to null
             LibraryRead.NotLibrary -> null to NOT_BACKUP
         }

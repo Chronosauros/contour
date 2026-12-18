@@ -1,0 +1,7 @@
+Contour 2.0. I rebuilt the part that talks to your DAC. Contour reads back every send and tells you plainly when it could not confirm one.
+
+Import keeps every filter from your file as it is. If your DAC cannot take one, Contour says so and blocks sending until you change it.
+
+The DAC page shows the USB mode and the firmware where the DAC reports them.
+
+FiiO KA15 and SnowSky Melody: FACTORY RESET is not available in this version.

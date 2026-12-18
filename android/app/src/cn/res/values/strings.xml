@@ -177,6 +177,7 @@
     <string name="report_chip_shape">%1$s shape · no answer</string>
     <string name="report_chip_none">Not a chip Contour knows</string>
     <string name="report_send">SEND REPORT</string>
+    <string name="report_open_page">OPEN REPORT PAGE</string>
     <string name="report_copy">COPY</string>
     <string name="report_copied">Report copied</string>
     <string name="report_no_browser">No browser found. Use COPY instead.</string>
@@ -251,6 +252,9 @@
 
     <!-- The big button at the foot of Tune (hold it to send the EQ to the DAC) -->
     <string name="hold_send">按住写入</string>
+    <string name="hold_confirm_title">写入 DAC？</string>
+    <string name="hold_confirm_question">将 %1$s 写入 %3$s 的 %2$s？</string>
+    <string name="action_send">写入</string>
     <string name="hold_saving">正在写入 DAC</string>
     <string name="hold_on_dac">已写入 DAC · 可安全拔出</string>
     <string name="hold_failed">写入失败 · 按住重试</string>
@@ -471,7 +475,7 @@
     <!-- Snackbars. %1$s = the setting, %2$s = its value as the DAC reads it, %1$s of the others = the DAC\'s name -->
     <string name="dac_not_sent_read_only">未发送：%1$s 在 Contour 中为只读</string>
     <string name="dac_not_set_reads">设置失败：%1$s 回读为 %2$s</string>
-    <string name="dac_not_set_no_reply">设置失败：%1$s 无响应</string>
+    <string name="dac_change_not_confirmed">未能确认更改</string>
     <string name="dac_not_set_busy">设置失败：%1$s 正忙</string>
     <!-- %1$s = the setting's name (FILTER): the DAC plays a moment at full volume after it changes, so the app writes it over an inaudible sound that goes out as an alarm; with the alarm volume off, or Do Not Disturb silencing alarms, it cannot -->
     <string name="dac_not_set_not_quiet">设置失败：请关闭其他播放器，调高闹钟音量并关闭勿扰模式，然后再更改 %1$s</string>
@@ -661,7 +665,7 @@
     <string name="restore_nothing_new">没有新内容：备份中的配置都已在配置库中</string>
     <string name="restore_nothing_report">未添加任何配置（%1$s）</string>
     <string name="restore_empty">备份中没有配置</string>
-    <string name="restore_not_backup">该文件不是 Contour 备份。</string>
+    <string name="restore_not_backup">Contour 备份无效或版本不受支持。未添加任何配置。</string>
     <string name="restore_too_big">该文件超过 Contour 备份的大小上限（8 MB）。</string>
 
     <!-- ===== Messages of :core that reach the screen. :core stays English; when `translate_core_text` is true the app finds each message (or its pattern) and shows these instead.

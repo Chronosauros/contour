@@ -26,7 +26,12 @@ private fun filterEntries(): List<String> {
 
 internal fun identityLock(): String = Proven.asChannel(BuildChannel.RELEASE) {
     val rows = usbCases.sortedWith(compareBy({ it.recordId }, { it.vendorId }, { it.productId }, { it.productName }))
-    val counts = records.mapValues { (_, record) -> 1 + (record.getValue("usb").jsonObject["altIds"]?.jsonArray?.size ?: 0) }
+    val counts = records.mapValues { (_, record) ->
+        val hid = record.getValue("transports").jsonArray.single {
+            it.jsonObject.getValue("kind").jsonPrimitive.content == "usb-hid"
+        }.jsonObject
+        1 + (hid["altIds"]?.jsonArray?.size ?: 0)
+    }
     check(counts == rows.groupingBy { it.recordId }.eachCount()) { "Device files and generated primary/alternate IDs disagree" }
     val enabled = rows.filter { it.visible(Proven.releaseChannel) }
     val misses = mutableListOf<String>()

@@ -116,6 +116,12 @@ class SendFlow(private val hub: DeviceHub) {
         val outcome = try {
             write().also { currentCoroutineContext().ensureActive() }
         } catch (failure: Exception) {
+            // Some drivers throw on a required GET instead of returning a partial
+            // state. Do not turn a preflight failure or a lost SET echo into readback.
+            if (failure is LinkTimeoutException && connection.receipt == null && connection.guard.unansweredReadback) {
+                currentCoroutineContext().ensureActive()
+                return complete(connection, plan, VerificationResult.NotConfirmed("Missing readback reply", NotConfirmedKind.SILENT))
+            }
             hub.failedWrite(connection)
             throw failure
         }
@@ -124,19 +130,22 @@ class SendFlow(private val hub: DeviceHub) {
                 hub.journal.finish()
                 SendResult.SkippedIdentical
             }
-            is GuardedWriteOutcome.Completed -> {
-                if (connection.receipt != null) hub.failedWrite(connection) else {
-                    hub.journal.finish()
-                    hub.publish(connection, outcome.verification.readBack())
-                    hub.ui.verdict(outcome.verification, if (plan == null) BusyKind.SETTING else BusyKind.SEND, plan?.slot?.index)
-                    val verified = outcome.verification as? VerificationResult.Verified
-                    if (verified != null) hub.testerWatch.verified(connection, verified.state, connection.setting)
-                    else hub.testerWatch.invalidate()
-                }
-                SendResult.Completed(outcome.verification)
-            }
+            is GuardedWriteOutcome.Completed -> complete(connection, plan, outcome.verification)
             is GuardedWriteOutcome.AwaitingReturn ->
                 SendResult.AwaitingReturn(outcome.departure, hub.transmitted(connection, plan))
         }
+    }
+
+    private fun complete(connection: Connection, plan: WritePlan.Ready?, result: VerificationResult): SendResult.Completed {
+        if (connection.receipt != null) hub.failedWrite(connection) else {
+            hub.journal.finish()
+            hub.publish(connection, result.readBack())
+            hub.ui.verdict(result, if (plan == null) BusyKind.SETTING else BusyKind.SEND, plan?.slot?.index)
+            if (result is VerificationResult.Verified) {
+                if (plan != null) hub.slots.recordVerifiedSend(connection, result.state)
+                hub.testerWatch.verified(connection, result.state, connection.setting)
+            } else hub.testerWatch.invalidate()
+        }
+        return SendResult.Completed(result)
     }
 }

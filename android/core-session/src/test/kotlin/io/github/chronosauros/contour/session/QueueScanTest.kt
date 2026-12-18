@@ -133,6 +133,73 @@ class QueueScanTest {
         assertEquals(1, link.commands.count { it == 0x92 })
     }
 
+    @Test fun melodyColdUserMatchesOneConfirmedBankWithoutAnyExtraTraffic() = runTest {
+        val id = "snowsky-melody"
+        val f = HubFixture(this)
+        val link = f.fiio(id).apply { active = 9 }
+        val endpoint = f.usb(id)
+        f.attach(endpoint, link)
+        assertNull(f.read.activeSlot)
+        val emptyRead = link.events.toList()
+        val middle = SlotRef(161, SlotKind.USER)
+        assertIs<VerificationResult.Verified>(f.hub.slots.selectSlot(middle, f.epoch, true))
+        val flat = curve.copy(name = "FLAT", bands = f.read.bands, preampDb = f.read.preampDb)
+        for (index in listOf(160, 162)) {
+            val sent = f.send.send(curve.copy(name = "FLAT"), SlotRef(index, SlotKind.USER), f.epoch, true)
+            assertIs<VerificationResult.Verified>(assertIs<SendResult.Completed>(sent).verification)
+        }
+        // The last SAVE reads Q 1.01, while the unnumbered cold read returns 1.00.
+        link.drift = 1
+        val sent = f.send.send(flat, middle, f.epoch, true)
+        assertIs<VerificationResult.Verified>(assertIs<SendResult.Completed>(sent).verification)
+        val history = assertNotNull(f.ledger.read(id, "usb-hid"))
+        assertEquals(setOf(160, 161, 162), history.fingerprints.keys)
+        assertNotEquals(f.read.fingerprint, history.fingerprints[161])
+        f.show()
+
+        val cold = HubFixture(this, ledger = f.ledger)
+        link.active = 9
+        link.events.clear()
+        cold.attach(endpoint, link)
+        assertEquals(middle, cold.slot)
+        assertEquals(emptyRead, link.events)
+        assertIs<SlotScanState.Idle>(cold.hub.uiState.value.scan)
+        assertTrue(link.events.all { it.startsWith("get ") })
+        assertEquals(listOf(true, false), cold.hub.matches(cold.read, listOf(flat, curve), cold.epoch))
+        val light = cold.hub.settings.write("light", 1, cold.epoch, true)
+        assertIs<VerificationResult.Verified>(assertIs<SendResult.Completed>(light).verification)
+        assertEquals(middle, cold.slot)
+        assertEquals(history, cold.ledger.read(id, "usb-hid"))
+        link.events.clear()
+        val again = cold.send.send(flat, middle, cold.epoch, true)
+        assertIs<VerificationResult.Verified>(assertIs<SendResult.Completed>(again).verification)
+        assertEquals(listOf("set 22", "get 22"), link.events.dropWhile { !it.startsWith("set ") }.take(2))
+    }
+
+    @Test fun melodyColdUserRequiresCompleteUnambiguousHistory() = runTest {
+        val id = "snowsky-melody"
+        val f = HubFixture(this)
+        val link = f.fiio(id)
+        val endpoint = f.usb(id)
+        f.attach(endpoint, link)
+        suspend fun tap(index: Int) {
+            assertIs<VerificationResult.Verified>(f.hub.slots.selectSlot(SlotRef(index, SlotKind.USER), f.epoch, true))
+        }
+        tap(160)
+        f.show()
+        link.active = 7
+        f.attach(endpoint, link)
+        assertNull(f.read.activeSlot)
+        tap(161)
+        val sent = f.send.send(curve.copy(name = "FLAT"), SlotRef(162, SlotKind.USER), f.epoch, true)
+        assertIs<VerificationResult.Verified>(assertIs<SendResult.Completed>(sent).verification)
+        assertEquals(setOf(160, 161, 162), f.ledger.read(id, "usb-hid")?.fingerprints?.keys)
+        f.show()
+        link.active = 8
+        f.attach(endpoint, link)
+        assertNull(f.read.activeSlot)
+    }
+
     @Test fun consentedScanSelectsOnlyUsersAndRestoresStart() = runTest {
         val f = HubFixture(this)
         val link = f.fiio()
