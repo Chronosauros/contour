@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.family.fiio
 
 import io.github.chronosauros.contour.core.Profile
+import io.github.chronosauros.contour.core.native.SettingRead
 import io.github.chronosauros.contour.core.native.SettingWriteOutcome
 import io.github.chronosauros.contour.device.*
 
@@ -131,6 +132,7 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
     private inner class UsbReset : ReplugResetDriver {
         private var flow: FiioResetFlow? = null
         private var generation = 0L
+        private var comparedCopy: FiioResetBackup? = null
 
         @GuardedWrite
         override suspend fun captureBackup(): ByteArray = captureBackup {}
@@ -138,6 +140,7 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
         @GuardedWrite
         override suspend fun captureBackup(onUnconfirmed: (ByteArray) -> Unit): ByteArray {
             flow = null
+            comparedCopy = null
             beforeSetting = null // Backup visits other USER slots.
             val approved = latest?.activeSlot?.index
             val before = wire.readResetImage(true, ++generation)
@@ -182,30 +185,58 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
             require(!departed && previous is UsbReset && previous !== this && flow == null)
             val reset = requireNotNull(previous.flow)
             require(reset.step == FiioResetFlow.Step.SENT)
-            with(evidence) {
-                require(FiioReset.replugSeen(detachesAtSend, detachesNow, attachesAtSend, attachesNow, sawMissing))
-            }
-            invalidate()
-            wire.pause(FiioReset.SETTLE_MS)
-            generation = previous.generation + 1
-            val after = wire.captureForReset(true, generation)
-            require(after.unreadSettings.isEmpty() && after.problems(config).isEmpty())
-            val changes = reset.compared(after)
+            generation = previous.generation
+            val changes = reset.compared(readAfterReplug(evidence))
             previous.flow = null
             flow = reset
             return changes
         }
 
         @GuardedWrite
+        override suspend fun compareSaved(backup: ByteArray, evidence: ReplugEvidence): List<String> {
+            require(!departed && flow == null && comparedCopy == null)
+            val original = FiioResetBackup.parse(backup.decodeToString())
+            require(backup.contentEquals(exactBytes(original)) && original.activeSlot in config.userSlots)
+            require(original.unreadSettings.isEmpty() && original.problems(config).isEmpty())
+            val settings = config.settings.filter { it.read is SettingRead.FiioGet }
+            require(original.settings.keys == settings.map { it.id }.toSet())
+            for (row in settings) {
+                val value = original.settings.getValue(row.id)
+                DacWrite.checkValue(row, value)
+                if (row.maxRule != null) require(value <= row.maxFor(original.settings::get))
+            }
+            val changes = FiioReset.diff(config, original, readAfterReplug(evidence))
+            comparedCopy = original
+            return changes
+        }
+
+        private suspend fun readAfterReplug(evidence: ReplugEvidence): FiioResetBackup {
+            with(evidence) {
+                require(FiioReset.replugSeen(detachesAtSend, detachesNow, attachesAtSend, attachesNow, sawMissing))
+            }
+            invalidate()
+            wire.pause(FiioReset.SETTLE_MS)
+            val after = wire.captureForReset(true, ++generation)
+            require(after.unreadSettings.isEmpty() && after.problems(config).isEmpty())
+            return after
+        }
+
+        @GuardedWrite
         override suspend fun restore(backup: ByteArray): ResetRestoreResult {
-            val reset = requireNotNull(flow)
-            require(reset.step == FiioResetFlow.Step.COMPARED)
-            val original = requireNotNull(reset.backup)
+            val original = comparedCopy ?: requireNotNull(flow).let {
+                require(it.step == FiioResetFlow.Step.COMPARED)
+                requireNotNull(it.backup)
+            }
             require(backup.contentEquals(original.toText().encodeToByteArray()))
             invalidate()
-            val result = wire.restoreAfterReset(original)
-            reset.restored()
-            return ResetRestoreResult(result.lines, result.ok)
+            // USB AUDIO ends this connection. Leave it for the guarded setting path after slot selection.
+            val last = config.settings.singleOrNull { it.writeEnabled && it.reconnectsAfterWrite }
+                ?.let { row -> original.settings[row.id]?.let { RestoreSetting(row.id, row.label, it) } }
+            val result = wire.restoreAfterReset(if (last == null) original else
+                original.copy(settings = original.settings - last.id))
+            flow?.restored()
+            comparedCopy = null
+            return ResetRestoreResult(result.lines, result.ok, last)
         }
     }
 }

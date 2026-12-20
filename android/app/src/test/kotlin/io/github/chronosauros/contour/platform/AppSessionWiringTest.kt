@@ -64,7 +64,7 @@ internal class AppSessionWiringTest : AppSessionFixture() {
         flush()
         val p = assertNotNull(model.current)
         assertTrue(device.sender.isOnDac(p), "initial read ${p.name}, ${device.error}")
-        assertTrue(p.id in device.sender.savedOnDacIds)
+        assertTrue(p.id in device.sender.onDacIds)
         val before = tx
         val b = p.bands.first()
         model.setBand(0, b.copy(gainDb = if (b.gainDb == -2.0) -1.0 else -2.0))
@@ -80,7 +80,7 @@ internal class AppSessionWiringTest : AppSessionFixture() {
         assertIs<VerificationResult.Verified>(device.state.verification, "error ${device.state.failure} busy ${device.busy}")
         assertTrue(tx > before)
         assertTrue(device.sender.isOnDac(edited))
-        assertTrue(p.id in device.sender.savedOnDacIds)
+        assertTrue(p.id in device.sender.onDacIds)
         assertEquals(p.id, model.lastSentId)
         assertTrue(device.sender.canAb(edited))
         device.sender.toggleAb(edited)
@@ -180,6 +180,9 @@ internal class AppSessionWiringTest : AppSessionFixture() {
         assertEquals(ResetUi.Running(ResetUi.Step.REPLUG), device.reset.ui)
         advanceTimeBy(121)
         flush()
+        assertEquals(ResetUi.Running(ResetUi.Step.REPLUG), device.reset.ui)
+        device.reset.replug(assertNotNull(device.reset.returned))
+        flush()
         assertIs<ResetUi.Result>(device.reset.ui)
         assertTrue(device.connectionEpoch > epoch)
         device.reset.restore()
@@ -189,7 +192,6 @@ internal class AppSessionWiringTest : AppSessionFixture() {
     }
 
     @Test fun partialRestoreNeverClaimsSuccess() = wiring {
-        // This review unit starts with a non-default read-only USB AUDIO value.
         start("ka15")
         device.reset.ask()
         device.reset.confirm()
@@ -198,12 +200,24 @@ internal class AppSessionWiringTest : AppSessionFixture() {
         flush()
         advanceTimeBy(121)
         flush()
+        assertEquals(ResetUi.Running(ResetUi.Step.REPLUG), device.reset.ui)
+        device.reset.replug(assertNotNull(device.reset.returned))
+        flush()
         assertIs<ResetUi.Result>(device.reset.ui)
+        // USB AUDIO is writable. The final switch must be confirmed on a new connection.
+        noReturn = true
         device.reset.restore()
+        flush()
+        val wait = assertIs<HubState.AwaitingReturn>(device.state.hub)
+        advanceTimeBy(wait.departure.withinMs.toLong())
         flush()
         val restored = assertIs<ResetUi.Restored>(device.reset.ui)
         assertFalse(restored.ok)
-        assertTrue(restored.lines.isNotEmpty())
+        assertTrue(restored.lines.last().startsWith("USB AUDIO: NOT restored: "))
+        assertIs<ResetState.Invalidated>(device.state.reset)
+        assertNotNull(link).attach(app)
+        flush()
+        assertEquals(restored, device.reset.ui)
         // The partial report stays visible, but the session cannot confirm the backup.
         assertIs<ResetState.Invalidated>(device.state.reset)
         assertNotNull(device.snapshot)

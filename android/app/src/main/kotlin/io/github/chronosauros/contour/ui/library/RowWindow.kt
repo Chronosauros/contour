@@ -78,11 +78,11 @@ internal data class RowRange(val lo: Int, val hi: Int)
  * and of the widest at the bottom, so no visible row can be missing. A block above the first visible item shows its last rows, one below the screen its first.
  */
 @Composable
-internal fun rememberRowWindow(listState: LazyListState, itemKey: Any, itemIndex: Int, count: Int): State<RowRange> {
+internal fun rememberRowWindow(listState: LazyListState, itemKey: Any, itemIndex: Int, count: Int, fixedPitch: Boolean = false): State<RowRange> {
     val density = LocalDensity.current
     val screenPx = LocalConfiguration.current.screenHeightDp * density.density
-    val rowPx = with(density) { ROW_H.toPx() }
-    val pitchPx = rowPx + with(density) { Reorder.GAP_DP.dp.toPx() }
+    val rowPx = with(density) { if (fixedPitch) ROW_H.roundToPx().toFloat() else ROW_H.toPx() }
+    val pitchPx = if (fixedPitch) rowPx else rowPx + with(density) { Reorder.GAP_DP.dp.toPx() }
     return remember(listState, itemKey, itemIndex, count, rowPx, pitchPx, screenPx) {
         derivedStateOf {
             if (count <= ALL_ROWS) return@derivedStateOf RowRange(0, count)

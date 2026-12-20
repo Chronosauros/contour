@@ -3,6 +3,7 @@ package io.github.chronosauros.contour.model
 import androidx.compose.runtime.*
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.device.InexactBackupException
+import io.github.chronosauros.contour.device.PhysicalEndpointId
 import io.github.chronosauros.contour.session.*
 import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.text
@@ -31,6 +32,10 @@ class ResetActions internal constructor(private val d: AppSession) {
     private var epoch = -1L
     private var backup: DeviceBackup? = null
     private var file = ""
+    var reopening by mutableStateOf(false)
+        private set
+    val canReopen get() = d.caps?.canRecoverReset == true && !d.settings.isPreview
+    val returned get() = (d.state.hub as? HubState.AwaitingReturn)?.replug
     var needsReplug by mutableStateOf(false)
         private set
     val running get() = ui is ResetUi.Running || ui == ResetUi.Restoring
@@ -49,14 +54,33 @@ class ResetActions internal constructor(private val d: AppSession) {
         ui = ResetUi.Confirm
     }
 
-    fun dismiss() {
-        if (ui == ResetUi.Running(ResetUi.Step.REPLUG)) {
-            fail(UiText.res(R.string.reset_failure_not_replugged))
-            return
+    fun reopen(expectedEpoch: Long) {
+        if (expectedEpoch != d.connectionEpoch || !canReopen || d.sender.busy || d.abBypassed || ui != ResetUi.Idle) return
+        epoch = expectedEpoch
+        file = "${d.record?.id}.bin"
+        reopening = true
+        needsReplug = true
+        ui = ResetUi.Running(ResetUi.Step.REPLUG)
+        d.actions.run {
+            try {
+                backup = d.hub.reset.reopen(epoch, explicitUserAction = true)
+                observe(d.hub.uiState.value)
+            } catch (e: Exception) {
+                fail(SessionFailure.from(e).text())
+            }
         }
+    }
+
+    fun replug(id: PhysicalEndpointId?) {
+        if (ui != ResetUi.Running(ResetUi.Step.REPLUG)) return
+        d.actions.run { d.hub.confirmResetReturn(epoch, id) }
+    }
+
+    fun dismiss() {
         if (running) return
         backup = null
         sent = false
+        reopening = false
         ui = ResetUi.Idle
     }
 
@@ -75,7 +99,8 @@ class ResetActions internal constructor(private val d: AppSession) {
                     ui = ResetUi.Captured
                 } else {
                     val copy = requireNotNull(backup)
-                    val result = d.hub.reset.factoryClear(copy, expectedEpoch = epoch, explicitUserAction = true)
+                    val result = d.hub.reset.factoryClear(copy, expectedEpoch = epoch, explicitUserAction = true,
+                        manual = needsReplug)
                     sent = copy.resetSent
                     if (result == ResetState.AwaitingReplug) ui = ResetUi.Running(ResetUi.Step.REPLUG)
                     observe(d.hub.uiState.value)
@@ -107,7 +132,7 @@ class ResetActions internal constructor(private val d: AppSession) {
 
     fun restore() {
         val copy = backup ?: return
-        if (!sent || (ui !is ResetUi.Result && ui !is ResetUi.Failed)) return
+        if ((!sent && !reopening) || (ui !is ResetUi.Result && ui !is ResetUi.Failed)) return
         val current = d.hub.uiState.value
         if (needsReplug && !copy.comparisonStarted)
             return fail(UiText.res(R.string.reset_failure_not_replugged_kept))
@@ -135,7 +160,7 @@ class ResetActions internal constructor(private val d: AppSession) {
 
     private fun fail(reason: UiText) {
         val state = d.hub.uiState.value
-        val canRestore = sent && backup != null && state.reset is ResetState.ReadyToRestore &&
+        val canRestore = (sent || reopening) && backup != null && state.reset is ResetState.ReadyToRestore &&
             (state.hub as? HubState.Connected)?.epoch == epoch
         ui = ResetUi.Failed(reason, sent, canRestore, file.takeIf { backup != null })
     }
@@ -148,6 +173,8 @@ class ResetActions internal constructor(private val d: AppSession) {
         val copy = backup ?: return
         if (ui == ResetUi.Restoring || ui is ResetUi.Restored) return
         sent = copy.resetSent
+        if (running && next.reset == ResetState.AwaitingReplug && next.hub is HubState.Connecting)
+            ui = ResetUi.Running(ResetUi.Step.READ)
         when (val state = next.reset) {
             is ResetState.ReadyToRestore -> {
                 val connection = next.hub as? HubState.Connected ?: return
@@ -161,7 +188,7 @@ class ResetActions internal constructor(private val d: AppSession) {
                     fail(if (next.busy != null && (next.hub as? HubState.Connected)?.epoch == epoch)
                         FailureCode.FINGERPRINT_MISMATCH.text() else UiText.res(R.string.reset_failure_not_connected_kept))
                 running || ui == ResetUi.Captured ->
-                    fail(if (sent) afterResetFailure() else beforeResetFailure(next, next.failure))
+                    fail(if (sent || reopening) afterResetFailure() else beforeResetFailure(next, next.failure))
             }
             else -> Unit
         }

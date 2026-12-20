@@ -83,13 +83,34 @@ internal class AndroidBackupStore(private val root: File) : BackupStore {
         return root.child("reset-backups").child(recordId + suffix)
     }
 
+    // A later BACKUP can be cancelled. Keep the image approved for reset independently.
+    private fun recovery(recordId: String, key: String?): File {
+        val dir = requireNotNull(file(recordId).parentFile)
+        require(key == null || key.matches(Regex("[a-f0-9]{64}")))
+        return dir.child("$recordId.${key ?: "usb"}.restore")
+    }
+
+    override fun keepForRestore(recordId: String, key: String?, bytes: ByteArray) {
+        recovery(recordId, key).replace(bytes, verify = true)
+    }
+
+    override fun readForRestore(recordId: String, key: String?): ByteArray? {
+        val saved = recovery(recordId, key).load()
+        // Older confirmed .bin files have no unit key. Never open them on a serial-bearing unit.
+        if (saved == null && key == null) return read(recordId)
+        return saved?.takeIf { it.isNotEmpty() }
+    }
+
     private fun File.load() = if (Files.notExists(toPath())) null else readBytes()
 
     override fun save(recordId: String, bytes: ByteArray) = file(recordId).replace(bytes)
     override fun saveKeepingPrevious(recordId: String, bytes: ByteArray) {
         val current = file(recordId)
         // Keep the active file intact until both the archive and its replacement are durable.
-        current.load()?.let { previous ->
+        val previous = current.load()
+        val legacy = recovery(recordId, null)
+        if (Files.notExists(legacy.toPath())) legacy.replace(previous ?: byteArrayOf(), verify = true)
+        if (previous != null) {
             val archive = requireNotNull(current.parentFile).child("$recordId.${UUID.randomUUID()}.bin")
             archive.replace(previous, verify = true)
         }

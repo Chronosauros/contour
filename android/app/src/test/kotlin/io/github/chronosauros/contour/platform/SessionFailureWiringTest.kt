@@ -144,6 +144,10 @@ internal class SessionFailureWiringTest : AppSessionFixture() {
         device.reset.confirm()
         advanceTimeBy(60_001)
         flush()
+        assertEquals(ResetUi.Running(ResetUi.Step.REPLUG), device.reset.ui)
+        assertNull(device.reset.returned)
+        device.reset.replug(null)
+        flush()
         failed(R.string.reset_failure_not_replugged, true)
         val before = tx
         device.reset.restore()
@@ -158,6 +162,9 @@ internal class SessionFailureWiringTest : AppSessionFixture() {
         flush()
         beforeRead = { throw LinkTimeoutException("no reply") }
         advanceTimeBy(121)
+        flush()
+        assertEquals(ResetUi.Running(ResetUi.Step.REPLUG), device.reset.ui)
+        device.reset.replug(assertNotNull(device.reset.returned))
         flush()
         failed(R.string.reset_failure_read_after, true)
     }

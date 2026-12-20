@@ -25,6 +25,7 @@ internal class AndroidUsbHost(
 ) : LinkOpener {
     private val manager by lazy { context.getSystemService(UsbManager::class.java) }
     private val permission = "${context.packageName}.SESSION_USB_PERMISSION"
+    var onPermissionDenied: ((PhysicalEndpointId) -> Unit)? = null
     private class Seen(val device: UsbDevice, val endpoint: AttachedEndpoint, val since: Long)
     @Volatile private var devices = emptyList<Seen>()
     private var running = false
@@ -41,6 +42,11 @@ internal class AndroidUsbHost(
                 publish(devices.map { it.endpoint })
             }
             refresh()
+            if (intent.action == permission) {
+                val id = intent.getStringExtra("endpoint") ?: return
+                val endpoint = devices.singleOrNull { it.endpoint.id.raw == id }?.endpoint ?: return
+                if (!endpoint.permitted) onPermissionDenied?.invoke(endpoint.id)
+            }
         }
     }
 
@@ -88,7 +94,7 @@ internal class AndroidUsbHost(
         val device = devices.singleOrNull { it.endpoint == endpoint }?.device ?: return
         if (manager.hasPermission(device)) return refresh()
         // The result is only a wake-up. Recheck the OS grant instead of trusting extras.
-        val intent = Intent(permission).setPackage(context.packageName)
+        val intent = Intent(permission).setPackage(context.packageName).putExtra("endpoint", endpoint.id.raw)
         manager.requestPermission(device, PendingIntent.getBroadcast(context, device.deviceId, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT))
     }

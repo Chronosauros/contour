@@ -102,7 +102,10 @@ sealed interface VerificationResult {
 data class TempResult(val framesSent: Int)
 data class ProbeResult(val family: FamilyId, val summary: String, val frames: List<LogEntry>)
 
-data class ResetRestoreResult(val lines: List<String>, val ok: Boolean)
+data class RestoreSetting(val id: String, val label: String, val value: Int)
+data class ResetRestoreResult(
+    val lines: List<String>, val ok: Boolean, val finalSetting: RestoreSetting? = null,
+)
 class InexactBackupException : IllegalStateException("Reset backup did not round-trip")
 
 interface ResetDriver {
@@ -137,6 +140,11 @@ fun Profile.forDeviceWrite(): Profile? {
         it.enabled
     }
     return copy(bands = active)
+}
+
+/** A/B changes only active gains from the last read. A full RAM curve is a separate operation. */
+interface RamComparisonWriter {
+    @GuardedWrite suspend fun writeComparison(target: List<Band>): TempResult
 }
 
 interface SlotNameWriter {
@@ -181,6 +189,10 @@ data class ReplugEvidence(
 
 /** A reset which requires a physical unplug before any comparison or restore. */
 interface ReplugResetDriver : ResetDriver {
+    /** Compare a confirmed capture from app storage. Never issue another reset ticket. */
+    @GuardedWrite
+    suspend fun compareSaved(backup: ByteArray, evidence: ReplugEvidence): List<String>
+
     @GuardedWrite
     suspend fun compareAfterReplug(previous: ReplugResetDriver, evidence: ReplugEvidence): List<String>
 }

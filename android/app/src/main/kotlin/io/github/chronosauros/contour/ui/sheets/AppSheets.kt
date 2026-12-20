@@ -37,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -148,7 +149,8 @@ fun SheetFrame(onDismiss: () -> Unit, dismissible: Boolean = true, doneHandle: B
     // It is the sheet's first row, not Material's dragHandle: in that slot Material wraps it in a clickable of its own, two clickables on one spot
     // (Google Play pre-launch report 1.8.3: "Multiple clickable items share this location").
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (dismissible) onDismiss() },
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = dismissible),
         sheetState = state,
         dragHandle = if (doneHandle) null else ({ BottomSheetDefaults.DragHandle() }),
     ) {
@@ -177,7 +179,13 @@ private fun SheetTitle(text: String) {
  * grab handle (owner 16.11.2026: no DONE or REORDER PROFILES buttons; the icons get the room).
  */
 @Composable
-fun EditSheet(model: AppModel, id: String, onDone: () -> Unit, onSaveTxt: (profileId: String, fileName: String) -> Unit) {
+fun EditSheet(
+    model: AppModel,
+    id: String,
+    onDone: () -> Unit,
+    onSaveTxt: (profileId: String, fileName: String) -> Unit,
+    onDelete: () -> Unit,
+) {
     val p = model.byId(id) ?: return onDone()
     val context = LocalContext.current
     var name by remember(id) { mutableStateOf(p.name) }
@@ -255,6 +263,7 @@ fun EditSheet(model: AppModel, id: String, onDone: () -> Unit, onSaveTxt: (profi
             AppButton(stringResource(R.string.edit_duplicate), { model.duplicate(id); onDone() }, Modifier.weight(1f).testTag("edit_duplicate"))
             AppButton(stringResource(R.string.action_clear_eq), { model.clearEq(id); onDone() }, Modifier.weight(1f).testTag("edit_clear"), enabled = !clear)
         }
+        AppButton(stringResource(R.string.library_action_delete), onDelete, Modifier.fillMaxWidth().testTag("edit_delete"))
     }
 }
 
@@ -723,6 +732,7 @@ fun FactoryResetSheet(device: AppSession) {
     val busy = state is ResetUi.Running || state == ResetUi.Restoring
     val close = { device.reset.dismiss() }
     SheetFrame(close, dismissible = !busy) {
+        val reopening = device.reset.reopening
         when (state) {
             ResetUi.Idle -> Unit
             ResetUi.Confirm, ResetUi.Captured -> {
@@ -738,13 +748,13 @@ fun FactoryResetSheet(device: AppSession) {
                 AppButton(stringResource(R.string.action_cancel), { device.reset.dismiss() }, Modifier.fillMaxWidth().testTag("reset_cancel"))
             }
             is ResetUi.Running -> {
-                SheetTitle(stringResource(R.string.dac_factory_reset))
+                SheetTitle(stringResource(if (reopening) R.string.reset_compare_copy else R.string.dac_factory_reset))
                 Text(stringResource(when (state.step) {
                     ResetUi.Step.COPY -> R.string.reset_step_copy
                     ResetUi.Step.SEND -> R.string.reset_step_send
                     ResetUi.Step.REPLUG -> R.string.reset_step_replug
                     ResetUi.Step.WAIT -> R.string.reset_step_wait
-                    ResetUi.Step.READ -> R.string.reset_step_read
+                    ResetUi.Step.READ -> if (reopening) R.string.dac_footer_reading else R.string.reset_step_read
                 }), style = Type.segment, color = pal.text, modifier = Modifier.testTag("reset_step"))
                 Text(
                     stringResource(if (state.step == ResetUi.Step.REPLUG) R.string.reset_replug_note else R.string.reset_do_not_unplug),
@@ -752,19 +762,26 @@ fun FactoryResetSheet(device: AppSession) {
                 )
                 if (device.permission != null) AppButton(stringResource(R.string.hold_tap_to_connect),
                     { device.connect() }, Modifier.fillMaxWidth())
-                if (state.step == ResetUi.Step.REPLUG) AppButton(stringResource(R.string.reset_stop_waiting), { device.reset.dismiss() }, Modifier.fillMaxWidth().testTag("reset_stop_waiting"))
+                if (state.step == ResetUi.Step.REPLUG) {
+                    device.reset.returned?.let { id ->
+                        AppButton(stringResource(R.string.reset_reconnected),
+                            { device.reset.replug(id) }, Modifier.fillMaxWidth(), primary = true)
+                    }
+                    AppButton(stringResource(R.string.reset_stop_waiting),
+                        { device.reset.replug(null) }, Modifier.fillMaxWidth().testTag("reset_stop_waiting"))
+                }
             }
             is ResetUi.Result -> {
-                SheetTitle(stringResource(R.string.reset_sent_title))
+                SheetTitle(stringResource(if (reopening) R.string.reset_compare_copy else R.string.reset_sent_title))
                 if (state.changes.isEmpty() && device.reset.needsReplug) Text(
-                    stringResource(R.string.reset_unchanged),
+                    stringResource(if (reopening) R.string.tone_choice_none else R.string.reset_unchanged),
                     style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("reset_unchanged"),
                 ) else if (state.changes.isNotEmpty()) {
-                    Text(stringResource(R.string.reset_changed), style = Type.label, color = pal.textDim)
+                    Text(stringResource(if (reopening) R.string.reset_differences else R.string.reset_changed), style = Type.label, color = pal.textDim)
                     Text(state.changes.joinToString("\n") { CoreText.translateResetLine(context, it) }, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("reset_changes"))
                 }
                 state.sentNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Text(
+                if (!reopening) Text(
                     stringResource(R.string.reset_copy_saved_before, state.backupFile),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -772,7 +789,7 @@ fun FactoryResetSheet(device: AppSession) {
                 AppButton(stringResource(R.string.action_done), { device.reset.dismiss() }, Modifier.fillMaxWidth().testTag("reset_done"))
             }
             ResetUi.Restoring -> {
-                SheetTitle(stringResource(R.string.reset_restoring_title))
+                SheetTitle(stringResource(if (device.verifyingSave) R.string.reset_step_wait else R.string.reset_restoring_title))
                 Text(
                     stringResource(if (!device.reset.needsReplug) R.string.reset_restoring_walkplay else R.string.reset_restoring_fiio),
                     style = MaterialTheme.typography.bodyLarge,
@@ -792,9 +809,9 @@ fun FactoryResetSheet(device: AppSession) {
                 AppButton(stringResource(R.string.action_done), { device.reset.dismiss() }, Modifier.fillMaxWidth().testTag("reset_done"), primary = true)
             }
             is ResetUi.Failed -> {
-                SheetTitle(stringResource(R.string.reset_stopped_title))
+                SheetTitle(stringResource(if (reopening) R.string.reset_compare_copy else R.string.reset_stopped_title))
                 Text(state.reason.asString(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("reset_failed"))
-                Text(
+                if (!reopening) Text(
                     stringResource(when {
                         state.sent -> R.string.reset_stopped_sent
                         device.reset.needsReplug -> R.string.reset_stopped_not_sent
@@ -802,7 +819,7 @@ fun FactoryResetSheet(device: AppSession) {
                     }),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                state.backupFile?.let {
+                if (!reopening) state.backupFile?.let {
                     Text(stringResource(R.string.reset_copy_saved, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (state.canRestore) AppButton(stringResource(R.string.reset_write_back), { device.reset.restore() }, Modifier.fillMaxWidth().testTag("reset_restore"), primary = true)

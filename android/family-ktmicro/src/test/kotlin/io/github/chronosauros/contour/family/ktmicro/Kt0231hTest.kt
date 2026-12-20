@@ -48,9 +48,9 @@ class Kt0231hTest {
     private fun KtTestLink.checkBands() {
         assertEquals((0x34..0x40).toList(), written)
         assertEquals(1, value(0x34)[0])
-        assertEquals(listOf(0x14, 0, 0x64, 0), value(0x35))
+        assertEquals(listOf(0x14, 0, 0xc8, 0), value(0x35))
         assertEquals(listOf(0xe8, 3, 0, 0), value(0x36))
-        assertEquals(listOf(0x0f, 0, 0xdc, 5), value(0x39))
+        assertEquals(listOf(0x0f, 0, 0xb8, 0x0b), value(0x39))
         assertEquals(listOf(0xd0, 7, 0, 0), value(0x3a))
         assertEquals(listOf(0, 0, 0x64, 0), value(0x3b))
         assertTrue(tx.all { (r, op) -> when (op) {
@@ -88,7 +88,7 @@ class Kt0231hTest {
         assertEquals(0x34, model.registers.enableRegister)
         assertEquals((0x35..0x40).toList(), model.registers.bands.flatMap { listOf(it.gainFrequency, it.qType) })
         assertEquals(6, model.bandCount)
-        assertEquals(24000.0, model.designRateHz)
+        assertEquals(48000.0, model.designRateHz)
         assertTrue(model.saveOnSend && !model.resetOffered)
         assertNull(model.globalGainUserSteps)
         assertNull(model.record.peq.stored.preamp)
@@ -155,7 +155,7 @@ class Kt0231hTest {
 
     @Test fun chorusAndImplausibleRegistersNeverReachAWrite() = exercise {
         for ((reg, value) in listOf(0x3f to byteArrayOf(0xbc.toByte(), 2, 0, 0), 0x37 to ByteArray(4),
-            0x40 to ByteArray(4), 0x34 to "ABCD".encodeToByteArray(), 0x35 to byteArrayOf(0, 0, 0x27, 0x3d))) {
+            0x40 to ByteArray(4), 0x34 to "ABCD".encodeToByteArray(), 0x35 to byteArrayOf(0, 0, 0xc1.toByte(), 0x5d))) {
             val u = pj3().apply { regs[reg] = value }
             val session = KtSuspendSession(model, u)
             assertFailsWith<IllegalArgumentException> { session.write(profile, true) }

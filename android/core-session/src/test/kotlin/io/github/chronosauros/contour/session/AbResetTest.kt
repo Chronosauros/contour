@@ -4,12 +4,61 @@ import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.device.*
 import io.github.chronosauros.contour.device.WriteRefusalCode.*
 import io.github.chronosauros.contour.family.ktmicro.KtTestLink
+import io.github.chronosauros.contour.family.walkplay.WalkPlayWire as Wire
 import kotlin.test.*
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 
 class AbResetTest {
+    @Test fun microFlatHasNoTransitionOrApply() = runTest {
+        val f = HubFixture(this)
+        val link = f.walk()
+        f.attach(f.usb("crinear-protocol-micro"), link)
+        val ab = f.hub.ab
+        val attempt = runCatching { ab.switchRam(true, f.epoch, true) }
+        val entry = link.sent.size
+        ab.exit(f.epoch, true)
+        assertEquals(0 to 0, entry to (link.sent.size - entry))
+        assertEquals(RAM_AB_NOT_PROVEN, assertIs<WriteRefusedException>(attempt.exceptionOrNull()).code)
+        assertEquals(AbMode.NONE, f.hub.uiState.value.capabilities?.abMode)
+        assertIs<AbState.Idle>(f.hub.uiState.value.ab)
+        assertNull(f.hub.uiState.value.verification)
+    }
+
+    @Test fun microUnknownActiveTypeCannotBeRestoredAsPeak() = runTest {
+        val f = HubFixture(this)
+        val link = f.walk()
+        val row = Wire.bandWriteReport(link.d.model.flat[3].copy(gainDb = -3.0), 1)
+        row[34] = 127
+        link.send(75, ReportKind.OUTPUT, row.copyOfRange(1, 64))
+        link.sent.clear()
+        f.attach(f.usb("crinear-protocol-micro"), link)
+        refused(RAM_AB_NOT_PROVEN) { f.hub.ab.switchRam(true, f.epoch, true) }
+        assertTrue(link.sent.isEmpty())
+    }
+
+    @Test fun microSparseBandKeepsPhysicalIndexAndRegisters() = runTest {
+        val f = HubFixture(this)
+        val link = f.walk()
+        val a = Wire.bandWrite(3, curve.bands.single().copy(q = 181.0 / 256, gainDb = -769.0 / 256), link.d.model.caps)
+        fun payload(w: Wire.BandWrite) = Wire.bandWriteReport(w, 1).copyOfRange(1, 64)
+        link.send(75, ReportKind.OUTPUT, payload(a))
+        link.send(75, ReportKind.OUTPUT, payload(link.d.model.flat[1]).also { it[27] = 0; it[28] = 0 })
+        f.attach(f.usb("crinear-protocol-micro"), link)
+        assertFalse(f.read.bands[1].enabled)
+        link.sent.clear()
+        val ab = f.hub.ab
+        ab.switchRam(true, f.epoch, true)
+        val count = link.sent.size
+        ab.exit(f.epoch, true)
+        assertEquals(2 to 2, count to (link.sent.size - count))
+        assertContentEquals(payload(a.copy(gainDb = 0.0)), link.sent[0])
+        assertContentEquals(payload(a), link.sent[2])
+        for (i in listOf(1, 3)) assertContentEquals(Wire.report(1, 10, 4, 0, 0, 255, 255).copyOfRange(1, 64), link.sent[i])
+    }
+
     @Test fun microOnlyTemporaryFramesAndRestoresAWithoutVerified() = runTest {
         val f = HubFixture(this)
         val link = f.walk()
@@ -131,38 +180,31 @@ class AbResetTest {
         refused(TOKEN_USED) { flow.restore(copy, f.epoch, true) }
     }
 
-    @Test fun ka15AndMelodyOfferResetInReleaseButRequireConsentBeforeAnyTransfer() = runTest {
-        for (id in listOf("fiio-ka15", "snowsky-melody")) {
-            val f = HubFixture(this, channel = ReleaseChannel.RELEASE)
-            val link = f.fiio(id)
-            f.attach(f.usb(id), link)
-            link.events.clear()
-            val caps = assertNotNull(f.hub.uiState.value.capabilities)
-            assertTrue(caps.canReset && caps.resetPolicy.enabled && caps.resetPolicy.proven, id)
-            refused(PLATFORM_BLOCKED) { f.hub.reset.captureBackup(f.epoch, false) }
-            assertTrue(link.events.isEmpty(), id)
+    @Test fun ka15AndMelodyOfferResetInBetaAndReleaseButRequireConsentBeforeAnyTransfer() = runTest {
+        for (channel in listOf(ReleaseChannel.BETA, ReleaseChannel.RELEASE)) {
+            for (id in listOf("fiio-ka15", "snowsky-melody")) {
+                val f = HubFixture(this, channel = channel)
+                val link = f.fiio(id)
+                f.attach(f.usb(id), link)
+                link.events.clear()
+                val caps = assertNotNull(f.hub.uiState.value.capabilities)
+                assertTrue(caps.canReset && caps.resetPolicy.enabled && caps.resetPolicy.proven, id)
+                refused(PLATFORM_BLOCKED) { f.hub.reset.captureBackup(f.epoch, false) }
+                assertTrue(link.events.isEmpty(), id)
+            }
         }
     }
 
-    // Owner decision D241: beta 2 ships without FACTORY RESET on KA15 and Melody, as beta 1 did.
-    @Test fun ka15AndMelodyResetHiddenAndBlockedBeforeAnyTransferInBeta() = runTest {
-        for (id in listOf("fiio-ka15", "snowsky-melody")) {
-            val f = HubFixture(this, channel = ReleaseChannel.BETA)
-            val link = f.fiio(id)
-            f.attach(f.usb(id), link)
-            link.events.clear()
-            val caps = assertNotNull(f.hub.uiState.value.capabilities)
-            assertFalse(caps.canReset || caps.resetPolicy.offered || caps.resetPolicy.enabled, id)
-            refused(PLATFORM_BLOCKED) { f.hub.reset.captureBackup(f.epoch, true) }
-            assertTrue(link.events.isEmpty(), id)
-        }
-    }
-
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test fun ka15RequiresAnObservedReplugAndFreshRestoreGesture() = runTest {
         val f = HubFixture(this, channel = ReleaseChannel.REVIEW)
         val link = f.fiio()
         val e = f.usb("fiio-ka15")
+        f.attach(f.usb("fiio-ka15", "initial", alternate = true), link)
+        val switch = f.setting(value = 1)
+        f.show()
         f.attach(e, link)
+        assertIs<VerificationResult.Verified>(switch.awaitVerification())
         val start = f.read
         val epoch = f.epoch
         val flow = f.hub.reset
@@ -176,9 +218,18 @@ class AbResetTest {
         assertIs<ResetState.ReadyToRestore>(f.hub.uiState.value.reset)
         assertEquals(epoch + 1, f.epoch)
         refused(EPOCH_MISMATCH) { flow.restore(copy, epoch, true) }
-        val report = flow.restore(copy, f.epoch, true)
+        assertEquals(0, f.read.settings["uac"])
+        val restoring = async { flow.restore(copy, f.epoch, true) }
+        runCurrent()
+        assertIs<HubState.AwaitingReturn>(f.state)
+        assertEquals(32 to 1, link.writes.last())
+        assertFalse(restoring.isCompleted)
+        f.show()
+        f.attach(f.usb("fiio-ka15", "audio", alternate = true), link)
+        val report = restoring.await()
         assertTrue(report.ok)
-        assertTrue(report.lines.isNotEmpty())
+        assertEquals("USB AUDIO: restored", report.lines.last())
+        assertEquals(start.settings["uac"], f.read.settings["uac"])
         assertEquals(start.fingerprint, f.read.fingerprint)
         assertEquals(1, link.writes.count { it.first == 33 })
         assertEquals(3, link.writes.count { it.first == 25 })

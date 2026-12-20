@@ -5,6 +5,7 @@ import androidx.compose.runtime.*
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.*
 import io.github.chronosauros.contour.device.*
+import io.github.chronosauros.contour.platform.nameDigest
 import io.github.chronosauros.contour.session.*
 import io.github.chronosauros.contour.ui.CoreText
 import io.github.chronosauros.contour.ui.UiText
@@ -70,6 +71,21 @@ internal class SessionProfiles(
         else if (value == null) memory.remove(key) else memory[key] = value
     }
 
+    // A link alone can refer to a manually imported or sent profile.
+    private fun stamp(p: Profile) = p.id + ":" + nameDigest(Json.encodeToString(Profile.serializer(), p))
+
+    fun rememberImport(key: String, p: Profile) = put(key, stamp(p))
+
+    fun untouchedImport(key: String, model: AppModel): Profile? {
+        val original = get(key) ?: return null
+        return model.byId(original.substringBefore(':'))?.takeIf {
+            !it.archived && it.id !in model.pendingDeletes && model.savedProfile(it) == it && stamp(it) == original
+        }
+    }
+
+    fun rememberDestination(bank: String, slot: Int) = put("destination:$bank", slot.toString())
+    fun destination(bank: String) = get("destination:$bank")?.toIntOrNull()
+
     fun link(s: DacRead): String? {
         val slot = s.raw.activeSlot?.takeIf { it.kind == SlotKind.USER }?.index ?: return null
         val legacy = s.raw.legacyProfileLink
@@ -118,6 +134,7 @@ internal class SessionProfiles(
     private var confirmed: Pair<DacRead, String>? = null
     private var matchedRead by mutableStateOf<DacRead?>(null)
     private var matches by mutableStateOf<Map<Profile, Profile>>(emptyMap())
+    fun compared(s: DacRead, p: Profile) = s === matchedRead && p in answers
     fun holds(s: DacRead, p: Profile) = s === matchedRead && p in matches
     fun fitted(s: DacRead, p: Profile) = if (s === matchedRead) matches[p]?.takeUnless { it == p } else null
 

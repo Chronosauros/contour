@@ -54,7 +54,7 @@ internal class SessionLifecycle {
 
     fun expect(wait: PendingReturn) {
         check(pending == null && connected === wait.previous)
-        if (wait.reset != null) needsUnplug = wait.previous.candidate.endpoint.id
+        if (wait.reset?.sendingReset == true) needsUnplug = wait.previous.candidate.endpoint.id
         wait.previous.receipt = wait.result
         phase = Phase.Linked(wait.previous, wait)
     }

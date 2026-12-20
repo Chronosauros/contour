@@ -611,7 +611,10 @@
     <string name="reset_step_replug">请重新插拔 DAC</string>
     <string name="reset_step_wait">正在等待 DAC 重新连接</string>
     <string name="reset_step_read">正在重新读取 DAC</string>
-    <string name="reset_replug_note">恢复出厂指令已发送。请现在重新插拔 DAC；Contour 检测到 DAC 重新连接后会继续。</string>
+    <string name="reset_replug_note">重新插拔连接线后，请确认是同一台 DAC。</string>
+    <string name="reset_reconnected">已重新插入同一台 DAC</string>
+    <string name="reset_compare_copy">对比已保存的备份</string>
+    <string name="reset_differences">已保存的备份 → 当前 DAC</string>
     <string name="reset_do_not_unplug">请勿拔下 DAC。</string>
     <string name="reset_stop_waiting">停止等待</string>
     <!-- After the reset -->

@@ -64,7 +64,7 @@ fun DeviceStatus(device: AppSession, onService: () -> Unit, modifier: Modifier =
         device.busy -> R.string.status_busy
         report != null -> if (newDac) R.string.status_new_dac else R.string.status_usb_audio
         noDac -> R.string.status_no_dac
-        device.requiresWatch && device.link == Link.CONNECTED -> R.string.status_test
+        device.addedDac != null && device.link == Link.CONNECTED -> R.string.status_test
         else -> R.string.status_connected
     })
     val on = device.link == Link.CONNECTED

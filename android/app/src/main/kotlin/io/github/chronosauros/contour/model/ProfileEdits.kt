@@ -11,7 +11,6 @@ import io.github.chronosauros.contour.ui.UiText
 import kotlin.math.ln
 import kotlin.math.sqrt
 import io.github.chronosauros.contour.session.DeviceEditorSpec
-import io.github.chronosauros.contour.model.AppModel.SentChange
 
 // ---- editing --------------------------------------------------------------------------------------
 
@@ -34,10 +33,14 @@ fun AppModel.update(id: String? = currentId, transform: (Profile) -> Profile) {
 
 // ---- history ------------------------------------------------------------------------------------
 
+/** Keep the original EQ even when intermediate steps age out. */
+internal fun List<EqState>.limitUndo(): List<EqState> =
+    if (size <= AppModel.HISTORY_MAX) this else listOf(first()) + takeLast(AppModel.HISTORY_MAX - 1)
+
 /** A new step: [before] goes on top of UNDO and REDO is gone. */
 private fun AppModel.record(id: String, before: EqState) {
     val h = history[id] ?: ProfileHistory()
-    history[id] = h.copy(undo = (h.undo + before).takeLast(AppModel.HISTORY_MAX), redo = emptyList())
+    history[id] = h.copy(undo = (h.undo + before).limitUndo(), redo = emptyList())
 }
 
 /** A finger went down on Tune: everything it changes until the last finger is up is one step. */
@@ -76,23 +79,8 @@ private fun AppModel.applyEq(id: String, s: EqState) {
 fun AppModel.canUndo(p: Profile?): Boolean = p != null && history[p.id]?.undo?.isNotEmpty() == true
 fun AppModel.canRedo(p: Profile?): Boolean = p != null && history[p.id]?.redo?.isNotEmpty() == true
 
-/** RESTORE has something to bring back: the working copy (the profile's own EQ) differs from its SAVED version (EDITED). */
-fun AppModel.canRevertToSent(p: Profile?): Boolean {
-    val s = p?.let { history[it.id]?.sent } ?: return false
-    return s != EqState(p)
-}
-
-/** The bands of the SAVED version, which is what a Library card draws; the working copy for a profile without one. */
-fun AppModel.savedBands(p: Profile): List<Band> = history[p.id]?.sent?.bands ?: p.bands
-
-/** The complete EQ drawn by a Library card, including its saved preamp for DAC matching. */
+/** Internal checkpoint used to match DAC reads and preserve backups. */
 fun AppModel.savedProfile(p: Profile): Profile = history[p.id]?.sent?.let { p.copy(bands = it.bands, preampDb = it.preampDb) } ?: p
-
-/**
- * The EQ behind [savedProfile] as one object: the SAVED version, or [p] itself while it has none. It is the same object for as long as that EQ stands
- * (an edit of the working copy does not replace it), so an answer that depends on the saved EQ alone can be kept between edits.
- */
-fun AppModel.savedEqKey(p: Profile): Any = history[p.id]?.sent ?: p
 
 fun AppModel.undo() {
     val p = current ?: return
@@ -106,22 +94,12 @@ fun AppModel.redo() {
     val p = current ?: return
     val h = history[p.id] ?: return
     val s = h.redo.lastOrNull() ?: return
-    history[p.id] = h.copy(undo = (h.undo + EqState(p)).takeLast(AppModel.HISTORY_MAX), redo = h.redo.dropLast(1))
-    applyEq(p.id, s)
-}
-
-/** Back to the SAVED version; one UNDO step like any other edit. */
-fun AppModel.revertToSent() {
-    val p = current ?: return
-    if (!canRevertToSent(p)) return
-    val s = history[p.id]?.sent ?: return
-    record(p.id, EqState(p))
+    history[p.id] = h.copy(undo = (h.undo + EqState(p)).limitUndo(), redo = h.redo.dropLast(1))
     applyEq(p.id, s)
 }
 
 internal fun AppModel.setSent(id: String, sent: EqState?) {
     history[id] = (history[id] ?: ProfileHistory()).copy(sent = sent)
-    sentRevision[id] = (sentRevision[id] ?: 0) + 1
 }
 
 /** HOLD TO SEND verified [p] on the DAC: it becomes the SAVED version of its profile. */
@@ -129,57 +107,6 @@ fun AppModel.markSent(p: Profile) {
     setSent(p.id, EqState(p))
     setLastSent(p.id)
 }
-
-/** Save every live profile, including archived ones, as its SAVED version, without a DAC send. */
-fun AppModel.saveAllAsSent(): Int {
-    if (loading || loadError || deleting || profiles.isEmpty()) return 0
-    val snapshots = profiles.associate { it.id to EqState(it) }
-    snapshots.forEach { (id, snapshot) -> setSent(id, snapshot) }
-    // One queued write for the complete batch; lastSentId still identifies the actual last DAC send.
-    saveStateNow()
-    return snapshots.size
-}
-
-/** What a Library RESTORE / SAVE did: nothing to do, or a change that [Changed.undo] takes back. */
-/** Library RESTORE: the EQ of [id] (any row, not only the current profile) back to its SAVED version; one UNDO step like [revertToSent]. */
-fun AppModel.restoreSent(id: String): SentChange {
-    val p = byId(id) ?: return SentChange.AlreadyThere
-    val sent = history[id]?.sent ?: return SentChange.NoCheckpoint
-    val before = EqState(p)
-    if (sent == before) return SentChange.AlreadyThere
-    record(id, before)
-    applyEq(id, sent)
-    return SentChange.Changed { undoRestoreSent(id, before, sent) }
-}
-
-/** The snackbar's UNDO of [restoreSent] (not gated by a newer save: it only puts the EQ back): while the profile still stands as the restore left it, the restore's own step is taken back. */
-private fun AppModel.undoRestoreSent(id: String, before: EqState, restored: EqState) {
-    val p = byId(id) ?: return
-    val h = history[id]
-    if (h != null && h.undo.lastOrNull() == before && EqState(p) == restored) history[id] = h.copy(undo = h.undo.dropLast(1))
-    else record(id, EqState(p))
-    applyEq(id, before)
-}
-
-/** Library SAVE: the EQ of [id] as it is now becomes its SAVED version. Only the saved version changes: never the EQ, never [lastSentId]. */
-fun AppModel.overwriteSent(id: String): SentChange {
-    val p = byId(id) ?: return SentChange.AlreadyThere
-    val now = EqState(p)
-    val h = history[id] ?: ProfileHistory()
-    if (h.sent == now) return SentChange.AlreadyThere
-    val previous = h.sent
-    setSent(id, now)
-    saveStateNow()
-    val revision = sentRevision[id]
-    return SentChange.Changed {
-        // UNDO puts the old saved version back, unless a send, a save-all or another SAVE has changed this profile's since
-        if (sentRevision[id] == revision && byId(id) != null) {
-            setSent(id, previous)
-            saveStateNow()
-        }
-    }
-}
-
 
 /** A pass filter (low, high, band, all) has no gain: it stays 0 however the band got here (type switch, node drag, slider). */
 private fun Band.passGainZero(): Band = if (type.isPass && gainDb != 0.0) copy(gainDb = 0.0) else this

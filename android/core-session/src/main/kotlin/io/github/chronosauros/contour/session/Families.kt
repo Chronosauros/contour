@@ -52,10 +52,6 @@ object Families {
         else -> HidHints()
     }
 
-    internal fun canRestoreRam(device: BoundDevice, bands: List<Band>): Boolean =
-        device is WalkPlayBoundDevice && WalkPlayPlanner(device.model)
-            .plan(bands, -WalkPlayPlanner.highShelfGainSum(bands)) is WalkPlayPlan.Ready
-
     // Both register design rates use a 48 kHz stream in the bound codec.
     internal fun assumes48kStream(record: DeviceRecord) = record.family == KtMicroFamilyDriver.id &&
         record.peq.acoustic.designRateHz?.value in setOf(24000.0, 48000.0)
@@ -149,8 +145,7 @@ object Families {
         return when (device) {
             is FiioBoundDevice -> {
                 val proven = FiioReset.proven(device.config)
-                // BETA hides reset until a missed replug can still write the saved copy back.
-                val offered = channel != ReleaseChannel.BETA && FiioReset.inApp(device.config)
+                val offered = FiioReset.inApp(device.config)
                 ResetPolicy(offered, proven, offered && (review || proven))
             }
             is WalkPlayBoundDevice -> {

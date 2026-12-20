@@ -50,8 +50,8 @@ class Sender internal constructor(private val model: AppModel, private val devic
         (device.destinationActive || it.publishedPreset) && profiles.holds(it, p)
     } == true
 
-    val savedOnDacIds by derivedStateOf {
-        model.profiles.filter { isOnDac(model.savedProfile(it)) }.map { it.id }.toSet()
+    val onDacIds by derivedStateOf {
+        model.profiles.filter(::isOnDac).map { it.id }.toSet()
     }
 
     class OnDacSimplified(val bands: List<Band>, val info: DeviceFit.Simplification)
@@ -188,8 +188,9 @@ class Sender internal constructor(private val model: AppModel, private val devic
             throw LinkClosedException("Target changed during fit")
         sendProgress = 0.1f
         val revision = device.state.readRevision
+        val sent: SendResult
         val verdict = try {
-            val sent = device.app.send.send(wire, SlotRef(index, SlotKind.USER), expectedEpoch = epoch,
+            sent = device.app.send.send(wire, SlotRef(index, SlotKind.USER), expectedEpoch = epoch,
                 explicitUserAction = true)
             sendProgress = 0.85f
             sent.verdict(s.raw)
@@ -206,6 +207,7 @@ class Sender internal constructor(private val model: AppModel, private val devic
             val read = device.snapshot?.takeIf { it.raw == back } ?: return verdict
             if (p.id != "dac") {
                 profiles.remember(read, p, out.profile, verified = true, uncertain = false)
+                if (sent !is SendResult.SkippedIdentical) device.rememberDestination(read)
                 if (out is DeviceFit.Out.Simplified) model.notice = Notice(UiText.res(R.string.send_eq_simplified))
                 if (device.slotPicker && (device.localNames || device.caps?.slots?.namesMode == NamesMode.APP)) {
                     runCatching { device.hub.slots.rememberName(back, p.name, device.connectionEpoch) }

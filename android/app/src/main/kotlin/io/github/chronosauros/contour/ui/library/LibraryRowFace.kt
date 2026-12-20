@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
@@ -37,8 +36,9 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.R
-import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.Profile
+import io.github.chronosauros.contour.core.ProfileHit
+import io.github.chronosauros.contour.core.SearchRange
 import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.ui.Grid
 import io.github.chronosauros.contour.ui.ResponseThumb
@@ -50,17 +50,21 @@ import kotlin.math.roundToInt
 /** The name of a row: the row name role a step smaller (17 sp), as in the index of the prototype. */
 internal val ROW_NAME = Type.rowName.copy(fontSize = 17.sp)
 
+private fun highlighted(text: String, ranges: List<SearchRange>?, color: Color) = buildAnnotatedString {
+    append(text)
+    ranges?.forEach { addStyle(SpanStyle(color = color), it.start, it.end) }
+}
+
 /** The sliding surface. Read the offset in placement and the lift in drawing. */
 @Composable
 internal fun LibraryRowFace(
     p: Profile?,
+    hit: ProfileHit?,
     name: String,
     current: Boolean,
-    edited: Boolean,
     dim: Boolean,
     onDac: Boolean,
     onDacNote: String?,
-    saved: List<Band>?,
     shelfForm: ShelfForm,
     surface: Color,
     hairline: Boolean,
@@ -107,27 +111,23 @@ internal fun LibraryRowFace(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    p.name,
+                    highlighted(p.name, hit?.nameRanges, c.text),
                     style = ROW_NAME,
-                    color = if (dim) c.textDim else c.text,
+                    color = if (dim || hit != null) c.textDim else c.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).graphicsLayer { alpha = faded },
                 )
-                // unsaved changes: the working copy differs from the SAVED version (SAVE / RESTORE would change something)
-                if (edited) {
-                    Spacer(Modifier.width(8.dp))
-                    Box(Modifier.size(6.dp).background(c.accent, CircleShape).testTag("row_${name}_edited"))
-                }
             }
             val sub = p.subtitle
             if (onDac || sub.isNotEmpty()) {
                 Spacer(Modifier.height(2.dp))
+                val subtitle = highlighted(sub, hit?.subtitleRanges, c.text)
                 val onDacWord = stringResource(R.string.library_on_dac)
                 val line = if (!onDac) null else buildAnnotatedString {
                     // EQ simplified goes right after ON DAC, in its colour, so a long subtitle is what the line cuts
                     withStyle(SpanStyle(color = c.accent)) { append(onDacWord); if (onDacNote != null) append(" · $onDacNote") }
-                    if (sub.isNotEmpty()) append(" · $sub")
+                    if (sub.isNotEmpty()) { append(" · "); append(subtitle) }
                 }
                 if (line != null && onDacNote != null) {
                     // "ON DAC · SIMPLIFIED 10 TO 8 BANDS" is longer than the line on most phones: it steps down to the small text size before it is cut
@@ -136,12 +136,11 @@ internal fun LibraryRowFace(
                 } else if (line != null) {
                     Text(line, style = Type.sub, color = c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("row_${name}_ondac"))
                 } else {
-                    Text(sub, style = Type.sub, color = if (dim) c.textMute else c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = Type.sub, color = if (dim) c.textMute else c.textDim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
-        // the curve is the SAVED version; RESTORE / SAVE live only behind the rightward swipe
         Spacer(Modifier.width(10.dp))
-        ResponseThumb(saved ?: p.bands, shelfForm, if (dim) c.textMute else c.textDim, Modifier.size(72.dp, 28.dp).graphicsLayer { alpha = faded })
+        ResponseThumb(p.bands, shelfForm, if (dim) c.textMute else c.textDim, Modifier.size(72.dp, 28.dp).graphicsLayer { alpha = faded })
     }
 }

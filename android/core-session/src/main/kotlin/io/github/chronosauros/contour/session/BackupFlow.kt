@@ -83,6 +83,20 @@ class BackupFlow {
         return changes
     }
 
+    internal suspend fun compareSaved(
+        returnedGuard: WriteGuard, previousGuard: WriteGuard, evidence: ReplugEvidence, backup: DeviceBackup,
+    ): List<String> {
+        if (step != Step.START) {
+            checkOwner(previousGuard, Step.AWAITING_REPLUG)
+            if (captured !== backup) refuse(FINGERPRINT_MISMATCH)
+        }
+        val changes = returnedGuard.compareSavedReset(previousGuard, evidence, backup.bytes())
+        owner = returnedGuard
+        captured = backup
+        step = Step.COMPARED
+        return changes
+    }
+
     suspend fun restore(
         guard: WriteGuard, token: ActionToken, epoch: Long, unit: UnitIdentity, backup: DeviceBackup,
     ): ResetRestoreResult {

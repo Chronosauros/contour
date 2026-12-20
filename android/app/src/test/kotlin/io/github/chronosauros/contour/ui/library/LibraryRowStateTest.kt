@@ -1,33 +1,21 @@
 package io.github.chronosauros.contour.ui.library
 
-import io.github.chronosauros.contour.ui.library.RowButton.*
 import io.github.chronosauros.contour.ui.library.RowKind.*
 import kotlin.test.*
 
 class LibraryRowStateTest {
-    @Test fun actionsByProfileAndSavedCopy() {
-        data class Case(
-            val kind: RowKind, val edited: Boolean, val tap: RowPress, val hold: RowPress,
-            val right: List<RowButton>, val left: List<RowButton>, val faded: Boolean,
-        )
-        val manage = listOf(ARCHIVE, DELETE)
-        val recover = listOf(UNARCHIVE, DELETE)
-        val changes = listOf(SAVE, RESTORE)
-        val cases = listOf(
-            Case(ACTIVE, false, RowPress.CHOOSE, RowPress.EDIT, manage, changes, true),
-            Case(ACTIVE, true, RowPress.CHOOSE, RowPress.EDIT, manage, changes, false),
-            Case(ARCHIVED, false, RowPress.CHOOSE, RowPress.EDIT, recover, emptyList(), false),
-            Case(ARCHIVED, true, RowPress.CHOOSE, RowPress.EDIT, recover, emptyList(), false),
-            Case(EMPTY, false, RowPress.CREATE, RowPress.IGNORE, listOf(SAVE_ALL), emptyList(), false),
-        )
-        for (c in cases) {
-            val row = LibraryRowState(c.kind, c.edited)
-            assertEquals(c.tap, row.tap(StripSide.NONE))
-            assertEquals(c.hold, row.longPress)
-            assertEquals(c.right, row.kind.right)
-            assertEquals(c.left, row.kind.left)
-            assertEquals(c.faded, row.fadeChanges)
-            assertEquals(c.right + c.left, row.accessibilityButtons)
+    @Test fun actionsByProfile() {
+        for (kind in RowKind.entries) {
+            val row = LibraryRowState(kind)
+            val tap = when (kind) {
+                ACTIVE -> RowPress.CHOOSE
+                ARCHIVED -> RowPress.RESTORE
+                EMPTY -> RowPress.CREATE
+            }
+            assertEquals(tap, row.tap(StripSide.NONE))
+            assertEquals(if (kind == EMPTY) RowPress.IGNORE else RowPress.EDIT, row.longPress)
+            assertEquals(kind != EMPTY, row.canDelete)
+            assertEquals(kind == ACTIVE, row.canSwipeDelete)
         }
     }
 
@@ -42,11 +30,11 @@ class LibraryRowStateTest {
         }
     }
 
-    @Test fun onlyTheOpenSideTakesTouchesEvenWhenSaveWouldBeANoOp() {
+    @Test fun onlyTheOpenSideTakesTouches() {
         for (kind in RowKind.entries) for (side in StripSide.entries) {
             val row = LibraryRowState(kind, open = side)
-            assertEquals(side == StripSide.RIGHT, row.acceptsTouch(StripSide.RIGHT))
-            assertEquals(side == StripSide.LEFT && kind == ACTIVE, row.acceptsTouch(StripSide.LEFT))
+            assertEquals(side == StripSide.RIGHT && kind != EMPTY, row.acceptsTouch(StripSide.RIGHT))
+            assertEquals(side == StripSide.LEFT && kind != EMPTY, row.acceptsTouch(StripSide.LEFT))
         }
     }
 
@@ -69,25 +57,21 @@ class LibraryRowStateTest {
         assertNull(second.change("second", StripSide.NONE))
     }
 
-    @Test fun swipingTowardEndLeavesArchiveAndNewSlotToThePager() {
+    @Test fun onlyNewSlotLeavesBothDirectionsToThePager() {
         for (kind in RowKind.entries) {
             val row = LibraryRowState(kind)
-            assertEquals(StripSide.RIGHT, row.dragSide(StripSide.NONE, towardStart = true))
-            assertEquals(if (kind == ACTIVE) StripSide.LEFT else StripSide.NONE, row.dragSide(StripSide.NONE, towardStart = false))
+            assertEquals(if (kind != EMPTY) StripSide.RIGHT else StripSide.NONE, row.dragSide(StripSide.NONE, towardStart = true))
+            assertEquals(if (kind != EMPTY) StripSide.LEFT else StripSide.NONE, row.dragSide(StripSide.NONE, towardStart = false))
         }
     }
 
     @Test fun halfARevealClosesAndOnlyAnOutwardFullDragCommitsTheFirstButton() {
-        assertEquals(SwipeEnd.CLOSE, swipeEnd(96f, 192f, armed = false))
-        assertEquals(SwipeEnd.OPEN, swipeEnd(97f, 192f, armed = false))
-        assertFalse(fullSwipeArmed(220f, 216f, null))
-        assertFalse(fullSwipeArmed(220f, 216f, 225f))
-        assertFalse(fullSwipeArmed(216f, 216f, 192f))
-        assertEquals(SwipeEnd.RUN_FIRST, swipeEnd(217f, 192f, fullSwipeArmed(217f, 216f, 192f)))
-        assertEquals(ARCHIVE, ACTIVE.right.first())
-        assertEquals(SAVE, ACTIVE.left.first())
-        assertEquals(UNARCHIVE, ARCHIVED.right.first())
-        assertEquals(SAVE_ALL, EMPTY.right.first())
+        assertEquals(SwipeEnd.CLOSE, swipeEnd(48f, 96f, armed = false))
+        assertEquals(SwipeEnd.OPEN, swipeEnd(49f, 96f, armed = false))
+        assertFalse(fullSwipeArmed(220f, 209f, null))
+        assertFalse(fullSwipeArmed(220f, 209f, 225f))
+        assertFalse(fullSwipeArmed(209f, 209f, 96f))
+        assertEquals(SwipeEnd.RUN_FIRST, swipeEnd(210f, 96f, fullSwipeArmed(210f, 209f, 96f)))
     }
 
     @Test fun reorderLeavesOnlyMovesOnActiveCards() {
@@ -97,7 +81,7 @@ class LibraryRowStateTest {
             assertEquals(RowPress.IGNORE, row.longPress)
             assertFalse(row.acceptsTouch(StripSide.RIGHT))
             assertEquals(StripSide.NONE, row.dragSide(StripSide.NONE, towardStart = true))
-            assertTrue(row.accessibilityButtons.isEmpty())
+            assertFalse(row.canDelete)
             assertEquals(kind == ACTIVE, row.canMoveUp(1))
             assertEquals(kind == ACTIVE, row.canMoveDown(1, 2))
         }

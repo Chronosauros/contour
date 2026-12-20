@@ -60,6 +60,7 @@ sealed interface HubState {
         val unit: UnitIdentity,
         val departure: Departure.Planned,
         val needsPermission: AttachedEndpoint? = null,
+        val replug: PhysicalEndpointId? = null,
     ) : HubState
     data class Ambiguous(
         val epoch: Long,

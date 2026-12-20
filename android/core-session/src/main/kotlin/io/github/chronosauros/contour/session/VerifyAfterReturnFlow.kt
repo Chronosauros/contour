@@ -26,9 +26,10 @@ internal class ReturnSnapshot(
 internal class PendingReturn(
     val previous: Connection,
     val departure: Departure.Planned,
-    val startedAtMs: Long,
+    startedAtMs: Long,
     private val ignoredBluetooth: Set<PhysicalEndpointId>,
     val reset: ResetFlow?,
+    val manual: Boolean = false,
 ) {
     val result = CompletableDeferred<VerificationResult>()
     var timer: Job? = null
@@ -69,7 +70,19 @@ internal class PendingReturn(
             (departure.withinMs / 1000).coerceAtLeast(1))
     }
 
-    fun expired(nowMs: Long) = nowMs - startedAtMs !in 0L until departure.withinMs.toLong()
+    // A USB mode switch can enumerate the DAC while the cable is still connected.
+    var startedAtMs = startedAtMs
+        private set
+    var confirmed: PhysicalEndpointId? = null
+        private set
+    fun confirm(id: PhysicalEndpointId, nowMs: Long) {
+        check(manual && sawMissing && transmitted && confirmed == null)
+        confirmed = id
+        startedAtMs = nowMs
+    }
+
+    fun expired(nowMs: Long) = (!manual || confirmed != null) &&
+        nowMs - startedAtMs !in 0L until departure.withinMs.toLong()
 
     fun snapshot(
         endpoints: List<AttachedEndpoint>, selection: EndpointSelection, target: Candidate?,
@@ -110,7 +123,9 @@ internal class PendingReturn(
 
         // The same record is already loaded. Bind its declared route using only the new serial.
         val bound = next.bind(overlay)
-        if (!matches(next, bound.unit) || (reset != null && !sawMissing)) return ReturnDecision.Reject(different)
+        if (!matches(next, bound.unit)) return ReturnDecision.Reject(different)
+        if (reset != null && !sawMissing)
+            return if (manual) ReturnDecision.Await(missing = false) else ReturnDecision.Reject(different)
         return if (transmitted) ReturnDecision.Verify(next, bound) else ReturnDecision.ReturnedDuringTx
     }
 

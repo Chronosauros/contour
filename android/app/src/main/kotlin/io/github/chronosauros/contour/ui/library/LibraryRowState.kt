@@ -1,7 +1,5 @@
 package io.github.chronosauros.contour.ui.library
 
-import io.github.chronosauros.contour.ui.library.RowButton.*
-
 /** Left and right are layout-relative. A drag towards the start reveals the right strip. */
 internal enum class StripSide { NONE, LEFT, RIGHT }
 
@@ -15,30 +13,18 @@ internal fun OpenStrip?.change(id: String, side: StripSide): OpenStrip? = when {
     else -> this
 }
 
-internal enum class RowButton { ARCHIVE, DELETE, UNARCHIVE, SAVE, RESTORE, SAVE_ALL }
-internal enum class RowPress { CHOOSE, CREATE, EDIT, CLOSE, IGNORE }
-
-/** The first button doubles as the full swipe. SAVE comes first, mirroring ARCHIVE. */
-internal enum class RowKind(val right: List<RowButton>, val left: List<RowButton> = emptyList()) {
-    ACTIVE(listOf(ARCHIVE, DELETE), listOf(SAVE, RESTORE)),
-    ARCHIVED(listOf(UNARCHIVE, DELETE)),
-    EMPTY(listOf(SAVE_ALL)),
-}
+internal enum class RowPress { CHOOSE, RESTORE, CREATE, EDIT, CLOSE, IGNORE }
+internal enum class RowKind { ACTIVE, ARCHIVED, EMPTY }
 
 internal data class LibraryRowState(
     val kind: RowKind,
-    val edited: Boolean = false,
     val reorder: Boolean = false,
     val open: StripSide = StripSide.NONE,
 ) {
-    // SAVE and RESTORE still take taps when faded. The operation reports whether it changed anything.
-    val fadeChanges get() = kind.left.isNotEmpty() && !edited
+    val canDelete get() = !reorder && kind != RowKind.EMPTY
+    val canSwipeDelete get() = !reorder && kind == RowKind.ACTIVE
 
-    fun acceptsTouch(side: StripSide) = !reorder && open == side && when (side) {
-        StripSide.NONE -> false
-        StripSide.LEFT -> kind.left.isNotEmpty()
-        StripSide.RIGHT -> kind.right.isNotEmpty()
-    }
+    fun acceptsTouch(side: StripSide) = canDelete && side != StripSide.NONE && open == side
 
     // A row caught mid-slide counts as open for the gesture only. The hint is a leftward hop.
     fun sideAtDown(offset: Float, nudging: Boolean) = when {
@@ -52,6 +38,7 @@ internal data class LibraryRowState(
         reorder -> RowPress.IGNORE
         atDown != StripSide.NONE -> RowPress.CLOSE
         kind == RowKind.EMPTY -> RowPress.CREATE
+        kind == RowKind.ARCHIVED -> RowPress.RESTORE
         else -> RowPress.CHOOSE
     }
 
@@ -59,17 +46,15 @@ internal data class LibraryRowState(
 
     /** An open row keeps its side. NONE leaves the drag to the pager. */
     fun dragSide(atDown: StripSide, towardStart: Boolean) = when {
-        reorder -> StripSide.NONE
+        !canDelete -> StripSide.NONE
         atDown != StripSide.NONE -> atDown
         towardStart -> StripSide.RIGHT
-        kind.left.isNotEmpty() -> StripSide.LEFT
-        else -> StripSide.NONE
+        else -> StripSide.LEFT
     }
 
     // TalkBack offers moves on active cards in both modes.
     fun canMoveUp(index: Int) = kind == RowKind.ACTIVE && index > 0
     fun canMoveDown(index: Int, lastIndex: Int) = kind == RowKind.ACTIVE && index < lastIndex
-    val accessibilityButtons get() = if (reorder) emptyList() else kind.right + kind.left
 }
 
 internal enum class SwipeEnd { RUN_FIRST, OPEN, CLOSE }

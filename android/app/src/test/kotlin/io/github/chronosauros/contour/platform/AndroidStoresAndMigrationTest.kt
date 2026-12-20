@@ -8,6 +8,8 @@ import io.github.chronosauros.contour.session.*
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.*
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 
@@ -22,10 +24,89 @@ internal fun privateFiles(root: File) {
     }
 }
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AndroidStoresAndMigrationTest {
     @get:Rule val folder = TemporaryFolder()
     private val root get() = folder.root
     private val ds3 = "fosi-audio-ds3"
+
+    private fun library(test: TestScope.(ProfileStore, () -> AppModel) -> Unit) = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(dispatcher)
+        try {
+            val store = ProfileStore(root)
+            val editors = DeviceEditors(realCatalog(), ReleaseChannel.REVIEW)
+            val names = ProfileNames(listOf("Low", "Mid", "Top"), { "Profile $it" }, "FROM DAC")
+            test(store) {
+                AppModel(store, backgroundScope, names, editors, dispatcher).also {
+                    it.load()
+                    runCurrent()
+                    assertFalse(it.loadError || it.saveError)
+                }
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun oldCheckpointBecomesUndoBottomOnlyOnce() = library { store, load ->
+        val initial = load()
+        val p = initial.active.first()
+        val other = initial.active.last()
+        val sent = EqState(p)
+        store.save(p.copy(preampDb = -1.0))
+        store.save(other.copy(archived = true))
+        store.saveState(store.loadState()!!.copy(lastOpen = other.id, undoMigrated = false))
+        val upgraded = load()
+        assertEquals(p.id, upgraded.currentId)
+        assertTrue(store.loadState()!!.undoMigrated)
+        assertEquals(listOf(sent), store.loadHistory().getValue(p.id).undo)
+        upgraded.undo()
+        assertEquals(sent, EqState(upgraded.current!!))
+        upgraded.redo()
+        upgraded.markSent(upgraded.current!!)
+        upgraded.update { it.copy(preampDb = -2.0) }
+        upgraded.flush()
+        runCurrent()
+        val before = store.loadHistory()
+        load()
+        assertEquals(before, store.loadHistory())
+        assertEquals(sent, before.getValue(p.id).undo.first())
+    }
+
+    @Test fun undoKeepsOriginalBeyondLimit() = library { store, load ->
+        val model = load()
+        val p = model.current!!
+        repeat(AppModel.HISTORY_MAX + 1) { n -> model.update { it.copy(preampDb = -(n + 1) / 10.0) } }
+        model.flush()
+        runCurrent()
+        val steps = store.loadHistory().getValue(p.id).undo
+        assertEquals(AppModel.HISTORY_MAX, steps.size)
+        assertEquals(EqState(p), steps.first())
+        assertEquals(-0.2, steps[1].preampDb)
+    }
+
+    @Test fun eraseAllUndoesOneBatchInOriginalOrder() = library { store, load ->
+        val model = load()
+        val keep = model.active[1]
+        model.setArchived(model.active.first().id, true)
+        model.setArchived(model.active.last().id, true)
+        val before = model.profiles.toList()
+        model.eraseAll()
+        runCurrent()
+        assertEquals(listOf(keep), model.profiles.toList())
+        val batch = assertNotNull(model.recentlyDeleted)
+        assertTrue(batch.all)
+        assertEquals(2, batch.count)
+        assertEquals(2, store.loadState()!!.deletedIds.size)
+        model.undoDelete(batch.id)
+        runCurrent()
+        assertTrue(store.loadState()!!.deletedIds.isEmpty())
+        val reopened = load()
+        assertEquals(before, reopened.profiles.toList())
+        assertEquals(keep.id, reopened.currentId)
+        assertEquals(before.map { it.id }.toSet(), store.loadHistory().keys)
+    }
 
     @Test fun upgradeReadsExistingStateFiltersHistoryAndTrimsWithoutRewritingFiles() {
         val bands = listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF,

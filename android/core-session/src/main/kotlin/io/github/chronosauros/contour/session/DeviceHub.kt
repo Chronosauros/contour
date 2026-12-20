@@ -39,7 +39,7 @@ class DeviceHub(
         val read = (next as? HubState.Connected)?.dacState
         val caps = read?.let {
             val c = checkNotNull(session.connected)
-            val effective = EffectiveCapabilities.of(c, it, channel, platform)
+            val effective = EffectiveCapabilities.of(c, it, channel, platform, reset)
             if (additionalWatch(c.candidate.endpoint)) effective.copy(requiresTesterWatch = true) else effective
         }
         val code = when (next) {
@@ -201,8 +201,12 @@ class DeviceHub(
 
     private suspend fun createConnection(next: Candidate, epoch: Long, binding: Families.Binding): Connection {
         val link = runner.open(opener, next.endpoint)
+        val wait = session.pending
+        val saved = if (wait?.reset != null && wait.confirmed == next.endpoint.id && wait.sawMissing)
+            ({ reset.savedCopy(next) }) else null
         val guard = WriteGuard(Families[next.entry.family], binding.device, link, epoch, binding.unit,
-            next.route, platform, next.usb, registerDeparture = { expectReturn(epoch, it) })
+            next.route, platform, next.usb, savedReset = saved,
+            registerDeparture = { expectReturn(epoch, it) })
         return Connection(epoch, next, binding, guard)
     }
 
@@ -271,16 +275,22 @@ class DeviceHub(
     }
 
     /** Runs synchronously inside WriteGuard before its first persistent frame. */
-    internal fun expectReturn(epoch: Long, departure: Departure.Planned, reset: ResetFlow? = null) {
+    internal fun expectReturn(epoch: Long, departure: Departure.Planned, reset: ResetFlow? = null,
+                              manual: Boolean = false) {
         runner.checkEpoch(epoch)
         val active = session.connected ?: stale()
         val ignored = endpoints.filter { it.transport == TransportKind.BT_RFCOMM }.map { it.id }.toSet()
-        val wait = PendingReturn(active, departure, clock.nowMs(), ignored, reset)
+        val wait = PendingReturn(active, departure, clock.nowMs(), ignored, reset, manual)
         session.expect(wait)
         ui.value = ui.value.copy(verification = null, scan = SlotScanState.Idle)
         awaiting(wait)
+        // The system chooser can cover the manual prompt. Time the read from confirmation.
+        if (!manual) startTimer(wait)
+    }
+
+    private fun startTimer(wait: PendingReturn) {
         wait.timer = runner.launch {
-            delay(departure.withinMs - (clock.nowMs() - wait.startedAtMs))
+            delay(wait.departure.withinMs - (clock.nowMs() - wait.startedAtMs))
             if (session.pending === wait) {
                 settle(wait, wait.timeout(state.value))
                 ui.value = ui.value.copy(failure = SessionFailure(FailureCode.TIMEOUT, BusyKind.VERIFY))
@@ -316,8 +326,13 @@ class DeviceHub(
             is ReturnDecision.NeedsPermission -> awaiting(wait, decision.endpoint)
             ReturnDecision.ReturnedDuringTx -> wait.returned()
             is ReturnDecision.Verify -> {
-                wait.returned()
-                open(decision.candidate, decision.binding)
+                val id = decision.candidate.endpoint.id
+                if (wait.manual && wait.confirmed != id) {
+                    awaiting(wait, replug = id)
+                } else {
+                    wait.returned()
+                    open(decision.candidate, decision.binding)
+                }
             }
             is ReturnDecision.Reject -> {
                 // A failed match can cross the deadline. Removal skips matching and samples time once.
@@ -331,8 +346,21 @@ class DeviceHub(
         return true
     }
 
-    private fun awaiting(wait: PendingReturn, endpoint: AttachedEndpoint? = null) {
-        display(HubState.AwaitingReturn(wait.previous.epoch, wait.previous.unit, wait.departure, endpoint))
+    suspend fun confirmResetReturn(epoch: Long, id: PhysicalEndpointId?) = runner.observe {
+        val wait = session.pending ?: return@observe
+        if (!wait.manual || wait.previous.epoch != epoch || !wait.transmitted || session.target != null) return@observe
+        if (id == null) {
+            abandon("Stopped waiting for reset")
+        } else {
+            if ((state.value as? HubState.AwaitingReturn)?.replug != id) return@observe
+            wait.confirm(id, clock.nowMs())
+            startTimer(wait)
+        }
+        update()
+    }
+
+    private fun awaiting(wait: PendingReturn, endpoint: AttachedEndpoint? = null, replug: PhysicalEndpointId? = null) {
+        display(HubState.AwaitingReturn(wait.previous.epoch, wait.previous.unit, wait.departure, endpoint, replug))
     }
 
     internal fun failedWrite(connection: Connection) {

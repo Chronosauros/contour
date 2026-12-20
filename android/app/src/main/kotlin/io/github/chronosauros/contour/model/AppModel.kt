@@ -31,8 +31,7 @@ import kotlinx.coroutines.channels.Channel
  * (snackbar gone, or the app stops), so UNDO can put the row back.
  *
  * Every change to a profile's EQ (bands, preamp) also records the state before it in that profile's history
- * (history.json): [undo] / [redo] step through it and [revertToSent] brings back the SAVED version (the Library's
- * [restoreSent] / [overwriteSent] do the same or replace it for any row).
+ * (history.json) for [undo] / [redo].
  * A touch on Tune ([beginGesture] .. [endGesture]) is one step however many values the drag went through.
  */
 class AppModel(private val store: ProfileStore, private val scope: CoroutineScope, val names: ProfileNames,
@@ -91,16 +90,19 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
         private set
     private var saveAfterRestore = false
     private val writes = Channel<WriteRequest>(Channel.UNLIMITED)
-    internal val pendingDeletes = HashMap<String, () -> Unit>()
-    var recentlyDeleted by mutableStateOf<Profile?>(null)
+    internal val pendingDeletes = HashSet<String>()
+    private class PendingBatch(val ids: Set<String>, val all: Boolean)
+    private val pendingBatches = HashMap<String, PendingBatch>()
+    class Deletion(val id: String, val name: String, val count: Int, val all: Boolean)
+    var recentlyDeleted by mutableStateOf<Deletion?>(null)
         private set
     var loading by mutableStateOf(true)
         private set
     var deleting by mutableStateOf(false)
         private set
 
-    /** Deleted rows waiting for their snackbar: id -> (profile, index in [profiles], was current). */
-    private val deleted = HashMap<String, Triple<Profile, Int, Boolean>>()
+    // Each snackbar owns one batch, keyed by its first profile id.
+    private val deleted = HashMap<String, List<IndexedValue<Profile>>>()
     private val deleteTimers = HashMap<String, Job>()
 
     init {
@@ -131,7 +133,9 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
                     } else {
                         request.changes.forEach { (id, value) -> if (dirty.containsKey(id) && dirty[id] == value) dirty.remove(id) }
                         saveError = false
-                        request.state.deletedIds.forEach { id -> pendingDeletes.remove(id)?.invoke() }
+                        request.state.deletedIds.forEach { id ->
+                            pendingBatches.remove(id)?.let { batch -> commitDelete(id, batch) }
+                        }
                         deleting = pendingDeletes.isNotEmpty()
                     }
                     if (restore != null && saveAfterRestore) {
@@ -194,16 +198,20 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
             val sorted = list.sortedWith(compareBy({ order.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }, { it.createdAt }))
             profiles.clear()
             profiles.addAll(sorted)
-            currentId = saved?.lastOpen?.takeIf { id -> sorted.any { it.id == id } } ?: sorted.firstOrNull { !it.archived }?.id
-            selectedBand = saved?.lastBand ?: 0
+            currentId = saved?.lastOpen?.takeIf { id -> sorted.any { it.id == id && !it.archived } } ?: sorted.firstOrNull { !it.archived }?.id
+            selectedBand = if (currentId == saved?.lastOpen) saved?.lastBand ?: 0 else 0
             lastSentId = saved?.lastSent
             seeded = saved?.seeded ?: true
             history.clear()
             history.putAll(loadedHistory.filterKeys { id -> sorted.any { it.id == id } })
-            // One-time migration: every profile (archived ones too) has a SAVED version. A LAST SENT checkpoint from before
-            // this rule already is the SAVED version; a profile without one starts with its current EQ as SAVED, so it is
-            // recoverable from now on and is not shown as EDITED.
-            sorted.forEach { p -> if (history[p.id]?.sent == null) history[p.id] = (history[p.id] ?: ProfileHistory()).copy(sent = EqState(p)) }
+            for (p in sorted) {
+                val h = history[p.id] ?: ProfileHistory()
+                val sent = h.sent
+                if (sent == null) history[p.id] = h.copy(sent = EqState(p))
+                else if (saved?.undoMigrated != true && sent != EqState(p) && h.undo.firstOrNull() != sent) {
+                    history[p.id] = h.copy(undo = (listOf(sent) + h.undo).limitUndo())
+                }
+            }
             clampSelection()
             loading = false
             // Normalize only after all referenced files have been verified/read.
@@ -228,7 +236,7 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
 
     private fun savedState() = SavedState(profiles.map { it.id }.filterNot { it in pendingDeletes },
         currentId?.takeUnless { it in pendingDeletes }, selectedBand, lastSentId, seeded,
-        deletedIds + pendingDeletes.keys)
+        deletedIds + pendingDeletes, undoMigrated = true)
 
     private fun enqueueWrite() {
         if (loading || loadError) return
@@ -275,6 +283,7 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
 
     /** Library tap: [id] becomes current and, with [open], the app slides to Tune (a DAC read on plug-in does not move the page). */
     fun choose(id: String, open: Boolean = true) {
+        if (byId(id)?.archived != false) return
         if (currentId != id) {
             currentId = id
             selectedBand = 0
@@ -307,82 +316,60 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
     internal var gestureOpen = false
     internal val gestureRecorded = HashMap<String, Pair<EqState, ProfileHistory>>()
 
-    /**
-     * Counts the changes of one profile's SAVED version (send, save-all, creation, SAVE). The snackbar UNDO of a Library SAVE
-     * is good only while that profile's count stands where the SAVE left it: a newer save of the same profile is never undone,
-     * a save of another profile does not matter. The UNDO of a RESTORE has no such gate (it restores the EQ, not the saved version).
-     */
-    internal val sentRevision = HashMap<String, Int>()
-
-    sealed interface SentChange {
-        data object NoCheckpoint : SentChange
-        data object AlreadyThere : SentChange
-        class Changed(val undo: () -> Unit) : SentChange
+    fun delete(id: String) {
+        if (byId(id)?.archived == true) queueDelete(setOf(id), all = false)
     }
 
-    fun delete(id: String) {
-        val i = profiles.indexOfFirst { it.id == id }
-        if (i < 0 || id in pendingDeletes) return
-        pendingDeletes[id] = {
-            commitDelete(id)
-        }
+    fun eraseAll() = queueDelete(archived.mapTo(linkedSetOf()) { it.id }, all = true)
+
+    private fun queueDelete(ids: Set<String>, all: Boolean) {
+        if (ids.isEmpty() || ids.any { it in pendingDeletes }) return
+        val key = ids.first()
+        pendingDeletes.addAll(ids)
+        pendingBatches[key] = PendingBatch(ids, all)
         deleting = true
         saveStateNow()
     }
 
-    private fun commitDelete(id: String) {
-        val i = profiles.indexOfFirst { it.id == id }
-        if (i < 0) return
-        val p = profiles.removeAt(i)
-        val wasCurrent = currentId == id
-        deleted[id] = Triple(p, i, wasCurrent)
-        recentlyDeleted = p
-        deletedIds.add(id)
-        if (wasCurrent) {
-            val after = profiles.drop(i).firstOrNull { it.archived == p.archived }
-                ?: profiles.take(i).lastOrNull { it.archived == p.archived }
-                ?: profiles.firstOrNull { !it.archived }
-            currentId = after?.id
-            selectedBand = 0
-            clampSelection()
-        }
-        saveStateNow()
-        deleteTimers[id]?.cancel()
-        deleteTimers[id] = scope.launch {
+    private fun commitDelete(key: String, batch: PendingBatch) {
+        val ids = batch.ids
+        pendingDeletes.removeAll(ids)
+        val rows = profiles.withIndex().filter { it.value.id in ids }
+        profiles.removeAll { it.id in ids }
+        deleted[key] = rows
+        deletedIds.addAll(ids)
+        recentlyDeleted = Deletion(key, rows.first().value.name, rows.size, batch.all)
+        deleteTimers[key] = scope.launch {
             delay(UNDO_MS)
-            finishDelete(id)
+            finishDelete(key)
         }
     }
 
     fun undoDelete(id: String) {
         if (recentlyDeleted?.id != id) return
         deleteTimers.remove(id)?.cancel()
-        val (p, i, wasCurrent) = deleted.remove(id) ?: return
+        val rows = deleted.remove(id) ?: return
         recentlyDeleted = null
-        deletedIds.remove(id)
-        profiles.add(i.coerceAtMost(profiles.size), p)
-        // A file might have been removed by a completed delete; restore it before un-tombstoning.
-        dirty[id] = p
-        if (wasCurrent) {
-            currentId = p.id
-            selectedBand = 0
-            clampSelection()
+        for ((i, p) in rows) {
+            deletedIds.remove(p.id)
+            profiles.add(i.coerceAtMost(profiles.size), p)
+            dirty[p.id] = p
         }
-        // At once, not after the usual 400 ms: until state.json is written without the tombstone, a process that dies leaves the id listed as deleted with
-        // its file still there, and the next start deletes the profile the user has just brought back.
+        // Persist the restored files and clear all tombstones together before a restart.
         saveStateNow()
     }
 
-    /** The file goes only after state.json with its tombstone is safely replaced. */
+    /** The files go only after state.json with their tombstones is safely replaced. */
     fun finishDelete(id: String) {
         deleteTimers.remove(id)?.cancel()
-        deleted.remove(id) ?: return
+        val rows = deleted.remove(id) ?: return
         if (recentlyDeleted?.id == id) recentlyDeleted = null
-        if (lastSentId == id) lastSentId = null
-        history.remove(id)
-        dirty[id] = null
-        stateJob?.cancel()
-        enqueueWrite()
+        for ((_, p) in rows) {
+            if (lastSentId == p.id) lastSentId = null
+            history.remove(p.id)
+            dirty[p.id] = null
+        }
+        saveStateNow()
     }
 
     internal fun saveStateNow() {

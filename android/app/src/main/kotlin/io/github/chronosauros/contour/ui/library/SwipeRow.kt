@@ -1,6 +1,5 @@
 package io.github.chronosauros.contour.ui.library
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -52,8 +51,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.chronosauros.contour.R
-import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.Profile
+import io.github.chronosauros.contour.core.ProfileHit
 import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
@@ -87,7 +86,7 @@ internal fun SwipeRow(
     row: LibraryRowState,
     onOpen: (StripSide) -> Unit,
     onPress: (RowPress) -> Unit,
-    onButton: (RowButton) -> Boolean,
+    onDelete: () -> Unit = {},
     coords: HashMap<String, Rect>,
     shape: Shape,
     hairline: Boolean,
@@ -96,7 +95,6 @@ internal fun SwipeRow(
     under: Color = pal.surface,
     nudge: Int = 0,
     onSwipe: () -> Unit = {},
-    saved: List<Band>? = null,
     /** The shelf form of the attached DAC ([ShelfForm]): the curve of the row is drawn in it. */
     shelfForm: ShelfForm,
     /** An active row's motion in REORDER ([Reorder]); null for the archive and the empty slot. */
@@ -106,41 +104,29 @@ internal fun SwipeRow(
     /** TalkBack: Move up / Move down (null at the ends). */
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
+    hit: ProfileHit? = null,
 ) {
     val open = row.open
-    val edited = row.edited
     val reorder = row.reorder
     val dim = row.kind == RowKind.ARCHIVED
-    // Keep the action lists stable across EQ edits so unchanged rows can skip composition.
-    val rowActions = row.kind.right
-    val leftActions = row.kind.left
     val c = pal
     val haptics = LocalHaptics.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    // A right-to-left phone mirrors the row, as Material's swipe-to-dismiss does (start to end, end to start): ARCHIVE / DELETE stand at the
-    // left edge behind a rightward swipe, SAVE / RESTORE at the right edge behind a leftward one. [offset] is in the layout's direction
-    // ([Modifier.offset] flips it), so a finger's x is turned once at the input and everything below - the strips, the full swipe, the haptics,
-    // the hint - stays as written: "left" and "right" in this code are the layout's start and end.
+    // Modifier.offset mirrors in RTL. Convert the finger once at input.
     val sign = layoutSign()
-    val reveal = with(density) { (ACTION_WIDTH * rowActions.size).toPx() }
-    val revealLeft = if (leftActions.isEmpty()) 0f else with(density) { (ACTION_WIDTH * leftActions.size).toPx() }
+    val reveal = with(density) { ACTION_WIDTH.toPx() }
     val hop = with(density) { 20.dp.toPx() }
     var width by remember { mutableIntStateOf(1) }
     var offset by remember { mutableFloatStateOf(0f) } // negative = the right strip is showing, positive = the left one
     var anim by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var nudging by remember { mutableStateOf(false) }
     var fullSwipeStart by remember { mutableStateOf<Float?>(null) }
-    // 0..1: past the full-action point the first action takes over the whole revealed width (one per strip)
-    val arm = remember { Animatable(0f) }
-    val armLeft = remember { Animatable(0f) }
-    val revealNow = rememberUpdatedState(reveal)
-    val revealLeftNow = rememberUpdatedState(revealLeft)
     val fullMargin = with(density) { FULL_MARGIN.toPx() }
 
     // the full-action point of a strip (owner 13.10.2026: 55 % alone fired too easily): 55 % of the row, but always past
     // the settled-open strip by a margin, so on a narrow phone an open strip is never armed and a small drag cannot fire it
-    fun fullAt(strip: Float) = maxOf(0.55f * width, strip + fullMargin)
+    fun fullAt() = maxOf(0.55f * width, reveal + fullMargin)
 
     fun animateTo(target: Float) {
         anim?.cancel()
@@ -150,28 +136,19 @@ internal fun SwipeRow(
     val resting = rememberUpdatedState(when (open) {
         StripSide.NONE -> 0f
         StripSide.RIGHT -> -reveal
-        StripSide.LEFT -> revealLeft
+        StripSide.LEFT -> reveal
     })
-    LaunchedEffect(open, reveal, revealLeft) {
+    LaunchedEffect(open, reveal) {
         if (offset != resting.value || anim?.isActive == true) animateTo(resting.value)
     }
 
     // Arming the full swipe is a threshold the finger crosses (owner 14.11.2026): the snap of the bowstring when it arms ([SwipeFeel] draws the tension on
     // the way), a soft tick when the finger takes it back while still dragging (not when the drag ends, which also disarms).
-    LaunchedEffect(fullMargin) {
+    LaunchedEffect(fullMargin, reveal) {
         var was = false
-        snapshotFlow { fullSwipeArmed(-offset, fullAt(revealNow.value), fullSwipeStart) }.distinctUntilChanged().collectLatest { armed ->
+        snapshotFlow { fullSwipeArmed(abs(offset), fullAt(), fullSwipeStart) }.distinctUntilChanged().collectLatest { armed ->
             if (armed) haptics.swipeSnap() else if (was && fullSwipeStart != null) haptics.threshold(false)
             was = armed
-            arm.animateTo(if (armed) 1f else 0f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium))
-        }
-    }
-    LaunchedEffect(fullMargin) {
-        var was = false
-        snapshotFlow { fullSwipeArmed(offset, fullAt(revealLeftNow.value), fullSwipeStart) }.distinctUntilChanged().collectLatest { armed ->
-            if (armed) haptics.swipeSnap() else if (was && fullSwipeStart != null) haptics.threshold(false)
-            was = armed
-            armLeft.animateTo(if (armed) 1f else 0f, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium))
         }
     }
 
@@ -196,24 +173,22 @@ internal fun SwipeRow(
     val rowNow = rememberUpdatedState(row)
     val swipe = rememberUpdatedState(onSwipe)
     val press = rememberUpdatedState(onPress)
-    val runButton = rememberUpdatedState(onButton)
+    val delete = rememberUpdatedState(onDelete)
     val setOpen = rememberUpdatedState(onOpen)
     val name = p?.name ?: "empty_slot"
     // the accessibility words of the row (the semantics block below is not composable)
-    val rtl = sign < 0f
     val rowDescription = when {
-        p == null -> stringResource(if (rtl) R.string.library_row_new_rtl else R.string.library_row_new)
-        dim -> stringResource(if (edited) R.string.library_row_archived_edited else R.string.library_row_archived, p.name)
-        rtl -> stringResource(if (edited) R.string.library_row_normal_edited_rtl else R.string.library_row_normal_rtl, p.name)
-        else -> stringResource(if (edited) R.string.library_row_normal_edited else R.string.library_row_normal, p.name)
+        p == null -> stringResource(R.string.library_row_new)
+        dim -> stringResource(R.string.library_row_archived, p.name)
+        else -> stringResource(R.string.library_row_normal, p.name)
     }
-    val tapLabel = stringResource(if (p == null) R.string.library_row_create else R.string.library_row_select)
+    val tapLabel = stringResource(when {
+        p == null -> R.string.library_row_create
+        dim -> R.string.library_action_restore_description
+        else -> R.string.library_row_select
+    })
     val editLabel = stringResource(R.string.library_row_edit)
-    val buttons = row.accessibilityButtons
-    val actionDescriptions = buttons.map { button ->
-        val action = remember(button) { button.appearance() }
-        stringResource(action.descriptionRes)
-    }
+    val deleteLabel = stringResource(R.string.library_action_delete_description)
     val moveUpLabel = stringResource(R.string.library_move_up)
     val moveDownLabel = stringResource(R.string.library_move_down)
     val shadowAlpha = c.shadowAlpha
@@ -264,7 +239,7 @@ internal fun SwipeRow(
             }
             // the block under the row: the revealed strips show it around their pills
             .background(under)
-            .pointerInput(rowId, sign, reorder, reveal, revealLeft) {
+            .pointerInput(rowId, sign, reorder, reveal) {
                 if (reorder) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -311,23 +286,26 @@ internal fun SwipeRow(
                             swipe.value()
                             // A short reveal may settle past 55% on a narrow row. An active drag must extend
                             // beyond its starting reveal to arm; settling and closing cannot fire the action.
-                            fullSwipeStart = if (wasOpen) abs(offset) else 0f
+                            fullSwipeStart = when {
+                                !rowNow.value.canSwipeDelete -> null
+                                wasOpen -> abs(offset)
+                                else -> 0f
+                            }
                             val lo = if (dragSide == StripSide.RIGHT) -width.toFloat() else 0f
                             val hi = if (dragSide == StripSide.LEFT) width.toFloat() else 0f
                             var x = offset + total.x
-                            val right = dragSide == StripSide.RIGHT
-                            // the tension of the swipe follows the row: how far it is towards the full-action point, and how far it moved
-                            val tension = SwipeFeel(haptics)
-                            val feelTension = {
-                                val shownNow = if (right) -offset else offset
-                                val fullPx = fullAt(if (right) revealNow.value else revealLeftNow.value)
-                                tension.move(shownNow, fullPx, fullSwipeArmed(shownNow, fullPx, fullSwipeStart))
+                            val tension = if (rowNow.value.canSwipeDelete) SwipeFeel(haptics) else null
+                            tension?.start(abs(offset))
+                            val move = {
+                                val distance = abs(x)
+                                val shown = if (tension == null && distance > reveal)
+                                    reveal + (distance - reveal) * 0.25f else distance
+                                offset = (if (x < 0) -shown else shown).coerceIn(lo, hi)
+                                tension?.move(abs(offset), fullAt(), fullSwipeArmed(abs(offset), fullAt(), fullSwipeStart))
                             }
-                            tension.start(abs(offset))
                             var released = false
                             val fireFull = try {
-                                offset = x.coerceIn(lo, hi)
-                                feelTension()
+                                move()
                                 while (true) {
                                     val ev = awaitPointerEvent()
                                     val ch = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
@@ -335,33 +313,24 @@ internal fun SwipeRow(
                                     if (!ch.pressed || ch.isConsumed) return@awaitEachGesture
                                     x += ch.positionChange().x * sign
                                     ch.consume()
-                                    offset = x.coerceIn(lo, hi)
-                                    feelTension()
+                                    move()
                                 }
-                                fullSwipeArmed(if (dragSide == StripSide.RIGHT) -offset else offset,
-                                    fullAt(if (dragSide == StripSide.RIGHT) revealNow.value else revealLeftNow.value), fullSwipeStart)
+                                fullSwipeArmed(abs(offset), fullAt(), fullSwipeStart)
                             } finally {
                                 fullSwipeStart = null
                                 if (!released) offset = resting.value
                             }
-                            val shown = if (dragSide == StripSide.RIGHT) -offset else offset
-                            val strip = if (dragSide == StripSide.RIGHT) revealNow.value else revealLeftNow.value
-                            when (swipeEnd(shown, strip, fireFull)) {
+                            when (swipeEnd(abs(offset), reveal, fireFull)) {
                                 SwipeEnd.RUN_FIRST -> {
                                     setOpen.value(StripSide.NONE)
                                     anim?.cancel()
                                     offset = 0f
-                                    scope.launch { arm.snapTo(0f); armLeft.snapTo(0f) }
-                                    if (dragSide == StripSide.RIGHT) {
-                                        haptics.commit()
-                                        runButton.value(rowNow.value.kind.right.first())
-                                    } else if (rowNow.value.kind.left.firstOrNull()?.let(runButton.value) == true) {
-                                        haptics.commit()
-                                    }
+                                    haptics.commit()
+                                    delete.value()
                                 }
                                 SwipeEnd.OPEN -> {
                                     setOpen.value(dragSide)
-                                    animateTo(if (dragSide == StripSide.RIGHT) -strip else strip)
+                                    animateTo(if (dragSide == StripSide.RIGHT) -reveal else reveal)
                                 }
                                 SwipeEnd.CLOSE -> {
                                     setOpen.value(StripSide.NONE)
@@ -390,54 +359,45 @@ internal fun SwipeRow(
                     onMoveUp?.let { CustomAccessibilityAction(moveUpLabel) { it(); true } },
                     onMoveDown?.let { CustomAccessibilityAction(moveDownLabel) { it(); true } },
                 )
-                customActions = moves + buttons.mapIndexed { index, a ->
-                    CustomAccessibilityAction(actionDescriptions[index]) {
-                        setOpen.value(StripSide.NONE)
-                        runButton.value(a)
-                        true
-                    }
+                customActions = if (!row.canDelete) moves else moves + CustomAccessibilityAction(deleteLabel) {
+                    setOpen.value(StripSide.NONE)
+                    delete.value()
+                    true
                 }
             }
             .testTag("row_$name"),
     ) {
-        if (leftActions.isNotEmpty()) ActionsLayer(
-            actions = leftActions,
-            mirrored = true,
-            offset = { -offset },
-            arm = { armLeft.value },
-            enabled = row.acceptsTouch(StripSide.LEFT),
-            live = !row.fadeChanges,
-            name = name,
-            onRun = { a ->
+        if (p != null) {
+            val runDelete = {
                 setOpen.value(StripSide.NONE)
                 offset = 0f
-                runButton.value(a)
-            },
-            modifier = Modifier.matchParentSize(),
-        )
-        ActionsLayer(
-            actions = rowActions,
-            offset = { offset },
-            arm = { arm.value },
-            peek = { nudging },
-            enabled = row.acceptsTouch(StripSide.RIGHT),
-            name = name,
-            onRun = { a ->
-                setOpen.value(StripSide.NONE)
-                offset = 0f
-                runButton.value(a)
-            },
-            modifier = Modifier.matchParentSize(),
-        )
+                delete.value()
+            }
+            ActionsLayer(
+                mirrored = true,
+                offset = { -offset },
+                enabled = row.acceptsTouch(StripSide.LEFT),
+                name = name,
+                onRun = runDelete,
+                modifier = Modifier.matchParentSize(),
+            )
+            ActionsLayer(
+                offset = { offset },
+                peek = { nudging },
+                enabled = row.acceptsTouch(StripSide.RIGHT),
+                name = name,
+                onRun = runDelete,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
         LibraryRowFace(
+            hit = hit,
             p = p,
             name = name,
             current = current,
-            edited = edited,
             dim = dim,
             onDac = onDac,
             onDacNote = onDacNote,
-            saved = saved,
             shelfForm = shelfForm,
             surface = surface,
             hairline = hairline,

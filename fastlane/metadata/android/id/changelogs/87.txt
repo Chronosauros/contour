@@ -3,5 +3,3 @@ Contour 2.0. Bagian yang berkomunikasi dengan DAC ditulis ulang. Setiap pengirim
 Impor: setiap filter dari file dipertahankan apa adanya. Jika DAC tidak mendukung salah satunya, Contour memberi tahu Anda dan memblokir pengiriman sampai filter itu diubah.
 
 Halaman DAC menampilkan MODE USB dan firmware jika DAC melaporkannya.
-
-FiiO KA15 dan SnowSky Melody: RESET PABRIK tidak tersedia di versi ini.

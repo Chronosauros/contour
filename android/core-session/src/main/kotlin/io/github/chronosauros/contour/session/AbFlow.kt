@@ -55,14 +55,14 @@ class AbFlow internal constructor(private val hub: DeviceHub, private val optIn:
             if (hub.ui.value.capabilities?.abMode != AbMode.RAM) refuse(RAM_AB_NOT_PROVEN)
             val a = reference ?: c.current?.takeIf { playingB } ?: refuse(SLOT_MISMATCH)
             val bands = a.bands.toList()
-            if (bands.any { it.type == FilterType.LOW_PASS || it.type == FilterType.HIGH_PASS } ||
-                !Families.canRestoreRam(c.binding.device, bands)) refuse(RAM_AB_NOT_PROVEN)
-            val target = if (playingB) bands.map { it.copy(gainDb = 0.0) } else bands
+            if (playingB == (state as? AbState.Active)?.playingB) refuse(SLOT_MISMATCH)
+            val target = if (playingB) bands.map { if (it.enabled) it.copy(gainDb = 0.0) else it } else bands
             val token = hub.token(c, ExpectedState(a.activeSlot?.index, WriteGuard.tempFingerprint(target)),
                 explicitUserAction)
             hub.reset.disconnected()
             try {
-                c.guard.writeTempRam(token, c.epoch, c.unit, c.candidate.route, target, c.guard.session)
+                c.guard.writeTempRam(token, c.epoch, c.unit, c.candidate.route, target, c.guard.session,
+                    comparison = c.current ?: refuse(SLOT_MISMATCH))
                 currentCoroutineContext().ensureActive()
                 reference = a.copy(bands = bands)
                 state = AbState.Active(AbMode.RAM, playingB)

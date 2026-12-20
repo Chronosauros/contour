@@ -190,9 +190,9 @@ class Kt0231hTest {
             assertTrue(unit.frames.indices.none { unit.op(it) == 0x43 || (unit.op(it) != KtMicroCodec.SAVE && (unit.reg(it) == 0x24 || unit.reg(it) in 0x41..0x4D)) })
             // 0x3B is the gain and frequency of band 3 (the spare band: 0 dB at register 100), 0x3A the Q of band 2: not a Global Gain step
             assertEquals(listOf(0x00, 0x00, 0x64, 0x00), value(unit, 0x3B)); assertEquals(listOf(0xD0, 0x07, 0x00, 0x00), value(unit, 0x3A))
-            // band 0 (200 Hz, +2 dB, Q 1 at the assumed 24 kHz: register 100) at 0x35 and 0x36, band 2 (3000 Hz: register 1500, Q 2) at 0x39 and 0x3A
-            assertEquals(listOf(0x14, 0x00, 0x64, 0x00), value(unit, 0x35)); assertEquals(listOf(0xE8, 0x03, 0x00, 0x00), value(unit, 0x36))
-            assertEquals(listOf(0x0F, 0x00, 0xDC, 0x05), value(unit, 0x39))
+            // band 0 (200 Hz, +2 dB, Q 1 at the assumed 48 kHz: register 200) at 0x35 and 0x36, band 2 (3000 Hz: register 3000, Q 2) at 0x39 and 0x3A
+            assertEquals(listOf(0x14, 0x00, 0xC8, 0x00), value(unit, 0x35)); assertEquals(listOf(0xE8, 0x03, 0x00, 0x00), value(unit, 0x36))
+            assertEquals(listOf(0x0F, 0x00, 0xB8, 0x0B), value(unit, 0x39))
             // the identity registers and the digital gain are untouched
             assertTrue(unit.snapshot().filterKeys { it !in 0x34..0x40 }.all { (r, v) -> v.contentEquals(original.getValue(r)) })
             val back = KtMicroSession(model, unit).read()

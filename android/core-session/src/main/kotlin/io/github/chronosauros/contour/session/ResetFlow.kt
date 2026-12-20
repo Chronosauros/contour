@@ -16,6 +16,10 @@ interface BackupStore {
         save(recordId, bytes)
     }
 
+    /** Only confirmed images, scoped to the installation-local identity when available. */
+    fun keepForRestore(recordId: String, key: String?, bytes: ByteArray) {}
+    fun readForRestore(recordId: String, key: String?): ByteArray? = null
+
     /** One separate image per record. These bytes cannot participate in a reset cycle. */
     fun saveUnconfirmed(recordId: String, bytes: ByteArray): Unit = error("Separate storage unavailable")
     fun readUnconfirmed(recordId: String): ByteArray? = null
@@ -51,9 +55,11 @@ sealed interface ResetState {
 class ResetFlow internal constructor(private val hub: DeviceHub, private val store: BackupStore) {
     private class Cycle(
         val flow: BackupFlow, val backup: DeviceBackup, var owner: Connection, var baseline: DacState,
+        val fromFile: Boolean = false,
     )
 
     private var cycle: Cycle? = null
+    internal val sendingReset get() = cycle?.fromFile == false
     private var state: ResetState
         get() = hub.ui.value.reset
         set(value) { hub.ui.value = hub.ui.value.copy(reset = value) }
@@ -71,7 +77,8 @@ class ResetFlow internal constructor(private val hub: DeviceHub, private val sto
     private fun validate(c: Connection, backup: DeviceBackup): Cycle {
         val active = cycle ?: refuse(FINGERPRINT_MISMATCH)
         if (active.owner !== c) stale()
-        if (active.backup !== backup || !backup.bytes().contentEquals(store.read(c.unit.recordId))) {
+        val saved = if (active.fromFile) savedCopy(c.candidate) else store.read(c.unit.recordId)
+        if (active.backup !== backup || !backup.bytes().contentEquals(saved)) {
             disconnected()
             refuse(FINGERPRINT_MISMATCH)
         }
@@ -138,7 +145,43 @@ class ResetFlow internal constructor(private val hub: DeviceHub, private val sto
         throw UnconfirmedBackupSavedException(failure)
     }
 
-    suspend fun factoryClear(backup: DeviceBackup, expectedEpoch: Long, explicitUserAction: Boolean): ResetState =
+    internal fun savedCopy(candidate: Candidate): ByteArray? =
+        store.readForRestore(candidate.entry.id, candidate.endpoint.localUnitKey)
+
+    internal fun hasSavedCopy(c: Connection) = runCatching { savedCopy(c.candidate) != null }.getOrDefault(false)
+
+    private fun awaitReplug(c: Connection, backup: DeviceBackup, manual: Boolean) {
+        val usb = c.candidate.usb ?: refuse(UNVERIFIABLE_PLATFORM)
+        val route = c.candidate.route
+        // A reset can switch USB AUDIO back to its default on this same HID route.
+        val ids = if (manual) listOfNotNull(route.usb) + route.altIds else listOf(usb)
+        val match = RouteMatcher(c.unit.recordId, setOf(c.unit.routeId),
+            ids.filterNot { it.readOnly }.map { it.vid to it.pid }.toSet())
+        state = ResetState.AwaitingReplug
+        hub.expectReturn(c.epoch, Departure.Planned(setOf(match), 60_000, backup.state), this, manual)
+    }
+
+    /** Reopen without sending a reset. A file alone cannot prove a physical unplug. */
+    suspend fun reopen(expectedEpoch: Long, explicitUserAction: Boolean): DeviceBackup =
+        hub.run(expectedEpoch, BusyKind.RESET) { c ->
+            if (!explicitUserAction || hub.ui.value.capabilities?.canRecoverReset != true) refuse(PLATFORM_BLOCKED)
+            val read = c.current ?: refuse(SLOT_MISMATCH)
+            val saved = savedCopy(c.candidate) ?: refuse(FINGERPRINT_MISMATCH)
+            // DONE may have closed only the sheet. Keep the comparison on the same unchanged session.
+            val active = cycle
+            if (state is ResetState.ReadyToRestore && active?.owner === c && saved.contentEquals(active.backup.bytes())) {
+                return@run refresh(c, active.backup).backup
+            }
+            val copy = DeviceBackup(c.unit, c.epoch, ExpectedState(read.activeSlot?.index, read.fingerprint), saved)
+            disconnected()
+            cycle = Cycle(BackupFlow(), copy, c, read, fromFile = true)
+            awaitReplug(c, copy, manual = true)
+            hub.transmitted(c, null)
+            copy
+        }
+
+    suspend fun factoryClear(backup: DeviceBackup, expectedEpoch: Long, explicitUserAction: Boolean,
+                             manual: Boolean = false): ResetState =
         hub.run(expectedEpoch, BusyKind.RESET) { c ->
             if (!explicitUserAction) refuse(PLATFORM_BLOCKED)
             if (state != ResetState.Captured) refuse(TOKEN_USED)
@@ -148,12 +191,15 @@ class ResetFlow internal constructor(private val hub: DeviceHub, private val sto
             hub.ui.value = hub.ui.value.copy(verification = null)
             try {
                 if (c.guard.session.reset is ReplugResetDriver) {
-                    val usb = c.candidate.usb ?: refuse(UNVERIFIABLE_PLATFORM)
-                    val route = RouteMatcher(c.unit.recordId, setOf(c.unit.routeId), setOf(usb.vid to usb.pid))
-                    // Manual unplug window, independent of automatic SAVE reboot support.
-                    val leave = Departure.Planned(setOf(route), 60_000, backup.state)
-                    state = ResetState.AwaitingReplug
-                    hub.expectReturn(c.epoch, leave, this)
+                    if (manual) {
+                        try {
+                            store.keepForRestore(c.unit.recordId, c.candidate.endpoint.localUnitKey, backup.bytes())
+                            check(backup.bytes().contentEquals(savedCopy(c.candidate)))
+                        } catch (e: Exception) {
+                            throw BackupSaveException(e)
+                        }
+                    }
+                    awaitReplug(c, backup, manual)
                     active.flow.clearAwaitingReplug(c.guard, token, c.epoch, c.unit)
                     currentCoroutineContext().ensureActive()
                     hub.transmitted(c, null)
@@ -178,7 +224,9 @@ class ResetFlow internal constructor(private val hub: DeviceHub, private val sto
         // one matching permitted enumeration. Repeated permission snapshots do not count.
         active.backup.comparisonStarted = true
         val evidence = wait.evidence()
-        val changes = active.flow.compareAfterReplug(returned.guard, wait.previous.guard, evidence)
+        val changes = if (active.fromFile || returned.candidate.usb != wait.previous.candidate.usb) {
+            active.flow.compareSaved(returned.guard, wait.previous.guard, evidence, active.backup)
+        } else active.flow.compareAfterReplug(returned.guard, wait.previous.guard, evidence)
         return afterClear(active, returned, changes)
     }
 
@@ -194,8 +242,9 @@ class ResetFlow internal constructor(private val hub: DeviceHub, private val sto
         return read
     }
 
-    suspend fun restore(backup: DeviceBackup, expectedEpoch: Long, explicitUserAction: Boolean): ResetRestoreResult =
-        hub.run(expectedEpoch, BusyKind.RESET) { c ->
+    suspend fun restore(backup: DeviceBackup, expectedEpoch: Long, explicitUserAction: Boolean): ResetRestoreResult {
+        var ticket: SendResult.AwaitingReturn? = null
+        val report = hub.run(expectedEpoch, BusyKind.RESET) { c ->
             if (!explicitUserAction) refuse(PLATFORM_BLOCKED)
             if (state !is ResetState.ReadyToRestore) refuse(TOKEN_USED)
             val active = refresh(c, backup)
@@ -211,14 +260,38 @@ class ResetFlow internal constructor(private val hub: DeviceHub, private val sto
             }
             disconnected()
             try {
-                ReadFlow(hub).read(c, cold = false)
+                val read = ReadFlow(hub).read(c, cold = false)
                 c.guard.requireCompletedReadback()
+                val last = result.finalSetting
+                if (last != null) {
+                    val current = read.settings[last.id] ?: return@run result
+                    if (current != last.value) {
+                        val row = hub.ui.value.capabilities?.settings?.singleOrNull { it.spec.id == last.id }
+                        if (row == null || !row.writable || row.quietAudioRequired) return@run result
+                        ticket = SendFlow(hub).writeSetting(c, last.id, last.value, explicitUserAction,
+                            quietAudioConfirmed = false) as? SendResult.AwaitingReturn
+                        return@run result
+                    }
+                    if (result.ok) state = ResetState.Restored
+                    return@run ResetRestoreResult(result.lines + "${last.label}: unchanged", result.ok)
+                }
                 if (result.ok) state = ResetState.Restored
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
                 // A failed refresh must not erase the partial report or imply a successful restore.
-                if (result.ok) throw error
+                if (result.ok && result.finalSetting == null) throw error
             }
             result
         }
+        // Release the I/O mutex before the returning DAC opens and reads the setting back.
+        val last = report.finalSetting ?: return report
+        val verified = ticket?.awaitVerification() as? VerificationResult.Verified
+        val ok = report.ok && verified != null
+        if (ok) hub.runner.observe {
+            if ((hub.state.value as? HubState.Connected)?.dacState === verified?.state && cycle == null)
+                state = ResetState.Restored
+        }
+        val line = if (verified != null) "${last.label}: restored" else "${last.label}: NOT restored: not confirmed"
+        return ResetRestoreResult(report.lines + line, ok)
+    }
 }

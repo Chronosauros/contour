@@ -63,9 +63,11 @@ data class EffectiveCapabilities(
     val canRename: Boolean = false,
     val fixed48kStreamNote: Boolean = false,
     val resetPolicy: ResetPolicy = ResetPolicy(),
+    val canRecoverReset: Boolean = false,
 ) {
     companion object {
-        internal fun of(c: Connection, state: DacState, channel: ReleaseChannel, platform: String): EffectiveCapabilities {
+        internal fun of(c: Connection, state: DacState, channel: ReleaseChannel, platform: String,
+                        resetFlow: ResetFlow): EffectiveCapabilities {
             val device = c.binding.device
             val record = device.record
             val route = c.candidate.route
@@ -86,6 +88,7 @@ data class EffectiveCapabilities(
                 !write -> AbMode.NONE
                 record.ab.mode == AbMode.RAM && record.ab.ramWrite == RamWriteStatus.PROVEN &&
                     !record.ab.evidence.isNullOrBlank() && !blocked("temp-ram") &&
+                    state.bands.any { it.enabled && it.gainDb != 0.0 } &&
                     state.bands.none { it.type == FilterType.LOW_PASS || it.type == FilterType.HIGH_PASS } -> AbMode.RAM
                 select && Families.canVisit(c) && record.ab.mode == AbMode.SLOT_OPT_IN && record.slots.user.size >= 3 -> AbMode.SLOT_OPT_IN
                 else -> AbMode.NONE
@@ -100,7 +103,9 @@ data class EffectiveCapabilities(
                 select && route.kind == TransportKind.USB_HID && record.slots.namesMode == NamesMode.DEVICE &&
                     state.localNameKey == null && !blocked("rename-slot"),
                 fixed48kStreamNote = !ro && Families.assumes48kStream(record),
-                resetPolicy = resetPolicy)
+                resetPolicy = resetPolicy,
+                canRecoverReset = reset is ReplugResetDriver && resetPolicy.enabled && !ro &&
+                    !blocked("reset") && !blocked("restore") && select && resetFlow.hasSavedCopy(c))
         }
     }
 }

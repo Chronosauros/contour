@@ -129,7 +129,7 @@ internal object DacSimulation {
             app = container
             val usb = identity()
             current = AttachedEndpoint(PhysicalEndpointId(UUID.randomUUID().toString()), TransportKind.USB_HID,
-                true, usb.vid, usb.pid, usb.productName, localUnitKey = "review-unit", uac2Audio = true)
+                true, usb.vid, usb.pid, usb.productName, localUnitKey = nameDigest("review-unit"), uac2Audio = true)
             app.simulate(TransportKind.USB_HID, listOfNotNull(current))
         }
 

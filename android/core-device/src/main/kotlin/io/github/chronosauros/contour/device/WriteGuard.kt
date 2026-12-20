@@ -42,6 +42,7 @@ class WriteGuard(
     private val platform: String,
     private val usbId: UsbIdSpec? = route.usb?.takeIf { route.altIds.isEmpty() },
     val log: WireRingLog = WireRingLog(),
+    private val savedReset: (() -> ByteArray?)? = null,
     private val registerDeparture: ((Departure.Planned) -> Unit)? = null,
 ) {
     private val record = device.record
@@ -197,17 +198,24 @@ class WriteGuard(
         transport: TransportSpec,
         bands: List<Band>,
         session: DeviceSession,
+        comparison: DacState? = null,
     ): TempResult {
         if (record.ab.ramWrite != RamWriteStatus.PROVEN || record.ab.mode != AbMode.RAM ||
             record.ab.evidence.isNullOrBlank()
         ) refuse(RAM_AB_NOT_PROVEN)
         val snapshot = bands.toList()
         val state = lastRead ?: refuse(SLOT_MISMATCH)
+        val writer = if (comparison == null) null else {
+            if (comparison !== state) refuse(FINGERPRINT_MISMATCH)
+            delegate as? RamComparisonWriter ?: refuse(RAM_AB_NOT_PROVEN)
+        }
         authorize(token, currentEpoch, currentUnit, transport, platform, session, state.activeSlot,
             tempFingerprint(snapshot), "temp-ram", state)
         discardPendingReset()
         temporaryActive = true
-        return gate.during(WireMode.TEMP_RAM) { session.writeTempRam(snapshot) }
+        return gate.during(WireMode.TEMP_RAM) {
+            writer?.writeComparison(snapshot) ?: session.writeTempRam(snapshot)
+        }
     }
 
     private data class PendingSetting(val id: String, val value: Int, val leave: Departure.Planned)
@@ -325,6 +333,24 @@ class WriteGuard(
         val changes = gate.during(WireMode.BACKUP) { after.compareAfterReplug(before, evidence) }
         previous.backup = null
         backup = saved
+        cleared = true
+        return changes
+    }
+
+    /** Rebind only the store's exact image after a fresh physical return. This grants no reset ticket. */
+    suspend fun compareSavedReset(previous: WriteGuard, evidence: ReplugEvidence, saved: ByteArray): List<String> {
+        if (epoch <= previous.epoch) refuse(EPOCH_MISMATCH)
+        if (unit != previous.unit || record != previous.record || route != previous.route ||
+            platform != previous.platform) refuse(UNIT_MISMATCH)
+        previous.requireWritableTransport()
+        requireWritableTransport()
+        if (previous.delegate.reset !is ReplugResetDriver) refuse(FRAME_FORBIDDEN)
+        if (backup != null || lastRead != null) refuse(TOKEN_USED)
+        val reset = delegate.reset as? ReplugResetDriver ?: refuse(FRAME_FORBIDDEN)
+        val bytes = savedReset?.invoke()?.copyOf() ?: refuse(FINGERPRINT_MISMATCH)
+        if (!bytes.contentEquals(saved)) refuse(FINGERPRINT_MISMATCH)
+        val changes = gate.during(WireMode.BACKUP) { reset.compareSaved(bytes.copyOf(), evidence) }
+        backup = bytes
         cleared = true
         return changes
     }

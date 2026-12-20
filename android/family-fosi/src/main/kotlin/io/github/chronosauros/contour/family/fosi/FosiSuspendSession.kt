@@ -92,16 +92,27 @@ class FosiSuspendSession(
     /** Keep the bench and write checks byte-for-byte unchanged. Without a slot they read a user slot even on a preset. */
     suspend fun read(slot: Int? = null): FosiCodec.Snapshot = readSlots(slot, model.userSlots)
 
-    /** Connect and slot taps read every name in the picker and the active curve when offered. */
-    suspend fun readPicker(): FosiCodec.Snapshot = readSlots(null, model.pickerSlots(simulated))
+    private var firstPickerRead = true
 
-    private suspend fun readSlots(slot: Int?, names: List<Int>): FosiCodec.Snapshot = guarded {
+    /** Connect and slot taps read every name in the picker and the active curve when offered. */
+    suspend fun readPicker(): FosiCodec.Snapshot = readSlots(null, model.pickerSlots(simulated), firstPickerRead)
+
+    private suspend fun readSlots(slot: Int?, names: List<Int>, checkBoot: Boolean = false): FosiCodec.Snapshot = guarded {
         proveDescriptor()
         require(slot == null || slot in 0 until model.slotsTotal) { "Invalid DS3 slot $slot" }
         val firmware = FosiCodec.parseFirmware(ask(FosiCodec.firmwareQuery()))
         val layout = FosiCodec.parseLayout(ask(FosiCodec.layoutQuery()))
-        val switch = FosiCodec.parseSwitch(ask(FosiCodec.switchQuery()))
-        val active = askActive()
+        var switch = FosiCodec.parseSwitch(ask(FosiCodec.switchQuery()))
+        var active = askActive()
+        // The power-up defaults can outlast the host's initial USB wait.
+        if (checkBoot && mutations == 0) {
+            firstPickerRead = false
+            if (!switch.on && active.slot == 0 && active.gainDb == -6) {
+                link.pause(500)
+                switch = FosiCodec.parseSwitch(ask(FosiCodec.switchQuery()))
+                active = askActive()
+            }
+        }
         val bandSlot = slot ?: active.slot.takeIf { it in names } ?: model.defaultUserSlot
         val requested = if (bandSlot in names) names else names + bandSlot
         val slots = requested.associateWith { s -> FosiCodec.parseSlotInfo(ask(FosiCodec.slotInfoQuery(s)), s) }

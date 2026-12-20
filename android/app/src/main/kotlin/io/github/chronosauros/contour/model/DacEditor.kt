@@ -11,18 +11,18 @@ class DacEditor internal constructor(private val model: AppModel, private val de
     private val profiles get() = device.profiles
     private var openedSlot by mutableStateOf<Pair<Int, Int>?>(null)
     val openedSlotName get() = openedSlot?.let { (slot, touches) ->
-        if (slot == device.chosenSlot && touches == model.touches) device.localSlotTitle else null
+        if (slot == device.playingSlot && touches == model.touches) device.localSlotTitle else null
     }
 
-    private fun find(s: DacRead, name: String?): String? {
+    private fun find(s: DacRead, name: String?): Profile? {
         // Open a factory curve as it plays, even if a saved copy has unsent edits.
-        if (!s.publishedPreset) profiles.link(s)?.let { id ->
-            if (model.byId(id) != null) return id
-        }
-        return model.active.filter {
-            profiles.holds(s, it) || !s.publishedPreset && profiles.holds(s, model.savedProfile(it))
-        }.sortedWith(compareByDescending<Profile> { it.name == name }.thenByDescending { it.updatedAt })
-            .firstOrNull()?.id
+        val linked = if (s.publishedPreset) null else profiles.link(s)?.let(model::byId)
+        if (linked != null && !linked.archived) return linked
+        fun matches(p: Profile) = profiles.holds(s, p) ||
+            !s.publishedPreset && profiles.holds(s, model.savedProfile(p))
+        return model.active.filter(::matches)
+            .minWithOrNull(compareByDescending<Profile> { it.name == name }.thenByDescending { it.updatedAt })
+            ?: linked ?: model.archived.firstOrNull(::matches)
     }
 
     private fun open(s: DacRead, navigate: Boolean): Boolean {
@@ -32,14 +32,26 @@ class DacEditor internal constructor(private val model: AppModel, private val de
             s.publishedPreset -> s.slot?.let(device.slotLabels::get)
             else -> null
         }
-        val id = find(s, name) ?: when (val input = s.importExact()) {
+        val key = s.raw.activeSlot?.let { slot ->
+            device.bankKey(s)?.let { "auto:$it:${slot.kind}:${slot.index}" }
+        }
+        val match = find(s, name)
+        if (match?.archived == true) return false
+        // A manual tap can precede the background comparison of a newly archived curve.
+        if (match == null && model.archived.any {
+            !profiles.compared(s, it) || !s.publishedPreset && !profiles.compared(s, model.savedProfile(it))
+        }) return false
+        val id = match?.id ?: when (val input = s.importExact()) {
             is DacImport.Rejected -> {
                 model.notice = Notice(UiText.res(R.string.from_dac_rejected, s.refusalText(input)))
                 return false
             }
             is DacImport.Ready -> {
-                val p = model.create(input.eq.bands, input.eq.preampDb, name = name,
-                    sub = model.names.fromDac, open = navigate)
+                val automatic = key?.takeUnless { navigate }
+                val previous = automatic?.let { profiles.untouchedImport(it, model) }
+                val p = if (previous != null) model.refreshImport(previous, input.eq.bands, input.eq.preampDb, name)
+                else model.create(input.eq.bands, input.eq.preampDb, name = name, sub = model.names.fromDac, open = navigate)
+                if (automatic != null) profiles.rememberImport(automatic, p)
                 val n = input.eq.bands.size
                 model.showOnGraph(if (name == null) UiText.plural(R.plurals.from_dac_notice, n, n)
                     else UiText.plural(R.plurals.from_dac_notice_name, n, name, n))
@@ -47,8 +59,11 @@ class DacEditor internal constructor(private val model: AppModel, private val de
             }
         }
         model.byId(id)?.let { p ->
-            if (name != null && p.name != name && p.subtitle == model.names.fromDac && model.isDefaultName(p.name))
+            if (name != null && p.name != name && model.isDefaultName(p.name) &&
+                key != null && profiles.untouchedImport(key, model) == p) {
                 model.rename(id, name)
+                model.byId(id)?.let { profiles.rememberImport(key, it) }
+            }
         }
         model.choose(id, navigate)
         openedSlot = s.slot?.let { it to model.touches }

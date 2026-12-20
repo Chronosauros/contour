@@ -44,6 +44,7 @@
              DAC and visits its slots again - a split screen, a fold or a keyboard-class USB device did that. -->
         <activity
             android:name=".MainActivity"
+            android:screenOrientation="portrait"
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">

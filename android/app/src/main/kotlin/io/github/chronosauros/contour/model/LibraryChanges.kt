@@ -48,11 +48,7 @@ private fun AppModel.nextDefaultName(): String {
     return names.profile(n)
 }
 
-/**
- * A new profile after the last one; it becomes current. [open] = slide to Tune. Its EQ is also its SAVED version (every
- * profile has one), so the card shows it and RESTORE brings it back after CLEAR EQ. That is the saved version only:
- * [lastSentId] (the ON DAC bookkeeping) is set by a verified send alone.
- */
+/** New profiles start with an internal EQ checkpoint, independent of the last DAC send. */
 fun AppModel.create(bands: List<Band>, preampDb: Double?, name: String? = null, sub: String = "", icon: String = "headphones", open: Boolean = true): Profile {
     val now = System.currentTimeMillis()
     val p = Profile(newId(), name ?: nextDefaultName(), sub, icon, bands.map { it.copy(id = bandId()) }, preampDb, now, now)
@@ -67,20 +63,39 @@ fun AppModel.create(bands: List<Band>, preampDb: Double?, name: String? = null, 
     return p
 }
 
+internal fun AppModel.refreshImport(previous: Profile, bands: List<Band>, preampDb: Double?, name: String?): Profile {
+    val refreshed = previous.copy(name = name ?: previous.name, bands = bands.map { it.copy(id = bandId()) },
+        preampDb = preampDb, updatedAt = System.currentTimeMillis())
+    profiles[profiles.indexOf(previous)] = refreshed
+    setSent(previous.id, EqState(refreshed))
+    scheduleSave(refreshed, previous.id)
+    if (currentId == previous.id) clampSelection()
+    return refreshed
+}
+
 fun AppModel.duplicate(id: String) {
     val src = byId(id) ?: return
     val now = System.currentTimeMillis()
     val ids = src.bands.associate { it.id to bandId() }
     val copy = src.copy(id = newId(), name = src.name.take(AppModel.NAME_MAX - 2) + " 2", bands = src.bands.map { it.copy(id = ids.getValue(it.id)) }, createdAt = now, updatedAt = now)
     profiles.add(profiles.indexOfFirst { it.id == id } + 1, copy)
-    // The copy looks like the source: the same SAVED version (band ids carried over, so EDITED matches) and the same working copy.
+    // The copy looks like the source: the same SAVED version (band ids carried over) and the same working copy.
     val saved = history[id]?.sent ?: EqState(src)
     setSent(copy.id, saved.copy(bands = saved.bands.map { it.copy(id = ids[it.id] ?: bandId()) }))
     scheduleSave(copy, copy.id)
 }
 
-/** ARCHIVE (true) / UNARCHIVE (false). The row keeps its place in the order. */
-fun AppModel.setArchived(id: String, archived: Boolean) = update(id) { it.copy(archived = archived) }
+/** Keep the row in place and move selection only when deleting the current profile. */
+fun AppModel.setArchived(id: String, archived: Boolean) {
+    if (id in pendingDeletes) return
+    update(id) { it.copy(archived = archived) }
+    if (archived && currentId == id) {
+        val i = profiles.indexOfFirst { it.id == id }
+        currentId = (profiles.drop(i + 1).firstOrNull { !it.archived }
+            ?: profiles.take(i).lastOrNull { !it.archived })?.id
+        selectedBand = 0
+    }
+}
 
 /**
  * REORDER PROFILES (owner 16.11.2026): the active profile [id] moves to place [to] among the active profiles. Archived profiles keep their
@@ -121,7 +136,7 @@ private fun AppModel.shapeOf(p: Profile, saved: EqState = history[p.id]?.sent ?:
  * RESTORE FROM BACKUP: adds the profiles of a library file after the existing ones, in the file's order, and says what it did in [notice]. Nothing is removed or replaced: a profile that is
  * already in the library (same name, headphones line, icon, archived flag, working and SAVED EQ, band ids aside) is skipped, so restoring the same backup twice adds nothing. Every added
  * profile and band gets a new id (a reused profile id could be a deleted one, which the next start would delete again), the SAVED version comes with it with the same band ids as the working
- * copy (so EDITED shows as it did), an archived profile comes back archived. The page, the selected band, ON DAC and the touches stay as they are - only a library with no active
+ * copy, an archived profile comes back archived. The page, the selected band, ON DAC and the touches stay as they are - only a library with no active
  * profile makes the first added active one current. Nothing here goes near the DAC.
  */
 fun AppModel.restoreLibrary(read: LibraryRead.Library) {

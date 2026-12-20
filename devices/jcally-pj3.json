@@ -44,7 +44,7 @@
         20,
         20000
       ],
-      "designRateHz": 24000,
+      "designRateHz": 48000,
       "assumedStreamHz": 48000,
       "types": {
         "PEAK": 0,
@@ -55,7 +55,7 @@
       "shelfForm": "q"
     },
     "origin": "unverified_template",
-    "evidence": "Historical beta configuration from 6315abd1:devices/jcally-pj3.json#peq. Issue #96, research/protocol/PROTOCOL.md:698-703. The 24 kHz design rate is assumed. No new measurements."
+    "evidence": "Historical beta configuration from 6315abd1:devices/jcally-pj3.json#peq. Issue #96, research/protocol/PROTOCOL.md:698-703. Beta 3 assumes 48 kHz for PJ3 only, based on the listening report. No new measurements."
   },
   "preampMetadata": {
     "value": {
@@ -85,9 +85,9 @@
         "evidence": "Issue #96, PJ3 read at 0x35-0x40. Six pairs at 61, 122, 184, 248, 316 and 392 register Hz, PEAK, 0 dB, Q 0.7."
       },
       "freqHz": {
-        "value": {"min": 40, "max": 20000},
+        "value": {"min": 20, "max": 20000},
         "origin": "unverified_template",
-        "evidence": "Issue #96, Beta 8723a10a. Intended Hz with the assumed 24/48 kHz conversion, minimum register 20 Hz and application ceiling 20000 Hz."
+        "evidence": "Issue #96. With the assumed 48/48 kHz conversion, intended Hz match the existing 20 to 20000 Hz register template. Limits remain unverified."
       },
       "gainDb": {
         "value": {"min": -12, "max": 12},
@@ -117,7 +117,7 @@
     },
     "acoustic": {
       "dspExecution": {"value": "REGISTERS", "origin": "unverified_template", "evidence": "Issue #96 shows the register format only. Playback has not been measured."},
-      "designRateHz": {"value": 24000, "origin": "unverified_template", "evidence": "Beta 8723a10a tone probe assumption for the six factory bands in issue #96. The 1.9.9-test1-beta send at 1000 Hz gave 500 register Hz, consistent with the assumed 24/48 kHz conversion. The acoustic response remains unmeasured."},
+      "designRateHz": {"value": 48000, "origin": "unverified_template", "evidence": "Issue #96, comment 7801344885. A 1000 Hz cut in 1.9.9-test1-beta stored 500 register Hz. The listener heard a quieter tone at 500 Hz than at 1000 or 2000 Hz. Beta 3 assumes 1:1 mapping pending measurement."},
       "shelfForm": {"value": "Q", "origin": "unverified_template", "evidence": "Beta 8723a10a assumes direct shelf Q. No PJ3 acoustic check."}
     },
     "wireEncoding": {"format": "KT0231H HID 0x4B, gain x10, Q x1000, integer register Hz"},

@@ -5,7 +5,7 @@ import io.github.chronosauros.contour.device.*
 import io.github.chronosauros.contour.device.VerificationPolicy.READ_BACK_AND_COMPARE
 import io.github.chronosauros.contour.family.walkplay.WalkPlayWire as Wire
 
-internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, link: ReportLink) : DeviceSession {
+internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, link: ReportLink) : DeviceSession, RamComparisonWriter {
     private val session = WalkPlaySuspendSession(device, link)
     private val record = device.record
     private val model = device.model
@@ -106,18 +106,50 @@ internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, li
     }
 
     @GuardedWrite
+    override suspend fun writeComparison(target: List<Band>): TempResult {
+        fun blocked(): Nothing = throw WriteRefusedException(WriteRefusalCode.RAM_AB_NOT_PROVEN, "Invalid RAM comparison")
+        val read = raw ?: blocked()
+        val a = read.bands.map { band(it.registers, it.enabled) }
+        if (latest?.bands != a || a.any { it.type.isPass }) blocked()
+        val bypass = target != a
+        if (bypass && target != a.map { if (it.enabled) it.copy(gainDb = 0.0) else it }) blocked()
+        val indices = read.bands.indices.filter { read.bands[it].enabled && read.bands[it].registers.gain256 != 0 }
+        if (indices.isEmpty()) blocked()
+
+        // A is already in physical filters. An emulated high shelf reads back as a low shelf.
+        if (WalkPlayPlanner(model).microBandIssues(indices.map { a[it] }).isNotEmpty()) blocked()
+        val restore = indices.map { i ->
+            val row = read.bands[i]
+            if (row.registers.typeCode != Wire.TYPE_PK && row.registers.typeCode != Wire.TYPE_LSQ) blocked()
+            if (a[i].exceedsShelfCeiling(ShelfForm.SLOPE)) blocked()
+            val write = Wire.bandWrite(i, a[i], model.caps)
+            if (write.registers() != row.registers || row.slotByte != read.slot) blocked()
+            write
+        }
+        val flat = restore.map { it.copy(gainDb = 0.0) }
+        // writeTemporary encodes the entire outgoing sequence before TX. Check the inverse first.
+        runCatching { Wire.temporaryBandSequence(if (bypass) restore else flat, read.slot) }
+            .getOrElse { blocked() }
+        return sendRam(if (bypass) flat else restore)
+    }
+
+    @GuardedWrite
     override suspend fun writeTempRam(bands: List<Band>): TempResult {
-        require(model.ram && record.ab.ramWrite == RamWriteStatus.PROVEN && record.ab.mode == AbMode.RAM)
-        require(latest?.activeSlot == slot && slot != null && !model.readOnly)
         // The entire in-memory curve replaces the previous one, including flat spares.
         // Emulated high shelves fold their offset into the preamp in a persistent plan.
         // Validate the bands against a neutral register here. RAM never sends that register.
         val eq = WalkPlayPlanner(model).plan(bands, -WalkPlayPlanner.highShelfGainSum(bands))
         require(eq is WalkPlayPlan.Ready) { "Invalid temporary EQ" }
+        return sendRam(eq.bands)
+    }
+
+    private suspend fun sendRam(writes: List<Wire.BandWrite>): TempResult {
+        require(model.ram && record.ab.ramWrite == RamWriteStatus.PROVEN && record.ab.mode == AbMode.RAM)
+        require(latest?.activeSlot == slot && slot != null && !model.readOnly)
         planned = null
         applied = null
         val start = session.mutations
-        session.writeTemporary(eq.bands, requireNotNull(raw).slot, true)
+        session.writeTemporary(writes, requireNotNull(raw).slot, true)
         return TempResult(session.mutations - start)
     }
 

@@ -72,6 +72,8 @@ class AppSession internal constructor(
         }
     }
     var picking by mutableStateOf(false)
+        private set
+    private var pendingInspection: PhysicalEndpointId? = null
     var inspected by mutableStateOf<DacState?>(null)
         private set
     var interruptedSend by mutableStateOf<UiText?>(null)
@@ -119,20 +121,47 @@ class AppSession internal constructor(
     // Some banks retain the manufacturer's own names on the wire and use ledger labels in Tune.
     val localNames get() = caps?.slots?.namesMode != NamesMode.APP && snapshot?.raw?.localNameKey != null
     val slotNames get() = localNames || caps?.slots?.namesMode == NamesMode.DEVICE
+    internal fun bankKey(s: DacRead): String? {
+        val unit = s.raw.unit
+        val identity = if (unit.serial == null) "" else app.usb?.endpoints
+            ?.singleOrNull { it.serial == unit.serial }?.localUnitKey ?: return null
+        return "${if (isSimulated) "sim:" else ""}${unit.recordId}:${unit.routeId}:$identity"
+    }
+
     val playingSlot get() = snapshot?.raw?.activeSlot?.takeIf { it.kind == SlotKind.USER }?.index
-    val chosenSlot get() = playingSlot?.takeIf { slotPicker }
+    private fun destinationKey(s: DacRead): String? =
+        if (slotPicker && !s.raw.unit.serial.isNullOrBlank()) bankKey(s) else null
+
+    internal fun rememberDestination(s: DacRead) {
+        val slot = playingSlot?.takeIf { it in pickerSlots } ?: return
+        if (snapshot === s && !s.raw.slotInferred) destinationKey(s)?.let { profiles.rememberDestination(it, slot) }
+    }
+
+    private fun rememberedDestination(s: DacRead): Int? {
+        val c = caps ?: return null
+        if (c.readOnly || !c.slots.isStock(s.raw.activeSlot) || s.raw.slotInferred) return null
+        if (c.settings.any { it.spec.id == EditorSetting.UPSAMPLING } &&
+            s.raw.settings[EditorSetting.UPSAMPLING] != 0) return null
+        val route = s.target.record.transports.singleOrNull { it.kind == TransportKind.USB_HID } ?: return null
+        if ("write" in route.platformLimits["android"].orEmpty()) return null
+        return destinationKey(s)?.let(profiles::destination)?.takeIf {
+            it in c.slots.user && it !in c.slots.stock && it !in c.slots.bypass
+        }
+    }
+
+    val chosenSlot get() = if (slotPicker) playingSlot ?: snapshot?.let(::rememberedDestination) else null
     val destinationActive get() = playingSlot != null && snapshot != null
     private val customSlot get() = caps?.takeIf { it.canSelect && !it.readOnly }
         ?.slots?.customDestination(snapshot?.raw?.activeSlot)
     val readOnly get() = caps?.readOnly == true || (destinationActive && caps?.canWrite == false) ||
         (snapshot != null && !destinationActive && !slotPicker && customSlot == null)
     val nameLength get() = protocol.nameLength
-    val localSlotTitle get() = if (localNames) chosenSlot?.let(::slotName) else null
+    val localSlotTitle get() = if (localNames) playingSlot?.let(::slotName) else null
     val presetLabel get() = snapshot?.raw?.settings?.get("preset")?.let { index ->
         slotLabels[index] ?: settings.rows.firstOrNull { it.id == "preset" }?.options?.getOrNull(index)
     }?.uppercase()
     val alternateBank get() = connected?.unit?.routeId == "usb-hid-uac1"
-    fun destinationSlot() = playingSlot ?: customSlot
+    fun destinationSlot() = playingSlot ?: chosenSlot ?: customSlot
     fun canRenameSlot(slot: Int) = caps?.canRename == true && slot in pickerSlots && nameLength > 0
     fun slotName(slot: Int): String? {
         val raw = snapshot?.raw
@@ -153,6 +182,9 @@ class AppSession internal constructor(
     private var comparison: Job? = null
 
     init {
+        app.usb?.onPermissionDenied = { id ->
+            if (pendingInspection == id) pendingInspection = null
+        }
         app.bt?.let { host -> scope.launch { host.refusedDeviceName.collect { refusedName = it } } }
         scope.launch { hub.uiState.collect { present(it) } }
         scope.launch {
@@ -166,9 +198,14 @@ class AppSession internal constructor(
         val prior = state
         state = next
         val h = next.hub
-        if (h !is HubState.Ambiguous) picking = false
+        if (h !is HubState.Ambiguous) closePicker()
         if (h !is HubState.Ambiguous || (prior.hub as? HubState.Ambiguous)?.endpoints != h.endpoints)
             inspected = null
+        pendingInspection?.let { id ->
+            val endpoint = (h as? HubState.Ambiguous)?.endpoints?.singleOrNull { it.id == id }
+            if (endpoint == null) pendingInspection = null
+            else if (endpoint.permitted) inspect(endpoint)
+        }
         val unit = when (h) {
             is HubState.Connected -> h.unit
             is HubState.Connecting -> h.unit
@@ -271,10 +308,23 @@ class AppSession internal constructor(
         return true
     }
 
+    fun closePicker() {
+        picking = false
+        pendingInspection = null
+    }
+
     fun inspect(endpoint: AttachedEndpoint) {
         val selection = state.hub as? HubState.Ambiguous ?: return
-        if (!endpoint.permitted) { onPermission?.invoke(endpoint); return }
+        if (!picking || endpoint !in selection.endpoints) return
+        pendingInspection = null
+        if (!endpoint.permitted) {
+            val ask = onPermission ?: return
+            if (endpoint.transport == TransportKind.USB_HID) pendingInspection = endpoint.id
+            ask(endpoint)
+            return
+        }
         actions.run {
+            inspected = null
             val read = hub.readSelected(endpoint.id, selection.epoch)
             if ((hub.state.value as? HubState.Ambiguous)?.endpoints == selection.endpoints) inspected = read
         }

@@ -7,6 +7,8 @@ import java.io.IOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 /** filesDir/state.json: everything the library needs besides the profiles themselves. */
 @Serializable
@@ -17,6 +19,7 @@ data class SavedState(
     val lastSent: String? = null,
     val seeded: Boolean = false,
     val deletedIds: Set<String> = emptySet(),
+    val undoMigrated: Boolean = false,
 )
 
 /** Per-profile JSON and state.json. All methods are invoked by the process-owned IO worker. */
@@ -59,8 +62,11 @@ class ProfileStore(filesDir: File) {
     private fun readState(): SavedState? {
         if (!root.isDirectory || root.listFiles() == null) throw IOException("Cannot read app storage")
         val statePath = confined(stateFile, root)
-        val state = if (!statePath.exists()) null else
-            json.decodeFromString(SavedState.serializer(), statePath.readText())
+        val state = if (!statePath.exists()) null else {
+            val fields = json.parseToJsonElement(statePath.readText()).jsonObject
+            val safe = if (fields["undoMigrated"] == JsonPrimitive(true)) fields else JsonObject(fields - "undoMigrated")
+            json.decodeFromJsonElement(SavedState.serializer(), safe)
+        }
         if (state != null) {
             (state.order + state.deletedIds + listOfNotNull(state.lastOpen, state.lastSent)).forEach(::validate)
             if (state.order.size != state.order.toSet().size) throw IOException("Duplicate ids in state order")
@@ -117,7 +123,8 @@ class ProfileStore(filesDir: File) {
             }
         }
         (state.order + state.deletedIds + listOfNotNull(state.lastOpen, state.lastSent)).forEach(::validate)
-        val next = json.encodeToString(SavedState.serializer(), state)
+        // Do not seal the migration if history could not be read and safely rewritten.
+        val next = json.encodeToString(SavedState.serializer(), if (historyWritable) state else state.copy(undoMigrated = false))
         if (!confined(stateFile, root).isFile || stateFile.readText() != next)
             files[stateFile.name] = next.encodeToByteArray()
         if (history != null && historyWritable) {

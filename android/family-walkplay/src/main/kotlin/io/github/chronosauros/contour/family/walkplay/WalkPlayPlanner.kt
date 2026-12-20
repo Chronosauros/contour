@@ -24,10 +24,10 @@ class WalkPlayPlanner(
 
     private fun fmt(x: Double) = if (x == floor(x)) x.toLong().toString() else x.toString()
 
-    private fun micro(bands: List<Band>, preampDb: Double?): WalkPlayPlan {
+    internal fun microBandIssues(bands: List<Band>): MutableList<String> {
         val issues = ArrayList<String>()
-        val active = bands.filter { it.enabled }
-        if (active.size > caps.bands) issues += "${active.size} enabled bands; ${caps.name} has ${caps.bands}"
+        val count = bands.count { it.enabled }
+        if (count > caps.bands) issues += "$count enabled bands; ${caps.name} has ${caps.bands}"
         bands.forEachIndexed { i, b ->
             if (!b.enabled) return@forEachIndexed
             val n = "Band ${i + 1}"
@@ -46,6 +46,12 @@ class WalkPlayPlanner(
                 issues += "$n: Q ${fmt(b.q)} outside ${fmt(qRange.start)}-${fmt(qRange.endInclusive)}"
             }
         }
+        return issues
+    }
+
+    private fun micro(bands: List<Band>, preampDb: Double?): WalkPlayPlan {
+        val issues = microBandIssues(bands)
+        val active = bands.filter { it.enabled }
         if (preampDb != null && !preampDb.isFinite()) issues += "Preamp $preampDb dB is not a number"
         if (preampDb != null && preampDb.isFinite()) refusal(active, preampDb)?.let { issues += it }
         if (issues.isNotEmpty()) return WalkPlayPlan.Rejected(issues)

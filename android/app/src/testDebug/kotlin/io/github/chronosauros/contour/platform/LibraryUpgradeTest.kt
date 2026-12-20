@@ -30,6 +30,15 @@ internal class LibraryUpgradeTest : AppSessionFixture() {
         val previous = AddedDacs.list()
         fun files() = root.walk().filter(File::isFile).associate { it.relativeTo(root).path to (it.readText() to it.lastModified()) }
         val before = files()
+        val original = ProfileStore(root).loadHistory()
+        assertTrue(original.values.all { it.undo.size == 1 && it.redo.size == 1 && it.sent != null })
+        val migrated = copy.entries.associate { entry ->
+            val profile = entry.profile
+            val history = original.getValue(profile.id)
+            val sent = assertNotNull(history.sent)
+            assertNotEquals(EqState(profile), sent)
+            profile.id to history.copy(undo = listOf(sent) + history.undo)
+        }
         var after = before
         try {
             repeat(2) { pass ->
@@ -44,7 +53,9 @@ internal class LibraryUpgradeTest : AppSessionFixture() {
                 assertEquals(listOf(AddedDac(AddedDac.Kind.KT_MICRO, 123, 456, "Test 1912", 5, 24000),
                     AddedDac(AddedDac.Kind.WALKPLAY_MAX, 123, 457, "Other 1912", 10)), data.added.entries)
                 assertEquals(data.added.entries, AddedDacs.list())
-                assertEquals(SavedState(listOf("last", "first", "mid"), "mid", 2, "last", true, setOf("removed")), data.state)
+                assertEquals(SavedState(listOf("last", "first", "mid"), "mid", 2, "last", true, setOf("removed"),
+                    undoMigrated = pass == 1), data.state)
+                assertEquals(if (pass == 0) original else migrated, data.history)
                 assertEquals(copy.entries.map { it.profile }.toSet(), data.profiles.toSet())
                 val dispatcher = StandardTestDispatcher(testScheduler)
                 val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -59,14 +70,14 @@ internal class LibraryUpgradeTest : AppSessionFixture() {
                     assertEquals(2, reopened.selectedBand)
                     assertEquals(listOf("last", "mid"), reopened.active.map { it.id })
                     assertEquals(listOf("first"), reopened.archived.map { it.id })
-                    assertEquals(data.history, reopened.history.toMap())
-                    assertTrue(data.history.values.all { it.undo.size == 1 && it.redo.size == 1 && it.sent != null })
+                    assertEquals(migrated, reopened.history.toMap())
                     assertEquals(0, tx)
                 } finally {
                     scope.cancel()
                 }
                 if (pass == 0) {
-                    assertEquals(before, files().filterKeys { it in paths })
+                    val rewritten = setOf("state.json", "history.json")
+                    assertEquals(before - rewritten, files().filterKeys { it in paths } - rewritten)
                     assertEquals(setOf("slot-ledger.json"), files().keys - before.keys)
                     // Set a distinct old time so an identical rewrite cannot pass on a coarse file system.
                     root.walk().filter(File::isFile).forEach { assertTrue(it.setLastModified(1_600_000_000_000L)) }

@@ -97,9 +97,6 @@ import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.model.create
-import io.github.chronosauros.contour.model.overwriteSent
-import io.github.chronosauros.contour.model.restoreSent
-import io.github.chronosauros.contour.model.saveAllAsSent
 import io.github.chronosauros.contour.model.setArchived
 import io.github.chronosauros.contour.model.undo
 import io.github.chronosauros.contour.model.DacEditor
@@ -227,7 +224,7 @@ fun ContourApp(
         val scope = rememberCoroutineScope()
         var service by remember { mutableStateOf(false) }
         var licences by remember { mutableStateOf(false) }
-        var confirmSync by remember { mutableStateOf(false) }
+        var confirmErase by remember { mutableStateOf(false) }
         var archiveOpen by remember { mutableStateOf(prefs.getBoolean("archiveOpen", false)) }
         // REORDER PROFILES (owner 16.11.2026): the library's cards come apart, the page bar becomes DONE, the pager stands still
         var reorder by remember { mutableStateOf(false) }
@@ -304,7 +301,9 @@ fun ContourApp(
             }
         }
 
-        fun undoable(text: UiText, onUndo: () -> Unit, onGone: () -> Unit) {
+        var undoMoveId by remember { mutableStateOf<String?>(null) }
+        fun undoable(id: String, text: UiText, onUndo: () -> Unit) {
+            undoMoveId = id
             snackbar.currentSnackbarData?.dismiss()
             scope.launch {
                 val v = UndoVisuals(text.resolve(context), context.getString(R.string.action_undo))
@@ -315,7 +314,8 @@ fun ContourApp(
                 }
                 val r = snackbar.showSnackbar(v)
                 timer.cancel()
-                if (r == SnackbarResult.ActionPerformed) onUndo() else onGone()
+                if (r == SnackbarResult.ActionPerformed) onUndo()
+                if (undoMoveId == id) undoMoveId = null
             }
         }
 
@@ -326,13 +326,6 @@ fun ContourApp(
 
         fun showLibraryInfo(text: UiText) {
             scope.launch { libraryInfo.showSnackbar(text.resolve(context), duration = SnackbarDuration.Short) }
-        }
-
-        // Library RESTORE / SAVE: nothing to do says so; a change can be taken back with UNDO. True when something changed.
-        fun sentChange(r: AppModel.SentChange, done: UiText): Boolean = when (r) {
-            AppModel.SentChange.NoCheckpoint -> { showLibraryInfo(UiText.res(R.string.library_no_saved_version)); false }
-            AppModel.SentChange.AlreadyThere -> { showLibraryInfo(UiText.res(R.string.library_already_saved)); false }
-            is AppModel.SentChange.Changed -> { undoable(done, onUndo = r.undo, onGone = {}); true }
         }
 
         // What an import from a file did (the one-line report): shown once, in its own coroutine so that clearing the
@@ -357,7 +350,10 @@ fun ContourApp(
             if (recentlyDeleted == null) return@LaunchedEffect
             // The model owns this deadline. Cancelling this effect removes just this snackbar, even if still queued.
             snackbar.currentSnackbarData?.dismiss()
-            val v = UndoVisuals(context.getString(R.string.library_deleted, recentlyDeleted.name), context.getString(R.string.action_undo), recentlyDeleted.id)
+            val message = if (recentlyDeleted.all) {
+                context.resources.getQuantityString(R.plurals.library_erased, recentlyDeleted.count, recentlyDeleted.count)
+            } else context.getString(R.string.library_deleted, recentlyDeleted.name)
+            val v = UndoVisuals(message, context.getString(R.string.action_undo), recentlyDeleted.id)
             if (snackbar.showSnackbar(v) == SnackbarResult.ActionPerformed) model.undoDelete(recentlyDeleted.id)
             else model.finishDelete(recentlyDeleted.id)
         }
@@ -365,21 +361,25 @@ fun ContourApp(
             object : LibraryActions {
                 override fun edit(id: String) { sender.leaveAb { sheet = Sheet.Edit(id) } }
                 override fun newProfile() { sender.leaveAb { sheet = Sheet.New } }
-                override fun syncAll() {
-                    if (!model.loading && !model.loadError && !model.deleting && model.profiles.isNotEmpty()) {
-                        confirmSync = true
+                override fun eraseAll() { confirmErase = true }
+                override fun delete(p: Profile) {
+                    if (model.byId(p.id)?.archived != false) return
+                    val selected = model.currentId == p.id
+                    val band = model.selectedBand
+                    model.setArchived(p.id, true)
+                    undoable(p.id, UiText.res(R.string.library_deleted, p.name)) {
+                        if (model.byId(p.id)?.archived == true && p.id !in model.pendingDeletes) {
+                            model.setArchived(p.id, false)
+                            if (selected) {
+                                model.choose(p.id, open = false)
+                                model.selectBand(band)
+                                model.clampSelection()
+                            }
+                        }
                     }
                 }
-                override fun archive(p: Profile) {
-                    model.setArchived(p.id, true)
-                    undoable(UiText.res(R.string.library_archived, p.name), onUndo = { model.setArchived(p.id, false) }, onGone = {})
-                }
                 override fun restore(p: Profile) { model.setArchived(p.id, false) }
-                override fun restoreSent(p: Profile): Boolean = sentChange(model.restoreSent(p.id), UiText.res(R.string.library_restored_to_saved))
-                override fun overwriteSent(p: Profile): Boolean = sentChange(model.overwriteSent(p.id), UiText.res(R.string.library_saved))
-                override fun delete(p: Profile) {
-                    model.delete(p.id)
-                }
+                override fun deleteForever(p: Profile) { model.delete(p.id) }
                 override fun service() { if (Proven.channel == BuildChannel.PERF) sender.leaveAb { service = true } } // the service screen is a review tool: a release has no long-press
                 override fun licences() { sender.leaveAb { licences = true } }
                 // BACKUP never touches the DAC (no leaveAb: it may write to it); it only asks the system for a file
@@ -460,6 +460,8 @@ fun ContourApp(
                             onArchiveOpen = { archiveOpen = it; prefs.edit().putBoolean("archiveOpen", it).apply() },
                             top = pageTop, bottom = bottom,
                             visible = pager.settledPage == page,
+                            unobstructed = sheet == null && !service && !licences && !confirmErase,
+                            undoMoveId = undoMoveId,
                             reorder = reorder,
                             onReorder = { reorder = it },
                             unknown = unknownDacs?.devices.orEmpty(),
@@ -524,36 +526,31 @@ fun ContourApp(
             if (licences) LicencesScreen { licences = false }
         }
 
-        if (confirmSync) {
+        if (confirmErase && model.archived.isNotEmpty()) {
+            val count = model.archived.size
             AlertDialog(
-                onDismissRequest = { confirmSync = false },
+                onDismissRequest = { confirmErase = false },
                 shape = RoundedCornerShape(Radii.L),
                 containerColor = pal.surface2,
                 titleContentColor = pal.text,
                 textContentColor = pal.textDim,
-                title = { Text(stringResource(R.string.library_save_all_title), style = Type.rowName) },
-                text = {
-                    Text(stringResource(R.string.library_save_all_text))
-                },
+                title = { Text(pluralStringResource(R.plurals.library_erase_title, count, count), style = Type.rowName) },
                 confirmButton = {
                     TextButton(
-                        enabled = !model.loading && !model.loadError && !model.deleting && model.profiles.isNotEmpty(),
-                        modifier = Modifier.testTag("sync_all_confirm"),
+                        enabled = !model.loading && !model.loadError && !model.deleting,
+                        modifier = Modifier.testTag("erase_all_confirm"),
                         onClick = {
-                            confirmSync = false
-                            val count = model.saveAllAsSent()
-                            if (count > 0) {
-                                showLibraryInfo(UiText.plural(R.plurals.library_profiles_saved, count, count))
-                            }
+                            confirmErase = false
+                            model.eraseAll()
                         },
-                    ) { Text(stringResource(R.string.library_save_all), style = Type.segment, color = pal.accent) }
+                    ) { Text(stringResource(R.string.library_erase), style = Type.segment, color = pal.accent) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmSync = false }, modifier = Modifier.testTag("sync_all_cancel")) {
+                    TextButton(onClick = { confirmErase = false }, modifier = Modifier.testTag("erase_all_cancel")) {
                         Text(stringResource(R.string.action_cancel), style = Type.segment, color = pal.textDim)
                     }
                 },
-                modifier = Modifier.testTag("sync_all_dialog"),
+                modifier = Modifier.testTag("erase_all_dialog"),
             )
         }
 
@@ -564,7 +561,14 @@ fun ContourApp(
 
         val close = { pickedFile = null; sheet = null }
         when (val s = sheet) {
-            is Sheet.Edit -> EditSheet(model, s.id, close, onSaveTxt)
+            is Sheet.Edit -> EditSheet(model, s.id, close, onSaveTxt) {
+                val p = model.byId(s.id)
+                close()
+                if (p != null) {
+                    if (p.archived) libraryActions.deleteForever(p) else libraryActions.delete(p)
+                    if (logicalPage(pager.currentPage) == Page.TUNE) model.pageRequest = Page.LIBRARY
+                }
+            }
             Sheet.New -> NewProfileSheet(model, device, editor, close, onRestoreBackup = { close(); onRestoreBackup() },
                 pickedFile = pickedFile, onFileRead = { pickedFile = null },
                 onPickFile = { picker.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) })

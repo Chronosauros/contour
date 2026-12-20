@@ -126,6 +126,7 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
     val settings = device.settings.rows
     val name = target.caps.name
     val preview = device.settings.isPreview
+    val epoch = device.connectionEpoch
     val reading = !preview && device.link == Link.CONNECTED && device.settings.reading
     val showReading = showDacReading(reading)
     // a review build names the gate ("not verified"); a release only says the setting is read only (owner 27.10.2026: no gating wording in stable)
@@ -272,7 +273,6 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
                 val dim = !showReading && (shown == Shown.NONE || (shown == Shown.PENDING && device.link != Link.CONNECTED))
                 // The slider maximum can follow VOLUME STEPS. Fall back to the row maximum.
                 val levelMax = s.maxFor { id -> valueOf(id) }
-                val epoch = device.connectionEpoch
                 val scaleChange = edits.scaleChange
                 // preview: the controls move locally; real DAC: only a setting that passed the write self-test (writeVerified) or, in a review build, any row with a write frame is sent
                 val writable = !preview && s.writeEnabled && s.readable && device.link == Link.CONNECTED
@@ -329,6 +329,10 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
                 Text(it.describe(), style = Type.small, color = c.textDim,
                     modifier = Modifier.padding(start = 6.dp, top = 8.dp).testTag("dac_mini_read"))
             }
+            if (device.reset.canReopen) AppButton(
+                stringResource(R.string.reset_compare_copy), { device.reset.reopen(epoch) },
+                Modifier.fillMaxWidth().padding(top = Grid.GROUP - Grid.GAP), enabled = !device.busy && !device.abBypassed,
+            )
             if (device.reset.offered && (review || device.reset.enabled)) ResetRow(
                 enabled = device.reset.enabled && device.link == Link.CONNECTED,
                 verified = device.reset.enabled,

@@ -43,7 +43,7 @@ internal class Gen1LibraryTest : AppSessionFixture() {
         assertEquals("Low", p.name)
         assertEquals(3, model.profiles.size)
         assertTrue(device.sender.isOnDac(p))
-        assertTrue(p.id in device.sender.savedOnDacIds)
+        assertTrue(p.id in device.sender.onDacIds)
     }
 
     @Test fun unknownCustomIsImportedOnceAndOnlyTrailingFactoryBandsAreRemoved() = wiring {
@@ -70,6 +70,27 @@ internal class Gen1LibraryTest : AppSessionFixture() {
         select(0)
         assertEquals(p.id, model.currentId)
         assertEquals(5, model.profiles.size)
+    }
+
+    @Test fun deletedCustomLinkCannotReopenTheDeletedProfile() = wiring {
+        start("dusk")
+        select(0)
+        val p = assertNotNull(model.current)
+        val read = assertNotNull(device.snapshot)
+        assertEquals(p.id, device.profiles.link(read))
+        model.setArchived(p.id, true)
+        flush()
+        val before = model.profiles.toList()
+        val current = model.currentId
+        model.pageRequest = null
+        assertFalse(device.editor.openFromDac())
+        assertEquals(before, model.profiles.toList())
+        assertEquals(current, model.currentId)
+        assertNull(model.pageRequest)
+        assertTrue(p.id in device.sender.onDacIds)
+        assertNotEquals(p.id, model.currentId)
+        assertEquals(false, model.current?.archived)
+        assertEquals(true, model.byId(p.id)?.archived)
     }
 
     @Test fun allFiveDuskTablesReopenThePlayingCopyAndPreserveUnsentEdits() = wiring {
@@ -103,7 +124,7 @@ internal class Gen1LibraryTest : AppSessionFixture() {
         start("may")
         assertTrue(assertNotNull(device.snapshot).bands.isEmpty())
         assertEquals(3, model.profiles.size)
-        assertTrue(device.sender.savedOnDacIds.isEmpty())
+        assertTrue(device.sender.onDacIds.isEmpty())
         assertFalse(device.settings.rows.single { it.id == "preset" }.writeEnabled)
     }
 }
