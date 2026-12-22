@@ -77,9 +77,10 @@ window.ContourFilm=(root,D)=>{
   imgs.forEach((im,i)=>{im.className=i===cur?'in':i<cur?'gone':''});
   let c=0;D.chapters.forEach((x,i)=>{if(t>=x.t-.02)c=i});steps.forEach((b,i)=>{const on=i===c;if(on!==b.hasAttribute('aria-current')){on?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');if(on&&b.parentNode.parentNode.scrollWidth>b.parentNode.parentNode.clientWidth)b.parentNode.parentNode.scrollTo({left:b.parentNode.offsetLeft-b.parentNode.parentNode.offsetLeft-16,behavior:calm.matches?'auto':'smooth'})}b.classList.toggle('past',i<c);if(on){const e=D.chapters[i+1]?.t??D.length;b.style.setProperty('--f',Math.min(100,(t-D.chapters[i].t)/(e-D.chapters[i].t)*100)+'%')}});
  };
+ const idle=()=>root.classList.toggle('waits',v.paused&&v.currentTime<.05);for(const e of ['play','pause','seeked','loadeddata'])v.addEventListener(e,idle);
  let raf=0;const loop=()=>{raf=0;if(root.hidden)return;draw();raf=requestAnimationFrame(loop)},wake=()=>{if(!raf&&!root.hidden)raf=requestAnimationFrame(loop)};
  const tr=v.textTracks[0];tr.mode='hidden';const cue=()=>{cap.textContent=[...(tr.activeCues??[])].map(c=>c.text).join(' ')};tr.addEventListener('cuechange',cue);
- const play=()=>{if(v.ended)v.currentTime=0;return v.play().catch(()=>{pp.textContent=T.play})};
+ const play=()=>{if(v.ended)v.currentTime=0;return v.play().catch(()=>{pp.textContent=T.play;idle()})};
  v.addEventListener('play',()=>{pp.textContent=T.pause;wake()});v.addEventListener('pause',()=>{pp.textContent=v.ended?T.again:T.play});v.addEventListener('seeked',draw);
  pp.onclick=phone.onclick=()=>v.paused?play():v.pause();
  q('.cf-snd').onclick=e=>{v.muted=!v.muted;e.currentTarget.setAttribute('aria-pressed',!v.muted)};q('.cf-cc').onclick=e=>{const off=root.classList.toggle('nocap');e.currentTarget.setAttribute('aria-pressed',!off)};
@@ -87,4 +88,39 @@ window.ContourFilm=(root,D)=>{
  new ResizeObserver(layout).observe(root);imgs.forEach(i=>i.decode?.().then(layout,()=>{}));document.fonts?.ready.then(draw);
  const api={video:v,open(){root.hidden=false;layout();wake();return play()},close(){v.pause();root.hidden=true},draw};q('.cf-x').onclick=()=>root.dispatchEvent(new Event('filmclose'));
  return api};
+// page: two narrated recordings, each on its own white stage (film-stage.js), built at the first click. One plays at a time.
+// It unfolds under the first screen; in Another DAC on the home page it widens from the photo over the whole story.
+const $=s=>document.querySelector(s),filmData=JSON.parse($('#film-data')?.textContent||'null');
+if(filmData){
+ const still=matchMedia('(prefers-reduced-motion: reduce)'),stages={};let now=null;
+ const reveal=el=>{const r=el.getBoundingClientRect(),low=r.bottom-innerHeight+20;if(low>0||r.top<0)scrollBy({top:r.height>innerHeight-40?r.top-20:r.top<0?r.top-20:low,behavior:still.matches?'auto':'smooth'})};
+ function close(focus){
+  if(!now)return;const {btn,film,el,story,label}=now;now=null;
+  el.getAnimations().forEach(a=>a.cancel());film.close();story?.classList.remove('filming');
+  btn.setAttribute('aria-expanded','false');if(label)btn.innerHTML=label;
+  if(focus)btn.focus({preventScroll:!!story});
+ }
+ function open(btn){
+  const id=btn.dataset.film,el=$('#film-'+id),story=btn.closest('.story');close();
+  const from=story&&btn.closest('.scene').getBoundingClientRect();
+  const film=stages[id]??=ContourFilm(el,filmData[id]);
+  now={btn,film,el,story,label:story?'':btn.innerHTML};
+  btn.setAttribute('aria-expanded','true');story?.classList.add('filming');
+  if(!story)btn.innerHTML=btn.innerHTML.replace(/<path[^>]*>/,'<path d="M1 1h3.6v12H1zM7.4 1H11v12H7.4z"/>').replace(/<\/i>[\s\S]*$/,'</i>'+btn.dataset.hide);
+  film.video.currentTime=0;film.open(); // inside the click, so the narrator may speak
+  if(!el.dataset.bound){el.dataset.bound='1';el.addEventListener('filmclose',()=>close(true))}
+  const to=el.getBoundingClientRect(),o={duration:480,easing:'cubic-bezier(.2,.75,.25,1)'};
+  if(!still.matches)el.animate(story
+   ?[{clipPath:`inset(${Math.max(0,from.top-to.top)}px ${Math.max(0,to.right-from.right)}px ${Math.max(0,to.bottom-from.bottom)}px ${Math.max(0,from.left-to.left)}px round 26px)`},{clipPath:'inset(0 round 26px)'}]
+   :[{clipPath:'inset(0 0 100% round 26px)',opacity:.3},{clipPath:'inset(0 round 26px)',opacity:1}],o);
+  reveal(el);if(story)el.querySelector('.cf-pp').focus({preventScroll:true});
+ }
+ const buttons=[...document.querySelectorAll('[data-film]')];buttons.forEach(b=>b.addEventListener('click',()=>b.getAttribute('aria-expanded')==='true'?close():open(b)));
+ document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{if(now?.story)close()}));
+ // Escape belongs to the film only while the focus is on it, its button or nowhere.
+ document.addEventListener('keydown',e=>{const f=document.activeElement;if(now&&e.key==='Escape'&&!e.defaultPrevented&&(now.el.contains(f)||f===now.btn||f===document.body))close(true)});
+ // A link to #video opens the film. The browser lets the narrator speak only after a click, so it may wait on Play.
+ const linked=()=>{if(location.hash!=='#video'||buttons.length!==1||now)return;open(buttons[0]);const top=()=>now&&scrollTo({top:now.el.getBoundingClientRect().top+scrollY-20,behavior:'instant'});top();setTimeout(top,120)};
+ document.readyState==='complete'?linked():addEventListener('load',linked);addEventListener('hashchange',linked);
+}
 }

@@ -33,7 +33,9 @@
 <script defer src="/shared/site.js"></script>
 <script defer src="/install/contact.js"></script>
 <script defer src="/install/theme.js"></script>
-<script defer src="/devices/demo.js"></script>
+<link rel="stylesheet" href="/shared/film-stage.css">
+<script id="film-data" type="application/json">{"ds3":{"length":40.29,"wave":[{"t":0,"phone":"warm","dac":"warm"},{"t":5.75,"phone":"flat","dac":"flat"},{"t":11.09,"phone":"warm"}],"edit":[{"t0":13.39,"t1":14.0,"f0":105,"f1":144,"g0":4.5,"g1":7.7}],"focus":[{"t0":0.55,"t1":2.45,"on":"list"},{"t0":2.65,"t1":5.45,"on":"row"},{"t0":6.05,"t1":8.05,"on":"device"},{"t0":8.2,"t1":10.6,"on":"list"},{"t0":20.19,"t1":23.49,"on":"lastSlot"},{"t0":24.19,"t1":26.34,"on":"send"},{"t0":34.69,"t1":38.79,"on":"row"}],"read":[31.24,33.94],"tags":[{"t0":11.59,"t1":13.34,"name":"fromLibrary"}],"send":[[26.49,0.141],[26.69,0.141],[26.89,0.141],[27.09,0.141],[27.29,0.183],[27.49,0.224],[27.69,0.259],[27.89,0.3],[28.09,0.341],[28.29,0.383],[28.49,0.424],[28.69,0.466],[28.89,0.507],[29.09,0.548],[29.29,0.59],[29.49,0.631],[29.69,0.672],[29.89,0.707],[30.09,0.748],[30.29,0.79],[30.49,0.831],[30.69,0.872],[30.89,0.914],[31.09,0.934],[31.29,0.948],[31.49,0.955],[31.69,0.962],[31.89,0.962],[32.09,0.969],[32.29,0.969],[32.49,0.969],[32.69,0.976],[32.89,0.976],[33.09,0.976],[33.29,0.976],[33.49,0.976],[33.69,0.976],[33.89,0.976],[34.09,0.976],[34.11,1]],"title":"Your EQ on another DAC","subtitle":"From the SnowSky Melody to the Fosi Audio DS3","description":"Contour keeps your profiles on your phone, so you can use the same one with both DACs.","chapters":[{"t":0.0,"label":"New DAC, same Library"},{"t":10.89,"label":"Where edits are saved"},{"t":19.79,"label":"What sending replaces"},{"t":26.49,"label":"How Contour checks the EQ"},{"t":34.09,"label":"Which profile is active?"}],"src":"/media/film-ds3-2.mp4","poster":"/media/film-ds3-2.webp","vtt":"/media/film-ds3-2.vtt","lang":"en","note":"Recorded on a Pixel 9 Pro","text":{"chapters":"Chapters","play":"Play","pause":"Pause","again":"Play again","close":"Close","sound":"Sound","captions":"Captions","onPhone":"On the phone","fromLibrary":"WARM, from your Library","bass":"Bass","voice":"Voices","treble":"Treble","ds3":"On the DS3","melody":"On the Melody","note":"Recorded on a Pixel 9 Pro"},"gear":[{"t":0,"src":"/media/home-melody.webp","alt":"SnowSky Melody","tag":"On the Melody","aim":[0.345,0.259]},{"t":5.75,"src":"/media/home-ds3.webp","alt":"Fosi Audio DS3","tag":"On the DS3","aim":[0.316,0.258]}]}}</script>
+<script defer src="/shared/film-stage.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -45,7 +47,7 @@
       "name": "Fosi Audio DS3 32-band EQ app for Android - Contour EQ",
       "description": "Shape the Fosi Audio DS3's 32-band EQ on Android: three Custom slots, nine filter types, UAC 1.0 and its DAC settings. The DS3 keeps your sound after unplugging.",
       "inLanguage": "en",
-      "dateModified": "2026-12-13",
+      "dateModified": "2026-12-22",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -86,6 +88,17 @@
           "item": "https://contoureq.app/devices/fosi-audio-ds3/"
         }
       ]
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://contoureq.app/devices/fosi-audio-ds3/#video",
+      "name": "Your EQ on another DAC: From the SnowSky Melody to the Fosi Audio DS3",
+      "description": "Contour keeps your profiles on your phone, so you can use the same one with both DACs.",
+      "thumbnailUrl": "https://contoureq.app/media/film-ds3-eq.webp",
+      "uploadDate": "2026-12-22T14:08:00+01:00",
+      "duration": "PT40S",
+      "contentUrl": "https://contoureq.app/media/film-ds3-2.mp4",
+      "inLanguage": "en"
     },
     {
       "@type": "SoftwareApplication",
@@ -219,17 +232,14 @@ document.addEventListener('click', function (event) {
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a SnowSky Melody, not the Fosi Audio DS3</div><div class="phone" id="switch">
-<img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
-<video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
+<div class="example">Recorded on a Fosi Audio DS3</div><div class="phone" id="switch">
+<img id="app" src="/media/film-ds3-eq.webp" fetchpriority="high" alt="WARM in the Contour editor on a Fosi Audio DS3. The slot row shows FPS, Custom1 and the active Custom slot with FLAT." width="720" height="1480">
 </div>
-<div class="demo"><noscript><a class="link" href="/media/melody-edit-2-devices.mp4">Watch an EQ edit</a></noscript>
-<span class="step" hidden aria-live="polite" data-pick="Pick WARM from Library" data-edit="Drag point 1 up" data-auto="AUTO lowers the preamp to −11 dB" data-undo="Undo the change"></span>
-<button id="play" hidden data-start="Watch an EQ edit" data-stop="Stop demo" aria-pressed="false"><svg viewBox="0 0 16 16" fill="currentColor" width="13" height="13"><path d="M3 1 15 8 3 15Z"/></svg><span>Watch an EQ edit</span></button><span class="time">9 sec</span>
-<a id="clip-fallback" hidden href="/guide/">See the video guide</a>
-</div>
+<div class="demo" id="video"><noscript><a class="link" href="/media/film-ds3-2.mp4">Watch the switch</a></noscript>
+<button id="play" type="button" data-film="ds3" aria-controls="film-ds3" aria-expanded="false" data-hide="Hide the recording"><i><svg viewBox="0 0 12 14" width="12" height="14" fill="currentColor" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg></i><span>Watch the switch</span></button><span class="time">40 sec</span></div>
 </div>
   </div>
+<div class="wrap film-place"><div id="film-ds3" hidden></div></div>
 </header>
 <div class="wrap">
 <section id="facts" class="dv-main" aria-labelledby="facts-h">

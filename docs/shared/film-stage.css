@@ -25,6 +25,7 @@
 .cf-gear{align-self:end;justify-self:center;width:min(92%,400px);aspect-ratio:4/2.35;margin-bottom:64px;mix-blend-mode:multiply}
 .cf-gear img{position:absolute;left:0;top:-14%;width:100%;height:auto;opacity:0;transform:translateX(26px);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1)}.cf-gear .in{opacity:1;transform:none}.cf-gear .gone{transform:translateX(-26px)}
 .cf .cf-cap{color:var(--ink);max-width:none;position:absolute;right:30px;bottom:26px;left:calc(264px + var(--ph) + 110px);text-align:center;font-size:19px;line-height:1.3;min-height:1.3em;margin:0;text-wrap:balance}.cf.nocap .cf-cap{visibility:hidden}
+.cf.waits .cf-view:after{content:"";position:absolute;left:50%;top:50%;width:27em;height:27em;margin:-13.5em;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231d1410' d='M9 6.6v10.8L17.6 12z'/%3E%3C/svg%3E") center/72% no-repeat;box-shadow:0 2em 6em #0008}
 .cf-lens{position:absolute;z-index:1;border-radius:4.4em;box-shadow:0 0 0 300em #100c0a70;opacity:0;transition:opacity .4s;pointer-events:none}.cf-lens.in{opacity:1}
 /* the control the narrator is talking about, lifted off the phone: live pixels of the same video */
 .cf .cf-zoom{position:absolute;inset:auto;z-index:3;opacity:0;transform-origin:0 50%;transition:transform .55s cubic-bezier(.2,1.25,.35,1),opacity .28s;box-shadow:0 0 0 2px #fff,0 14px 34px -8px #2a1608a6,0 3px 10px #2a160840;background:#161412}.cf-zoom.in{opacity:1}
@@ -34,3 +35,4 @@
 @media(max-width:700px){.cf{--ph:min(250px,66vw);grid-template-columns:minmax(0,1fr);padding:22px 16px 18px;gap:0;justify-items:center}.cf-phone{order:1}.cf-gear{order:2;width:190px;margin:92px 0 4px;align-self:auto}.cf .cf-cap{order:3;position:static;padding:0 4px;min-height:2.6em;display:grid;align-items:center;font-size:18px}.cf-side{order:4;width:100%;gap:12px;margin-top:6px}.cf .cf-title{font-size:19px}
 .cf-steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.cf-steps li{flex:none}.cf-steps button{width:auto;white-space:nowrap;min-height:46px;background:var(--soft)}}
 @media(prefers-reduced-motion:reduce){.cf *{transition:none!important}}
+.film-place>.cf{margin:0 0 34px}
