@@ -1,0 +1,36 @@
+/* Two narrated phone films on contoureq.app. One stage per film, built by film-stage.js. White ground: the DAC photos are shot on white. */
+.cf{--ink:#1d1b19;--dim:#625e59;--soft:#efece8;--soft2:#e6e1db;--acc:#f07a3a;--ph:clamp(230px,calc((100svh - 130px)*.478),300px);position:relative;overflow:hidden;background:#fff;color:var(--ink);border-radius:26px;font-size:16px;line-height:1.4;font-weight:500;display:grid;grid-template-columns:264px var(--ph) minmax(0,1fr);gap:0 40px;padding:32px 30px;align-items:center}
+.cf *{box-sizing:border-box;min-width:0}.cf[hidden]{display:none}
+.cf canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cf-side,.cf-phone,.cf-gear{position:relative}
+.cf-side{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.cf .cf-title{margin:0;max-width:none;color:var(--ink);font-size:22px;line-height:1.18;font-weight:560;letter-spacing:-.01em}.cf .cf-sub{margin:6px 0 0;color:var(--dim);font-size:14px;line-height:1.35;max-width:none;text-wrap:balance}
+.cf-steps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.cf button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+.cf-steps button{width:100%;min-height:50px;padding:8px 16px;border-radius:15px;text-align:left;color:var(--dim);position:relative;line-height:1.22;transition:background .25s,color .25s}
+.cf-steps button:hover{background:var(--soft)}.cf-steps .past{color:var(--ink)}
+.cf-steps [aria-current],.cf-steps [aria-current]:hover{background:var(--ink);color:#fff}
+.cf-steps [aria-current]:after{content:"";position:absolute;left:16px;right:16px;bottom:7px;height:2px;border-radius:2px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--f,0%) 100% no-repeat,#ffffff2e}
+.cf-ctl{display:flex;flex-wrap:wrap;gap:6px}.cf-ctl button{min-height:44px;padding:0 13px;border-radius:15px;background:var(--soft);font-size:14px;transition:background .2s}.cf-ctl button:hover{background:var(--soft2)}
+.cf-ctl .ic{padding:0;width:46px;display:grid;place-items:center}.cf-ctl svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.cf-ctl [aria-pressed=false] .on,.cf-ctl [aria-pressed=true] .off{display:none}
+.cf button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.cf-phone{width:var(--ph);font-size:calc(var(--ph)/100);padding:1.1em;border-radius:13em;background:linear-gradient(90deg,#5a554f,#2c2925 3%,#1b1917 10% 90%,#2c2925 97%,#5a554f);box-shadow:inset 0 0 0 .2em #0b0a09,inset 0 .4em .35em -.25em #ffffff40,0 0 0 1px #00000017,0 5em 8em -4em #2a160899,0 1.4em 2.6em -1.4em #2a160855;cursor:pointer}
+.cf-phone:before,.cf-phone:after{content:"";position:absolute;width:.8em;background:#3a3631}.cf-phone:before{left:-.7em;top:22%;height:17%;border-radius:.6em 0 0 .6em;background:linear-gradient(#3a3631 0 45%,#0000 45% 55%,#3a3631 55%)}.cf-phone:after{right:-.7em;top:30%;height:9.5%;border-radius:0 .6em .6em 0}
+.cf-glass{position:relative;overflow:hidden;border:2.7em solid #050505;border-radius:11.9em;padding:8.4em 0 7em;background:#161412}
+.cf-glass:before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(116deg,#ffffff14,#ffffff06 22%,#fff0 38%)}
+.cf-glass:after{content:"";position:absolute;left:50%;bottom:2.7em;width:27em;height:1.1em;margin-left:-13.5em;border-radius:1em;background:#e6e2dc;opacity:.6}
+.cf-bar{position:absolute;left:0;right:0;top:0;height:8.4em;display:flex;align-items:center;justify-content:space-between;padding:0 7em;color:#ebe7e1}.cf-bar span{font-size:3.3em}.cf-bar svg{height:2.6em;width:auto}
+.cf-bar:before{content:"";position:absolute;left:50%;top:50%;width:3.6em;height:3.6em;margin:-1.8em;border-radius:50%;background:radial-gradient(circle at 37% 33%,#46506a 0 .3em,#10131a .9em,#020203 1.7em);box-shadow:0 0 0 .3em #0c0c0c}
+.cf-view{position:relative;overflow:hidden}.cf video{display:block;width:100%;height:auto;aspect-ratio:1080/2220;background:#161412}
+.cf-gear{align-self:end;justify-self:center;width:min(92%,400px);aspect-ratio:4/2.35;margin-bottom:64px;mix-blend-mode:multiply}
+.cf-gear img{position:absolute;left:0;top:-14%;width:100%;height:auto;opacity:0;transform:translateX(26px);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1)}.cf-gear .in{opacity:1;transform:none}.cf-gear .gone{transform:translateX(-26px)}
+.cf .cf-cap{color:var(--ink);max-width:none;position:absolute;right:30px;bottom:26px;left:calc(264px + var(--ph) + 110px);text-align:center;font-size:19px;line-height:1.3;min-height:1.3em;margin:0;text-wrap:balance}.cf.nocap .cf-cap{visibility:hidden}
+.cf-lens{position:absolute;z-index:1;border-radius:4.4em;box-shadow:0 0 0 300em #100c0a70;opacity:0;transition:opacity .4s;pointer-events:none}.cf-lens.in{opacity:1}
+/* the control the narrator is talking about, lifted off the phone: live pixels of the same video */
+.cf .cf-zoom{position:absolute;inset:auto;z-index:3;opacity:0;transform-origin:0 50%;transition:transform .55s cubic-bezier(.2,1.25,.35,1),opacity .28s;box-shadow:0 0 0 2px #fff,0 14px 34px -8px #2a1608a6,0 3px 10px #2a160840;background:#161412}.cf-zoom.in{opacity:1}
+@media(max-width:1080px){.cf{--ph:clamp(220px,calc((100svh - 130px)*.478),270px);grid-template-columns:220px var(--ph) minmax(0,1fr);gap:0 26px;padding:26px 22px}.cf .cf-cap{left:calc(220px + var(--ph) + 74px);font-size:17px}}
+@media(min-width:701px) and (max-width:1000px){.cf{--ph:260px;grid-template-columns:var(--ph) minmax(0,1fr);gap:22px 30px}.cf-phone{order:1}.cf-gear{order:2;margin-bottom:84px}.cf-side{order:3;grid-column:1/-1;gap:14px}.cf .cf-cap{left:calc(var(--ph) + 60px);bottom:auto;top:calc(var(--ph)*2.066 - 26px)}
+.cf-steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding:0 22px}.cf-steps li{flex:none}.cf-steps button{width:auto;white-space:nowrap;min-height:46px;background:var(--soft)}}
+@media(max-width:700px){.cf{--ph:min(250px,66vw);grid-template-columns:minmax(0,1fr);padding:22px 16px 18px;gap:0;justify-items:center}.cf-phone{order:1}.cf-gear{order:2;width:190px;margin:92px 0 4px;align-self:auto}.cf .cf-cap{order:3;position:static;padding:0 4px;min-height:2.6em;display:grid;align-items:center;font-size:18px}.cf-side{order:4;width:100%;gap:12px;margin-top:6px}.cf .cf-title{font-size:19px}
+.cf-steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.cf-steps li{flex:none}.cf-steps button{width:auto;white-space:nowrap;min-height:46px;background:var(--soft)}}
+@media(prefers-reduced-motion:reduce){.cf *{transition:none!important}}

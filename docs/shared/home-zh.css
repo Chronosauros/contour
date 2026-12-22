@@ -13,18 +13,9 @@ html:lang(zh) .jmnote h4 {
 }
 html:lang(zh) .jm-result strong { white-space: normal; }
 
-html:lang(zh) .film-title a { display: block; text-decoration: underline; text-underline-offset: 2px; }
 html:lang(zh) #play.watch { display: inline-flex; gap: 10px; padding: 0; font-weight: 595; }
 html:lang(zh) #play.watch:hover { background: transparent; }
 @media (min-width: 681px) {
   html:lang(zh) #play.watch { font-size: 15px; }
 }
 html:lang(zh) .pitch noscript :is(video, img) { width: min(100%, 300px); height: auto; }
-@container (max-width: 460px) {
-  html:lang(zh) .film-in {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "title" "screen" "steps" "ctl";
-    gap: 10px;
-  }
-  html:lang(zh) .film-ctl { justify-content: center; }
-}

@@ -6,21 +6,13 @@ html:lang(ja) .storycopy p {line-height:1.65;line-break:strict}
 html:lang(ja) .pitch #play {display:inline-flex;font-weight:595;gap:10px;padding:0;border-radius:0}
 html:lang(ja) .pitch #play:hover {background:transparent}
 html:lang(ja) .pitch #clip-fallback {display:none;margin-top:12px;font-size:14px;color:var(--dim)}
-html:lang(ja) .pitch #clip-fallback:target,
-html:lang(ja) .pitch .film:not([hidden]) + #clip-fallback {display:block;width:fit-content}
+html:lang(ja) .pitch #clip-fallback:target {display:block;width:fit-content}
 html:lang(ja) .story h3,
 html:lang(ja) .jmnote h4 {letter-spacing:normal;line-height:1.32;line-break:strict}
 html:lang(ja) .jm-result strong {white-space:normal}
 html:lang(ja) .webhead h2 {word-break:auto-phrase}
 html:lang(ja) .comparehead .tabs button {padding-inline:clamp(6px,1vw,14px)}
 
-html:lang(ja) .film-steps button {line-height:1.4}
-html:lang(ja) .film-ctl button {white-space:nowrap;padding-inline:10px}
-html:lang(ja) .film-ctl .film-pp {min-width:7.5em}
-@container (max-width:420px) {
-  html:lang(ja) .film-in {grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "screen" "steps" "ctl";gap:10px}
-  html:lang(ja) .film-ctl {justify-content:center}
-}
 @media (max-width:850px) {
   html:lang(ja) .chart-scene .badgeplate {gap:8px;padding:10px}
   html:lang(ja) .chart-scene .badgeplate :is(span,strong) {font-size:12px;letter-spacing:normal}
@@ -28,7 +20,6 @@ html:lang(ja) .film-ctl .film-pp {min-width:7.5em}
 }
 @media (max-width:380px) {
   html:lang(ja) .comparehead h2 {font-size:30px}
-  html:lang(ja) .film-steps button {font-size:13px;padding-inline:10px}
   html:lang(ja) .scene .watch {gap:6px;padding-inline:8px;font-size:13px}
 }
 html:lang(ja) .pitch>p:not(.fine) {word-break:auto-phrase}
