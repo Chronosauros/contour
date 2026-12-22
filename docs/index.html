@@ -102,7 +102,7 @@
 <script defer src="/install/theme.js"></script>
 <link rel="stylesheet" href="/shared/home-interactive.css">
 <script defer src="/shared/contour-dsp.js"></script>
-<script defer src="/shared/home-editor.js"></script>
+<script defer src="/shared/home-scenes.js"></script>
 <script defer src="/shared/home-interactive.js"></script>
 <script id="download-click">
 document.addEventListener('click', function (event) {
@@ -136,15 +136,15 @@ document.addEventListener('click', function (event) {
 </header></div>
 <main>
 <section class="hero one" id="quick"><div class="wrap layout">
-<div class="pitch"><div class="intro"><span class="signal" aria-hidden="true"></span>Contour EQ <a href="/install/" title="2026-12-22">v2.0.0</a></div>
+<div class="pitch">
 <h1>Switch EQ profiles<br>on the go<span>.</span></h1>
-<p><button class="copy-library">Pick a profile</button> or <button class="copy-new">create your own</button> in seconds. Drag a point on the curve, then hold to send it to your dongle.<span class="scope">One Android app for 29 DACs from 15 brands.</span></p>
+<p>Contour is a free Android app for USB DACs. Pick an EQ and hold to save it to your DAC. It plays in every app.</p>
 <div class="actions" id="install">
 <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Dhome" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get it on Google Play</a>
-<a class="btn secondary github" href="https://github.com/Chronosauros/contour#install" aria-label="Free and open source. Installation options on GitHub"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>Free and open source</a>
+<a class="btn secondary" id="find" href="#devices"><svg class="ico" aria-hidden="true"><use href="#search"/></svg>Find my DAC</a>
 </div>
-<p class="fine">Android 9+ with USB OTG <a class="chat-link" href="https://discord.gg/msgvnUG7js"><svg width="21" height="21" fill="currentColor" aria-hidden="true"><use href="#discord-mark"/></svg>Discord</a></p>
-<p class="fine"><a href="https://soundblooms.com/contour">Contour Web BETA</a> for computers with Chrome&nbsp;or&nbsp;Edge</p>
+<p class="fine">Free and <a href="https://github.com/Chronosauros/contour">open source</a>. No account. Android 9+.</p>
+<p class="fine by-mouse"><a href="https://soundblooms.com/contour">Contour Web BETA</a> for computers with Chrome&nbsp;or&nbsp;Edge</p>
 <button class="watch" type="button" aria-controls="film" aria-expanded="false" data-hide="Hide the recording"><i><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg></i>Watch an EQ edit <span>9 sec</span></button>
 <div class="film" id="film" data-length="9" hidden><div class="film-in">
 <div class="film-side"><p class="film-title"><b>Editing WARM · SnowSky Melody</b>Recorded on Pixel 9 Pro · English interface</p>
@@ -157,38 +157,12 @@ document.addEventListener('click', function (event) {
 <div class="film-ctl"><button class="film-pp" type="button">Pause</button><button class="film-close" type="button">Close</button></div></div>
 <div class="film-screen"><div class="film-glass"><div class="film-bar" aria-hidden="true"><span>12:30</span><svg viewBox="0 0 60 14" fill="currentColor"><path d="M0 12h3V8.5H0zM4.5 12h3V6h-3zM9 12h3V3.5H9zM13.5 12h3V1h-3zM27 12.5 19.6 5.1a10.5 10.5 0 0 1 14.8 0z"/><rect x="39" y="2.5" width="18" height="9" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="41" y="4.5" width="11.5" height="5" rx="1.2"/><rect x="58" y="5.3" width="1.7" height="3.4" rx=".8"/></svg></div><video muted playsinline preload="none" width="864" height="1776" poster="/media/melody-edit-2-home.webp" src="/media/melody-edit-2-home.mp4" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody."></video></div></div>
 <div class="film-dac" aria-hidden="true"></div>
-</div></div></div><div class="sim pocket" id="try" role="group" aria-label="Interactive demo of Contour. No USB connection.">
-<div class="ribbons" aria-hidden="true"></div>
-<div class="demo-meta"><span>Interactive demo</span><button class="reset-demo" type="button" aria-label="Reset demo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 11a9 9 0 1 1 2.5 8M3 4v7h7"/></svg>Reset</button></div>
-<div class="livephone">
-<section class="editor" id="eq-screen" aria-label="EQ editor">
-<div class="eqtop"><div class="idtext"><strong id="eq-name">WARM</strong><small class="statusline">TRN BLACK PEARL</small></div>
-<button class="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M3 4v8h8L7.8 8.8C12 6.7 17.9 8 20 14l2-1c-1.6-7-9-10-16.1-6.1z"/></svg></button>
-<button class="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M3 4v8h8L7.8 8.8C12 6.7 17.9 8 20 14l2-1c-1.6-7-9-10-16.1-6.1z"/></svg></button>
-<button class="clear-eq">Clear EQ</button></div>
-<div class="graph" role="group" aria-label="Drag a numbered point or use the controls below"><svg viewBox="0 0 300 144" preserveAspectRatio="none" aria-hidden="true"><g class="gridlines"></g><path class="eqline"/></svg><div class="knots"></div></div>
-<div class="well band-picker"><div class="chips" role="group" aria-label="Select band"></div><button class="addband" aria-label="Add EQ band">+</button><button class="removeband" aria-label="Remove selected band">−</button></div>
-<div class="well type-picker" role="group" aria-label="Filter type">
-<button data-filter="PEAK" aria-label="Peak"><svg viewBox="0 0 28 17"><path d="M1 13C9 13 8 3 14 3S19 13 27 13"/></svg><span>Peak</span></button>
-<button data-filter="LOW_SHELF" aria-label="Low shelf"><svg viewBox="0 0 28 17"><path d="M1 4H9C14 4 14 13 19 13H27"/></svg><span>Low shelf</span></button>
-<button data-filter="HIGH_SHELF" aria-label="High shelf"><svg viewBox="0 0 28 17"><path d="M1 13H9C14 13 14 4 19 4H27"/></svg><span>High shelf</span></button>
+</div></div>
 </div>
-<div class="adjustments"></div>
-<button class="press" aria-label="Hold to send"><span>Hold to send</span></button>
-</section>
-<section class="library-page" id="library-screen" aria-label="EQ profile library" hidden>
-<div class="libhead"><strong>Library</strong><span>Connected <i></i></span></div>
-<div class="libstatus">TRN Black Pearl · <b>FLAT ON DAC</b></div>
-<div class="libsurface"><div class="library-list"></div><button class="new-profile" aria-label="Create an EQ profile">+</button></div>
-</section>
-<div class="well tabbar" role="group" aria-label="Switch demo screen">
-<button aria-controls="eq-screen" aria-pressed="true" id="eq-tab"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-17v14m4-9v4"/></svg>EQ</button>
-<button aria-controls="library-screen" aria-pressed="false" id="library-tab"><svg viewBox="0 0 24 24"><path d="M3 6v15h15M7 3h14v14H7zM16 7v5m0-5h2"/><circle cx="13.8" cy="12.4" r="1.55"/></svg>Library</button>
-</div>
-<form class="profile-sheet" hidden><label for="profile-name">New profile</label><input id="profile-name" type="text" autocomplete="off" spellcheck="false" maxlength="16" required placeholder="Profile name"><span class="formhint" role="status">Start with a flat EQ.</span><div><button type="button" class="dismiss">Cancel</button><button type="submit">Create</button></div></form>
-</div>
-<div class="tip"><span class="notice" role="status">Drag a point or</span> <button class="jump-tab">try Library <span>↗</span></button></div>
-</div>
+<figure class="take"><div class="ribbons" aria-hidden="true"></div>
+<div class="takebox"><video id="take" autoplay muted loop playsinline width="960" height="1068" poster="/media/home-send-start.webp" src="/media/home-send.mp4" aria-label="Contour 2.0 on a phone. WARM is picked in the Library, the send button is held, and the app shows On DAC, safe to unplug."></video></div>
+<figcaption><span>Recorded in real time with a CrinEar Protocol Micro</span><button type="button" id="takepause" data-pause="Pause" data-play="Play" hidden>Pause</button></figcaption>
+</figure>
 </div></section>
 <section class="wrap compare" id="why">
 <div class="comparehead"><h2>Why Contour?</h2>
@@ -444,7 +418,7 @@ document.addEventListener('click', function (event) {
 </a>
 <div><strong>Get Contour</strong>
 <a href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Dhome" data-download="play">Google Play</a><a href="https://f-droid.org/packages/io.github.chronosauros.contour/" data-download="fdroid">F-Droid</a><a href="https://github.com/Chronosauros/contour/releases/latest" data-download="apk">Download APK</a>
-<a href="/install/">Install guide</a></div>
+<a href="/install/">Install guide</a><span><time datetime="2026-12-22">v2.0.0</time> · Android 9+ with USB OTG</span></div>
 <div><strong>Learn</strong><a href="/guide/">Video guide</a><a href="/eq-in-the-dongle/" hreflang="en">EQ on your DAC</a><a href="/autoeq-to-dongle/" hreflang="en">Import AutoEQ</a></div>
 <div><strong>Community</strong><a href="https://github.com/Chronosauros/contour">GitHub</a><a href="https://discord.gg/msgvnUG7js">Discord</a><a href="https://ko-fi.com/chronosaur">Support on Ko-fi</a></div>
 <div><strong>Soundblooms</strong><a href="https://soundblooms.com/dacs">DAC catalog</a><a href="https://eqsweep.app/">EQ Sweep</a><a href="https://soundblooms.com/about">About Chronosaur</a></div>

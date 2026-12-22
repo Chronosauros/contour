@@ -100,10 +100,10 @@
 <script defer src="/_vercel/insights/script.js"></script>
 <script defer src="/install/theme.js"></script>
 <link rel="stylesheet" href="/shared/home-interactive.css">
-<script id="demo-text" type="application/json">{"Everyday listening": "日常听歌", "Sub-bass lift": "提升超低频", "Relaxed upper mids": "减弱中高频", "Extra air & detail": "增强空气感与细节", "Low-volume balance": "小音量下更均衡", "Voices & podcasts": "人声和播客", "Reference": "参考基准", "On DAC. Edit a band": "已写入 DAC，可编辑频段", "Drag a point": "拖动控制点", "Pick a profile or tap +": "选择配置或点按 +", "Try Library": "试试配置库", "Back to EQ": "返回 EQ", "On DAC": "已写入 DAC", "Already on DAC.": "该配置已写入 DAC。", "Hold to send": "按住写入", "on DAC": "已写入 DAC", "PROFILE": "配置", "Start with a flat EQ.": "从平直的 EQ 曲线开始。", "Give this profile a unique name.": "请输入尚未使用的配置名称。", "My EQ profile": "我的 EQ 配置", "Drag point 1": "拖动 1 号控制点", "Freq": "频率", "Gain": "增益", "Preamp": "前置增益", "Auto": "自动", "ON DAC": "已写入 DAC", "On DAC, safe to unplug": "已写入 DAC，可安全拔出", "Reduce gain": "请降低增益", "On DAC · Safe to unplug": "已写入 DAC · 可安全拔出", "Band": "频段", "Select band": "选择频段", "Hold until it fills": "按住直到进度条填满", "Saving to DAC": "正在写入 DAC", "Checking": "正在校验", "Reading back the EQ…": "正在回读 EQ…", "Saved and verified.": "已保存并通过校验。", "ON DAC · SAFE TO UNPLUG": "已写入 DAC · 可安全拔出", "on DAC. Safe to unplug.": "已写入 DAC，可安全拔出。", "READING THE DAC": "正在读取 DAC", "Replay": "重播", "Play": "播放", "Pause": "暂停", "Before correction, the DS3 plays wider peaks.": "校正前，DS3 的实测峰值比目标曲线更宽。", "Measured": "实测", "No sample": "无实测值", "Target": "目标", "Saving {name}…": "正在写入 {name}…", "Switching to {name}": "正在切换到 {name}"}</script>
+<script id="demo-text" type="application/json">{"ON DAC · SAFE TO UNPLUG": "已写入 DAC · 可安全拔出", "on DAC. Safe to unplug.": "已写入 DAC，可安全拔出。", "READING THE DAC": "正在读取 DAC", "Replay": "重播", "Play": "播放", "Pause": "暂停", "Before correction, the DS3 plays wider peaks.": "校正前，DS3 的实测峰值比目标曲线更宽。", "Measured": "实测", "No sample": "无实测值", "Target": "目标", "Switching to {name}": "正在切换到 {name}"}</script>
 <link rel="stylesheet" href="/shared/home-zh.css">
 <script defer src="/shared/contour-dsp.js"></script>
-<script defer src="/shared/home-editor.js"></script>
+<script defer src="/shared/home-scenes.js"></script>
 <script defer src="/shared/home-interactive.js"></script>
 
 </head>
@@ -129,17 +129,17 @@
 </header></div>
 <main>
 <section class="hero one" id="quick"><div class="wrap layout">
-<div class="pitch" id="thumb"><div class="intro"><span class="signal" aria-hidden="true"></span>Contour EQ <a href="/zh/install/" title="2026-12-22">v2.0.0</a></div>
+<div class="pitch">
 <h1>调校你的<br>解码器<span>。</span></h1>
-<p>选择配置，调整参数均衡曲线，再长按将设置保存到 USB DAC。即使关闭 Contour，在其他应用中也能听到调整后的声音。<span class="scope">你可以在演示中<button class="copy-library">选择配置</button>或<button class="copy-new">新建配置</button>。一款 Android 应用支持 15 个品牌的 29 款解码器。</span></p>
+<p>Contour 是一款用于 USB 解码器的免费 Android 应用。选择 EQ，长按即可保存到解码器，在任何应用中都能听到调整后的声音。</p>
 <div class="actions" id="install">
 <!-- CN-DOWNLOAD start -->
 <a class="btn" href="https://contoureq.app/dl/contour-cn.apk">下载 Contour 中文版</a>
 <!-- CN-DOWNLOAD end -->
-<a class="btn secondary" id="find" href="#devices">查找我的解码器 <svg class="ico"><use href="#down"/></svg></a>
+<a class="btn secondary" id="find" href="#devices"><svg class="ico" aria-hidden="true"><use href="#search"/></svg>查找我的解码器</a>
 </div>
-<p class="fine"><a href="https://github.com/Chronosauros/contour" aria-label="免费开源"><span class="full">免费开源</span><span class="brief">免费</span></a> <i>·</i> Android 9+，需支持 USB OTG <a class="chat-link" href="https://discord.gg/msgvnUG7js"><svg width="21" height="21" fill="currentColor" aria-hidden="true"><use href="#discord-mark"/></svg>Discord</a></p>
-<p class="fine"><a href="https://soundblooms.com/contour" hreflang="en">Contour Web BETA</a>（英文），适用于电脑上的 Chrome&nbsp;或&nbsp;Edge</p>
+<p class="fine">免费<a href="https://github.com/Chronosauros/contour">开源</a>，无需账号，Android 9+。</p>
+<p class="fine by-mouse"><a href="https://soundblooms.com/contour" hreflang="en">Contour Web BETA</a>（英文），适用于电脑上的 Chrome&nbsp;或&nbsp;Edge</p>
 <button class="watch" id="play" type="button" aria-controls="film" aria-expanded="false" data-hide="收起录屏"><i><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg></i>观看 EQ 编辑演示 <span>9 秒</span></button>
 <div class="film" id="film" data-length="9" hidden><div class="film-in">
 <div class="film-side"><p class="film-title"><b>编辑 WARM · SnowSky Melody</b>使用 Pixel 9 Pro 录制 · 英文界面<a id="clip-fallback" href="/zh/guide/">观看视频指南（英文）</a></p>
@@ -154,38 +154,11 @@
 <div class="film-dac" aria-hidden="true"></div>
 </div></div>
 <noscript><video controls playsinline muted preload="none" width="720" height="1464" poster="/media/melody-edit-2-devices-start.webp" src="/media/melody-edit-2-devices.mp4" aria-label="Pixel 9 Pro 连接 SnowSky Melody 时的 Contour 录屏（英文界面）。打开 WARM，向上拖动控制点 1，AUTO 会降低前置增益。最后撤销调整。Melody 始终使用 ORIGIN。"><img src="/media/melody-edit-2-devices-start.webp" alt="Contour 配置库（英文界面）。WARM 排在首位，SnowSky Melody 当前使用 ORIGIN。" width="720" height="1464"></video></noscript>
-</div><div class="sim pocket" id="try" role="group" aria-label="Contour 交互演示，未连接 USB 设备。">
-<div class="ribbons" aria-hidden="true"></div>
-<div class="demo-meta" id="switch"><span>交互演示</span><button class="reset-demo" type="button" aria-label="重置演示"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 11a9 9 0 1 1 2.5 8M3 4v7h7"/></svg>重置</button></div>
-<div class="livephone" id="app">
-<section class="editor" id="eq-screen" aria-label="EQ 编辑器">
-<div class="eqtop"><div class="idtext"><strong id="eq-name">WARM</strong><small class="statusline">TRN BLACK PEARL</small></div>
-<button class="undo" aria-label="撤销"><svg viewBox="0 0 24 24"><path d="M3 4v8h8L7.8 8.8C12 6.7 17.9 8 20 14l2-1c-1.6-7-9-10-16.1-6.1z"/></svg></button>
-<button class="redo" aria-label="重做"><svg viewBox="0 0 24 24"><path d="M3 4v8h8L7.8 8.8C12 6.7 17.9 8 20 14l2-1c-1.6-7-9-10-16.1-6.1z"/></svg></button>
-<button class="clear-eq">清空 EQ</button></div>
-<div class="graph" role="group" aria-label="拖动带编号的控制点，或使用下方的控件"><svg viewBox="0 0 300 144" preserveAspectRatio="none" aria-hidden="true"><g class="gridlines"></g><path class="eqline"/></svg><div class="knots"></div></div>
-<div class="well band-picker"><div class="chips" role="group" aria-label="选择频段"></div><button class="addband" aria-label="添加频段">+</button><button class="removeband" aria-label="删除所选频段">−</button></div>
-<div class="well type-picker" role="group" aria-label="滤波类型">
-<button data-filter="PEAK" aria-label="峰值"><svg viewBox="0 0 28 17"><path d="M1 13C9 13 8 3 14 3S19 13 27 13"/></svg><span>峰值</span></button>
-<button data-filter="LOW_SHELF" aria-label="低架"><svg viewBox="0 0 28 17"><path d="M1 4H9C14 4 14 13 19 13H27"/></svg><span>低架</span></button>
-<button data-filter="HIGH_SHELF" aria-label="高架"><svg viewBox="0 0 28 17"><path d="M1 13H9C14 13 14 4 19 4H27"/></svg><span>高架</span></button>
 </div>
-<div class="adjustments"></div>
-<button class="press" aria-label="按住写入"><span>按住写入</span></button>
-</section>
-<section class="library-page" id="library-screen" aria-label="EQ 配置库" hidden>
-<div class="libhead"><strong>配置库</strong><span>已连接 <i></i></span></div>
-<div class="libstatus">TRN Black Pearl · <b>FLAT 已写入 DAC</b></div>
-<div class="libsurface"><div class="library-list"></div><button class="new-profile" aria-label="新建配置">+</button></div>
-</section>
-<div class="well tabbar" role="group" aria-label="切换演示页面">
-<button aria-controls="eq-screen" aria-pressed="true" id="eq-tab"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-17v14m4-9v4"/></svg>EQ</button>
-<button aria-controls="library-screen" aria-pressed="false" id="library-tab"><svg viewBox="0 0 24 24"><path d="M3 6v15h15M7 3h14v14H7zM16 7v5m0-5h2"/><circle cx="13.8" cy="12.4" r="1.55"/></svg>配置库</button>
-</div>
-<form class="profile-sheet" hidden><label for="profile-name">新建配置</label><input id="profile-name" type="text" autocomplete="off" spellcheck="false" maxlength="16" required placeholder="配置名称"><span class="formhint" role="status">从平直的 EQ 曲线开始。</span><div><button type="button" class="dismiss">取消</button><button type="submit">创建</button></div></form>
-</div>
-<div class="tip"><span class="notice" role="status">拖动控制点，或</span> <button class="jump-tab">试试配置库 <span>↗</span></button></div>
-</div>
+<figure class="take"><div class="ribbons" aria-hidden="true"></div>
+<div class="takebox"><video id="take" autoplay muted loop playsinline width="960" height="1068" poster="/media/home-send-start.webp" src="/media/home-send.mp4" aria-label="手机上的 Contour 2.0。在 Library 中选择 WARM，长按发送按钮，随后显示已保存到 DAC，可以拔下。"></video></div>
+<figcaption><span>使用 CrinEar Protocol Micro 实时录制 · 英文界面</span><button type="button" id="takepause" data-pause="暂停" data-play="播放" hidden>暂停</button></figcaption>
+</figure>
 </div></section>
 <section class="wrap compare" id="why">
 <div class="comparehead"><h2>为什么选 Contour？</h2>
@@ -443,7 +416,7 @@
 <!-- CN-DOWNLOAD start -->
 <a href="https://contoureq.app/dl/contour-cn.apk">下载 Contour 中文版</a>
 <!-- CN-DOWNLOAD end -->
-<a href="/zh/install/">安装指南</a></div>
+<a href="/zh/install/">安装指南</a><span><time datetime="2026-12-22">v2.0.0</time> · Android 9+，需支持 USB OTG</span></div>
 <div><strong>了解</strong><a href="/zh/guide/">视频指南（英文）</a><a href="/eq-in-the-dongle/" hreflang="en">在解码器上使用 EQ</a><a href="/autoeq-to-dongle/" hreflang="en">导入 AutoEQ</a></div>
 <div><strong>社区</strong><a href="https://github.com/Chronosauros/contour">GitHub</a><a href="https://discord.gg/msgvnUG7js">Discord</a><a href="https://ko-fi.com/chronosaur">在 Ko-fi 上支持</a></div>
 <div><strong>Soundblooms</strong><a href="https://soundblooms.com/dacs">解码器目录</a><a href="https://eqsweep.app/">EQ Sweep</a><a href="https://soundblooms.com/about">关于 Chronosaur</a></div>

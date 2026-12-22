@@ -56,7 +56,10 @@
   maker.addEventListener("change", filter);
   sort.addEventListener("change", order);
   get("#find")?.addEventListener("click", () => {
-    if (matchMedia("(min-width:681px)").matches) query.focus({preventScroll: true});
+    // Following the link moves the focus to the section, so the field takes it a moment later. No keyboard pops up on a phone.
+    setTimeout(() => {
+      if (matchMedia("(min-width:681px) and (pointer:fine)").matches) query.focus({preventScroll: true});
+    }, 60);
   });
   get("#reset").addEventListener("click", () => {
     query.value = maker.value = "";
