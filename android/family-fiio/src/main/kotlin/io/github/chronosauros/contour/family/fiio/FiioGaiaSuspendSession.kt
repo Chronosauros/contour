@@ -193,9 +193,10 @@ class FiioGaiaSuspendSession(
         return FiioRegisters(b.band, b.frequencyHz, b.gainTenths, b.qHundredths, usb)
     }
 
-    private suspend fun readSlotBody(slot: Int): FiioReadback {
+    private suspend fun readSlotBody(slot: Int, stop: () -> Boolean = { false }): FiioReadback {
         val ss = slotByte(slot)
         val bands = (0 until GaiaCodec.BANDS).map { n ->
+            if (stop()) throw VisitStopped()
             toRegisters(readExchange(GaiaCodec.readBand(ss, n), "the read of band ${n + 1}") { r -> (r as? GaiaReply.Band)?.band?.takeIf { it.slotIndex == ss && it.band == n } })
         }
         val preamp = readExchange(GaiaCodec.readPreamp(ss), "the preamp read") { r -> (r as? GaiaReply.Preamp)?.takeIf { it.slotIndex == ss }?.tenths }
@@ -238,7 +239,11 @@ class FiioGaiaSuspendSession(
      * A USER [slot] (160-162) as the unit holds it, without selecting it (the band and preamp reads carry the slot byte): its ten bands and preamp with `activeSlot` = [slot], whatever is active. Throws
      * IllegalArgumentException for a slot that is not a USER slot, before anything is sent.
      */
-    suspend fun readSlot(slot: Int): FiioReadback = guarded { slotByte(slot); drainStale(); readSlotBody(slot) }
+    suspend fun readSlot(slot: Int): FiioReadback = readSlot(slot) { false }
+
+    /** [stop] is asked between complete exchanges and ends the read with [VisitStopped]. */
+    internal suspend fun readSlot(slot: Int, stop: () -> Boolean): FiioReadback =
+        guarded { slotByte(slot); drainStale(); readSlotBody(slot, stop) }
 
     /**
      * Makes USER [slot] (160-162) the one the unit plays, as a tap on a slot does over USB: the preset select (A0 + the slot's index), then `04 13 01 01` when the EQ switch reads off (a select

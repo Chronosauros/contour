@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -119,7 +121,8 @@ private fun SlotRow(device: AppSession, p: Profile, sender: Sender, editor: DacE
     val fill by animateColorAsState(if (chosenHolds) c.accent else c.fill, tween(220), label = "slot-fill")
     val ink by animateColorAsState(if (chosenHolds) c.onAccent else c.bg, tween(220), label = "slot-ink")
     // Highlight the active slot. Show every slot at full brightness when the selection is unknown.
-    val playing = playback.target.playingSlot ?: playback.target.playingPreset
+    // On its way to the slot tapped last the DAC may pass another one. Only the pill counts then.
+    val playing = if (playback.target.following) target else playback.target.playingSlot ?: playback.target.playingPreset
     var renaming by remember(epoch) { mutableStateOf<Int?>(null) }
     renaming?.let { slot ->
         RenameSlotDialog(labels[slot] ?: stringResource(R.string.tune_slot_fallback_label, slot), names[slot].orEmpty(),
@@ -133,6 +136,8 @@ private fun SlotRow(device: AppSession, p: Profile, sender: Sender, editor: DacE
     val atState = animateFloatAsState(idx.coerceAtLeast(0).toFloat(), label = "slot")
     val at by atState
     SegmentTravel(atState, idx.coerceAtLeast(0))
+    val loading = device.loadingSlot
+    val entrance = rememberSlotEntrance(epoch, slots.size, idx, device)
     val localNames = if (!device.localNames) null else remember(names, slots) {
         slots.map { names.getValue(it) }
     }
@@ -155,16 +160,23 @@ private fun SlotRow(device: AppSession, p: Profile, sender: Sender, editor: DacE
                     numbers -> label.removePrefix("USER")
                     else -> label
                 }
+                // Another slot holds the profile on screen: a short orange line under its name.
+                val line = rememberSlotLine(epoch, slot == loading, !sel && device.holds(slot, p)) {
+                    device.slotBands(slot)?.let { slotShape(it, device.protocol.shelfForm) }
+                }
+                val ripple = line.ripple()
+                val lineColor = if (sel) ink else c.textDim
                 Column(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(pill)
-                        .pressStart(enabled = !sender.busy) { if (!sel) haptics.segPress(atState, i) }
+                        .drawBehind { with(line) { draw(ripple, lineColor, c.accent, numbers) } }
+                        .pressStart(enabled = device.canTapSlot) { if (!sel) haptics.segPress(atState, i) }
                         .combinedClickable(
                             // DAC traffic never refuses a tap: the editor shows the slot at once and the DAC follows. Refused only while a send runs,
                             // during A/B, during the connect read and during a rename.
-                            enabled = !sender.busy,
+                            enabled = device.canTapSlot,
                             // A tap puts what the slot holds on the graph (also on the chosen slot: back from another profile).
                             // a new slot: the pair starts at the press ([pressStart]); the chosen one again only reads it back
                             onClick = {
@@ -182,10 +194,12 @@ private fun SlotRow(device: AppSession, p: Profile, sender: Sender, editor: DacE
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(text, style = Type.segment, color = if (sel) ink else if (playing != null && slot != playing) c.textDim else c.text, maxLines = 1)
-                    if (numbers && sel) Text(stringResource(R.string.tune_slot_user), style = Type.small, color = ink, maxLines = 1)
-                    // Another slot holds the profile on screen: a short orange line under its name.
-                    if (!sel && device.holds(slot, p)) Box(Modifier.padding(top = 4.dp).width(18.dp).height(3.dp).background(c.accent, RoundedCornerShape(2.dp)))
+                    Text(text, style = Type.segment, color = if (sel) ink else if (playing != null && slot != playing) c.textDim else c.text, maxLines = 1,
+                        modifier = Modifier.graphicsLayer {
+                            alpha = entrance.alpha(i)
+                            translationY = (entrance.offset(i) - 4f * line.shown.value).dp.toPx()
+                        })
+                    if (numbers && sel && !line.rippling) Text(stringResource(R.string.tune_slot_user), style = Type.small, color = ink, maxLines = 1)
                 }
             }
         }

@@ -2,11 +2,13 @@ package io.github.chronosauros.contour.family.fiio
 
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.native.SettingRead
+import io.github.chronosauros.contour.core.native.SettingReading
 import io.github.chronosauros.contour.core.native.SettingWriteOutcome
 import io.github.chronosauros.contour.device.*
 
 internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
-    FiioDeviceSession(device, device.config, device.unit, device.readOnly), ReturnVerifier, SlotNameWriter {
+    FiioDeviceSession(device, device.config, device.unit, device.readOnly), ReturnVerifier, SlotNameWriter,
+    StagedReader, SlotReader {
     @GuardedWrite
     override suspend fun renameUserSlot(slot: Int, name: String): String {
         require(!readOnly && latest != null && slot in config.userSlots && config.userSlotNames)
@@ -30,26 +32,80 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
         // A missing or malformed bank could be a second match.
         return try {
             config.userSlots.filter { index ->
-                val fields = history.getValue(index).split(':')
-                require(fields.size == 5 && fields[0] == "fiio" && fields[1] == index.toString())
-                require(fields[2].toInt() == config.maxFilters)
-                val bands = fields[4].split('|').map { row ->
-                    val r = row.split(',').map { it.toInt() }
-                    require(r.size == 5)
-                    FiioRegisters(r[0], r[1], r[2], r[3], r[4])
-                }
-                val stored = FiioSnapshot(config.productName, index, config.maxFilters, fields[3].toInt(), bands)
+                val stored = snapshotOf(index, history.getValue(index)) ?: return null
                 codec.matches(stored, read.copy(activeSlot = index))
             }.singleOrNull()?.let { SlotRef(it, SlotKind.USER) }
         } catch (_: IllegalArgumentException) { null }
     }
 
-    override suspend fun readDevice(beforeSetting: FiioSnapshot?): DacState {
+    override suspend fun readDevice(beforeSetting: FiioSnapshot?): DacState =
+        readDevice(beforeSetting) { settingValues(wire.readSettings()) }
+
+    private fun settingValues(rows: List<SettingReading>) =
+        rows.mapNotNull { row -> row.value?.let { row.id to it } }.toMap()
+
+    override suspend fun readPlaying(): DacState = playing {
+        val unread = config.settings.isNotEmpty() || config.info.isNotEmpty()
+        readDevice(null) { emptyMap() }.copy(settingsUnread = unread)
+    }
+
+    override suspend fun readSettings(stop: () -> Boolean): DacState? {
+        check(!departed && latest != null)
+        return wire.readSettings(stop)?.let { withSettings(settingValues(it)) }
+    }
+
+    // Slot numbers of an Air Link depend on its firmware and nobody here has one: a tap reads it, nothing else does.
+    override val backgroundSlots get() = config.userSlots.takeIf {
+        !readOnly && it.size > 1 && config.fallbackDestination == null && !device.requiresTesterWatch
+    }.orEmpty()
+    override val switchesSlot get() = true
+
+    @GuardedWrite
+    override suspend fun visitSlots(slots: List<Int>, stop: () -> Boolean, onRead: (DacState) -> Unit): DacState {
+        check(!departed)
+        val before = requireNotNull(latest)
+        val playing = requireNotNull(raw)
+        // SnowSky answers 7..9 on a USER bank after a cold plug. Its number is then one of the banks with the same EQ.
+        val unnumbered = config.snowskyExchange && before.activeSlot == null && playing.activeSlot in 7..9
+        var start = before.activeSlot?.index
+        require(unnumbered || start in config.userSlots)
+        var away = false
+        for (slot in if (unnumbered) slots + (config.userSlots - slots.toSet()).sorted() else slots) {
+            // Without a number there is nowhere to return to yet, so the search goes on, past [slots] if it must.
+            if (start != null && (slot !in slots || stop())) break
+            away = true
+            val read = try {
+                wire.visitSlot(slot) { start != null && stop() }
+            } catch (_: VisitStopped) { break }
+            catch (_: LinkTimeoutException) { break } // Return first. A DAC that stays silent fails there.
+            catch (_: IllegalArgumentException) { continue }
+            onRead(describe(read))
+            if (start == null && codec.matches(read.raw, playing.copy(activeSlot = slot))) start = slot
+        }
+        if (!away) return before
+        // No bank had the EQ of the first read: end on a bank whose number is known.
+        val back = start ?: return returnToSlot(config.userSlots.min())
+        wire.returnToSlot(back)
+        if (!unnumbered) return before
+        return played(state(FiioReadback(codec, playing.copy(activeSlot = back), before.slotNames), before.settings)
+            .copy(settingNotes = before.settingNotes, settingsUnread = before.settingsUnread))
+    }
+
+    @GuardedWrite
+    override suspend fun returnToSlot(slot: Int): DacState {
+        check(!departed)
+        val names = requireNotNull(latest).slotNames
+        invalidate()
+        val read = wire.visitSlot(slot) { false }
+        return played(state(read.copy(names = names)).copy(settingsUnread = config.settings.isNotEmpty() || config.info.isNotEmpty()))
+    }
+
+    private suspend fun readDevice(beforeSetting: FiioSnapshot?, readSettings: suspend () -> Map<String, Int>): DacState {
         check(!departed) { "A new USB session is required" }
         val history = coldHistory
         coldHistory = emptyMap()
         val read = wire.read()
-        val settings = wire.readSettings().mapNotNull { row -> row.value?.let { row.id to it } }.toMap()
+        val settings = readSettings()
         if (!config.snowskyExchange || read.slot !in 7..9) return state(read, settings)
         if (beforeSetting != null) {
             val current = read.raw.copy(activeSlot = beforeSetting.activeSlot)

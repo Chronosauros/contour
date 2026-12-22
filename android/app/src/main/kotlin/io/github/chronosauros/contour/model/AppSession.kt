@@ -33,6 +33,7 @@ class AppSession internal constructor(
     val reset = ResetActions(this)
     val sender = Sender(model, this, scope)
     val editor = DacEditor(model, this)
+    val follower = SlotFollower(this)
 
     var state by mutableStateOf(hub.uiState.value)
         private set
@@ -105,13 +106,18 @@ class AppSession internal constructor(
     }
     val viaBluetooth get() = connected?.unit?.routeId == "bt-rfcomm" || permission?.transport == TransportKind.BT_RFCOMM
     val connecting get() = state.hub is HubState.Connecting
-    val scanning get() = state.busy == BusyKind.SCAN
-    val transferring get() = connecting || state.busy in setOf(BusyKind.SELECT, BusyKind.RENAME, BusyKind.READ, BusyKind.VERIFY)
+    /** The DAC plays a bank it will leave again, so it is not safe to unplug yet. */
+    val scanning get() = state.busy == BusyKind.SCAN || (state.scan as? SlotScanState.Reading)?.away == true
+    private val following get() = follower.wanted != null
+    val transferring get() = connecting || following || state.busy in setOf(BusyKind.SELECT, BusyKind.RENAME, BusyKind.READ, BusyKind.VERIFY)
     /** A transfer that writes no EQ or name: the connect read, READ and a slot switch. The read-back of a write is still part of that write. */
-    val reading get() = (connecting || state.busy == BusyKind.READ || state.busy == BusyKind.SELECT) &&
+    val reading get() = (connecting || following || state.busy == BusyKind.READ || state.busy == BusyKind.SELECT) &&
         sender.sendingId == null && !settings.pending && !reset.running
     val busy get() = state.busy != null || connecting || verifyingSave || settings.pending ||
-        actions.active || reset.running || sender.sendingId != null || sender.abBusy
+        actions.active || reset.running || sender.sendingId != null || sender.abBusy || following
+    /** Another slot can be tapped while the DAC still follows the last tap, and while it reads on its own. */
+    val canTapSlot get() = if (following) (state.busy == null || state.busy == BusyKind.SELECT) && !verifyingSave &&
+        !settings.pending && !actions.active && !reset.running && sender.sendingId == null && !sender.abBusy else !busy
     val error get() = if (bluetoothRefusedName == null) state.failure?.text(abDeviceName) else null
     internal val abDeviceName get() = record?.name?.takeUnless {
         snapshot?.bands?.any { b -> b.enabled && b.type.isPass } == true
@@ -163,7 +169,7 @@ class AppSession internal constructor(
     }
 
     val chosenSlot get() = if (!slotPicker) null
-        else slotPill(playingSlot, playingPreset, foundPreset) { snapshot?.let(::rememberedDestination) }
+        else follower.wanted ?: slotPill(playingSlot, playingPreset, foundPreset) { snapshot?.let(::rememberedDestination) }
     val destinationActive get() = playingSlot != null && snapshot != null
     private val customSlot get() = caps?.takeIf { it.canSelect && !it.readOnly }
         ?.slots?.customDestination(snapshot?.raw?.activeSlot)
@@ -187,7 +193,22 @@ class AppSession internal constructor(
         return raw?.slotNames?.get(slot)?.takeIf { it.isNotBlank() }
             ?: stored?.names?.get(slot)?.takeIf { valid } ?: slotLabels[slot]
     }
-    fun holds(slot: Int, profile: Profile) = slot == (playingSlot ?: playingPreset) && sender.isOnDac(profile)
+    fun holds(slot: Int, profile: Profile) =
+        // A slot the DAC just reached was recorded with this very read, so its memory answers until the comparison does.
+        if (slot != (playingSlot ?: playingPreset) || snapshot?.let { profiles.compared(it, profile) } == false)
+            profiles.bankHolds(slot, profile)
+        else sender.isOnDac(profile)
+    /** What [slot] held when this phone last read it on this DAC. */
+    internal fun remembered(slot: Int) = profiles.bank(slot)
+    /** The slot whose EQ is on its way: read in the background, or tapped before anything was known about it. */
+    val loadingSlot get() = (state.scan as? SlotScanState.Reading)?.slot
+        ?: follower.wanted?.takeIf { it in userSlots && remembered(it) == null }
+    /** The connection whose slot names have made their entrance. They do it once, when a DAC was just plugged in. */
+    internal var slotsSeen = -1L
+    /** The curve [slot] is known to hold, for the moment it arrives. */
+    fun slotBands(slot: Int): List<Band>? =
+        (if (slot == playingSlot) snapshot else remembered(slot))?.bands
+    internal val libraryProfiles get() = model.profiles.flatMap { listOf(it, model.savedProfile(it)) }
     fun sendIssues(profile: Profile) = caps?.uac2Control?.let {
         listOf("${protocol.caps.name} takes an EQ only in UAC 2.0: set UAC version to UAC 2.0 in $it")
     } ?: DeviceFit.blockIssues(protocol, profile)
@@ -197,6 +218,7 @@ class AppSession internal constructor(
     private var lastReadTarget: DeviceEditorSpec? = null
     private var firstRead: DacRead? = null
     private var comparison: Job? = null
+    private var bankComparison: Job? = null
 
     init {
         app.usb?.onPermissionDenied = { id ->
@@ -205,7 +227,7 @@ class AppSession internal constructor(
         app.bt?.let { host -> scope.launch { host.refusedDeviceName.collect { refusedName = it } } }
         scope.launch { hub.uiState.collect { present(it) } }
         scope.launch {
-            snapshotFlow { model.profiles.flatMap { listOf(it, model.savedProfile(it)) } to model.loading }
+            snapshotFlow { libraryProfiles to model.loading }
                 .collectLatest { (_, loading) -> if (!loading) compare() }
         }
     }
@@ -258,10 +280,12 @@ class AppSession internal constructor(
         val raw = connected?.dacState
         val trim = trims.of(protocol)
         val before = snapshot
+        val banks = profiles.remember(next.slotMemory, protocol, trim)
         if (raw != before?.raw || raw != null && (before?.trim != trim || newConnection)) {
             snapshot = raw?.let { DacRead(it, protocol, trim) }
             val s = snapshot
             if (s != null) {
+                if (before != null && !newConnection) profiles.carry(before, s)
                 val changedBank = lastReadTarget?.let {
                     it.record.id == s.target.record.id && it.routeId != s.target.routeId
                 } == true
@@ -283,7 +307,7 @@ class AppSession internal constructor(
                 ledger = null
                 settings.clear()
             }
-        }
+        } else if (banks) compare()
         if (snapshot == null) interruptedReadAgain = false
         else if (interruptedSend != null && next.readRevision > prior.readRevision) interruptedReadAgain = true
         reset.observe(next)
@@ -295,11 +319,17 @@ class AppSession internal constructor(
         val s = snapshot ?: return
         val epoch = connectionEpoch
         comparison?.cancel()
+        // Beside the comparison with the DAC, which waits while the DAC is on its way to another slot.
+        bankComparison?.cancel()
+        bankComparison = scope.launch {
+            if (!model.loading && !model.loadError) runCatching { profiles.compareBanks(epoch, libraryProfiles) }
+                .onFailure { currentCoroutineContext().ensureActive() }
+        }
         comparison = scope.launch {
             if (model.loading) snapshotFlow { model.loading }.first { !it }
             if (model.loadError || snapshot !== s) return@launch
             try {
-                profiles.compare(s, epoch, model.profiles.flatMap { listOf(it, model.savedProfile(it)) }, force)
+                profiles.compare(s, epoch, libraryProfiles, force)
                 if (firstRead === s && snapshot === s && hub.state.value == connected) {
                     firstRead = null
                     editor.connected(s)

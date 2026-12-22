@@ -21,6 +21,7 @@ import io.github.chronosauros.contour.usb.sim.SimWalkPlay
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
 
 internal object DacSimulation {
     private val units = HashMap<String, NativePort>()
@@ -32,7 +33,7 @@ internal object DacSimulation {
         val names = request.split(',').map { it.trim() }
         val link = names.firstNotNullOfOrNull { open(it, host.catalog, units) }
         val app = ContourAppContainer(host.catalog, host.channel, SessionStores(File(root, "review-session")),
-            clock, opener = link ?: LinkOpener { error("No simulated DAC") }, scope = scope)
+            clock, opener = link ?: LinkOpener { error("No simulated DAC") }, scope = scope, quiet = MutableStateFlow(true))
         TestWatch.useMemory()
         val added = names.firstNotNullOfOrNull { added(it) }?.takeUnless { "keyx" in names }
         AddedDacs.set(listOfNotNull(added))

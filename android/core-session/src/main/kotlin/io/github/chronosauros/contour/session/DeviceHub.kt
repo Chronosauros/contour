@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.session
 
 import io.github.chronosauros.contour.device.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** One application hub. Ordered bus snapshots never wait for transport pauses. */
@@ -17,6 +18,8 @@ class DeviceHub(
     backupStore: BackupStore = MemoryBackupStore(),
     abOptInStore: AbOptInStore = MemoryAbOptInStore(),
     private val additionalWatch: (AttachedEndpoint) -> Boolean = { false },
+    /** True while nothing plays on the host. Without it the first read is complete and nothing is read in the background. */
+    quiet: StateFlow<Boolean>? = null,
 ) {
     internal val runner = SessionRunner(scope)
     private val selection = EndpointSelection(catalog, channel)
@@ -26,6 +29,7 @@ class DeviceHub(
     val uiState = ui.state
     val settings = SettingsQueue(this)
     val slots = SlotScanFlow(this, ledgerStore)
+    internal val background = quiet?.let { BackgroundReads(this, it) }
     val ab = AbFlow(this, abOptInStore)
     val reset = ResetFlow(this, backupStore)
     val probe = ProbeFlow(this, catalog, channel, opener)
@@ -33,9 +37,10 @@ class DeviceHub(
     internal val journal = PendingWriteJournal(store, clock)
     private var endpoints = emptyList<AttachedEndpoint>()
 
+    internal val connection get() = session.connected
     internal fun attached(endpoint: AttachedEndpoint) = endpoint in endpoints
 
-    private fun display(next: HubState) {
+    private fun display(next: HubState, fresh: Boolean = true) {
         val read = (next as? HubState.Connected)?.dacState
         val caps = read?.let {
             val c = checkNotNull(session.connected)
@@ -51,7 +56,7 @@ class DeviceHub(
         settings.changed(next)
         session.display.value = next
         ui.value = ui.value.copy(hub = next, capabilities = caps,
-            readRevision = ui.value.readRevision + if (read == null) 0 else 1,
+            readRevision = ui.value.readRevision + if (read == null || !fresh) 0 else 1,
             failure = code?.let { SessionFailure(it) } ?: ui.value.failure)
         if (next is HubState.Ambiguous && next.reconciled != null)
             ui.value = ui.value.copy(verification = next.reconciled)
@@ -87,7 +92,7 @@ class DeviceHub(
         expectedEpoch: Long, kind: BusyKind = BusyKind.READ, operation: suspend (Connection) -> T,
     ): T {
         val approved = (state.value as? HubState.Connected)?.dacState
-        return runner.run(expectedEpoch) {
+        return try { runner.run(expectedEpoch) {
             val active = session.connected ?: stale()
             if (session.pending != null || state.value !is HubState.Connected) stale()
             ui.during(kind) {
@@ -101,7 +106,7 @@ class DeviceHub(
                 }
                 operation(active)
             }
-        }
+        } } finally { background?.wake() }
     }
 
     /** Plan against the driver's exact last read. planWrite can retain a pending plan,
@@ -110,7 +115,7 @@ class DeviceHub(
                         expectedEpoch: Long, requireExact: Boolean = false): List<Boolean> = runner.plan(expectedEpoch) {
         val c = session.connected ?: stale()
         val current = c.current ?: stale()
-        if (current != read || session.pending != null) stale()
+        if (!current.sameEq(read) || session.pending != null) stale()
         val slot = current.activeSlot
         val preset = !requireExact && current.playback != null && c.binding.device.record.slots.isStock(slot)
         if (slot == null || slot.kind != SlotKind.USER && !preset) return@plan profiles.map { false }
@@ -142,6 +147,22 @@ class DeviceHub(
         if (recovered != null) ui.verdict(recovered, BusyKind.READ)
     }
 
+    /** The same read with more known about it: no verdict and no new revision. */
+    internal fun complete(connection: Connection, state: DacState) {
+        if (connection !== session.connected) stale()
+        runner.checkEpoch(connection.epoch)
+        connection.current = state
+        display((session.display.value as HubState.Connected).copy(dacState = state), fresh = false)
+    }
+
+    /** Nothing a person started is running, waiting or half done. */
+    internal fun idle(connection: Connection) = connection === session.connected && session.pending == null &&
+        with(ui.value) {
+            hub is HubState.Connected && busy == null && ab == AbState.Idle &&
+                (reset == ResetState.Idle || reset == ResetState.Invalidated) &&
+                testerWatch !is TesterWatchState.AwaitingReplugCheck
+        }
+
     internal fun forgetRead(connection: Connection) {
         if (connection === session.connected && session.pending == null) publish(connection, null)
     }
@@ -151,7 +172,8 @@ class DeviceHub(
         session.release()
         reset.disconnected()
         ab.disconnected()
-        ui.value = ui.value.copy(scan = SlotScanState.Idle, verification = null)
+        ui.value = ui.value.copy(scan = SlotScanState.Idle, slotMemory = emptyMap(), verification = null)
+        background?.disconnected()
         runner.retire(Departure.Unplanned)
     }
 
@@ -222,6 +244,8 @@ class DeviceHub(
                     val connection = createConnection(next, epoch, binding)
                     session.opened(connection)
                     if (wait == null) coldRead(connection) else verifyReturn(wait, connection)
+                    slots.connected(connection)
+                    background?.connected(connection)
                 }
             } catch (failure: Exception) {
                 if (epoch == runner.epoch) {

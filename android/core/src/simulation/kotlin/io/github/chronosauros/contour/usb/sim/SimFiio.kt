@@ -65,7 +65,7 @@ class SimFiio(
 
     private fun seed(slot: Int, name: String, preampDb: Double, bands: List<Band>) { slots[slot] = Slot(name, snap(slot, preampDb, bands)) }
 
-    /** The settings rows' raw reply bytes ([values] by row id, 0 for a row without one) and the two header reads (sample rate 48 kHz, firmware 1.1.6). */
+    /** The settings rows' raw reply bytes ([values] by row id, 0 for a row without one) and the two header reads (sample rate 48 kHz, firmware 1.1.6, or 2.20 on the JA11). */
     private fun settingsFrom(values: Map<String, Int>) {
         settings.clear()
         for (s in config.settings) {
@@ -74,7 +74,11 @@ class SimFiio(
             // the balance reads as (left, right) attenuation steps; every other row is one byte
             settings[cmd] = if (s.id == "balance") (if (v < 0) listOf(0, -v) else listOf(v, 0)) else listOf(v)
         }
-        for (i in config.info) settings[i.command] = if (i.id == "fw") listOf(1, 1, 6) else listOf(2)
+        for (i in config.info) settings[i.command] = when (i.id) {
+            "fw" -> listOf(1, 1, 6)
+            "fw2" -> listOf(2, 20)
+            else -> listOf(2)
+        }
     }
 
     private fun factorySettings() = settingsFrom(config.settings.associate { it.id to (if (it.id == "volume") 30 else 0) })

@@ -25,6 +25,9 @@ class UsbAudioKeepAlive private constructor(private val track: AudioTrack) : Aut
         private const val RATE = 48000
         // Time for the output stream to open on the DAC before the first HID query.
         private const val SETTLE_MS = 400L
+        private val running = java.util.concurrent.atomic.AtomicInteger()
+        /** Silent tracks of this app. Android counts them among the active players. */
+        val playing get() = running.get()
 
         fun start(context: Context, device: UsbDevice): UsbAudioKeepAlive? {
             val audio = context.getSystemService(AudioManager::class.java) ?: return null
@@ -42,6 +45,7 @@ class UsbAudioKeepAlive private constructor(private val track: AudioTrack) : Aut
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .setBufferSizeInBytes(frames * 4)
                 .build()
+            running.incrementAndGet()
             return runCatching {
                 val written = track.write(ShortArray(frames * 2), 0, frames * 2)
                 track.configureUsbLoop(out, frames, written)
@@ -49,13 +53,14 @@ class UsbAudioKeepAlive private constructor(private val track: AudioTrack) : Aut
                 UsbLog.line("audio keep-alive: silent track started")
                 Thread.sleep(SETTLE_MS)
                 UsbAudioKeepAlive(track)
-            }.getOrElse { track.release(); UsbLog.line("audio keep-alive failed: ${it.javaClass.simpleName}"); null }
+            }.getOrElse { track.release(); running.decrementAndGet(); UsbLog.line("audio keep-alive failed: ${it.javaClass.simpleName}"); null }
         }
     }
 
     override fun close() {
         runCatching { track.stop() }
         track.release()
+        running.decrementAndGet()
         UsbLog.line("audio keep-alive: stopped")
     }
 }

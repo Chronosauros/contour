@@ -349,6 +349,8 @@
     <!-- Snackbars of the Library (profile names are the person\'s own words) -->
     <string name="library_deleted">DELETED %1$s</string>
     <string name="library_deleted_header">DELETED</string>
+    <!-- After a tap on a DAC slot, or FROM DAC, whose EQ is a deleted profile: nothing opens. %1$s = the profile\'s name. DELETED and LIBRARY are library_deleted_header and page_library -->
+    <string name="library_in_deleted">%1$s IS IN DELETED. RESTORE IT IN LIBRARY.</string>
     <string name="library_erase_all">ERASE ALL</string>
     <string name="library_erase">ERASE</string>
     <plurals name="library_erase_title">

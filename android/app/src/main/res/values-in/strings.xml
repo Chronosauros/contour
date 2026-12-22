@@ -245,6 +245,7 @@
     <string name="page_description_library">halaman koleksi</string>
     <string name="library_deleted">%1$s DIHAPUS</string>
     <string name="library_deleted_header">DIHAPUS</string>
+    <string name="library_in_deleted">%1$s ADA DI “DIHAPUS”. PULIHKAN DI KOLEKSI.</string>
     <string name="library_erase_all">HAPUS SEMUA</string>
     <string name="library_erase">HAPUS</string>
     <plurals name="library_erase_title">

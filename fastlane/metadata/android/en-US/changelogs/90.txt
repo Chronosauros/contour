@@ -1,0 +1,5 @@
+A full swipe right used to save a profile. Now it deletes it! Tap UNDO or restore it from DELETED.
+
+FiiO and SnowSky slots load automatically when nothing's playing, except on Air Link.
+
+K13 R2R slots show the right preamp. UNDO restores SAVED EQ from 1.9.12 backups. I've fixed a crash in narrow windows. The DAC page shows sample rate and firmware again on some models. You'll see if a slot's EQ matches a profile in DELETED.

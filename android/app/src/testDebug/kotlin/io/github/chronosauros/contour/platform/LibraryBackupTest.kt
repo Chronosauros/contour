@@ -42,6 +42,39 @@ internal class LibraryBackupTest : AppSessionFixture() {
         assertEquals(0, tx)
     }
 
+    @Test fun undoReachesTheSavedVersionOfARestoredProfileAndOnlyWhenItDiffers() = wiring {
+        start(null)
+        val own = model.profiles.map { it.id }.toSet()
+        fun plain(s: EqState) = s.copy(bands = s.bands.map { it.copy(id = "") })
+        val read = entries()
+        model.restoreLibrary(read)
+        flush()
+        val added = model.profiles.filter { it.id !in own }
+        var differing = 0
+        for (p in added) {
+            val saved = EqState(model.savedProfile(p))
+            val differs = plain(saved) != plain(EqState(p))
+            assertEquals(differs, model.canUndo(p), p.name)
+            if (!differs || p.archived) continue
+            differing++
+            model.choose(p.id)
+            model.undo()
+            assertEquals(saved, EqState(assertNotNull(model.byId(p.id))), p.name)
+            assertFalse(model.canUndo(model.byId(p.id)), p.name)
+            model.redo()
+            assertEquals(EqState(p), EqState(assertNotNull(model.byId(p.id))), p.name)
+        }
+        assertTrue(differing > 0)
+        // The steps are on disk with the profiles, and the same file still adds nothing.
+        model.flush()
+        flush()
+        assertEquals(model.history.toMap(), ProfileStore(root).loadHistory())
+        val n = model.profiles.size
+        model.restoreLibrary(read)
+        flush()
+        assertEquals(n, model.profiles.size)
+    }
+
     @Test fun distinctProfilesWithIdenticalContentSurviveOneRestoreAndRepeatedImport() = wiring {
         start(null)
         val one = entries().entries.first()

@@ -143,7 +143,8 @@ internal fun HoldToSend(
         if (!saving) return@LaunchedEffect
         val start = withFrameMillis { it }
         while (true) withFrameMillis { now ->
-            shown = if (sending) sender.sendProgress else transferFill(now - start, READ_MS)
+            shown = if (sending) sender.sendProgress
+                else maxOf(shown, transferFill(now - start, READ_MS * device.follower.switches))
         }
     }
     // The end of a send this button started (owner 14.11.2026): the thud when the DAC confirmed it, the failure pattern when it did not - once per send.

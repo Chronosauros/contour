@@ -2,10 +2,12 @@
 
 package io.github.chronosauros.contour.platform
 
+import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.*
 import io.github.chronosauros.contour.core.native.SettingWriteOutcome
 import io.github.chronosauros.contour.device.VerificationResult
 import io.github.chronosauros.contour.model.*
+import io.github.chronosauros.contour.ui.UiText
 import kotlin.test.*
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -83,7 +85,12 @@ internal class Gen1LibraryTest : AppSessionFixture() {
         val before = model.profiles.toList()
         val current = model.currentId
         model.pageRequest = null
+        model.notice = null
+        // The read after a plug-in says nothing, a tap does.
+        device.editor.connected(read)
+        assertNull(model.notice)
         assertFalse(device.editor.openFromDac())
+        assertEquals(UiText.res(R.string.library_in_deleted, p.name), model.notice?.text)
         assertEquals(before, model.profiles.toList())
         assertEquals(current, model.currentId)
         assertNull(model.pageRequest)
@@ -91,6 +98,35 @@ internal class Gen1LibraryTest : AppSessionFixture() {
         assertNotEquals(p.id, model.currentId)
         assertEquals(false, model.current?.archived)
         assertEquals(true, model.byId(p.id)?.archived)
+    }
+
+    @Test fun tappingASlotWhoseEqIsDeletedSaysWhereItIs() = wiring {
+        start("ka15")
+        val slots = device.pickerSlots.take(2)
+        for (slot in slots) { device.editor.tapSlot(slot); flush() }
+        val deleted = assertNotNull(model.current)
+        device.editor.tapSlot(slots[0])
+        flush()
+        val open = assertNotNull(model.current)
+        assertNotEquals(deleted.id, open.id)
+        model.setArchived(deleted.id, true)
+        flush()
+        val before = model.profiles.toList()
+        model.notice = null
+        device.editor.tapSlot(slots[1])
+        flush()
+        assertEquals(slots[1], device.playingSlot)
+        assertEquals(open.id, model.currentId)
+        assertEquals(before, model.profiles.toList())
+        assertEquals(UiText.res(R.string.library_in_deleted, deleted.name), model.notice?.text)
+        // Restored, the same tap opens it and says nothing about DELETED.
+        model.setArchived(deleted.id, false)
+        flush()
+        model.notice = null
+        device.editor.tapSlot(slots[1])
+        flush()
+        assertEquals(deleted.id, model.currentId)
+        assertNull(model.notice)
     }
 
     @Test fun allFiveDuskTablesReopenThePlayingCopyAndPreserveUnsentEdits() = wiring {

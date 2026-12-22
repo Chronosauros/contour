@@ -17,6 +17,7 @@ internal fun tunePlayback(p: Profile, device: AppSession, sender: Sender): TuneP
         destinationSlot = device.destinationSlot(),
         playingPreset = device.playingPreset,
         needsUac2 = device.caps?.uac2Control != null,
+        following = device.follower.wanted != null,
     )
     return TunePlayback(
         target = target,
@@ -50,6 +51,6 @@ internal fun TuneButton.label(device: AppSession): UiText = when (this) {
     is TuneButton.Blocked -> device.blockLabel(issues)
     TuneButton.Failed -> UiText.res(R.string.hold_failed)
     // No cable to pull over Bluetooth.
-    is TuneButton.OnDac -> UiText.res(if (viaBluetooth) R.string.tune_on_dac_marker else R.string.hold_on_dac)
+    is TuneButton.OnDac -> UiText.res(if (viaBluetooth || away) R.string.tune_on_dac_marker else R.string.hold_on_dac)
     TuneButton.Send -> UiText.res(R.string.hold_send)
 }

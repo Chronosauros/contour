@@ -50,7 +50,9 @@ class SessionSettings internal constructor(private val d: AppSession, private va
         private set
     var passes by mutableIntStateOf(0)
         private set
-    val reading get() = d.state.busy == BusyKind.READ || d.connecting
+    /** The connected DAC has not been asked for its settings yet. They follow the EQ. */
+    val unread get() = d.snapshot?.raw?.settingsUnread == true
+    val reading get() = d.state.busy == BusyKind.READ || d.connecting || unread
     private var active by mutableIntStateOf(0)
     private class Pending(val job: Job, val drop: () -> Unit)
     private val waiting = mutableStateMapOf<String, Pending>()
@@ -72,6 +74,8 @@ class SessionSettings internal constructor(private val d: AppSession, private va
                 val note = notes[row.key]
                 if (value != null || note != null) put(row.id, SettingReading(row.id, value, note))
             }
+            // The page header: the rate and firmware the DAC answered. They are no rows of their own.
+            for (part in s.target.info) s.raw.settings[part.id]?.let { put(part.id, SettingReading(part.id, it, null)) }
             for (row in statusSettings) {
                 notes[row.id]?.let { put(row.id, SettingReading(row.id, null, it)) }
             }

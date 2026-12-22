@@ -87,7 +87,8 @@ class TuneStateTest {
         assertEquals("EQ", playing.title("EQ", null, "Opened"))
         assertEquals("Opened", edited.title("EQ", "Local", "Opened"))
         assertTrue(playing.copy(busy = true).onDac)
-        assertEquals(Send, tuneButton(playing, ready.copy(scanning = true), emptyList()))
+        // The EQ is on the DAC, but the button must not say that it is safe to unplug.
+        assertEquals(OnDac(viaBluetooth = false, away = true), tuneButton(playing, ready.copy(scanning = true), emptyList()))
     }
 
     @Test fun aPlayingPresetNeverColoursTheDestinationOrAsksToUnplug() {

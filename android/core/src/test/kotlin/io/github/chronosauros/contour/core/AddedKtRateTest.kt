@@ -126,6 +126,37 @@ class AddedKtRateTest {
         assertNull(KtDesignRates.rateFor(0x31B2, 0x0021, usbName, listOf(30000), ktRateTester = true))
     }
 
+    @Test fun `3302_20C1 of issue 120, sold as the JCally JM12 and as a bare KT02H20 adapter, is report only until a tone probe settles its rate`() {
+        // the three reports carry the same frames: the factory bands, which a 24 000 Hz and a 48 000 Hz unit both hold, so nothing in them says which one this is
+        val usbName = "USB Audio"
+        val plan = assertNotNull(UnknownProbe.plan(0x3302, listOf(UnknownProbe.Hid(3, descriptor)), false))
+        val unit = factoryUnit("02", "31 2E 30 2E")
+        val read = UnknownRead.read(plan, unit)
+        val regs = read.bands.map { it.f.toInt() }
+        assertEquals(listOf(1000, 2000, 5000, 8000, 10000), regs)
+        assertTrue(UnknownTest.run(UnknownTest.Consent.fromTap(), plan, unit, store, usbName, 0x20C1).passed, "as in the reports")
+        for (hz in listOf(24000, 48000)) assertNull(KtDesignRates.contradiction(hz, regs))
+        // it is not the record's DAC: the JM12 is 31B2:0111 under its own name
+        assertNull(TestDac.findDevice(0x3302, 0x20C1, usbName))
+        // release: the test and the report
+        assertNull(AddedDacs.templateFor(read, plan, usbName, 0x20C1, ktRateTester = false))
+        assertEquals("design rate unknown for this product id: report only", KtDesignRates.note(0x3302, 0x20C1, usbName, regs, ktRateTester = false))
+        // Beta: ADD TO CONTOUR at an assumed 24 000 Hz, and the probe PEAK -12 dB at 1000 Hz goes to register 500. The tone that gets quiet says the rate: 1000 Hz is 24 000, 500 Hz is 48 000.
+        assertEquals(KtDesignRates.Basis.ASSUMED, KtDesignRates.rateFor(0x3302, 0x20C1, usbName, regs, ktRateTester = true)?.basis)
+        val added = assertNotNull(AddedDacs.templateFor(read, plan, usbName, 0x20C1, ktRateTester = true))
+        assertEquals(24000, added.designRateHz)
+        val target = assertNotNull(TestDac.forAdded(added, ktRateTester = true))
+        val model = requireNotNull(target.ktMicro)
+        assertTrue(target.isTest)
+        val probe = peak.copy(bands = listOf(Band("a", FilterType.PEAK, 1000.0, -12.0, 3.0)))
+        assertTrue(target.issues(probe).isEmpty())
+        val session = KtMicroSession(model, unit)
+        assertTrue(session.write(probe, explicitHold = true, eqEnabled = model.sendEqEnabled).pending)
+        assertEquals("88 FF F4 01", unit.regs.getValue(0x26).joinToString(" ") { "%02X".format(it) })
+        assertEquals("B8 0B 00 00", unit.regs.getValue(0x27).joinToString(" ") { "%02X".format(it) })
+        assertTrue(KtMicroCodec.mismatches(requireNotNull(session.lastPlan), KtMicroSession(model, unit).read()).isEmpty())
+    }
+
     @Test fun `31B2_0111 under the name of a record is measured at 24000 Hz whatever the tone probe says, and passes the review hook that ignores the records`() {
         val jm12 = requireNotNull(Discovery.usb("jcally-jm12").productName)
         val names = listOf(allegroName) + Discovery.usb("kiwi-ears-allegro-mini").nameAliases + jm12

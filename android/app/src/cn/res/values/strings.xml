@@ -350,6 +350,8 @@
     <!-- Snackbars of the Library (profile names are the person\'s own words) -->
     <string name="library_deleted">已删除“%1$s”</string>
     <string name="library_deleted_header">已删除</string>
+    <!-- After a tap on a DAC slot, or FROM DAC, whose EQ is a deleted profile: nothing opens. %1$s = the profile\'s name. DELETED and LIBRARY are library_deleted_header and page_library -->
+    <string name="library_in_deleted">%1$s 在“已删除”中，可在配置库中恢复。</string>
     <string name="library_erase_all">全部清空</string>
     <string name="library_erase">永久删除</string>
     <plurals name="library_erase_title">

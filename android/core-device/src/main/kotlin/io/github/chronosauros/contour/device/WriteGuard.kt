@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.device
 
 import io.github.chronosauros.contour.core.Band
+import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.device.VerificationPolicy.*
 import io.github.chronosauros.contour.device.WriteRefusalCode.*
 
@@ -82,6 +83,63 @@ class WriteGuard(
                 return delegate.readState().also { lastRead = it }
             }
         }
+    }
+
+    private val slotReader get() = delegate as? SlotReader
+    val staged: Boolean get() = delegate is StagedReader
+    val backgroundSlots: Set<Int> get() = slotReader?.backgroundSlots.orEmpty() - record.slots.stock - record.slots.bypass
+    val switchesSlot: Boolean get() = slotReader?.switchesSlot == true
+    fun remembered(slot: Int, fingerprint: String): DacState? = slotReader?.remembered(slot, fingerprint)
+    fun matchesRemembered(profile: Profile, bank: DacState): Boolean =
+        slotReader?.matchesRemembered(profile, bank) == true
+
+    suspend fun readPlaying(): DacState {
+        val reader = delegate as? StagedReader ?: return session.readState()
+        lastRead = null
+        return reader.readPlaying().also { lastRead = it }
+    }
+
+    /** No gate mode: a frame that is not a read is refused. */
+    suspend fun readSettings(current: DacState, stop: () -> Boolean): DacState? {
+        val reader = delegate as? StagedReader ?: refuse(FRAME_FORBIDDEN)
+        if (lastRead !== current) refuse(FINGERPRINT_MISMATCH)
+        val read = reader.readSettings(stop) ?: return null
+        if (!read.sameEq(current)) refuse(FINGERPRINT_MISMATCH)
+        lastRead = read
+        return read
+    }
+
+    /**
+     * Banks read without a gesture. [WireMode.BACKUP] refuses every frame except reads and USER selections, so this can
+     * change what plays for a moment and nothing the DAC stores. The caller decides when that is acceptable.
+     */
+    suspend fun visitSlots(current: DacState, slots: List<Int>, stop: () -> Boolean, onRead: (DacState) -> Unit): DacState =
+        selectionOnly(current) { reader ->
+            if (slots.any { it !in backgroundSlots }) refuse(SLOT_NOT_USER)
+            reader.visitSlots(slots, stop, onRead)
+        }
+
+    suspend fun returnToSlot(current: DacState, slot: Int): DacState = selectionOnly(current) { reader ->
+        if (slot !in backgroundSlots) refuse(SLOT_NOT_USER)
+        reader.returnToSlot(slot)
+    }
+
+    private suspend fun selectionOnly(current: DacState, visit: suspend (SlotReader) -> DacState): DacState {
+        val reader = slotReader ?: refuse(FRAME_FORBIDDEN)
+        if (lastRead !== current) refuse(FINGERPRINT_MISMATCH)
+        if (temporaryActive || backup != null) refuse(TOKEN_USED)
+        if (reader.switchesSlot) {
+            requireWritableTransport()
+            if (route.platformLimits[platform].orEmpty().any {
+                    it in setOf("*", "read-only", "no-write", "select-slot", "no-select-slot")
+                }) refuse(PLATFORM_BLOCKED)
+        }
+        // A failed visit can leave the DAC on another bank. A read by number cannot.
+        if (reader.switchesSlot) lastRead = null
+        val state = gate.during(WireMode.BACKUP) { visit(reader) }
+        if (state.unit != unit) refuse(UNIT_MISMATCH)
+        lastRead = state
+        return state
     }
 
     val readbackEvidence get() = gate.evidence

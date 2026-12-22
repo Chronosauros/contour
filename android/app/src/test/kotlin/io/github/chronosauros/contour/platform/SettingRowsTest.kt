@@ -76,6 +76,37 @@ internal class SettingRowsTest : AppSessionFixture() {
         assertFalse(settings.rows.any { it.id == "uac" || it.id == "usb-mode" })
     }
 
+    @Test fun theHeaderKeepsTheRateAndFirmwareTheFiioDacsAnswer() {
+        val changed = mutableSetOf<String>()
+        for ((dac, expected) in mapOf("ka15" to listOf("48 kHz", "FW 1.1.6"), "melody" to listOf("48 kHz", "FW 1.1.6"),
+                "tinya" to listOf("48 kHz", "FW 1.1.6"), "fiio-ja11" to listOf("48 kHz", "FW 2.20"), "fiio-jiezi" to listOf("48 kHz"))) wiring {
+            start(dac)
+            val settings = device.settings
+            fun header() = assertNotNull(settings.target).info.mapNotNull { i -> settings.values[i.id]?.value?.let(i.format) }
+            assertEquals(expected, header(), dac)
+            // The header parts are no rows of their own.
+            val info = assertNotNull(settings.target).info.map { it.id }
+            assertTrue(settings.rows.none { it.id in info }, dac)
+            // A verified change keeps them.
+            settings.rows.firstOrNull { it.writeEnabled && !it.reconnectsAfterWrite && it.options.size >= 2 }?.let { row ->
+                val next = if (settings.values.getValue(row.id).value == 0) 1 else 0
+                var outcome: SettingWriteOutcome? = null
+                settings.writeSetting(row.id, next, confirmed = true) { outcome = it }
+                advanceTimeBy(301)
+                flush()
+                assertEquals(SettingWriteOutcome.Verified, outcome, "$dac ${row.id}")
+                assertEquals(next, settings.values[row.id]?.value, dac)
+                assertEquals(expected, header(), dac)
+                changed += dac
+            }
+            // An unanswered part is left out.
+            val read = assertNotNull(device.snapshot)
+            settings.read(DacRead(read.raw.copy(settings = read.raw.settings - "rate"), read.target, 0))
+            assertEquals(expected.drop(1), header(), dac)
+        }
+        assertTrue(changed.containsAll(listOf("ka15", "melody", "tinya")), "$changed")
+    }
+
     @Test fun ds3UsesItsOwnOptionOrderAndKeepsOneUsbMode() = wiring {
         start("ds3")
         val settings = device.settings

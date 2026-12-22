@@ -163,7 +163,8 @@ fun AppModel.restoreLibrary(read: LibraryRead.Library) {
             continue
         }
         additions.add(p)
-        checkpoints[p.id] = ProfileHistory(sent = saved)
+        // A file carries no edit steps, so unsaved edits get one: UNDO goes back to SAVED, as after an update in place.
+        checkpoints[p.id] = ProfileHistory(undo = if (shape.saved != shape.working) listOf(saved) else emptyList(), sent = saved)
         if (firstActive == null && !p.archived) firstActive = p
     }
     val report = restoreNotice(additions.size, already, read.skipped, read.entries.size)

@@ -31,7 +31,11 @@ data class WriteTestResult(val id: String, val from: Int?, val to: Int?, val bac
  * closing one as "USER slot, number unknown"), except a value that looks like a USER slot id (160..162): so the toggles and the
  * choices, whose replies are small numbers (0..6), are read last and the levels first.
  */
-suspend fun FiioSuspendSession.readSettings(log: (String) -> Unit = {}): List<SettingReading> = guarded {
+suspend fun FiioSuspendSession.readSettings(log: (String) -> Unit = {}): List<SettingReading> =
+    requireNotNull(readSettings({ false }, log))
+
+/** Null when [stop], asked between complete exchanges, ended the read. A part of the settings is not a result: VOLUME needs VOLUME STEPS. */
+internal suspend fun FiioSuspendSession.readSettings(stop: () -> Boolean, log: (String) -> Unit = {}): List<SettingReading>? = guarded {
     val c = codec()
     val readable = config.settings.filter { it.read is SettingRead.FiioGet }
     fun readRank(s: DacSetting) = if (s.kind == SettingKind.TOGGLE || s.kind == SettingKind.CHOICE) 1 else 0
@@ -44,7 +48,11 @@ suspend fun FiioSuspendSession.readSettings(log: (String) -> Unit = {}): List<Se
         }
         for (i in config.info) add { readOne(c, i.id, i.command, i.replyData, i.decode, true, log) }
     }
-    val readings = jobs.mapIndexed { n, job -> if (n > 0) pause(gap); job() }
+    val readings = jobs.mapIndexed { n, job ->
+        if (n > 0) pause(gap)
+        if (stop()) return@guarded null
+        job()
+    }
     // VOLUME STEPS arrives after VOLUME. Check the scale before publishing or backing up the reading.
     val volume = readable.firstOrNull { it.id == "volume" } ?: return@guarded readings
     val top = volume.maxFor { id -> readings.firstOrNull { it.id == id }?.value }

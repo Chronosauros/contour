@@ -195,7 +195,8 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
             deletedIds.clear()
             deletedIds.addAll(saved?.deletedIds.orEmpty())
             val order = saved?.order.orEmpty()
-            val sorted = list.sortedWith(compareBy({ order.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }, { it.createdAt }))
+            val rank = order.withIndex().associate { it.value to it.index }
+            val sorted = list.sortedWith(compareBy({ rank[it.id] ?: Int.MAX_VALUE }, { it.createdAt }))
             profiles.clear()
             profiles.addAll(sorted)
             currentId = saved?.lastOpen?.takeIf { id -> sorted.any { it.id == id && !it.archived } } ?: sorted.firstOrNull { !it.archived }?.id
@@ -203,7 +204,8 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
             lastSentId = saved?.lastSent
             seeded = saved?.seeded ?: true
             history.clear()
-            history.putAll(loadedHistory.filterKeys { id -> sorted.any { it.id == id } })
+            val ids = sorted.mapTo(HashSet()) { it.id }
+            history.putAll(loadedHistory.filterKeys { it in ids })
             for (p in sorted) {
                 val h = history[p.id] ?: ProfileHistory()
                 val sent = h.sent

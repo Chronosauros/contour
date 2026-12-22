@@ -73,6 +73,7 @@ import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.kit.DacFeel
 import io.github.chronosauros.contour.ui.kit.LiftGuard
 import io.github.chronosauros.contour.ui.kit.placeFill
+import io.github.chronosauros.contour.ui.kit.sliderFill
 import io.github.chronosauros.contour.ui.kit.sliderSign
 import io.github.chronosauros.contour.ui.kit.pressStart
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
@@ -266,7 +267,7 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
                         r != null -> Shown.VALUE
                         s.noteAsValue -> Shown.TEXT
                         device.settings.values[s.id]?.note != null -> Shown.NONE // answered without a number
-                        (device.snapshot != null) -> Shown.NO_REPLY
+                        (device.snapshot != null && !device.settings.unread) -> Shown.NO_REPLY
                         else -> Shown.PENDING
                     }
                 }
@@ -730,7 +731,7 @@ private fun DacSlider(
                         val pl = m.measure(Constraints.fixed(w, h))
                         layout(cs.maxWidth, h) { if (w > 0) pl.place(if (signed < 0) half - w else half, 0) }
                     } else {
-                        val w = (h + (cs.maxWidth - h) * pos).roundToInt().coerceIn(h, cs.maxWidth)
+                        val w = sliderFill(h, cs.maxWidth, pos)
                         val pl = m.measure(Constraints.fixed(w, h))
                         layout(cs.maxWidth, h) { placeFill(pl) } // from the low end whatever the layout direction
                     }

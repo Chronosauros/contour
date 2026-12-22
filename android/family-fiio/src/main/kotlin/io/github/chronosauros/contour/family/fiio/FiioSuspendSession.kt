@@ -3,6 +3,9 @@ package io.github.chronosauros.contour.family.fiio
 import io.github.chronosauros.contour.core.*
 import io.github.chronosauros.contour.device.*
 
+/** The background read was asked to stop. Thrown between complete exchanges only, so no reply is left unread. */
+internal class VisitStopped : RuntimeException("Stopped")
+
 class FiioSelectionRefused(actual: Int, expected: Int, message: String) : SlotMismatchException(actual, expected, message)
 
 data class FiioReadback(val codec: FiioCodec, val raw: FiioSnapshot, val names: Map<Int, String> = emptyMap()) {
@@ -29,6 +32,8 @@ class FiioSuspendSession(
     companion object {
         /** After a READ slot switch, as FiioWritePlan.delayAfterSelectMs before a send. */
         const val SELECT_SETTLE_MS = 300L
+        /** How long a gesture waits at most for [FiioConfig.preampSettleMs] to be given up. */
+        private const val PREAMP_SETTLE_STEP_MS = 100
         /**
          * A settings read-back that is silent or still shows the old value is asked again after this long, up to [LATE_READBACKS] times, before a write is called
          * unanswered or mismatched: the KA15 answers a filter change late (hardware 21.10.2026, runs/2026-10-21-fiio-ka15-02-phone: the restore wrote the filter, got no
@@ -67,6 +72,17 @@ class FiioSuspendSession(
     private var stepsDone = 0
     private var stepsTotal = 0
     private fun frameDone() { progress?.let { stepsDone++; it(stepsDone, maxOf(stepsTotal, stepsDone + 1)) } }
+    /** The DAC changed slots for a read and its preamp was not asked for since ([FiioConfig.preampSettleMs]). */
+    private var preampUnsettled = false
+    private suspend fun settlePreamp(stop: () -> Boolean) {
+        if (!preampUnsettled) return
+        var left = config.preampSettleMs
+        while (left > 0) {
+            if (stop()) throw VisitStopped()
+            minOf(left, PREAMP_SETTLE_STEP_MS).let { pause(it.toLong()); left -= it }
+        }
+        preampUnsettled = false
+    }
     private suspend fun fiioReply(c: FiioCodec, f: FiioFrame): ByteArray {
         fun logical(p: ByteArray) = c.logicalReply(f.reportId, p, p.size)
         val raw = request(f.reportId, f.payload()) { p -> runCatching {
@@ -165,13 +181,18 @@ class FiioSuspendSession(
         }.isSuccess }
         return c.logicalReply(f.reportId, raw, raw.size)
     }
-    private suspend fun readFiioBody(c: FiioCodec, slot: ByteArray, names: Map<Int, String> = emptyMap()): FiioReadback {
+    private suspend fun readFiioBody(c: FiioCodec, slot: ByteArray, names: Map<Int, String> = emptyMap(),
+                                     stop: () -> Boolean = { false }): FiioReadback {
         val count = fiioReply(c, c.queryCount())
+        settlePreamp(stop)
         val bypassCheck = c.config.bypassPreampAnswersAsCount && c.parseSlot(slot) == c.config.bypassSlot
         val preamp = if (bypassCheck) bypassPreampReply(c, c.parseSlot(slot)) else fiioReply(c, c.queryPreamp())
         if (bypassCheck && c.isBypassNoEqReply(preamp, c.parseSlot(slot))) // measured on the RETRO NANO: Close EQ answers the preamp query with a 0x18 frame, data 0; no bands to read
             return FiioReadback(c, c.bypassSnapshot(slot, count, fiioReply(c, c.querySlot())), names = names)
-        val bands = c.activeBandQueries(c.parseCount(count)).map { fiioReply(c, it) }
+        val bands = c.activeBandQueries(c.parseCount(count)).map {
+            if (stop()) throw VisitStopped()
+            fiioReply(c, it)
+        }
         // USER band/preamp traffic corrupts the SnowSky slot reply. Never query/predict it here.
         // 0..6 may still be a stock preset, and Close EQ is stable: retain their closing guard.
         val opening = c.parseSlot(slot)
@@ -226,10 +247,28 @@ class FiioSuspendSession(
         val c = codec()
         selectAndConfirm(c, c.selectBypassSlot())
     }
-    private suspend fun selectAndConfirm(c: FiioCodec, select: FiioFrame): Int {
+    private suspend fun selectAndConfirm(c: FiioCodec, select: FiioFrame): Int = c.parseSlot(selectAndQuery(c, select))
+    private suspend fun selectAndQuery(c: FiioCodec, select: FiioFrame): ByteArray {
         if (c.config.consumeWriteEchoes) writeAndConsumeEcho(select, requireEcho = melody) else send(select.reportId, select.payload())
+        preampUnsettled = true
         pause(SELECT_SETTLE_MS)
-        return c.parseSlot(retryTimeouts { fiioReply(c, c.querySlot()) })
+        return retryTimeouts { fiioReply(c, c.querySlot()) }
+    }
+    /** [readSlot] for the background: always one select, its check and the EQ, no names. The caller returns to the slot that played.
+     * [stop] is asked between complete exchanges and ends the read with [VisitStopped]. */
+    internal suspend fun visitSlot(slot: Int, stop: () -> Boolean): FiioReadback = guarded {
+        val c = codec()
+        val selected = selectAndQuery(c, c.selectUserSlot(slot))
+        val actual = c.parseSlot(selected)
+        if (actual != slot) throw SlotMismatchException(actual, slot, "FiiO slot switch failed")
+        retryTimeouts(3) { readFiioBody(c, selected, stop = stop) }
+    }
+    /** One repeat for a DAC that confirms another slot: the visit must not end on a bank nobody chose. */
+    internal suspend fun returnToSlot(slot: Int) = guarded {
+        val c = codec()
+        var actual = selectAndConfirm(c, c.selectUserSlot(slot))
+        if (actual != slot) actual = selectAndConfirm(c, c.selectUserSlot(slot))
+        if (actual != slot) throw SlotMismatchException(actual, slot, "FiiO did not return to its slot")
     }
     /** A tap on a FiiO USER slot Contour has not seen, and the background scan on connect: switches the DAC to USER [slot], as its own
      * preset button would (nothing is written or saved), and reads that slot. The SnowSky DACs always select, like a send: their USER slot reply may be stale. */
@@ -240,6 +279,7 @@ class FiioSuspendSession(
         if (before?.raw?.activeSlot != slot) {
             val select = c.selectUserSlot(slot)
             if (c.config.consumeWriteEchoes) writeAndConsumeEcho(select, requireEcho = melody) else send(select.reportId, select.payload())
+            preampUnsettled = true
             pause(SELECT_SETTLE_MS)
         }
         val selected = retryTimeouts { fiioReply(c, c.querySlot()) }

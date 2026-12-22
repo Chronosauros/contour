@@ -11,7 +11,10 @@ class ReadFlow(private val hub: DeviceHub) {
     internal suspend fun read(connection: Connection, cold: Boolean): DacState {
         try {
             if (cold) hub.slots.prepareColdRead(connection)
-            val state = connection.guard.session.readState()
+            // The settings can follow later, except when an interrupted write has to be compared with them.
+            val state = if (cold && hub.background != null && !hub.journal.open)
+                hub.slots.finishVisit(connection, connection.guard.readPlaying())
+            else connection.guard.session.readState()
             currentCoroutineContext().ensureActive()
             check(state.unit == connection.unit)
             val result = if (cold) {

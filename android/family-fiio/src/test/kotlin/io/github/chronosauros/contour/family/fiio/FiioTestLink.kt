@@ -11,6 +11,10 @@ internal class FiioTestLink(val d: FiioBoundDevice) : ReportLink {
     var refuse: Int? = null
     var drift = 0
     var filterDelay = 0
+    /** The K13 R2R: how long after a switch the preamp query still answers for the slot before it. */
+    var preampLagMs = 0
+    private var before = active
+    private var sinceSwitch = Int.MAX_VALUE / 2
     val pauses = mutableListOf<Int>()
     val writes = mutableListOf<Pair<Int, Int>>()
     val events = mutableListOf<String>()
@@ -21,7 +25,8 @@ internal class FiioTestLink(val d: FiioBoundDevice) : ReportLink {
     fun guard(epoch: Long = 1) = WriteGuard(FiioFamilyDriver, d, DeviceLink.UsbHid(this),
         epoch, d.unit, d.usb, "android", d.usbId, registerDeparture = { events += "departure" })
     fun token(fp: String, slot: Int = active) = ActionToken(1, d.unit, slot, fp)
-    override suspend fun pause(ms: Int) { pauses += ms }
+    override suspend fun pause(ms: Int) { pauses += ms; sinceSwitch += ms }
+    fun preamp(slot: Int, tenths: Int) { preamps[slot] = listOf((tenths shr 8) and 255, tenths and 255) }
     override suspend fun getReport(reportId: Int, kind: ReportKind) = error("Unexpected GET_REPORT")
     override suspend fun send(reportId: Int, kind: ReportKind, payload: ByteArray) {
         assertEquals(config.reportId, reportId)
@@ -33,7 +38,7 @@ internal class FiioTestLink(val d: FiioBoundDevice) : ReportLink {
         writes += cmd to data.first()
         when (cmd) {
             21 -> bands[active to data[0]] = data
-            22 -> if (data[0] != refuse) active = data[0]
+            22 -> if (data[0] != refuse) { before = active; active = data[0]; sinceSwitch = 0 }
             23 -> preamps[active] = data
             24, 25 -> Unit
             33 -> { bands.clear(); preamps.clear(); values.clear() }
@@ -58,7 +63,7 @@ internal class FiioTestLink(val d: FiioBoundDevice) : ReportLink {
             21 -> bands[active to index]?.toMutableList()?.apply { this[6] += drift }
                 ?: listOf(index, 0, 0, 0, 100, 0, 100, 0)
             22 -> listOf(active)
-            23 -> preamps[active] ?: listOf(0, 0)
+            23 -> preamps[if (sinceSwitch < preampLagMs) before else active] ?: listOf(0, 0)
             24 -> listOf(config.maxFilters)
             48 -> listOf(index, 70, 76, 65, 84, 0, 0, 0, 0, 0)
             7 -> values[cmd] ?: listOf(0, 0)

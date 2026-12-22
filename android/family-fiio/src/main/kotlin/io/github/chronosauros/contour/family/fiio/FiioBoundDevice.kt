@@ -162,6 +162,7 @@ internal fun bindFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
         typeCodes = types, minFrequencyHz = stored.freqHz.value.min.toInt(), maxFrequencyHz = stored.freqHz.value.max.toInt(),
         fixedBandCount = true, qReadbackSlack = true, consumeWriteEchoes = ka || m.snow,
         writeGapMs = timing.minWriteGapMs, afterSaveMs = timing.afterSaveMs, checksumFrames = ka,
+        preampSettleMs = when { m == Model.K13 -> 700; ka -> 200; else -> 0 },
         needsAudioStream = ka || air, userSlotNames = slots.namesMode == NamesMode.DEVICE,
         userSlotPicker = m.snow || retro || m == Model.K13,
         shelfQScale = if (ka || m.snow) sqrt(2.0) else 1.0, peakQScale = if (m == Model.K13) sqrt(2.0) else 1.0,

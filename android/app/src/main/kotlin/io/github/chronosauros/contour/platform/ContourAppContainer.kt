@@ -17,6 +17,7 @@ import io.github.chronosauros.contour.session.*
 import io.github.chronosauros.contour.usb.TestWatch
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -30,6 +31,8 @@ internal class ContourAppContainer(
     private val app: Application? = null,
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     bluetooth: AndroidBtHost? = null,
+    /** Playback on a simulated host. Null reads nothing in the background. */
+    quiet: StateFlow<Boolean>? = null,
 ) {
     constructor(app: Application, channel: ReleaseChannel) : this(
         io.github.chronosauros.contour.core.Discovery.catalog,
@@ -86,8 +89,9 @@ internal class ContourAppContainer(
             else -> throw LinkClosedException("Unsupported transport")
         }
     }
+    private val silence = physical?.let { PlaybackSilence(it, scope) }
     val hub: DeviceHub = DeviceHub(catalog, channel, "android", links, clock, stores.journal, scope,
-        stores.ledger, stores.backups, stores.optIn, TestWatch::reviewArmed)
+        stores.ledger, stores.backups, stores.optIn, TestWatch::reviewArmed, silence?.state ?: quiet)
     val send = SendFlow(hub)
     private var consumer: Job? = null
     private val activities = physical?.let { Foreground { on -> bt?.setForeground(on) } }
@@ -107,6 +111,7 @@ internal class ContourAppContainer(
         val queue = snapshots.begin()
         try {
             if (physical != null) withContext(Dispatchers.Main.immediate) {
+                silence?.start()
                 usb?.start()
                 bt?.start()
             }
@@ -127,6 +132,7 @@ internal class ContourAppContainer(
         if (physical != null) withContext(Dispatchers.Main.immediate) {
             bt?.stop()
             usb?.stop()
+            silence?.stop()
         }
         consumer?.cancelAndJoin()
         consumer = null

@@ -13,6 +13,8 @@ internal data class TuneTarget(
     val destinationSlot: Int?,
     val playingPreset: Int? = null,
     val needsUac2: Boolean = false,
+    /** The DAC is still on its way to the slot tapped last. What it plays says nothing about the pill. */
+    val following: Boolean = false,
 ) {
     /** A factory preset plays while the pill marks the slot HOLD TO SEND writes. */
     val presetElsewhere get() = playingPreset != null && chosenSlot != playingPreset
@@ -35,9 +37,9 @@ internal data class TunePlayback(
 ) {
     // A selected slot can be highlighted while the DAC is following a tap.
     private val selectedMatch get() = target.chosenSlot != null && chosenMatches
-    val highlightSlot get() = matchesRead && !target.presetElsewhere || selectedMatch
+    val highlightSlot get() = matchesRead && !target.presetElsewhere && !target.following || selectedMatch
     val onDac get() = target.link == Link.CONNECTED &&
-        (matchesRead || (target.playingSlot != null || busy) && selectedMatch)
+        !target.following && (matchesRead || (target.playingSlot != null || busy) && selectedMatch)
 
     fun title(profileName: String, localSlotTitle: String?, openedSlotName: String?): String =
         (if (onDac) localSlotTitle else openedSlotName) ?: profileName
@@ -69,7 +71,8 @@ internal sealed class TuneButton(private val action: HoldAction) {
     data object TapToRead : TuneButton(HoldAction.CONNECT)
     data class Blocked(val issues: List<String>) : TuneButton(HoldAction.REJECT)
     data object Failed : TuneButton(HoldAction.HOLD)
-    data class OnDac(val viaBluetooth: Boolean) : TuneButton(HoldAction.HOLD)
+    /** [away]: the DAC still reads its other slots and plays them meanwhile. The EQ is on it, the cable has to stay. */
+    data class OnDac(val viaBluetooth: Boolean, val away: Boolean = false) : TuneButton(HoldAction.HOLD)
     data object Send : TuneButton(HoldAction.HOLD)
 
     /** Recheck activity at finger down. Presets still navigate and saving ignores touches. */
@@ -97,7 +100,7 @@ internal fun tuneButton(playback: TunePlayback, status: SendStatus, issues: List
         issues.isNotEmpty() -> Blocked(issues)
         status.failed -> Failed
         // Only offer the unplug message when nothing is running. A repeat send is still possible.
-        !playback.busy && !status.scanning && playback.onDac && !target.presetElsewhere -> OnDac(status.viaBluetooth)
+        !playback.busy && playback.onDac && !target.presetElsewhere -> OnDac(status.viaBluetooth, away = status.scanning)
         else -> Send
     }
 }

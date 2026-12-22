@@ -57,6 +57,10 @@ data class FiioConfig(
     // Wait after the flash save (0x19) before the first read: the KA15 stays busy about 2 s after it (devices/fiio-ka15.json pacing, hang analysis 22.10.2026: a name-read poll
     // 845 ms after the save met a DAC that never answered again), the other models answer within 800 ms. Per model, from the device record's pacing.afterSaveMs.
     val afterSaveMs: Int = 800,
+    // Wait between a slot switch that has settled and the preamp query. The K13 R2R answers the bands of the new slot at once but the preamp of the
+    // slot before it until 380-620 ms after the select frame (43 switches on the DAC, 22.12.2026), so a read at the usual 300 ms took the wrong one.
+    // The KA15 never did in 105 logged switches, but was never asked before 528 ms: a background read skips the names and would ask sooner. SnowSky: right from 436 ms.
+    val preampSettleMs: Int = 0,
     // Official web app (fiiocontrol.fiio.com, captured 03.10.2026): byte 3 = host sequence, byte before EE =
     // CRC-8/MAXIM over header..data. The device also answers zeros, so this is fidelity, not a requirement.
     val checksumFrames: Boolean = false,

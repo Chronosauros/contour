@@ -124,6 +124,8 @@ data class SessionUiState(
     val reset: ResetState = ResetState.Idle,
     val testerWatch: TesterWatchState = TesterWatchState.Idle,
     val scan: SlotScanState = SlotScanState.Idle,
+    /** USER banks as this host last read them on this DAC, by slot. To show at once, never to compare a write with. */
+    val slotMemory: Map<Int, DacState> = emptyMap(),
     val capabilities: EffectiveCapabilities? = null,
     val verification: VerificationResult? = null,
     val failure: SessionFailure? = null,

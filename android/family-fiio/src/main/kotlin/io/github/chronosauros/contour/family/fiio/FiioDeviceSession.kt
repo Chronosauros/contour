@@ -44,8 +44,22 @@ internal abstract class FiioDeviceSession(
         }
 
     protected fun state(read: FiioReadback, settings: Map<String, Int> = emptyMap()): DacState {
+        raw = read.raw
+        return describe(read, settings)
+    }
+
+    private fun firmware(settings: Map<String, Int>) =
+        config.info.singleOrNull { it.id == "fw" || it.id == "fw2" }?.let { info ->
+            settings[info.id]?.let(info.format)?.removePrefix("FW ")
+        }
+
+    /** Adds the settings to the last read. The new object replaces it, as [planWrite] requires. */
+    protected fun withSettings(settings: Map<String, Int>): DacState = requireNotNull(latest).copy(
+        settings = settings, settingNotes = firmwareNote(firmware(settings)), settingsUnread = false).also { latest = it }
+
+    /** A bank read or remembered next to the one that plays. Never touches [raw] or [latest]. */
+    protected fun describe(read: FiioReadback, settings: Map<String, Int> = emptyMap()): DacState {
         val s = read.raw
-        raw = s
         val slot = when (s.activeSlot) {
             in config.userSlots -> SlotRef(s.activeSlot, SlotKind.USER)
             config.bypassSlot -> SlotRef(s.activeSlot, SlotKind.BYPASS)
@@ -53,9 +67,6 @@ internal abstract class FiioDeviceSession(
             else -> null // e.g. a stale SnowSky 7..9 is never a USER selection
         }
         val eq = try { codec.importExact(s) } catch (_: IllegalArgumentException) { null }
-        val firmware = config.info.singleOrNull { it.id == "fw" || it.id == "fw2" }?.let { info ->
-            settings[info.id]?.let(info.format)?.removePrefix("FW ")
-        }
         val legacy = slot?.takeIf { it.kind == SlotKind.USER }?.let {
             LegacyProfileLink(it.index, "${s.preampTenths}|" + s.bands.sortedBy { b -> b.index }.joinToString(";") { b ->
                 "${b.frequencyHz},${b.gainTenths},${b.qHundredths},${b.typeCode}"
@@ -64,7 +75,7 @@ internal abstract class FiioDeviceSession(
         val stamp = fingerprint(s)
         return DacState(unit, slot, eq?.bands.orEmpty(), eq?.preampDb, settings, stamp, readOnly,
             read.names, slotReadback = if (config.snowskyExchange) ExpectedState(slot?.index, stamp) else null,
-            settingNotes = firmwareNote(firmware), legacyProfileLink = legacy,
+            settingNotes = firmwareNote(firmware(settings)), legacyProfileLink = legacy,
             localNameKey = if (legacy != null && device.record.slots.namesMode == NamesMode.APP)
                 "v1:${legacy.comparison}" else null)
     }
@@ -80,6 +91,50 @@ internal abstract class FiioDeviceSession(
         // Changing the scale can rescale VOLUME. Only the next full read can supply it.
         val settings = if (id == "volume-steps") before.settings - "volume" else before.settings
         pending = before.copy(settings = settings + (id to value))
+    }
+
+    /** The inverse of [fingerprint], or null when it is not one of this model's. */
+    protected fun snapshotOf(slot: Int, fingerprint: String): FiioSnapshot? = try {
+        val fields = fingerprint.split(':')
+        require(fields.size == 5 && fields[0] == "fiio" && fields[1] == slot.toString())
+        require(fields[2].toInt() == config.maxFilters)
+        val bands = fields[4].split('|').map { row ->
+            val r = row.split(',').map { it.toInt() }
+            require(r.size == 5)
+            FiioRegisters(r[0], r[1], r[2], r[3], r[4])
+        }
+        FiioSnapshot(config.productName, slot, config.maxFilters, fields[3].toInt(), bands)
+    } catch (_: IllegalArgumentException) { null }
+
+    fun remembered(slot: Int, fingerprint: String): DacState? =
+        snapshotOf(slot, fingerprint)?.takeIf { slot in config.userSlots }
+            ?.let { describe(FiioReadback(codec, it)) }?.takeIf { it.bands.isNotEmpty() }
+
+    fun matchesRemembered(profile: Profile, bank: DacState): Boolean {
+        val slot = bank.activeSlot?.index ?: return false
+        val stored = snapshotOf(slot, bank.fingerprint) ?: return false
+        return try {
+            codec.matches(expected(profile.forDeviceWrite() ?: return false, slot), stored)
+        } catch (_: IllegalArgumentException) { false }
+    }
+
+    private fun expected(source: Profile, slot: Int): FiioSnapshot =
+        codec.planOnExplicitSend(codec.padToDeviceCount(source.bands),
+            source.effectivePreampDb(config.shelfForm), slot, true).expected
+
+    /** The first part of a staged read: [read] is complete apart from its settings. */
+    protected suspend fun playing(read: suspend () -> DacState): DacState {
+        val back = pending
+        val previous = beforeSetting
+        if (back != null || previous != null) return readState()
+        invalidate()
+        return read().also { latest = it }
+    }
+
+    /** A visit ended on the bank that played. [now] replaces the last read only if it says more about it. */
+    protected fun played(now: DacState): DacState {
+        latest = now
+        return now
     }
 
     final override suspend fun readState(): DacState {
@@ -99,8 +154,7 @@ internal abstract class FiioDeviceSession(
             return WritePlan.Rejected(listOf("Read the connected DAC and choose a writable USER slot"))
         val source = profile.forDeviceWrite() ?: return WritePlan.Rejected(listOf("Non-finite EQ values"))
         val expected = try {
-            codec.planOnExplicitSend(codec.padToDeviceCount(source.bands),
-                source.effectivePreampDb(config.shelfForm), slot.index, true).expected
+            expected(source, slot.index)
         } catch (e: IllegalArgumentException) {
             return WritePlan.Rejected(listOf(e.message ?: "Invalid FiiO profile"))
         }

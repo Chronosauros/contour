@@ -26,6 +26,7 @@ import io.github.chronosauros.contour.ui.asString
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.kit.LiftGuard
 import io.github.chronosauros.contour.ui.kit.placeFill
+import io.github.chronosauros.contour.ui.kit.sliderFill
 import io.github.chronosauros.contour.ui.kit.sliderSign
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.kit.LocalPagerLock
@@ -42,7 +43,6 @@ import io.github.chronosauros.contour.ui.sink
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.pow
-import kotlin.math.roundToInt
 
 private const val SPEED_FINE = 0.25f // dp per ms
 private const val SPEED_FAST = 1.8f
@@ -184,7 +184,7 @@ fun RelSlider(param: Param, value: Double, onChange: (Double) -> Unit, modifier:
             Modifier
                 .layout { m, c ->
                     val h = c.maxHeight
-                    val w = (h + (c.maxWidth - h) * scale.toPos(v.value)).roundToInt().coerceIn(h, c.maxWidth)
+                    val w = sliderFill(h, c.maxWidth, scale.toPos(v.value))
                     val pl = m.measure(Constraints.fixed(w, h))
                     // the fill starts at the slider's low end whatever the layout direction ([placeFill])
                     layout(c.maxWidth, h) { placeFill(pl) }

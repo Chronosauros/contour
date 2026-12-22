@@ -245,6 +245,7 @@
     <string name="page_description_library">ライブラリページ</string>
     <string name="library_deleted">%1$s を削除しました</string>
     <string name="library_deleted_header">削除済み</string>
+    <string name="library_in_deleted">%1$s は「削除済み」にあります。ライブラリで復元できます。</string>
     <string name="library_erase_all">すべて消去</string>
     <string name="library_erase">消去</string>
     <plurals name="library_erase_title">

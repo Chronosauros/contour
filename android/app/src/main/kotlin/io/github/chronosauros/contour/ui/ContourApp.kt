@@ -126,6 +126,7 @@ import io.github.chronosauros.contour.ui.sheets.Sheet
 import io.github.chronosauros.contour.ui.sheets.ValueSheet
 import io.github.chronosauros.contour.ui.tune.Param
 import io.github.chronosauros.contour.ui.tune.TuneActions
+import io.github.chronosauros.contour.ui.tune.LocalPageShown
 import io.github.chronosauros.contour.ui.tune.TuneScreen
 import io.github.chronosauros.contour.model.AppSession
 import io.github.chronosauros.contour.model.Link
@@ -449,7 +450,9 @@ fun ContourApp(
                     }
                 } else if (logical == Page.TUNE) {
                     Box(pageModifier.testTag("page_tune")) {
-                        TuneScreen(model, device, sender, editor, tuneActions, top, bottom)
+                        CompositionLocalProvider(LocalPageShown provides (pager.currentPage == page)) {
+                            TuneScreen(model, device, sender, editor, tuneActions, top, bottom)
+                        }
                     }
                 } else {
                     Column(pageModifier.testTag("page_library")) {

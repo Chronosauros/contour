@@ -57,8 +57,14 @@ data class DacState(
     val legacyProfileLink: LegacyProfileLink? = null,
     /** Original observation when a driver can infer a USER number or normalize Q after SAVE. */
     val slotReadback: ExpectedState? = null,
+    /** [settings] is empty because they are still to be read, not because the DAC did not answer. */
+    val settingsUnread: Boolean = false,
 ) {
     val slotInferred get() = slotReadback != null && slotReadback.slot != activeSlot?.index
+
+    /** The same bank with the same EQ. Settings that arrive later do not make it another read. */
+    fun sameEq(other: DacState): Boolean =
+        copy(settings = other.settings, settingNotes = other.settingNotes, settingsUnread = other.settingsUnread) == other
 }
 
 const val FIRMWARE_NOTE = "firmware"
@@ -176,6 +182,41 @@ interface DeviceSession {
     @GuardedWrite suspend fun writeSetting(id: String, value: Int): AppliedWrite
     val reset: ResetDriver?
     fun asPlayed(plan: WritePlan.Ready, streamHz: Int): List<Dsp.Biquad>
+}
+
+/** A read in two parts. The EQ that plays and the slot names come first, so nobody waits for the settings. */
+interface StagedReader {
+    /** Everything but the settings. The result says [DacState.settingsUnread]. */
+    suspend fun readPlaying(): DacState
+
+    /** The last read with its settings. Null when [stop] ended it: nothing changed, ask again later.
+     * [stop] is asked between complete exchanges only. */
+    suspend fun readSettings(stop: () -> Boolean): DacState?
+}
+
+/** Banks a driver can read next to the one that plays. Reads and USER selections only, never an EQ, name or setting. */
+interface SlotReader {
+    val backgroundSlots: Set<Int>
+    /** The DAC plays the bank while it is read, so the person hears it. */
+    val switchesSlot: Boolean
+
+    /**
+     * Reads [slots] one after another and ends on the bank that played before, also when [stop] ends it early.
+     * [stop] is asked between complete exchanges only. A bank that cannot be decoded is skipped. [onRead] gets
+     * each bank in the same form as [remembered]. The result is the state that plays now: the last read itself,
+     * or the same EQ with a USER number that this visit established. Throws if the DAC is not back on its bank.
+     */
+    @GuardedWrite
+    suspend fun visitSlots(slots: List<Int>, stop: () -> Boolean, onRead: (DacState) -> Unit): DacState
+
+    /** Back to the bank an interrupted visit left, then the EQ that plays there. */
+    @GuardedWrite suspend fun returnToSlot(slot: Int): DacState
+
+    /** A stored [fingerprint] as a curve to show. Never a source of write authority or verification. */
+    fun remembered(slot: Int, fingerprint: String): DacState?
+
+    /** Display only, like [DeviceSession.matchesPlayback], for a [remembered] bank. */
+    fun matchesRemembered(profile: Profile, bank: DacState): Boolean
 }
 
 /** Optional continuation for a write whose readback first needs a guarded RAM selection.

@@ -193,8 +193,10 @@ class Sender internal constructor(private val model: AppModel, private val devic
         require(out !is DeviceFit.Out.Refused)
         val wire = requireNotNull(s.forSend(out.profile, cut))
         val active = device.hub.state.value as? HubState.Connected
-        if (active?.epoch != epoch || active.dacState != s.raw || device.snapshot !== s)
-            throw LinkClosedException("Target changed during fit")
+        // The settings may arrive between the two. Only another EQ, slot or volume trim is another target.
+        val shown = device.snapshot
+        if (active?.epoch != epoch || active.dacState?.sameEq(s.raw) != true || shown?.raw?.sameEq(s.raw) != true ||
+            shown.trim != s.trim) throw LinkClosedException("Target changed during fit")
         val revision = device.state.readRevision
         val sent: SendResult
         val verdict = try {
@@ -213,7 +215,7 @@ class Sender internal constructor(private val model: AppModel, private val devic
             val back = verdict.state
             if (s.target.takesVolumeTrim && cut != s.trim) device.trims.set(s.target, cut)
             device.present()
-            val read = device.snapshot?.takeIf { it.raw == back } ?: return verdict
+            val read = device.snapshot?.takeIf { it.raw.sameEq(back) } ?: return verdict
             if (p.id != "dac") {
                 profiles.remember(read, p, out.profile, verified = true, uncertain = false)
                 if (sent !is SendResult.SkippedIdentical) device.rememberDestination(read)

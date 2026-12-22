@@ -48,6 +48,14 @@
     "reviewedAt": "2026-12-16"
   },
   {
+    "path": "android/core-device/src/main/kotlin/io/github/chronosauros/contour/device/WriteGuard.kt",
+    "lines": 530,
+    "responsibility": "Authorize every frame that can change a DAC on one connection.",
+    "decision": "keep",
+    "reason": "The approved read, the backup and the temporary RAM flag decide together whether a write, a reset or a background visit may run. Splitting them would let one path act on a state another path has already invalidated.",
+    "reviewedAt": "2026-12-22"
+  },
+  {
     "path": "android/tools/catalog/import_report.py",
     "lines": 1221,
     "responsibility": "Prepare a candidate device record from a community report.",

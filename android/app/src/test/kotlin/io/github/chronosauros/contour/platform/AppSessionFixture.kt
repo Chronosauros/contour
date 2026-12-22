@@ -45,7 +45,8 @@ internal abstract class AppSessionFixture {
     protected var channel = ReleaseChannel.REVIEW
 
     protected fun TestScope.start(name: String?, loaded: Boolean = true, backups: BackupStore? = null,
-                                  bluetooth: AndroidBtHost? = null, cable: ReviewLink? = null) {
+                                  bluetooth: AndroidBtHost? = null, cable: ReviewLink? = null,
+                                  quiet: kotlinx.coroutines.flow.StateFlow<Boolean>? = null) {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val scope = CoroutineScope(SupervisorJob() + dispatcher)
         root = folder.newFolder()
@@ -85,7 +86,7 @@ internal abstract class AppSessionFixture {
         val stores = SessionStores(root)
         app = ContourAppContainer(catalog, channel,
             if (backups == null) stores else SessionStores(stores.journal, stores.ledger, backups, stores.optIn),
-            Clock { testScheduler.currentTime }, bluetooth ?: opener, scope = scope, bluetooth = bluetooth)
+            Clock { testScheduler.currentTime }, bluetooth ?: opener, scope = scope, bluetooth = bluetooth, quiet = quiet)
         store = ProfileStore(root)
         model = AppModel(store, scope, ProfileNames(listOf("Low", "Mid", "Top"),
             { "Profile $it" }, "FROM DAC"), app.editors, dispatcher)

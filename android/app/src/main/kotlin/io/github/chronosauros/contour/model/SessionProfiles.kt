@@ -169,7 +169,7 @@ internal class SessionProfiles(
             batch.forEachIndexed { index, pair -> if (result[index]) held.add(pair.first) }
         }
         val connected = hub.state.value as? HubState.Connected ?: return
-        if (connected.epoch != epoch || connected.dacState != s.raw) return
+        if (connected.epoch != epoch || connected.dacState?.sameEq(s.raw) != true) return
         val next = inputs.associateWith { p ->
             if (p in prior) prior[p] else candidates[p]?.firstOrNull { it in held }
         }
@@ -178,4 +178,45 @@ internal class SessionProfiles(
         matches = next.mapNotNull { (p, value) -> value?.let { p to it } }.toMap()
     }
     private var answers = emptyMap<Profile, Profile?>()
+
+    /** The settings arrived after the EQ. Every answer about the EQ still stands. */
+    fun carry(from: DacRead, to: DacRead) {
+        if (!from.raw.sameEq(to.raw) || from.trim != to.trim || from.target != to.target) return
+        confirmed = confirmed?.let { if (it.first === from) to to it.second else it }
+        if (matchedRead === from) matchedRead = to
+    }
+
+    // The other slots as last read on this DAC. They mark and open a slot at once. The DAC's own answer replaces them.
+    private var banks by mutableStateOf<Map<Int, DacRead>>(emptyMap())
+    private var bankAnswers by mutableStateOf<Map<Int, Map<Profile, Boolean>>>(emptyMap())
+    fun bank(slot: Int) = banks[slot]
+    fun bankHolds(slot: Int, p: Profile) = bankAnswers[slot]?.get(p) == true
+    fun bankCompared(slot: Int, p: Profile) = bankAnswers[slot]?.containsKey(p) == true
+
+    /** True when a bank changed and has to be compared again. */
+    fun remember(memory: Map<Int, DacState>, target: DeviceEditorSpec, trim: Int): Boolean {
+        val next = memory.mapValues { (slot, raw) ->
+            banks[slot]?.takeIf { it.raw == raw && it.target == target && it.trim == trim } ?: DacRead(raw, target, trim)
+        }
+        if (next == banks) return false
+        bankAnswers = bankAnswers.filterKeys { next[it] === banks[it] }
+        banks = next
+        return true
+    }
+
+    suspend fun compareBanks(epoch: Long, profiles: List<Profile>) {
+        val inputs = profiles.distinct()
+        for ((slot, read) in banks) {
+            val prior = bankAnswers[slot].orEmpty()
+            val missing = inputs.filterNot { it in prior }
+            val plans = withContext(planner) { missing.mapNotNull { p -> read.forSend(p)?.let { p to it } } }
+            val held = mutableSetOf<Profile>()
+            for (batch in plans.chunked(24)) {
+                val result = hub.slots.matchesRemembered(slot, batch.map { it.second }, epoch)
+                batch.forEachIndexed { index, pair -> if (result[index]) held.add(pair.first) }
+            }
+            if (banks[slot] !== read) continue
+            bankAnswers = bankAnswers + (slot to inputs.associateWith { prior[it] ?: (it in held) })
+        }
+    }
 }

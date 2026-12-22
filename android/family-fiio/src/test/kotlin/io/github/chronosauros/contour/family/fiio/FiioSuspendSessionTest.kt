@@ -351,4 +351,31 @@ class FiioSuspendSessionTest {
         // Changing the intended preamp bounds need not change either band limit.
         FiioCodec(c.copy(preampMinDb = -18.0))
     }
+
+    @Test fun k13PreampBelongsToTheSlotThatWasRead() = runSteps {
+        val d = bound("fiio-k13-r2r")
+        val h = FiioTestLink(d).apply { preampLagMs = 620; preamp(160, -40); preamp(163, -60); preamp(165, -50) }
+        val wire = FiioSuspendSession(d.config, h)
+        assertEquals(-40, wire.read().raw.preampTenths)
+        assertEquals(-60, wire.visitSlot(163) { false }.raw.preampTenths)
+        wire.returnToSlot(160)
+        assertEquals(-40, wire.read().raw.preampTenths)
+        assertEquals(-50, wire.readSlot(165, true).raw.preampTenths)
+        // Nothing switched since, so nothing to wait for.
+        h.pauses.clear()
+        wire.read()
+        assertEquals(emptyList(), h.pauses)
+        // A gesture does not wait for the preamp.
+        assertFailsWith<VisitStopped> { wire.visitSlot(163) { h.pauses.sum() >= 400 } }
+        assertEquals(400, h.pauses.sum())
+        wire.returnToSlot(165)
+        assertEquals(-50, wire.read().raw.preampTenths)
+    }
+
+    @Test fun ka15BackgroundReadAsksForThePreampNoSoonerThanATapDid() = runSteps {
+        val d = bound("fiio-ka15")
+        val h = FiioTestLink(d)
+        FiioSuspendSession(d.config, h).visitSlot(8) { false }
+        assertEquals(500, h.pauses.sum())
+    }
 }
