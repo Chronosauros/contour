@@ -1,7 +1,7 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.native.KtDesignRates
-import io.github.chronosauros.contour.core.native.KtMicroCatalog
+import io.github.chronosauros.contour.family.ktmicro.KtModelSpec
+import io.github.chronosauros.contour.core.native.KtFixtures
 import io.github.chronosauros.contour.core.native.KtMicroCodec
 import io.github.chronosauros.contour.core.native.NativeHidReports
 import io.github.chronosauros.contour.core.native.NativePort
@@ -9,6 +9,7 @@ import io.github.chronosauros.contour.core.native.ProbePort
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownRead
 import io.github.chronosauros.contour.core.native.UnknownTest
+import io.github.chronosauros.contour.device.ReleaseChannel
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +20,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The Audiocular EDX Pro (3302:2055, KT Micro, issue 65): every band's type byte is 8, which is "8 + type" as the WalkPlay page writes a KT02H20 band ([KtMicroCatalog.KT_TYPE8_READ_TESTER]). The registers are the ones of the report
+ * The Audiocular EDX Pro (3302:2055, KT Micro, issue 65): every band's type byte is 8, which is "8 + type" as the WalkPlay page writes a KT02H20 band ([UnknownProbe.ktType8ReadEnabled]). The registers are the ones of the report
  * of the issue (the frames of `probe.frames`, trailing zero bytes put back). The whole way of a unit of unknown KT: read, TEST EQ (copy, test band, put-back), ADD, the read of the added unit, the send; and with the switch off nothing is as it is with it on.
  */
 class EdxProType8Test {
@@ -158,7 +159,7 @@ class EdxProType8Test {
     }
 
     /** The replies of the unit to the register queries of [model] ([KtMicroCodec.readQueries]) and the channel flags, as a snapshot is made of them. */
-    private fun replies(model: KtMicroCatalog.Model, regs: Map<Int, ByteArray>): List<KtMicroCodec.Reply> {
+    private fun replies(model: KtModelSpec, regs: Map<Int, ByteArray>): List<KtMicroCodec.Reply> {
         val queries = KtMicroCodec.readQueries(model) + KtMicroCodec.readRegister(KtMicroCodec.CHANNEL_FLAGS_REGISTER)
         return queries.map { q ->
             val out = q.payload.copyOf(); val reg = out[0].toInt() and 255
@@ -182,16 +183,32 @@ class EdxProType8Test {
         }
     }
 
-    @Test fun `ADD makes it a KT Micro at the assumed 24000 Hz, the added unit reads its type byte 8 as PEAK, and a send writes pure types and verifies`() {
-        // the Beta path only: a release (1.9.6) builds with KT_RATE_TESTER and KT_TYPE8_READ_TESTER false, where an EDX Pro is report only and its type byte 8 is refused (the test below)
-        if (!KtDesignRates.KT_RATE_TESTER || !KtMicroCatalog.KT_TYPE8_READ_TESTER) return
-        val p = plan()
-        val read = UnknownRead.read(p, Edx(edxRegisters()))
-        val added = assertNotNull(AddedDacs.templateFor(read, p, "EDX Pro", 0x2055))
+    private fun defaultTemplate(): AddedDac? {
+        val plan = assertNotNull(UnknownProbe.plan(0x3302, listOf(UnknownProbe.Hid(3, ktDescriptor)), false, 0x2055))
+        val read = UnknownRead.read(plan, Edx(edxRegisters()))
+        return AddedDacs.templateFor(read, plan, "EDX Pro", 0x2055)
+    }
+
+    @Test fun `release cannot add an unknown KT using type 8 and an assumed rate`() = Proven.asReleaseChannel(ReleaseChannel.RELEASE) {
+        assertNull(defaultTemplate())
+    }
+
+    @Test fun `beta offers the EDX Pro as a five band test DAC at 24000 Hz`() = Proven.asReleaseChannel(ReleaseChannel.BETA) {
+        val added = assertNotNull(defaultTemplate())
+        assertEquals(AddedDac.Kind.KT_MICRO, added.kind)
+        assertEquals(24000, added.designRateHz)
+        assertEquals(5, added.bands)
+        val target = assertNotNull(TestDac.forAdded(added))
+        assertTrue(target.isTest)
+        assertTrue(target.underTest)
+    }
+
+    @Test fun `ADD makes it a KT Micro at the assumed 24000 Hz, the added unit reads its type byte 8 as PEAK, and a send writes pure types and verifies`() = Proven.asReleaseChannel(ReleaseChannel.REVIEW) {
+        val added = assertNotNull(defaultTemplate())
         assertEquals(AddedDac.Kind.KT_MICRO, added.kind); assertEquals(24000, added.designRateHz); assertEquals(5, added.bands)
-        val target = assertNotNull(DeviceTarget.forAdded(added))
+        val target = assertNotNull(TestDac.forAdded(added))
         val model = assertNotNull(target.ktMicro)
-        assertTrue(KtMicroCatalog.isAdded(model))
+        assertTrue(KtFixtures.isAdded(model))
         // the read after the unit is plugged in again: the type byte 8 is a PEAK, the registers are the DAC's own
         val unit = EdxNative(edxRegisters())
         val snap = io.github.chronosauros.contour.core.native.KtMicroSession(model, unit).read()
@@ -211,13 +228,13 @@ class EdxProType8Test {
 
     @Test fun `the read of an added unit follows the switch, and a unit of the records reads as it always did`() {
         val added = AddedDac(AddedDac.Kind.KT_MICRO, 0x3302, 0x2055, "EDX Pro", 5, 24000)
-        val model = assertNotNull(DeviceTarget.forAdded(added)?.ktMicro)
+        val model = assertNotNull(TestDac.forAdded(added)?.ktMicro)
         val regs = edxRegisters()
         // switch on: PEAK; switch off: the read of 1.9.4, which refuses a type byte of 8 (and the registers hold it)
         assertEquals(List(5) { 0 }, KtMicroCodec.snapshot(model, "k", replies(model, regs), type8 = true).bands.map { it.nativeType })
         assertFailsWith<IllegalArgumentException> { KtMicroCodec.snapshot(model, "k", replies(model, regs), type8 = false) }
         // a record (the Allegro Mini) is never read by the switch: a type byte of 8 is refused as before
-        val allegro = requireNotNull(DeviceTarget.ALLEGRO_MINI.ktMicro)
+        val allegro = requireNotNull(TestDac.ALLEGRO_MINI.ktMicro)
         val allegroRegs = edxRegisters().also { it[0x24] = b(3, 0, 0, 0) }
         assertFailsWith<IllegalArgumentException> { KtMicroCodec.snapshot(allegro, "k", replies(allegro, allegroRegs), type8 = true) }
         // a byte that is not 8 + a known type is refused on an added unit too, as the same message of today

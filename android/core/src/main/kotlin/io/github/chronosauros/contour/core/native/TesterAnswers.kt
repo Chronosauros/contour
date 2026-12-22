@@ -1,9 +1,10 @@
 package io.github.chronosauros.contour.core.native
 
+import io.github.chronosauros.contour.family.fiio.FiioCodec
+import io.github.chronosauros.contour.core.Discovery
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.Profile
-import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -99,13 +100,13 @@ object ToneCheck {
         val b = on.firstOrNull() ?: return false
         // Tiny read-backs keep FiioCodec.padToDeviceCount's enabled tail, including the one-hundredth Q drift.
         if (on.size > 1) {
-            if (on.size != GeneratedDevices.SNOWSKY_TINY_A.maxFilters) return false
+            if (on.size != Discovery.bands("snowsky-tiny-a")) return false
             if (on.drop(1).any { it.type != FilterType.PEAK || it.freqHz != 100.0 || it.gainDb != 0.0 || it.q !in 0.99..1.01 }) return false
         }
         return b.type == FilterType.PEAK &&
-            Math.abs(b.freqHz - FREQ_HZ) <= FREQ_HZ * FREQ_TOLERANCE + 1e-9 &&
+            kotlin.math.abs(b.freqHz - FREQ_HZ) <= FREQ_HZ * FREQ_TOLERANCE + 1e-9 &&
             b.gainDb >= GAIN_LOW_DB - 1e-9 && b.gainDb <= GAIN_HIGH_DB + 1e-9 &&
-            Math.abs(b.q - Q) <= Q_TOLERANCE + 1e-9
+            kotlin.math.abs(b.q - Q) <= Q_TOLERANCE + 1e-9
     }
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }

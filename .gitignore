@@ -38,3 +38,7 @@ Thumbs.db
 
 # local data copies - never committed
 backup/
+
+# Kotlin/JS package manager output
+/web/core-js/kotlin-js-store/
+/web/**/node_modules/

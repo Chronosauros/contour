@@ -62,7 +62,7 @@ class NativeBenchLogTest {
     @Test fun `KA15 write to USER1 from USER3 replays byte for byte and verifies`() {
         val frames = log("ka15-user1-write.log")
         val port = ReplayPort(frames)
-        val r = NativeSession(DeviceTarget.KA15, port).write(example, explicitHold = true, targetSlot = 7)
+        val r = NativeSession(TestDac.KA15, port).write(example, explicitHold = true, targetSlot = 7)
         assertEquals(frames.size, port.next, "every frame of the log was sent, in order")
         assertTrue(r.verified); assertNull(r.reason)
         val back = r.readback as NativeState.Fiio

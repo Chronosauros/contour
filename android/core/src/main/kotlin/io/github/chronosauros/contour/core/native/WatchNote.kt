@@ -31,7 +31,7 @@ object WatchNote {
     fun reason(issue: String): String =
         issue.replace(Regex("[-+]?\\d+(?:\\.\\d+)?"), "#").filterNot { it.code <= 0x1F || it.code == 0x7F }.trim().take(REASON_MAX)
 
-    private fun hex4(v: Int) = "%04X".format(v)
+    private fun hex4(v: Int) = hexWord(v, 4)
 
     fun line(vid: Int, pid: Int, send: Send, unplugSeen: Boolean, card: Card): String {
         val saved = when (send) {

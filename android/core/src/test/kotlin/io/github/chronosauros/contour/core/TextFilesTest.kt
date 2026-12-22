@@ -1,6 +1,6 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.native.FiioCatalog
+import io.github.chronosauros.contour.core.native.FiioFixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -360,7 +360,7 @@ class TextFilesTest {
 
     @Test fun `a KA15-targeted profile exports its stored Q and preamp, never the device values`() {
         // The KA15 stores shelf Q x sqrt(2) and preamp + 12 dB in its registers; the profile and its text must not.
-        val ka15 = FiioCatalog.KA15
+        val ka15 = FiioFixtures.KA15
         assertTrue(ka15.shelfQScale != 1.0 && ka15.preampOffsetDb != 0.0, "the correction exists, so this test can catch a leak")
         val bands = listOf(
             band(1, FilterType.LOW_SHELF, 105.0, 4.0, 0.7),
@@ -368,8 +368,8 @@ class TextFilesTest {
             band(3, FilterType.HIGH_SHELF, 9000.0, -3.0, 0.8),
         )
         val p = Profile("p", "KA", bands = bands, preampDb = -5.0, createdAt = 0, updatedAt = 0)
-        assertEquals(emptyList(), DeviceTarget.KA15.issues(p), "the profile is valid for the KA15")
-        for (text in listOf(ApoText.formatProfile(p, DeviceTarget.KA15.shelfForm), ApoText.fileText(p, DeviceTarget.KA15.shelfForm).replace("\r\n", "\n"))) {
+        assertEquals(emptyList(), TestDac.KA15.issues(p), "the profile is valid for the KA15")
+        for (text in listOf(ApoText.formatProfile(p, TestDac.KA15.shelfForm), ApoText.fileText(p, TestDac.KA15.shelfForm).replace("\r\n", "\n"))) {
             assertEquals(
                 "Preamp: -5.0 dB\n" +
                     "Filter 1: ON LSC Fc 105 Hz Gain 4.0 dB Q 0.70\n" +
@@ -380,7 +380,7 @@ class TextFilesTest {
         }
         // AUTO preamp: the auto value of the user's curve in the shelf form the KA15 plays (Q), again without any register offset
         val auto = p.copy(preampDb = null)
-        val form = DeviceTarget.KA15.shelfForm
+        val form = TestDac.KA15.shelfForm
         assertEquals(ShelfForm.Q, form)
         assertEquals("Preamp: ${"%.1f".format(java.util.Locale.ROOT, Preamp.auto(bands, form).toDouble())} dB", ApoText.formatProfile(auto, form).lines().first())
     }

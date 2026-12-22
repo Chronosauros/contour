@@ -7,6 +7,18 @@
     <application
         android:label="${perfLabel}"
         tools:replace="android:label">
+        <activity
+            android:name=".lab.LabActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" />
+        <provider
+            android:name=".lab.LabFiles"
+            android:authorities="${applicationId}.lab"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
         <profileable
             android:shell="true"
             tools:targetApi="29" />

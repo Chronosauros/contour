@@ -338,6 +338,310 @@
     }
   },
   {
+    "id": "kiwi-ears-allegro-mini",
+    "name": "Kiwi Ears Allegro Mini",
+    "url": "https://contoureq.app/devices/kiwi-ears-allegro-mini/",
+    "soundbloomsSlug": "kiwi-ears-allegro-mini",
+    "since": "1.6.0",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "bluetooth": false,
+      "community": [],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "40 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "EQ on/off",
+        "Global gain"
+      ]
+    }
+  },
+  {
+    "id": "kiwi-ears-ad1",
+    "name": "Kiwi Ears AD1",
+    "url": "https://contoureq.app/devices/kiwi-ears-ad1/",
+    "soundbloomsSlug": "kiwi-ears-ad1",
+    "since": "1.8.0",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "bluetooth": false,
+      "community": [],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
+      "q": "0.2 to 10 (shelves 0.7 to 1.0)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "EQ on/off",
+        "Global gain"
+      ]
+    }
+  },
+  {
+    "id": "kiwi-ears-ad1-pro",
+    "name": "Kiwi Ears AD1 Pro",
+    "url": "https://contoureq.app/devices/kiwi-ears-ad1-pro/",
+    "soundbloomsSlug": "kiwi-ears-ad1-pro",
+    "since": "1.9.6",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "xicor22"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
+      "q": "0.1 to 10 (shelves 0.7 to 1.0)",
+      "frequency": "10 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "EQ on/off",
+        "Global gain"
+      ]
+    }
+  },
+  {
+    "id": "moondrop-dawn-pro-2",
+    "name": "Moondrop Dawn Pro 2",
+    "url": "https://contoureq.app/devices/moondrop-dawn-pro-2/",
+    "soundbloomsSlug": "moondrop-dawn-pro-2",
+    "since": "1.6.0",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "bluetooth": false,
+      "community": [],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-18 to +12 dB",
+      "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "pre-gain, stored with the profile",
+      "kept": "PEQ bank",
+      "dacSettings": [
+        "Pre gain"
+      ]
+    }
+  },
+  {
+    "id": "moondrop-echo-a",
+    "name": "Moondrop Echo-A",
+    "url": "https://contoureq.app/devices/moondrop-echo-a/",
+    "soundbloomsSlug": "moondrop-echo-a",
+    "since": "1.6.0",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "bluetooth": false,
+      "community": [],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "up to 0 dB",
+      "kept": "1 EQ",
+      "dacSettings": []
+    }
+  },
+  {
+    "id": "moondrop-dusk",
+    "name": "Moondrop DUSK-SP",
+    "url": "https://contoureq.app/devices/moondrop-dusk/",
+    "soundbloomsSlug": "moondrop-dusk-sp",
+    "since": "1.7.0",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": false,
+      "bluetooth": false,
+      "community": [],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "9",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB",
+      "q": "0.2 to 10 (shelves up to 5.02 at 12 dB of boost or cut)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Preset"
+      ]
+    }
+  },
+  {
+    "id": "moondrop-chu-ii-dsp",
+    "name": "Moondrop CHU II DSP",
+    "url": "https://contoureq.app/devices/moondrop-chu-ii-dsp/",
+    "soundbloomsSlug": "moondrop-chu-ii-dsp",
+    "since": "1.8.4",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "bluetooth": false,
+      "community": [],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
+      "q": "0.1 to 10 (shelves 0.7 to 1.0)",
+      "frequency": "10 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "EQ on/off",
+        "Global gain"
+      ]
+    }
+  },
+  {
+    "id": "moondrop-freedsp-mini",
+    "name": "Moondrop FreeDSP Mini",
+    "url": "https://contoureq.app/devices/moondrop-freedsp-mini/",
+    "soundbloomsSlug": "moondrop-freedsp-mini",
+    "since": "1.9.0",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "ajmalabdulla93-sudo",
+          "url": "https://github.com/ajmalabdulla93-sudo"
+        },
+        {
+          "name": "riedel",
+          "url": "https://github.com/riedel"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10 (shelves up to 5.02 at 12 dB of boost or cut)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB",
+      "kept": "Custom EQ",
+      "dacSettings": [
+        "EQ index",
+        "Pre gain"
+      ],
+      "dacSettingsReadOnly": true
+    }
+  },
+  {
+    "id": "moondrop-may",
+    "name": "Moondrop MAY",
+    "url": "https://contoureq.app/devices/moondrop-may/",
+    "soundbloomsSlug": "moondrop-may",
+    "since": "1.9.9",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "jrequiroso",
+          "url": "https://github.com/jrequiroso"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "9",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB",
+      "q": "0.2 to 10 (shelves up to 5.02 at 12 dB of boost or cut)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Preset"
+      ],
+      "dacSettingsReadOnly": true
+    }
+  },
+  {
+    "id": "jcally-jm12",
+    "name": "JCally JM12",
+    "url": "https://contoureq.app/devices/jcally-jm12/",
+    "soundbloomsSlug": "jcally-jm12",
+    "since": "1.7.0",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "bluetooth": false,
+      "community": [],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "5",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
+      "q": "0.2 to 10 (shelves 0.7 to 1.0)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "EQ on/off",
+        "Global gain"
+      ]
+    }
+  },
+  {
     "id": "tanchjim-space-ii",
     "name": "TANCHJIM SPACE II",
     "url": "https://contoureq.app/devices/tanchjim-space-ii/",
@@ -464,11 +768,11 @@
     }
   },
   {
-    "id": "truthear-keyx",
-    "name": "Truthear KEYX",
-    "url": "https://contoureq.app/devices/truthear-keyx/",
-    "soundbloomsSlug": "truthear-keyx",
-    "since": "1.9.8",
+    "id": "hi-max",
+    "name": "TTGK Technology Hi-MAX",
+    "url": "https://contoureq.app/devices/hi-max/",
+    "soundbloomsSlug": "hi-max",
+    "since": "1.9.4",
     "dongle": true,
     "badges": {
       "full": false,
@@ -476,8 +780,7 @@
       "bluetooth": false,
       "community": [
         {
-          "name": "andreostrovsky",
-          "url": "https://github.com/andreostrovsky"
+          "name": "jtremblant"
         }
       ],
       "sent": null,
@@ -487,38 +790,7 @@
       "bands": "8",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
       "gain": "-10 to +10 dB",
-      "q": "0.1 to 10 (shelves up to 7.07)",
-      "frequency": "20 Hz to 20 kHz",
-      "preamp": "-30 to 0 dB, whole dB",
-      "kept": "1 EQ",
-      "dacSettings": []
-    }
-  },
-  {
-    "id": "letshuoer-lc01",
-    "name": "LETSHUOER LC01",
-    "url": "https://contoureq.app/devices/letshuoer-lc01/",
-    "soundbloomsSlug": "letshuoer-lc01",
-    "since": "1.9.8",
-    "dongle": true,
-    "badges": {
-      "full": false,
-      "rig": false,
-      "bluetooth": false,
-      "community": [
-        {
-          "name": "andreostrovsky",
-          "url": "https://github.com/andreostrovsky"
-        }
-      ],
-      "sent": null,
-      "backed": null
-    },
-    "facts": {
-      "bands": "10",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-10 to +10 dB",
-      "q": "0.1 to 10 (shelves up to 7.07)",
+      "q": "0.1 to 10",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-30 to 0 dB, whole dB",
       "kept": "1 EQ",
@@ -564,11 +836,11 @@
     }
   },
   {
-    "id": "hi-max",
-    "name": "TTGK Technology Hi-MAX",
-    "url": "https://contoureq.app/devices/hi-max/",
-    "soundbloomsSlug": "hi-max",
-    "since": "1.9.4",
+    "id": "letshuoer-lc01",
+    "name": "LETSHUOER LC01",
+    "url": "https://contoureq.app/devices/letshuoer-lc01/",
+    "soundbloomsSlug": "letshuoer-lc01",
+    "since": "1.9.8",
     "dongle": true,
     "badges": {
       "full": false,
@@ -576,17 +848,18 @@
       "bluetooth": false,
       "community": [
         {
-          "name": "jtremblant"
+          "name": "andreostrovsky",
+          "url": "https://github.com/andreostrovsky"
         }
       ],
       "sent": null,
       "backed": null
     },
     "facts": {
-      "bands": "8",
+      "bands": "10",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
       "gain": "-10 to +10 dB",
-      "q": "0.1 to 10",
+      "q": "0.1 to 10 (shelves up to 7.07)",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-30 to 0 dB, whole dB",
       "kept": "1 EQ",
@@ -594,306 +867,34 @@
     }
   },
   {
-    "id": "moondrop-dawn-pro-2",
-    "name": "Moondrop Dawn Pro 2",
-    "url": "https://contoureq.app/devices/moondrop-dawn-pro-2/",
-    "soundbloomsSlug": "moondrop-dawn-pro-2",
-    "since": "1.6.0",
+    "id": "truthear-keyx",
+    "name": "Truthear KEYX",
+    "url": "https://contoureq.app/devices/truthear-keyx/",
+    "soundbloomsSlug": "truthear-keyx",
+    "since": "1.9.8",
     "dongle": true,
     "badges": {
-      "full": true,
-      "rig": true,
+      "full": false,
+      "rig": false,
       "bluetooth": false,
-      "community": [],
+      "community": [
+        {
+          "name": "andreostrovsky",
+          "url": "https://github.com/andreostrovsky"
+        }
+      ],
       "sent": null,
       "backed": null
     },
     "facts": {
       "bands": "8",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
-      "gain": "-18 to +12 dB",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
       "q": "0.1 to 10 (shelves up to 7.07)",
       "frequency": "20 Hz to 20 kHz",
-      "preamp": "pre-gain, stored with the profile",
-      "kept": "PEQ bank",
-      "dacSettings": [
-        "Pre gain"
-      ]
-    }
-  },
-  {
-    "id": "moondrop-echo-a",
-    "name": "Moondrop Echo-A",
-    "url": "https://contoureq.app/devices/moondrop-echo-a/",
-    "soundbloomsSlug": "moondrop-echo-a",
-    "since": "1.6.0",
-    "dongle": true,
-    "badges": {
-      "full": true,
-      "rig": true,
-      "bluetooth": false,
-      "community": [],
-      "sent": null,
-      "backed": null
-    },
-    "facts": {
-      "bands": "8",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
-      "gain": "-10 to +10 dB",
-      "q": "0.1 to 10",
-      "frequency": "20 Hz to 20 kHz",
-      "preamp": "up to 0 dB",
+      "preamp": "-30 to 0 dB, whole dB",
       "kept": "1 EQ",
       "dacSettings": []
-    }
-  },
-  {
-    "id": "moondrop-dusk",
-    "name": "Moondrop DUSK-SP",
-    "url": "https://contoureq.app/devices/moondrop-dusk/",
-    "soundbloomsSlug": "moondrop-dusk-sp",
-    "since": "1.7.0",
-    "dongle": true,
-    "badges": {
-      "full": true,
-      "rig": false,
-      "bluetooth": false,
-      "community": [],
-      "sent": null,
-      "backed": null
-    },
-    "facts": {
-      "bands": "9",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-12 to +12 dB",
-      "q": "0.2 to 10 (shelves up to 5.02 at 12 dB of boost or cut)",
-      "frequency": "20 Hz to 20 kHz",
-      "preamp": "none",
-      "kept": "1 EQ",
-      "dacSettings": [
-        "Preset"
-      ]
-    }
-  },
-  {
-    "id": "moondrop-may",
-    "name": "Moondrop MAY",
-    "url": "https://contoureq.app/devices/moondrop-may/",
-    "soundbloomsSlug": "moondrop-may",
-    "since": "1.9.9",
-    "dongle": true,
-    "badges": {
-      "full": false,
-      "rig": false,
-      "bluetooth": false,
-      "community": [
-        {
-          "name": "jrequiroso",
-          "url": "https://github.com/jrequiroso"
-        }
-      ],
-      "sent": null,
-      "backed": null
-    },
-    "facts": {
-      "bands": "9",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-12 to +12 dB",
-      "q": "0.2 to 10 (shelves up to 5.02 at 12 dB of boost or cut)",
-      "frequency": "20 Hz to 20 kHz",
-      "preamp": "none",
-      "kept": "1 EQ",
-      "dacSettings": [
-        "Preset"
-      ]
-    }
-  },
-  {
-    "id": "moondrop-freedsp-mini",
-    "name": "Moondrop FreeDSP Mini",
-    "url": "https://contoureq.app/devices/moondrop-freedsp-mini/",
-    "soundbloomsSlug": "moondrop-freedsp-mini",
-    "since": "1.9.0",
-    "dongle": true,
-    "badges": {
-      "full": false,
-      "rig": false,
-      "bluetooth": false,
-      "community": [
-        {
-          "name": "ajmalabdulla93-sudo",
-          "url": "https://github.com/ajmalabdulla93-sudo"
-        },
-        {
-          "name": "riedel",
-          "url": "https://github.com/riedel"
-        }
-      ],
-      "sent": null,
-      "backed": null
-    },
-    "facts": {
-      "bands": "8",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-12 to +12 dB",
-      "q": "0.1 to 10 (shelves up to 5.02 at 12 dB of boost or cut)",
-      "frequency": "20 Hz to 20 kHz",
-      "preamp": "-30 to 0 dB",
-      "kept": "Custom EQ",
-      "dacSettings": [
-        "EQ index",
-        "Pre gain"
-      ],
-      "dacSettingsReadOnly": true
-    }
-  },
-  {
-    "id": "moondrop-chu-ii-dsp",
-    "name": "Moondrop CHU II DSP",
-    "url": "https://contoureq.app/devices/moondrop-chu-ii-dsp/",
-    "soundbloomsSlug": "moondrop-chu-ii-dsp",
-    "since": "1.8.4",
-    "dongle": true,
-    "badges": {
-      "full": true,
-      "rig": true,
-      "bluetooth": false,
-      "community": [],
-      "sent": null,
-      "backed": null
-    },
-    "facts": {
-      "bands": "5",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
-      "q": "0.1 to 10 (shelves 0.7 to 1.0)",
-      "frequency": "10 Hz to 20 kHz",
-      "preamp": "none",
-      "kept": "1 EQ",
-      "dacSettings": [
-        "EQ on/off",
-        "Global gain"
-      ]
-    }
-  },
-  {
-    "id": "kiwi-ears-allegro-mini",
-    "name": "Kiwi Ears Allegro Mini",
-    "url": "https://contoureq.app/devices/kiwi-ears-allegro-mini/",
-    "soundbloomsSlug": "kiwi-ears-allegro-mini",
-    "since": "1.6.0",
-    "dongle": true,
-    "badges": {
-      "full": true,
-      "rig": true,
-      "bluetooth": false,
-      "community": [],
-      "sent": null,
-      "backed": null
-    },
-    "facts": {
-      "bands": "5",
-      "filterTypes": "PEAK",
-      "gain": "-12 to +12 dB",
-      "q": "0.1 to 10",
-      "frequency": "40 Hz to 20 kHz",
-      "preamp": "none",
-      "kept": "1 EQ",
-      "dacSettings": [
-        "EQ on/off",
-        "Global gain"
-      ]
-    }
-  },
-  {
-    "id": "kiwi-ears-ad1",
-    "name": "Kiwi Ears AD1",
-    "url": "https://contoureq.app/devices/kiwi-ears-ad1/",
-    "soundbloomsSlug": "kiwi-ears-ad1",
-    "since": "1.8.0",
-    "dongle": true,
-    "badges": {
-      "full": true,
-      "rig": true,
-      "bluetooth": false,
-      "community": [],
-      "sent": null,
-      "backed": null
-    },
-    "facts": {
-      "bands": "5",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
-      "q": "0.2 to 10 (shelves 0.7 to 1.0)",
-      "frequency": "20 Hz to 20 kHz",
-      "preamp": "none",
-      "kept": "1 EQ",
-      "dacSettings": [
-        "EQ on/off",
-        "Global gain"
-      ]
-    }
-  },
-  {
-    "id": "kiwi-ears-ad1-pro",
-    "name": "Kiwi Ears AD1 Pro",
-    "url": "https://contoureq.app/devices/kiwi-ears-ad1-pro/",
-    "soundbloomsSlug": "kiwi-ears-ad1-pro",
-    "since": "1.9.6",
-    "dongle": true,
-    "badges": {
-      "full": false,
-      "rig": false,
-      "bluetooth": false,
-      "community": [
-        {
-          "name": "xicor22"
-        }
-      ],
-      "sent": null,
-      "backed": null
-    },
-    "facts": {
-      "bands": "5",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
-      "q": "0.1 to 10 (shelves 0.7 to 1.0)",
-      "frequency": "10 Hz to 20 kHz",
-      "preamp": "none",
-      "kept": "1 EQ",
-      "dacSettings": [
-        "EQ on/off",
-        "Global gain"
-      ]
-    }
-  },
-  {
-    "id": "jcally-jm12",
-    "name": "JCally JM12",
-    "url": "https://contoureq.app/devices/jcally-jm12/",
-    "soundbloomsSlug": "jcally-jm12",
-    "since": "1.7.0",
-    "dongle": true,
-    "badges": {
-      "full": true,
-      "rig": true,
-      "bluetooth": false,
-      "community": [],
-      "sent": null,
-      "backed": null
-    },
-    "facts": {
-      "bands": "5",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
-      "q": "0.2 to 10 (shelves 0.7 to 1.0)",
-      "frequency": "20 Hz to 20 kHz",
-      "preamp": "none",
-      "kept": "1 EQ",
-      "dacSettings": [
-        "EQ on/off",
-        "Global gain"
-      ]
     }
   }
 ]

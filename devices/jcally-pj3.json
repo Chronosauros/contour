@@ -1,0 +1,138 @@
+{
+  "id": "jcally-pj3",
+  "name": "JCALLY PJ3",
+  "shortName": "PJ3",
+  "vendor": "JCALLY",
+  "family": "ktmicro",
+  "variant": "kt0231h",
+  "stage": "beta",
+  "addedAt": "2026-12-14",
+  "usbMetadata": {
+    "hidInterface": 3,
+    "filterByProductName": true,
+    "recognisedBy": "findDevice",
+    "listOrder": 42
+  },
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "beta",
+      "readOnly": false,
+      "usb": {"vid": 12722, "pid": 4402, "productName": "KT0231H HIFI Audio", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "driver": {
+    "reportId": 75,
+    "payloadBytes": 10,
+    "readOp": "0x52",
+    "writeOp": "0x57",
+    "bandRegisters": {"base": "0x35", "perBand": 2, "layout": ["gainFrequency", "qType"]},
+    "writeAck": 79,
+    "eqEnableRegister": "0x34",
+    "eqEnableOn": 3,
+    "eqEnableOff": 2,
+    "saveCommand": "0x53",
+    "digitalGainRegister": "0x66",
+    "reconnectAfterSave": true,
+    "eqEnableStatusBytes": true,
+    "sendTurnsEqOn": true,
+    "eqSwitchBit": true
+  },
+  "peqMetadata": {
+    "value": {
+      "registerFreqHz": [
+        20,
+        20000
+      ],
+      "designRateHz": 48000,
+      "assumedStreamHz": 48000,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 3,
+        "HIGH_SHELF": 4
+      },
+      "shelfQScale": 1,
+      "shelfForm": "q"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical beta configuration from 6315abd1:devices/jcally-pj3.json#peq. Issue #96, research/protocol/PROTOCOL.md:698-703. Beta 3 assumes 48 kHz for PJ3 only, based on the listening report. No new measurements."
+  },
+  "preampMetadata": {
+    "value": {
+      "present": false,
+      "editable": false
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical beta configuration from 6315abd1:devices/jcally-pj3.json#preamp. Issue #96, research/protocol/PROTOCOL.md:698-703. No new measurements."
+  },
+  "slots": {"user": ["Custom"], "bypass": "EQ switch, register 0x34 bit 0", "namesMode": "none"},
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 6315abd1:devices/jcally-pj3.json (beta, issue #96). No new measurement.",
+    "value": {
+      "reset": {"offered": false}
+    }
+  },
+  "tested": {"hardwareProofs": []},
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 0, "afterSaveMs": 1000, "returnWithinMs": 45000},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 6,
+        "origin": "readback",
+        "evidence": "Issue #96, PJ3 read at 0x35-0x40. Six pairs at 61, 122, 184, 248, 316 and 392 register Hz, PEAK, 0 dB, Q 0.7."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "Issue #96. With the assumed 48/48 kHz conversion, intended Hz match the existing 20 to 20000 Hz register template. Limits remain unverified."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "unverified_template",
+        "evidence": "Beta 8723a10a send range. Issue #96 reports -6 dB at 0x35 lost on unplug without SAVE. After a 1.9.9-test1-beta send and replug, KTLAB read -12 dB at 0x35 on one PJ3. The full range remains unverified."
+      },
+      "q": {
+        "value": {"min": 0.2, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "Beta 8723a10a send range. Issue #96 shows factory Q 0.7. After a 1.9.9-test1-beta send and replug, KTLAB read PEAK Q 3 at 0x36 on one PJ3. The full range remains unverified."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "unverified_template",
+        "evidence": "Beta 8723a10a offers codes 0, 3 and 4. Issue #96 shows code 0 only."
+      },
+      "shelfGainDb": {
+        "value": {"min": -6, "max": 6},
+        "origin": "unverified_template",
+        "evidence": "Beta 8723a10a shelf send range, untested on PJ3."
+      },
+      "shelfQ": {
+        "value": {"min": 0.7, "max": 1.0},
+        "origin": "unverified_template",
+        "evidence": "Beta 8723a10a shelf Q range, untested on PJ3."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {"value": "REGISTERS", "origin": "unverified_template", "evidence": "Issue #96 shows the register format only. Playback has not been measured."},
+      "designRateHz": {"value": 48000, "origin": "unverified_template", "evidence": "Issue #96, comment 7801344885. A 1000 Hz cut in 1.9.9-test1-beta stored 500 register Hz. The listener heard a quieter tone at 500 Hz than at 1000 or 2000 Hz. Beta 3 assumes 1:1 mapping pending measurement."},
+      "shelfForm": {"value": "Q", "origin": "unverified_template", "evidence": "Beta 8723a10a assumes direct shelf Q. No PJ3 acoustic check."}
+    },
+    "wireEncoding": {"format": "KT0231H HID 0x4B, gain x10, Q x1000, integer register Hz"},
+    "appPolicy": [
+      {"key": "save", "value": "reconnect_then_verify", "decidedAt": "2026-12-14", "reason": "Beta 8723a10a sends SAVE. Issue #96 confirms that one PJ3 retained one PEAK setting after unplug and reconnect with 1.9.9-test1-beta. Automatic restart remains unconfirmed."}
+    ],
+    "unknown": ["stored.freqHz", "stored.gainDb", "stored.q", "stored.types", "stored.shelfGainDb", "stored.shelfQ", "acoustic.dspExecution", "acoustic.designRateHz", "acoustic.shelfForm"]
+  },
+  "settingsModel": [
+    {
+      "id": "eq-switch",
+      "storedWritable": {"value": true, "origin": "unverified_template", "evidence": "Issue #96 reads 0x34 = 1. Beta 8723a10a toggles bit 0. KTLAB also read 0x34 = 1 after the 1.9.9-test1-beta PEAK send and replug. A standalone EQ switch write remains unconfirmed."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    }
+  ]
+}

@@ -9,7 +9,7 @@ class NativeIntegrationTest {
     private fun profile(gain: Double = -1.0, preamp: Double? = 0.0, count: Int = 1) =
         Profile("id", "test", bands = List(count) { Band("b$it", FilterType.PEAK, 1000.0, gain, 1.0) },
             preampDb = preamp, createdAt = 0, updatedAt = 0)
-    private fun fiio(): DeviceTarget = requireNotNull(DeviceTarget.find(0x2972, 0x0104))
+    private fun fiio(): TestDac = requireNotNull(TestDac.find(0x2972, 0x0104))
     internal abstract class FakePort : NativePort {
         override var deviceKey = "generation-1"
         val events = ArrayList<String>(); var live = true; var requests = 0
@@ -24,7 +24,7 @@ class NativeIntegrationTest {
             return p
         }
     }
-    internal class FiioPort(val target: DeviceTarget) : FakePort() {
+    internal class FiioPort(val target: TestDac) : FakePort() {
         private val c = FiioCodec(requireNotNull(target.fiio))
         var state = c.planOnExplicitSend(profileStatic(), target.destinationSlot!!, true).expected
         var selectionWorks = true; var brokenBackup = false; var savedMismatch = false; var selected = false; var saved = false; var detachOnSave = false; var throwAfterSave = false
@@ -93,7 +93,7 @@ class NativeIntegrationTest {
         assertEquals(listOf("pause:300", "read:22", "read:48", "read:48", "read:48", "read:22", "read:24", "read:23", "read:21", "read:22"), port.events.subList(select + 1, pregain))
     }
     @Test fun `a FiiO that leaves the bus on SAVE ends the send at the SAVE frame - pending, nothing read after it, no guard - and the first read after it proves the write`() {
-        val t = DeviceTarget.FIIO_JA11; val port = FiioPort(t); port.detachOnSave = true
+        val t = TestDac.FIIO_JA11; val port = FiioPort(t); port.detachOnSave = true
         port.state = port.state.copy(activeSlot = 4, count = 5, bands = List(5) { FiioRegisters(it, 1000, 0, 70, 0) }) // the factory state: Close EQ, five flat peaks
         val r = NativeSession(t, port).write(profile(count = 5, preamp = 0.0), true)
         assertTrue(r.pending); assertFalse(r.verified); assertNull(r.readback); assertNull(r.reason)
@@ -114,7 +114,7 @@ class NativeIntegrationTest {
     /** In UAC 1.0 the JA11 is 2972:0101 (the record's altId): found by VID, PID and its name and read like under 0102, never written - a send is refused before any frame with the UAC 2.0 reason. */
     @Test fun `a JA11 in UAC1 mode (2972 0101) is found by its name and read, and a send is refused before a frame`() {
         // since 06.12.2026 the record's altId says "writes": false (owner: his JA11 could not be tested, and the JIEZI hung in UAC 1.0 on the band-count frame)
-        val t = assertNotNull(DeviceTarget.findDevice(0x2972, 0x0101, "JadeAudio JA11"))
+        val t = assertNotNull(TestDac.findDevice(0x2972, 0x0101, "JadeAudio JA11"))
         assertTrue(t.readOnly)
         val port = FiioPort(t)
         port.state = port.state.copy(activeSlot = 4, count = 5, bands = List(5) { FiioRegisters(it, 1000, 0, 70, 0) })
@@ -122,17 +122,17 @@ class NativeIntegrationTest {
         assertEquals("JadeAudio JA11 takes an EQ only in UAC 2.0: set UAC version to UAC 2.0 in FiiO Control", refused.message)
         assertTrue(port.events.none { it.startsWith("write:") }, port.events.toString())
         assertTrue(NativeSession(t, port).read() is NativeState.Fiio) // the read runs as on 0102
-        assertNull(DeviceTarget.findDevice(0x2972, 0x0101, null)) // without its name it is no DAC of ours
+        assertNull(TestDac.findDevice(0x2972, 0x0101, null)) // without its name it is no DAC of ours
     }
     @Test fun `a SAVE whose session check fails after the transfer (the DAC detached with the frame) is still pending, never a failed send`() {
-        val t = DeviceTarget.FIIO_JA11; val port = FiioPort(t); port.throwAfterSave = true
+        val t = TestDac.FIIO_JA11; val port = FiioPort(t); port.throwAfterSave = true
         port.state = port.state.copy(activeSlot = 4, count = 5, bands = List(5) { FiioRegisters(it, 1000, 0, 70, 0) })
         val r = NativeSession(t, port).write(profile(count = 5, preamp = 0.0), true)
         assertTrue(r.pending); assertFalse(r.verified); assertNotNull(r.expected)
         assertEquals("write:25", port.events.last(), port.events.toString())
     }
     @Test fun `a setting write that makes the DAC leave the bus (the JA11 mic) is the SET alone - no read-back - and a lost echo is not an error`() {
-        val t = DeviceTarget.FIIO_JA11
+        val t = TestDac.FIIO_JA11
         class LeavingPort : NativePort {
             override val deviceKey = "g1"; val frames = ArrayList<List<Int>>(); var live = true
             override fun guard() { check(live) { "SESSION CHANGED" } }
@@ -151,7 +151,7 @@ class NativeIntegrationTest {
         assertFailsWith<IllegalArgumentException> { NativeSession(t, LeavingPort()).sendSettingThenLeave("volume", 59) }
     }
     @Test fun `RETRO NANO found on Close EQ answers the preamp query with a 0x18 frame - read as no EQ active, four queries, no band reads - and no other DAC or slot accepts that frame`() {
-        val t = DeviceTarget.RETRO_NANO
+        val t = TestDac.RETRO_NANO
         // dac-lab run 2026-11-13-snowsky-retro-nano-01-mac: the frames as the unit answered them (report 7, 65 data bytes)
         fun hexFrame(s: String) = s.split(" ").map { it.toInt(16).toByte() }.toByteArray().copyOf(65)
         val replies = mapOf(0x16 to "bb 0b 00 00 16 01 0b 00 ee", 0x18 to "bb 0b 00 00 18 01 0a 00 ee", 0x17 to "bb 0b 00 00 18 01 00 00 ee")
@@ -176,7 +176,7 @@ class NativeIntegrationTest {
         val c = FiioCodec(requireNotNull(t.fiio)); val frame = hexFrame(replies.getValue(0x17)).copyOf(9)
         assertTrue(c.isBypassNoEqReply(frame, 11)); assertFalse(c.isBypassNoEqReply(frame, 160))
         assertFalse(c.isBypassNoEqReply(frame.copyOf().also { it[6] = 1 }, 11))
-        for (other in listOf(DeviceTarget.TINY_A, DeviceTarget.KA15, DeviceTarget.FIIO_JIEZI)) assertFalse(FiioCodec(requireNotNull(other.fiio)).isBypassNoEqReply(frame, other.fiio!!.bypassSlot!!), other.caps.name)
+        for (other in listOf(TestDac.TINY_A, TestDac.KA15, TestDac.FIIO_JIEZI)) assertFalse(FiioCodec(requireNotNull(other.fiio)).isBypassNoEqReply(frame, other.fiio!!.bypassSlot!!), other.caps.name)
     }
     @Test fun `KA15 save to another USER slot switches to it and names it after the profile`() {
         val t = fiio(); val port = FiioPort(t)
@@ -199,7 +199,7 @@ class NativeIntegrationTest {
         assertEquals(1, port.events.count { it == "pause:2000" })
     }
     @Test fun `K13 R2R writes USER10 without any name command and reads no names`() {
-        val t = DeviceTarget.K13; val port = FiioPort(t)
+        val t = TestDac.K13; val port = FiioPort(t)
         assertEquals(160, port.state.activeSlot)
         val r = NativeSession(t, port).write(profile().copy(name = "Nightfall"), true, targetSlot = 169)
         assertTrue(r.verified); assertNull(r.reason)
@@ -209,7 +209,7 @@ class NativeIntegrationTest {
         assertTrue(port.events.indexOf("write:22") < port.events.indexOf("write:25"))
     }
     @Test fun `K13 R2R sends and verifies a HIGH PASS and a BAND PASS band, written at 0 dB`() {
-        val t = DeviceTarget.K13; val port = FiioPort(t)
+        val t = TestDac.K13; val port = FiioPort(t)
         val bands = listOf(Band("hp", FilterType.HIGH_PASS, 100.0, 4.0, 1.0), Band("bp", FilterType.BAND_PASS, 2000.0, -3.0, 2.0))
         val p = profile().copy(bands = bands)
         val r = NativeSession(t, port).write(p, true, targetSlot = 169)
@@ -221,7 +221,7 @@ class NativeIntegrationTest {
     }
     /** The K13 R2R keeps its hardware-proven 300 ms (writeGapMs) AFTER every write; a bench log's pauseBeforeMs of the next report carries it. */
     @Test fun `K13 R2R pauses 300 ms after every preamp, count and band write and the KA15 does not`() {
-        fun gaps(t: DeviceTarget): List<Boolean> {
+        fun gaps(t: TestDac): List<Boolean> {
             val port = FiioPort(t); val f = requireNotNull(t.fiio)
             NativeSession(t, port).write(profile(count = 3), true, targetSlot = t.destinationSlot)
             val ev = port.events
@@ -232,8 +232,8 @@ class NativeIntegrationTest {
                 ev.subList(i + 1, next).contains("pause:${f.writeGapMs}")
             }
         }
-        assertEquals(300, requireNotNull(DeviceTarget.K13.fiio).writeGapMs)
-        assertTrue(gaps(DeviceTarget.K13).all { it })
+        assertEquals(300, requireNotNull(TestDac.K13.fiio).writeGapMs)
+        assertTrue(gaps(TestDac.K13).all { it })
         assertEquals(0, requireNotNull(fiio().fiio).writeGapMs)
     }
     @Test fun `KA15 name reply from the Pixel parses with its 9-byte name field`() {
@@ -246,7 +246,7 @@ class NativeIntegrationTest {
     }
     /** 09.12.2026, Beta 1.9.6-test4: the tester's Air Link on firmware 2.3.0 refused a send to slot 8 twice while it sat on Custom2. Synthetic: which number Custom2 has there is not known. */
     @Test fun `Air Link on a USER slot of the newer numbering is written there with no preset switch`() {
-        val t = DeviceTarget.FIIO_AIR_LINK ?: return
+        val t = TestDac.FIIO_AIR_LINK ?: return
         val port = FiioPort(t); port.state = port.state.copy(activeSlot = 161); port.reachableSlots = emptySet()
         val r = NativeSession(t, port).write(profile(), true)
         assertTrue(r.verified, r.reason); assertEquals(161, port.state.activeSlot); assertEquals(161, (r.readback as NativeState.Fiio).raw.activeSlot)
@@ -257,7 +257,7 @@ class NativeIntegrationTest {
         assertTrue(old.events.none { it == "write:22" })
     }
     @Test fun `Air Link on a factory preset is switched to 8, then to 161 when 8 is not confirmed, and a unit that takes neither is refused with nothing written`() {
-        val t = DeviceTarget.FIIO_AIR_LINK ?: return
+        val t = TestDac.FIIO_AIR_LINK ?: return
         val newer = FiioPort(t); newer.state = newer.state.copy(activeSlot = 1); newer.reachableSlots = (0..6).toSet() + setOf(160, 161, 162)
         val r = NativeSession(t, newer).write(profile(), true)
         assertTrue(r.verified, r.reason); assertEquals(161, newer.state.activeSlot)
@@ -271,7 +271,7 @@ class NativeIntegrationTest {
         assertEquals(listOf("write:22", "write:22"), neither.events.filter { it.startsWith("write") }) // two preset switches, no preamp, band or save frame
     }
     @Test fun `Air Link waits for a late slot reply after the switch and a KA15 still decides on the first one`() {
-        val t = DeviceTarget.FIIO_AIR_LINK ?: return
+        val t = TestDac.FIIO_AIR_LINK ?: return
         val port = FiioPort(t); port.state = port.state.copy(activeSlot = 1); port.slotReplyLag = 3
         assertTrue(NativeSession(t, port).write(profile(), true).verified); assertEquals(8, port.state.activeSlot)
         assertEquals(1, port.events.count { it == "write:22" }); assertEquals(3, port.events.count { it == "pause:${NativeSession.SLOT_CONFIRM_GAP_MS}" })

@@ -11,8 +11,11 @@ Contour supports it fully only after its protocol is confirmed on real hardware.
 
 ## Code
 
-- Two modules: `android/core` is pure Kotlin/JVM (model, DSP, codecs, device protocol, no Android
-  dependencies); `android/app` is the Jetpack Compose app. No Kotlin Multiplatform, no NDK.
+- Gradle modules in `android/`: `core-model` (profiles, DSP, codecs), `core-device` (device records, link
+  contracts, write safety), one `family-*` module per DAC protocol family, `core-session` (device sessions and
+  the catalogue), `core` (connects the editor to DACs, EQ import and export) and `app` (the Jetpack Compose
+  app, USB and Bluetooth, storage). Everything but `app` is pure Kotlin/JVM with no Android dependencies. No
+  Kotlin Multiplatform, no NDK.
 - The only automated check is the parity test: `cd android && ./gradlew :core:test`. It must pass. Tests 4-6
   need the maintainer's profile folder and are skipped without it.
 - Device safety: the app writes to a DAC only on an explicit user action, reads every write back and compares

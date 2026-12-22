@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -1489,4 +1490,102 @@ test("the private contact field has the approved texts", async () => {
   assert.ok(env.card.textContent.includes(F.contactHint));
   const badge = findElementsByTag(env.card, "span").find((s) => s.textContent === "Private");
   assert.equal(badge.className, "field-badge priv", "the private styling stays");
+});
+
+test("upload=1 reads a sanitized app file, previews and submits the complete replay only on request", async () => {
+  let posted;
+  const env = createMockEnv({ hasHid: false, fetch: async (_url, init) => {
+    if (init.body) posted = JSON.parse(init.body);
+    return { ok: true, status: 200, json: async () => ({ test: true, title: "Report", body: "ok" }) };
+  } });
+  env.win.location.search = "?upload=1";
+  env.win.FileReader = class {
+    readAsText(file) { this.result = file.text; this.onload(); }
+  };
+  const ctrl = DeviceReport.createController({ window: env.win, document: env.doc, probeApi: WebHidProbe, fetch: env.fetch });
+  await ctrl.start();
+  assert.equal(ctrl.state.phase, "upload");
+  async function load(text, size = text.length) {
+    const input = env.doc.getElementById("in-report-file");
+    input.files = [{ name: "contour-report-1234-5678.json", size, text }];
+    await input.trigger("change");
+  }
+  const frames = Array.from({ length: 120 }, (_, gapMs) =>
+    ({ op: "READ", mode: "READ_ONLY", dir: "RX", rx: "AB".repeat(64), gapMs }));
+  const replay = { format: "contour-replay-v1", frames };
+  const file = unreadApp({ top: { replay, contact: "hidden", credit: "hidden", profiles: ["hidden"] } });
+  for (const bad of ["{", "{}", JSON.stringify({ ...file, replay: { ...replay, frames: [{}] } })]) {
+    await load(bad);
+    assert.equal(ctrl.state.phase, "incomplete");
+  }
+  await load(JSON.stringify(file), 256 * 1024 + 1);
+  assert.equal(ctrl.state.phase, "incomplete");
+  await load(JSON.stringify({ ...file, replay: { ...replay,
+    frames: frames.map(f => ({ ...f, mac: "hidden", serial: "hidden", extra: "</details>" })) } }));
+  assert.equal(ctrl.state.phase, "finish");
+  assert.equal(ctrl.state.fromApp, true);
+  assert.deepEqual(ctrl.state.report.replay, replay);
+  assert.equal(posted, undefined);
+  await ctrl.submitReport();
+  assert.deepEqual(posted.report.replay, replay);
+  assert.ok(!JSON.stringify(posted).includes("hidden"));
+});
+
+test("browser waits for the device catalog before opening the picker", async () => {
+  const calls = [];
+  let respond;
+  const env = createMockEnv({ hid: { requestDevice: async () => { calls.push("picker"); return []; } } });
+  const api = { ...WebHidProbe, KNOWN_DEVICES: [], setKnownDevices(list) {
+    calls.push("loaded");
+    this.KNOWN_DEVICES = list;
+  } };
+  const ctrl = DeviceReport.createController({
+    window: env.win, navigator: env.nav, probeApi: api, autoStart: true,
+    fetch: url => new Promise(resolve => { calls.push(url); respond = resolve; })
+  });
+  const scan = ctrl.checkDac();
+  await Promise.resolve();
+  assert.deepEqual(calls, ["/shared/known-devices.json"]);
+  respond({ ok: true, json: async () => WebHidProbe.KNOWN_DEVICES });
+  await Promise.all([ctrl.ready, scan]);
+  assert.deepEqual(calls, ["/shared/known-devices.json", "loaded", "picker"]);
+  assert.deepEqual(api.KNOWN_DEVICES, WebHidProbe.KNOWN_DEVICES);
+});
+
+test("catalog errors block probing and leave file upload available", async () => {
+  for (const fetch of [async () => { throw Error("offline"); }, async () => ({ ok: false }),
+    async () => ({ ok: true, json: async () => [] })]) {
+    let pick = false;
+    const env = createMockEnv({ hid: { requestDevice: async () => { pick = true; return []; } } });
+    const ctrl = DeviceReport.createController({
+      window: env.win, navigator: env.nav, probeApi: { ...WebHidProbe, KNOWN_DEVICES: [] }, fetch, autoStart: true
+    });
+    await ctrl.ready;
+    await ctrl.checkDac();
+    assert.equal(pick, false);
+    assert.match(ctrl.state.idleNotice, /Reload/);
+    env.win.location.search = "?upload=1";
+    await ctrl.start();
+    assert.equal(ctrl.state.phase, "upload");
+  }
+});
+
+test("an app handoff waits for the browser catalog and shows the supported notice", async () => {
+  const report = unreadApp({ usb: { vid: "3302", pid: "44D9", name: "AFUL EMBER-01" } });
+  const env = createMockEnv({ hash: await WebHidProbe.encodeFragmentV2(report) });
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "webhid-probe.js"), "utf8"), {
+    window: env.win, DecompressionStream, TextDecoder, atob, Uint8Array
+  });
+  let respond;
+  const ctrl = DeviceReport.createController({
+    window: env.win, autoStart: true, fetch: url => url === "/shared/known-devices.json"
+      ? new Promise(resolve => { respond = resolve; })
+      : Promise.resolve({ ok: true, json: async () => ({}) })
+  });
+  assert.equal(env.win.WebHidProbe.KNOWN_DEVICES.length, 0);
+  assert.equal(ctrl.state.report, null);
+  respond({ ok: true, json: async () => JSON.parse(fs.readFileSync(path.join(__dirname, "known-devices.json"))) });
+  await ctrl.ready;
+  assert.equal(ctrl.state.phase, "finish");
+  assert.match(env.doc.getElementById("report-notice").textContent, /already supports/);
 });

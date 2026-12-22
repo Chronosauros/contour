@@ -1,0 +1,18 @@
+[
+  {"kind":"WALKPLAY_ECHO","vid":13058,"pid":4656,"name":"Eight","bands":8},
+  {"kind":"WALKPLAY_MAX","vid":13058,"pid":17175,"name":"Kart Aura Pro","bands":10},
+  {"kind":"WALKPLAY_MAX","vid":13058,"pid":14756,"name":"Litz","bands":10},
+  {"kind":"WALKPLAY_SCHEME15","vid":13058,"pid":17235,"name":"Scheme 15","bands":8},
+  {"kind":"WALKPLAY_SCHEME15","vid":13058,"pid":17250,"name":"Truthear KEYX","bands":8},
+  {"kind":"FIIO_TINY","vid":10610,"pid":409,"name":"Tiny B","bands":10},
+  {"kind":"KT_MICRO","vid":12722,"pid":279,"name":"Allegro Nano","bands":5,"rate":24000},
+  {"kind":"KT_MICRO","vid":12722,"pid":275,"name":"Other 48","bands":5,"rate":48000},
+  {"kind":"KT_MICRO","vid":12722,"pid":33,"name":"Assumed","bands":5,"rate":24000},
+  {"kind":"KT_MICRO","vid":13058,"pid":8259,"name":"U3","bands":5,"rate":24000},
+  {"kind":"KT_MICRO","vid":12722,"pid":12310,"name":"S-Link","bands":5,"rate":24000},
+  {"kind":"KT_MICRO","vid":12722,"pid":283,"name":"No rate","bands":5},
+  {"kind":"KT_MICRO","vid":12722,"pid":4402,"name":"KT0231H HIFI Audio","bands":5,"rate":24000},
+  {"kind":"KT_MICRO","vid":11145,"pid":4660,"name":"CM991","bands":5,"rate":24000},
+  {"kind":"KT_MICRO","vid":3034,"pid":35,"name":"KiwiEars Allegro BAL","bands":5,"rate":24000},
+  {"kind":"KT_MICRO","vid":12722,"pid":279,"name":"Bad rate","bands":5,"rate":44100}
+]

@@ -6,6 +6,11 @@
         android:name="android.hardware.usb.host"
         android:required="true" />
 
+    <!-- The activity asks for portrait; that must not hide Contour in Google Play on devices without a portrait screen. -->
+    <uses-feature
+        android:name="android.hardware.screen.portrait"
+        android:required="false" />
+
     <!-- Haptics composes vibration primitives through Vibrator; without this every tick throws SecurityException. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -28,12 +33,23 @@
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Contour">
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.reportprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/report_paths" />
+        </provider>
+
         <!-- One MainActivity (singleTask): "Open with Contour" and a share start the Activity inside the caller's task, and a second instance beside the one in
              Contour's own task meant two DAC controllers on one USB device and page requests taken by the hidden instance (no slide to EQ after an import).
              The configuration changes listed are handled in place (the UI is all Compose): a recreated Activity makes a new DAC controller, which reads the
              DAC and visits its slots again - a split screen, a fold or a keyboard-class USB device did that. -->
         <activity
             android:name=".MainActivity"
+            android:screenOrientation="portrait"
             android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">

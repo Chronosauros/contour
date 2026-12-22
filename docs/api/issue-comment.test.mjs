@@ -227,6 +227,15 @@ test('ignored: API comment v1', () => assertIgnored(
 test('ignored: API comment v2', () => assertIgnored(
   payload({ comment: { body: 'Another report of this DAC, sent from contoureq.app/add on a computer:\n\n### Summary\n' } }), 'api_comment'));
 
+const REPLAY_PART = 'Replay 2/3\n\n<details><summary>Machine-readable report (v2)</summary>\n\n```json\n{"v":2,"replay":{"format":1,"frames":[]}}\n```\n\n</details>';
+test('ignored: later part of a long report', () => assertIgnored(payload({ comment: { body: REPLAY_PART } }), 'report_part'));
+
+test('a maintainer reply that starts with Replay is mailed', async () => {
+  contactIssues = [contactIssue(7, 'tester@example.com')];
+  const r = await post(payload({ comment: { body: 'Replay 2/3 did not arrive. Could you send the report again?' } }));
+  assert.equal(r.json.mailed, 1);
+});
+
 test('a similar maintainer reply is mailed', async () => {
   contactIssues = [contactIssue(7, 'tester@example.com')];
   const body = 'Another report of this DAC confirmed the fix. Please try build 80.';

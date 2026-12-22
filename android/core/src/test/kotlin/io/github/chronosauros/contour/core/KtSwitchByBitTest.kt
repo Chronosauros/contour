@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.native.KtMicroCatalog
+import io.github.chronosauros.contour.family.ktmicro.KtModelSpec
+import io.github.chronosauros.contour.core.native.KtFixtures
 import io.github.chronosauros.contour.core.native.KtMicroCodec
 import io.github.chronosauros.contour.core.native.KtMicroSession
 import io.github.chronosauros.contour.core.native.NativeHidReports
@@ -46,15 +47,15 @@ class KtSwitchByBitTest {
         val switch get() = regs.getValue(0x24)[0].toInt() and 255
     }
 
-    private val ad1 = requireNotNull(DeviceTarget.KIWI_EARS_AD1.ktMicro)
-    private val allegro = requireNotNull(DeviceTarget.ALLEGRO_MINI.ktMicro)
-    private fun unit(m: KtMicroCatalog.Model, switch: Int? = null) = Replay(if (m == ad1) "ad1-switch-1.json" else "allegro-mini-kiwi-tool.json", switch)
+    private val ad1 = requireNotNull(TestDac.KIWI_EARS_AD1.ktMicro)
+    private val allegro = requireNotNull(TestDac.ALLEGRO_MINI.ktMicro)
+    private fun unit(m: KtModelSpec, switch: Int? = null) = Replay(if (m == ad1) "ad1-switch-1.json" else "allegro-mini-kiwi-tool.json", switch)
 
     private val profile = Profile("id", "t", bands = listOf(
         Band("a", FilterType.PEAK, 100.0, 3.0, 1.0), Band("b", FilterType.PEAK, 1000.0, -2.5, 2.0), Band("c", FilterType.PEAK, 8000.0, 1.5, 0.7)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
 
     /** Read, send [profile] as the app does, read back: VERIFIED, and the switch reads [after]. */
-    private fun send(m: KtMicroCatalog.Model, switch: Int?, after: Int, switchWritten: Boolean) {
+    private fun send(m: KtModelSpec, switch: Int?, after: Int, switchWritten: Boolean) {
         val u = unit(m, switch)
         val before = KtMicroSession(m, u).read()
         assertEquals(switch ?: 1, before.eqControl)
@@ -70,8 +71,8 @@ class KtSwitchByBitTest {
     }
 
     @Test fun `every KT record reads the switch by bit 0`() {
-        for (t in listOf(DeviceTarget.ALLEGRO_MINI, DeviceTarget.JCALLY_JM12, DeviceTarget.KIWI_EARS_AD1, DeviceTarget.MOONDROP_CHU_II_DSP)) assertTrue(requireNotNull(t.ktMicro).eqSwitchBit, t.toString())
-        assertTrue(KtMicroCatalog.allModels.all { it.eqSwitchBit })
+        for (t in listOf(TestDac.ALLEGRO_MINI, TestDac.JCALLY_JM12, TestDac.KIWI_EARS_AD1, TestDac.MOONDROP_CHU_II_DSP)) assertTrue(requireNotNull(t.ktMicro).eqSwitchBit, t.toString())
+        assertTrue(KtFixtures.allModels.all { it.eqSwitchBit })
         // the read-back stays exact for the records on the rig; bit 0 only for the AD1 Pro (as in 1.9.6)
         assertFalse(ad1.eqSwitchLooseVerify); assertFalse(allegro.eqSwitchLooseVerify)
     }

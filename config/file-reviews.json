@@ -1,0 +1,98 @@
+[
+  {
+    "path": "android/app/src/main/kotlin/io/github/chronosauros/contour/ui/ContourApp.kt",
+    "lines": 716,
+    "responsibility": "Coordinate navigation and overlays in the Android app.",
+    "decision": "split",
+    "reason": "Keep pager transitions and leaving A/B together. Move the undo timer and snackbar handling for archived, deleted and restored profiles out of the pager composition.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "android/app/src/main/kotlin/io/github/chronosauros/contour/ui/dac/DacScreen.kt",
+    "lines": 724,
+    "responsibility": "Present the connected DAC's settings and their current values.",
+    "decision": "split",
+    "reason": "A pending edit can outlive the page. Move reply sequencing and volume scale reconciliation into DacEdits so a late reply cannot clear a newer selection when the page reopens.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "android/app/src/main/kotlin/io/github/chronosauros/contour/ui/kit/Haptics.kt",
+    "lines": 718,
+    "responsibility": "Schedule touch feedback on the available Android vibration hardware.",
+    "decision": "keep",
+    "reason": "Drag pulses, paired selection ticks and hold feedback compete for the same vibrator. One scheduler can cancel pending ticks and enforce spacing across all three hardware tiers.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "android/app/src/main/kotlin/io/github/chronosauros/contour/ui/library/Reorder.kt",
+    "lines": 537,
+    "responsibility": "Animate one profile move from lift through landing or cancellation.",
+    "decision": "keep",
+    "reason": "Auto-scroll, neighbour offsets and the landing callback share the frame clock and the row IDs captured at lift. Landing must commit the move and clear the offsets in the same frame.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "android/app/src/main/kotlin/io/github/chronosauros/contour/ui/sheets/AppSheets.kt",
+    "lines": 809,
+    "responsibility": "Provide the app's modal sheet presentation.",
+    "decision": "split",
+    "reason": "Keep SheetFrame and the dismissal handle shared. Profile import, numeric input validation and factory reset confirmation each have independent state and callbacks that belong with their own sheets.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "android/app/src/main/kotlin/io/github/chronosauros/contour/usb/TestWatch.kt",
+    "lines": 563,
+    "responsibility": "Track whether a tested DAC retains the verified EQ after reconnection.",
+    "decision": "split",
+    "reason": "The stored reference and verdict must survive process death. Separate record storage and delayed answer saves from the in-memory guide and report card dismissal rules.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "android/tools/catalog/import_report.py",
+    "lines": 1221,
+    "responsibility": "Prepare a candidate device record from a community report.",
+    "decision": "split",
+    "reason": "The devicePEQ configuration reader tokenizes and parses JavaScript literals. Isolate that grammar from report selection, USB collision checks and the candidate checklist.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "android/tools/gate.sh",
+    "lines": 691,
+    "responsibility": "Run the development checks selected by the contributor.",
+    "decision": "split",
+    "reason": "The self-test builds synthetic device records and a temporary Git history. Those fixtures can live in a separate test driver that invokes the same gate modes as contributors.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "android/tools/site/add/gen_add_pages.py",
+    "lines": 1184,
+    "responsibility": "Render the English DAC Adder page.",
+    "decision": "keep",
+    "reason": "Most lines define the inline stylesheet used only by render_page. Keeping it with the markup gives the writer and --check the same complete HTML string to compare.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "android/tools/site/devices/gen_device_pages.py",
+    "lines": 1559,
+    "responsibility": "Render localized device pages from stable catalogue records.",
+    "decision": "split",
+    "reason": "The README tables, home page blocks and sitemap consume the same validated device list but each has its own output format. Extract those writers while retaining the translation checks before any output.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "android/tools/site/devices/gen_site.py",
+    "lines": 949,
+    "responsibility": "Build the supported device listing for the selected site language.",
+    "decision": "split",
+    "reason": "The optional advBeta search and report tables use different device groups from the stable install listing. Separate their rendering from the localized install blocks and shared template substitution.",
+    "reviewedAt": "2026-12-16"
+  },
+  {
+    "path": "web/app/app.mjs",
+    "lines": 790,
+    "responsibility": "Connect the browser EQ editor to library and DAC actions.",
+    "decision": "split",
+    "reason": "Graph coordinate conversion, pointer capture and animation frame scheduling form one interaction. Extract them behind edit callbacks so the graph does not also own file import and undo history.",
+    "reviewedAt": "2026-12-16"
+  }
+]

@@ -30,12 +30,16 @@ android {
     compileSdkMinor = 2
 
     defaultConfig {
+        val linkRef = providers.gradleProperty("contour.linkRef").getOrElse("contour-app")
+        require(linkRef.matches(Regex("[A-Za-z0-9._~-]*"))) { "Invalid contour.linkRef" }
+        buildConfigField("String", "LINK_REF", "\"$linkRef\"")
+        buildConfigField("String", "CHANNEL", "\"RELEASE\"")
         applicationId = "io.github.chronosauros.contour"
         minSdk = 28
         targetSdk = 36
         // v0.2 (versionCode 2) is on the Pixel; `install -r` refuses a lower code, and keeps the data only on update.
-        versionCode = 85
-        versionName = "1.9.12" // literal: F-Droid reads it for update checks
+        versionCode = 89
+        versionName = "2.0.0" // literal: F-Droid reads it for update checks
     }
 
     signingConfigs {
@@ -50,7 +54,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "CHANNEL", "\"REVIEW\"")
+        }
         release {
+            buildConfigField("String", "CHANNEL", "\"RELEASE\"")
             isMinifyEnabled = true
             // Unused resources of the libraries out of the APK (Google Play, Release dashboard 1.8.3: "Resource shrinking isn't enabled").
             isShrinkResources = true
@@ -63,6 +71,7 @@ android {
         // Review hooks in MainActivity work only here and in debug builds. Signed with the build machine's debug key.
         create("perf") {
             initWith(getByName("release"))
+            buildConfigField("String", "CHANNEL", "\"REVIEW\"")
             applicationIdSuffix = if (cnPreview) ".cn.perf" else ".perf"
             versionNameSuffix = if (cnPreview) "-cn-perf" else "-perf"
             manifestPlaceholders["perfLabel"] = if (cnPreview) "Contour CN Private" else "Contour Private"
@@ -76,6 +85,7 @@ android {
         //   android/wsl-build.sh :app:assembleBeta  ->  io.github.chronosauros.contour.beta, "Contour Beta"
         create("beta") {
             initWith(getByName("release"))
+            buildConfigField("String", "CHANNEL", "\"BETA\"")
             applicationIdSuffix = ".beta"
             versionNameSuffix = "-beta"
             manifestPlaceholders["betaLabel"] = "Contour Beta"
@@ -87,6 +97,7 @@ android {
         //   android/wsl-build.sh :app:assembleCn  ->  io.github.chronosauros.contour.cn, versionCode = stable x 100 (see onVariants below)
         create("cn") {
             initWith(getByName("release"))
+            buildConfigField("String", "CHANNEL", "\"RELEASE\"")
             applicationIdSuffix = ".cn"
             versionNameSuffix = if (CN_FIX > 0) "-cn.$CN_FIX" else "-cn"
             matchingFallbacks += "release"
@@ -103,7 +114,10 @@ android {
         if (cnPreview) getByName("perf").res.srcDir("src/cn/res")
     }
 
-    // No AGP dependency-info block in the APK signature (it is encrypted for Google Play only; F-Droid rejects it).
+    // core-session also supplies the catalogue as JVM resources. Android reads only assets/catalog.
+    packaging.resources.excludes += "catalog/**"
+
+    // No encrypted AGP dependency-info block in the APK signature (F-Droid).
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -163,10 +177,13 @@ val copyRejectedDevices = tasks.register<CopyRejectedDevices>("copyRejectedDevic
 
 /**
  * Writes the Android USB attach filter (res/xml/device_filter.xml, decimal ids as the platform requires) from the device records in <repo>/devices:
- * one `<usb-device>` per distinct VID:PID, in `usb.listOrder` (records that share a VID:PID share the line of the first). The records are the only place a VID:PID is typed (core's GeneratedDevices.USB_IDS comes from
- * the same files), so the filter and the app's recognition cannot drift apart. Offline: groovy.json.JsonSlurper ships with Gradle.
+ * one `<usb-device>` per distinct USB HID VID:PID and optional exact product name.
+ * Offline: groovy.json.JsonSlurper ships with Gradle.
  */
 abstract class GenerateUsbDeviceFilter : DefaultTask() {
+    @get:Input
+    abstract val stages: SetProperty<String>
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val records: ConfigurableFileCollection
@@ -176,37 +193,58 @@ abstract class GenerateUsbDeviceFilter : DefaultTask() {
 
     @TaskAction
     fun generate() {
-        class Row(val order: Int, val vid: Int, val pid: Int, val name: String, val productName: String?)
-        fun usbId(v: Any?, at: String): Int = when (v) {
-            is Int -> v
-            is String -> runCatching { Integer.decode(v) }.getOrNull() ?: throw GradleException("devices/$at \"$v\" is not a number")
-            else -> throw GradleException("devices/$at must be a hex string or an integer")
-        }
+        class Row(val order: Int?, val vid: Int, val pid: Int, val name: String, val productName: String?)
+        val validStages = setOf("stable", "beta", "report")
+        // Stable sort leaves new entries after historical ones in filename and transport order.
         val rows = records.files.sortedBy { it.name }.flatMap { f ->
             val rec = groovy.json.JsonSlurper().parse(f) as? Map<*, *> ?: throw GradleException("${f.name}: not a JSON object")
-            val usb = rec["usb"] as? Map<*, *> ?: throw GradleException("${f.name}: no usb section")
-            val name = rec["name"] as? String ?: throw GradleException("${f.name}: no name")
-            val vid = usbId(usb["vid"], "${f.name}: usb.vid")
+            if ("usb" in rec) throw GradleException("${f.name}: unexpected top-level usb, use usbMetadata")
+            fun objects(value: Any?, at: String) = (value as? List<*> ?: throw GradleException("${f.name}: $at must be an array"))
+                .mapIndexed { i, item -> item as? Map<*, *> ?: throw GradleException("${f.name}: $at[$i] must be an object") }
+            val route = objects(rec["transports"], "transports").singleOrNull { it["kind"] == "usb-hid" }
+                ?: throw GradleException("${f.name}: expected exactly one usb-hid transport")
+            if (rec["stage"] !in validStages || route["stage"] !in validStages) throw GradleException("${f.name}: invalid record or USB stage")
+            if (rec["stage"] !in stages.get() || route["stage"] !in stages.get()) return@flatMap emptyList<Row>()
+            val metadata = if ("usbMetadata" in rec) {
+                rec["usbMetadata"] as? Map<*, *> ?: throw GradleException("${f.name}: invalid USB metadata")
+            } else emptyMap<String, Any>()
+            val name = (rec["name"] as? String)?.takeIf { it.isNotBlank() } ?: throw GradleException("${f.name}: no name")
+            val primary = route["usb"] as? Map<*, *> ?: throw GradleException("${f.name}: no usb-hid.usb identity")
+            val filterByName = if ("filterByProductName" !in metadata) false else metadata["filterByProductName"] as? Boolean
+                ?: throw GradleException("${f.name}: filterByProductName must be a boolean")
             // Only opt in where the platform must also check the exact name before offering the app.
             fun filterName(identity: Map<*, *>): String? {
-                if (usb["filterByProductName"] != true) return null
-                val product = identity["productName"] as? String ?: throw GradleException("${f.name}: missing USB productName")
+                if (!filterByName) return null
+                val product = (identity["productName"] as? String)?.takeIf { it.isNotBlank() }
+                    ?: throw GradleException("${f.name}: missing USB productName")
                 return product.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;")
             }
-            // `usb.altIds`: the same unit under another VID:PID (the KA15 in UAC 1.0 mode), each with its own place in the filter; core's generator checks the rest.
-            val alts = (usb["altIds"] as? List<*>).orEmpty().mapIndexed { i, a ->
-                val alt = a as? Map<*, *> ?: throw GradleException("${f.name}: usb.altIds[$i] must be an object")
-                Row((alt["listOrder"] as? Int) ?: throw GradleException("${f.name}: usb.altIds[$i].listOrder must be an integer"),
-                    if ("vid" in alt) usbId(alt["vid"], "${f.name}: usb.altIds[$i].vid") else vid,
-                    usbId(alt["pid"], "${f.name}: usb.altIds[$i].pid"), "$name, alternate id", filterName(alt))
+            fun row(identity: Map<*, *>, info: Map<*, *>, label: String): Row {
+                fun id(key: String) = (identity[key] as? Int)?.takeIf { it in 0..65535 }
+                    ?: throw GradleException("${f.name}: $label USB $key must be an integer in 0..65535")
+                val order = if ("listOrder" in info) {
+                    info["listOrder"] as? Int ?: throw GradleException("${f.name}: $label listOrder must be an integer")
+                } else null
+                return Row(order, id("vid"), id("pid"), label, filterName(identity))
             }
-            listOf(Row((usb["listOrder"] as? Int) ?: throw GradleException("${f.name}: usb.listOrder must be an integer"),
-                vid, usbId(usb["pid"], "${f.name}: usb.pid"), name, filterName(usb))) + alts
-        }.sortedBy { it.order }
+            val alts = if ("altIds" in route) objects(route["altIds"], "usb-hid.altIds") else emptyList()
+            // Source notes and historical positions follow the transport's alternate array by index.
+            val orders = if ("altIds" in metadata) objects(metadata["altIds"], "USB metadata altIds") else emptyList()
+            if ("altIds" in metadata && alts.size != orders.size) {
+                throw GradleException("${f.name}: USB alternate metadata count mismatch")
+            }
+            buildList {
+                add(row(primary, metadata, name))
+                alts.forEachIndexed { index, alt ->
+                    add(row(alt, orders.getOrNull(index) ?: emptyMap<String, Any>(), "$name, alternate id"))
+                }
+            }
+        }.sortedWith(compareBy({ it.order == null }, { it.order }))
         if (rows.isEmpty()) throw GradleException("no device records in <repo>/devices")
-        if (rows.map { it.order }.toSet().size != rows.size) throw GradleException("usb.listOrder is not unique across the device records")
-        // The platform filter is per VID:PID: records that share one (told apart by the USB name in core's generator, which enforces the rule) get the first one's line.
-        val listed = rows.distinctBy { it.vid to it.pid }
+        val positions = rows.mapNotNull { it.order }
+        if (positions.toSet().size != positions.size) throw GradleException("USB listOrder is not unique across the device records")
+        // Unnamed filters share a VID:PID entry. Opt-in USB product names each need their own entry.
+        val listed = rows.distinctBy { Triple(it.vid, it.pid, it.productName) }
         val out = outputDir.get().asFile.resolve("xml")
         out.deleteRecursively()
         out.mkdirs()
@@ -225,16 +263,75 @@ abstract class GenerateUsbDeviceFilter : DefaultTask() {
     }
 }
 
-val generateUsbDeviceFilter = tasks.register<GenerateUsbDeviceFilter>("generateUsbDeviceFilter") {
-    // Same root rule as repoRoot in core/build.gradle.kts: the repo root is android/.. .
+fun usbFilter(task: String, vararg allowed: String) = tasks.register<GenerateUsbDeviceFilter>(task) {
+    stages.set(allowed.toSet())
     records.from(fileTree(rootProject.projectDir.parentFile.resolve("devices")) { include("*.json") })
 }
 
+// Keep the stable task and its output name for the release oracle.
+val stableFilter = usbFilter("generateUsbDeviceFilter", "stable")
+val betaFilter = usbFilter("generateBetaUsbDeviceFilter", "stable", "beta")
+val reviewFilter = usbFilter("generateReviewUsbDeviceFilter", "stable", "beta", "report")
+
+// Exercise the real generator with isolated records, never the application's resource directory.
+val collisionRecords = tasks.register("usbCollisionRecords") {
+    val directory = layout.buildDirectory.dir("usbCollision/records")
+    outputs.dir(directory)
+    doLast {
+        val dir = directory.get().asFile
+        dir.mkdirs()
+        for (i in 1..2) dir.resolve("$i.json").writeText(
+            """{"name":"Test $i","stage":"stable","transports":[{"kind":"usb-hid","stage":"stable","usb":{"vid":1,"pid":2,"productName":"DAC $i"}}],"usbMetadata":{"listOrder":$i,"filterByProductName":true}}"""
+        )
+    }
+}
+val testUsbDeviceFilter = tasks.register<GenerateUsbDeviceFilter>("testUsbDeviceFilter") {
+    val filters = listOf(stableFilter, betaFilter, reviewFilter).map { task ->
+        task.flatMap { it.outputDir.file("xml/device_filter.xml") }
+    }
+    inputs.files(filters)
+    stages.set(setOf("stable"))
+    records.from(collisionRecords.map { it.outputs.files.asFileTree })
+    outputDir.set(layout.buildDirectory.dir("usbCollision/result"))
+    doLast {
+        val xml = (this as GenerateUsbDeviceFilter).outputDir.file("xml/device_filter.xml").get().asFile.readText()
+        check(xml.lines().count { "<usb-device" in it } == 2)
+        for (i in 1..2) check("product-name=\"DAC $i\"" in xml)
+        logger.lifecycle("USB collision PASS: 1:2, DAC 1 and DAC 2")
+        val rows = filters.map { file ->
+            Regex("<usb-device[^>]+/>").findAll(file.get().asFile.readText()).map {
+                it.value.replace(Regex("\\s+"), " ")
+            }.toList()
+        }
+        val (stable, beta, review) = rows
+        val ids = "vendor-id=\"12722\" product-id=\"4402\""
+        val pj3 = """<usb-device $ids product-name="KT0231H HIFI Audio" />"""
+        check(stable.size == 34 && stable.none { ids in it })
+        check(beta.size == 35 && beta.single { ids in it } == pj3 && beta - pj3 == stable)
+        check(review.containsAll(beta))
+        logger.lifecycle("USB stable PASS: ${stable.size}, no PJ3")
+        logger.lifecycle("USB beta PASS: ${beta.size}, $pj3")
+        logger.lifecycle("USB review PASS: ${review.size}, includes beta")
+    }
+}
+tasks.withType<Test>().configureEach { if (name == "testDebugUnitTest") dependsOn(testUsbDeviceFilter) }
+
+apply(from = "../gradle/catalog-compiler.gradle.kts")
+val compileDeviceCatalog = tasks.named("compileDeviceCatalog")
+@Suppress("UNCHECKED_CAST")
+val catalogOutput = extra["catalogOutput"] as (Task) -> DirectoryProperty
+
 androidComponents {
     onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(compileDeviceCatalog, catalogOutput)
         variant.sources.assets?.addGeneratedSourceDirectory(copyLicences, CopyLicences::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(copyRejectedDevices, CopyRejectedDevices::outputDir)
-        variant.sources.res?.addGeneratedSourceDirectory(generateUsbDeviceFilter, GenerateUsbDeviceFilter::outputDir)
+        val filter = when (variant.buildType) {
+            "perf", "debug" -> reviewFilter
+            "beta" -> betaFilter
+            else -> stableFilter
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(filter, GenerateUsbDeviceFilter::outputDir)
         // The Chinese build has its own line of version numbers: stable versionCode x 100 (+ a fix of the translation alone), so a corrected translation can be released without a new stable
         // version; it is a different package, so it never competes with the stable app's codes.
         if (variant.buildType == "cn") {
@@ -248,8 +345,19 @@ androidComponents {
     }
 }
 
+// Keep AndroidX's existing Main dispatcher offline. The session needs core 1.11,
+// but its BOM would also upgrade the transitive Android artifact.
+configurations.configureEach {
+    exclude(group = "org.jetbrains.kotlinx", module = "kotlinx-coroutines-bom")
+}
+
 dependencies {
     implementation(project(":core"))
+    for (variant in listOf("perf", "debug")) {
+        add("${variant}Implementation", project(mapOf("path" to ":core", "configuration" to "simulationPorts")))
+    }
+    implementation(project(":core-session"))
+    implementation(project(":core-device"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
@@ -259,4 +367,5 @@ dependencies {
     implementation(libs.core.ktx)
     implementation(libs.lifecycle.runtime.compose)
     testImplementation(kotlin("test-junit", libs.versions.kotlin.get()))
+    testImplementation(libs.kotlinx.coroutines.test)
 }

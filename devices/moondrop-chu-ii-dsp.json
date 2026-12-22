@@ -2,17 +2,10 @@
   "id": "moondrop-chu-ii-dsp",
   "name": "Moondrop CHU II DSP",
   "shortName": "CHU II DSP",
-  "productName": "Chu2 DSP",
   "vendor": "Moondrop",
-  "status": "stable",
   "family": "ktmicro",
-  "usb": {
-    "vid": "0x31B2",
-    "pid": "0x0113",
-    "productName": "Chu2 DSP",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 19,
     "notes": [
@@ -52,69 +45,69 @@
     "sendTurnsEqOn": true,
     "eqSwitchBit": true
   },
-  "peq": {
-    "bands": 5,
-    "freqHz": [
-      10,
-      20000
-    ],
-    "designRateHz": 48000,
-    "assumedStreamHz": 48000,
-    "gainDb": [
-      -12,
-      12
-    ],
-    "q": [
-      0.1,
-      10
-    ],
-    "types": {
-      "PEAK": 0,
-      "LOW_SHELF": 3,
-      "HIGH_SHELF": 4
+  "peqMetadata": {
+    "value": {
+      "designRateHz": 48000,
+      "assumedStreamHz": 48000,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 3,
+        "HIGH_SHELF": 4
+      },
+      "heldTypes": {},
+      "shelfQScale": 1,
+      "shelfForm": "q"
     },
-    "heldTypes": {},
-    "shelfQScale": 1,
-    "shelfForm": "q",
-    "shelfGainDb": [
-      -6,
-      6
-    ],
-    "shelfQ": [
-      0.7,
-      1.0
-    ]
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-chu-ii-dsp.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": false,
-    "globalGain": {
-      "register": "0x3B",
-      "steps": 16,
-      "rangeDb": [
-        -18,
-        3
-      ],
-      "stepDb": 1.5,
-      "defaultStep": 13,
-      "defaultDb": 0,
-      "userSteps": [
-        1,
-        15
-      ]
-    }
+  "preampMetadata": {
+    "value": {
+      "present": false,
+      "editable": false,
+      "globalGain": {
+        "register": "0x3B",
+        "steps": 16,
+        "rangeDb": [
+          -18,
+          3
+        ],
+        "stepDb": 1.5,
+        "defaultStep": 13,
+        "defaultDb": 0,
+        "userSteps": [
+          1,
+          15
+        ]
+      }
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-chu-ii-dsp.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
       "Custom"
     ],
     "bypass": "EQ switch, register 0x24 (2 = off)",
-    "picker": false,
-    "names": "none"
+    "namesMode": "none"
   },
-  "reset": {
-    "offered": false
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/moondrop-chu-ii-dsp.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false
+      },
+      "reset": {
+        "offered": false
+      }
+    }
   },
   "tested": {
+    "hardwareProofs": [
+      "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE.",
+      "2026-11-28-moondrop-chu-ii-dsp-11-phone: edge profile matched after replug."
+    ],
     "date": "2026-11-28",
     "firmware": "1.0.x (register 0x04 string, read 19.11.2026)",
     "contour": "contour-bench 33705758 (Mac) and perf 1.8.3 9486465f on wip/devices-batch-4 (Pixel 9 Pro), 28.11.2026",
@@ -147,5 +140,109 @@
       "run:2026-11-28-moondrop-chu-ii-dsp-10-mac-m01",
       "run:2026-11-28-moondrop-chu-ii-dsp-11-phone"
     ]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "moondrop-chu-ii-dsp"
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-29",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 12722, "pid": 275, "productName": "Chu2 DSP", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 0, "afterSaveMs": 1000, "returnWithinMs": 45000},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 5,
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE."
+      },
+      "freqHz": {
+        "value": {"min": 10, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac T06/T07 and 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: five bands, PK 10 Hz +12 Q 0.1 to 20000 Hz -12 Q 10 and both shelves read after SAVE."
+      },
+      "shelfGainDb": {
+        "value": {"min": -6, "max": 6},
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: both shelves +/-6 dB, Q 0.7 and 1 held. Wider limits not established."
+      },
+      "shelfQ": {
+        "value": {"min": 0.7, "max": 1.0},
+        "origin": "readback",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-06-mac, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max: both shelves +/-6 dB, Q 0.7 and 1 held. Wider limits not established."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-05-mac-quick, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max, 2026-11-28-moondrop-chu-ii-dsp-08-mac-boost-24, 2026-11-28-moondrop-chu-ii-dsp-09-mac-boost-36, 2026-11-28-moondrop-chu-ii-dsp-10-mac-m01: Hz and Q as written at 48 kHz, shelves within 0.29 dB. PK 18 kHz skirts up to 0.8 dB off."
+      },
+      "designRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-05-mac-quick, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max, 2026-11-28-moondrop-chu-ii-dsp-08-mac-boost-24, 2026-11-28-moondrop-chu-ii-dsp-09-mac-boost-36, 2026-11-28-moondrop-chu-ii-dsp-10-mac-m01: Hz and Q as written at 48 kHz, shelves within 0.29 dB. PK 18 kHz skirts up to 0.8 dB off."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-05-mac-quick, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max, 2026-11-28-moondrop-chu-ii-dsp-08-mac-boost-24, 2026-11-28-moondrop-chu-ii-dsp-09-mac-boost-36, 2026-11-28-moondrop-chu-ii-dsp-10-mac-m01: Hz and Q as written at 48 kHz, shelves within 0.29 dB. PK 18 kHz skirts up to 0.8 dB off."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-11-28-moondrop-chu-ii-dsp-05-mac-quick, 2026-11-28-moondrop-chu-ii-dsp-07-mac-max, 2026-11-28-moondrop-chu-ii-dsp-08-mac-boost-24, 2026-11-28-moondrop-chu-ii-dsp-09-mac-boost-36, 2026-11-28-moondrop-chu-ii-dsp-10-mac-m01: Hz and Q as written at 48 kHz, shelves within 0.29 dB. PK 18 kHz skirts up to 0.8 dB off."
+      }
+    },
+    "wireEncoding": {"format": "KT HID 0x4B, gain x10, Q x1000, integer register Hz"},
+    "appPolicy": [],
+    "unknown": ["shelf response beyond tested range", "settings.global-gain.calibration"]
+  },
+  "settingsModel": [
+    {
+      "id": "eq-switch",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-20-moondrop-chu-ii-dsp-02-mac T14 and 2026-11-20-moondrop-chu-ii-dsp-03-phone: ON to OFF to ON verified after SAVE and return. Effect unmeasured."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    },
+    {
+      "id": "global-gain",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-20-moondrop-chu-ii-dsp-02-mac T14 and 2026-11-20-moondrop-chu-ii-dsp-03-phone: 13 to 12 to 13 verified after SAVE and return. Effect unmeasured."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    }
+  ]
 }

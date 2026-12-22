@@ -13,9 +13,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import io.github.chronosauros.contour.session.UsbResolution
 import io.github.chronosauros.contour.ContourApplication
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.AddedDacs
+import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +34,10 @@ data class UsbInterfaceInfo(val id: Int, val alt: Int, val cls: Int, val sub: In
 
 /** What a USB audio device that Contour does not know can say about its EQ channel, see [UnknownDac.eqControl]. */
 enum class EqControl { HID_REPORTS, HID, BUTTONS_ONLY, NO_HID }
+
+// Android lists interfaces across all configurations. A later one can also rule out active access.
+internal fun UsbDevice.dfuInterfaces() = (0 until interfaceCount).asSequence()
+    .map { getInterface(it) }.filter { it.interfaceClass == UnknownProbe.CLASS_DFU }
 
 /**
  * A USB audio device that Contour does not support, as far as Android tells without the USB permission: ids, names, version, interfaces and endpoints. Never the serial number (that call
@@ -64,6 +70,8 @@ data class UnknownDac(
      */
     val likelyEq: Boolean get() = interruptEndpoints.any { !it.inbound || it.maxPacket >= EQ_REPORT_MIN }
 
+    val passiveOnly: Boolean get() = interfaces.any { it.cls == UnknownProbe.CLASS_DFU }
+
     val eqControl: EqControl get() = when {
         hid.isEmpty() -> EqControl.NO_HID
         interruptEndpoints.isEmpty() -> EqControl.HID
@@ -73,17 +81,15 @@ data class UnknownDac(
 
     companion object {
         const val EQ_REPORT_MIN = 16
-        /** Interface class of a DFU (firmware update) device: application specific. */
-        private const val CLASS_DFU = 0xFE
 
-        /** The device as a report subject, or null when it is not a USB audio device Contour is unaware of (a supported DAC, no Audio interface, a DFU device). */
-        fun of(device: UsbDevice, includeSupported: Boolean = false): UnknownDac? {
+        /** Only unknown USB audio can report DFU runtime, using Android's metadata alone. */
+        fun of(context: Context, device: UsbDevice, includeSupported: Boolean = false): UnknownDac? {
             // a TEST DAC (added after a passed TEST EQ) is a DAC of the app: no card, in the review hook too
-            val known = DeviceIdentity.target(device)
-            if (known != null && (!includeSupported || known.isTest)) return null
-            // review hook `simulate unknown-real`: a supported DAC may be shown as unknown, but never the FreeDSP Mini - its EQ index and global gain reads are documented as never sent, and the unknown-device read sends
-            // the Moondrop frames of the page's contract (`80 0F`, `80 03`); a supported DAC must never reach that path
-            if (includeSupported && io.github.chronosauros.contour.core.DeviceTarget.findRecordUnfiltered(device.vendorId, device.productId, device.productName)?.moondrop?.freedspMini == true) return null
+            if (AddedDacs.find(device.vendorId, device.productId, device.productName) != null) return null
+            val known = DeviceIdentity.resolve(context, device)
+            if (known is UsbResolution.Ambiguous || !includeSupported && known != UsbResolution.NotFound) return null
+            // The generic probe includes index and gain reads forbidden on the Mini, even in review.
+            if (known is UsbResolution.Matched && known.entry.id == "moondrop-freedsp-mini") return null
             // the first configuration, as HidTransport reads it: a device with two identical configurations would list every interface twice
             val listed = DeviceIdentity.interfacesOf(device)
             val interfaces = listed.map { i ->
@@ -94,14 +100,18 @@ data class UnknownDac(
                     },
                 )
             }
-            if (interfaces.none { it.cls == UsbConstants.USB_CLASS_AUDIO } || interfaces.any { it.cls == CLASS_DFU }) return null
-            return UnknownDac(device.deviceName, device.vendorId, device.productId, device.productName, device.manufacturerName, device.version, interfaces)
+            if (interfaces.none { it.cls == UsbConstants.USB_CLASS_AUDIO }) return null
+            val dac = UnknownDac(device.deviceName, device.vendorId, device.productId, device.productName, device.manufacturerName, device.version, interfaces)
+            for (dfu in device.dfuInterfaces()) {
+                if (includeSupported || !dac.passiveOnly || dfu.interfaceSubclass != 1 || dfu.interfaceProtocol != 1) return null
+            }
+            return dac
         }
     }
 }
 
 /**
- * The USB audio devices on the bus that Contour does not support, kept apart from the DAC link ([DeviceController] is untouched): it lists `UsbManager.deviceList` and follows the attach and detach
+ * The USB audio devices on the bus that Contour does not support, kept apart from the DAC link (the session is untouched): it lists `UsbManager.deviceList` and follows the attach and detach
  * broadcasts itself. Nothing is opened, claimed or written. [devices] is what the Library's NEW DAC pill and card read. The review builds can show a simulated list ([simulate]).
  */
 class UnknownDacs(private val context: Context) {
@@ -139,27 +149,31 @@ class UnknownDacs(private val context: Context) {
             addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-        // a FiiO Air Link left to the report path ([AirLinkFallback]) appears here (and goes again at its detach) without waiting for a broadcast
-        AirLinkFallback.onChange = { refresh() }
         refresh()
     }
 
     fun stop() {
-        AirLinkFallback.onChange = null
         notices.cancel()
         runCatching { context.unregisterReceiver(receiver) }
     }
 
     /** Lists the bus again; [except] is a device path that has just been detached and may still be listed. */
+    var added by mutableStateOf<io.github.chronosauros.contour.core.AddedDac?>(null)
+        private set
+
     fun refresh(except: String? = null) {
+        added = simulated?.mapNotNull { AddedDacs.find(it.vid, it.pid, it.name) }?.singleOrNull()
         val next = simulated ?: runCatching {
             val live = manager.deviceList.values.filter { it.deviceName != except }
-            val unknown = live.mapNotNull { UnknownDac.of(it, realAsUnknown) }
-            checkSupported(live.filter { d -> unknown.none { it.key == d.deviceName } && AddedDacs.supportedByRecord(d.vendorId, d.productId, d.productName) })
+            added = live.mapNotNull { AddedDacs.find(it.vendorId, it.productId, it.productName) }.singleOrNull()
+            val unknown = live.filter { realAsUnknown || DeviceIdentity.unknown(context, it) }
+                .mapNotNull { UnknownDac.of(context, it, realAsUnknown) }
+            checkSupported(live.filter { d -> unknown.none { it.key == d.deviceName } && DeviceIdentity.resolve(context, d) is UsbResolution.Matched })
             unknown
         }.getOrDefault(emptyList())
-        next.filterNot { it in devices }.forEach { DacChecks.loadBackup(context, it) }
-        if (next != devices) devices = next
+        val visible = next.filterNot { AddedDacs.find(it.vid, it.pid, it.name) != null }
+        visible.filterNot { it in devices }.forEach { DacChecks.loadBackup(context, it) }
+        if (visible != devices) devices = visible
     }
 
     /** A catalog update can retire an ADD card while its TEST EQ backup is still owed. Warn once per attachment, without opening a restore path. */

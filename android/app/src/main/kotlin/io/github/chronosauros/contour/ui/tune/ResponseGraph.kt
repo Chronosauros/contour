@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -19,32 +20,36 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import io.github.chronosauros.contour.ui.UiText
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.DeviceFit
-import io.github.chronosauros.contour.core.DeviceCapabilities
 import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.Profile
+import io.github.chronosauros.contour.core.ShelfForm
+import io.github.chronosauros.contour.core.isShelf
+import io.github.chronosauros.contour.ui.DarkPalette
 import io.github.chronosauros.contour.core.isPass
 import io.github.chronosauros.contour.model.AppModel
+import io.github.chronosauros.contour.model.addBand
+import io.github.chronosauros.contour.model.transformBandIfCurrent
+import io.github.chronosauros.contour.model.update
 import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.lift
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.pal
-import io.github.chronosauros.contour.ui.kit.GRID_F
-import io.github.chronosauros.contour.ui.kit.GRID_LIMIT_DB
 import io.github.chronosauros.contour.ui.kit.LiftGuard
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.kit.LocalPagerLock
@@ -52,49 +57,10 @@ import io.github.chronosauros.contour.ui.kit.holdsPager
 import io.github.chronosauros.contour.ui.kit.NodeFeel
 import io.github.chronosauros.contour.ui.kit.QFeel
 import io.github.chronosauros.contour.ui.kit.Scale
-import io.github.chronosauros.contour.ui.kit.gridDb
 import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.hypot
-import kotlin.math.ln
 
-/**
- * Plot mapping: log frequency 20 Hz - 20 kHz across, [gainLo]..[gainHi] dB down (-12..+12 unless the DAC's own gain range is wider: the K13 R2R takes -24..+12), inside [PAD] on every side
- * (so the nodes at the edges stay whole). tools/ scripts use the same numbers to find nodes (-12..+12 DACs).
- */
-class PlotMap(private val w: Float, private val h: Float, private val pad: Float, private val gainLo: Double = -12.0, private val gainHi: Double = 12.0) {
-    private val span = ln(1000.0)
-    private val gainSpan = gainHi - gainLo
-    fun x(f: Double): Float = (pad + (w - 2 * pad) * ln(f.coerceAtLeast(Dsp.FMIN) / Dsp.FMIN) / span).toFloat()
-    fun y(g: Double): Float = (pad + (h - 2 * pad) * (gainHi - g.coerceIn(gainLo, gainHi)) / gainSpan).toFloat()
-    // Interpolate the same clipped line segment the graph draws on its log-spaced frequency grid.
-    fun curveY(band: Band, curve: DoubleArray): Float {
-        if (!curve[0].isFinite()) return y(band.gainDb)
-        val index = (ln(band.freqHz / Dsp.FMIN) / span).coerceIn(0.0, 1.0) * curve.lastIndex
-        val left = index.toInt().coerceAtMost(curve.lastIndex - 1)
-        val start = y(curve[left])
-        return start + (y(curve[left + 1]) - start) * (index - left).toFloat()
-    }
-
-    fun f(x: Float): Double = 20.0 * exp(((x - pad) / (w - 2 * pad)).coerceIn(0f, 1f) * span)
-    fun g(y: Float): Double = gainHi - gainSpan * ((y - pad) / (h - 2 * pad)).coerceIn(0f, 1f)
-
-    companion object {
-        /** The plot's gain range for a DAC: its own bounds, never narrower than the old -12..+12. */
-        fun range(caps: DeviceCapabilities): Pair<Double, Double> = minOf(-12.0, caps.gainMinDb) to maxOf(12.0, caps.gainMaxDb)
-    }
-}
-
-private val PAD = 18.dp
 private val NODE_RADIUS = 12.dp
-private const val NUMBERED_BANDS = 10
 private val GRAPH_SHAPE = RoundedCornerShape(Radii.L)
-/**
- * Frequency labels. 2K and 5K between 1K and 10K (u/dla8 on Reddit, 15.11.2026: "it feels so cramped"; owner's pick 25.11.2026 of three: 1.8.0's 100 / 1K /
- * 10K, + 2K and 5K, + 2K / 4K / 6K): they sit on grid lines that are already there, so the node and slider haptics tick on them.
- */
-private val LABEL_F = listOf(100.0 to "100", 1000.0 to "1K", 2000.0 to "2K", 5000.0 to "5K", 10_000.0 to "10K")
-/** Texts the graph keeps laid out between frames: the axis labels (3 + one per 6 dB line) and the node numbers of the largest profile, with room to spare. */
 private const val TEXT_CACHE = 64
 private val NODE_NUMBERS = Array(TEXT_CACHE) { "${it + 1}" }
 private fun nodeNumber(i: Int): String = NODE_NUMBERS.getOrNull(i) ?: "${i + 1}"
@@ -118,21 +84,39 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
     // Every frame of a drag draws the same texts (the axis labels and a number per node): the cache must hold them all, or each one is laid out again
     // on every frame (the default of 8 entries is fewer than a 2-band profile needs).
     val measurer = rememberTextMeasurer(cacheSize = TEXT_CACHE)
-    val curve = remember { DoubleArray(Dsp.DISPLAY_POINTS) }
     val path = remember { Path() }
-    val dacCurve = remember { DoubleArray(Dsp.DISPLAY_POINTS) }
-    val dacPath = remember { Path() }
     val prof = rememberUpdatedState(profile)
-    // the DAC's own gain bounds (device record) for the plot, the nodes and a new band
     val protocol = model.protocol
     val caps = protocol.caps
-    // the curve is drawn the way the attached DAC builds its shelves (no DAC: the Protocol Micro's, as before)
-    val shelfForm = model.protocol.shelfForm
-    val (gainLo, gainHi) = PlotMap.range(caps)
-    val gridLines = remember(gainLo, gainHi) { gridDb(gainLo, gainHi) }
-    val gridLabels = remember(gridLines) { gridLines.filter { it != 0.0 }.map { g -> g to (if (g > 0) "+${g.toInt()}" else "${g.toInt()}") } }
+    val shelfForm = protocol.shelfForm
+    val bands = profile.bands
     val selected = model.selectedBand
-    val labelStyle = Type.graph.copy(color = c.textMute)
+    val selection = bands.getOrNull(selected)
+    val response = remember(bands, shelfForm) { runCatching { Dsp.responseDb(bands, shelfForm) } }
+    val curve = response.getOrNull()
+    val dacCurve = remember(dac, shelfForm) { dac?.let { runCatching { Dsp.responseDb(it, shelfForm) }.getOrNull() } }
+    val levels = remember(bands, selected, shelfForm) { NodeLevels(bands, shelfForm, selected, curve) }
+    val liveLevels = rememberUpdatedState(levels)
+    // The second boundary is the rest when enabled, or the hypothetical sum when disabled.
+    val boundary = remember(curve, selection, shelfForm, dac) {
+        if (curve == null || selection == null || dac != null) null else runCatching {
+            val own = Dsp.bandDb(selection, shelfForm)
+            for (i in own.indices) own[i] = if (selection.enabled) curve[i] - own[i] else curve[i] + own[i]
+            own.takeIf { it.all(Double::isFinite) }
+        }.getOrNull()
+    }
+    // Match the manual value displayed by PreampRow, including register rounding.
+    val ceiling = profile.preampDb?.let { stored ->
+        -when {
+            !protocol.preampFits(bands, stored) -> stored
+            model.roundedPreamp -> model.shownPreamp(profile)
+            else -> protocol.heldPreamp(stored)
+        }
+    }
+    val exceeds = ceiling != null && curve?.any { it > ceiling + 0.05 } == true
+    val base = PlotMap.range(caps)
+    var dragging by remember(enabled, profile.id, protocol) { mutableStateOf(false) }
+    val range = animatedRange(base.fit(curve, levels.db, dacCurve, ceiling = ceiling), dragging)
     val numberStyle = Type.node
 
     Canvas(
@@ -146,7 +130,6 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
             .then(if (enabled) Modifier.holdsPager(pagerLock) else Modifier)
             .pointerInput(enabled, profile.id, protocol) {
                 if (!enabled) return@pointerInput
-                val pad = PAD.toPx()
                 val hitR = 24.dp.toPx()
                 val axisSlop = 1.dp.toPx()
                 var lastTapTime = 0L
@@ -154,32 +137,34 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                 val nodeGuard = LiftGuard<Pair<Double, Double>>(density, "NODE")
                 val pinchGuard = LiftGuard<Double>(density, "PINCH")
                 awaitEachGesture {
+                    dragging = false
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
                     // The plot as it is when the finger comes down. Taken before the wait, it was the plot of the moment the previous touch ended: after the graph
                     // changed height (the slot row appears with a DAC) or range (another DAC), the first touch then looked for the nodes where they used to be.
-                    val (lo, hi) = PlotMap.range(caps)
-                    val map = PlotMap(size.width.toFloat(), size.height.toFloat(), pad, lo, hi)
+                    val map = PlotMap(size.width.toFloat(), size.height.toFloat(), density, range.value)
                     // the DAC's own ranges for a dragged node, as on the sliders
                     val freqScale = Param.FREQ.scaleFor(caps)!!
                     val held = prof.value
                     val bands0 = held.bands
                     fun Profile.liveBand(i: Int): Band? {
                         val original = bands0.getOrNull(i) ?: return null
-                        return bands.getOrNull(i)?.takeIf { it.id == original.id && it.type == original.type }
+                        return this.bands.getOrNull(i)?.takeIf { it.id == original.id && it.type == original.type }
                     }
                     val selectedAtDown = model.selectedBand
-                    fun distance(i: Int): Float {
-                        val band = bands0[i]
-                        val y = if (bands0.size > NUMBERED_BANDS && i != selectedAtDown) map.curveY(band, curve) else map.y(band.gainDb)
-                        return hypot(map.x(band.freqHz) - down.position.x, y - down.position.y)
+                    val points = map.positions(bands0, liveLevels.value)
+                    fun distance(i: Int) = (points[i] - down.position).getDistance()
+                    val nearest = points.indices.minByOrNull(::distance)
+                    val hit = nearest?.takeIf { distance(it) <= hitR }?.let {
+                        if (selectedAtDown in points.indices && distance(selectedAtDown) <= minOf(hitR, distance(it) + 6.dp.toPx()))
+                            selectedAtDown else it
                     }
-                    val hit = bands0.indices.minByOrNull { distance(it) }?.takeIf { distance(it) <= hitR }
                     val slop = viewConfiguration.touchSlop
                     val longMs = viewConfiguration.longPressTimeoutMillis
                     val t0 = down.uptimeMillis
                     var mode = 0 // 0 = undecided, 1 = node drag, 2 = pinch, 3 = moved on empty space / done
-                    var grab = Offset.Zero
+                    var grabX = 0f
+                    var gainAtGrab = 0.0
                     var dragStart = Offset.Zero
                     var movedF = false
                     var movedG = false
@@ -197,7 +182,7 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                     val hitBand = hit?.let { bands0.getOrNull(it) }
                     val gScale = Param.GAIN.scaleFor(caps, hitBand?.type)!!
                     val gainStep = if (hitBand?.type == FilterType.HIGH_SHELF) protocol.highShelfStepDb else null
-                    val nodeFeel = NodeFeel(haptics, freqScale, gScale, lo, hi, size.width.toFloat(), density)
+                    val nodeFeel = NodeFeel(haptics, freqScale, gScale, base.lo, base.hi, size.width.toFloat(), density)
                     if (hitBand != null) nodeGuard.start(t0, down.position, hitBand.freqHz to hitBand.gainDb)
                     fun moveNode(f: Double, g: Double) {
                         val i = hit ?: return
@@ -226,7 +211,9 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                             if (p.bands.size >= model.maxBands) haptics.reject()
                             else {
                                 haptics.longPress()
-                                model.addBand(map.f(down.position.x), map.g(down.position.y).coerceIn(caps.gainMinDb, caps.gainMaxDb))
+                                val f = Math.round(map.f(down.position.x)).toDouble().coerceIn(caps.freqMinHz, caps.freqMaxHz)
+                                val sum = runCatching { Dsp.responseDb(p.bands, shelfForm, Dsp.FreqGrid(doubleArrayOf(f)))[0] }.getOrDefault(0.0)
+                                model.addBand(f, (map.g(down.position.y) - sum).coerceIn(caps.gainMinDb, caps.gainMaxDb))
                             }
                             continue
                         }
@@ -297,7 +284,9 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                                         model.selectBand(hit)
                                         pinchIndex = hit
                                         dragStart = ch.position
-                                        grab = Offset(map.x(node.freqHz), map.y(node.gainDb)) - dragStart
+                                        dragging = true
+                                        grabX = map.x(node.freqHz) - dragStart.x
+                                        gainAtGrab = node.gainDb
                                         nodeGuard.move(ch.uptimeMillis, ch.position, node.freqHz to node.gainDb)
                                         nodeFeel.start(node.freqHz, node.gainDb)
                                         haptics.grab()
@@ -311,20 +300,19 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                                 // Keep each original axis exact until the finger actually moves it.
                                 movedF = movedF || abs(ch.position.x - dragStart.x) > axisSlop
                                 movedG = movedG || (!b.type.isPass && abs(ch.position.y - dragStart.y) > axisSlop)
-                                val pos = ch.position + grab
-                                val rawF = map.f(pos.x)
-                                val rawG = map.g(pos.y)
+                                val x = ch.position.x + grabX
+                                val rawF = map.f(x)
+                                val k = if (b.type.isShelf) 2 else 1
+                                val rawG = gainAtGrab + k * (dragStart.y - ch.position.y) * map.dbPerPx
                                 val f = if (movedF) freqScale.quantize(rawF) else b.freqHz
                                 val g = if (movedG) gScale.quantize(rawG).onGainGrid(gainStep) else b.gainDb
                                 if (f != b.freqHz || g != b.gainDb) moveNode(f, g)
                                 nodeGuard.move(ch.uptimeMillis, ch.position, f to g)
                                 // the plot's or the range's edge pushed past: the edge click plays once even when the node cannot move on
-                                val fx = (pos.x - pad) / (size.width - 2 * pad)
-                                val gy = (pos.y - pad) / (size.height - 2 * pad)
                                 nodeFeel.step(
                                     f, g,
-                                    pushedF = movedF && (fx < 0f || fx > 1f || rawF < freqScale.min || rawF > freqScale.max),
-                                    pushedG = movedG && (gy < 0f || gy > 1f || rawG < gScale.min - 1e-9 || rawG > gScale.max + 1e-9),
+                                    pushedF = movedF && (x < map.left || x > map.right || rawF < freqScale.min || rawF > freqScale.max),
+                                    pushedG = movedG && (rawG < gScale.min - 1e-9 || rawG > gScale.max + 1e-9),
                                     movePx = if (b.type.isPass) abs(ch.positionChangeIgnoreConsumed().x) else ch.positionChangeIgnoreConsumed().getDistance(),
                                     dtMs = ch.uptimeMillis - ch.previousUptimeMillis,
                                     silent = nodeGuard.settling(ch.uptimeMillis),
@@ -335,67 +323,73 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                 }
             },
     ) {
-        val pad = PAD.toPx()
-        val map = PlotMap(size.width, size.height, pad, gainLo, gainHi)
-        for (f in GRID_F) {
-            val x = map.x(f)
-            drawLine(c.grid, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+        val map = PlotMap(size.width, size.height, density, range.value)
+        val ceilingY = ceiling?.takeIf {
+            it >= map.range.lo && it < map.range.hi && (it > 0 || exceeds)
+        }?.let(map::y)
+        if (ceilingY != null) {
+            drawRect(c.sunken, size = Size(size.width, ceilingY), alpha = if (c == DarkPalette) 0.72f else 0.9f)
         }
-        for (g in gridLines) {
-            val y = map.y(g)
-            drawLine(if (g == 0.0) c.track else c.grid, Offset(0f, y), Offset(size.width, y), if (g == 0.0) 1.5.dp.toPx() else 1.dp.toPx())
+        drawAxes(map, c, measurer)
+        if (ceilingY != null) {
+            drawLine(c.textMute, Offset(0f, ceilingY), Offset(size.width, ceilingY), 1.5.dp.toPx())
         }
-        // every label starts just right of its grid line
-        for ((f, s) in LABEL_F) {
-            drawText(measurer, s, Offset(map.x(f) + 4.dp.toPx(), size.height - pad - 12.dp.toPx()), labelStyle)
-        }
-        for ((g, s) in gridLabels) {
-            drawText(measurer, s, Offset(pad - 6.dp.toPx(), map.y(g) - 17.dp.toPx()), labelStyle)
-        }
-
-        val bands: List<Band> = profile.bands
-        // EQ simplified preview: the profile's curve and nodes ghosted (as under A/B bypass), the DAC's curve over them in the accent
-        val preview = dac != null && runCatching { Dsp.responseDb(dac, shelfForm, Dsp.DISPLAY_GRID, dacCurve) }.isSuccess
-        val ghostAlpha = if (bypassed || preview) 0.24f else 1f
-        val response = runCatching { Dsp.responseDb(bands, shelfForm, Dsp.DISPLAY_GRID, curve) }
-        path.reset()
-        val freqs = Dsp.DISPLAY_GRID.freqs
-        if (response.isSuccess) {
-            for (i in curve.indices) {
-                val x = map.x(freqs[i])
-                val y = map.y(curve[i])
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        val ghostAlpha = if (bypassed || dacCurve != null) 0.24f else 1f
+        val stroke = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+        if (curve != null) {
+            if (boundary != null && selection != null) {
+                val rest = if (selection.enabled) boundary else curve
+                map.trace(path, rest, fill = true)
+                drawPath(path, c.text, alpha = ghostAlpha * (if (c == DarkPalette) 0.11f else 0.10f))
+                if (selection.enabled) {
+                    map.trace(path, curve, rest)
+                    drawPath(path, c.accent, alpha = ghostAlpha * 0.34f)
+                    map.trace(path, rest)
+                    drawPath(path, c.textMute, alpha = ghostAlpha, style = Stroke(1.25.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                } else {
+                    map.trace(path, boundary)
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
+                    drawPath(path, c.accent, alpha = ghostAlpha, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
+                }
             }
-            drawPath(path, c.text.copy(alpha = ghostAlpha), style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            map.trace(path, curve)
+            drawPath(path, c.text, alpha = ghostAlpha, style = stroke)
+            if (ceilingY != null && exceeds) clipRect(bottom = ceilingY) {
+                drawPath(path, c.accent, alpha = ghostAlpha,
+                    style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
         } else {
-            curve[0] = Double.NaN // no curve to place dots on
-            val reasons = DeviceFit.blockIssues(model.protocol, profile).ifEmpty { listOfNotNull(response.exceptionOrNull()?.message) }
-            drawText(measurer, UiText.Core(model.protocol.invalidEqHeadline(profile, reasons)).resolve(context), Offset(pad, pad), Type.graph.copy(color = c.text))
+            val reasons = DeviceFit.blockIssues(protocol, profile).ifEmpty { listOfNotNull(response.exceptionOrNull()?.message) }
+            drawText(measurer, UiText.Core(protocol.invalidEqHeadline(profile, reasons)).resolve(context),
+                Offset(map.left, map.top), Type.graph.copy(color = c.text))
         }
-
-        if (preview) {
-            dacPath.reset()
-            for (i in dacCurve.indices) {
-                val x = map.x(freqs[i]); val y = map.y(dacCurve[i])
-                if (i == 0) dacPath.moveTo(x, y) else dacPath.lineTo(x, y)
-            }
-            drawPath(dacPath, c.accent, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        if (dacCurve != null) {
+            map.trace(path, dacCurve)
+            drawPath(path, c.accent, style = stroke)
         }
 
         val r = NODE_RADIUS.toPx()
-        // Draw the dots first so the numbered selection stays on top, at its own draggable gain.
+        val points = map.positions(bands, levels)
         val dots = bands.size > NUMBERED_BANDS
-        if (dots) bands.forEachIndexed { i, b ->
-            if (i != selected) {
-                val center = Offset(map.x(b.freqHz), map.curveY(b, curve))
-                drawCircle((if (b.enabled) c.fill else c.textMute).copy(alpha = ghostAlpha), r / 4f, center)
+        if (dots) {
+            bands.forEachIndexed { i, b ->
+                if (i != selected) drawCircle(if (b.enabled) c.fill else c.textMute, r / 4f, points[i], alpha = ghostAlpha)
+            }
+        } else {
+            for (i in points.indices) for (j in i + 1 until points.size) {
+                val a = map.x(bands[i].freqHz)
+                val b = map.x(bands[j].freqHz)
+                if (points[i].x == a && points[j].x == b) continue
+                if (abs(a - b) < 10.dp.toPx() && (points[i] - points[j]).getDistance() <= 2 * r) {
+                    drawLine(c.track, points[i], points[j], 30.dp.toPx(), cap = StrokeCap.Round, alpha = ghostAlpha)
+                }
             }
         }
         // nodes stand a little above the plot: a small soft shadow under each enabled node
         val shadowA = 0.5f * c.shadowAlpha * ghostAlpha
-        bands.forEachIndexed { i, b ->
-            if (dots && i != selected) return@forEachIndexed
-            val o = Offset(map.x(b.freqHz), map.y(b.gainDb))
+        fun drawNode(i: Int) {
+            val b = bands[i]
+            val o = points[i]
             val sel = i == selected
             val fill = (if (sel) c.accent else c.fill).copy(alpha = ghostAlpha)
             if (b.enabled) {
@@ -410,7 +404,9 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
             val t = measurer.measure(nodeNumber(i), numberStyle)
             drawText(t, color = (if (!b.enabled) fill else if (sel) c.onAccent else c.bg).copy(alpha = ghostAlpha), topLeft = Offset(o.x - t.size.width / 2f, o.y - t.size.height / 2f))
         }
-        if (bypassed) drawLine(c.text, Offset(pad, map.y(0.0)), Offset(size.width - pad, map.y(0.0)), 2.5.dp.toPx(), cap = StrokeCap.Round)
+        if (!dots) for (i in bands.indices) if (i != selected) drawNode(i)
+        if (selection != null) drawNode(selected)
+        if (bypassed) drawLine(c.text, Offset(map.left, map.y(0.0)), Offset(map.right, map.y(0.0)), 2.5.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
@@ -422,36 +418,15 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
 fun DacCurve(bands: List<Band>, modifier: Modifier = Modifier) {
     val c = pal
     val measurer = rememberTextMeasurer(cacheSize = TEXT_CACHE)
-    val curve = remember { DoubleArray(Dsp.DISPLAY_POINTS) }
+    val curve = remember(bands) { runCatching { Dsp.responseDb(bands, ShelfForm.SLOPE) }.getOrNull() }
     val path = remember { Path() }
-    fun displayGain(b: Band) = if (abs(b.gainDb) <= GRID_LIMIT_DB) b.gainDb else 0.0
-    val lo = minOf(-12.0, (bands.minOfOrNull(::displayGain) ?: 0.0).let { kotlin.math.floor(it / 6) * 6 })
-    val hi = maxOf(12.0, (bands.maxOfOrNull(::displayGain) ?: 0.0).let { kotlin.math.ceil(it / 6) * 6 })
-    val gridLines = remember(lo, hi) { gridDb(lo, hi) }
-    val gridLabels = remember(gridLines) { gridLines.filter { it != 0.0 }.map { g -> g to (if (g > 0) "+${g.toInt()}" else "${g.toInt()}") } }
-    val labelStyle = Type.graph.copy(color = c.textMute)
+    val range = animatedRange(PlotRange(-12.0, 12.0).fit(curve))
     Canvas(modifier.testTag("add_curve")) {
-        val pad = PAD.toPx()
-        val map = PlotMap(size.width, size.height, pad, lo, hi)
-        for (f in GRID_F) {
-            val x = map.x(f)
-            drawLine(c.grid, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
-        }
-        for (g in gridLines) {
-            val y = map.y(g)
-            drawLine(if (g == 0.0) c.track else c.grid, Offset(0f, y), Offset(size.width, y), if (g == 0.0) 1.5.dp.toPx() else 1.dp.toPx())
-        }
-        for ((f, s) in LABEL_F) drawText(measurer, s, Offset(map.x(f) + 4.dp.toPx(), size.height - pad - 12.dp.toPx()), labelStyle)
-        for ((g, s) in gridLabels) drawText(measurer, s, Offset(pad - 6.dp.toPx(), map.y(g) - 17.dp.toPx()), labelStyle)
-        val response = runCatching { Dsp.responseDb(bands, io.github.chronosauros.contour.core.ShelfForm.SLOPE, Dsp.DISPLAY_GRID, curve) }
-        if (response.isSuccess) {
-            path.reset()
-            val freqs = Dsp.DISPLAY_GRID.freqs
-            for (i in curve.indices) {
-                val x = map.x(freqs[i]); val y = map.y(curve[i])
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            drawPath(path, c.text, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val map = PlotMap(size.width, size.height, density, range.value)
+        drawAxes(map, c, measurer)
+        if (curve != null) {
+            map.trace(path, curve)
+            drawPath(path, c.text, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
 }

@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 class FiioGaiaSessionTest {
     private val fw63 = GaiaFixtures.load("retro-nano-fw63-session.txt")
     private val fw67 = GaiaFixtures.load("retro-nano-fw67-session.txt")
-    private val target = DeviceTarget.RETRO_NANO_BT
+    private val target = TestDac.RETRO_NANO_BT
     private val config = requireNotNull(target.fiio)
     private val codec = FiioCodec(config)
 
@@ -451,8 +451,8 @@ class FiioGaiaSessionTest {
 
     @Test fun `the record carries the Bluetooth block and the target shows it only with the switch on`() {
         // follows its switch, as the other tester switches' tests do: true on the Beta branch, false in a release
-        if (RetroNanoBluetooth.RETRO_NANO_BT_TESTER) assertEquals(config.bluetooth, DeviceTarget.RETRO_NANO.bluetooth, "with the switch true the target exposes the record's Bluetooth block")
-        else assertEquals(null, DeviceTarget.RETRO_NANO.bluetooth, "with the switch false the target exposes no Bluetooth transport")
+        if (RetroNanoBluetooth.enabled) assertEquals(config.bluetooth, TestDac.RETRO_NANO.bluetooth, "with the switch true the target exposes the record's Bluetooth block")
+        else assertEquals(null, TestDac.RETRO_NANO.bluetooth, "with the switch false the target exposes no Bluetooth transport")
         val bt = requireNotNull(config.bluetooth)
         assertEquals("rfcomm", bt.transport)
         assertEquals("00001101-0000-1000-8000-00805f9b34fb", bt.sdpUuid)
@@ -465,8 +465,8 @@ class FiioGaiaSessionTest {
         assertEquals(1500, bt.ackTimeoutMs)
         assertTrue(bt.types.keys.all { it in config.typeCodes })
         // the rest of the FiiO family has no Bluetooth block, and a session needs one
-        assertTrue(FiioCatalog.rules.filter { it.productName != config.productName }.all { it.bluetooth == null })
-        assertFailsWith<IllegalArgumentException> { FiioGaiaSession(DeviceTarget.KA15, GaiaFakeUnit()) }
-        assertFailsWith<IllegalArgumentException> { FiioGaiaSession(DeviceTarget.MICRO, GaiaFakeUnit()) }
+        assertTrue(FiioFixtures.rules.filter { it.productName != config.productName }.all { it.bluetooth == null })
+        assertFailsWith<IllegalArgumentException> { FiioGaiaSession(TestDac.KA15, GaiaFakeUnit()) }
+        assertFailsWith<IllegalArgumentException> { FiioGaiaSession(TestDac.MICRO, GaiaFakeUnit()) }
     }
 }

@@ -286,7 +286,7 @@ function slot(k, animate = false) {
   // Fresh animation on consecutive taps. Only the latest tap may confirm.
   void transfer.offsetWidth;
   transfer.classList.add('saving');
-  transfer.querySelector('span').textContent = t('SAVING TO DAC');
+  transfer.querySelector('span').textContent = t('READING THE DAC');
   transfer.setAttribute('aria-label', t('Switching to {name}').replace('{name}', title));
   slotTimer = setTimeout(complete, 1050);
 }

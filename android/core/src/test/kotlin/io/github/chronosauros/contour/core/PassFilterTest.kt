@@ -21,7 +21,7 @@ class PassFilterTest {
     private val stop = listOf(FilterType.NOTCH, FilterType.BAND_STOP)
     private val codes = mapOf(FilterType.PEAK to 0, FilterType.LOW_SHELF to 1, FilterType.HIGH_SHELF to 2,
         FilterType.BAND_PASS to 3, FilterType.LOW_PASS to 4, FilterType.HIGH_PASS to 5, FilterType.ALL_PASS to 6)
-    private val passDevices = listOf(FiioCatalog.K13, FiioCatalog.TINY_A)
+    private val passDevices = listOf(FiioFixtures.K13, FiioFixtures.TINY_A)
     private fun band(type: FilterType, gain: Double = 0.0, f: Double = 100.0, q: Double = 1.0) = Band("t-${type.name}", type, f, gain, q)
     private fun plan(c: FiioCodec, bands: List<Band>) =
         c.planOnExplicitSend(c.padToDeviceCount(bands), 0.0, c.config.userSlots.min(), explicitUserAction = true)
@@ -122,8 +122,8 @@ class PassFilterTest {
             assertFailsWith<IllegalArgumentException> { WalkPlay.typeCode(t) }
             for (config in passDevices) assertFailsWith<IllegalArgumentException> { plan(FiioCodec(config), listOf(band(t))) }
             val profile = Profile("p", "stop", bands = listOf(band(t)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
-            for (row in DeviceTarget.usbRows()) {
-                val target = requireNotNull(DeviceTarget.ofRecord(row.recordId))
+            for (row in TestDac.usbRows()) {
+                val target = requireNotNull(TestDac.ofRecord(row.recordId))
                 if (t !in target.caps.types) assertTrue(target.issues(profile).isNotEmpty(), "${row.recordId} accepted $t")
             }
         }
@@ -161,36 +161,36 @@ class PassFilterTest {
             assertEquals(codes, c.typeCodes, c.productName)
             FiioCodec(c) // configuration invariants
         }
-        assertEquals(codes.keys, DeviceTarget.K13.caps.types)
-        assertEquals(codes.keys, DeviceTarget.MELODY.caps.types) // since the phone run 25.10.2026 (SnowSkyMelody.PASS_FILTERS_VERIFIED)
-        assertEquals(codes.keys, DeviceTarget.TINY_A.caps.types)
-        assertEquals(codes.keys, DeviceTarget.KA15.caps.types) // since the phone run 25.10.2026 (FiioKa15.PASS_FILTERS_VERIFIED)
-        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), FiioCatalog.KA15.typeCodes.keys) // the record itself
+        assertEquals(codes.keys, TestDac.K13.caps.types)
+        assertEquals(codes.keys, TestDac.MELODY.caps.types) // since the phone run 25.10.2026 ((FilterType.LOW_PASS in TestDac.MELODY.caps.types))
+        assertEquals(codes.keys, TestDac.TINY_A.caps.types)
+        assertEquals(codes.keys, TestDac.KA15.caps.types) // since the phone run 25.10.2026 ((FilterType.LOW_PASS in TestDac.KA15.caps.types))
+        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), FiioFixtures.KA15.typeCodes.keys) // the record itself
     }
 
-    @Test fun `the Melody's four pass types are proven by SnowSkyMelody's flag, use the Tiny A's type bytes, and melody(true) is the same target`() {
-        assertTrue(SnowSkyMelody.PASS_FILTERS_VERIFIED) // Nothing Phone 25.10.2026: LP, HP, BP, AP written as 4, 5, 3, 6 and read back VERIFIED
-        assertEquals(pass.toSet(), SnowSkyMelody.PASS_TYPE_CODES.keys)
-        assertEquals(codes.filterKeys { it in pass }, SnowSkyMelody.PASS_TYPE_CODES)
-        assertEquals(FiioCatalog.TINY_A.typeCodes.filterKeys { it in pass }, SnowSkyMelody.PASS_TYPE_CODES)
+    @Test fun `the Melody editor offers all four pass types with the Tiny A type codes`() {
+        assertTrue((FilterType.LOW_PASS in TestDac.MELODY.caps.types)) // Nothing Phone 25.10.2026: LP, HP, BP, AP written as 4, 5, 3, 6 and read back VERIFIED
+        assertEquals(pass.toSet(), FiioFixtures.MELODY.typeCodes.filterKeys { it.isPass || it == FilterType.BAND_PASS || it == FilterType.ALL_PASS }.keys)
+        assertEquals(codes.filterKeys { it in pass }, FiioFixtures.MELODY.typeCodes.filterKeys { it.isPass || it == FilterType.BAND_PASS || it == FilterType.ALL_PASS })
+        assertEquals(FiioFixtures.TINY_A.typeCodes.filterKeys { it in pass }, FiioFixtures.MELODY.typeCodes.filterKeys { it.isPass || it == FilterType.BAND_PASS || it == FilterType.ALL_PASS })
         val profile = Profile("p", "x", bands = listOf(band(FilterType.LOW_PASS, f = 1000.0, q = 0.71)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
         // proven: every build, release and beta included, offers the seven; the pass types are written as FiiO's type bytes with gain 0
         for (ch in listOf(BuildChannel.RELEASE, BuildChannel.PERF)) Proven.asChannel(ch) {
-            assertTrue(SnowSkyMelody.passFiltersOn, "$ch")
-            assertEquals(codes.keys, DeviceTarget.MELODY.caps.types, "$ch"); assertEquals(codes, DeviceTarget.MELODY.fiio!!.typeCodes, "$ch")
-            assertEquals(emptyList(), DeviceTarget.MELODY.issues(profile), "$ch")
-            val c = FiioCodec(DeviceTarget.MELODY.fiio!!)
+            assertTrue((FilterType.LOW_PASS in TestDac.MELODY.caps.types), "$ch")
+            assertEquals(codes.keys, TestDac.MELODY.caps.types, "$ch"); assertEquals(codes, TestDac.MELODY.fiio!!.typeCodes, "$ch")
+            assertEquals(emptyList(), TestDac.MELODY.issues(profile), "$ch")
+            val c = FiioCodec(TestDac.MELODY.fiio!!)
             for (t in pass) {
                 val r = plan(c, listOf(band(FilterType.PEAK, 1.0, 50.0, 1.0), band(t, 3.5, 250.0, 0.7))).expected.bands[1]
                 assertEquals(codes.getValue(t), r.typeCode, "$ch $t"); assertEquals(0, r.gainTenths, "$ch $t")
             }
             // the other FiiO DACs: the KA15 has its own flag (proven the same day, ProvenTest), the Tiny A has the seven from its record
-            assertEquals(codes.keys, DeviceTarget.KA15.caps.types, "$ch")
-            assertEquals(codes.keys, DeviceTarget.TINY_A.caps.types)
+            assertEquals(codes.keys, TestDac.KA15.caps.types, "$ch")
+            assertEquals(codes.keys, TestDac.TINY_A.caps.types)
         }
         // melody(true) (the bench's `--pass-filters`) is the same seven whatever the flag says
         Proven.asChannel(BuildChannel.RELEASE) {
-            assertEquals(codes.keys, DeviceTarget.melody(true).caps.types); assertEquals(emptyList(), DeviceTarget.melody(true).issues(profile))
+            assertEquals(codes.keys, editorsFor()["snowsky-melody"].caps.types); assertEquals(emptyList(), editorsFor()["snowsky-melody"].issues(profile))
         }
     }
 
@@ -218,29 +218,29 @@ class PassFilterTest {
             assertFailsWith<IllegalArgumentException> { plan(c, listOf(band(FilterType.PEAK, 99.0))) }
         }
         val profile = Profile("p", "hp", bands = listOf(band(FilterType.HIGH_PASS, gain = 40.0)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
-        assertEquals(emptyList(), DeviceTarget.K13.issues(profile))
-        assertEquals(emptyList(), DeviceTarget.TINY_A.issues(profile))
+        assertEquals(emptyList(), TestDac.K13.issues(profile))
+        assertEquals(emptyList(), TestDac.TINY_A.issues(profile))
     }
 
     @Test fun `a pass filter takes no shelf Q scale or shelf compensation, a shelf still does`() {
         // The KA15 is the device with a shelf Q scale; its Q range for pass types is the plain one.
-        assertEquals(DeviceTarget.KA15.caps.qMin..DeviceTarget.KA15.caps.qMax, DeviceTarget.KA15.qRange(FilterType.HIGH_PASS))
-        assertEquals(DeviceTarget.KA15.caps.qMin..DeviceTarget.KA15.caps.qMax, DeviceTarget.KA15.qRange(FilterType.ALL_PASS))
-        assertTrue(DeviceTarget.KA15.qRange(FilterType.LOW_SHELF).endInclusive < DeviceTarget.KA15.caps.qMax)
-        val scaled = FiioCodec(FiioCatalog.K13.copy(shelfQScale = Math.sqrt(2.0), typeCodes = codes)) // a synthetic DAC with both
+        assertEquals(TestDac.KA15.caps.qMin..TestDac.KA15.caps.qMax, TestDac.KA15.qRange(FilterType.HIGH_PASS))
+        assertEquals(TestDac.KA15.caps.qMin..TestDac.KA15.caps.qMax, TestDac.KA15.qRange(FilterType.ALL_PASS))
+        assertTrue(TestDac.KA15.qRange(FilterType.LOW_SHELF).endInclusive < TestDac.KA15.caps.qMax)
+        val scaled = FiioCodec(FiioFixtures.K13.copy(shelfQScale = Math.sqrt(2.0), typeCodes = codes)) // a synthetic DAC with both
         val p = scaled.planOnExplicitSend(scaled.padToDeviceCount(listOf(band(FilterType.HIGH_PASS, q = 2.0), band(FilterType.LOW_SHELF, 1.0, q = 2.0))), 0.0, 160, true)
         assertEquals(200, p.expected.bands[0].qHundredths) // pass: Q as is
         assertEquals(283, p.expected.bands[1].qHundredths) // shelf: Q * sqrt(2)
     }
 
     @Test fun `the KA15's record still holds the four pass types, and the app takes them since its flag turned true`() {
-        assertTrue(FiioKa15.PASS_FILTERS_VERIFIED) // Nothing Phone 25.10.2026: LP, HP, BP, AP written as 4, 5, 3, 6 and read back VERIFIED
-        val record = FiioCodec(FiioCatalog.KA15)
+        assertTrue((FilterType.LOW_PASS in TestDac.KA15.caps.types)) // Nothing Phone 25.10.2026: LP, HP, BP, AP written as 4, 5, 3, 6 and read back VERIFIED
+        val record = FiioCodec(FiioFixtures.KA15)
         for (t in pass) assertFailsWith<IllegalArgumentException> { plan(record, listOf(band(FilterType.PEAK), band(t))) }
-        val app = FiioCodec(DeviceTarget.KA15.fiio!!)
+        val app = FiioCodec(TestDac.KA15.fiio!!)
         for (t in pass) {
             val profile = Profile("p", "x", bands = listOf(band(t, f = 1000.0, q = 0.71)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
-            assertEquals(emptyList(), DeviceTarget.KA15.issues(profile), "$t")
+            assertEquals(emptyList(), TestDac.KA15.issues(profile), "$t")
             val r = plan(app, listOf(band(FilterType.PEAK, 1.0, 50.0, 1.0), band(t, 3.5, 250.0, 0.7))).expected.bands[1]
             assertEquals(codes.getValue(t), r.typeCode, "$t"); assertEquals(0, r.gainTenths, "$t")
         }
@@ -248,20 +248,20 @@ class PassFilterTest {
 
     @Test fun `Protocol Max and the Micro take LP and HP only since 25 October 2026 and 10 November 2026, and the WalkPlay encoder never maps BP or AP to a peak`() {
         for (t in pass) {
-            val plan = DeviceProtocol.MAX.plan(listOf(band(t)), null)
+            val plan = WalkCase.MAX.plan(listOf(band(t)), null)
             if (t == FilterType.LOW_PASS || t == FilterType.HIGH_PASS) assertIs<DevicePlan.Ready>(plan, "Max $t") else assertIs<DevicePlan.Rejected>(plan, "Max $t")
         }
         // the Max's LP and HP are ProtocolMax.CANDIDATES_VERIFIED's (the phone run of 10.11.2026): without them the Max refuses all four
-        for (t in pass) assertIs<DevicePlan.Rejected>(DeviceProtocol.MAX.plan(listOf(band(t)), null, ProtocolMax.capabilities(false, false)), "Max without the candidates $t")
+        for (t in pass) assertIs<DevicePlan.Rejected>(WalkCase.MAX.plan(listOf(band(t)), null, ProtocolMax.capabilities(false, false)), "Max without the candidates $t")
         for (t in pass) {
-            val plan = DeviceProtocol.MICRO.plan(listOf(band(t)), null)
+            val plan = WalkCase.MICRO.plan(listOf(band(t)), null)
             if (t == FilterType.LOW_PASS || t == FilterType.HIGH_PASS) assertIs<DevicePlan.Ready>(plan, "Micro $t") else assertIs<DevicePlan.Rejected>(plan, "Micro $t")
         }
         assertFailsWith<IllegalArgumentException> { WalkPlay.typeCode(FilterType.BAND_PASS) }
         assertFailsWith<IllegalArgumentException> { WalkPlay.typeCode(FilterType.ALL_PASS) }
         assertEquals(4, WalkPlay.typeCode(FilterType.LOW_PASS)); assertEquals(5, WalkPlay.typeCode(FilterType.HIGH_PASS))
-        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), DeviceProtocol.MICRO.caps.types)
-        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), DeviceProtocol.MAX.caps.types)
+        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), WalkCase.MICRO.caps.types)
+        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), WalkCase.MAX.caps.types)
     }
 
     // ---- reading a pass band back from the DAC ----------------------------------------------------------------
@@ -277,7 +277,7 @@ class PassFilterTest {
     }
 
     @Test fun `K13 readback after HIGH PASS imports as HIGH PASS 100 Hz Q 1 at 0 dB`() {
-        val c = FiioCodec(FiioCatalog.K13)
+        val c = FiioCodec(FiioFixtures.K13)
         // The data bytes are the K13 reply captured with FiiO's web app on 14.10.2026: `15 08 02 00 00 00 64 00 64 05`.
         val snapshot = k13Snapshot(c, 2, listOf(0x02, 0x00, 0x00, 0x00, 0x64, 0x00, 0x64, 0x05))
         assertEquals(FiioRegisters(2, 100, 0, 100, 5), snapshot.bands[2])
@@ -291,7 +291,7 @@ class PassFilterTest {
 
     @Test fun `a pass band with a nonzero gain register is rejected with its band type and gain, never loaded`() {
         for ((gain, shown) in listOf(30 to "+3.0", -25 to "-2.5")) for ((type, name) in listOf(5 to "HIGH PASS", 4 to "LOW PASS", 3 to "BAND PASS", 6 to "ALL PASS")) {
-            val c = FiioCodec(FiioCatalog.K13)
+            val c = FiioCodec(FiioFixtures.K13)
             val snapshot = k13Snapshot(c, 2, listOf(0x02) + pair(gain and 0xFFFF) + pair(100) + pair(100) + listOf(type))
             val e = assertFailsWith<IllegalArgumentException> { c.importExact(snapshot) }
             assertEquals("Band 3: $name has gain $shown dB on the DAC; Contour keeps pass filters at 0 dB", e.message)
@@ -300,7 +300,7 @@ class PassFilterTest {
             assertEquals(e.message, assertFailsWith<IllegalArgumentException> { state.importExact() }.message)
         }
         // A peak with a gain is of course still imported.
-        val c = FiioCodec(FiioCatalog.K13)
+        val c = FiioCodec(FiioFixtures.K13)
         assertEquals(3.0, c.importExact(k13Snapshot(c, 2, listOf(0x02) + pair(30) + pair(100) + pair(100) + listOf(0))).bands[2].gainDb)
     }
 

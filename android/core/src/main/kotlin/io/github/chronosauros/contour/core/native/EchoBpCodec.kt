@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.core.native
 
+import io.github.chronosauros.contour.family.moondrop.FreeDspMiniCodec
 /**
  * The Moondrop Echo-BP (USB 35D8:0F05, https://github.com/Chronosauros/contour/issues/63), READ ONLY: the frames and the reply fields of its class in the MOONDROP Hub (https://hub.moondroplab.com, script `assets/index-CWAwIwfA.js` read 07.12.2026; its class `Bi` =
  * Echo-BP, productId 3845, reportId 75 (0x4B), peqCount 32, `peqPayloadOffset` 20, over the class `_a` and the base `Mm` of the Dawn family). Nothing else is built here: the whole read is three queries, and [isRead] is the allow-list of the frames the unknown-DAC read may send.

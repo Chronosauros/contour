@@ -7,16 +7,23 @@ import android.content.Intent
 import android.net.Uri
 import io.github.chronosauros.contour.core.BuildChannel
 import io.github.chronosauros.contour.core.Proven
+import io.github.chronosauros.contour.MainActivity
 import io.github.chronosauros.contour.R
+import io.github.chronosauros.contour.session.TesterReport.Delivery
 
 /**
  * Opens a report link: the browser takes the page; when nothing takes it (no browser, a link the browser refuses), the same link goes to the system share menu,
  * which has Copy too, so a REPORT never ends with nothing (audit point 3 of the reporting review, 09.12.2026; the owner's pick for 1.9.6 "Otwórz menu Udostępnij").
  * Every REPORT and SEND REPORT goes through here: the sheet after the unplug check and the TEST DAC page ([TestWatch.open]), REPORT THIS DAC and ADD TO CONTOUR.
- * A [Context] that is not an Activity starts both in a new task (up to 1.9.6-test2 the application context without it made Android refuse the page, GitHub #12).
+ * A file needs the activity that owns the document picker. For links a non-activity [Context] starts a new task (up to 1.9.6-test2 the application context without it made Android refuse the page, GitHub #12).
  */
 object ReportLink {
-    enum class Opened { PAGE, SHARED, NONE }
+    enum class Opened { PAGE, SHARED, FILE, NONE }
+
+    fun open(context: Context, delivery: Delivery): Opened = when (delivery) {
+        is Delivery.Url -> open(context, delivery.url)
+        is Delivery.File -> (context.activity() as? MainActivity)?.reportFiles?.open(delivery) ?: Opened.NONE
+    }
 
     /** Review hook only (`--es reportpage none`, perf builds): the page is treated as not opened, so the share menu shows. */
     @Volatile var reviewNoPage = false
@@ -33,7 +40,7 @@ object ReportLink {
 
     /** The message after a REPORT: none when the page opened, [R.string.report_link_shared] when the link went to the share menu, [none] when nothing opened. */
     fun message(opened: Opened, none: Int): Int? = when (opened) {
-        Opened.PAGE -> null
+        Opened.PAGE, Opened.FILE -> null
         Opened.SHARED -> R.string.report_link_shared
         Opened.NONE -> none
     }

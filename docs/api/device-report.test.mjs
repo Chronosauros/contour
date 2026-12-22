@@ -331,12 +331,13 @@ test('POST accepts KEYX, 31B2:0111, RETRO NANO and other names on 3302:29E3', as
 test('no device record, USB name alias or alternate ID is rejected', async () => {
   resetEnv();
   const dir = fileURLToPath(new URL('../../devices/', import.meta.url));
-  const hex = (id) => id.replace(/^0x/i, '').toUpperCase();
+  const hex = (id) => id.toString(16).padStart(4, '0').toUpperCase();
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
-    const { usb } = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-    for (const id of [usb, ...(usb.altIds || [])]) {
-      const pair = hex(id.vid || usb.vid) + ':' + hex(id.pid);
-      for (const name of [id.productName, ...(id.nameAliases || [])]) {
+    const { transports } = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    const { usb, altIds = [] } = transports.find((t) => t.kind === 'usb-hid');
+    for (const id of [usb, ...altIds]) {
+      const pair = hex(id.vid) + ':' + hex(id.pid);
+      for (const name of [id.productName || 'unknown', ...(id.nameAliases || [])]) {
         const res = await call({ method: 'GET', url: lookupUrl(pair, name), type: null });
         const identity = file + ' ' + pair + ' ' + name;
         assert.equal(res.status, 200, identity);
@@ -806,6 +807,39 @@ test('KT probes keep raw frames and reject impossible gains', async () => {
   }
 });
 
+test('the trial of KT Micro and FiiO passes the page and the API byte for byte, without a slot or firmware nobody read', async () => {
+  resetEnv();
+  const { validateReport } = require('../shared/webhid-probe.js');
+  const kt = (op, a, b) => `26000000${op}00${a}27000000${op}00${b}`;
+  const steps = {
+    kt: { before: kt('52', '14002c01', 'c6020000'), test: kt('57', 'f6ffe803', 'e8030000'), back: kt('52', 'f6ffe803', 'e8030000'),
+      restore: kt('57', '14002c01', 'c6020000'), restored: kt('52', '14002c01', 'c6020000') },
+    fiio: { before: 'bb0b0009150800000001040064003bee', test: 'aa0a000a150800fff603e80064002cee', back: 'bb0b000b150800fff603e80064004dee',
+      restore: 'aa0a000c150800000001040064005eee', restored: 'bb0b000d150800000001040064006fee' },
+  };
+  for (const [family, bytes] of Object.entries(steps)) {
+    const unit = 'ab'.repeat(32);
+    const trial = { build: 90, ver: '2.0.0', attempt: 'cd'.repeat(16), unit, ...bytes, sendBuild: 90, sendUnit: unit, coldBuild: 90, coldUnit: unit };
+    const report = { ...v2App, trial: { ...trial, serial: 'SN123', localUnitKey: 'secret' } };
+    const page = validateReport(report);
+    assert.equal(page.ok, true, page.reason);
+    assert.deepEqual(page.report.trial, trial, family);
+    const sent = await call({ body: { report: page.report } });
+    assert.equal(sent.status, 200);
+    assert.deepEqual(extractV2Json(sent.json.body).trial, trial, family);
+    // The three outcomes of the unit check pass. Anything else is dropped and never rejects the report.
+    for (const unitCheck of ['same', 'none', 'changed', 'SN123', '', 1, null, ['same']]) {
+      const marked = validateReport({ ...v2App, trial: { ...trial, unitCheck } });
+      assert.equal(marked.ok, true);
+      const expected = ['same', 'none', 'changed'].includes(unitCheck) ? { ...trial, unitCheck } : trial;
+      assert.deepEqual(marked.report.trial, expected);
+      const direct = await call({ body: { report: { ...v2App, trial: { ...trial, unitCheck } } } });
+      assert.equal(direct.status, 200);
+      assert.deepEqual(extractV2Json(direct.json.body).trial, expected);
+    }
+  }
+});
+
 test('probe refusals identify the field and range', async () => {
   resetEnv();
   for (const [field, value, range] of [['preampDb', 45, '-128 to 32'], ['preampDb', -129, '-128 to 32'], ['bandCount', 200, '0 to 32']]) {
@@ -847,7 +881,7 @@ test('v2 schema boundary rejections and webhid-probe.js interoperability', async
   assert.equal(res.json.test, true);
 });
 
-test('honeypot, origin allow-list, HTTP method, content-type, 32 KB body limit and rate-limit', async () => {
+test('honeypot, origin allow-list, HTTP method, content-type, 256 KB body limit and rate-limit', async () => {
   resetEnv();
 
   // Honeypot
@@ -904,15 +938,15 @@ test('honeypot, origin allow-list, HTTP method, content-type, 32 KB body limit a
   const mediumRes = await call({ raw: mediumRaw });
   assert.equal(mediumRes.status, 200);
 
-  // Payload > 32 KB via Content-Length -> 413 too_large
-  const hugeRaw = JSON.stringify({ report: v2Web, pad: 'x'.repeat(33 * 1024) });
+  // Payload > 256 KB via Content-Length -> 413 too_large
+  const hugeRaw = JSON.stringify({ report: v2Web, pad: 'x'.repeat(257 * 1024) });
   const r413Header = await call({ raw: hugeRaw });
   assert.equal(r413Header.status, 413);
   assert.equal(r413Header.json.error, 'too_large');
 
-  // Payload > 32 KB via streamed chunks with spoofed small Content-Length -> 413 too_large
+  // Payload > 256 KB via streamed chunks with spoofed small Content-Length -> 413 too_large
   const r413Stream = await call({
-    chunks: ['{"pad":"', 'x'.repeat(20 * 1024), 'y'.repeat(15 * 1024), '"}'],
+    chunks: ['{"pad":"', 'x'.repeat(245 * 1024), 'y'.repeat(15 * 1024), '"}'],
     contentLength: 100,
   });
   assert.equal(r413Stream.status, 413);
@@ -1229,7 +1263,7 @@ test('refused requests log one console.warn line with the error code, the status
 
     // too large and the rate limit
     lines.length = 0;
-    const big = await call({ raw: 'x'.repeat(40000) });
+    const big = await call({ raw: 'x'.repeat(256 * 1024 + 1) });
     assert.equal(big.status, 413);
     const ip = '198.19.0.1';
     for (let i = 0; i < 5; i++) await call({ body: { report: v2App }, ip });
@@ -1795,4 +1829,59 @@ test('lookup: its own limit of 30 per IP per hour, apart from the 5 sends per ho
   const ip2 = '203.0.113.78';
   for (let i = 0; i < 5; i += 1) await call({ body: { report: v2App }, ip: ip2 });
   assert.equal((await call({ method: 'GET', url: lookupUrl('3302:4362', 'Limit DAC'), type: null, ip: ip2 })).status, 200);
+});
+
+test('v2 accepts 120 full exchanges above 32 KiB and strips nested identifying fields', async () => {
+  resetEnv();
+  const hex = 'AB'.repeat(63) + '00';
+  const frames = Array.from({ length: 120 }, (_, gapMs) => ({
+    op: 'READ', mode: 'READ_ONLY', tx: hex, rx: hex, gapMs,
+  }));
+  const replay = { format: 'contour-replay-v1', frames };
+  const raw = JSON.stringify({ report: { ...v2App, replay } });
+  assert.ok(Buffer.byteLength(raw) > 32768 && Buffer.byteLength(raw) < 256 * 1024);
+  const pii = { serial: 'hidden', mac: 'hidden', email: 'hidden', profiles: ['hidden'],
+    slotNames: ['hidden'], filePath: 'hidden', unknown: '\x60</details>' };
+  const res = await call({ body: { report: { ...v2App, ...pii,
+    replay: { ...replay, ...pii, frames: frames.map(f => ({ ...f, ...pii })) } } } });
+  assert.equal(res.status, 200);
+  assert.deepEqual(extractV2Json(res.json.body).replay, replay);
+  assert.ok(!res.json.body.includes('hidden'));
+  assert.equal(res.json.body.match(/<\/details>/g).length, 1);
+  const padded = raw.padEnd(256 * 1024 - (Buffer.byteLength(raw) - raw.length));
+  assert.equal((await call({ raw: padded })).status, 200);
+  assert.equal((await call({ raw: padded + ' ' })).status, 413);
+});
+
+test('rejects invalid replay format, types, URL, markup, odd hex and out-of-range values', async () => {
+  resetEnv();
+  const frame = { op: 'SAVE', mode: 'PERSISTENT', dir: 'TX', tx: '00FF', reportId: 7 };
+  const replay = { format: 'contour-replay-v1', frames: [frame] };
+  for (const bad of [{ format: 'v2' }, { frames: Array(2049).fill(frame) }, { frames: {} },
+    ...[{ op: 'https://example.test' }, { op: '\x60</details>' }, { tx: '0' }, { tx: 0 },
+      { dir: 'RX' }, { mode: {} }, { gapMs: -1 }, { elapsedMs: 1.5 }, { reportId: 256 }]
+      .map(change => ({ frames: [{ ...frame, ...change }] }))]) {
+    const res = await call({ body: { report: { ...v2App, replay: { ...replay, ...bad } } } });
+    assert.equal(res.status, 400);
+    assert.equal(res.json.error, 'bad_replay');
+  }
+});
+
+test('a full 512-frame ring survives both new and duplicate issue delivery in ordered blocks', async () => {
+  const frames = Array.from({ length: 512 }, (_, gapMs) => ({
+    op: 'READ', mode: 'READ_ONLY', dir: 'RX', transport: 'USB_HID', reportId: 7, rx: '00'.repeat(64), gapMs,
+  }));
+  const report = { ...v2App, replay: { format: 'contour-replay-v1', frames } };
+  for (const items of [[], [dupItem(77, 'Truthear KEYX')]]) {
+    const { res, calls } = await fileLive(report, { items });
+    assert.equal(res.status, 200);
+    assert.ok(calls.length > 1);
+    const actual = calls.flatMap(({ body, url }, i) => {
+      if (i) assert.ok(url.endsWith('/issues/77/comments'));
+      assert.ok(body.body.length <= 60000);
+      assert.ok(body.body.includes('Replay ' + (i + 1) + '/' + calls.length));
+      return extractV2Json(body.body).replay.frames;
+    });
+    assert.deepEqual(actual, frames);
+  }
 });

@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.core.native
 
+import kotlin.math.roundToLong
 import io.github.chronosauros.contour.core.Band
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -8,7 +9,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -71,7 +71,7 @@ object UnderTestReport {
     private fun band(i: Int, b: Band) = buildJsonObject {
         put("i", i)
         put("type", b.type.name)
-        put("f", Math.round(b.freqHz.coerceIn(0.0, 4294967295.0)))
+        put("f", b.freqHz.coerceIn(0.0, 4294967295.0).roundToLong())
         put("g", b.gainDb.coerceIn(-1000.0, 1000.0))
         put("q", b.q.coerceIn(0.0, 100000.0))
         put("enabled", b.enabled)

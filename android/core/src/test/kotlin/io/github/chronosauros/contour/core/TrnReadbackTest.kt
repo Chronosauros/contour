@@ -30,7 +30,7 @@ class TrnReadbackTest {
     )
     private val versionReply = report("4b 80 0c 00 30 2e 35")          // "0.5"
     private val synthPreamp = report("4b 80 03 02 00 fc")             // SYNTHETIC: -4 dB
-    private val trn = DeviceProtocol.TRN
+    private val trn = WalkCase.TRN
 
     private class State(val firmware: String, val slot: Int, val bands: List<WalkPlay.DeviceBand>, val preampDb: Int)
 
@@ -191,8 +191,8 @@ class TrnReadbackTest {
 
     @Test
     fun `FROM DAC on the Protocol Max is untouched, a flat state still loads`() {
-        val flat = DeviceProtocol.MAX.flatPlan().bands.map { DeviceProtocol.MAX.parseBand(WalkPlay.bandWriteReport(it, 0).also { r -> r[1] = WalkPlay.READ.toByte(); r[3] = 0 }, it.index) }
-        assertTrue(DeviceProtocol.MAX.importExact(flat, 0) is DacImport.Ready)
+        val flat = WalkCase.MAX.flatPlan().bands.map { WalkCase.MAX.parseBand(WalkPlay.bandWriteReport(it, 0).also { r -> r[1] = WalkPlay.READ.toByte(); r[3] = 0 }, it.index) }
+        assertTrue(WalkCase.MAX.importExact(flat, 0) is DacImport.Ready)
     }
 
     @Test
@@ -214,7 +214,7 @@ class TrnReadbackTest {
 
     @Test
     fun `the Protocol Max read has the TRN's register-format tolerance, the plan keeps the caps`() {
-        val max = DeviceProtocol.MAX
+        val max = WalkCase.MAX
         fun reply(w: WalkPlay.BandWrite) = WalkPlay.bandWriteReport(w, 0).also { it[1] = WalkPlay.READ.toByte(); it[3] = 0 }
         // what a unit can hold: 9300 Hz Q 2.0 -10.4 dB (the TRN tester's band) and bands past the offered +-12 dB: all read, the ones outside the offered ranges are not sent back as they are
         for (w in listOf(WalkPlay.BandWrite(7, 9300.0, -2662 / 256.0, 2.0, WalkPlay.TYPE_PK), WalkPlay.BandWrite(7, 1000.0, 13.0, 1.0, WalkPlay.TYPE_PK),
@@ -268,7 +268,7 @@ class TrnReadbackTest {
         // still no preamp reply: a write-direction report, another command's reply; the Max keeps its strict header
         assertFailsWith<IllegalArgumentException> { trn.parsePreamp(report("4b 01 03 02 00 fc")) }
         assertFailsWith<IllegalArgumentException> { trn.parsePreamp(report("4b 80 19 02 00 01")) }
-        assertEquals("Invalid preamp header", assertFailsWith<IllegalArgumentException> { DeviceProtocol.MAX.parsePreamp(fw05) }.message)
+        assertEquals("Invalid preamp header", assertFailsWith<IllegalArgumentException> { WalkCase.MAX.parsePreamp(fw05) }.message)
     }
 
     @Test

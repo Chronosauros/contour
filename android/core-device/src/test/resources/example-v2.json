@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 2,
+  "id": "example-dac",
+  "name": "Example DAC",
+  "shortName": "Example",
+  "vendor": "Example",
+  "family": "fiio",
+  "variant": "example",
+  "stage": "beta",
+  "addedAt": "2024-02-29",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "beta",
+      "readOnly": false,
+      "usb": {"vid": 1, "pid": 2, "productName": "Example", "nameAliases": ["Example II"], "matchByName": true},
+      "altIds": [{"vid": 1, "pid": 3, "productName": "Example UAC1", "readOnly": true}],
+      "platformLimits": {"web": ["no-reset"]}
+    },
+    {"kind": "bt-rfcomm", "stage": "report", "readOnly": true, "idleCloseMs": 800}
+  ],
+  "peq": {
+    "vendorSpec": {
+      "bands": {"value": 4, "origin": "vendor", "evidence": "example manual p.1"},
+      "freqHz": {"value": {"min": 20, "max": 20000}, "origin": "vendor", "evidence": "example manual p.1"},
+      "gainDb": {"value": {"min": -9, "max": 9}, "origin": "vendor", "evidence": "example manual p.2"},
+      "q": {"value": {"min": 0.1, "max": 5}, "origin": "vendor", "evidence": "example manual p.2"},
+      "types": {"value": ["PEAK"], "origin": "vendor", "evidence": "example manual p.2"}
+    },
+    "stored": {
+      "bands": {"value": 4, "origin": "readback", "evidence": "sample register dump"},
+      "freqHz": {"value": {"min": 10, "max": 20000}, "origin": "readback", "evidence": "sample frequency sweep"},
+      "gainDb": {"value": {"min": -12, "max": 12, "step": 0.5}, "origin": "readback", "evidence": "sample gain sweep"},
+      "q": {"value": {"min": 0.1, "max": 6}, "origin": "readback", "evidence": "sample Q sweep"},
+      "types": {"value": ["PEAK", "LOW_SHELF"], "origin": "readback", "evidence": "sample filter dump"},
+      "shelfGainDb": {"value": {"min": -6, "max": 6}, "origin": "readback", "evidence": "sample shelf sweep"},
+      "shelfQ": {"value": {"min": 0.7, "max": 0.7}, "origin": "readback", "evidence": "sample shelf sweep"},
+      "preamp": {"value": {"min": -32, "max": 0}, "origin": "readback", "evidence": "sample preamp sweep"},
+      "preampWholeDb": {"value": true, "origin": "readback", "evidence": "sample preamp step test"}
+    },
+    "acoustic": {
+      "dspExecution": {"value": "REGISTERS", "origin": "measured", "evidence": "example sweep A"},
+      "qScale": {"value": 1.0, "origin": "measured", "evidence": "example sweep B"},
+      "shelfForm": {"value": "Q", "origin": "measured", "evidence": "example sweep C"},
+      "designRateHz": {"value": 48000, "origin": "measured", "evidence": "example sweep D"}
+    },
+    "wireEncoding": {
+      "format": "signed-q30",
+      "wrapQ30": {"value": true, "origin": "measured", "evidence": "example overflow test"}
+    },
+    "appPolicy": [{"key": "preampFloorDb", "value": "-30", "decidedAt": "2024-02-01", "reason": "Example editing policy"}],
+    "unknown": ["highShelfResponse"]
+  },
+  "slots": {"user": [3], "stock": [1, 2], "bypass": [0], "labels": {"3": "Custom"}, "namesMode": "device"},
+  "settings": [
+    {
+      "id": "gain",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "sample gain readback"},
+      "acousticVerified": false,
+      "quietAudioRequired": true,
+      "reconnectsAfterWrite": false
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "proven", "mode": "ram", "evidence": "sample power cycle"},
+  "timing": {"minWriteGapMs": 10, "afterSaveMs": 200, "returnWithinMs": 3000},
+  "tested": {"hardwareProofs": ["example bench log"]},
+  "driver": {"dialect": "example", "options": [0, 1]}
+}

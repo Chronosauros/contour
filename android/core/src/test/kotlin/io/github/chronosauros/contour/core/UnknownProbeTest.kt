@@ -1,9 +1,8 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import io.github.chronosauros.contour.core.native.FiioCodec
 import io.github.chronosauros.contour.core.native.KtDesignRates
-import io.github.chronosauros.contour.core.native.KtMicroCatalog
+import io.github.chronosauros.contour.core.native.KtFixtures
 import io.github.chronosauros.contour.core.native.KtMicroCodec
 import io.github.chronosauros.contour.core.native.MoondropGen1Codec
 import io.github.chronosauros.contour.core.native.ProbePlan
@@ -54,8 +53,8 @@ class UnknownProbeTest {
     @Test fun onlyTwoAdditionalKtPairsCanBeEnabled() {
         val named = UnknownProbe.TABLE.filter { it.family == Family.KT_MICRO && it.products != null }
         val expected = buildSet<Pair<Int, Int>> {
-            if (KtDesignRates.KT_RATE_TESTER) add(0x0BDA to 0x0023)
-            if (KtMicroCatalog.CM991_READ_TESTER) add(0x2B89 to 0x7565)
+            if (KtDesignRates.ktRateEnabled) add(0x0BDA to 0x0023)
+            if (UnknownProbe.cm991ReadEnabled) add(0x2B89 to 0x7565)
         }
         assertEquals(expected, named.flatMap { it.products.orEmpty() }.toSet())
         assertEquals(setOf(UnknownProbe.VID_MOONDROP), UnknownProbe.TABLE.single { it.family == Family.MOONDROP_GEN2_READ }.vids)
@@ -180,7 +179,7 @@ class UnknownProbeTest {
     private fun firstFrame(p: UnknownProbe.Plan): ByteArray = p.wire(when (p.family) {
         Family.WALKPLAY -> WalkPlay.versionRequest().copyOfRange(1, 4)
         Family.KT_MICRO -> KtMicroCodec.readRegister(0x24).payload
-        Family.FIIO -> ProbePlan.fiioFrame(FiioCodec(GeneratedDevices.FIIO_KA15), ProbePlan.FIIO_SLOT).payload()
+        Family.FIIO -> ProbePlan.fiioFrame(FiioCodec(Discovery.fiio("fiio-ka15")), ProbePlan.FIIO_SLOT).payload()
         Family.MOONDROP_GEN1, Family.SYNAPTICS_CAPE -> MoondropGen1Codec.presetQuery().payload
         Family.MOONDROP_GEN2_READ -> io.github.chronosauros.contour.core.native.EchoBpCodec.versionQuery()
     })

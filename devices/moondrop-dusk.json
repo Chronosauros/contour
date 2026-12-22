@@ -2,16 +2,9 @@
   "id": "moondrop-dusk",
   "name": "Moondrop DUSK-SP",
   "shortName": "DUSK-SP",
-  "productName": "DUSK-SP",
   "vendor": "Moondrop",
-  "status": "stable",
-  "usb": {
-    "vid": "0x35D8",
-    "pid": "0x1499",
-    "productName": "DUSK-SP",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 13,
     "notes": [
@@ -41,24 +34,46 @@
     "commitCode": "0xff",
     "restartsAfterCommit": true,
     "coefficientScaleBits": 22,
-    "hardwareVerified": true
+    "hardwareVerified": true,
+    "presetBands": {
+      "1": [[1400, -3, 0.8], [5400, -3, 2.0], [14000, -5, 2.0]],
+      "2": [[250, -3, 0.4], [1500, -6, 0.6], [5400, -3, 2.0], [14000, -5, 2.0]],
+      "3": [[80, -2, 0.2], [400, -3, 0.4], [1600, -4, 1.2], [14000, -10, 2.0]],
+      "4": [[140, 1, 0.4], [200, -1, 3.0], [300, -6, 0.4], [1500, -7, 0.6], [5400, -3, 2.5], [8000, -5, 0.4], [14000, -7, 2.0]],
+      "5": [[65, -7, 0.7], [1500, -5, 0.4], [2900, 3, 2.5], [6000, -2, 3.0], [14000, -10, 2.0]]
+    }
   },
-  "peq": {
-    "bands": 9,
-    "fixedBandCount": true,
-    "freqHz": [20, 20000],
-    "gainDb": [-12, 12],
-    "q": [0.2, 10],
-    "types": { "PEAK": 0, "LOW_SHELF": 1, "HIGH_SHELF": 2 },
-    "heldTypes": {},
-    "shelfQScale": 1.0,
-    "shelfForm": "slope",
-    "coefficientRatesHz": [44100, 48000, 96000, 192000, 384000],
-    "emulation": null
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 2
+      },
+      "heldTypes": {},
+      "shelfQScale": 1.0,
+      "shelfForm": "slope",
+      "coefficientRatesHz": [
+        44100,
+        48000,
+        96000,
+        192000,
+        384000
+      ],
+      "emulation": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-dusk.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": false,
-    "src": "the cable has no preamp register: FreeDSP-Studio folds one into a single band's numerator, which cannot be read back, and there is no acoustic test for this cable, so Contour offers none"
+  "preampMetadata": {
+    "value": {
+      "present": false,
+      "editable": false,
+      "src": "the cable has no preamp register: FreeDSP-Studio folds one into a single band's numerator, which cannot be read back, and there is no acoustic test for this cable, so Contour offers none"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-dusk.json#preamp. No new measurements."
   },
   "slots": {
     "user": [0],
@@ -66,46 +81,43 @@
     "stock": [1, 2, 3, 4, 5],
     "bypass": null,
     "labels": { "0": "Custom EQ", "1": "DUSK-Default", "2": "DUSK-V", "3": "DUSK-Harman", "4": "DUSK-Bass+", "5": "DUSK-Diffuse-Tilted" },
-    "stockPicker": true,
-    "stockPickerInline": true,
-    "powerUpPreset": 1,
-    "presetBands": {
-      "src": "The five firmware presets as Crinacle, who co-designed the DUSK, published them (https://crinacle.com/2024/04/10/moondrop-x-crinacle-dusk-eq-dsp-values/, 10.04.2024); the same values are in FreeDSP-Studio tools/app/src/app.rs STARTING (MIT, (c) 2026 EffectiveEquivalent, snapshot of 16.10.2026). All PEAK filters, [Hz, dB, Q], no preamp. The cable cannot report them (while it plays preset 1-5 a band read returns the Custom bank), so Contour shows these as what plays.",
-      "bands": {
-        "1": [[1400, -3, 0.8], [5400, -3, 2.0], [14000, -5, 2.0]],
-        "2": [[250, -3, 0.4], [1500, -6, 0.6], [5400, -3, 2.0], [14000, -5, 2.0]],
-        "3": [[80, -2, 0.2], [400, -3, 0.4], [1600, -4, 1.2], [14000, -10, 2.0]],
-        "4": [[140, 1, 0.4], [200, -1, 3.0], [300, -6, 0.4], [1500, -7, 0.6], [5400, -3, 2.5], [8000, -5, 0.4], [14000, -7, 2.0]],
-        "5": [[65, -7, 0.7], [1500, -5, 0.4], [2900, 3, 2.5], [6000, -2, 3.0], [14000, -10, 2.0]]
-      }
+    "namesMode": "none"
+  },
+  "presetMetadata": {
+    "src": "The five firmware presets as Crinacle, who co-designed the DUSK, published them (https://crinacle.com/2024/04/10/moondrop-x-crinacle-dusk-eq-dsp-values/, 10.04.2024); the same values are in FreeDSP-Studio tools/app/src/app.rs STARTING (MIT, (c) 2026 EffectiveEquivalent, snapshot of 16.10.2026). All PEAK filters, [Hz, dB, Q], no preamp. The cable cannot report them (while it plays preset 1-5 a band read returns the Custom bank), so Contour shows these as what plays."
+  },
+  "timingMetadata": {
+    "value": {
+      "afterCommitMs": 10,
+      "afterSelectMs": 12
     },
-    "picker": false,
-    "names": "none",
-    "factoryBank": [[300, 1.0, "PEAK"], [1000, 1.0, "PEAK"], [1500, 1.0, "PEAK"], [2000, 1.0, "PEAK"], [2500, 1.0, "PEAK"], [3000, 1.0, "PEAK"], [3500, 1.0, "PEAK"], [4000, 1.0, "PEAK"], [4500, 1.0, "PEAK"]]
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-dusk.json#pacing. No new measurements. afterCommitMs describes the commit step."
   },
-  "pacing": {
-    "replyWaitMs": 12,
-    "writeGapMs": 6,
-    "afterCommitMs": 10,
-    "afterSelectMs": 12,
-    "restartLeavesAfterMs": 650,
-    "restartAwayMs": [500, 700],
-    "reconnectGoneWaitMs": 3000,
-    "reconnectBackWaitMs": 15000
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/moondrop-dusk.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "factoryBank": [[300, 1.0, "PEAK"], [1000, 1.0, "PEAK"], [1500, 1.0, "PEAK"], [2000, 1.0, "PEAK"], [2500, 1.0, "PEAK"], [3000, 1.0, "PEAK"], [3500, 1.0, "PEAK"], [4000, 1.0, "PEAK"], [4500, 1.0, "PEAK"]]
+      },
+      "readback": {
+        "compares": "the nine meta records (type, integer Hz, Q x 256, whole-dB gain) and the active preset index; the coefficients cannot be read"
+      },
+      "reset": { "offered": false, "src": "no reset command is known for this protocol; Contour sends only the select, band and commit frames above" },
+      "hwVolume": { "inScope": false, "src": "the inline volume keys are HID report 2 (consumer keys); no volume register is known" }
+    }
   },
-  "readback": {
-    "compares": "the nine meta records (type, integer Hz, Q x 256, whole-dB gain) and the active preset index; the coefficients cannot be read"
-  },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": { "offered": false, "src": "no reset command is known for this protocol; Contour sends only the select, band and commit frames above" },
-  "hwVolume": { "inScope": false, "src": "the inline volume keys are HID report 2 (consumer keys); no volume register is known" },
   "upstream": {
     "sourceUrl": "https://github.com/EffectiveEquivalent/FreeDSP-Studio",
     "source": "tools/app/src/dsp.rs (MIT, (c) 2026 EffectiveEquivalent), snapshot of 16.10.2026 without git metadata, sha256 10fec0160677193f722d50f4c30a4dc7b5a30e629f5057cd4ee8910adb4165f7; devicePEQ's \"Conexant\" handler is the same protocol"
   },
   "tested": {
+    "hardwareProofs": [
+      "2026-11-11-moondrop-dusk-06-mac: nine Custom EQ metadata rows, six edge sends and PK/LS/HS read after restart. Shelf Q depends on gain (5.02 at +/-12 dB).",
+      "2026-11-11-moondrop-dusk-05-mac-replug and 2026-11-11-moondrop-dusk-09-phone: commit disconnects, Custom EQ persists, preset 1 on restart."
+    ],
     "date": "2026-11-11",
     "firmware": "unknown (no version command is known for this protocol; bcdDevice 0x0001)",
     "contour": "1.6.6-perf on wip/devices-batch: Mac bench jar 74bab5f3, phone APK e8957394 on a Nothing A065, Android 15",
@@ -115,5 +127,91 @@
     "settings": { "result": "pass", "note": "The PRESET row (Custom EQ and the five firmware presets) is a select without the commit, read back: on the phone DUSK-Harman, Custom EQ and DUSK-Default, about 190 ms each and no restart. A select with the commit does not survive the restart (run 04), so Contour never sends one." },
     "beyondVendor": "No vendor tool was read for the DUSK-SP; the protocol comes from FreeDSP-Studio (MIT), whose author reports that the stock app keeps whole dB. Contour offers nine PK, low-shelf and high-shelf bands at 20-20000 Hz, +-12 dB and Q 0.2-10 (shelves to 5.02), sends the exact gain in the filter coefficients and switches the five firmware presets; the cable has no preamp, so none is offered.",
     "runs": ["run:2026-11-11-moondrop-dusk-01-mac", "run:2026-11-11-moondrop-dusk-02-mac", "run:2026-11-11-moondrop-dusk-04-mac", "run:2026-11-11-moondrop-dusk-05-mac-replug", "run:2026-11-11-moondrop-dusk-06-mac", "run:2026-11-11-moondrop-dusk-07-mac-restore", "run:2026-11-11-moondrop-dusk-08-mac-restore", "run:2026-11-11-moondrop-dusk-09-phone"]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "moondrop-dusk-sp",
+    "picker": true,
+    "inline": true
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-11",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13784, "pid": 5273, "productName": "DUSK-SP", "matchByName": true, "readOnly": false},
+      "platformLimits": {"web": ["no-write"]}
+    }
+  ],
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 6, "afterSaveMs": 10, "returnWithinMs": 45000},
+  "bench": {
+    "replyWaitMs": {"value": 12, "origin": "unverified_template", "evidence": "Historical DUSK-SP host delay from Contour 1.9.12 (85), 3f7771f3, pacing.replyWaitMs. No measured minimum."},
+    "reconnectGoneWaitMs": {"value": 3000, "origin": "unverified_template", "evidence": "Historical DUSK-SP host timeout from Contour 1.9.12 (85), 3f7771f3, pacing.reconnectGoneWaitMs."},
+    "reconnectBackWaitMs": {"value": 15000, "origin": "unverified_template", "evidence": "Historical DUSK-SP host timeout from Contour 1.9.12 (85), 3f7771f3, pacing.reconnectBackWaitMs."},
+    "restartLeavesAfterMs": {"value": 650, "origin": "measured", "evidence": "2026-11-11-moondrop-dusk-04-mac observed USB disconnects 664 and 645 ms after the commit reply."},
+    "restartAwayMs": {"value": [500, 700], "origin": "measured", "evidence": "2026-11-11-moondrop-dusk-04-mac and -05-mac-replug, tested.persistence. USB returned after 0.5 to 0.7 s."},
+    "powerUpPreset": {"value": 1, "origin": "readback", "evidence": "2026-11-11-moondrop-dusk-05-mac-replug and 2026-11-11-moondrop-dusk-09-phone confirmed preset 1 after restart."}
+  },
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 9,
+        "origin": "readback",
+        "evidence": "2026-11-11-moondrop-dusk-06-mac: nine Custom EQ metadata rows, six edge sends and PK/LS/HS read after restart. Shelf Q depends on gain (5.02 at +/-12 dB)."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-11-11-moondrop-dusk-06-mac: nine Custom EQ metadata rows, six edge sends and PK/LS/HS read after restart. Shelf Q depends on gain (5.02 at +/-12 dB)."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12, "step": 1},
+        "origin": "readback",
+        "evidence": "2026-11-11-moondrop-dusk-06-mac: nine Custom EQ metadata rows, six edge sends and PK/LS/HS read after restart. Shelf Q depends on gain (5.02 at +/-12 dB)."
+      },
+      "q": {
+        "value": {"min": 0.2, "max": 10, "step": 0.00390625},
+        "origin": "readback",
+        "evidence": "2026-11-11-moondrop-dusk-06-mac: nine Custom EQ metadata rows, six edge sends and PK/LS/HS read after restart. Shelf Q depends on gain (5.02 at +/-12 dB)."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "readback",
+        "evidence": "2026-11-11-moondrop-dusk-06-mac: nine Custom EQ metadata rows, six edge sends and PK/LS/HS read after restart. Shelf Q depends on gain (5.02 at +/-12 dB)."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "COEFFICIENTS",
+        "origin": "unverified_template",
+        "evidence": "DUSK-SP 2026-11-11-moondrop-dusk-06-mac, 2026-11-11-moondrop-dusk-09-phone: five write-only coefficient banks acknowledged. Protocol model only, metadata readback and listening do not prove execution."
+      },
+      "shelfForm": {
+        "value": "SLOPE",
+        "origin": "unverified_template",
+        "evidence": "DUSK-SP Gen1 coefficient calculation, 2026-11-11-moondrop-dusk-06-mac. No measured shelf response."
+      }
+    },
+    "wireEncoding": {
+      "format": "Gen1 HID control reports, integer dB metadata, Q x256, Q22 coefficients at 44100, 48000, 96000, 192000 and 384000 Hz"
+    },
+    "appPolicy": [],
+    "unknown": ["fractional gain response", "acoustic.dspExecution", "acoustic.shelfForm"]
+  },
+  "settingsModel": [
+    {
+      "id": "preset",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-11-moondrop-dusk-04-mac and 2026-11-11-moondrop-dusk-09-phone: volatile preset select read back without commit."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

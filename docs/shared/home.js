@@ -70,11 +70,10 @@
   if (clip) {
     const play = get("#play");
     const step = get(".demo .step");
-    // Cue points in profile-switch.mp4, in seconds.
+    // Cue points in melody-edit-2-devices.mp4, in seconds.
     // Lead each gesture so a first-time viewer has time to read the instruction.
     const cues = [
-      [0, "connect"], [1.95, "usb"], [5.75, "pick"], [12, "edit"],
-      [16.75, "send"], [19.3, "verify"], [21.65, "saved"]
+      [0, "pick"], [2.4, "edit"], [4.4, "auto"], [6, "undo"]
     ];
     function describeStep() {
       const cue = cues.filter(([time]) => time <= clip.currentTime).pop();

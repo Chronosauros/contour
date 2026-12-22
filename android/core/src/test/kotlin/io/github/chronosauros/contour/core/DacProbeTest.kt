@@ -4,13 +4,11 @@ import io.github.chronosauros.contour.core.native.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** The DAC probe (round 2): the allow-list, the report lines, the FiiO layer on a fake port, and the USB Audio Class descriptor parser. Nothing here can write. */
+/** The DAC probe (round 2): the allow-list, the report lines, and the FiiO layer on a fake port. Nothing here can write. */
 class DacProbeTest {
     private fun u(b: Byte) = b.toInt() and 255
-    private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 
     @Test fun `the FiiO command list is the amended one and holds none of the forbidden commands`() {
         assertEquals(
@@ -21,7 +19,7 @@ class DacProbeTest {
         assertTrue(ProbePlan.FIIO_COMMANDS.none { it in ProbePlan.FIIO_FORBIDDEN })
         assertEquals(ProbePlan.FIIO_COMMANDS.size + 2, ProbePlan.FIIO_SEQUENCE.size)
         assertEquals(0x16, ProbePlan.FIIO_SEQUENCE.first()); assertEquals(0x16, ProbePlan.FIIO_SEQUENCE.last())
-        val codec = FiioCodec(requireNotNull(DeviceTarget.TINY_A.fiio))
+        val codec = FiioCodec(requireNotNull(TestDac.TINY_A.fiio))
         for (bad in ProbePlan.FIIO_FORBIDDEN + 0x15 + 0x17 + 0x18 + 0x40) assertFailsWith<IllegalArgumentException>("0x%02x".format(bad)) { ProbePlan.fiioFrame(codec, bad) }
         for (cmd in ProbePlan.FIIO_SEQUENCE) {
             val f = ProbePlan.fiioFrame(codec, cmd)
@@ -44,10 +42,10 @@ class DacProbeTest {
     }
 
     @Test fun `the pause between GETs is FiiO's own per model and the K13 R2R has no FiiO frame layer`() {
-        assertEquals(50, ProbePlan.fiioGapMs(requireNotNull(DeviceTarget.TINY_A.fiio)))
-        assertEquals(100, ProbePlan.fiioGapMs(requireNotNull(DeviceTarget.MELODY.fiio)))
-        assertEquals(200, ProbePlan.fiioGapMs(requireNotNull(DeviceTarget.KA15.fiio)))
-        assertEquals(null, ProbePlan.fiioGapMs(requireNotNull(DeviceTarget.K13.fiio)))
+        assertEquals(50, ProbePlan.fiioGapMs(requireNotNull(TestDac.TINY_A.fiio)))
+        assertEquals(100, ProbePlan.fiioGapMs(requireNotNull(TestDac.MELODY.fiio)))
+        assertEquals(200, ProbePlan.fiioGapMs(requireNotNull(TestDac.KA15.fiio)))
+        assertEquals(null, ProbePlan.fiioGapMs(requireNotNull(TestDac.K13.fiio)))
     }
 
     @Test fun `the report writes TX then RX, no reply or err lines and ends with done answered over sent`() {
@@ -100,7 +98,7 @@ class DacProbeTest {
         val port = FakePort(mapOf(0x02 to listOf(60), 0x07 to listOf(0, 0), 0x0C to listOf(0), 0x12 to listOf(0), 0x06 to listOf(1), 0x20 to listOf(1)))
         val lines = ArrayList<String>()
         val report = ProbeReport("t", "SNOWSKY TINY A", lines::add)
-        NativeSession(DeviceTarget.TINY_A, port).probeFiio(report, 50)
+        NativeSession(TestDac.TINY_A, port).probeFiio(report, 50)
         assertEquals(ProbePlan.FIIO_SEQUENCE, port.sent.map { it[4].toInt() and 255 })
         assertEquals(26, port.sent.size)
         assertTrue(port.sent.all { (it[0].toInt() and 255) == 0xBB && (it[1].toInt() and 255) == 0x0B && it[5] == 0.toByte() })
@@ -110,63 +108,5 @@ class DacProbeTest {
         assertEquals(18, lines.count { it.endsWith("no reply") })
         assertTrue(lines.any { it == "PROBE t SNOWSKY-TINY-A fiio slot before 7" })
         assertTrue(lines.any { it.startsWith("PROBE t SNOWSKY-TINY-A fiio slot after 1") }) // the stale register shows the last reply: noted, not an error
-    }
-
-    // ---- USB Audio Class descriptors ---------------------------------------------------------------------------------
-
-    private val config = bytes(0x09, 0x02, 0, 0, 2, 1, 0, 0x80, 0x32)
-
-    /** The Protocol Micro's shape: UAC 2.0, IT 0x0E (USB streaming, 2 ch) -> FU 0x10 (volume on channels 1 and 2) -> mixer 0x24 -> OT 0x0F (speaker); a mic path next to it. */
-    private val uac2 = config + bytes(0x09, 0x04, 0, 0, 0, 1, 1, 0x20, 0) +
-        bytes(0x09, 0x24, 0x01, 0x00, 0x02, 0x08, 0x3C, 0, 0) +
-        bytes(0x08, 0x24, 0x0A, 0x29, 0x01, 0x07, 0, 0) +
-        bytes(0x11, 0x24, 0x02, 0x0E, 0x01, 0x01, 0, 0x29, 0x02, 0x03, 0, 0, 0, 0, 0, 0, 0) +
-        bytes(0x12, 0x24, 0x06, 0x10, 0x0E, 0, 0, 0, 0, 0x0C, 0, 0, 0, 0x0C, 0, 0, 0, 0) +
-        bytes(0x0C, 0x24, 0x04, 0x24, 0x01, 0x10, 0x02, 0x03, 0, 0, 0, 0) +
-        bytes(0x0C, 0x24, 0x03, 0x0F, 0x01, 0x03, 0, 0x24, 0x29, 0, 0, 0) +
-        // capture: IT 0x20 (microphone 0x0201) -> FU 0x21 (mute on the master) -> OT 0x22 (USB streaming)
-        bytes(0x11, 0x24, 0x02, 0x20, 0x01, 0x02, 0, 0x29, 0x01, 0x04, 0, 0, 0, 0, 0, 0, 0) +
-        bytes(0x0E, 0x24, 0x06, 0x21, 0x20, 0x03, 0, 0, 0, 0, 0, 0, 0, 0) +
-        bytes(0x0C, 0x24, 0x03, 0x22, 0x01, 0x01, 0, 0x21, 0x29, 0, 0, 0)
-
-    @Test fun `UAC 2_0 descriptors give the interface, bcdADC, the units and the playback path`() {
-        val ac = assertNotNull(UacDescriptor.parse(uac2))
-        assertEquals(0, ac.interfaceNumber)
-        assertTrue(ac.uac2); assertEquals("UAC 2.0", ac.version); assertEquals(0x0200, ac.bcdAdc)
-        val fu = ac.featureUnits.single { it.id == 0x10 }
-        assertEquals(listOf(1, 2), fu.channels.map { it.index }) // the master has no control
-        assertTrue(fu.channels.all { it.volume == 3 && !it.hasMute })
-        assertEquals(listOf(0x0E), ac.units.filter { it.kind == UacDescriptor.Kind.INPUT && it.terminalType == UacDescriptor.USB_STREAMING }.map { it.id })
-        assertEquals(listOf(listOf(0x0E, 0x10, 0x24, 0x0F)), ac.playbackPaths())
-        assertEquals(listOf(0x10), ac.playbackFeatureUnits().map { it.id })
-        assertTrue(ac.featureUnits.single { it.id == 0x21 }.channels.single().hasMute)
-    }
-
-    @Test fun `UAC 1_0 descriptors read mute and volume bits per channel`() {
-        val uac1 = config + bytes(0x09, 0x04, 0, 0, 0, 1, 1, 0, 0) +
-            bytes(0x09, 0x24, 0x01, 0x00, 0x01, 0x1E, 0, 1, 1) +
-            bytes(0x0C, 0x24, 0x02, 0x01, 0x01, 0x01, 0, 0x02, 0x03, 0, 0, 0) +
-            bytes(0x0A, 0x24, 0x06, 0x02, 0x01, 0x01, 0x01, 0x03, 0x03, 0) +
-            bytes(0x09, 0x24, 0x03, 0x03, 0x01, 0x03, 0, 0x02, 0)
-        val ac = assertNotNull(UacDescriptor.parse(uac1))
-        assertTrue(!ac.uac2); assertEquals("UAC 1.0", ac.version); assertEquals(0x0100, ac.bcdAdc)
-        val fu = ac.featureUnits.single()
-        assertEquals(listOf(0, 1, 2), fu.channels.map { it.index })
-        assertEquals(listOf(true, true, true), fu.channels.map { it.hasMute })
-        assertEquals(listOf(false, true, true), fu.channels.map { it.hasVolume })
-        assertEquals(listOf(listOf(1, 2, 3)), ac.playbackPaths())
-    }
-
-    @Test fun `no AudioControl interface is null and a second configuration is ignored`() {
-        assertEquals(null, UacDescriptor.parse(config + bytes(0x09, 0x04, 0, 0, 0, 3, 0, 0, 0)))
-        val twice = uac2 + uac2
-        assertEquals(1, assertNotNull(UacDescriptor.parse(twice)).featureUnits.count { it.id == 0x10 })
-    }
-
-    @Test fun `volume values are signed 1 over 256 dB and 0x8000 is silence`() {
-        assertEquals("-1.00 dB (raw -256)", UacDescriptor.volumeText(bytes(0x00, 0xFF), 2))
-        assertEquals("silence (raw -32768)", UacDescriptor.volumeText(bytes(0x00, 0x80), 2))
-        assertEquals("short reply", UacDescriptor.volumeText(bytes(0), 1))
-        assertEquals("1 sub-range(s): -24.00 dB (raw -6144) .. 0.00 dB (raw 0) step 1.00 dB (raw 256)", UacDescriptor.volumeRangeText(bytes(0x01, 0x00, 0x00, 0xE8, 0x00, 0x00, 0x00, 0x01), 8))
     }
 }

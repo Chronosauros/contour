@@ -109,7 +109,7 @@ h2{font-weight:640;letter-spacing:-.044em}
 .film-ctl button:hover{background:var(--alt)}
 .film-ctl .film-pp{min-width:76px}
 .film-steps{grid-area:steps;list-style:none;margin:0;padding:0;display:grid;gap:3px}
-.film-steps button{width:100%;display:grid;grid-template-columns:40px 1fr;align-items:center;text-align:left;min-height:42px;padding:0 14px;border-radius:13px;font-size:15px;font-weight:540;line-height:1.25;color:var(--dim);position:relative;transition:background .2s,color .2s}
+.film-steps button{width:100%;display:grid;grid-template-columns:40px 1fr;align-items:center;text-align:left;min-height:42px;padding:8px 14px;border-radius:13px;font-size:15px;font-weight:540;line-height:1.25;color:var(--dim);position:relative;transition:background .2s,color .2s}
 .film-steps small{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;font-weight:520}
 .film-steps .done{color:var(--ink)}
 .film-steps button:hover{background:var(--bg)}

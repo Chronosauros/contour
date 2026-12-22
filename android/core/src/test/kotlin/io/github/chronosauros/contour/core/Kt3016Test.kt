@@ -1,9 +1,10 @@
 package io.github.chronosauros.contour.core
 
+import io.github.chronosauros.contour.family.ktmicro.KtRegisterMap
 import io.github.chronosauros.contour.core.native.FamilyDevices
 import io.github.chronosauros.contour.core.native.FamilySettings
 import io.github.chronosauros.contour.core.native.FamilyState
-import io.github.chronosauros.contour.core.native.KtMicroCatalog
+import io.github.chronosauros.contour.core.native.KtFixtures
 import io.github.chronosauros.contour.core.native.KtMicroCodec
 import io.github.chronosauros.contour.core.native.KtMicroSession
 import io.github.chronosauros.contour.core.native.NativeHidReports
@@ -28,8 +29,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The KT units whose registers 0x24-0x2F hold text: the Kiwi Ears S-Link (31B2:3016, https://github.com/Chronosauros/contour/issues/28, chip KT_3016L: switch 0x34, bands out of order from 0x35) behind [KtMicroCatalog.KT3016_TESTER], and the Tangzu HE-ZBSM
- * (3302:232D, issue 30) behind [KtMicroCatalog.KT_TEXT_READ_TESTER]. The registers 0x24-0x2F, 0x01 are those of the reports (a reply ends at its last non-zero byte); the bands under the S-Link's map are made up, rising and plausible, as the registers of its switch.
+ * The KT units whose registers 0x24-0x2F hold text: the Kiwi Ears S-Link (31B2:3016, https://github.com/Chronosauros/contour/issues/28, chip KT_3016L: switch 0x34, bands out of order from 0x35) behind [UnknownProbe.kt3016Enabled], and the Tangzu HE-ZBSM
+ * (3302:232D, issue 30) behind [UnknownProbe.ktTextReadEnabled]. The registers 0x24-0x2F, 0x01 are those of the reports (a reply ends at its last non-zero byte); the bands under the S-Link's map are made up, rising and plausible, as the registers of its switch.
  * The switches are given to the plan and to `forAdded` as parameters, so both of their values are tested whatever the build has.
  */
 class Kt3016Test {
@@ -130,12 +131,12 @@ class Kt3016Test {
         assertEquals(24000, added.designRateHz); assertEquals(0x3016, added.pid)
         assertEquals("design rate 24000 Hz assumed for the tone probe: not known for this product", io.github.chronosauros.contour.core.native.KtDesignRates.note(0x31B2, 0x3016, slinkName, read.bands.map { it.f.toInt() }, ktRateTester = true, kt3016Tester = true))
         // without the probe the entry is a target with the map that is only read
-        val readOnly = assertNotNull(DeviceTarget.forAdded(added, ktRateTester = false, kt3016Tester = true))
-        assertTrue(readOnly.readOnly); assertEquals(0x34, requireNotNull(readOnly.ktMicro).registers.enableRegister); assertEquals(KtMicroCatalog.kt3016Map.bands, requireNotNull(readOnly.ktMicro).registers.bands)
-        val target = assertNotNull(DeviceTarget.forAdded(added, ktRateTester = true, kt3016Tester = true))
+        val readOnly = assertNotNull(TestDac.forAdded(added, ktRateTester = false, kt3016Tester = true))
+        assertTrue(readOnly.readOnly); assertEquals(0x34, requireNotNull(readOnly.ktMicro).registers.enableRegister); assertEquals(KtRegisterMap.kt3016.bands, requireNotNull(readOnly.ktMicro).registers.bands)
+        val target = assertNotNull(TestDac.forAdded(added, ktRateTester = true, kt3016Tester = true))
         val model = requireNotNull(target.ktMicro)
         assertFalse(target.readOnly); assertTrue(target.isTest); assertEquals(5, model.bandCount); assertEquals(0x34, model.registers.enableRegister)
-        assertEquals(KtMicroCatalog.kt3016Map.bands, model.registers.bands)
+        assertEquals(KtRegisterMap.kt3016.bands, model.registers.bands)
         // the switch row of the model is on 0x34
         assertEquals(0x34, FamilySettings.of(target).single().writeCommand)
         val allowed = setOf(0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3F)
@@ -182,12 +183,12 @@ class Kt3016Test {
         val out = UnknownTest.run(tap, plan, unit, store, slinkName, 0x3016)
         assertEquals(UnknownTest.Status.SKIPPED, out.status); assertTrue(unit.written.isEmpty()); assertTrue(store.files.isEmpty())
         val entry = AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x3016, slinkName, 5, 24000)
-        for (probe in listOf(false, true)) assertNull(DeviceTarget.forAdded(entry, ktRateTester = probe, kt3016Tester = false), "never a target from 0x26: probe $probe")
+        for (probe in listOf(false, true)) assertNull(TestDac.forAdded(entry, ktRateTester = probe, kt3016Tester = false), "never a target from 0x26: probe $probe")
         // the same unit with the map but no rate: a target with the map, read only
-        assertTrue(assertNotNull(DeviceTarget.forAdded(entry, ktRateTester = false, kt3016Tester = true)).readOnly)
+        assertTrue(assertNotNull(TestDac.forAdded(entry, ktRateTester = false, kt3016Tester = true)).readOnly)
         // another product of that layout group keeps its refusal with the S-Link's switch on
-        for (pid in listOf(0x1132, 0x3006, 0x3001, 0x3030)) assertNull(DeviceTarget.forAdded(entry.copy(pid = pid), ktRateTester = true, kt3016Tester = true), "%04X".format(pid))
-        assertNull(DeviceTarget.forAdded(entry.copy(vid = 0x3302), ktRateTester = true, kt3016Tester = true))
+        for (pid in listOf(0x1132, 0x3006, 0x3001, 0x3030)) assertNull(TestDac.forAdded(entry.copy(pid = pid), ktRateTester = true, kt3016Tester = true), "%04X".format(pid))
+        assertNull(TestDac.forAdded(entry.copy(vid = 0x3302), ktRateTester = true, kt3016Tester = true))
     }
 
     @Test fun `the HE-ZBSM holds text, so no band is shown, and 0x34-0x3F are asked, as reads only, while the text read is on`() {

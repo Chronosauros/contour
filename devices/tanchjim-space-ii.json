@@ -2,16 +2,9 @@
   "id": "tanchjim-space-ii",
   "name": "TANCHJIM SPACE II",
   "shortName": "Space II",
-  "productName": "TANCHJIM-SPACE II",
   "vendor": "Tanchjim",
-  "status": "stable",
-  "usb": {
-    "vid": "0x3302",
-    "pid": "0x4381",
-    "productName": "TANCHJIM-SPACE II",
+  "usbMetadata": {
     "hidInterface": 0,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 17,
     "notes": [
@@ -41,45 +34,33 @@
     "ab": false,
     "designRateHz": 96000
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [
-      20,
-      20000
-    ],
-    "gainDb": [
-      -12,
-      12
-    ],
-    "q": [
-      0.1,
-      10
-    ],
-    "types": {
-      "PEAK": 2,
-      "LOW_SHELF": 1,
-      "HIGH_SHELF": 3,
-      "LOW_PASS": 4,
-      "HIGH_PASS": 5
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5
+      },
+      "heldTypes": {},
+      "shelfForm": "q",
+      "coefficientRateHz": 96000,
+      "emulation": null
     },
-    "heldTypes": {},
-    "shelfQScale": "sqrt2",
-    "shelfForm": "q",
-    "coefficientRateHz": 96000,
-    "wrapQ30": true,
-    "qShelfFallback": true,
-    "emulation": null
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/tanchjim-space-ii.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": true,
-    "db": [
-      -30,
-      0
-    ],
-    "step": 0.1,
-    "wholeDb": true,
-    "registerOffsetDb": 0
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/tanchjim-space-ii.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
@@ -93,97 +74,104 @@
     "labels": {
       "0": "Custom"
     },
-    "picker": false,
-    "names": "none",
-    "slotByte": "echo-read-value",
-    "factoryFlat": [
-      [
-        31,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        62,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        125,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        250,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        500,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        1000,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        2000,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        4000,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        8000,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        16000,
-        0.7109375,
-        "PEAK"
+    "namesMode": "none"
+  },
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": null,
+      "sequence": [
+        "every band write, 20 ms after it (120 ms after the last band)",
+        "preamp write 01 03 02 00 g, 50 ms",
+        "commit 01 05, 20 ms; 01 17, 20 ms; TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, 0 ms, then 200 ms",
+        "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
       ]
-    ]
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/tanchjim-space-ii.json#pacing. No new measurements."
   },
-  "pacing": {
-    "writeGapMs": 20,
-    "consumeEchoes": false,
-    "checksum": false,
-    "needsAudioStream": false,
-    "probeGapMs": null,
-    "afterSaveMs": 200,
-    "sequence": [
-      "every band write, 20 ms after it (120 ms after the last band)",
-      "preamp write 01 03 02 00 g, 50 ms",
-      "commit 01 05, 20 ms; 01 17, 20 ms; TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, 0 ms, then 200 ms",
-      "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
-    ]
-  },
-  "readback": {
-    "qSlack": "q256",
-    "readBoundsHz": [
-      1,
-      48000
-    ],
-    "readBoundsDb": [
-      -60,
-      60
-    ]
-  },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": {
-    "offered": "unknown",
-    "src": "no Space II vendor tool read; command 0x05 resets are never sent to it"
-  },
-  "hwVolume": {
-    "inScope": true,
-    "src": "vendor HID volume 0x85 (raw 0..60, then the flash save 01 04) as the Tanchjim app 2.5.8.1 sends it; read, written and kept over an unplug on the phone, firmware 1.3, 25.11.2026; it does not follow the phone's media volume"
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/tanchjim-space-ii.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "slotByte": "echo-read-value",
+        "factoryFlat": [
+          [
+            31,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            62,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            125,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            250,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            500,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            1000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            2000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            4000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            8000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            16000,
+            0.7109375,
+            "PEAK"
+          ]
+        ]
+      },
+      "readback": {
+        "qSlack": "q256",
+        "readBoundsHz": [
+          1,
+          48000
+        ],
+        "readBoundsDb": [
+          -60,
+          60
+        ]
+      },
+      "reset": {
+        "offered": "unknown",
+        "src": "no Space II vendor tool read; command 0x05 resets are never sent to it"
+      },
+      "hwVolume": {
+        "inScope": true,
+        "src": "vendor HID volume 0x85 (raw 0..60, then the flash save 01 04) as the Tanchjim app 2.5.8.1 sends it; read, written and kept over an unplug on the phone, firmware 1.3, 25.11.2026; it does not follow the phone's media volume"
+      }
+    }
   },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L769",
@@ -204,6 +192,7 @@
     "schemeConstraintsRef": "peq10Band10dBFullShelves"
   },
   "tested": {
+    "hardwareProofs": ["run:2026-11-13-tanchjim-space-ii-01-mac Ten bands and PK edge readback."],
     "date": "2026-12-15",
     "firmware": "1.3 (desk), 1.2 (2026-11-13)",
     "contour": "1.7.1-perf (41) on the Nothing A065, wip/devices-batch-2 (earlier). 1.9.9 bench 48121ceb (Mac, 48 kHz), EQ restored after each desk run.",
@@ -236,5 +225,185 @@
       "run:2026-12-15-space-2-005512-mac-desk-shelf-9420",
       "run:2026-12-15-space-2-005659-mac-desk-scaled-16481"
     ]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "tanchjim-space-ii"
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-14",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 17281, "productName": "TANCHJIM-SPACE II", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "auto_commit"},
+  "ab": {
+    "ramWrite": "disproven",
+    "mode": "none",
+    "evidence": "PROTOCOL.md, Space II A/B on 2026-11-16. Two cold reads kept B, first after TEMP_WRITE and then after band frames alone."
+  },
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-01-mac PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-01-mac PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-01-mac PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-01-mac PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS"],
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-01-mac and tested.rangesAccepted. Each offered type verified on this model."
+      },
+      "preamp": {
+        "value": {"min": -30, "max": 0, "step": 1},
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-01-mac T08 whole dB preamp readback from -30 to 0 dB."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-01-mac T08 whole dB preamp readback from -30 to 0 dB."
+      },
+      "shelfQ": {
+        "value": {"min": 0.07071067811865475, "max": 7.071067811865475},
+        "origin": "unverified_template",
+        "evidence": "2026-12-15-space-2-005512-mac-desk-shelf-9420 Both shelves passed Q 6. Keep the 1.9.9 register range divided by sqrt(2). 2026-12-15-space-2-005659-mac-desk-scaled-16481 was inconclusive after a volume change, so Q 8 is not certified."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-12-15-space-2-005512-mac-desk-shelf-9420 Register / sqrt(2) fits both shelves, max 0.103 dB across five shapes. Two profiles also had a -4.99 dB level offset."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-12-15-space-2-005512-mac-desk-shelf-9420 Register / sqrt(2) fits both shelves, max 0.103 dB across five shapes. Two profiles also had a -4.99 dB level offset."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-12-15-space-2-005512-mac-desk-shelf-9420 Register / sqrt(2) fits both shelves, max 0.103 dB across five shapes. Two profiles also had a -4.99 dB level offset."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz, whole dB preamp, shelf Q register = intended Q x sqrt(2)",
+      "wrapQ30": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "2026-12-14-tanchjim-space-ii-05-mac-eqtest-neku confirmed wrapped shelf response with scaled Q."
+      },
+      "shelfQScale": {
+        "value": 1.4142135623730951,
+        "origin": "measured",
+        "evidence": "2026-12-15-space-2-005512-mac-desk-shelf-9420 Both -12 dB Q 6 shelves returned 2172."
+      },
+      "qShelfFallback": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "2026-12-15-space-2-005512-mac-desk-shelf-9420 LS and HS passed within 0.056 dB using Q for undefined slope."
+      }
+    },
+    "appPolicy": [],
+    "unknown": ["stored.shelfQ"]
+  },
+  "settingsModel": [
+    {
+      "id": "dac-filter",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-07-mac-settings-effect and tested.settings. NON-OS lowered 20 kHz by 2.6 dB."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "work-mode",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-06-mac-settings T14. Tanchjim labels 0 Class AB and 1 Class H."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "gain-mode",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-07-mac-settings-effect and tested.settings. Low measured 6.16 dB below high."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "balance",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-13-tanchjim-space-ii-07-mac-settings-effect and tested.settings. L8 attenuated the right channel by 8 dB."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "mic",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-14-tanchjim-space-ii-08-mac-mic-save confirmed signed endpoints with save. Input level unmeasured."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "dre",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "SPACE II tested.settings, FW 1.3 phone 2026-11-25. OFF retained after unplug."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "volume",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "SPACE II tested.settings, FW 1.3 phone 2026-11-25. 33 to 31 to 33 verified with save."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

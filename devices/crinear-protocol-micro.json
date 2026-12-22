@@ -2,15 +2,9 @@
   "id": "crinear-protocol-micro",
   "name": "CrinEar Protocol Micro",
   "shortName": "Micro",
-  "productName": "CrinEar Protocol Micro",
   "vendor": "CrinEar",
-  "status": "stable",
-  "usb": {
-    "vid": "0x3302",
-    "pid": "0xC20F",
-    "productName": "unknown",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": false,
     "recognisedBy": "find",
     "listOrder": 1,
     "notes": [
@@ -37,50 +31,73 @@
     "ab": true,
     "designRateHz": 96000
   },
-  "peq": {
-    "bands": 8,
-    "fixedBandCount": true,
-    "freqHz": [20, 20000],
-    "gainDb": [-10, 10],
-    "q": [0.1, 10],
-    "types": { "PEAK": 2, "LOW_SHELF": 1, "HIGH_SHELF": 1 },
-    "heldTypes": { "LOW_PASS": 4, "HIGH_PASS": 5 },
-    "shelfQScale": 1.0,
-    "shelfForm": "slope",
-    "coefficientRateHz": 93750,
-    "emulation": "micro-hs-as-ls"
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 1
+      },
+      "heldTypes": {
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5
+      },
+      "shelfQScale": 1.0,
+      "shelfForm": "slope",
+      "coefficientRateHz": 93750,
+      "emulation": "micro-hs-as-ls"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/crinear-protocol-micro.json#peq. No new measurements."
   },
-  "preamp": { "present": true, "db": [-30, 6], "step": 0.1, "wholeDb": true, "registerOffsetDb": 0 },
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/crinear-protocol-micro.json#preamp. No new measurements."
+  },
   "slots": {
     "user": [0],
     "declaredWritable": [0],
     "stock": [],
     "bypass": null,
     "labels": { "0": "Custom" },
-    "picker": false,
-    "names": "none",
-    "slotByte": "echo-read-value",
-    "factoryFlat": [[31, 0.75, "PEAK"], [62, 0.75, "PEAK"], [125, 0.75, "PEAK"], [250, 0.75, "PEAK"], [500, 0.75, "PEAK"], [1000, 0.75, "PEAK"], [2000, 0.75, "PEAK"], [4000, 0.75, "PEAK"]]
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": 20,
-    "consumeEchoes": false,
-    "checksum": false,
-    "needsAudioStream": false,
-    "probeGapMs": null,
-    "afterSaveMs": 200,
-    "sequence": [
-      "every band write, 20 ms after it (120 ms after the last band)",
-      "preamp write 01 03 02 00 g, 50 ms",
-      "commit 01 05, 20 ms; 01 17, 20 ms; TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, 0 ms, then 200 ms"
-    ]
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": null,
+      "sequence": [
+        "every band write, 20 ms after it (120 ms after the last band)",
+        "preamp write 01 03 02 00 g, 50 ms",
+        "commit 01 05, 20 ms; 01 17, 20 ms; TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, 0 ms, then 200 ms"
+      ]
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/crinear-protocol-micro.json#pacing. No new measurements."
   },
-  "readback": { "qSlack": "none" },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": { "offered": false, "src": "the official tool (EQ.Hangout.Audio / devicePEQ) has no reset (scope-kt-walkplay.md:182,190-192). The WalkPlay web tool's resetDevice (class s2, which SchemeNo11 resolves to) is decoded (walkplay-plan.md item 4, rank KOD): 01 03 02 00 00; eight flat PURE band frames (50/200/500/1000/2500/5000/10000/15000 Hz, Q 0.75, 0 dB, PK, length byte 0x18); 01 0A 04 00 00 FF FF; 01 01 00; 01 05 01..04; 01 17 00. Contour has it in the bench only (reset-plan micro --owner-consent, after a full backup, restored afterwards); not in the app, not run on a unit; what it erases beyond the EQ is unknown" },
-  "hwVolume": { "inScope": false, "src": "UAC Feature Unit 0x10 exists on the Micro, but neither official tool drives it (scope-kt-walkplay.md:181,194-196); the Micro answered none of the WalkPlay extra commands 0x11/0x16/0x19/0x1B/0x1D (scope-kt-walkplay.md:170,180)" },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/crinear-protocol-micro.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "slotByte": "echo-read-value",
+        "factoryFlat": [[31, 0.75, "PEAK"], [62, 0.75, "PEAK"], [125, 0.75, "PEAK"], [250, 0.75, "PEAK"], [500, 0.75, "PEAK"], [1000, 0.75, "PEAK"], [2000, 0.75, "PEAK"], [4000, 0.75, "PEAK"]]
+      },
+      "readback": { "qSlack": "none" },
+      "reset": { "offered": false, "src": "the official tool (EQ.Hangout.Audio / devicePEQ) has no reset (scope-kt-walkplay.md:182,190-192). The WalkPlay web tool's resetDevice (class s2, which SchemeNo11 resolves to) is decoded (walkplay-plan.md item 4, rank KOD): 01 03 02 00 00; eight flat PURE band frames (50/200/500/1000/2500/5000/10000/15000 Hz, Q 0.75, 0 dB, PK, length byte 0x18); 01 0A 04 00 00 FF FF; 01 01 00; 01 05 01..04; 01 17 00. Contour has it in the bench only (reset-plan micro --owner-consent, after a full backup, restored afterwards); not in the app, not run on a unit; what it erases beyond the EQ is unknown" },
+      "hwVolume": { "inScope": false, "src": "UAC Feature Unit 0x10 exists on the Micro, but neither official tool drives it (scope-kt-walkplay.md:181,194-196); the Micro answered none of the WalkPlay extra commands 0x11/0x16/0x19/0x1B/0x1D (scope-kt-walkplay.md:170,180)" }
+    }
+  },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/walkplayHidHandler.js",
     "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json#L262",
@@ -89,6 +106,10 @@
     "oracle": false
   },
   "tested": {
+    "hardwareProofs": [
+      "run:2026-10-22-crinear-protocol-micro-02 T06 and T08, PK edge readback and whole dB preamp.",
+      "run:2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k response at a 48 kHz stream."
+    ],
     "date": "2026-11-25",
     "firmware": "0.2 (VERSION command)",
     "contour": null,
@@ -98,5 +119,99 @@
     "settings": { "result": "partial", "note": "The DAC page offers MAX VOLUME (-30..0 dB in whole dB): a fixed cut Contour adds under every profile's preamp and sends in the preamp frame, so the unit keeps it with the EQ. The mic gain row is read only: the unit takes the write for some values only (phone -3 accepted, -1 ignored; PC -1 ignored)." },
     "beyondVendor": "CrinEar's tool (EQ.Hangout.Audio, devicePEQ) offers eight bands with no reset and no volume. Contour adds a high shelf (sent as an inverted low shelf with the gain sum in the preamp) and, since 2026-10-25, LP and HP, rounds the preamp to whole dB, and MAX VOLUME: one level under every profile, kept in the DAC, for a unit that has no volume buttons. The WalkPlay web tool has a reset, which Contour keeps in the bench only (not run on a unit).",
     "runs": ["run:2026-10-22-crinear-protocol-micro-01-phone", "run:2026-10-22-crinear-protocol-micro-02", "run:2026-10-24-crinear-protocol-micro-04-mac-eqtest", "run:2026-10-24-crinear-protocol-micro-05-mac-eqtest", "run:2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k", "run:2026-11-25-crinear-protocol-micro-08-mac-max-volume", "run:2026-11-25-crinear-protocol-micro-09-mac-after-pixel-read"]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "crinear-protocol-micro"
+  },
+  "stage": "stable",
+  "addedAt": "2026-09-25",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 49679, "matchByName": false, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {
+    "ramWrite": "proven",
+    "mode": "ram",
+    "evidence": "Micro tested.persistence and PROTOCOL.md. TEMP_WRITE alone reverted on unplug. Exclude active LP/HP. No SAVE in RAM mode."
+  },
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 8,
+        "origin": "readback",
+        "evidence": "2026-10-22-crinear-protocol-micro-02 T05/T06. Eight bands and PK endpoints read back."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-10-22-crinear-protocol-micro-02 T05/T06. Eight bands and PK endpoints read back."
+      },
+      "gainDb": {
+        "value": {"min": -10, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-10-22-crinear-protocol-micro-02 T05/T06. Eight bands and PK endpoints read back."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-10-22-crinear-protocol-micro-02 T05/T06. Eight bands and PK endpoints read back."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS"],
+        "origin": "readback",
+        "evidence": "2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k PK, LS, LP and HP. HS is an inverted LS plus the gain in the preamp. No native HS claim."
+      },
+      "preamp": {
+        "value": {"min": -30, "max": 6, "step": 1},
+        "origin": "readback",
+        "evidence": "2026-10-22-crinear-protocol-micro-02 T08 returned -30, -29, 0 and +6 dB. 2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k accepted +3 dB with +0.00 dB output change. 2026-11-25-crinear-protocol-micro-08-mac-max-volume measured -10, -20 and -30 dB one for one."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-10-22-crinear-protocol-micro-02 T08 whole dB values read back. The wire uses an integer dB byte."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "COEFFICIENTS",
+        "origin": "measured",
+        "evidence": "2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k PK, emulated HS, LP and HP fit the 93750 Hz coefficient model at a 48 kHz stream."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k PK, emulated HS, LP and HP fit the 93750 Hz coefficient model at a 48 kHz stream."
+      },
+      "shelfForm": {
+        "value": "SLOPE",
+        "origin": "measured",
+        "evidence": "2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k PK, emulated HS, LP and HP fit the 93750 Hz coefficient model at a 48 kHz stream."
+      },
+      "designRateHz": {
+        "value": 93750,
+        "origin": "measured",
+        "evidence": "2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k PK, emulated HS, LP and HP fit the 93750 Hz coefficient model at a 48 kHz stream."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, LEN 24, signed Q30 at 93750 Hz without wrapping, Q8.8 gain and Q, HS emulated as inverted LS plus whole dB preamp"
+    },
+    "appPolicy": [
+      {
+        "key": "max-volume",
+        "value": "-30..0 dB",
+        "decidedAt": "2026-11-25",
+        "reason": "VolumeTrim applies a per-unit cut to the EQ preamp. 2026-11-25-crinear-protocol-micro-08-mac-max-volume measured the negative levels. 2026-11-25-crinear-protocol-micro-09-mac-after-pixel-read confirmed the saved result."
+      }
+    ],
+    "unknown": []
+  },
+  "settingsModel": []
 }

@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
  * LOW PASS and HIGH PASS (matrix bands 6 and 7) are left out: they are not part of the stable build.
  */
 class TrnWriteTest {
-    private val trn = DeviceProtocol.TRN
+    private val trn = WalkCase.TRN
 
     private fun report(hex: String): ByteArray =
         hex.trim().split(Regex("\\s+")).map { it.toInt(16).toByte() }.toByteArray().copyOf(WalkPlay.REPORT_SIZE)
@@ -115,8 +115,8 @@ class TrnWriteTest {
         assertEquals(1.0, trn.caps.peakQScale)
         // The desk run reached shelf Q 8 (register 2896). Peaks keep 0.1..10.
         assertEquals(Math.sqrt(2.0), trn.caps.shelfQScale)
-        assertEquals(0.1 / Math.sqrt(2.0)..8.0, DeviceTarget.TRN.qRange(FilterType.HIGH_SHELF))
-        assertEquals(0.1..10.0, DeviceTarget.TRN.qRange(FilterType.PEAK))
+        assertEquals(0.1 / Math.sqrt(2.0)..8.0, TestDac.TRN.qRange(FilterType.HIGH_SHELF))
+        assertEquals(0.1..10.0, TestDac.TRN.qRange(FilterType.PEAK))
         assertTrue(trn.plan(listOf(Band("s", FilterType.LOW_SHELF, 100.0, 1.0, 8.0)), -3.0) is DevicePlan.Ready)
         assertTrue(trn.plan(listOf(Band("s", FilterType.LOW_SHELF, 100.0, 1.0, 8.01)), -3.0) is DevicePlan.Rejected)
         assertTrue(trn.plan(listOf(Band("p", FilterType.PEAK, 1000.0, 1.0, 9.0)), -3.0) is DevicePlan.Ready)
@@ -147,7 +147,7 @@ class TrnWriteTest {
         assertEquals(flat.bands.drop(1).map { it.registers() }, one.bands.drop(1).map { it.registers() })
         assertEquals(1000, one.bands[0].registers().freq)
         // the Max's own factory flat, read on a unit (2026-11-10), is the same: PK, 0 dB, register Q 182/256 on 31 - 16000 Hz
-        assertEquals(DeviceProtocol.MAX.flatPlan().bands.map { it.registers() }, flat.bands.map { it.registers() })
+        assertEquals(WalkCase.MAX.flatPlan().bands.map { it.registers() }, flat.bands.map { it.registers() })
         // the factory slot is also what a disabled band leaves behind
         val withDisabled = trn.plan(listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0), Band("b", FilterType.PEAK, 2000.0, 3.0, 1.0, enabled = false)), -4.0) as DevicePlan.Ready
         assertEquals(flat.bands[1].registers(), withDisabled.bands[1].registers())
@@ -189,7 +189,7 @@ class TrnWriteTest {
 
     @Test
     fun `a TRN high shelf boost at a low corner is sent with its coefficients wrapped, as on the Max - the TRN plays the registers - and a higher corner or a cut is native`() {
-        val trn = DeviceProtocol.TRN
+        val trn = WalkCase.TRN
         assertEquals(0, trn.preampMax)
         assertTrue(trn.caps.wrapQ30)
         fun hs(freq: Double, gain: Double, q: Double = 0.707) = trn.plan(listOf(Band("hs", FilterType.HIGH_SHELF, freq, gain, q)), -6.0)
@@ -209,7 +209,7 @@ class TrnWriteTest {
         val band = w(0, 1000.0, 3.0, 1.0, WalkPlay.TYPE_PK)
         assertEquals(0x18, WalkPlay.bandWriteReport(band, 0)[3].toInt())
         assertEquals(0x21, WalkPlay.bandWriteReport(band, 0, WalkPlay.TRN_BAND_LEN)[3].toInt())
-        for (p in listOf(DeviceProtocol.MICRO, DeviceProtocol.MAX)) {
+        for (p in listOf(WalkCase.MICRO, WalkCase.MAX)) {
             val plan = p.plan(listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0)), -4.0) as DevicePlan.Ready
             val old = WalkPlay.writeSequence(plan.bands, plan.preampDb.toDouble(), 101, commit = true)
             val now = p.writeSequence(plan, 101)
@@ -217,8 +217,8 @@ class TrnWriteTest {
             assertEquals(old.map { it.delayAfterMs }, now.map { it.delayAfterMs }, p.name)
             assertTrue(now.filter { it.report[2].toInt() == WalkPlay.CMD_PEQ }.all { it.report[3].toInt() == 0x18 })
         }
-        assertEquals(DeviceTarget.TRN, DeviceTarget.of(DeviceProtocol.TRN))
-        assertEquals(DeviceTarget.MAX, DeviceTarget.of(DeviceProtocol.MAX))
-        assertEquals(DeviceTarget.MICRO, DeviceTarget.of(DeviceProtocol.MICRO))
+        assertEquals(TestDac.TRN, TestDac.of(WalkCase.TRN))
+        assertEquals(TestDac.MAX, TestDac.of(WalkCase.MAX))
+        assertEquals(TestDac.MICRO, TestDac.of(WalkCase.MICRO))
     }
 }

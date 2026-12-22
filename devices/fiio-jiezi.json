@@ -2,26 +2,13 @@
   "id": "fiio-jiezi",
   "name": "FiiO JadeAudio JIEZI",
   "shortName": "JIEZI",
-  "productName": "JadeAudio JIEZI",
   "vendor": "FiiO",
-  "status": "stable",
-  "usb": {
-    "vid": "0x2972",
-    "pid": "0x0151",
-    "productName": "JadeAudio JIEZI",
+  "usbMetadata": {
     "hidInterface": 0,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 15,
     "altIds": [
-      {
-        "pid": "0x0150",
-        "productName": "JadeAudio JIEZI",
-        "listOrder": 22,
-        "writes": false,
-        "note": "the same model with USB AUDIO set to UAC 1.0 (setting 0x20 = 0): a user's device report (GitHub issue #21, 02.12.2026) shows UAC 1.0 audio interfaces (bInterfaceProtocol 0x00; UAC 2.0 has 0x20), the same USB name and, on HID interface 0, the same one collection with reports 0x03, 0x4B and 0x07 (63 data bytes each way); the unit answered the slot query 0x16 on report 7 (Contour 1.8.5, no audio stream started). Its bcdDevice is 0x0150 (our unit's 0x0130). Until 06.12.2026 nobody at Contour had a JIEZI in this mode in hand: no EQ read or write was seen under this PID. Then it is read but never written (\"writes\": false): owner's hardware test on 06.12.2026 (Pixel 9 Pro, JIEZI firmware V1.6.0) - in UAC 1.0 the unit answered the slot select and the preamp frame, gave no reply to the band-count frame (07 aa 0a 00 00 18 01 0a ...), the next output report failed (Short native output report: -1/64) after 37 s and the DAC hung until it was unplugged, nothing saved; the same unit in UAC 2.0 (2972:0151) on the same firmware takes the same send, VERIFIED. HOLD TO SEND and every DAC-page write are refused under this PID before any frame, telling the user to set UAC 2.0 in FiiO Control"
-      }
+      { "listOrder": 22, "note": "the same model with USB AUDIO set to UAC 1.0 (setting 0x20 = 0): a user's device report (GitHub issue #21, 02.12.2026) shows UAC 1.0 audio interfaces (bInterfaceProtocol 0x00; UAC 2.0 has 0x20), the same USB name and, on HID interface 0, the same one collection with reports 0x03, 0x4B and 0x07 (63 data bytes each way); the unit answered the slot query 0x16 on report 7 (Contour 1.8.5, no audio stream started). Its bcdDevice is 0x0150 (our unit's 0x0130). Until 06.12.2026 nobody at Contour had a JIEZI in this mode in hand: no EQ read or write was seen under this PID. Then it is read but never written (\"writes\": false): owner's hardware test on 06.12.2026 (Pixel 9 Pro, JIEZI firmware V1.6.0) - in UAC 1.0 the unit answered the slot select and the preamp frame, gave no reply to the band-count frame (07 aa 0a 00 00 18 01 0a ...), the next output report failed (Short native output report: -1/64) after 37 s and the DAC hung until it was unplugged, nothing saved; the same unit in UAC 2.0 (2972:0151) on the same firmware takes the same send, VERIFIED. HOLD TO SEND and every DAC-page write are refused under this PID before any frame, telling the user to set UAC 2.0 in FiiO Control" }
     ],
     "notes": [
       "found by VID, PID and the exact USB product name \"JadeAudio JIEZI\" (findDevice), so the 1.5 list of DeviceTarget.find stays as it was",
@@ -42,6 +29,11 @@
   "family": "fiio",
   "driver": {
     "reportId": 7,
+    "outputReportBytesWithId": {
+      "value": 64,
+      "origin": "measured",
+      "evidence": "Padded TX length, fiio-usb.sha256 (jiezi/)."
+    },
     "saveCommand": 25,
     "snowskyExchange": true,
     "disconnectOnSave": false,
@@ -50,45 +42,36 @@
     "hardwareVerified": true,
     "capture": null
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [
-      20,
-      20000
-    ],
-    "gainDb": [
-      -12,
-      12
-    ],
-    "q": [
-      0.1,
-      10
-    ],
-    "types": {
-      "PEAK": 0,
-      "LOW_SHELF": 1,
-      "HIGH_SHELF": 2,
-      "BAND_PASS": 3,
-      "LOW_PASS": 4,
-      "HIGH_PASS": 5,
-      "ALL_PASS": 6
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 2,
+        "BAND_PASS": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5,
+        "ALL_PASS": 6
+      },
+      "heldTypes": {},
+      "shelfQScale": "sqrt2",
+      "shelfForm": "q",
+      "peakQScale": 1.0,
+      "emulation": null
     },
-    "heldTypes": {},
-    "shelfQScale": "sqrt2",
-    "shelfForm": "q",
-    "peakQScale": 1.0,
-    "emulation": null
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/fiio-jiezi.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": true,
-    "db": [
-      -12,
-      12
-    ],
-    "step": 0.1,
-    "wholeDb": true,
-    "registerOffsetDb": 0
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/fiio-jiezi.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
@@ -124,71 +107,39 @@
       "162": "USER3",
       "240": "Close EQ"
     },
-    "picker": true,
-    "names": "device-by-slot",
-    "nameLength": 8
+    "namesMode": "device"
   },
-  "pacing": {
-    "writeGapMs": 0,
-    "afterSaveMs": 800,
-    "consumeEchoes": true,
-    "checksum": false,
-    "needsAudioStream": false,
-    "probeGapMs": 50
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": true,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": 50
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/fiio-jiezi.json#pacing. No new measurements."
   },
-  "readback": {
-    "qSlack": "fiio-1+q/250"
-  },
-  "settings": [
-    {
-      "id": "volume",
-      "section": null,
-      "group": 0,
-      "writeVerified": true
-    },
-    {
-      "id": "volume-steps",
-      "section": null,
-      "group": 0,
-      "writeVerified": false
-    },
-    {
-      "id": "balance",
-      "section": null,
-      "group": 0,
-      "writeVerified": true
-    },
-    {
-      "id": "mic",
-      "section": null,
-      "group": 1,
-      "writeVerified": true
-    },
-    {
-      "id": "uac",
-      "section": null,
-      "group": 1,
-      "writeVerified": false
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/fiio-jiezi.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "names": "device-by-slot",
+        "picker": true,
+        "nameLength": 8
+      },
+      "readback": {
+        "qSlack": "fiio-1+q/250"
+      },
+      "reset": {
+        "offered": "unknown",
+        "src": "FiiO Control's config for this model was not read for a factory reset; command 0x21 is never sent to it"
+      },
+      "hwVolume": {
+        "inScope": true,
+        "src": "FiiO Control lists the Tiny A's volume items for this model (volume 0x02, volume steps 0x0C, channel balance 0x07); the volume register 0x02 read 60 and was written 60 -> 59 -> 60 and read back on the unit (run 2026-11-13-fiio-jiezi-10-mac-settings)"
+      }
     }
-  ],
-  "info": [
-    "rate"
-  ],
-  "preview": {
-    "volume": 60,
-    "volume-steps": 0,
-    "balance": 0,
-    "mic": 0,
-    "uac": 1,
-    "rate": 2
-  },
-  "reset": {
-    "offered": "unknown",
-    "src": "FiiO Control's config for this model was not read for a factory reset; command 0x21 is never sent to it"
-  },
-  "hwVolume": {
-    "inScope": true,
-    "src": "FiiO Control lists the Tiny A's volume items for this model (volume 0x02, volume steps 0x0C, channel balance 0x07); the volume register 0x02 read 60 and was written 60 -> 59 -> 60 and read back on the unit (run 2026-11-13-fiio-jiezi-10-mac-settings)"
   },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L118",
@@ -208,6 +159,10 @@
     ]
   },
   "tested": {
+    "hardwareProofs": [
+      "2026-11-13-fiio-jiezi-02-mac T06/T07/T08: UAC2 edges and all seven types read after write.",
+      "2026-12-06 JIEZI FW 1.6.0: UAC1 PID 0150 stalled on band count. All writes blocked on this PID."
+    ],
     "date": "2026-11-13",
     "firmware": "bcdDevice 0x0130 (no firmware command is known)",
     "contour": "1.7.1-perf (41) on the Nothing A065, wip/devices-batch-2",
@@ -234,5 +189,164 @@
       "run:2026-11-13-fiio-jiezi-08-mac-eqoff",
       "run:2026-11-13-fiio-jiezi-10-mac-settings"
     ]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "fiio-jiezi-a",
+    "placements": [
+      {
+        "id": "volume",
+        "section": null,
+        "group": 0
+      },
+      {
+        "id": "volume-steps",
+        "section": null,
+        "group": 0
+      },
+      {
+        "id": "balance",
+        "section": null,
+        "group": 0
+      },
+      {
+        "id": "mic",
+        "section": null,
+        "group": 1
+      },
+      {
+        "id": "uac",
+        "section": null,
+        "group": 1
+      }
+    ],
+    "info": [
+      "rate"
+    ],
+    "preview": {
+      "volume": 60,
+      "volume-steps": 0,
+      "balance": 0,
+      "mic": 0,
+      "uac": 1,
+      "rate": 2
+    }
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-14",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 10610, "pid": 337, "productName": "JadeAudio JIEZI", "matchByName": true, "readOnly": false},
+      "altIds": [{"vid": 10610, "pid": 336, "productName": "JadeAudio JIEZI", "matchByName": true, "readOnly": true}]
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 0, "afterSaveMs": 800, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "2026-11-13-fiio-jiezi-02-mac T06/T07/T08: UAC2 edges and all seven types read after write."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-11-13-fiio-jiezi-02-mac T06/T07/T08: UAC2 edges and all seven types read after write."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "readback",
+        "evidence": "2026-11-13-fiio-jiezi-02-mac T06/T07/T08: UAC2 edges and all seven types read after write."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-11-13-fiio-jiezi-02-mac T06/T07/T08: UAC2 edges and all seven types read after write."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "BAND_PASS", "LOW_PASS", "HIGH_PASS", "ALL_PASS"],
+        "origin": "readback",
+        "evidence": "2026-11-13-fiio-jiezi-02-mac T06/T07/T08: UAC2 edges and all seven types read after write."
+      },
+      "preamp": {
+        "value": {"min": -12, "max": 12, "step": 1},
+        "origin": "readback",
+        "evidence": "2026-11-13-fiio-jiezi-02-mac T06/T07/T08: UAC2 edges and all seven types read after write. T08 -12, -11, 0, +12 dB. 2026-11-13-fiio-jiezi-08-mac-eqoff measured zero offset."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "unverified_template",
+        "evidence": "JIEZI legacy whole-dB guard. 2026-11-13 T08 used only integers. Fractional retention untested."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-11-13-fiio-jiezi-07-mac-eqtest-stepped: PK Q as written, shelf Q divided by sqrt(2), 48 kHz stream."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-11-13-fiio-jiezi-07-mac-eqtest-stepped: PK Q as written, shelf Q divided by sqrt(2), 48 kHz stream."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-11-13-fiio-jiezi-07-mac-eqtest-stepped: PK Q as written, shelf Q divided by sqrt(2), 48 kHz stream."
+      }
+    },
+    "wireEncoding": {"format": "FiiO HID report 7, integer Hz, gain and preamp x10, Q x100, shelf Q x sqrt(2) before encoding"},
+    "appPolicy": [],
+    "unknown": ["acoustic.designRateHz", "ALL_PASS phase", "stored.preampWholeDb"]
+  },
+  "settingsModel": [
+    {
+      "id": "volume",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "2026-11-13-fiio-jiezi-10-mac-settings: written, read and restored."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "volume-steps",
+      "storedWritable": {
+        "value": false,
+        "origin": "unverified_template",
+        "evidence": "2026-11-13-fiio-jiezi-10-mac-settings T14 skipped 60/120. No verified change of scale."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "balance",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "2026-11-13-fiio-jiezi-10-mac-settings: written, read and restored."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "mic",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "2026-11-13-fiio-jiezi-10-mac-settings: written, read and restored."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "uac",
+      "storedWritable": {
+        "value": false,
+        "origin": "unverified_template",
+        "evidence": "FiiO JadeAudio JIEZI tested.settings: USB AUDIO read only. Mode changes from Contour unverified."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

@@ -8,14 +8,11 @@ import io.github.chronosauros.contour.core.native.UnknownRead
 import io.github.chronosauros.contour.core.native.UnknownReport
 import io.github.chronosauros.contour.core.native.TesterAnswers
 import io.github.chronosauros.contour.core.native.UnknownTest
+import io.github.chronosauros.contour.session.ReportSanitizer
+import io.github.chronosauros.contour.session.TesterReport
+import kotlinx.serialization.json.*
 
-/**
- * The report of a USB audio device Contour does not support, in the link format v2 of `docs/shared/webhid-probe.js` (validateReport, decodeFragment) shared with the page contoureq.app/add/:
- * `#v=2&d=` and the base64url of the deflate-raw compressed JSON. The app never talks to the internet: SEND REPORT only opens the browser on [link]; the data stay in the fragment of the
- * address, which no server sees until the person sends the report on the page. The name for the device list and the contact are typed on the page: the link never carries personal data
- * (no serial number, profiles, file names, accounts, name or contact); the tester's [TesterAnswers] (model, maker app, tone) are the one thing typed in the app and go in, cleaned. The JSON, the shrinking to 6000 characters and the encoding are [UnknownReport] (pure JVM, so a test builds the same
- * link and the page's own code decodes it); this object gives it what Android tells and writes the plain-text form.
- */
+/** Build the same complete app v2 report for immediate delivery and local replug storage. */
 object DeviceReport {
     /** Where this app's own build comes from, as the page and the report list it. */
     /** [ver] the full version name (`1.9.6-test5`): [app] drops the suffix, and the betas of one version differ only there. */
@@ -66,12 +63,32 @@ object DeviceReport {
         else -> "int"
     }
 
-    /** The address SEND REPORT opens: [base] (the page of this build's language) and the fragment. */
-    fun link(base: String, d: UnknownDac, env: Env, chip: UnknownProbe.Outcome? = null, test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null, answers: TesterAnswers? = null): String =
-        UnknownReport.link(base, coreUsb(d), coreEnv(env), chip, test, rateNote, watchNote, answers)
+    internal fun tag(nonce: String, key: String?) = key?.takeIf { it.isNotEmpty() }?.let {
+        java.security.MessageDigest.getInstance("SHA-256").digest("$nonce:$it".encodeToByteArray()).toHexString()
+    }
 
-    /** The report as JSON text, kept with an added DAC so the KEPT / LOST card can send it again with the result of the replug ([UnknownReport.link] encodes it). */
-    fun payloadJson(d: UnknownDac, env: Env, chip: UnknownProbe.Outcome?, test: UnknownTest.Outcome?, rateNote: String? = null): String = UnknownReport.payload(coreUsb(d), coreEnv(env), chip, 0, test, rateNote).toString()
+    // Pin the original trial, not the later version that opens REPORT.
+    private fun JsonObject.withTrial(test: UnknownTest.Outcome?): JsonObject {
+        val nonce = test?.attempt ?: return this
+        return JsonObject(this + ("trial" to buildJsonObject {
+            put("build", BuildConfig.VERSION_CODE); put("ver", BuildConfig.VERSION_NAME)
+            put("attempt", nonce); test.unitTag?.let { put("unit", it) }
+            for ((key, bytes) in test.comparison) put(key, bytes)
+            if (test.noSerial) put("unitCheck", "none")
+        }))
+    }
+
+    fun delivery(base: String, d: UnknownDac, env: Env, chip: UnknownProbe.Outcome? = null,
+                 test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null,
+                 answers: TesterAnswers? = null): TesterReport.Delivery {
+        val full = UnknownReport.fullPayload(coreUsb(d), coreEnv(env), chip, test, rateNote, watchNote, answers)
+        return TesterReport.deliver(base, full.withTrial(test), fragment = UnknownReport::fragment)
+    }
+
+    fun payloadJson(d: UnknownDac, env: Env, chip: UnknownProbe.Outcome?, test: UnknownTest.Outcome?,
+                    rateNote: String? = null): String = ReportSanitizer.sanitize(
+        UnknownReport.fullPayload(coreUsb(d), coreEnv(env), chip, test, rateNote).withTrial(test)
+    ).toString()
 
     /** The chip check in one line of the plain text, English: "WalkPlay, version 0.2", "KT Micro, answered", "FiiO shape, no answer", "none". */
     private fun chipLine(o: UnknownProbe.Outcome): String {
@@ -132,3 +149,6 @@ object DeviceReport {
         chip?.hids?.forEach { appendLine("HID report descriptor IF ${it.id}: ${hex(it.descriptor.copyOf(minOf(it.descriptor.size, UnknownProbe.MAX_DESCRIPTOR_BYTES)))}") }
     }.trimEnd()
 }
+
+internal fun designRateNote(dac: UnknownDac, outcome: UnknownProbe.Outcome?) =
+    if (outcome?.plan?.family == UnknownProbe.Family.KT_MICRO) io.github.chronosauros.contour.core.native.KtDesignRates.note(dac.vid, dac.pid, dac.name, outcome.read?.bands.orEmpty().map { it.f.toInt() }) else null

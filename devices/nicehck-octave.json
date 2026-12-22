@@ -2,16 +2,9 @@
   "id": "nicehck-octave",
   "name": "NiceHCK Octave",
   "shortName": "Octave",
-  "productName": "Octave",
   "vendor": "NiceHCK",
-  "status": "stable",
-  "usb": {
-    "vid": "0x3302",
-    "pid": "0x39C3",
-    "productName": "Octave",
+  "usbMetadata": {
     "hidInterface": 0,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 34,
     "notes": [
@@ -36,25 +29,30 @@
     "ab": false,
     "designRateHz": 96000
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [20, 20000],
-    "gainDb": [-10, 10],
-    "q": [0.1, 10],
-    "types": { "PEAK": 2 },
-    "heldTypes": {},
-    "shelfQScale": "sqrt2",
-    "shelfForm": "q",
-    "coefficientRateHz": 96000,
-    "emulation": null
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 2
+      },
+      "heldTypes": {},
+      "shelfQScale": "sqrt2",
+      "shelfForm": "q",
+      "coefficientRateHz": 96000,
+      "emulation": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/nicehck-octave.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": true,
-    "db": [-30, 0],
-    "step": 0.1,
-    "wholeDb": true,
-    "registerOffsetDb": 0
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/nicehck-octave.json#preamp. No new measurements."
   },
   "slots": {
     "user": [0],
@@ -62,51 +60,58 @@
     "stock": [],
     "bypass": null,
     "labels": { "0": "Custom" },
-    "picker": false,
-    "names": "none",
-    "slotByte": "echo-read-value",
-    "factoryFlat": [
-      [31, 0.7109375, "PEAK"],
-      [62, 0.7109375, "PEAK"],
-      [125, 0.7109375, "PEAK"],
-      [250, 0.7109375, "PEAK"],
-      [500, 0.7109375, "PEAK"],
-      [1000, 0.7109375, "PEAK"],
-      [2000, 0.7109375, "PEAK"],
-      [4000, 0.7109375, "PEAK"],
-      [8000, 0.7109375, "PEAK"],
-      [16000, 0.7109375, "PEAK"]
-    ]
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": 20,
-    "consumeEchoes": false,
-    "checksum": false,
-    "needsAudioStream": false,
-    "probeGapMs": null,
-    "afterSaveMs": 200,
-    "sequence": [
-      "every band write, 20 ms after it (120 ms after the last band)",
-      "preamp write 01 03 02 00 g, 50 ms",
-      "commit TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, then 200 ms; no 01 05 and no 01 17",
-      "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
-    ]
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": null,
+      "sequence": [
+        "every band write, 20 ms after it (120 ms after the last band)",
+        "preamp write 01 03 02 00 g, 50 ms",
+        "commit TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, then 200 ms; no 01 05 and no 01 17",
+        "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
+      ]
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/nicehck-octave.json#pacing. No new measurements."
   },
-  "readback": {
-    "qSlack": "q256",
-    "readBoundsHz": [1, 48000],
-    "readBoundsDb": [-60, 60]
-  },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": {
-    "offered": false,
-    "src": "no reset frame is ever sent to it"
-  },
-  "hwVolume": {
-    "inScope": "unknown",
-    "src": "nothing recorded about a vendor volume control or a UAC Feature Unit of the Octave"
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/nicehck-octave.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "slotByte": "echo-read-value",
+        "factoryFlat": [
+          [31, 0.7109375, "PEAK"],
+          [62, 0.7109375, "PEAK"],
+          [125, 0.7109375, "PEAK"],
+          [250, 0.7109375, "PEAK"],
+          [500, 0.7109375, "PEAK"],
+          [1000, 0.7109375, "PEAK"],
+          [2000, 0.7109375, "PEAK"],
+          [4000, 0.7109375, "PEAK"],
+          [8000, 0.7109375, "PEAK"],
+          [16000, 0.7109375, "PEAK"]
+        ]
+      },
+      "readback": {
+        "qSlack": "q256",
+        "readBoundsHz": [1, 48000],
+        "readBoundsDb": [-60, 60]
+      },
+      "reset": {
+        "offered": false,
+        "src": "no reset frame is ever sent to it"
+      },
+      "hwVolume": {
+        "inScope": "unknown",
+        "src": "nothing recorded about a vendor volume control or a UAC Feature Unit of the Octave"
+      }
+    }
   },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L732",
@@ -125,6 +130,7 @@
     "schemeConstraintsRef": "walkplayPeq10Band10dBFullShelves"
   },
   "tested": {
+    "hardwareProofs": ["Issue #16, 2026-12-06. FW 1.6. Ten bands, -7 dB preamp, slot byte 32. Safe write matched and the owner reported persistence."],
     "date": "2026-12-06",
     "firmware": "1.6",
     "contour": "ADD TO CONTOUR (the added template) on an Octave owner's Android phone: Contour 1.9.2 for the reads and the safe write test, a send with the added DAC and the replug check reported on 06.12.2026; the four checks below are theirs, not Contour's",
@@ -152,5 +158,87 @@
     "community": [
       { "name": "jtremblant" }
     ]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "nicehck-octave"
+  },
+  "stage": "stable",
+  "addedAt": "2026-12-07",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 14787, "productName": "Octave", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "Issue #16, 2026-12-06. FW 1.6. Ten bands, -7 dB preamp, slot byte 32. Safe write matched and the owner reported persistence."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges."
+      },
+      "gainDb": {
+        "value": {"min": -10, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "unverified_template",
+        "evidence": "Issue #16 confirms a safe write only. devicePEQ SchemeNo18 lists PK and both shelves. Octave shelf gain and Q remain unknown. Release 1.9.9 offers PK only."
+      },
+      "preamp": {
+        "value": {"min": -30, "max": 0, "step": 1},
+        "origin": "unverified_template",
+        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges. Integer preamp policy only."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "unverified_template",
+        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges. Integer preamp policy only."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "Issue #16, 2026-12-06. No measured frequency response or comparison of registers with coefficient bytes."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz, whole dB preamp, added sequence with echoed slot byte and explicit flash"
+    },
+    "appPolicy": [],
+    "unknown": [
+      "acoustic.designRateHz",
+      "acoustic.shelfForm",
+      "acoustic.qScale",
+      "wireEncoding.shelfGainScale",
+      "wireEncoding.shelfQScale",
+      "wireEncoding.wrapQ30",
+      "stored.freqHz",
+      "stored.gainDb",
+      "stored.q",
+      "stored.types",
+      "stored.preamp",
+      "stored.preampWholeDb",
+      "acoustic.dspExecution"
+    ]
+  },
+  "settingsModel": []
 }

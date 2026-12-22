@@ -2,16 +2,9 @@
   "id": "snowsky-retro-nano",
   "name": "SnowSky RETRO NANO",
   "shortName": "Retro Nano",
-  "productName": "RETRO NANO",
   "vendor": "SnowSky",
-  "status": "stable",
-  "usb": {
-    "vid": "0x0A12",
-    "pid": "0x4007",
-    "productName": "RETRO NANO",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 14,
     "notes": [
@@ -19,7 +12,7 @@
       "identity read from the unit on 13.11.2026: manufacturer string \"FiiO\", bcdDevice 0x1970; HID interface 3 on vendor page 0xFF00 holds the FiiO frame protocol on report 0x07 (Output 65 data bytes, Input 65), plus reports 0x01 and 0x05 (Output 65), 0x02 (Input 65), 0x06 (Input 13) and Feature 3 and 4, which Contour never uses; interface 2 holds a consumer collection and report 0x02 (64 bytes) on page 0xFFA0, also unused",
       "devicePEQ (usbDeviceConfig.js:587, entry \"RETRO NANO\"): report 7, 10 bands, +-12 dB (peq10Band12dBAllFilters7: PEAK, both shelves, BAND_PASS, LOW_PASS, HIGH_PASS, ALL_PASS), USER slots 160-162, disconnectOnSave false, Close EQ is slot 11 (not 240), stock voicings 0-6, 8 Retro, 9 sDamp-1 and 10 sDamp-2; FreeDSP-Studio (tools/app/src/dsp_fiio.rs, MIT) lists the same table, offers PK, LS, HS, LP and HP and marks it tested on hardware (its default Q scales 1.0, preamp offset 0 and 0.1 dB step were not measured against Close EQ)",
       "FiiO Control's config for this model (sc_config_default.db, device_type 38, command builder 2) is the Bluetooth one (16-bit command ids, connect mode 2): it confirms 10 bands, all seven filter types, +-12 dB in 0.1 dB steps, an EQ switch, USER1-3 and the voicings above, and lists no USB HID setting rows, so the record has no DAC Settings",
-      "acoustic result, 13.11.2026 (dac-lab run 2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped, stepped method, 48 kHz stream, USER1): repeatability 0.009 dB; PK mix (100 Hz Q 0.7 +5, 1 kHz Q 2 -6, 6 kHz Q 5 +5) within 0.27 dB; preamp -6 dB within 0.009 dB (register offset 0: USER presets play at the Close EQ level, unlike the Melody and the JA11); HP 100 Hz within 0.09 dB; shelf mix (LS 100 Hz +5, HS 8000 Hz -6) within 0.08 dB with shelf Q = register (scale 1.0; register / sqrt2 is 1.44 dB off); LP 8000 Hz Q 0.71 is 14 dB off against a 48 kHz model above 10 kHz and fits within 0.04 dB with the DSP designing its biquads at 96 kHz (192 kHz 1.8 dB, 384 kHz 2.2 dB); peaks play Q = register; confirmed against the corrected record (shelf Q scale 1.0, bench jar 45444ce6, run 2026-11-13-snowsky-retro-nano-11-mac-eqtest-stepped): PK mix 0.12 dB, shelves 0.08 dB, preamp -6 dB 0.007 dB, LP 8000 Hz 0.04 dB, HP 100 Hz 0.09 dB, repeatability 0.005 dB, and the engine's model picked the q shelf form at a 96 kHz DSP by itself; eq-off, run 2026-11-13-snowsky-retro-nano-12-mac-eqoff: a flat USER1 plays -30.331 dBFS against Close EQ (slot 11) -30.332 dBFS, so the preamp register offset 0 is measured, and shelf cases with preamp -12 and -9 dB passed at 0.09 dB",
+      "acoustic result, 13.11.2026 (dac-lab run 2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped, stepped method, 48 kHz stream, USER1): repeatability 0.009 dB; PK mix (100 Hz Q 0.7 +5, 1 kHz Q 2 -6, 6 kHz Q 5 +5) within 0.27 dB; preamp -6 dB within 0.009 dB (register offset 0: USER presets play at the Close EQ level, unlike the Melody and the JA11); HP 100 Hz within 0.09 dB; shelf mix (LS 100 Hz +5, HS 8000 Hz -6) within 0.08 dB with shelf Q = register (scale 1.0; register / sqrt2 is 1.44 dB off); LP 8000 Hz Q 0.71 is 14 dB off against a 48 kHz model above 10 kHz and fits within 0.04 dB with the DSP designing its biquads at 96 kHz (192 kHz 1.8 dB, 384 kHz 2.2 dB); peaks play Q = register; confirmed against the corrected record (shelf Q scale 1.0, bench jar 45444ce6, run 2026-11-13-snowsky-retro-nano-11-mac-eqtest-confirm): PK mix 0.12 dB, shelves 0.08 dB, preamp -6 dB 0.007 dB, LP 8000 Hz 0.04 dB, HP 100 Hz 0.09 dB, repeatability 0.005 dB, and the engine's model picked the q shelf form at a 96 kHz DSP by itself; eq-off, run 2026-11-13-snowsky-retro-nano-12-mac-eqoff: a flat USER1 plays -30.331 dBFS against Close EQ (slot 11) -30.332 dBFS, so the preamp register offset 0 is measured, and shelf cases with preamp -12 and -9 dB passed at 0.09 dB",
       "BAND_PASS (BP 1000 Hz Q 1.4) plays flat (0.00 dB everywhere, a band pass would give -34..0 dB): the unit ignores it, so it is not offered; ALL_PASS (1000 Hz) is flat in amplitude (0.004 dB), as expected. USB code 6 was written and read back. Phase is unmeasured",
       "DSP rate: the unit designs its biquads at 96 kHz whatever the stream; the app draws every curve at 96 kHz (Dsp.FS), so no extra record field is needed",
       "the multitone acoustic method fails on this unit because its USB output drops about one sample every 10 s (a click); measure it with the stepped method",
@@ -35,6 +28,11 @@
   "family": "fiio",
   "driver": {
     "reportId": 7,
+    "outputReportBytesWithId": {
+      "value": 66,
+      "origin": "measured",
+      "evidence": "Padded TX length, fiio-usb.sha256 (retro-nano/)."
+    },
     "saveCommand": 25,
     "snowskyExchange": false,
     "bypassPreampAnswersAsCount": true,
@@ -42,46 +40,62 @@
     "peakingGainCompensation": false,
     "shelfAlphaCompensation": false,
     "hardwareVerified": true,
-    "capture": null
+    "capture": null,
+    "bluetooth": {
+      "transport": "rfcomm",
+      "sdpUuid": "00001101-0000-1000-8000-00805f9b34fb",
+      "name": "RETRO NANO",
+      "protocol": "fiio-gaia-v1",
+      "vendor": "0x000A",
+      "userSlotIndex": {
+        "160": 0,
+        "161": 1,
+        "162": 2
+      },
+      "presetIds": {
+        "160": "0xA0",
+        "161": "0xA1",
+        "162": "0xA2"
+      },
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 2,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5
+      },
+      "ackTimeoutMs": 1500
+    }
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [
-      20,
-      20000
-    ],
-    "gainDb": [
-      -12,
-      12
-    ],
-    "q": [
-      0.25,
-      8
-    ],
-    "types": {
-      "PEAK": 0,
-      "LOW_SHELF": 1,
-      "HIGH_SHELF": 2,
-      "LOW_PASS": 4,
-      "HIGH_PASS": 5,
-      "ALL_PASS": 6
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 2,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5,
+        "ALL_PASS": 6
+      },
+      "heldTypes": {},
+      "shelfQScale": 1.0,
+      "shelfForm": "q",
+      "peakQScale": 1.0,
+      "emulation": null
     },
-    "heldTypes": {},
-    "shelfQScale": 1.0,
-    "shelfForm": "q",
-    "peakQScale": 1.0,
-    "emulation": null
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/snowsky-retro-nano.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": true,
-    "db": [
-      -12,
-      12
-    ],
-    "step": 0.1,
-    "wholeDb": true,
-    "registerOffsetDb": 0
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/snowsky-retro-nano.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
@@ -123,45 +137,40 @@
       "162": "USER3",
       "11": "Close EQ"
     },
-    "picker": true,
-    "names": "app",
-    "nameLength": 7
+    "namesMode": "app"
   },
-  "pacing": {
-    "writeGapMs": 150,
-    "afterSaveMs": 800,
-    "consumeEchoes": false,
-    "checksum": false,
-    "needsAudioStream": false,
-    "probeGapMs": 100
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": 100
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/snowsky-retro-nano.json#pacing. No new measurements."
   },
-  "readback": {
-    "qSlack": "fiio-1+q/250"
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/snowsky-retro-nano.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": true,
+        "nameLength": 7
+      },
+      "readback": {
+        "qSlack": "fiio-1+q/250"
+      },
+      "reset": {
+        "offered": "unknown",
+        "src": "FiiO Control's Bluetooth config for this model was not read for a factory reset; command 0x21 is never sent to it"
+      },
+      "hwVolume": {
+        "inScope": "unknown",
+        "src": "FiiO Control's config for this model has Bluetooth volume items only; no USB HID volume command is known"
+      }
+    }
   },
-  "bluetooth": {
-    "transport": "rfcomm",
-    "sdpUuid": "00001101-0000-1000-8000-00805f9b34fb",
-    "name": "RETRO NANO",
-    "protocol": "fiio-gaia-v1",
-    "vendor": "0x000A",
-    "userSlotIndex": {
-      "160": 0,
-      "161": 1,
-      "162": 2
-    },
-    "presetIds": {
-      "160": "0xA0",
-      "161": "0xA1",
-      "162": "0xA2"
-    },
-    "types": {
-      "PEAK": 0,
-      "LOW_SHELF": 1,
-      "HIGH_SHELF": 2,
-      "LOW_PASS": 4,
-      "HIGH_PASS": 5
-    },
-    "ackTimeoutMs": 1500,
+  "bluetoothMetadata": {
     "notes": [
       "GAIA v1 over an RFCOMM channel (SPP, service class 00001101-0000-1000-8000-00805f9b34fb), vendor 0x000A: a frame is `FF 01 00 LEN 00 0A CMD_HI CMD_LO DATA...` with LEN the number of DATA bytes; the reply carries CMD | 0x8000 and its first data byte is the status (00 = OK), then the echo of the subcommand and the values (dac-lab runs 2026-12-06-snowsky-retro-nano-bt-capture and 2026-12-07-snowsky-retro-nano-fw67, Mac, firmware 6.3 and 6.7)",
       "read is command 0x0403, write is 0x0413, the first data byte is the subcommand; FiiO Control's 16-bit id 0xGGSS is command 0x04GG (read) or 0x04(GG+0x10) (write) with SS as the first data byte",
@@ -204,17 +213,6 @@
       ]
     }
   },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": {
-    "offered": "unknown",
-    "src": "FiiO Control's Bluetooth config for this model was not read for a factory reset; command 0x21 is never sent to it"
-  },
-  "hwVolume": {
-    "inScope": "unknown",
-    "src": "FiiO Control's config for this model has Bluetooth volume items only; no USB HID volume command is known"
-  },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L587",
     "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json#L1029",
@@ -233,6 +231,12 @@
     ]
   },
   "tested": {
+    "hardwareProofs": [
+      "2026-11-13-snowsky-retro-nano-03-mac T06/T07/T08: ten bands and USB edge writes.",
+      "2026-11-13 USB phone replug: USER1 retained.",
+      "2026-12-07-snowsky-retro-nano-fw67: GAIA writes verified by USB, USER3 survived power cycling.",
+      "2026-12-11-snowsky-retro-nano-bt-ondemand: on-demand RFCOMM channel."
+    ],
     "date": "2026-11-13",
     "firmware": "bcdDevice 0x1970 (no firmware command is known)",
     "contour": "1.7.1-perf (41) on the Nothing A065, wip/devices-batch-2",
@@ -242,7 +246,7 @@
     },
     "acoustic": {
       "result": "pass",
-      "note": "Runs 2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped and -11-mac-eqtest-stepped (stepped method, 48 kHz stream, USER1; -11 against the corrected record, bench jar 45444ce6): PK mix 0.12 dB, shelf mix 0.08 dB with Q = register, preamp -6 dB 0.007 dB, LP 8000 Hz 0.04 dB with the DSP at 96 kHz, HP 100 Hz 0.09 dB, repeatability 0.005 dB; the engine's model chose shelf q at 96 kHz by itself. Run -12-mac-eqoff: a flat USER1 plays at the Close EQ level (-30.331 against -30.332 dBFS), register offset 0 measured, shelf cases with preamp -12 and -9 dB within 0.09 dB. BP plays flat. AP has flat magnitude, phase unmeasured."
+      "note": "Runs 2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped and -11-mac-eqtest-confirm (stepped method, 48 kHz stream, USER1; -11 against the corrected record, bench jar 45444ce6): PK mix 0.12 dB, shelf mix 0.08 dB with Q = register, preamp -6 dB 0.007 dB, LP 8000 Hz 0.04 dB with the DSP at 96 kHz, HP 100 Hz 0.09 dB, repeatability 0.005 dB; the engine's model chose shelf q at 96 kHz by itself. Run -12-mac-eqoff: a flat USER1 plays at the Close EQ level (-30.331 against -30.332 dBFS), register offset 0 measured, shelf cases with preamp -12 and -9 dB within 0.09 dB. BP plays flat. AP has flat magnitude, phase unmeasured."
     },
     "persistence": {
       "result": "pass",
@@ -258,9 +262,96 @@
       "run:2026-11-13-snowsky-retro-nano-03-mac",
       "run:2026-11-13-snowsky-retro-nano-04-mac-qprobe",
       "run:2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped",
-      "run:2026-11-13-snowsky-retro-nano-11-mac-eqtest-stepped",
+      "run:2026-11-13-snowsky-retro-nano-11-mac-eqtest-confirm",
       "run:2026-11-13-snowsky-retro-nano-12-mac-eqoff",
       "run:2026-11-13-snowsky-retro-nano-13-mac-settings-read"
     ]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "snowsky-retro-nano",
+    "placements": [],
+    "info": [],
+    "preview": {}
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-14",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 2578, "pid": 16391, "productName": "RETRO NANO", "matchByName": true, "readOnly": false}
+    },
+    {"kind": "bt-rfcomm", "stage": "stable", "readOnly": false, "idleCloseMs": 1000}
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 150, "afterSaveMs": 800, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "2026-11-13-snowsky-retro-nano-03-mac T06/T07/T08: ten bands and USB edge writes."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-11-13-snowsky-retro-nano-03-mac T06/T07/T08: ten bands and USB edge writes."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "readback",
+        "evidence": "2026-11-13-snowsky-retro-nano-03-mac T06/T07/T08: ten bands and USB edge writes."
+      },
+      "q": {
+        "value": {"min": 0.25, "max": 8},
+        "origin": "readback",
+        "evidence": "2026-11-13-snowsky-retro-nano-04-mac-qprobe: USB PK outside 0.25 to 8 returned 0.71."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS", "ALL_PASS"],
+        "origin": "readback",
+        "evidence": "2026-11-13-snowsky-retro-nano-03-mac T06/T07/T08: ten bands and USB edge writes. USB includes ALL_PASS and excludes flat BP. 2026-12-07-snowsky-retro-nano-fw67: GAIA has the five other types only."
+      },
+      "preamp": {
+        "value": {"min": -12, "max": 12, "step": 1},
+        "origin": "readback",
+        "evidence": "2026-11-13-snowsky-retro-nano-03-mac T06/T07/T08: ten bands and USB edge writes. USB integer endpoints. GAIA -12 to +12 in 0.1 dB steps, -0.1 confirmed over USB on 2026-12-07 FW 6.7."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "unverified_template",
+        "evidence": "RETRO NANO USB guard only. 2026-11-13 T08 tested integers, no fractional USB send. GAIA accepts tenths on FW 6.7."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped, 2026-11-13-snowsky-retro-nano-11-mac-eqtest-confirm: USB PK and shelves fit register Q at 96 kHz."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped, 2026-11-13-snowsky-retro-nano-11-mac-eqtest-confirm: USB PK and shelves fit register Q at 96 kHz."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped, 2026-11-13-snowsky-retro-nano-11-mac-eqtest-confirm: USB PK and shelves fit register Q at 96 kHz."
+      },
+      "designRateHz": {
+        "value": 96000,
+        "origin": "measured",
+        "evidence": "2026-11-13-snowsky-retro-nano-10-mac-eqtest-stepped, 2026-11-13-snowsky-retro-nano-11-mac-eqtest-confirm: USB PK and shelves fit register Q at 96 kHz."
+      }
+    },
+    "wireEncoding": {
+      "format": "FiiO HID report 7, integer Hz, gain and preamp x10, Q x100. USB whole-dB preamp. BT GAIA v1 big-endian, 0.1 dB preamp, no ALL_PASS or BAND_PASS, no separate SAVE."
+    },
+    "appPolicy": [],
+    "unknown": ["ALL_PASS phase", "stored.preampWholeDb"]
+  },
+  "settingsModel": []
 }

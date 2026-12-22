@@ -24,24 +24,24 @@ class AddedChannelTest {
         Proven.asChannel(BuildChannel.RELEASE) {
             assertTrue(Proven.channel == BuildChannel.RELEASE)
             // Echo path
-            val echo = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x1230, "Test Echo Path", 8)))
+            val echo = assertNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x1230, "Test Echo Path", 8)))
             assertFalse(echo.readOnly); assertTrue(echo.issues(peaks).isEmpty())
             val ep = requireNotNull(echo.walkplayProfile)
             val re = WalkPlaySession(ep, WalkPlaySessionTest.FakeDac(ep, 101)).write(peaks, explicitHold = true)
             assertTrue(re.verified, re.reason)
             // Max path
-            val max = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4321, "Test Max Path", 10)))
+            val max = assertNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4321, "Test Max Path", 10)))
             assertFalse(max.readOnly); assertTrue(max.issues(peaks).isEmpty())
             val mp = requireNotNull(max.walkplayProfile)
             val rm = WalkPlaySession(mp, WalkPlaySessionTest.FakeDac(mp, 0)).write(peaks, explicitHold = true)
             assertTrue(rm.verified, rm.reason)
             // Tiny
-            val tiny = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.FIIO_TINY, 0x2972, 0x0999, "SNOWSKY TINY B", 10)))
+            val tiny = assertNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.FIIO_TINY, 0x2972, 0x0999, "SNOWSKY TINY B", 10)))
             assertFalse(tiny.readOnly); assertTrue(tiny.issues(peaks).isEmpty())
             val rt = NativeSession(tiny, NativeIntegrationTest.FiioPort(tiny)).write(peaks, true)
             assertTrue(rt.verified, rt.reason)
             // KT Micro: the write ends at SAVE (the DAC leaves the bus), so the proof is the read after it
-            val kt = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Kiwi Ears AD1 Pro", 5, 48000)))
+            val kt = assertNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Kiwi Ears AD1 Pro", 5, 48000)))
             assertFalse(kt.readOnly); assertTrue(kt.issues(peaks.copy(preampDb = 0.0)).isEmpty())
             val model = requireNotNull(kt.ktMicro)
             val unit = AddedAd1ProTest.Ad1Pro(1)

@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -62,6 +63,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -78,11 +80,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.Dp
@@ -90,6 +96,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.model.AppModel
+import io.github.chronosauros.contour.model.create
+import io.github.chronosauros.contour.model.setArchived
+import io.github.chronosauros.contour.model.undo
 import io.github.chronosauros.contour.model.DacEditor
 import io.github.chronosauros.contour.model.ImportFile
 import io.github.chronosauros.contour.model.Importer
@@ -118,9 +127,9 @@ import io.github.chronosauros.contour.ui.sheets.ValueSheet
 import io.github.chronosauros.contour.ui.tune.Param
 import io.github.chronosauros.contour.ui.tune.TuneActions
 import io.github.chronosauros.contour.ui.tune.TuneScreen
-import io.github.chronosauros.contour.usb.DeviceController
-import io.github.chronosauros.contour.usb.Link
-import io.github.chronosauros.contour.usb.ResetUi
+import io.github.chronosauros.contour.model.AppSession
+import io.github.chronosauros.contour.model.Link
+import io.github.chronosauros.contour.model.ResetUi
 import io.github.chronosauros.contour.usb.UnknownDac
 import io.github.chronosauros.contour.usb.UnknownDacs
 import io.github.chronosauros.contour.ui.dac.TestDacPage
@@ -150,7 +159,7 @@ private class UndoVisuals(override val message: String, override val actionLabel
 @Composable
 fun ContourApp(
     model: AppModel,
-    device: DeviceController,
+    device: AppSession,
     sender: Sender,
     editor: DacEditor,
     initialPage: Int,
@@ -164,13 +173,13 @@ fun ContourApp(
     /** The USB audio devices Contour does not support that are attached: the NEW DAC pill and card read them. */
     unknownDacs: UnknownDacs? = null,
 ) {
-    LaunchedEffect(device.protocol) { model.protocol = device.protocol }
-    // An import with no DAC attached is fitted to the last DAC found, not to the Micro the editor falls back to (audit 10.11.2026, L7). Nothing reaches a DAC here.
+    EndpointPicker(device)
+    // Offline imports use the last connected DAC for fitting. Nothing reaches a DAC here.
     val appContext = LocalContext.current.applicationContext
-    val lastDac = remember { LastDac(appContext) }
+    val lastDac = remember { LastDac(appContext, model.editors) }
     LaunchedEffect(device.protocol, device.link) {
-        val attached = device.link != Link.NO_DAC
-        if (attached) lastDac.seen(device.protocol)
+        val attached = device.record != null
+        if (attached && device.addedDac == null) lastDac.seen(device.protocol)
         model.importTarget = if (attached) device.protocol else lastDac.target ?: device.protocol
     }
     val haptics = rememberHaptics()
@@ -201,7 +210,8 @@ fun ContourApp(
         val prefs = remember { context.getSharedPreferences("ui", Context.MODE_PRIVATE) }
         // DAC | EQ | LIBRARY while the DAC has a settings list, EQ | LIBRARY otherwise. Pages are logical ids ([Page]); the pager keys its
         // pages by id, so a DAC page appearing or going away moves no one: EQ stays EQ.
-        val hasDac = device.dacTarget != null
+        val testDac = device.addedDac ?: unknownDacs?.added?.takeIf { device.record == null }
+        val hasDac = device.settings.target != null || testDac != null
         val dacEdits = remember(device, device.link, device.protocol, device.connectionEpoch) { DacEdits() }
         val pages = remember(hasDac) { if (hasDac) listOf(Page.DAC, Page.TUNE, Page.LIBRARY) else listOf(Page.TUNE, Page.LIBRARY) }
         val pagesNow = rememberUpdatedState(pages)
@@ -214,11 +224,13 @@ fun ContourApp(
         val scope = rememberCoroutineScope()
         var service by remember { mutableStateOf(false) }
         var licences by remember { mutableStateOf(false) }
-        var confirmSync by remember { mutableStateOf(false) }
+        var confirmErase by remember { mutableStateOf(false) }
         var archiveOpen by remember { mutableStateOf(prefs.getBoolean("archiveOpen", false)) }
         // REORDER PROFILES (owner 16.11.2026): the library's cards come apart, the page bar becomes DONE, the pager stands still
         var reorder by remember { mutableStateOf(false) }
         val snackbar = remember { SnackbarHostState() }
+        // Keep Library information out of the queue for UNDO and operation notices.
+        val libraryInfo = remember { SnackbarHostState() }
         val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val bottom = nav + BAR_EDGE + BAR_H + Grid.GAP
@@ -231,8 +243,9 @@ fun ContourApp(
         }
         // Page requests from the model (tap on a row, a new profile) and the review hooks. Clearing the request
         // must not cancel the slide, so the slide runs in its own coroutine.
-        LaunchedEffect(pager) {
-            snapshotFlow { model.pageRequest }.filterNotNull().collect { p ->
+        LaunchedEffect(pager, device) {
+            snapshotFlow { model.pageRequest?.takeIf { it != Page.DAC || Page.DAC in pagesNow.value } }
+                .filterNotNull().collect { p ->
                 model.pageRequest = null
                 sender.leaveAb { scope.launch { pagesNow.value.indexOf(p).takeIf { it >= 0 }?.let { pager.animateScrollToPage(it) } } }
             }
@@ -272,8 +285,8 @@ fun ContourApp(
         }
         // The DAC Settings page reads the DAC when it settles with a DAC connected, and again after a (re)connect while it is open.
         val onDacPage = logicalPage(pager.settledPage) == Page.DAC
-        LaunchedEffect(onDacPage, device.link, device.connectReads, hasDac) {
-            if (onDacPage && !device.dacIsPreview && device.link == Link.CONNECTED) device.readSettings()
+        LaunchedEffect(onDacPage, device.link, device.connectionEpoch, hasDac) {
+            if (onDacPage && !device.settings.isPreview && device.link == Link.CONNECTED) device.read()
         }
         // Swipes have no page-button callback: restore as soon as the pager targets any page but EQ (Library, and the DAC page: no DAC setting is written
         // while B plays, since a setting write that ends with a flash save could store B).
@@ -288,7 +301,9 @@ fun ContourApp(
             }
         }
 
-        fun undoable(text: UiText, onUndo: () -> Unit, onGone: () -> Unit) {
+        var undoMoveId by remember { mutableStateOf<String?>(null) }
+        fun undoable(id: String, text: UiText, onUndo: () -> Unit) {
+            undoMoveId = id
             snackbar.currentSnackbarData?.dismiss()
             scope.launch {
                 val v = UndoVisuals(text.resolve(context), context.getString(R.string.action_undo))
@@ -299,7 +314,8 @@ fun ContourApp(
                 }
                 val r = snackbar.showSnackbar(v)
                 timer.cancel()
-                if (r == SnackbarResult.ActionPerformed) onUndo() else onGone()
+                if (r == SnackbarResult.ActionPerformed) onUndo()
+                if (undoMoveId == id) undoMoveId = null
             }
         }
 
@@ -308,11 +324,8 @@ fun ContourApp(
             scope.launch { snackbar.showSnackbar(text.resolve(context), duration = SnackbarDuration.Short) }
         }
 
-        // Library RESTORE / SAVE: nothing to do says so; a change can be taken back with UNDO. True when something changed.
-        fun sentChange(r: AppModel.SentChange, done: UiText): Boolean = when (r) {
-            AppModel.SentChange.NoCheckpoint -> { toast(UiText.res(R.string.library_no_saved_version)); false }
-            AppModel.SentChange.AlreadyThere -> { toast(UiText.res(R.string.library_already_saved)); false }
-            is AppModel.SentChange.Changed -> { undoable(done, onUndo = r.undo, onGone = {}); true }
+        fun showLibraryInfo(text: UiText) {
+            scope.launch { libraryInfo.showSnackbar(text.resolve(context), duration = SnackbarDuration.Short) }
         }
 
         // What an import from a file did (the one-line report): shown once, in its own coroutine so that clearing the
@@ -321,6 +334,11 @@ fun ContourApp(
         LaunchedEffect(notice) {
             if (notice != null) {
                 model.notice = null
+                val id = (notice.text as? UiText.Plural)?.id
+                if (!notice.long && (id == R.plurals.import_imported || id == R.plurals.restore_added)) {
+                    showLibraryInfo(notice.text)
+                    return@LaunchedEffect
+                }
                 snackbar.currentSnackbarData?.dismiss()
                 // A bare "IMPORTED n FILTERS" stays 4 s instead of 10; a line with an import report has to be readable, so it keeps the long time ([Notice.long]).
                 scope.launch { snackbar.showSnackbar(notice.text.resolve(context), duration = if (notice.long) SnackbarDuration.Long else SnackbarDuration.Short) }
@@ -332,7 +350,10 @@ fun ContourApp(
             if (recentlyDeleted == null) return@LaunchedEffect
             // The model owns this deadline. Cancelling this effect removes just this snackbar, even if still queued.
             snackbar.currentSnackbarData?.dismiss()
-            val v = UndoVisuals(context.getString(R.string.library_deleted, recentlyDeleted.name), context.getString(R.string.action_undo), recentlyDeleted.id)
+            val message = if (recentlyDeleted.all) {
+                context.resources.getQuantityString(R.plurals.library_erased, recentlyDeleted.count, recentlyDeleted.count)
+            } else context.getString(R.string.library_deleted, recentlyDeleted.name)
+            val v = UndoVisuals(message, context.getString(R.string.action_undo), recentlyDeleted.id)
             if (snackbar.showSnackbar(v) == SnackbarResult.ActionPerformed) model.undoDelete(recentlyDeleted.id)
             else model.finishDelete(recentlyDeleted.id)
         }
@@ -340,21 +361,25 @@ fun ContourApp(
             object : LibraryActions {
                 override fun edit(id: String) { sender.leaveAb { sheet = Sheet.Edit(id) } }
                 override fun newProfile() { sender.leaveAb { sheet = Sheet.New } }
-                override fun syncAll() {
-                    if (!model.loading && !model.loadError && !model.deleting && model.profiles.isNotEmpty()) {
-                        confirmSync = true
+                override fun eraseAll() { confirmErase = true }
+                override fun delete(p: Profile) {
+                    if (model.byId(p.id)?.archived != false) return
+                    val selected = model.currentId == p.id
+                    val band = model.selectedBand
+                    model.setArchived(p.id, true)
+                    undoable(p.id, UiText.res(R.string.library_deleted, p.name)) {
+                        if (model.byId(p.id)?.archived == true && p.id !in model.pendingDeletes) {
+                            model.setArchived(p.id, false)
+                            if (selected) {
+                                model.choose(p.id, open = false)
+                                model.selectBand(band)
+                                model.clampSelection()
+                            }
+                        }
                     }
                 }
-                override fun archive(p: Profile) {
-                    model.setArchived(p.id, true)
-                    undoable(UiText.res(R.string.library_archived, p.name), onUndo = { model.setArchived(p.id, false) }, onGone = {})
-                }
                 override fun restore(p: Profile) { model.setArchived(p.id, false) }
-                override fun restoreSent(p: Profile): Boolean = sentChange(model.restoreSent(p.id), UiText.res(R.string.library_restored_to_saved))
-                override fun overwriteSent(p: Profile): Boolean = sentChange(model.overwriteSent(p.id), UiText.res(R.string.library_saved))
-                override fun delete(p: Profile) {
-                    model.delete(p.id)
-                }
+                override fun deleteForever(p: Profile) { model.delete(p.id) }
                 override fun service() { if (Proven.channel == BuildChannel.PERF) sender.leaveAb { service = true } } // the service screen is a review tool: a release has no long-press
                 override fun licences() { sender.leaveAb { licences = true } }
                 // BACKUP never touches the DAC (no leaveAb: it may write to it); it only asks the system for a file
@@ -392,31 +417,42 @@ fun ContourApp(
                 key = { pagesNow.value.getOrNull(it) ?: (-1 - it) },
             ) { page ->
                 val logical = pagesNow.value.getOrNull(page)
+                // Neighbours stay composed for swipes. Block entry into the whole group, including nested lists.
+                val active = page == pager.settledPage && !pager.isScrollInProgress
+                val focusManager = LocalFocusManager.current
+                var pageHasFocus by remember { mutableStateOf(false) }
+                if (!active) SideEffect {
+                    if (pageHasFocus) focusManager.clearFocus(force = true)
+                }
+                val pageModifier = Modifier.fillMaxSize()
+                    .onFocusChanged { pageHasFocus = it.hasFocus }
+                    .focusProperties { onEnter = { if (!active) cancelFocusChange() } }
+                    .focusGroup()
+                    .then(if (active) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() })
                 if (logical == Page.DAC) {
-                    Column(Modifier.fillMaxSize().testTag("page_dac")) {
+                    Column(pageModifier.testTag("page_dac")) {
                         val pageTop = abRestoreWarning(sender, top)
-                        val testDac = device.protocol.added?.takeIf { device.dacIsTest }
                         if (testDac != null) {
                             // an added (TEST) DAC has no settings: SEND REPORT and REMOVE FROM CONTOUR (held), which forgets it and touches nothing on it
                             TestDacPage(testDac, pageTop, bottom, onToast = ::toast) {
-                                if (device.protocol.added != testDac || !device.dacIsTest) return@TestDacPage
+                                if ((device.addedDac ?: unknownDacs?.added) != testDac) return@TestDacPage
                                 if (!io.github.chronosauros.contour.usb.AddedStore.tryRemove(context.applicationContext, testDac)) {
                                     toast(UiText.res(R.string.app_not_saved))
                                     return@TestDacPage
                                 }
                                 io.github.chronosauros.contour.usb.TestWatch.forget(context.applicationContext, testDac)
-                                if (device.isSimulated) { device.simulate(null) } else { unknownDacs?.refresh(); device.refresh(read = true) }
+                                unknownDacs?.refresh()
                             }
                         } else {
                             DacScreen(device, dacEdits, pageTop, bottom, onNotSent = ::toast, onBack = { model.pageRequest = Page.DAC })
                         }
                     }
                 } else if (logical == Page.TUNE) {
-                    Box(Modifier.fillMaxSize().testTag("page_tune")) {
+                    Box(pageModifier.testTag("page_tune")) {
                         TuneScreen(model, device, sender, editor, tuneActions, top, bottom)
                     }
                 } else {
-                    Column(Modifier.fillMaxSize().testTag("page_library")) {
+                    Column(pageModifier.testTag("page_library")) {
                         val pageTop = abRestoreWarning(sender, top)
                         LibraryScreen(
                             model, device, sender, libraryActions,
@@ -424,6 +460,8 @@ fun ContourApp(
                             onArchiveOpen = { archiveOpen = it; prefs.edit().putBoolean("archiveOpen", it).apply() },
                             top = pageTop, bottom = bottom,
                             visible = pager.settledPage == page,
+                            unobstructed = sheet == null && !service && !licences && !confirmErase,
+                            undoMoveId = undoMoveId,
                             reorder = reorder,
                             onReorder = { reorder = it },
                             unknown = unknownDacs?.devices.orEmpty(),
@@ -454,7 +492,7 @@ fun ContourApp(
             // Every snackbar sits at the top, right under the header row of the page (all three headers are Grid.ROW tall, from the status bar down), over the top edge of the
             // content and never over the header controls (owner 25.10.2026: at the bottom it covered HOLD TO SEND).
             SnackbarHost(
-                snackbar,
+                if (snackbar.currentSnackbarData != null) snackbar else libraryInfo,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = top + Grid.ROW),
             ) { data ->
                 // SnackbarHost keeps the outgoing content composed during its fade.
@@ -488,39 +526,31 @@ fun ContourApp(
             if (licences) LicencesScreen { licences = false }
         }
 
-        if (confirmSync) {
+        if (confirmErase && model.archived.isNotEmpty()) {
+            val count = model.archived.size
             AlertDialog(
-                onDismissRequest = { confirmSync = false },
+                onDismissRequest = { confirmErase = false },
                 shape = RoundedCornerShape(Radii.L),
                 containerColor = pal.surface2,
                 titleContentColor = pal.text,
                 textContentColor = pal.textDim,
-                title = { Text(stringResource(R.string.library_save_all_title), style = Type.rowName) },
-                text = {
-                    Text(stringResource(R.string.library_save_all_text))
-                },
+                title = { Text(pluralStringResource(R.plurals.library_erase_title, count, count), style = Type.rowName) },
                 confirmButton = {
                     TextButton(
-                        enabled = !model.loading && !model.loadError && !model.deleting && model.profiles.isNotEmpty(),
-                        modifier = Modifier.testTag("sync_all_confirm"),
+                        enabled = !model.loading && !model.loadError && !model.deleting,
+                        modifier = Modifier.testTag("erase_all_confirm"),
                         onClick = {
-                            confirmSync = false
-                            val count = model.saveAllAsSent()
-                            if (count > 0) {
-                                snackbar.currentSnackbarData?.dismiss()
-                                scope.launch {
-                                    snackbar.showSnackbar(context.resources.getQuantityString(R.plurals.library_profiles_saved, count, count), duration = SnackbarDuration.Short)
-                                }
-                            }
+                            confirmErase = false
+                            model.eraseAll()
                         },
-                    ) { Text(stringResource(R.string.library_save_all), style = Type.segment, color = pal.accent) }
+                    ) { Text(stringResource(R.string.library_erase), style = Type.segment, color = pal.accent) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { confirmSync = false }, modifier = Modifier.testTag("sync_all_cancel")) {
+                    TextButton(onClick = { confirmErase = false }, modifier = Modifier.testTag("erase_all_cancel")) {
                         Text(stringResource(R.string.action_cancel), style = Type.segment, color = pal.textDim)
                     }
                 },
-                modifier = Modifier.testTag("sync_all_dialog"),
+                modifier = Modifier.testTag("erase_all_dialog"),
             )
         }
 
@@ -531,24 +561,36 @@ fun ContourApp(
 
         val close = { pickedFile = null; sheet = null }
         when (val s = sheet) {
-            is Sheet.Edit -> EditSheet(model, s.id, close, onSaveTxt)
+            is Sheet.Edit -> EditSheet(model, s.id, close, onSaveTxt) {
+                val p = model.byId(s.id)
+                close()
+                if (p != null) {
+                    if (p.archived) libraryActions.deleteForever(p) else libraryActions.delete(p)
+                    if (logicalPage(pager.currentPage) == Page.TUNE) model.pageRequest = Page.LIBRARY
+                }
+            }
             Sheet.New -> NewProfileSheet(model, device, editor, close, onRestoreBackup = { close(); onRestoreBackup() },
                 pickedFile = pickedFile, onFileRead = { pickedFile = null },
                 onPickFile = { picker.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) })
             is Sheet.Value -> ValueSheet(model, s.param, close)
             is Sheet.BandActions -> BandSheet(model, s.index, close)
             is Sheet.SendFailure -> SendFailureSheet(s.reason, close)
-            is Sheet.Report -> ReportSheet(s.dac, close, { toast(it) }) { added ->
-                // ADD TO CONTOUR: the DAC is stored; it is connected like any supported one (a simulated unknown device becomes the simulated unit of its template)
-                io.github.chronosauros.contour.core.DeviceTarget.forAdded(added)?.let { t ->
-                    if (s.dac.key.startsWith("simulated:")) { unknownDacs?.simulate(null); device.simulateAdded(t) } else { unknownDacs?.refresh(); device.refresh(read = true) }
+            is Sheet.Report -> {
+                val dac = s.dac
+                val live = unknownDacs?.devices.orEmpty()
+                // Never carry an open ADD or report across a change of DFU mode.
+                val replaced = dac !in live && live.any {
+                    it.passiveOnly != dac.passiveOnly &&
+                        (it.key == dac.key || (it.vid == dac.vid && it.pid == dac.pid && it.name == dac.name))
                 }
+                if (replaced) LaunchedEffect(s) { close() }
+                else ReportSheet(dac, close, { toast(it) }) { unknownDacs?.refresh() }
             }
 
             null -> Unit
         }
         // The factory reset sheet is outside the DAC SETTINGS page: the DAC leaves the bus after the reset and the page goes with it.
-        if (device.resetUi != ResetUi.Idle) FactoryResetSheet(device)
+        if (device.reset.ui != ResetUi.Idle) FactoryResetSheet(device)
         // The replug test of a DAC under test: asks for the unplug after a verified send, then shows the result with REPORT (TestWatch.guide; closing it leaves the card in the Library)
         io.github.chronosauros.contour.usb.TestWatch.guide?.let { io.github.chronosauros.contour.ui.sheets.ReplugSheet(it) { t -> toast(t) } }
 

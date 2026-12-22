@@ -1,74 +1,64 @@
 package io.github.chronosauros.contour.core.native
 
-import io.github.chronosauros.contour.core.DeviceTarget
-import io.github.chronosauros.contour.core.WalkPlay
-
+import io.github.chronosauros.contour.family.fosi.FosiCodec
+import io.github.chronosauros.contour.family.moondrop.MoondropModelSpec
+import io.github.chronosauros.contour.family.moondrop.MoondropCodec
+import io.github.chronosauros.contour.family.moondropgen1.Gen1Codec
 /** Descriptor sizes include exactly one ID. Input/Output/Feature are independent namespaces. */
 object NativeHidReports {
+    private const val GEN1_BYTES = Gen1Codec.PAYLOAD_BYTES + 1
+    private const val FOSI_BYTES = FosiCodec.PAYLOAD_BYTES + 1
     enum class Kind(val tag: Int, val controlType: Int) { INPUT(0x80, 1), OUTPUT(0x90, 2), FEATURE(0xB0, 3) }
     data class Key(val id: Int, val kind: Kind)
     data class Shape(val rawSizes: Map<Key, Int>, val owners: Map<Key, Int>) {
         fun rawSize(id: Int, kind: Kind): Int = rawSizes[Key(id, kind)] ?: error("Missing $kind report $id")
         fun payloadSize(id: Int, kind: Kind): Int = rawSize(id, kind) - 1
-        fun qualifyMoondrop(model: MoondropCatalog.Model) {
+        fun qualifyMoondrop(model: MoondropModelSpec) {
             val frames = MoondropCodec.readQueries(model)
             require(payloadSize(model.reportId, Kind.OUTPUT) >= frames.maxOf { it.minimumDescriptorOutputPayloadBytes }) { "Incomplete Moondrop Output descriptor" }
             require(payloadSize(model.reportId, Kind.INPUT) >= 36) { "Moondrop Input lacks complete coefficient/metadata fields" }
             requireSameOwner(model.reportId, Kind.INPUT, Kind.OUTPUT)
         }
         /**
-         * The session check of a descriptor-proven HID interface: Input and Output [id] have at least the size [target]'s protocol needs ([minimumRawBytes]),
-         * and both sit in one collection. The app's HidTransport opens an interface only after this.
-         */
-        fun qualify(target: DeviceTarget, id: Int) {
-            for (kind in listOf(Kind.OUTPUT, Kind.INPUT)) {
-                val have = rawSize(id, kind)
-                val need = minimumRawBytes(target, kind)
-                require(have >= need) { "${target.caps.name} ${kind.name.lowercase()} report 0x%02x is $have bytes with the ID; its protocol needs at least $need".format(id) }
-            }
-            requireSameOwner(id, Kind.INPUT, Kind.OUTPUT)
-        }
-        /**
-         * The Input report ids that answer Output [id]: the Input reports in the collection that owns Output [id], each at least as big as [target]'s protocol needs ([minimumRawBytes]), sorted. Empty = none.
-         * Only a config with [FiioConfig.replyOnCollectionInputs] uses it (the FiiO Air Link: Output 7, Input 8 and 9); the strict rule is [qualify].
-         */
-        fun collectionInputs(target: DeviceTarget, id: Int): List<Int> {
-            val owner = owners[Key(id, Kind.OUTPUT)] ?: return emptyList()
-            val need = minimumRawBytes(target, Kind.INPUT)
-            return rawSizes.filter { (k, size) -> k.kind == Kind.INPUT && owners[k] == owner && size >= need }.keys.map { it.id }.sorted()
-        }
-        /**
-         * The session check of a unit that has Output [id] and no Input [id] (the FiiO Air Link, [FiioConfig.replyOnCollectionInputs]): Output [id] has at least the size [target]'s protocol needs, and at least one
-         * Input report of its own collection ([collectionInputs]) does too. Nothing else is read from the descriptor: no id or size of those reports is fixed here. Returns the Input ids.
-         */
-        fun qualifyCollectionReplies(target: DeviceTarget, id: Int): List<Int> {
-            val have = rawSize(id, Kind.OUTPUT)
-            val need = minimumRawBytes(target, Kind.OUTPUT)
-            require(have >= need) { "${target.caps.name} output report 0x%02x is $have bytes with the ID; its protocol needs at least $need".format(id) }
-            return collectionInputs(target, id).also { require(it.isNotEmpty()) { "${target.caps.name} output report 0x%02x has no input report of at least ${minimumRawBytes(target, Kind.INPUT)} bytes in its collection".format(id) } }
-        }
-        /**
-         * The session check of a Moondrop gen-1 cable (DUSK-SP): Input and Output report 1 are exactly [MoondropGen1Catalog.REPORT_BYTES] raw bytes (61 data bytes and the ID) and sit in one collection.
+         * The session check of a Moondrop gen-1 cable (DUSK-SP): Input and Output report 1 are exactly [GEN1_BYTES] raw bytes (61 data bytes and the ID) and sit in one collection.
          * The shape comes from [parseGen1]: the cable declares report 1 on the Consumer page, not a vendor page.
          */
         fun qualifyGen1() {
             for (kind in listOf(Kind.OUTPUT, Kind.INPUT)) {
-                val have = rawSize(MoondropGen1Catalog.REPORT_ID, kind)
-                require(have == MoondropGen1Catalog.REPORT_BYTES) { "Moondrop gen-1 ${kind.name.lowercase()} report 1 is $have bytes with the ID; its protocol needs exactly ${MoondropGen1Catalog.REPORT_BYTES}" }
+                val have = rawSize(Gen1Codec.REPORT_ID, kind)
+                require(have == GEN1_BYTES) { "Moondrop gen-1 ${kind.name.lowercase()} report 1 is $have bytes with the ID; its protocol needs exactly ${GEN1_BYTES}" }
             }
-            requireSameOwner(MoondropGen1Catalog.REPORT_ID, Kind.INPUT, Kind.OUTPUT)
+            requireSameOwner(Gen1Codec.REPORT_ID, Kind.INPUT, Kind.OUTPUT)
         }
         /**
-         * The session check of a Fosi Audio DS3 ([FosiCatalog.REPORT_ID], vendor page 0xFF83): Output and Feature report 1 are exactly [FosiCatalog.REPORT_BYTES] raw bytes (63 data bytes and the ID) and sit in one collection. The Input
+         * The session check of a Fosi Audio DS3 ([FosiCodec.REPORT_ID], vendor page 0xFF83): Output and Feature report 1 are exactly [FOSI_BYTES] raw bytes (63 data bytes and the ID) and sit in one collection. The Input
          * report 1 of the same size is not looked at: the unit answers through the Feature report ([FosiSession]), and nothing is read from the interrupt endpoint.
          */
         fun qualifyFosi() {
             for (kind in listOf(Kind.OUTPUT, Kind.FEATURE)) {
-                val have = rawSize(FosiCatalog.REPORT_ID, kind)
-                require(have == FosiCatalog.REPORT_BYTES) { "Fosi Audio DS3 ${kind.name.lowercase()} report 1 is $have bytes with the ID; its protocol needs exactly ${FosiCatalog.REPORT_BYTES}" }
+                val have = rawSize(FosiCodec.REPORT_ID, kind)
+                require(have == FOSI_BYTES) { "Fosi Audio DS3 ${kind.name.lowercase()} report 1 is $have bytes with the ID; its protocol needs exactly ${FOSI_BYTES}" }
             }
-            requireSameOwner(FosiCatalog.REPORT_ID, Kind.OUTPUT, Kind.FEATURE)
+            requireSameOwner(FosiCodec.REPORT_ID, Kind.OUTPUT, Kind.FEATURE)
         }
+        /** The Air Link bench replay accepts replies on any sufficiently large Input in the
+         * Output's collection. Sizes include the report ID in both directions. */
+        fun collectionInputs(id: Int, minBytes: Int): List<Int> {
+            val owner = owners[Key(id, Kind.OUTPUT)] ?: return emptyList()
+            return rawSizes.filter { (key, size) ->
+                key.kind == Kind.INPUT && owners[key] == owner && size >= minBytes
+            }.keys.map { it.id }.sorted()
+        }
+
+        fun qualifyCollectionReplies(id: Int, minBytes: Int, name: String): List<Int> {
+            val have = rawSize(id, Kind.OUTPUT)
+            val label = "$name output report 0x${hexWord(id).lowercase()}"
+            require(have >= minBytes) { "$label is $have bytes with the ID; its protocol needs at least $minBytes" }
+            return collectionInputs(id, minBytes).also {
+                require(it.isNotEmpty()) { "$label has no input report of at least $minBytes bytes in its collection" }
+            }
+        }
+
         fun requireSameOwner(id: Int, a: Kind, b: Kind) {
             require(owners.getValue(Key(id, a)) == owners.getValue(Key(id, b))) { "Report kinds belong to different collections" }
         }
@@ -84,27 +74,6 @@ object NativeHidReports {
     }
     /** The floor the app has always held for FiiO since the KA15 was proven on a Pixel (04.10.2026); the descriptors seen declare 33 bytes (K13 R2R) and 64 (KA15, SnowSky). Lowering it would weaken that proof. */
     const val FIIO_MINIMUM_RAW_BYTES = 17
-
-    /**
-     * The smallest raw report size (with the report ID) the protocol of [target] works with for [kind], so the app opens a HID interface whose descriptor is as small as the
-     * protocol allows and no smaller. One function, pure, so the JVM tests pin it per DAC:
-     *  - FiiO: [FIIO_MINIMUM_RAW_BYTES], the number the KA15 was proven with;
-     *  - KT Micro (Allegro Mini): the ID and [KtMicroCodec.PAYLOAD_BYTES] (10): every KT frame, read, write, SAVE and the replies, is exactly 10 bytes after the ID;
-     *  - native Moondrop (Dawn Pro 2): Input the 36 payload bytes of a band reply ([qualifyMoondrop]'s rule), Output the 37 of a band write ([MoondropCodec.BAND_PAYLOAD_BYTES]);
-     *  - the Echo-A (WalkPlay SchemeNo11 code): [WalkPlay.REPORT_SIZE], the 64 bytes `WalkPlaySession` requires.
-     * A WalkPlay Micro, Max and TRN are not opened through their descriptor; asking for one is a programming error.
-     */
-    fun minimumRawBytes(target: DeviceTarget, kind: Kind): Int = when (target.family) {
-        DeviceTarget.Family.FIIO -> FIIO_MINIMUM_RAW_BYTES
-        DeviceTarget.Family.KT_MICRO -> 1 + KtMicroCodec.PAYLOAD_BYTES
-        // the FreeDSP Mini: Input up to the slot byte of a band reply, Output the band write (37 payload bytes, as the Dawn Pro 2's)
-        DeviceTarget.Family.MOONDROP -> if (target.moondrop?.freedspMini == true) 1 + if (kind == Kind.INPUT) FreeDspMiniCodec.MINIMUM_BAND_PAYLOAD_BYTES else MoondropCodec.BAND_PAYLOAD_BYTES
-            else 1 + if (kind == Kind.INPUT) MoondropCodec.MINIMUM_INPUT_PAYLOAD_BYTES else MoondropCodec.BAND_PAYLOAD_BYTES
-        DeviceTarget.Family.WALKPLAY_READ_ONLY -> WalkPlay.REPORT_SIZE
-        DeviceTarget.Family.MOONDROP_GEN1 -> MoondropGen1Catalog.REPORT_BYTES
-        DeviceTarget.Family.FOSI -> FosiCatalog.REPORT_BYTES
-        DeviceTarget.Family.WALKPLAY -> error("${target.caps.name} is not opened through its HID report descriptor")
-    }
 
     /** Raw scan result: bits per (ID, kind), owning collection and whether every item sits on a vendor usage page. */
     private class Scan(val bits: Map<Key, Int>, val owners: Map<Key, Int>, val vendors: Map<Key, Boolean>)

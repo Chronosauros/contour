@@ -1,0 +1,491 @@
+{
+    "format": "contour-library",
+    "version": 1,
+    "app": "1.9.12",
+    "exportedAt": 1797465600000,
+    "profiles": [
+        {
+            "id": "last",
+            "name": "Jazz 夜",
+            "subtitle": "Pair A",
+            "icon": "leaf",
+            "bands": [
+                {
+                    "id": "b0",
+                    "type": "PEAK",
+                    "freqHz": 19.25,
+                    "gainDb": 23.125,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b1",
+                    "type": "LOW_SHELF",
+                    "freqHz": 170.25,
+                    "gainDb": 0.0,
+                    "q": 18.25,
+                    "enabled": true
+                },
+                {
+                    "id": "b2",
+                    "type": "HIGH_SHELF",
+                    "freqHz": 321.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": false
+                },
+                {
+                    "id": "b3",
+                    "type": "LOW_PASS",
+                    "freqHz": 472.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b4",
+                    "type": "HIGH_PASS",
+                    "freqHz": 623.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b5",
+                    "type": "BAND_PASS",
+                    "freqHz": 774.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b6",
+                    "type": "ALL_PASS",
+                    "freqHz": 925.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b7",
+                    "type": "NOTCH",
+                    "freqHz": 1076.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b8",
+                    "type": "BAND_STOP",
+                    "freqHz": 1227.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                }
+            ],
+            "preampDb": null,
+            "createdAt": 123,
+            "updatedAt": 456,
+            "archived": false,
+            "saved": {
+                "bands": [
+                    {
+                        "id": "b0",
+                        "type": "PEAK",
+                        "freqHz": 19.25,
+                        "gainDb": 23.125,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b1",
+                        "type": "LOW_SHELF",
+                        "freqHz": 170.25,
+                        "gainDb": 0.0,
+                        "q": 18.25,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b2",
+                        "type": "HIGH_SHELF",
+                        "freqHz": 321.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": false
+                    },
+                    {
+                        "id": "b3",
+                        "type": "LOW_PASS",
+                        "freqHz": 472.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b4",
+                        "type": "HIGH_PASS",
+                        "freqHz": 623.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b5",
+                        "type": "BAND_PASS",
+                        "freqHz": 774.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b6",
+                        "type": "ALL_PASS",
+                        "freqHz": 925.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b7",
+                        "type": "NOTCH",
+                        "freqHz": 1076.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "extra",
+                        "type": "PEAK",
+                        "freqHz": 150.25,
+                        "gainDb": -0.5,
+                        "q": 1.0,
+                        "enabled": true
+                    }
+                ],
+                "preampDb": -8.0
+            }
+        },
+        {
+            "id": "first",
+            "name": "Archive",
+            "subtitle": "Para B",
+            "icon": "leaf",
+            "bands": [
+                {
+                    "id": "b0",
+                    "type": "PEAK",
+                    "freqHz": 19.25,
+                    "gainDb": 23.125,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b1",
+                    "type": "LOW_SHELF",
+                    "freqHz": 170.25,
+                    "gainDb": 0.0,
+                    "q": 18.25,
+                    "enabled": true
+                },
+                {
+                    "id": "b2",
+                    "type": "HIGH_SHELF",
+                    "freqHz": 321.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": false
+                },
+                {
+                    "id": "b3",
+                    "type": "LOW_PASS",
+                    "freqHz": 472.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b4",
+                    "type": "HIGH_PASS",
+                    "freqHz": 623.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b5",
+                    "type": "BAND_PASS",
+                    "freqHz": 774.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b6",
+                    "type": "ALL_PASS",
+                    "freqHz": 925.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b7",
+                    "type": "NOTCH",
+                    "freqHz": 1076.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b8",
+                    "type": "BAND_STOP",
+                    "freqHz": 1227.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                }
+            ],
+            "preampDb": -37.25,
+            "createdAt": 123,
+            "updatedAt": 456,
+            "archived": true,
+            "saved": {
+                "bands": [
+                    {
+                        "id": "b0",
+                        "type": "PEAK",
+                        "freqHz": 19.25,
+                        "gainDb": 23.125,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b1",
+                        "type": "LOW_SHELF",
+                        "freqHz": 170.25,
+                        "gainDb": 0.0,
+                        "q": 18.25,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b2",
+                        "type": "HIGH_SHELF",
+                        "freqHz": 321.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": false
+                    },
+                    {
+                        "id": "b3",
+                        "type": "LOW_PASS",
+                        "freqHz": 472.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b4",
+                        "type": "HIGH_PASS",
+                        "freqHz": 623.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b5",
+                        "type": "BAND_PASS",
+                        "freqHz": 774.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b6",
+                        "type": "ALL_PASS",
+                        "freqHz": 925.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b7",
+                        "type": "NOTCH",
+                        "freqHz": 1076.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "extra",
+                        "type": "PEAK",
+                        "freqHz": 150.25,
+                        "gainDb": -0.5,
+                        "q": 1.0,
+                        "enabled": true
+                    }
+                ],
+                "preampDb": null
+            }
+        },
+        {
+            "id": "mid",
+            "name": "Słuchawki",
+            "subtitle": "Pair A",
+            "icon": "leaf",
+            "bands": [
+                {
+                    "id": "b8",
+                    "type": "BAND_STOP",
+                    "freqHz": 1227.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b7",
+                    "type": "NOTCH",
+                    "freqHz": 1076.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b6",
+                    "type": "ALL_PASS",
+                    "freqHz": 925.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b5",
+                    "type": "BAND_PASS",
+                    "freqHz": 774.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b4",
+                    "type": "HIGH_PASS",
+                    "freqHz": 623.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b3",
+                    "type": "LOW_PASS",
+                    "freqHz": 472.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": true
+                },
+                {
+                    "id": "b2",
+                    "type": "HIGH_SHELF",
+                    "freqHz": 321.25,
+                    "gainDb": 0.0,
+                    "q": 0.707,
+                    "enabled": false
+                },
+                {
+                    "id": "b1",
+                    "type": "LOW_SHELF",
+                    "freqHz": 170.25,
+                    "gainDb": 0.0,
+                    "q": 18.25,
+                    "enabled": true
+                },
+                {
+                    "id": "b0",
+                    "type": "PEAK",
+                    "freqHz": 19.25,
+                    "gainDb": 23.125,
+                    "q": 0.707,
+                    "enabled": true
+                }
+            ],
+            "preampDb": -2.75,
+            "createdAt": 123,
+            "updatedAt": 456,
+            "archived": false,
+            "saved": {
+                "bands": [
+                    {
+                        "id": "b8",
+                        "type": "BAND_STOP",
+                        "freqHz": 1227.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b7",
+                        "type": "NOTCH",
+                        "freqHz": 1076.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b6",
+                        "type": "ALL_PASS",
+                        "freqHz": 925.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b5",
+                        "type": "BAND_PASS",
+                        "freqHz": 774.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b4",
+                        "type": "HIGH_PASS",
+                        "freqHz": 623.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b3",
+                        "type": "LOW_PASS",
+                        "freqHz": 472.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": true
+                    },
+                    {
+                        "id": "b2",
+                        "type": "HIGH_SHELF",
+                        "freqHz": 321.25,
+                        "gainDb": 0.0,
+                        "q": 0.707,
+                        "enabled": false
+                    },
+                    {
+                        "id": "b1",
+                        "type": "LOW_SHELF",
+                        "freqHz": 170.25,
+                        "gainDb": 0.0,
+                        "q": 18.25,
+                        "enabled": true
+                    },
+                    {
+                        "id": "extra",
+                        "type": "PEAK",
+                        "freqHz": 150.25,
+                        "gainDb": -0.5,
+                        "q": 1.0,
+                        "enabled": true
+                    }
+                ],
+                "preampDb": null
+            }
+        }
+    ]
+}

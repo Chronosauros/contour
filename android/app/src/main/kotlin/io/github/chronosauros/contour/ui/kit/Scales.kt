@@ -24,7 +24,7 @@ class Scale(
     val reset: Double?,
     val fineMax: Double? = null,
 ) {
-    /** The same scale over [lo]..[hi] (a DAC's own range, e.g. the KA15's -12..+12 dB gain); this one when equal. A linear scale that is widened (the K13 R2R's -24..+12 dB) gets its own marks. */
+    /** The same scale over [lo]..[hi]. A wider linear scale gets its own marks. */
     fun bounded(lo: Double, hi: Double): Scale = if (lo == min && hi == max) this else if (!log && (lo < min || hi > max)) widened(lo, hi) else Scale(lo, hi, log, quantum,
         labels.filter { it.first in lo..hi }, ticks.filter { it in lo..hi },
         stepMarks.filter { it in lo..hi }.toDoubleArray(), strongMarks.filter { it in lo..hi }.toDoubleArray(),

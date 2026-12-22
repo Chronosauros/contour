@@ -2,25 +2,13 @@
   "id": "fiio-air-link",
   "name": "FiiO Air Link",
   "shortName": null,
-  "productName": "FIIO Air Link",
   "vendor": "FiiO",
-  "status": "stable",
-  "usb": {
-    "vid": "0x2972",
-    "pid": "0x0158",
-    "productName": "FIIO Air Link",
+  "usbMetadata": {
     "hidInterface": "unknown",
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 33,
     "altIds": [
-      {
-        "pid": "0x4033",
-        "productName": "FIIO Air Link",
-        "listOrder": 36,
-        "note": "the Air Link on firmware 2.3.0 (issue 56): another PID, the same exact USB name, a different HID layout - Output 7 AND Input 7 of 64 bytes in one collection, no Input 8 or 9; the reply rule of FiioConfig.replyOnCollectionInputs reads the descriptor and takes the replies on Input 7 there"
-      }
+      { "listOrder": 36, "note": "the Air Link on firmware 2.3.0 (issue 56): another PID, the same exact USB name, a different HID layout - Output 7 AND Input 7 of 64 bytes in one collection, no Input 8 or 9; the reply rule of FiioConfig.replyOnCollectionInputs reads the descriptor and takes the replies on Input 7 there" }
     ],
     "notes": [
       "identity from two web reports (contoureq.app/add) of https://github.com/Chronosauros/contour/issues/17, identical: VID 0x2972, PID 0x0158, USB product name exactly \"FIIO Air Link\", firmware 1.4.0; the reporter says the PEQ works in FiiO's own app. Found by VID, PID and that exact name (findDevice); no other FiiO record has this PID",
@@ -41,6 +29,12 @@
   "family": "fiio",
   "driver": {
     "reportId": 7,
+    "outputReportBytesWithId": {
+      "byPid": {
+        "0158": {"value": 447, "origin": "readback", "evidence": "Issue #17, HID descriptor: Output 7, 446 data bytes plus ID."},
+        "4033": {"value": 65, "origin": "readback", "evidence": "Issue #56, HID descriptor: Output 7, 64 data bytes plus ID."}
+      }
+    },
     "saveCommand": 25,
     "snowskyExchange": false,
     "disconnectOnSave": false,
@@ -49,46 +43,37 @@
     "hardwareVerified": true,
     "capture": null
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [
-      20,
-      20000
-    ],
-    "gainDb": [
-      -12,
-      12
-    ],
-    "q": [
-      0.1,
-      10
-    ],
-    "types": {
-      "PEAK": 0,
-      "LOW_SHELF": 1,
-      "HIGH_SHELF": 2
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 2
+      },
+      "heldTypes": {
+        "BAND_PASS": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5,
+        "ALL_PASS": 6
+      },
+      "shelfQScale": 1.0,
+      "shelfForm": "q",
+      "peakQScale": 1.0,
+      "emulation": null
     },
-    "heldTypes": {
-      "BAND_PASS": 3,
-      "LOW_PASS": 4,
-      "HIGH_PASS": 5,
-      "ALL_PASS": 6
-    },
-    "shelfQScale": 1.0,
-    "shelfForm": "q",
-    "peakQScale": 1.0,
-    "emulation": null
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/fiio-air-link.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": true,
-    "db": [
-      -12,
-      12
-    ],
-    "step": 0.1,
-    "wholeDb": true,
-    "registerOffsetDb": 0
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/fiio-air-link.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
@@ -123,31 +108,38 @@
       "9": "USER3",
       "11": "Close EQ"
     },
-    "picker": false,
-    "names": "none",
-    "nameLength": 7
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": 300,
-    "afterSaveMs": 2000,
-    "consumeEchoes": false,
-    "checksum": false,
-    "needsAudioStream": true,
-    "probeGapMs": 200
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": true,
+      "probeGapMs": 200
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/fiio-air-link.json#pacing. No new measurements."
   },
-  "readback": {
-    "qSlack": "fiio-1+q/250"
-  },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": {
-    "offered": false,
-    "src": "never sent: no frame of this unit is known, and FiiO's factory reset (command 0x21) is not part of this record"
-  },
-  "hwVolume": {
-    "inScope": false,
-    "src": "no HID volume read or write is known for this unit"
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/fiio-air-link.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "nameLength": 7
+      },
+      "readback": {
+        "qSlack": "fiio-1+q/250"
+      },
+      "reset": {
+        "offered": false,
+        "src": "never sent: no frame of this unit is known, and FiiO's factory reset (command 0x21) is not part of this record"
+      },
+      "hwVolume": {
+        "inScope": false,
+        "src": "no HID volume read or write is known for this unit"
+      }
+    }
   },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L236",
@@ -167,6 +159,7 @@
     ]
   },
   "tested": {
+    "hardwareProofs": ["Issue #56, 2026-12-09, 1.9.6-test6, PID 4033: ten PEAK bands on USER 161 matched after replug."],
     "date": "2026-12-09",
     "firmware": "2.3.0 (USB 2972:4033, bcdDevice 31.55; as the tester of issue 56 gives it, not read by Contour). Firmware 1.4.0 (2972:0158, issue 17): nothing written",
     "contour": "Contour Beta 1.9.6-test6 on the tester's Samsung SM-S731W (Android 17): an EQ send to Custom2 (slot 161), the unplug check with REPORT (issue 56, 09.12.2026 17:42 UTC) and a tone check by ear (Discord, 09.12.2026); the earlier Betas 1.9.4-test1 to 1.9.6-test4 stopped at the slot check",
@@ -196,5 +189,88 @@
         "name": "jtremblant"
       }
     ]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "fiio-air-link",
+    "placements": [],
+    "info": [],
+    "preview": {}
+  },
+  "stage": "stable",
+  "addedAt": "2026-12-09",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 10610, "pid": 344, "productName": "FIIO Air Link", "matchByName": true, "readOnly": false},
+      "altIds": [{"vid": 10610, "pid": 16435, "productName": "FIIO Air Link", "matchByName": true, "readOnly": false}]
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 300, "afterSaveMs": 2000, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "Issue #56, 2026-12-09, 1.9.6-test6, PID 4033: ten PEAK bands on USER 161 matched after replug."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "Air Link v1 template, issue #56 (PID 4033): 20 to 14000 Hz only. No edge sweep."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "unverified_template",
+        "evidence": "Air Link v1 template, issue #56 (PID 4033): -12 to +8.1 dB only. No edge sweep."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "Air Link v1 template, issue #56 (PID 4033): Q 0.5 to 2 in the replug test. No edge sweep."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "unverified_template",
+        "evidence": "Air Link v1 template, issue #56 (PID 4033): only PEAK confirmed. No edge sweep."
+      },
+      "preamp": {
+        "value": {"min": -12, "max": 12, "step": 1},
+        "origin": "unverified_template",
+        "evidence": "Air Link v1 template, issue #56 (PID 4033): only -7 dB confirmed. No edge sweep."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "unverified_template",
+        "evidence": "Air Link v1 template, issue #56 (PID 4033): fractional preamp not tested. No edge sweep."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "Air Link issue #56: listening check only on 2026-12-09. No measured response."
+      }
+    },
+    "wireEncoding": {"format": "FiiO HID report 7, integer Hz, gain and preamp x10, Q x100"},
+    "appPolicy": [],
+    "unknown": [
+      "acoustic.designRateHz",
+      "acoustic.shelfForm",
+      "acoustic.qScale",
+      "USB 0158 PEQ support",
+      "USB 4033 slot map beyond USER 161",
+      "stored.freqHz",
+      "stored.gainDb",
+      "stored.q",
+      "stored.types",
+      "stored.preamp",
+      "stored.preampWholeDb",
+      "acoustic.dspExecution"
+    ]
+  },
+  "settingsModel": []
 }

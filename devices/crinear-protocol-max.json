@@ -2,15 +2,9 @@
   "id": "crinear-protocol-max",
   "name": "CrinEar Protocol Max",
   "shortName": "Max",
-  "productName": "Protocol Max",
   "vendor": "CrinEar",
-  "status": "stable",
-  "usb": {
-    "vid": "0x3302",
-    "pid": "0x43CC",
-    "productName": "Protocol Max",
+  "usbMetadata": {
     "hidInterface": 0,
-    "matchByName": false,
     "recognisedBy": "find",
     "listOrder": 2,
     "notes": [
@@ -42,54 +36,72 @@
     "ab": false,
     "designRateHz": 96000
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [20, 20000],
-    "gainDb": [-12, 12],
-    "q": [0.1, 10],
-    "types": { "PEAK": 2, "LOW_SHELF": 1, "HIGH_SHELF": 3, "LOW_PASS": 4, "HIGH_PASS": 5 },
-    "heldTypes": {},
-    "shelfQScale": "sqrt2",
-    "shelfQMax": 8,
-    "shelfForm": "q",
-    "coefficientRateHz": 96000,
-    "wrapQ30": true,
-    "qHighShelfFallback": true,
-    "emulation": null
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5
+      },
+      "heldTypes": {},
+      "shelfForm": "q",
+      "coefficientRateHz": 96000,
+      "emulation": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/crinear-protocol-max.json#peq. No new measurements."
   },
-  "preamp": { "present": true, "db": [-30, 0], "step": 0.1, "wholeDb": true, "registerOffsetDb": 0 },
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/crinear-protocol-max.json#preamp. No new measurements."
+  },
   "slots": {
     "user": [0],
     "declaredWritable": [0],
     "stock": [],
     "bypass": null,
     "labels": { "0": "Custom" },
-    "picker": false,
-    "names": "none",
-    "slotByte": "echo-read-value",
-    "factoryFlat": [[31, 0.7109375, "PEAK"], [62, 0.7109375, "PEAK"], [125, 0.7109375, "PEAK"], [250, 0.7109375, "PEAK"], [500, 0.7109375, "PEAK"], [1000, 0.7109375, "PEAK"], [2000, 0.7109375, "PEAK"], [4000, 0.7109375, "PEAK"], [8000, 0.7109375, "PEAK"], [16000, 0.7109375, "PEAK"]]
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": 20,
-    "consumeEchoes": false,
-    "checksum": false,
-    "needsAudioStream": false,
-    "probeGapMs": null,
-    "afterSaveMs": 200,
-    "sequence": [
-      "every band write, 20 ms after it (120 ms after the last band)",
-      "preamp write 01 03 02 00 g, 50 ms",
-      "commit 01 05, 20 ms; 01 17, 20 ms; TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, 0 ms, then 200 ms",
-      "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
-    ]
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": null,
+      "sequence": [
+        "every band write, 20 ms after it (120 ms after the last band)",
+        "preamp write 01 03 02 00 g, 50 ms",
+        "commit 01 05, 20 ms; 01 17, 20 ms; TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, 0 ms, then 200 ms",
+        "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
+      ]
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/crinear-protocol-max.json#pacing. No new measurements."
   },
-  "readback": { "qSlack": "q256", "readBoundsHz": [1, 48000], "readBoundsDb": [-60, 60] },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": { "offered": "unknown", "src": "no Max-specific vendor tool read; the official route is the devicePEQ plugin of graph.hangout.audio (Device PEQ, Connect, slot Custom, Pull / Push), which has no reset; the WalkPlay web tool's resetDevice is unattributed (scope-kt-walkplay.md:22-23,182,191)" },
-  "hwVolume": { "inScope": "unknown", "src": "no unit; nothing recorded about a UAC Feature Unit or vendor volume control for the Max" },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/crinear-protocol-max.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "slotByte": "echo-read-value",
+        "factoryFlat": [[31, 0.7109375, "PEAK"], [62, 0.7109375, "PEAK"], [125, 0.7109375, "PEAK"], [250, 0.7109375, "PEAK"], [500, 0.7109375, "PEAK"], [1000, 0.7109375, "PEAK"], [2000, 0.7109375, "PEAK"], [4000, 0.7109375, "PEAK"], [8000, 0.7109375, "PEAK"], [16000, 0.7109375, "PEAK"]]
+      },
+      "readback": { "qSlack": "q256", "readBoundsHz": [1, 48000], "readBoundsDb": [-60, 60] },
+      "reset": { "offered": "unknown", "src": "no Max-specific vendor tool read; the official route is the devicePEQ plugin of graph.hangout.audio (Device PEQ, Connect, slot Custom, Pull / Push), which has no reset; the WalkPlay web tool's resetDevice is unattributed (scope-kt-walkplay.md:22-23,182,191)" },
+      "hwVolume": { "inScope": "unknown", "src": "no unit; nothing recorded about a UAC Feature Unit or vendor volume control for the Max" }
+    }
+  },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L940",
     "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json",
@@ -98,6 +110,7 @@
     "oracle": false
   },
   "tested": {
+    "hardwareProofs": ["run:2026-11-10-crinear-protocol-max-22-phone Ten bands and PK edge readback."],
     "date": "2026-12-14",
     "firmware": "1.4",
     "contour": "1.6.6-perf (39) from wip/devices-batch, APK d62df02f (earlier). 1.9.9 bench 48121ceb (Mac, 48 kHz), EQ restored after each desk run.",
@@ -120,5 +133,152 @@
       "run:2026-12-14-max-215943-mac-desk-shelf-32436",
       "run:2026-12-14-max-220149-mac-desk-scaled-17636"
     ]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "crinear-protocol-max"
+  },
+  "stage": "stable",
+  "addedAt": "2026-10-03",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 17356, "productName": "Protocol Max", "matchByName": false, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {
+    "ramWrite": "unknown",
+    "mode": "none",
+    "evidence": "Max tested.persistence verifies a full flash send only. No isolated TEMP_WRITE power cycle."
+  },
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "2026-11-10-crinear-protocol-max-22-phone PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-11-10-crinear-protocol-max-07-mac T06 PK endpoints. See also 2026-11-10-crinear-protocol-max-22-phone for LP, HP and the wide gain profile."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "readback",
+        "evidence": "2026-11-10-crinear-protocol-max-22-phone PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-11-10-crinear-protocol-max-07-mac T06 PK endpoints. See also 2026-11-10-crinear-protocol-max-22-phone for LP, HP and the wide gain profile."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS"],
+        "origin": "readback",
+        "evidence": "2026-11-10-crinear-protocol-max-22-phone and tested.rangesAccepted. Each offered type verified on this model."
+      },
+      "preamp": {
+        "value": {"min": -30, "max": 0, "step": 1},
+        "origin": "readback",
+        "evidence": "2026-11-10-crinear-protocol-max-03-mac T08 whole dB preamp readback from -30 to 0 dB."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-10-crinear-protocol-max-03-mac T08 whole dB preamp readback from -30 to 0 dB."
+      },
+      "shelfQ": {
+        "value": {"min": 0.07071067811865475, "max": 8},
+        "origin": "measured",
+        "evidence": "2026-12-14-max-220149-mac-desk-scaled-17636 Both shelves at -4 dB through Q 8 within 0.078 dB. Lower edge follows the Q register scale."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-11-10-crinear-protocol-max-16-mac-eqtest-shelf and 2026-12-14-max-220149-mac-desk-scaled-17636 fit register Q divided by sqrt(2) for shelves at the stream rate."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-11-10-crinear-protocol-max-16-mac-eqtest-shelf and 2026-12-14-max-220149-mac-desk-scaled-17636 fit register Q divided by sqrt(2) for shelves at the stream rate."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-11-10-crinear-protocol-max-16-mac-eqtest-shelf and 2026-12-14-max-220149-mac-desk-scaled-17636 fit register Q divided by sqrt(2) for shelves at the stream rate."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz, whole dB preamp, shelf Q register = intended Q x sqrt(2)",
+      "wrapQ30": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "2026-11-10-crinear-protocol-max-16-mac-eqtest-shelf verified wrapped HS boosts."
+      },
+      "shelfQScale": {
+        "value": 1.4142135623730951,
+        "origin": "measured",
+        "evidence": "2026-12-14-max-220149-mac-desk-scaled-17636 Q 8 returned 2896 for LS and HS."
+      },
+      "qHighShelfFallback": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "2026-12-14-max-215943-mac-desk-shelf-32436 HS -12 dB Q 6 passed. LS missed by 2.615 dB, so LS still requires finite slope coefficients."
+      }
+    },
+    "appPolicy": [],
+    "unknown": []
+  },
+  "settingsModel": [
+    {
+      "id": "dac-filter",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-10-crinear-protocol-max-14-mac-settings and 2026-11-10-crinear-protocol-max-22-phone. NON-OS lowered 20 kHz by 2.6 dB."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "work-mode",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-10-crinear-protocol-max-14-mac-settings and 2026-11-10-crinear-protocol-max-22-phone. Mode read back and retained. No measured level difference."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "balance",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-10-crinear-protocol-max-14-mac-settings and 2026-11-10-crinear-protocol-max-22-phone. Channel 1 right, 1 dB per step."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "mic",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-11-crinear-protocol-max-23-mac-mic-save confirmed -7 dB after replug. No USB input."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

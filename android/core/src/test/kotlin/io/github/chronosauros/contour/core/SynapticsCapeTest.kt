@@ -35,7 +35,7 @@ class SynapticsCapeTest {
     private val descriptor = bytes(
         "05 0C 09 01 A1 01 85 01 15 00 26 FF 00 09 00 75 08 95 3D 91 02 09 00 81 02 C0 " +
             "05 0C 09 01 A1 01 85 02 15 00 25 01 75 01 95 02 09 E9 09 EA 81 02 95 02 09 CD 09 CF 81 02 95 04 09 00 81 01 C0")
-    /** [capeRead]: the state of the switch, given through the seam, so these tests mean the same whatever [UnknownProbe.CAPE_READ_TESTER] is. */
+    /** [capeRead]: the state of the switch, given through the seam, so these tests mean the same whatever [UnknownProbe.capeReadEnabled] is. */
     private fun planOf(vid: Int, pid: Int?, d: ByteArray = descriptor, dfu: Boolean = false, capeRead: Boolean = true, interfaceId: Int = 3) = UnknownProbe.plan(vid, listOf(Hid(interfaceId, d)), dfu, pid, capeRead = capeRead)
     private val plan: UnknownProbe.Plan get() = assertNotNull(planOf(0x06CB, 0x1595))
 
@@ -82,7 +82,7 @@ class SynapticsCapeTest {
         assertFailsWith<IllegalArgumentException> { UnknownProbe.validate(plan.row, plan.wire(bytes("00 0D 00 03 01 00 23 2D B3")), 0x06CB, capeRead = false) }
         // the other families do not care about the switch
         assertEquals(Family.WALKPLAY, planOf(0x3302, 0x3395, walkPlayDescriptor, capeRead = false)?.family)
-        assertEquals(UnknownProbe.CAPE_READ_TESTER, UnknownProbe.plan(0x06CB, listOf(Hid(3, descriptor)), false, 0x1595) != null)
+        assertEquals(UnknownProbe.capeReadEnabled, UnknownProbe.plan(0x06CB, listOf(Hid(3, descriptor)), false, 0x1595) != null)
     }
 
     @Test fun `the version, the preset and the bands 1 to 9 are the only frames, and no write or update command passes`() {

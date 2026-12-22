@@ -1,8 +1,7 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.devices.GeneratedDevices
 import io.github.chronosauros.contour.core.native.FamilySettings
-import io.github.chronosauros.contour.core.native.KtMicroCatalog
+import io.github.chronosauros.contour.core.native.KtFixtures
 import io.github.chronosauros.contour.core.native.KtMicroCodec
 import io.github.chronosauros.contour.core.native.KtMicroSession
 import kotlin.test.Test
@@ -13,40 +12,40 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The record of the Kiwi Ears AD1 Pro (31B2:0113, USB name "Kiwi Ears AD1 Pro", https://github.com/Chronosauros/contour/issues/12) behind [KtMicroCatalog.AD1PRO_TESTER]. The tests hold whichever value the switch has: with it true the record is the DAC (Global Gain, writes in
+ * The record of the Kiwi Ears AD1 Pro (31B2:0113, USB name "Kiwi Ears AD1 Pro", https://github.com/Chronosauros/contour/issues/12) behind [KtFixtures.ad1ProEnabled]. The tests hold whichever value the switch has: with it true the record is the DAC (Global Gain, writes in
  * a release, the registers of the reports of issue 12); with it false the record is nowhere and "Chu2 DSP" is still the CHU II DSP. The ADD path of the same USB name is in [AddedAd1ProTest].
  */
 class Ad1ProRecordTest {
-    private val name = GeneratedDevices.KIWI_EARS_AD1_PRO.productName
-    private val recordId = GeneratedDevices.KIWI_EARS_AD1_PRO_USB.recordId
+    private val name = requireNotNull(Discovery.usb("kiwi-ears-ad1-pro").productName)
+    private val recordId = usbCases.first { it.recordId == "kiwi-ears-ad1-pro" }.recordId
     private val profile = Profile("id", "t", bands = listOf(Band("a", FilterType.PEAK, 100.0, 3.0, 1.0), Band("b", FilterType.HIGH_SHELF, 8000.0, -2.0, 0.8)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
 
     @Test fun `the record is found by its USB name and nowhere when the switch is off, and Chu2 DSP stays the CHU II DSP`() {
         assertEquals("Kiwi Ears AD1 Pro", name)
-        assertEquals(DeviceTarget.MOONDROP_CHU_II_DSP, DeviceTarget.findDevice(0x31B2, 0x0113, "Chu2 DSP"))
-        for (other in listOf(null, "Kiwi Ears AD1 PRO", "AD1 Pro", "")) assertNull(DeviceTarget.findDevice(0x31B2, 0x0113, other), "$other")
-        assertNull(DeviceTarget.find(0x31B2, 0x0113))
-        val target = DeviceTarget.findDevice(0x31B2, 0x0113, name)
-        if (KtMicroCatalog.AD1PRO_TESTER) {
-            assertEquals(DeviceTarget.KIWI_EARS_AD1_PRO, assertNotNull(target))
-            assertEquals(target, DeviceTarget.findRecord(0x31B2, 0x0113, name)); assertEquals(target, DeviceTarget.findRecordUnfiltered(0x31B2, 0x0113, name))
-            assertEquals(target, DeviceTarget.ofRecord(recordId)); assertEquals(recordId, DeviceTarget.recordIdOf(assertNotNull(target)))
-            assertEquals(1, KtMicroCatalog.ad1ProModels.size); assertTrue(KtMicroCatalog.ad1ProModels.single() in KtMicroCatalog.allModels)
-            assertEquals(KtMicroCatalog.ad1ProModels.single(), KtMicroCatalog.find(0x31B2, 0x0113, name))
+        assertEquals(TestDac.MOONDROP_CHU_II_DSP, TestDac.findDevice(0x31B2, 0x0113, "Chu2 DSP"))
+        for (other in listOf(null, "Kiwi Ears AD1 PRO", "AD1 Pro", "")) assertNull(TestDac.findDevice(0x31B2, 0x0113, other), "$other")
+        assertNull(TestDac.find(0x31B2, 0x0113))
+        val target = TestDac.findDevice(0x31B2, 0x0113, name)
+        if (KtFixtures.ad1ProEnabled) {
+            assertEquals(TestDac.KIWI_EARS_AD1_PRO, assertNotNull(target))
+            assertEquals(target, TestDac.findRecord(0x31B2, 0x0113, name)); assertEquals(target, TestDac.findRecordUnfiltered(0x31B2, 0x0113, name))
+            assertEquals(target, TestDac.ofRecord(recordId)); assertEquals(recordId, TestDac.recordIdOf(assertNotNull(target)))
+            assertEquals(1, KtFixtures.ad1ProModels.size); assertTrue(KtFixtures.ad1ProModels.single() in KtFixtures.allModels)
+            assertEquals(KtFixtures.ad1ProModels.single(), KtFixtures.find(0x31B2, 0x0113, name))
         } else {
             // not recognised in any way, no model, no target, no record id, no settings
-            assertNull(target); assertNull(DeviceTarget.findRecord(0x31B2, 0x0113, name)); assertNull(DeviceTarget.findRecordUnfiltered(0x31B2, 0x0113, name))
-            assertNull(DeviceTarget.KIWI_EARS_AD1_PRO); assertNull(DeviceTarget.ofRecord(recordId))
-            assertTrue(KtMicroCatalog.ad1ProModels.isEmpty()); assertTrue(KtMicroCatalog.allModels.none { it.productName == name }); assertNull(KtMicroCatalog.find(0x31B2, 0x0113, name))
+            assertNull(target); assertNull(TestDac.findRecord(0x31B2, 0x0113, name)); assertNull(TestDac.findRecordUnfiltered(0x31B2, 0x0113, name))
+            assertNull(TestDac.KIWI_EARS_AD1_PRO); assertNull(TestDac.ofRecord(recordId))
+            assertTrue(KtFixtures.ad1ProModels.isEmpty()); assertTrue(KtFixtures.allModels.none { it.productName == name }); assertNull(KtFixtures.find(0x31B2, 0x0113, name))
         }
     }
 
     @Test fun `the record is the CHU II DSP's at 48000 Hz with the family's Global Gain, writes in a release while the switch is on, and reads the units of issue 12`() {
-        if (!KtMicroCatalog.AD1PRO_TESTER) return
-        val target = requireNotNull(DeviceTarget.KIWI_EARS_AD1_PRO)
+        if (!KtFixtures.ad1ProEnabled) return
+        val target = requireNotNull(TestDac.KIWI_EARS_AD1_PRO)
         val model = requireNotNull(target.ktMicro)
         assertEquals(48000.0, model.designRateHz); assertEquals(48000.0, model.assumedStreamHz); assertEquals(5, model.bandCount)
-        assertEquals(DeviceTarget.MOONDROP_CHU_II_DSP.caps.types, target.caps.types); assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), target.caps.types)
+        assertEquals(TestDac.MOONDROP_CHU_II_DSP.caps.types, target.caps.types); assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), target.caps.types)
         assertEquals(1..15, model.globalGainUserSteps); assertEquals(0.0, io.github.chronosauros.contour.core.native.KtMicroCodec.globalGainDb(13)); assertEquals(-18.0, io.github.chronosauros.contour.core.native.KtMicroCodec.globalGainDb(1))
         // confirmed by an owner's unit since 1.9.6 (issue 12: sends, Global Gain, the EQ switch, the EQ kept over an unplug): written in every build, no tester write, not TEST, not under test
         assertTrue(model.hardwareVerified); assertFalse(model.testerWrite); assertTrue(model.writesInRelease); assertFalse(target.isTest); assertFalse(target.underTest); assertFalse(target.isUnderTest(octaveShelf = true))

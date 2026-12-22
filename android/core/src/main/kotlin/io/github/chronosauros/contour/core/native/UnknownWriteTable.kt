@@ -1,6 +1,9 @@
 package io.github.chronosauros.contour.core.native
 
-import io.github.chronosauros.contour.core.WalkPlay
+import io.github.chronosauros.contour.family.fiio.FiioCodec
+import io.github.chronosauros.contour.family.ktmicro.KtCodec as KtMicroCodec
+import io.github.chronosauros.contour.family.walkplay.WalkPlayWire as WalkPlay
+import io.github.chronosauros.contour.core.Discovery
 
 /**
  * The WRITE allow-list of the unknown-DAC test (`UnknownTest`): the second table, separate from the read table of [UnknownProbe]. Every frame of the test (the one test band, its RAM apply, the put-back of the
@@ -10,7 +13,7 @@ import io.github.chronosauros.contour.core.WalkPlay
  * "Unknown-device check (report flow)", has the same table in words.
  *
  * Never: a WalkPlay frame other than the band-0 write and the apply (no `01 05`, `01 17`, `01 01`, `01 04`, `01 03`, `01 FF`, no preamp, no flash), a Moondrop (VID 0x35D8) write to a slot below 7 (factory
- * presets), a KT write other than op 0x57 on the two registers of band 0 ([Context.ktBand0]: 0x26 and 0x27, the S-Link's 0x37 and 0x38) (no `0x53` save, no `0x43` clear, no 0x24 switch, no 0x66 or 0x3B gain), a FiiO command other than the band-0 write 0x15 and the slot
+ * presets), a KT write other than op 0x57 on the two registers of band 0 ([Context.ktBand0]: 0x26 and 0x27, the S-Link's 0x37 and 0x38, the PJ3's 0x35 and 0x36) (no `0x53` save, no `0x43` clear, no 0x24 switch, no 0x66 or 0x3B gain), a FiiO command other than the band-0 write 0x15 and the slot
  * select 0x16, FiiO 0x21 (factory reset), a FiiO write to a stock preset or to Close EQ, report 0x54, anything on a row without a write test.
  */
 object UnknownWriteTable {
@@ -45,7 +48,7 @@ object UnknownWriteTable {
                 if (d.size < 37) return "WalkPlay band write is 37 bytes"
                 if (g(d, 3) != 0 || g(d, 4) != 0 || g(d, 5) != 0 || g(d, 6) != 0) return "WalkPlay: the test writes band 0 only"
                 val len = if (moondrop) 0x21 else WalkPlay.BAND_LEN
-                if (g(d, 2) != len) return "WalkPlay: band length byte is %02X, got %02X".format(len, g(d, 2))
+                if (g(d, 2) != len) return "WalkPlay: band length byte is ${hexWord(len)}, got ${hexWord(g(d, 2))}"
                 if (g(d, 33) !in 1..5) return "WalkPlay: filter type code ${g(d, 33)}"
                 if (g(d, 34) != 0 || g(d, 36) != 0 || !zerosFrom(d, 37)) return "WalkPlay: band write bytes 34, 36 and the padding are 0"
                 if (moondrop && (g(d, 35) < 7 || ctx.slot < 7)) return "Moondrop (VID 35D8): slot ${g(d, 35)} is a factory preset, never written (only slot 7 and above)"
@@ -57,7 +60,7 @@ object UnknownWriteTable {
                 for (i in WP_APPLY.indices) if (g(d, i) != WP_APPLY[i]) return "WalkPlay: the only apply is 01 0A 04 00 00 FF FF 00"
                 return if (zerosFrom(d, 8)) null else "WalkPlay apply padding"
             }
-            else -> return "WalkPlay: 01 %02X is not a write-test frame".format(cmd)
+            else -> return "WalkPlay: 01 ${hexWord(cmd)} is not a write-test frame"
         }
     }
 
@@ -65,8 +68,8 @@ object UnknownWriteTable {
         if (d.size < KtMicroCodec.PAYLOAD_BYTES) return "KT Micro frames are ${KtMicroCodec.PAYLOAD_BYTES} bytes"
         if (g(d, 1) != 0 || g(d, 2) != 0 || g(d, 3) != 0 || g(d, 5) != 0) return "KT Micro: bytes 1-3 and 5 are 0"
         val op = g(d, 4); val reg = g(d, 0)
-        if (op != KtMicroCodec.WRITE) return "KT Micro: only the 0x57 band write is a write-test frame (op %02X)".format(op)
-        if (reg != ctx.ktBand0.first && reg != ctx.ktBand0.second) return "KT Micro: the test writes registers %02X and %02X (band 0) only (register %02X)".format(ctx.ktBand0.first, ctx.ktBand0.second, reg)
+        if (op != KtMicroCodec.WRITE) return "KT Micro: only the 0x57 band write is a write-test frame (op ${hexWord(op)})"
+        if (reg != ctx.ktBand0.first && reg != ctx.ktBand0.second) return "KT Micro: the test writes registers ${hexWord(ctx.ktBand0.first)} and ${hexWord(ctx.ktBand0.second)} (band 0) only (register ${hexWord(reg)})"
         return if (zerosFrom(d, KtMicroCodec.PAYLOAD_BYTES)) null else "KT Micro write padding"
     }
 
@@ -94,7 +97,7 @@ object UnknownWriteTable {
                 g(d, 6) !in ctx.selectable -> "FiiO: slot ${g(d, 6)} is not one the test may select"
                 else -> null
             }
-            else -> "FiiO: command %02X is not the band write (0x15) or the slot select (0x16)".format(g(d, 4))
+            else -> "FiiO: command ${hexWord(g(d, 4))} is not the band write (0x15) or the slot select (0x16)"
         }
     }
 
@@ -109,7 +112,7 @@ object UnknownWriteTable {
         require(row.family != UnknownProbe.Family.SYNAPTICS_CAPE) { "Synaptics CAPE: no write is ever sent (nobody knows yet whether the DAC has an EQ)" }
         require(row.family != UnknownProbe.Family.MOONDROP_GEN2_READ) { "Moondrop Echo-BP: no write is ever sent (its write frames are not decoded: the read is the whole of it)" }
         require(wire.isNotEmpty() && u(wire[0]) == row.reportId && row.reportId != UnknownProbe.NEVER_REPORT) { "Report id is not the row's" }
-        require(ctx.vid in row.vids && ctx.vid != UnknownProbe.VID_SHARED_BLUETOOTH) { "VID %04X is not a VID of ${row.family}".format(ctx.vid) }
+        require(ctx.vid in row.vids && ctx.vid != UnknownProbe.VID_SHARED_BLUETOOTH) { "VID ${hexWord(ctx.vid, 4)} is not a VID of ${row.family}" }
         val data = wire.copyOfRange(1, wire.size)
         val why = when (row.family) {
             UnknownProbe.Family.WALKPLAY -> checkWalkPlay(data, ctx)
@@ -151,7 +154,7 @@ object FiioUserSlots {
 
     /** The review hook (`unknown-real`, [io.github.chronosauros.contour.core.AddedDacs.recordsIgnored]): the SnowSky Tiny A counts as a row of the table, standing in for the Tiny B (the same USER slots 160-162). */
     private fun reviewRow(n: String): Row? =
-        if (io.github.chronosauros.contour.core.AddedDacs.recordsIgnored && norm(n) == norm(io.github.chronosauros.contour.core.devices.GeneratedDevices.SNOWSKY_TINY_A.productName)) Row(n, listOf(160, 161, 162)) else null
+        if (io.github.chronosauros.contour.core.AddedDacs.recordsIgnored && norm(n) == norm(requireNotNull(Discovery.usb("snowsky-tiny-a").productName))) Row(n, listOf(160, 161, 162)) else null
 }
 
 /** [FiioUserSlots] for the code outside the `native` package ([AddedDacs]). */

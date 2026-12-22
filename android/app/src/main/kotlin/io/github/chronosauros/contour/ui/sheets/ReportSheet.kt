@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,18 +67,19 @@ import kotlinx.coroutines.launch
  * [UnknownProbe.TABLE], never a write); the result goes into the report as its `probe`.
  */
 /**
- * REPORT THIS DAC: a USB audio device that looks like it has an EQ channel gets the ADD sheet ([AddSheet]); a plain adapter keeps today's sheet ([PlainReportSheet]), opened from the pill.
+ * DFU runtime always uses the plain report, even with a large HID endpoint.
  */
 @Composable
 fun ReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiText) -> Unit, onAdded: (io.github.chronosauros.contour.core.AddedDac) -> Unit = {}) {
     val context = LocalContext.current
     val rejection = dac.rejection(context)
     if (rejection == null) {
-        if (dac.likelyEq) AddSheet(dac, onDone, onToast, onAdded) else PlainReportSheet(dac, onDone, onToast)
+        if (dac.likelyEq && !dac.passiveOnly) AddSheet(dac, onDone, onToast, onAdded)
+        else key(dac.passiveOnly) { PlainReportSheet(dac, onDone, onToast) }
         return
     }
     // A previous test's backup still takes priority. Recheck when the restore finishes.
-    if (DacChecks.of(dac).restoreOwed) {
+    if (DacChecks.restoreOwed(dac)) {
         AddSheet(dac, onDone, onToast, restoreOnly = true)
         return
     }
@@ -103,7 +105,7 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
     val haptics = LocalHaptics.current
     val env = remember { DeviceReport.Env.current() }
     val scope = rememberCoroutineScope()
-    val chipCheck = remember { ChipCheck(context.applicationContext) }
+    val chipCheck = if (dac.passiveOnly) null else remember { ChipCheck(context.applicationContext) }
     // keyed by what the device is, not by its USB path: a DAC that leaves the bus and returns gets a new path, and its result stays
     var chip by remember(dac.vid, dac.pid, dac.name) { mutableStateOf<UnknownProbe.Outcome?>(null) }
     var checking by remember(dac.vid, dac.pid, dac.name) { mutableStateOf(false) }
@@ -150,7 +152,7 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
             ReportRow(stringResource(R.string.report_row_usb_id), DeviceReport.usbId(dac), "report_usb_id")
             ReportRow(stringResource(R.string.report_row_usb_name), usbNameShown, "report_usb_name")
             ReportRow(stringResource(R.string.report_row_eq_control), eq, "report_eq")
-            ReportRow(stringResource(R.string.report_row_chip), chipText, "report_chip") {
+            if (chipCheck != null) ReportRow(stringResource(R.string.report_row_chip), chipText, "report_chip") {
                 CheckButton(enabled = !checking) {
                     if (checking) return@CheckButton
                     checking = true
@@ -181,10 +183,11 @@ private fun PlainReportSheet(dac: UnknownDac, onDone: () -> Unit, onToast: (UiTe
                 .clickable(enabled = !checking, role = Role.Button) {
                     if (checking) return@clickable
                     haptics.tap()
-                    val url = DeviceReport.link(baseUrl, dac, env, chip, answers = TesterAnswers(model, makerApp))
-                    if (Proven.channel == BuildChannel.PERF) UsbLog.line("report link: $url")
+                    val delivery = DeviceReport.delivery(baseUrl, dac, env, chip, answers = TesterAnswers(model, makerApp))
+                    if (Proven.channel == BuildChannel.PERF && delivery is io.github.chronosauros.contour.session.TesterReport.Delivery.Url)
+                        UsbLog.line("report link: ${delivery.url}")
                     // no INTERNET permission here: the browser takes the page, or the share menu the link when no browser did (1.9.6); neither = the snackbar
-                    ReportLink.message(ReportLink.open(context, url), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
+                    ReportLink.message(ReportLink.open(context, delivery), R.string.report_no_browser)?.let { onToast(UiText.res(it)) }
                 }
                 .padding(horizontal = 16.dp)
                 .testTag("report_send"),

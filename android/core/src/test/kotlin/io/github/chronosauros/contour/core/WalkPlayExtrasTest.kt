@@ -48,7 +48,7 @@ class WalkPlayExtrasTest {
         /** A band write sets the slot byte the DAC reads back (the tag byte of the frame), as the real unit echoes what it was written. */
         var slotFollowsWrites = false
         private var resetSteps = 0
-        private val lenByte = if (profile.protocol == DeviceProtocol.TRN) WalkPlay.TRN_BAND_LEN else WalkPlay.BAND_LEN
+        private val lenByte = if (profile.protocol == WalkCase.TRN) WalkPlay.TRN_BAND_LEN else WalkPlay.BAND_LEN
 
         init {
             val flat = profile.protocol.flatPlan()
@@ -122,14 +122,14 @@ class WalkPlayExtrasTest {
     // ---- the Micro's flags -------------------------------------------------------------------------------------------------------------------------------
 
     @Test fun `the Micro's pass filters are on, its positive register is independent of Echo-A`() {
-        assertTrue(ProtocolMicro.PASS_FILTERS_VERIFIED)
-        assertTrue(ProtocolMicro.MICRO_POSITIVE_PREAMP_VERIFIED); assertFalse(ProtocolMicro.ECHO_A_POSITIVE_PREAMP_VERIFIED)
+        assertTrue(ProtocolMicro.passFiltersStored)
+        assertTrue(ProtocolMicro.microPositivePreampStored); assertFalse(ProtocolMicro.echoAPositivePreampStored)
         assertEquals(6, ProtocolMicro.VENDOR_PREAMP_MAX_DB)
         assertEquals(6, ProtocolMicro.PREAMP_MAX_EFFECTIVE_DB)
-        assertEquals(6, DeviceProtocol.MICRO.preampMax)
+        assertEquals(6, WalkCase.MICRO.preampMax)
         assertEquals(6, micro.preampMaxDb); assertEquals(0, echo.preampMaxDb)
         assertTrue(FilterType.LOW_PASS in ProtocolMicro.CAPABILITIES.types && FilterType.HIGH_PASS in ProtocolMicro.CAPABILITIES.types)
-        assertTrue(FilterType.LOW_PASS in DeviceProtocol.MICRO.caps.types)
+        assertTrue(FilterType.LOW_PASS in WalkCase.MICRO.caps.types)
         assertEquals(ProtocolMicro.CAPABILITIES, ProtocolMicro.capabilities(true))
         assertTrue(setOf(FilterType.LOW_PASS, FilterType.HIGH_PASS).all { it in ProtocolMicro.capabilities(true).types })
         // the lower bound stays what was released
@@ -180,8 +180,8 @@ class WalkPlayExtrasTest {
     // ---- the target rules of a writable Echo-A (flag on) -----------------------------------------------------------------------------------------------------
 
     @Test fun `a writable Echo-A follows the Micro's preamp rules, a read-only one keeps the plain range`() {
-        val ro = DeviceTarget.forEcho(echo.copy(hardwareVerified = false))
-        val rw = DeviceTarget.forEcho(echo.copy(hardwareVerified = true))
+        val ro = TestDac.forEcho(echo.copy(hardwareVerified = false))
+        val rw = TestDac.forEcho(echo.copy(hardwareVerified = true))
         assertFalse(ro.usesWalkPlayRules); assertTrue(rw.usesWalkPlayRules)
         // -27 dB with a -4 dB high shelf is a device preamp of -31: outside the register, though -27 is inside the plain range
         assertTrue(ro.preampFits(listOf(hs), -27.0)); assertFalse(rw.preampFits(listOf(hs), -27.0))
@@ -197,8 +197,8 @@ class WalkPlayExtrasTest {
     }
 
     @Test fun `a writable Echo-A with the preamp flag on takes up to +6 dB in the control, the import and the send checks`() {
-        val up = DeviceTarget.forEcho(echo.copy(hardwareVerified = true, preampMaxOverride = 6))
-        val off = DeviceTarget.forEcho(echo.copy(hardwareVerified = true))
+        val up = TestDac.forEcho(echo.copy(hardwareVerified = true, preampMaxOverride = 6))
+        val off = TestDac.forEcho(echo.copy(hardwareVerified = true))
         assertEquals(6.0, up.preampMax); assertEquals(0.0, off.preampMax)
         assertTrue(up.preampFits(listOf(pk), 6.0)); assertFalse(up.preampFits(listOf(pk), 7.0)); assertFalse(off.preampFits(listOf(pk), 1.0))
         assertTrue(up.preampFits(listOf(hs), 6.0))     // 6 - 4 = 2
@@ -343,8 +343,8 @@ class WalkPlayExtrasTest {
         for (p in listOf(trn, micro, echo)) assertNull(WalkPlaySettings.row(p, WalkPlaySettings.MIC).writeCommand, p.id)
         assertFailsWith<IllegalArgumentException> { WalkPlaySettings.row(micro, WalkPlaySettings.DAC_FILTER) }
         // the DAC Settings page of the app shows the proven rows only: the TRN's four in a release, no page for the Micro, the Echo-A and the Max
-        assertEquals(listOf("dac-filter", "work-mode", "gain-mode", "balance"), DeviceTarget.TRN.settings.map { it.id })
-        assertTrue(DeviceTarget.MICRO.settings.isEmpty() && DeviceTarget.ECHO_A.settings.isEmpty()); assertEquals(listOf("dac-filter", "work-mode", "balance", "mic"), DeviceTarget.MAX.settings.map { it.id })
+        assertEquals(listOf("dac-filter", "work-mode", "gain-mode", "balance"), TestDac.TRN.settings.map { it.id })
+        assertTrue(TestDac.MICRO.settings.isEmpty() && TestDac.ECHO_A.settings.isEmpty()); assertEquals(listOf("dac-filter", "work-mode", "balance", "mic"), TestDac.MAX.settings.map { it.id })
     }
 
     @Test fun `every settings write is the plan's frame, byte for byte, and out-of-range values leave no frame`() {
@@ -456,7 +456,7 @@ class WalkPlayExtrasTest {
     @Test fun `the EMBER-01 writes what it was measured to play`() = Proven.asChannel(BuildChannel.PERF) {
         val ember = WalkPlayProfiles.ember01
         // its record wins over the PEAK-only rule of an ADDED SchemeNo18 DAC (AddedDac.offeredTypes goes by the product id): all five types, no added entry
-        val found = DeviceTarget.findDevice(0x3302, 0x44D9, "AFUL EMBER-01")!!
+        val found = TestDac.findDevice(0x3302, 0x44D9, "AFUL EMBER-01")!!
         assertNull(found.added)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS), found.caps.types.toSet())
         fun eq(vararg b: Band, preamp: Double? = null) = Profile(id = "e", name = "e", bands = b.toList(), preampDb = preamp, createdAt = 0, updatedAt = 0)
@@ -561,8 +561,8 @@ class WalkPlayExtrasTest {
             refused(WalkPlayProfiles.space2), refused(WalkPlayProfiles.max, set = false))) assertTrue(bad)
         // what a release has: the DAC is written, and its page shows the rows the flags open
         Proven.asChannel(BuildChannel.RELEASE) {
-            assertFalse(DeviceTarget.AFUL_EMBER_01.readOnly)
-            assertEquals(listOfNotNull("dac-filter", "balance", "volume".takeIf { WalkPlaySettings.EMBER_VOLUME_VERIFIED }, "mic"), DeviceTarget.AFUL_EMBER_01.settings.map { it.id })
+            assertFalse(TestDac.AFUL_EMBER_01.readOnly)
+            assertEquals(listOfNotNull("dac-filter", "balance", "volume".takeIf { WalkPlaySettings.EMBER_VOLUME_VERIFIED }, "mic"), TestDac.AFUL_EMBER_01.settings.map { it.id })
         }
     }
 
@@ -875,7 +875,7 @@ class WalkPlayExtrasTest {
         assertEquals(listOf("VOLUME", SettingKind.LEVEL, 0, 60), listOf(vol.label, vol.kind, vol.min, vol.max))
         assertTrue(dre.writeVerified && vol.writeVerified)
         assertEquals(listOf(0x32, 0x85), listOf(dre.writeCommand, vol.writeCommand))
-        assertEquals(WalkPlaySettings.of(space2).map { it.id }, DeviceTarget.SPACE_2.settings.map { it.id })
+        assertEquals(WalkPlaySettings.of(space2).map { it.id }, TestDac.SPACE_2.settings.map { it.id })
         for (p in listOf(trn, micro, echo, WalkPlayProfiles.max)) for (id in listOf("dre", "volume")) assertFailsWith<IllegalArgumentException>("${p.id} $id") { WalkPlaySettings.row(p, id) }
     }
 

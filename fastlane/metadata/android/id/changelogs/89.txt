@@ -1,0 +1,5 @@
+Profil tetap ada setelah pembaruan dari 1.9.12.
+
+Usapan penuh ke kanan kini menghapus profil, bukan lagi menyimpannya. Untuk memulihkan, ketuk URUNGKAN atau buka DIHAPUS lalu ketuk kartunya. ARSIP kini bernama DIHAPUS, jadi cek profil lama di sana sebelum memakai HAPUS SEMUA.
+
+Tiap profil kini punya satu EQ. Perubahan langsung tersimpan di ponsel. Gunakan TAHAN UNTUK MENGIRIM untuk mengubah EQ di DAC. Pencarian muncul mulai 30 profil aktif. Ketuk band untuk melihat efeknya pada seluruh kurva.

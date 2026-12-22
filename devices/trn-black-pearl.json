@@ -2,15 +2,9 @@
   "id": "trn-black-pearl",
   "name": "TRN Black Pearl",
   "shortName": "Black Pearl",
-  "productName": "TRN Black Pearl",
   "vendor": "TRN",
-  "status": "stable",
-  "usb": {
-    "vid": "0x3302",
-    "pid": "0x43E8",
-    "productName": "TE-C",
+  "usbMetadata": {
     "hidInterface": 0,
-    "matchByName": false,
     "recognisedBy": "find",
     "listOrder": 3,
     "notes": [
@@ -37,55 +31,74 @@
     "ab": false,
     "designRateHz": 96000
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [20, 20000],
-    "gainDb": [-12, 10],
-    "q": [0.1, 10],
-    "types": { "PEAK": 2, "LOW_SHELF": 1, "HIGH_SHELF": 3 },
-    "heldTypes": { "LOW_PASS": 4, "HIGH_PASS": 5 },
-    "shelfQScale": "sqrt2",
-    "shelfQMax": 8,
-    "shelfForm": "q",
-    "coefficientRateHz": 96000,
-    "wrapQ30": true,
-    "qShelfFallback": true,
-    "emulation": null
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 3
+      },
+      "heldTypes": {
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5
+      },
+      "shelfForm": "q",
+      "coefficientRateHz": 96000,
+      "emulation": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/trn-black-pearl.json#peq. No new measurements."
   },
-  "preamp": { "present": true, "db": [-30, 0], "step": 0.1, "wholeDb": true, "registerOffsetDb": 0 },
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/trn-black-pearl.json#preamp. No new measurements."
+  },
   "slots": {
     "user": [0],
     "declaredWritable": [0],
     "stock": [],
     "bypass": null,
     "labels": { "0": "Custom" },
-    "picker": false,
-    "names": "none",
-    "slotByte": "echo-read-value",
-    "factoryFlat": [[31, 0.7109375, "PEAK"], [62, 0.7109375, "PEAK"], [125, 0.7109375, "PEAK"], [250, 0.7109375, "PEAK"], [500, 0.7109375, "PEAK"], [1000, 0.7109375, "PEAK"], [2000, 0.7109375, "PEAK"], [4000, 0.7109375, "PEAK"], [8000, 0.7109375, "PEAK"], [16000, 0.7109375, "PEAK"]]
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": 25,
-    "consumeEchoes": false,
-    "checksum": false,
-    "needsAudioStream": false,
-    "probeGapMs": null,
-    "afterSaveMs": 200,
-    "sequence": [
-      "every band write with length byte 0x21, 25 ms after each",
-      "coefficient commit 01 0A 04 00 00 FF FF, 50 ms",
-      "preamp write 01 03 02 00 g, 50 ms",
-      "01 01 00 (EQ flash), 200 ms",
-      "01 04 00 (offset and preamp flash), 200 ms"
-    ]
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": null,
+      "sequence": [
+        "every band write with length byte 0x21, 25 ms after each",
+        "coefficient commit 01 0A 04 00 00 FF FF, 50 ms",
+        "preamp write 01 03 02 00 g, 50 ms",
+        "01 01 00 (EQ flash), 200 ms",
+        "01 04 00 (offset and preamp flash), 200 ms"
+      ]
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/trn-black-pearl.json#pacing. No new measurements."
   },
-  "readback": { "qSlack": "q256", "readBoundsHz": [1, 48000], "readBoundsDb": [-60, 60] },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": { "offered": "unknown", "src": "the WalkPlay web tool's resetDevice (class s2, which SchemeNo16 resolves to as well) is decoded (walkplay-plan.md item 4, rank KOD): 01 03 02 00 00; eight flat PURE band frames (bands 0-7 only, length byte 0x18, while Contour's own TRN write sends 0x21 for 10 bands); 01 0A 04 00 00 FF FF; 01 01 00; 01 05 01..04; 01 17 00. Contour has it in the bench only (reset-plan trn --owner-consent --low-volume, after a full backup, restored afterwards); not in the app, not run on a unit; the bench must read bands 9 and 10 after a reset (the vendor does not write them); what it erases beyond the EQ is unknown. Restoring the factory flat EQ through the ordinary write remains an EQ reset, not a device reset (scope-kt-walkplay.md:123,134-136)" },
-  "hwVolume": { "inScope": "unknown", "src": "unknown whether the vendor tool controls volume for this model; a retail snippet mentions a 90-step independent volume; UAC Feature Unit descriptor not dumped (scope-kt-walkplay.md:124,138-140)" },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/trn-black-pearl.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "slotByte": "echo-read-value",
+        "factoryFlat": [[31, 0.7109375, "PEAK"], [62, 0.7109375, "PEAK"], [125, 0.7109375, "PEAK"], [250, 0.7109375, "PEAK"], [500, 0.7109375, "PEAK"], [1000, 0.7109375, "PEAK"], [2000, 0.7109375, "PEAK"], [4000, 0.7109375, "PEAK"], [8000, 0.7109375, "PEAK"], [16000, 0.7109375, "PEAK"]]
+      },
+      "readback": { "qSlack": "q256", "readBoundsHz": [1, 48000], "readBoundsDb": [-60, 60] },
+      "reset": { "offered": "unknown", "src": "the WalkPlay web tool's resetDevice (class s2, which SchemeNo16 resolves to as well) is decoded (walkplay-plan.md item 4, rank KOD): 01 03 02 00 00; eight flat PURE band frames (bands 0-7 only, length byte 0x18, while Contour's own TRN write sends 0x21 for 10 bands); 01 0A 04 00 00 FF FF; 01 01 00; 01 05 01..04; 01 17 00. Contour has it in the bench only (reset-plan trn --owner-consent --low-volume, after a full backup, restored afterwards); not in the app, not run on a unit; the bench must read bands 9 and 10 after a reset (the vendor does not write them); what it erases beyond the EQ is unknown. Restoring the factory flat EQ through the ordinary write remains an EQ reset, not a device reset (scope-kt-walkplay.md:123,134-136)" },
+      "hwVolume": { "inScope": "unknown", "src": "unknown whether the vendor tool controls volume for this model; a retail snippet mentions a 90-step independent volume; UAC Feature Unit descriptor not dumped (scope-kt-walkplay.md:124,138-140)" }
+    }
+  },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L940",
     "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json",
@@ -94,6 +107,7 @@
     "oracle": false
   },
   "tested": {
+    "hardwareProofs": ["run:2026-10-21-trn-black-pearl-02 Ten bands and PK edge readback."],
     "date": "2026-12-15",
     "firmware": "0.6 (VERSION command)",
     "contour": "1.9.9 bench 48121ceb (Mac, 48 kHz), EQ restored after each desk run.",
@@ -103,5 +117,148 @@
     "settings": { "result": "pass", "note": "The DAC page offers FILTER (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC, NON-OS), OUTPUT (CLASS H, CLASS AB), GAIN (LOW, HIGH) and BALANCE (15 steps to either side) with the WalkPlay web tool's frames (captured 27.10.2026, research/trn-settings-walkplay-2026-10-27): each value read back and was kept after an unplug, with no flash save. On a Pixel (28.10.2026) GAIN LOW, OUTPUT CLASS H, FILTER SLOW-PC and BALANCE L 8 were written from the DAC page, read back VERIFIED and read the same after an unplug and replug; at L 8 the right ear was quieter. Released since Contour 1.6.4. The effect of FILTER, OUTPUT and GAIN on the sound was not measured. The mic gain is not a row: the unit ignores the write." },
     "beyondVendor": "Contour offers cuts to -12 dB and shelf Q to 8. LP and HP passed the Mac test and remain pending a phone write and cold read.",
     "runs": ["run:2026-10-21-trn-black-pearl-01", "run:2026-10-21-trn-black-pearl-02", "run:2026-10-25-trn-black-pearl-01-mac-eqtest", "run:2026-12-15-trn-015612-mac-desk-cut-27270", "run:2026-12-15-trn-020002-mac-desk-pass-8136", "run:2026-12-15-trn-020124-mac-desk-shelf-30876", "run:2026-12-15-trn-020301-mac-desk-positive-11494", "run:2026-12-15-trn-020425-mac-desk-scaled-9351"]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "trn-black-pearl"
+  },
+  "stage": "stable",
+  "addedAt": "2026-10-19",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 17384, "productName": "TE-C", "matchByName": false, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 25, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "2026-10-21-trn-black-pearl-02 PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-10-21-trn-black-pearl-02 PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-12-15-trn-015612-mac-desk-cut-27270 PK, LS and HS -12 dB returned -3072. 2026-10-21-trn-black-pearl-02 T06 verified PK +10 dB. No +12 extrapolation."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-10-21-trn-black-pearl-02 PK endpoints verified. Other filter types have separate encoding constraints."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "readback",
+        "evidence": "2026-10-21-trn-black-pearl-02 T07 PK, LS, HS. 2026-12-15-trn-020002-mac-desk-pass-8136 passed LP/HP on the bench. Release awaits phone send and cold read (P-T)."
+      },
+      "preamp": {
+        "value": {"min": -30, "max": 0, "step": 1},
+        "origin": "readback",
+        "evidence": "2026-10-21-trn-black-pearl-02 T08 verified -30, -29 and 0. 2026-12-15-trn-020301-mac-desk-positive-11494 returned 0 three times before +1 on retry. Read and import +1 only. Writes stop at 0."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-10-21-trn-black-pearl-02 T08 whole dB preamp readback from -30 to 0 dB."
+      },
+      "shelfQ": {
+        "value": {"min": 0.07071067811865475, "max": 8},
+        "origin": "measured",
+        "evidence": "2026-12-15-trn-020425-mac-desk-scaled-9351 Both shelves at -4 dB through Q 8 within 0.036 dB. Lower edge follows the register scale."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-10-25-trn-black-pearl-01-mac-eqtest. PK uses register Q, shelves use register / sqrt(2) at the stream rate."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-10-25-trn-black-pearl-01-mac-eqtest. PK uses register Q, shelves use register / sqrt(2) at the stream rate."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-10-25-trn-black-pearl-01-mac-eqtest. PK uses register Q, shelves use register / sqrt(2) at the stream rate."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz, whole dB preamp, shelf Q register = intended Q x sqrt(2), LEN 33, separate EQ and offset saves",
+      "wrapQ30": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "2026-12-14-trn-black-pearl-03-mac-eqtest-wrap confirmed wrapped shelf boost."
+      },
+      "shelfQScale": {
+        "value": 1.4142135623730951,
+        "origin": "measured",
+        "evidence": "2026-12-15-trn-020425-mac-desk-scaled-9351 Raw Q 2896 for Q 8."
+      },
+      "qShelfFallback": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "2026-12-15-trn-020124-mac-desk-shelf-30876 LS and HS at -10 dB Q 7 within 0.050 dB."
+      }
+    },
+    "appPolicy": [],
+    "unknown": ["phone verification of LOW_PASS and HIGH_PASS"]
+  },
+  "settingsModel": [
+    {
+      "id": "dac-filter",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "TRN tested.settings, 2026-10-28 phone. Written, verified and retained after unplug without a flash command."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "work-mode",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "TRN tested.settings, 2026-10-28 phone. Written, verified and retained after unplug without a flash command."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "gain-mode",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "TRN tested.settings, 2026-10-28 phone. Written, verified and retained after unplug without a flash command."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "balance",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "TRN tested.settings, 2026-10-28 phone. Written, verified and retained after unplug without a flash command."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

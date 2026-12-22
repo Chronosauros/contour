@@ -212,6 +212,3 @@ html:is(:lang(ja),:lang(zh)) .case h2{font-size:clamp(30px,2.6vw,42px)}
   .contact,.community-actions{gap:10px}
   .contact a+a,.community-actions .link{font-size:14px}
 }
-.pause-note{margin:0;padding:9px 0;background:var(--bg);border-bottom:1px solid var(--line);color:var(--dim);font-size:14px;line-height:1.45;text-align:center}
-.pause-note a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
-@media(max-width:600px){.pause-note{font-size:13px;padding:8px 0}}

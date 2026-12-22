@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.devices.GeneratedDevices
+import io.github.chronosauros.contour.device.ReleaseChannel
+import io.github.chronosauros.contour.session.DeviceEditorSpec
 import io.github.chronosauros.contour.core.native.FamilyState
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownRead
@@ -16,25 +17,25 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The NiceHCK Octave (3302:39C3) and the Hi-MAX (3302:12CA) are device records since 1.9.4 whose write target is an ADD template ([DeviceTarget.recordTemplate]): the record gives the identity, the catalog entry and the
- * page, [DeviceTarget.forAdded] gives the target. The frames a record sends are the frames the same DAC sent as an added one in 1.9.3 (one code path), and a person who added either keeps one entry for it.
+ * The NiceHCK Octave (3302:39C3) and the Hi-MAX (3302:12CA) are device records since 1.9.4 whose write target is an ADD template ([TestDac.recordTemplate]): the record gives the identity, the catalog entry and the
+ * page, [TestDac.forAdded] gives the target. The frames a record sends are the frames the same DAC sent as an added one in 1.9.3 (one code path), and a person who added either keeps one entry for it.
  */
 class RecordTemplateTest {
     @AfterTest fun clear() { AddedDacs.set(emptyList()) }
 
-    private class Case(val id: String, val recordTarget: DeviceTarget, val data: io.github.chronosauros.contour.core.devices.WalkPlayData, val added: AddedDac, val slot: Int, val usb: io.github.chronosauros.contour.core.devices.UsbIdentity) {
+    private class Case(val id: String, val recordTarget: TestDac, val data: DeviceEditorSpec, val added: AddedDac, val slot: Int, val usb: UsbCase) {
         /** The record's target with the Octave switch given (the Beta sets it true, a release false): [recordTarget] is the one for the switch as shipped. */
-        fun record(octaveShelf: Boolean) = DeviceTarget.forRecordTemplate(added.kind, usb, added.bands, octaveShelf)
-        fun add(octaveShelf: Boolean) = assertNotNull(DeviceTarget.forAdded(added, octaveShelf = octaveShelf))
+        fun record(octaveShelf: Boolean) = TestDac.forRecordTemplate(added.kind, usb, added.bands, octaveShelf)
+        fun add(octaveShelf: Boolean) = assertNotNull(TestDac.forAdded(added, octaveShelf = octaveShelf))
     }
     private val switches = listOf(false, true)
-    private val usbOctave = GeneratedDevices.NICEHCK_OCTAVE_USB
-    private val usbHiMax = GeneratedDevices.HI_MAX_USB
+    private val usbOctave = usbCases.first { it.recordId == "nicehck-octave" }
+    private val usbHiMax = usbCases.first { it.recordId == "hi-max" }
     private val cases = listOf(
-        Case("nicehck-octave", DeviceTarget.NICEHCK_OCTAVE, GeneratedDevices.NICEHCK_OCTAVE, AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39C3, "Octave", 10), 32, GeneratedDevices.NICEHCK_OCTAVE_USB),
-        Case("hi-max", DeviceTarget.HI_MAX, GeneratedDevices.HI_MAX, AddedDac(AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x12CA, "Hi-MAX", 8), 101, GeneratedDevices.HI_MAX_USB),
-        Case("truthear-keyx", DeviceTarget.TRUTHEAR_KEYX, GeneratedDevices.TRUTHEAR_KEYX, AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, 0x3302, 0x4362, "Truthear KEYX", 8), 23, GeneratedDevices.TRUTHEAR_KEYX_USB),
-        Case("letshuoer-lc01", DeviceTarget.LETSHUOER_LC01, GeneratedDevices.LETSHUOER_LC01, AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x43EF, "LC01", 10), 101, GeneratedDevices.LETSHUOER_LC01_USB),
+        Case("nicehck-octave", TestDac.NICEHCK_OCTAVE, editorsFor(ReleaseChannel.RELEASE)["nicehck-octave"], AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39C3, "Octave", 10), 32, usbCases.first { it.recordId == "nicehck-octave" }),
+        Case("hi-max", TestDac.HI_MAX, editorsFor(ReleaseChannel.RELEASE)["hi-max"], AddedDac(AddedDac.Kind.WALKPLAY_ECHO, 0x3302, 0x12CA, "Hi-MAX", 8), 101, usbCases.first { it.recordId == "hi-max" }),
+        Case("truthear-keyx", TestDac.TRUTHEAR_KEYX, editorsFor(ReleaseChannel.RELEASE)["truthear-keyx"], AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, 0x3302, 0x4362, "Truthear KEYX", 8), 23, usbCases.first { it.recordId == "truthear-keyx" }),
+        Case("letshuoer-lc01", TestDac.LETSHUOER_LC01, editorsFor(ReleaseChannel.RELEASE)["letshuoer-lc01"], AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x43EF, "LC01", 10), 101, usbCases.first { it.recordId == "letshuoer-lc01" }),
     )
 
     private fun profile(name: String, vararg bands: Band, preamp: Double? = null) = Profile(name, name, bands = bands.toList(), preampDb = preamp, createdAt = 0, updatedAt = 0)
@@ -53,26 +54,26 @@ class RecordTemplateTest {
     @Test fun `each record is found by its VID, PID and exact USB name - supported, not TEST, written in a release, no DAC page rows`() {
         for (c in cases) {
             val t = c.recordTarget
-            assertSame(t, DeviceTarget.findDevice(c.added.vid, c.added.pid, c.added.name), c.id)
-            assertNull(DeviceTarget.findDevice(c.added.vid, c.added.pid, null), c.id)
-            assertNull(DeviceTarget.findDevice(c.added.vid, c.added.pid, c.added.name.lowercase()), c.id)
-            assertNull(DeviceTarget.findDevice(c.added.vid, c.added.pid + 1, c.added.name), c.id)
-            assertNull(DeviceTarget.find(c.added.vid, c.added.pid), "not in the 1.5 list: ${c.id}")
-            assertEquals(c.id, DeviceTarget.recordIdOf(t)); assertSame(t, DeviceTarget.ofRecord(c.id))
+            assertSame(t, TestDac.findDevice(c.added.vid, c.added.pid, c.added.name), c.id)
+            assertNull(TestDac.findDevice(c.added.vid, c.added.pid, null), c.id)
+            assertNull(TestDac.findDevice(c.added.vid, c.added.pid, c.added.name.lowercase()), c.id)
+            assertNull(TestDac.findDevice(c.added.vid, c.added.pid + 1, c.added.name), c.id)
+            assertNull(TestDac.find(c.added.vid, c.added.pid), "not in the 1.5 list: ${c.id}")
+            assertEquals(c.id, TestDac.recordIdOf(t)); assertSame(t, TestDac.ofRecord(c.id))
             assertEquals(c.id == "nicehck-octave", t.isUnderTest(octaveShelf = true))
             assertTrue(t.recordTemplate); assertFalse(t.isTest, c.id); assertNotNull(t.added)
             for (ch in BuildChannel.entries) assertFalse(Proven.asChannel(ch) { t.readOnly }, "${c.id} writes in $ch")
             assertTrue(t.settings.isEmpty(), "no DAC settings rows: ${c.id}")
             assertTrue(t.walkplayProfile!!.added, "the write of an added DAC (no 01 05, no 01 17): ${c.id}")
             // the target an ADD builds for the same identity is the test one
-            assertTrue(assertNotNull(DeviceTarget.forAdded(c.added)).isTest, c.id)
+            assertTrue(assertNotNull(TestDac.forAdded(c.added)).isTest, c.id)
         }
     }
 
     @Test fun `the record says what the template offers - bands, ranges, types, preamp, conventions, for both values of the Octave switch`() {
         for (c in cases) {
             // the target as shipped follows the switch as shipped
-            assertEquals(c.record(AddedDacs.OCTAVE_SHELF_TESTER), c.recordTarget, c.id)
+            assertEquals(c.record(AddedDacs.octaveShelfEnabled), c.recordTarget, c.id)
             for (sw in switches) {
                 val t = c.record(sw); val ref = c.add(sw)
                 // the target of the record has the caps of the target ADD builds, the name of the USB product (the key of the per-DAC links of the app) included
@@ -81,16 +82,16 @@ class RecordTemplateTest {
             }
             // the numbers of the record (devices/<id>.json) describe the release (switch false): the page, the golden and the probe say what a release does
             val release = c.record(false)
-            assertEquals(release.caps, c.data.caps().copy(name = release.caps.name), c.id)
-            assertEquals(release.preampMin, c.data.preampMinDb.toDouble(), c.id); assertEquals(release.preampMax, c.data.preampMaxDb.toDouble(), c.id)
-            assertEquals(c.added.bands, c.data.bands, c.id)
-            assertEquals(c.added.pid, c.data.productId); assertEquals(c.added.vid, c.data.vendorId); assertEquals(c.added.name, c.data.usbName)
+            assertEquals(release.caps, c.data.caps.copy(name = release.caps.name), c.id)
+            assertEquals(release.preampMin, c.data.preampMin.toDouble(), c.id); assertEquals(release.preampMax, c.data.preampMax.toDouble(), c.id)
+            assertEquals(c.added.bands, c.data.caps.bands, c.id)
+            assertEquals(c.added.pid, c.usb.productId); assertEquals(c.added.vid, c.usb.vendorId); assertEquals(c.added.name, c.usb.productName)
         }
         // the Octave: PEAK only with the switch false (the shelf correction of the SchemeNo18 family was never confirmed on one); with it true (the Beta) PEAK and both shelves, the shelf gain register at half, as the added template
         val octave = cases[0]
         assertEquals(setOf(FilterType.PEAK), octave.record(false).caps.types); assertEquals(1.0, octave.record(false).caps.shelfGainScale)
         assertEquals(AddedDac.OFFERED_TYPES, octave.record(true).caps.types); assertEquals(0.5, octave.record(true).caps.shelfGainScale)
-        assertEquals(octave.record(AddedDacs.OCTAVE_SHELF_TESTER).caps.types, DeviceTarget.NICEHCK_OCTAVE.caps.types)
+        assertEquals(octave.record(AddedDacs.octaveShelfEnabled).caps.types, TestDac.NICEHCK_OCTAVE.caps.types)
         // the Hi-MAX offers what its template offers, either way
         for (sw in switches) assertEquals(AddedDac.OFFERED_TYPES, cases[1].record(sw).caps.types)
         // under test while the Octave's switch is on, never otherwise; the Hi-MAX never
@@ -125,16 +126,16 @@ class RecordTemplateTest {
         }
         // what differs between the two DACs is the offer: a shelf goes to the Hi-MAX and is refused for the Octave in the DAC's name, in both paths
         val shelf = profile("bass", Band("a", FilterType.LOW_SHELF, 105.0, 5.0, 0.7))
-        assertTrue(DeviceTarget.HI_MAX.issues(shelf).isEmpty())
+        assertTrue(TestDac.HI_MAX.issues(shelf).isEmpty())
         assertEquals(listOf("Band 1: outside Octave supported types/ranges"), cases[0].record(false).issues(shelf)); assertEquals(listOf("Band 1: outside Octave supported types/ranges"), cases[0].add(false).issues(shelf))
         assertTrue(cases[0].record(true).issues(shelf).isEmpty()); assertTrue(cases[0].add(true).issues(shelf).isEmpty())
         // and the target as shipped is the one of the switch as shipped
-        assertEquals(DeviceTarget.NICEHCK_OCTAVE.issues(shelf), cases[0].add(AddedDacs.OCTAVE_SHELF_TESTER).issues(shelf))
+        assertEquals(TestDac.NICEHCK_OCTAVE.issues(shelf), cases[0].add(AddedDacs.octaveShelfEnabled).issues(shelf))
     }
 
     @Test fun hiMaxKeepsItsOwnPreampCeiling() {
         // hi-max.json and the added SchemeNo11 template allow -30..0, including the emulated HS offset.
-        val t = DeviceTarget.HI_MAX
+        val t = TestDac.HI_MAX
         val wp = requireNotNull(t.echo)
         val dac = WalkPlaySessionTest.FakeDac(wp, 101)
         val session = WalkPlaySession(wp, dac)
@@ -173,27 +174,27 @@ class RecordTemplateTest {
         assertEquals(listOf(other), kept)
         AddedDacs.set(kept)
         for (c in cases) {
-            val t = assertNotNull(DeviceTarget.findDevice(c.added.vid, c.added.pid, c.added.name))
+            val t = assertNotNull(TestDac.findDevice(c.added.vid, c.added.pid, c.added.name))
             assertSame(c.recordTarget, t, "one DAC: the record's target"); assertFalse(t.isTest)
             // the per-DAC records of the app (the profile linked to the DAC's slot, DeviceController.recordKey and linkKey) are keyed by the caps name: the added entry's USB name
             assertEquals(c.added.name, t.caps.name)
             assertNull(AddedDacs.find(c.added.vid, c.added.pid, c.added.name), "the added entry is gone: ${c.id}")
         }
-        assertTrue(DeviceTarget.findDevice(other.vid, other.pid, other.name)!!.isTest)
+        assertTrue(TestDac.findDevice(other.vid, other.pid, other.name)!!.isTest)
         // even a stale entry that is still stored (a failed write of the file) never beats the record
         AddedDacs.set(stored)
-        for (c in cases) assertSame(c.recordTarget, DeviceTarget.findDevice(c.added.vid, c.added.pid, c.added.name), c.id)
+        for (c in cases) assertSame(c.recordTarget, TestDac.findDevice(c.added.vid, c.added.pid, c.added.name), c.id)
         // ADD TO CONTOUR does not offer a DAC a record supports
         for (c in cases) assertNull(AddedDacs.templateFor(read(c.added.bands), plan, c.added.name, c.added.pid, inferred = true, scheme15 = true), "no template for ${c.id}")
         // the same product id under another name is not the record's DAC: it is what it was
-        assertNull(DeviceTarget.findDevice(0x3302, cases[0].added.pid, "Octave 2"))
+        assertNull(TestDac.findDevice(0x3302, cases[0].added.pid, "Octave 2"))
         assertNotNull(AddedDacs.templateFor(read(10), plan, "Octave 2", 0x39C3))
     }
 
     @Test fun `the USB filter and the records have the two identities - 3302 39C3 and 3302 12CA`() {
         assertEquals("Octave", usbOctave.productName); assertEquals("Hi-MAX", usbHiMax.productName)
         assertTrue(usbOctave.matchByName && usbHiMax.matchByName)
-        val ids = DeviceTarget.usbRows().map { it.vendorId to it.productId }
+        val ids = TestDac.usbRows().map { it.vendorId to it.productId }
         assertTrue(0x3302 to 0x39C3 in ids); assertTrue(0x3302 to 0x12CA in ids)
     }
 }

@@ -23,15 +23,15 @@ class EqSimplifyBench {
 
     @Test fun bench() {
         val outDir = System.getenv("EQ_SIMPLIFY_BENCH_OUT")?.takeIf { it.isNotBlank() } ?: return
-        val hi = DeviceTarget.HI_MAX.caps
-        val ja11 = DeviceTarget.FIIO_JA11.caps
+        val hi = TestDac.HI_MAX.caps
+        val ja11 = TestDac.FIIO_JA11.caps
         val variants = listOf(
             Variant("Hi-MAX / Protocol Micro, 8 bands (slope shelves, +-10 dB, Q 0.1-10)", hi, 8),
             Variant("9-band DAC (same limits as the Hi-MAX), 10 -> 9", hi.copy(bands = 9), 9),
             Variant("5-band DAC with PEAK and shelves (FiiO JA11 caps: +-12 dB, Q 0.1-10, Q-form shelves), 10 -> 5 and 11-12 -> 5", ja11, 5),
-            Variant("5-band DAC, PEAK only (Kiwi Ears Allegro Mini caps: +-12 dB, Q 0.1-10), peak10 10 -> 5 and autoeq10 10 -> 5 with the shelves fitted as peaks", DeviceTarget.ALLEGRO_MINI.caps, 5, setOf("peak10", "autoeq10")),
-            Variant("Moondrop Dawn Pro 2, 8 bands, PEAK only (-18..+12 dB, Q 0.1-10), peak10 10 -> 8 and autoeq10 10 -> 8 with the shelves fitted as peaks", DeviceTarget.DAWN_PRO_2.caps, 8, setOf("peak10", "autoeq10")),
-            Variant("NiceHCK Octave, 10 bands, PEAK only (release caps): autoeq10 10 -> 10, the two shelves become peaks", DeviceTarget.NICEHCK_OCTAVE.caps, 10, setOf("autoeq10")),
+            Variant("5-band DAC, PEAK only (Kiwi Ears Allegro Mini caps: +-12 dB, Q 0.1-10), peak10 10 -> 5 and autoeq10 10 -> 5 with the shelves fitted as peaks", TestDac.ALLEGRO_MINI.caps, 5, setOf("peak10", "autoeq10")),
+            Variant("Moondrop Dawn Pro 2, 8 bands, PEAK only (-18..+12 dB, Q 0.1-10), peak10 10 -> 8 and autoeq10 10 -> 8 with the shelves fitted as peaks", TestDac.DAWN_PRO_2.caps, 8, setOf("peak10", "autoeq10")),
+            Variant("NiceHCK Octave, 10 bands, PEAK only (release caps): autoeq10 10 -> 10, the two shelves become peaks", TestDac.NICEHCK_OCTAVE.caps, 10, setOf("autoeq10")),
         )
         val corpus = corpus()
 
@@ -94,7 +94,7 @@ class EqSimplifyBench {
         }
         val oct = rows[variants.last().name]!!.getValue("autoeq10").filter { it.result != null }.sortedBy { it.maxErr }
         val octCases = listOf("Octave 10 bands, shelves as peaks, autoeq10, median case" to oct[oct.size / 2], "Octave 10 bands, shelves as peaks, autoeq10, worst case" to oct.last())
-        File(dir, "curves.html").writeText(curvesHtml(main, hi.shelfForm, hi, variants.first().maxBands, extra, ja11.shelfForm, octCases, DeviceTarget.NICEHCK_OCTAVE.caps.shelfForm))
+        File(dir, "curves.html").writeText(curvesHtml(main, hi.shelfForm, hi, variants.first().maxBands, extra, ja11.shelfForm, octCases, TestDac.NICEHCK_OCTAVE.caps.shelfForm))
     }
 
     private fun measure(p: Profile, v: Variant): Row {
@@ -130,9 +130,9 @@ class EqSimplifyBench {
     /** The corpus through [DeviceFit.forSend] for the targets of every family, with the preamp on AUTO and with a manual preamp (the AUTO value of the original, whole dB); the refusals counted by reason. */
     private fun refusalSection(corpus: Map<String, List<Profile>>): String {
         val targets = listOf(
-            Triple("MICRO", DeviceTarget.MICRO, null as Set<String>?), Triple("HI_MAX", DeviceTarget.HI_MAX, null), Triple("FREEDSP_MINI", DeviceTarget.FREEDSP_MINI, null),
-            Triple("FIIO_JA11", DeviceTarget.FIIO_JA11, null), Triple("ALLEGRO_MINI", DeviceTarget.ALLEGRO_MINI, null), Triple("MOONDROP_DUSK", DeviceTarget.MOONDROP_DUSK, null),
-            Triple("KA15 (11-12 band profiles)", DeviceTarget.KA15, setOf("extra11-12")),
+            Triple("MICRO", TestDac.MICRO, null as Set<String>?), Triple("HI_MAX", TestDac.HI_MAX, null), Triple("FREEDSP_MINI", TestDac.FREEDSP_MINI, null),
+            Triple("FIIO_JA11", TestDac.FIIO_JA11, null), Triple("ALLEGRO_MINI", TestDac.ALLEGRO_MINI, null), Triple("MOONDROP_DUSK", TestDac.MOONDROP_DUSK, null),
+            Triple("KA15 (11-12 band profiles)", TestDac.KA15, setOf("extra11-12")),
         )
         val number = Regex("-?\\d+(\\.\\d+)?")
         val sb = StringBuilder("\n## What DeviceFit.forSend refuses\n\n")

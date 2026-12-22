@@ -2,17 +2,10 @@
   "id": "jcally-jm12",
   "name": "JCally JM12",
   "shortName": "JM12",
-  "productName": "KT02H20 HIFI Audio",
   "vendor": "JCally",
-  "status": "stable",
   "family": "ktmicro",
-  "usb": {
-    "vid": "0x31B2",
-    "pid": "0x0111",
-    "productName": "KT02H20 HIFI Audio",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 11,
     "notes": [
@@ -46,32 +39,69 @@
     "sendTurnsEqOn": true,
     "eqSwitchBit": true
   },
-  "peq": {
-    "bands": 5,
-    "freqHz": [10, 20000],
-    "designRateHz": 24000,
-    "assumedStreamHz": 48000,
-    "gainDb": [-12, 12],
-    "q": [0.2, 10],
-    "types": { "PEAK": 0, "LOW_SHELF": 3, "HIGH_SHELF": 4 },
-    "heldTypes": {},
-    "shelfQScale": 1,
-    "shelfForm": "q",
-    "shelfGainDb": [-6, 6],
-    "shelfQ": [0.7, 1.0]
+  "peqMetadata": {
+    "value": {
+      "registerFreqHz": [
+        10,
+        20000
+      ],
+      "designRateHz": 24000,
+      "assumedStreamHz": 48000,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 3,
+        "HIGH_SHELF": 4
+      },
+      "heldTypes": {},
+      "shelfQScale": 1,
+      "shelfForm": "q"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/jcally-jm12.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": false,
-    "globalGain": { "register": "0x3B", "steps": 16, "rangeDb": [-18, 3], "stepDb": 1.5, "defaultStep": 13, "defaultDb": 0, "userSteps": [1, 15] }
+  "preampMetadata": {
+    "value": {
+      "present": false,
+      "editable": false,
+      "globalGain": {
+        "register": "0x3B",
+        "steps": 16,
+        "rangeDb": [
+          -18,
+          3
+        ],
+        "stepDb": 1.5,
+        "defaultStep": 13,
+        "defaultDb": 0,
+        "userSteps": [
+          1,
+          15
+        ]
+      }
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/jcally-jm12.json#preamp. No new measurements."
   },
   "slots": {
     "user": ["Custom"],
     "bypass": "EQ switch, register 0x24 (2 = off)",
-    "picker": false,
-    "names": "none"
+    "namesMode": "none"
   },
-  "reset": { "offered": false },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/jcally-jm12.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false
+      },
+      "reset": { "offered": false }
+    }
+  },
   "tested": {
+    "hardwareProofs": [
+      "JM12 tested.rangesAccepted, 2026-11-10 Mac: five bands, PK and shelf codes 3/4, PK +/-12 dB, register 10 to 10000 Hz for 20 to 20000 Hz at 48 kHz.",
+      "2026-11-10-jcally-jm12-11-phone: five-band profile matched after replug."
+    ],
     "date": "2026-11-10",
     "firmware": "1.0.1",
     "contour": "1.6.6-perf on wip/devices-batch",
@@ -81,5 +111,112 @@
     "settings": { "result": "pass", "note": "EQ switch OFF and ON from the phone and Global Gain 9 -> 8 -> 9 on the Mac, each with SAVE and a read after the reconnect. Global Gain measured at 1.5 dB per step. Register 0x66 takes values but changes nothing, so it is not offered." },
     "beyondVendor": "JCally publishes no EQ tool. Against devicePEQ's five peaking bands Contour adds low and high shelves (up to +-6 dB), Q up to 10 and the Global Gain output level (15 steps of 1.5 dB; the unit ships at step 9, about 6 dB below step 13).",
     "runs": ["run:2026-11-10-jcally-jm12-02-mac", "run:2026-11-10-jcally-jm12-03-mac-eqtest-48k", "run:2026-11-10-jcally-jm12-05-mac-eqtest-max", "run:2026-11-10-jcally-jm12-07-mac-eqtest-edge", "run:2026-11-10-jcally-jm12-06-mac-gain-probe", "run:2026-11-10-jcally-jm12-10-mac", "run:2026-11-10-jcally-jm12-11-phone"]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "jcally-jm12"
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-11",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 12722, "pid": 273, "productName": "KT02H20 HIFI Audio", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 0, "afterSaveMs": 1000, "returnWithinMs": 45000},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 5,
+        "origin": "readback",
+        "evidence": "JM12 tested.rangesAccepted, 2026-11-10 Mac: five bands, PK and shelf codes 3/4, PK +/-12 dB, register 10 to 10000 Hz for 20 to 20000 Hz at 48 kHz."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "JM12 tested.rangesAccepted, 2026-11-10 Mac: five bands, PK and shelf codes 3/4, PK +/-12 dB, register 10 to 10000 Hz for 20 to 20000 Hz at 48 kHz."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "readback",
+        "evidence": "JM12 tested.rangesAccepted, 2026-11-10 Mac: five bands, PK and shelf codes 3/4, PK +/-12 dB, register 10 to 10000 Hz for 20 to 20000 Hz at 48 kHz."
+      },
+      "q": {
+        "value": {"min": 0.2, "max": 10},
+        "origin": "measured",
+        "evidence": "2026-11-10-jcally-jm12-03-mac-eqtest-48k, 2026-11-10-jcally-jm12-05-mac-eqtest-max, 2026-11-10-jcally-jm12-07-mac-eqtest-edge, 2026-11-10-jcally-jm12-08-mac-eqtest-shelf: 24 kHz design, shelf Q as written. PK Q 0.1 and extreme shelves missed by 0.7 to 1 dB. Kept within 0.5 dB: PK Q >= 0.2 and shelves +/-6 at Q 0.7 to 1. The unit also stores Q 0.1 and larger gains."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "readback",
+        "evidence": "JM12 tested.rangesAccepted, 2026-11-10 Mac: five bands, PK and shelf codes 3/4, PK +/-12 dB, register 10 to 10000 Hz for 20 to 20000 Hz at 48 kHz."
+      },
+      "shelfGainDb": {
+        "value": {"min": -6, "max": 6},
+        "origin": "measured",
+        "evidence": "2026-11-10-jcally-jm12-03-mac-eqtest-48k, 2026-11-10-jcally-jm12-05-mac-eqtest-max, 2026-11-10-jcally-jm12-07-mac-eqtest-edge, 2026-11-10-jcally-jm12-08-mac-eqtest-shelf: 24 kHz design, shelf Q as written. PK Q 0.1 and extreme shelves missed by 0.7 to 1 dB. Kept within 0.5 dB: PK Q >= 0.2 and shelves +/-6 at Q 0.7 to 1. The unit also stores Q 0.1 and larger gains."
+      },
+      "shelfQ": {
+        "value": {"min": 0.7, "max": 1.0},
+        "origin": "measured",
+        "evidence": "2026-11-10-jcally-jm12-03-mac-eqtest-48k, 2026-11-10-jcally-jm12-05-mac-eqtest-max, 2026-11-10-jcally-jm12-07-mac-eqtest-edge, 2026-11-10-jcally-jm12-08-mac-eqtest-shelf: 24 kHz design, shelf Q as written. PK Q 0.1 and extreme shelves missed by 0.7 to 1 dB. Kept within 0.5 dB: PK Q >= 0.2 and shelves +/-6 at Q 0.7 to 1. The unit also stores Q 0.1 and larger gains."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-11-10-jcally-jm12-03-mac-eqtest-48k, 2026-11-10-jcally-jm12-05-mac-eqtest-max, 2026-11-10-jcally-jm12-07-mac-eqtest-edge, 2026-11-10-jcally-jm12-08-mac-eqtest-shelf: 24 kHz design, shelf Q as written. PK Q 0.1 and extreme shelves missed by 0.7 to 1 dB."
+      },
+      "designRateHz": {
+        "value": 24000,
+        "origin": "measured",
+        "evidence": "2026-11-10-jcally-jm12-03-mac-eqtest-48k, 2026-11-10-jcally-jm12-05-mac-eqtest-max, 2026-11-10-jcally-jm12-07-mac-eqtest-edge, 2026-11-10-jcally-jm12-08-mac-eqtest-shelf: 24 kHz design, shelf Q as written. PK Q 0.1 and extreme shelves missed by 0.7 to 1 dB."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-11-10-jcally-jm12-03-mac-eqtest-48k, 2026-11-10-jcally-jm12-05-mac-eqtest-max, 2026-11-10-jcally-jm12-07-mac-eqtest-edge, 2026-11-10-jcally-jm12-08-mac-eqtest-shelf: 24 kHz design, shelf Q as written. PK Q 0.1 and extreme shelves missed by 0.7 to 1 dB."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-11-10-jcally-jm12-03-mac-eqtest-48k, 2026-11-10-jcally-jm12-05-mac-eqtest-max, 2026-11-10-jcally-jm12-07-mac-eqtest-edge, 2026-11-10-jcally-jm12-08-mac-eqtest-shelf: 24 kHz design, shelf Q as written. PK Q 0.1 and extreme shelves missed by 0.7 to 1 dB."
+      }
+    },
+    "wireEncoding": {"format": "KT HID 0x4B, gain x10, Q x1000, integer register Hz, half the target Hz for a 48 kHz stream"},
+    "appPolicy": [
+      {
+        "key": "responseTolerance",
+        "value": "0.5 dB",
+        "decidedAt": "2026-11-10",
+        "reason": "Offer only the measured range. 2026-11-10-jcally-jm12-03-mac-eqtest-48k, 2026-11-10-jcally-jm12-05-mac-eqtest-max, 2026-11-10-jcally-jm12-07-mac-eqtest-edge, 2026-11-10-jcally-jm12-08-mac-eqtest-shelf: 24 kHz design, shelf Q as written. PK Q 0.1 and extreme shelves missed by 0.7 to 1 dB."
+      }
+    ],
+    "unknown": []
+  },
+  "settingsModel": [
+    {
+      "id": "eq-switch",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "2026-11-10-jcally-jm12-11-phone: OFF and ON read after SAVE and return."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    },
+    {
+      "id": "global-gain",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-10-jcally-jm12-10-mac T14 verified 9 to 8 and back. JM12 tested.settings reports 1.5 dB per step."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    }
+  ]
 }

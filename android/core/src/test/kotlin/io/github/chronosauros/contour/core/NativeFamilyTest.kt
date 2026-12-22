@@ -1,5 +1,7 @@
 package io.github.chronosauros.contour.core
 
+import io.github.chronosauros.contour.family.ktmicro.KtModelSpec
+import io.github.chronosauros.contour.family.moondrop.MoondropCodec
 import io.github.chronosauros.contour.core.native.*
 import java.io.IOException
 import kotlin.test.Test
@@ -68,7 +70,7 @@ class NativeFamilyTest {
 
     // ---- KT Micro: Kiwi Ears Allegro Mini ------------------------------------------------------------------------------------
 
-    private val allegro = requireNotNull(KtMicroCatalog.find(0x31B2, 0x0111, "Kiwi Ears-Allegro Mini"))
+    private val allegro = requireNotNull(KtFixtures.find(0x31B2, 0x0111, "Kiwi Ears-Allegro Mini"))
 
     @Test fun `the real Allegro Mini read log replays frame for frame and decodes to the unit's neutral 5-band EQ, EQ off`() {
         val port = LogPort(resource("allegro-mini-read-232520.log"), 0x4B, null, "k")
@@ -87,9 +89,9 @@ class NativeFamilyTest {
     }
 
     @Test fun `the Allegro Mini only knows its model by the exact USB name, PK bands, no preamp`() {
-        assertNotNull(KtMicroCatalog.find(0x31B2, 0x0111, "Kiwi Ears Allegro Mini"))
-        assertNull(KtMicroCatalog.find(0x31B2, 0x0111, "Kiwi Ears-Allegro PRO"))
-        assertNull(KtMicroCatalog.find(0x31B2, 0x0112, "Kiwi Ears-Allegro Mini"))
+        assertNotNull(KtFixtures.find(0x31B2, 0x0111, "Kiwi Ears Allegro Mini"))
+        assertNull(KtFixtures.find(0x31B2, 0x0111, "Kiwi Ears-Allegro PRO"))
+        assertNull(KtFixtures.find(0x31B2, 0x0112, "Kiwi Ears-Allegro Mini"))
         val port = LogPort(resource("allegro-mini-read-232520.log"), 0x4B, null, "k")
         val before = KtMicroSession(allegro, port).read()
         val ok = Profile("id", "t", bands = listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
@@ -212,7 +214,7 @@ class NativeFamilyTest {
         assertEquals(10000, register(20000.0))
         assertEquals(1000.0, allegro.intendedFrequency(500))
         assertEquals(42.0, allegro.intendedFrequency(21))
-        assertEquals(40.0, DeviceTarget.ALLEGRO_MINI.caps.freqMinHz); assertEquals(20000.0, DeviceTarget.ALLEGRO_MINI.caps.freqMaxHz)
+        assertEquals(40.0, TestDac.ALLEGRO_MINI.caps.freqMinHz); assertEquals(20000.0, TestDac.ALLEGRO_MINI.caps.freqMaxHz)
         for (f in listOf(39.0, 39.9, 20.0, 20000.5, 25000.0)) assertFailsWith<IllegalArgumentException>(" Hz") { KtMicroCodec.compile(eq(f), before) }
         assertTrue(KtMicroCodec.issues(allegro, eq(39.0)).single().contains("outside 40.0-20000.0 Hz"))
         assertEquals(emptyList(), KtMicroCodec.issues(allegro, eq(40.0)))
@@ -237,15 +239,15 @@ class NativeFamilyTest {
 
     // ---- KT Micro: JCally JM12 (chip KT02H20, the Allegro Mini's VID:PID, told apart by the USB name) ----------------------------
 
-    private val jm12 = requireNotNull(KtMicroCatalog.find(0x31B2, 0x0111, "KT02H20 HIFI Audio"))
+    private val jm12 = requireNotNull(KtFixtures.find(0x31B2, 0x0111, "KT02H20 HIFI Audio"))
     private fun jm12Seed() = LogPort(resource("jm12-read-constructed.log"), 0x4B, null, "k")
     private fun eqOf(vararg bands: Band) = Profile("id", "t", bands = bands.toList(), preampDb = 0.0, createdAt = 0, updatedAt = 0)
 
     @Test fun `the JM12 is told from the Allegro Mini by the exact USB name alone, with its own limits and the Allegro Mini's Global Gain steps`() {
-        assertSame(KtMicroCatalog.models.first(), KtMicroCatalog.find(0x31B2, 0x0111, "Kiwi Ears-Allegro Mini"))
-        assertNotNull(KtMicroCatalog.find(0x31B2, 0x0111, "Kiwi Ears Allegro Mini"))
-        for (other in listOf(null, "KT02H20", "KT02H20 HiFi Audio", "KT02H20 HIFI Audio ", "Kiwi Ears-Allegro PRO")) assertNull(KtMicroCatalog.find(0x31B2, 0x0111, other), other)
-        assertNull(KtMicroCatalog.find(0x31B2, 0x0112, "KT02H20 HIFI Audio"))
+        assertSame(KtFixtures.models.first(), KtFixtures.find(0x31B2, 0x0111, "Kiwi Ears-Allegro Mini"))
+        assertNotNull(KtFixtures.find(0x31B2, 0x0111, "Kiwi Ears Allegro Mini"))
+        for (other in listOf(null, "KT02H20", "KT02H20 HiFi Audio", "KT02H20 HIFI Audio ", "Kiwi Ears-Allegro PRO")) assertNull(KtFixtures.find(0x31B2, 0x0111, other), other)
+        assertNull(KtFixtures.find(0x31B2, 0x0112, "KT02H20 HIFI Audio"))
         assertEquals("JCally JM12", jm12.name); assertEquals("Kiwi Ears Allegro Mini", allegro.name)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), jm12.nativeTypes)
         assertEquals(setOf(FilterType.PEAK), allegro.nativeTypes)
@@ -255,24 +257,24 @@ class NativeFamilyTest {
         assertTrue(jm12.hardwareVerified); assertFalse(jm12.resetOffered); assertTrue(allegro.resetOffered)
         assertEquals(1.0, jm12.shelfQScale)
         // the editor's intended range is the register range (10-20000 Hz) doubled and capped: 20-20000 Hz (the Allegro Mini 40-20000 Hz)
-        val caps = DeviceTarget.JCALLY_JM12.caps
+        val caps = TestDac.JCALLY_JM12.caps
         assertEquals("JCally JM12", caps.name); assertEquals(20.0, caps.freqMinHz); assertEquals(20000.0, caps.freqMaxHz)
         assertEquals(-12.0, caps.gainMinDb); assertEquals(12.0, caps.gainMaxDb); assertEquals(0.2, caps.qMin); assertEquals(10.0, caps.qMax) // peaks: +-12 dB, Q 0.2-10 (Q 0.1 measured 0.98 dB off)
         // shelves: only what was measured, +-6 dB and Q 0.7-1.0; the Allegro Mini has no per-type limits
         assertEquals(ShelfLimits(-6.0, 6.0, 0.7, 1.0), caps.shelfLimits)
         assertEquals(-6.0..6.0, caps.gainRange(FilterType.LOW_SHELF)); assertEquals(-12.0..12.0, caps.gainRange(FilterType.PEAK))
         assertEquals(0.7..1.0, caps.qRange(FilterType.HIGH_SHELF)); assertEquals(0.2..10.0, caps.qRange(FilterType.PEAK))
-        assertEquals(0.1..10.0, DeviceTarget.ALLEGRO_MINI.caps.qRange(FilterType.PEAK))
-        assertEquals(ShelfLimits(-6.0, 6.0, 0.7, 1.0), DeviceTarget.KIWI_EARS_AD1.caps.shelfLimits)
-        assertEquals(0.2..10.0, DeviceTarget.KIWI_EARS_AD1.caps.qRange(FilterType.PEAK))
-        assertNull(DeviceTarget.ALLEGRO_MINI.caps.shelfLimits); assertEquals(-12.0..12.0, DeviceTarget.ALLEGRO_MINI.caps.gainRange(FilterType.LOW_SHELF))
-        assertEquals(5, caps.bands); assertEquals(jm12.nativeTypes, caps.types); assertFalse(DeviceTarget.JCALLY_JM12.hasPreamp)
+        assertEquals(0.1..10.0, TestDac.ALLEGRO_MINI.caps.qRange(FilterType.PEAK))
+        assertEquals(ShelfLimits(-6.0, 6.0, 0.7, 1.0), TestDac.KIWI_EARS_AD1.caps.shelfLimits)
+        assertEquals(0.2..10.0, TestDac.KIWI_EARS_AD1.caps.qRange(FilterType.PEAK))
+        assertNull(TestDac.ALLEGRO_MINI.caps.shelfLimits); assertEquals(-12.0..12.0, TestDac.ALLEGRO_MINI.caps.gainRange(FilterType.LOW_SHELF))
+        assertEquals(5, caps.bands); assertEquals(jm12.nativeTypes, caps.types); assertFalse(TestDac.JCALLY_JM12.hasPreamp)
         // Each model keeps its own verified settings.
-        assertEquals(listOf(FamilySettings.EQ_SWITCH, FamilySettings.GLOBAL_GAIN), DeviceTarget.JCALLY_JM12.settings.map { it.id })
-        assertEquals(listOf(FamilySettings.EQ_SWITCH, FamilySettings.GLOBAL_GAIN), DeviceTarget.ALLEGRO_MINI.settings.map { it.id })
-        assertEquals(listOf(true, true), DeviceTarget.JCALLY_JM12.settings.map { it.writeVerified }) // eq switch (runs -02, -03) and Global Gain with SAVE (run -10)
-        assertEquals(listOf(true, true), DeviceTarget.ALLEGRO_MINI.settings.map { it.writeVerified })
-        assertEquals(1..15, DeviceTarget.JCALLY_JM12.settings.last().let { it.min..it.max })
+        assertEquals(listOf(FamilySettings.EQ_SWITCH, FamilySettings.GLOBAL_GAIN), TestDac.JCALLY_JM12.settings.map { it.id })
+        assertEquals(listOf(FamilySettings.EQ_SWITCH, FamilySettings.GLOBAL_GAIN), TestDac.ALLEGRO_MINI.settings.map { it.id })
+        assertEquals(listOf(true, true), TestDac.JCALLY_JM12.settings.map { it.writeVerified }) // eq switch (runs -02, -03) and Global Gain with SAVE (run -10)
+        assertEquals(listOf(true, true), TestDac.ALLEGRO_MINI.settings.map { it.writeVerified })
+        assertEquals(1..15, TestDac.JCALLY_JM12.settings.last().let { it.min..it.max })
     }
 
     @Test fun `the constructed JM12 read decodes to the unit's factory EQ and clears the write blocker through the channel flags`() {
@@ -320,7 +322,7 @@ class NativeFamilyTest {
         assertEquals(emptyList(), KtMicroCodec.issues(allegro, eqOf(Band("a", FilterType.PEAK, 1000.0, 12.0, 0.1)))) // the Allegro Mini keeps Q 0.1
         for (bad in listOf(Band("a", FilterType.LOW_SHELF, 100.0, 7.0, 1.0), Band("a", FilterType.HIGH_SHELF, 8000.0, 1.0, 0.5), Band("a", FilterType.PEAK, 1000.0, 1.0, 0.15)))
             assertFailsWith<IllegalArgumentException> { KtMicroCodec.compile(eqOf(bad), before) }
-        review { assertTrue(DeviceTarget.JCALLY_JM12.issues(eqOf(Band("a", FilterType.LOW_SHELF, 100.0, 7.0, 1.0))).single().contains("outside -6..6 dB")) }
+        review { assertTrue(TestDac.JCALLY_JM12.issues(eqOf(Band("a", FilterType.LOW_SHELF, 100.0, 7.0, 1.0))).single().contains("outside -6..6 dB")) }
         // refused: LOW_PASS (and every other type the model does not offer), a frequency outside 20-20000 Hz, a shelf Q above 10, a preamp
         assertFailsWith<IllegalArgumentException> { KtMicroCodec.compile(eqOf(Band("a", FilterType.LOW_PASS, 1000.0, 0.0, 0.7)), before) }
         assertTrue(KtMicroCodec.issues(jm12, eqOf(Band("a", FilterType.LOW_PASS, 1000.0, 0.0, 0.7))).single().contains("takes PEAK, LOW_SHELF and HIGH_SHELF bands only"))
@@ -333,7 +335,7 @@ class NativeFamilyTest {
 
     @Test fun `the JM12 switch write is eq 0 0 0 whatever the status bytes read, and its read-back is verified on byte 0 only, the Allegro Mini still echoes and compares all four`() {
         val eq = eqOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0))
-        fun seeded(model: KtMicroCatalog.Model, status: List<Int>): KtMicroCodec.Snapshot {
+        fun seeded(model: KtModelSpec, status: List<Int>): KtMicroCodec.Snapshot {
             val dac = FakeKt(jm12Seed()); dac.regs[0x24] = status.map { it.toByte() }.toByteArray()
             return KtMicroSession(model, dac).read()
         }
@@ -361,7 +363,7 @@ class NativeFamilyTest {
         assertTrue(jm12.sendTurnsEqOn); assertEquals(true, jm12.sendEqEnabled)
         assertFalse(allegro.sendTurnsEqOn); assertNull(allegro.sendEqEnabled)
         val eq = eqOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0))
-        fun send(model: KtMicroCatalog.Model, found: List<Int>): Pair<KtMicroCodec.Plan, List<String>> {
+        fun send(model: KtModelSpec, found: List<Int>): Pair<KtMicroCodec.Plan, List<String>> {
             val dac = FakeKt(jm12Seed()).also { it.regs[0x24] = found.map { v -> v.toByte() }.toByteArray() }
             val session = KtMicroSession(model, dac)
             session.write(eq, explicitHold = true, eqEnabled = model.sendEqEnabled)
@@ -412,7 +414,7 @@ class NativeFamilyTest {
         val state = FamilyState.Allegro(jm12, before, factory)
         assertEquals(9, state.globalGainStep)
         assertEquals(listOf(FamilySettings.EQ_SWITCH to 0, FamilySettings.GLOBAL_GAIN to 9), state.readings().map { it.id to it.value })
-        assertEquals("-6.0", DeviceTarget.JCALLY_JM12.settings.last().valueText!!(9))
+        assertEquals("-6.0", TestDac.JCALLY_JM12.settings.last().valueText!!(9))
     }
 
     @Test fun `a saved KT DAC that is back on USB but answers nothing ends the wait after five failed reads with an unplug and plug-in message, never as saved`() {
@@ -449,22 +451,22 @@ class NativeFamilyTest {
         val pk = eqOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0))
         // written and read back from a phone on 10.11.2026 (run 2026-11-10-jcally-jm12-11-phone): not read only in any build
         Proven.asChannel(BuildChannel.RELEASE) {
-            assertFalse(DeviceTarget.JCALLY_JM12.readOnly); assertTrue(jm12.hardwareVerified)
-            assertEquals(emptyList(), DeviceTarget.JCALLY_JM12.issues(pk))
-            assertEquals(listOf(FamilyDevices.READ_FIRST), FamilyDevices.stateIssues(DeviceTarget.JCALLY_JM12, null))
-            assertFalse(DeviceTarget.ALLEGRO_MINI.readOnly)
+            assertFalse(TestDac.JCALLY_JM12.readOnly); assertTrue(jm12.hardwareVerified)
+            assertEquals(emptyList(), TestDac.JCALLY_JM12.issues(pk))
+            assertEquals(listOf(FamilyDevices.READ_FIRST), FamilyDevices.stateIssues(TestDac.JCALLY_JM12, null))
+            assertFalse(TestDac.ALLEGRO_MINI.readOnly)
         }
         review {
-            assertFalse(DeviceTarget.JCALLY_JM12.readOnly)
-            assertEquals(emptyList(), DeviceTarget.JCALLY_JM12.issues(eqOf(Band("a", FilterType.LOW_SHELF, 100.0, 3.0, 1.0), Band("b", FilterType.HIGH_SHELF, 8000.0, -2.0, 1.0))))
-            assertTrue(DeviceTarget.JCALLY_JM12.issues(eqOf(Band("a", FilterType.LOW_PASS, 1000.0, 0.0, 0.7))).isNotEmpty())
-            assertEquals(listOf(FamilyDevices.READ_FIRST), FamilyDevices.stateIssues(DeviceTarget.JCALLY_JM12, null))
+            assertFalse(TestDac.JCALLY_JM12.readOnly)
+            assertEquals(emptyList(), TestDac.JCALLY_JM12.issues(eqOf(Band("a", FilterType.LOW_SHELF, 100.0, 3.0, 1.0), Band("b", FilterType.HIGH_SHELF, 8000.0, -2.0, 1.0))))
+            assertTrue(TestDac.JCALLY_JM12.issues(eqOf(Band("a", FilterType.LOW_PASS, 1000.0, 0.0, 0.7))).isNotEmpty())
+            assertEquals(listOf(FamilyDevices.READ_FIRST), FamilyDevices.stateIssues(TestDac.JCALLY_JM12, null))
         }
     }
 
     // ---- native Moondrop: Dawn Pro 2 -----------------------------------------------------------------------------------------
 
-    private val dawn = requireNotNull(MoondropCatalog.find(0x35D8, 0x011D, "DAWN PRO2"))
+    private val dawn = requireNotNull(MoonFixtures.find(0x35D8, 0x011D, "DAWN PRO2"))
     private fun dawnShape() = NativeHidReports.parse(hexBytes(resource("dawn-pro-2-descriptor.hex")))
 
     @Test fun `the real Dawn Pro 2 read log replays frame for frame, bank 9 is PEQ mode`() {
@@ -490,7 +492,7 @@ class NativeFamilyTest {
         val port = LogPort(resource("dawn-pro-2-read-103434.log"), 0x4B, null, "d")
         assertFailsWith<IllegalArgumentException> { MoondropSession(dawn, port).read() }
         assertEquals(0, port.next) // nothing was sent
-        assertNull(MoondropCatalog.find(0x35D8, 0x011D, "DAWN PRO 2")) // another, WalkPlay-routed name
+        assertNull(MoonFixtures.find(0x35D8, 0x011D, "DAWN PRO 2")) // another, WalkPlay-routed name
     }
 
     /** SYNTHETIC Dawn Pro 2: banks of 8 band replies, the active EQ index, the global gain; keeps what it is sent. By default a band lands in the bank its tag names and
@@ -703,57 +705,57 @@ class NativeFamilyTest {
     // ---- Contour 1.6 app layer: recognition, settings rows, the state the app shows and the ON DAC rule ----------------------------------------
 
     @Test fun `the app finds the three 1_6 families by VID PID and name, and the 1_5 list of find stays as it was`() {
-        assertSame(DeviceTarget.DAWN_PRO_2, DeviceTarget.findDevice(0x35D8, 0x011D, "DAWN PRO2"))
-        assertNull(DeviceTarget.findDevice(0x35D8, 0x011D, "DAWN PRO 2"))   // another, WalkPlay-routed name
-        assertNull(DeviceTarget.findDevice(0x35D8, 0x011D, null))           // no name, no model
-        assertSame(DeviceTarget.ALLEGRO_MINI, DeviceTarget.findDevice(0x31B2, 0x0111, "Kiwi Ears-Allegro Mini"))
-        assertSame(DeviceTarget.ALLEGRO_MINI, DeviceTarget.findDevice(0x31B2, 0x0111, "Kiwi Ears Allegro Mini"))
-        assertNull(DeviceTarget.findDevice(0x31B2, 0x0111, "Kiwi Ears-Allegro PRO"))
-        assertNull(DeviceTarget.findDevice(0x31B2, 0x0112, "Kiwi Ears-Allegro Mini"))
-        assertSame(DeviceTarget.ECHO_A, DeviceTarget.findDevice(0x3302, 0x12C5, "ECHO-A"))
-        assertSame(DeviceTarget.ECHO_A, DeviceTarget.findDevice(0x3302, 0x12C5, null))   // by VID:PID
+        assertSame(TestDac.DAWN_PRO_2, TestDac.findDevice(0x35D8, 0x011D, "DAWN PRO2"))
+        assertNull(TestDac.findDevice(0x35D8, 0x011D, "DAWN PRO 2"))   // another, WalkPlay-routed name
+        assertNull(TestDac.findDevice(0x35D8, 0x011D, null))           // no name, no model
+        assertSame(TestDac.ALLEGRO_MINI, TestDac.findDevice(0x31B2, 0x0111, "Kiwi Ears-Allegro Mini"))
+        assertSame(TestDac.ALLEGRO_MINI, TestDac.findDevice(0x31B2, 0x0111, "Kiwi Ears Allegro Mini"))
+        assertNull(TestDac.findDevice(0x31B2, 0x0111, "Kiwi Ears-Allegro PRO"))
+        assertNull(TestDac.findDevice(0x31B2, 0x0112, "Kiwi Ears-Allegro Mini"))
+        assertSame(TestDac.ECHO_A, TestDac.findDevice(0x3302, 0x12C5, "ECHO-A"))
+        assertSame(TestDac.ECHO_A, TestDac.findDevice(0x3302, 0x12C5, null))   // by VID:PID
         // 1.5 is untouched: find knows neither family, and the other 1.5 identities still resolve
-        assertNull(DeviceTarget.find(0x35D8, 0x011D)); assertNull(DeviceTarget.find(0x31B2, 0x0111)); assertNull(DeviceTarget.find(0x3302, 0x12C5))
-        assertSame(DeviceTarget.MICRO, DeviceTarget.findDevice(0x3302, 0xC20F, "Protocol Micro"))
-        assertEquals(setOf(DeviceTarget.Family.MOONDROP, DeviceTarget.Family.KT_MICRO, DeviceTarget.Family.WALKPLAY_READ_ONLY, DeviceTarget.Family.MOONDROP_GEN1), DeviceTarget.FAMILIES.map { it.family }.toSet())
-        assertTrue(DeviceTarget.FAMILIES.all { it.isFamily && !it.supportsAb })
-        assertTrue(listOf(DeviceTarget.MICRO, DeviceTarget.KA15).none { it.isFamily })
+        assertNull(TestDac.find(0x35D8, 0x011D)); assertNull(TestDac.find(0x31B2, 0x0111)); assertNull(TestDac.find(0x3302, 0x12C5))
+        assertSame(TestDac.MICRO, TestDac.findDevice(0x3302, 0xC20F, "Protocol Micro"))
+        assertEquals(setOf(TestDac.Family.MOONDROP, TestDac.Family.KT_MICRO, TestDac.Family.WALKPLAY_READ_ONLY, TestDac.Family.MOONDROP_GEN1), TestDac.FAMILIES.map { it.family }.toSet())
+        assertTrue(TestDac.FAMILIES.all { it.isFamily && !it.supportsAb })
+        assertTrue(listOf(TestDac.MICRO, TestDac.KA15).none { it.isFamily })
     }
 
     @Test fun `Tune limits of the families come from their catalogs, and the Dawn offers PEAK, LS, HS, LP and HP behind its flags`() = review {
-        val d = DeviceTarget.DAWN_PRO_2.caps
+        val d = TestDac.DAWN_PRO_2.caps
         assertEquals(dawn.bandCount, d.bands); assertEquals(dawn.minGainDb, d.gainMinDb); assertEquals(dawn.maxGainDb, d.gainMaxDb)
         assertEquals(dawn.minQ, d.qMin); assertEquals(dawn.maxQ, d.qMax)
         val five = setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.LOW_PASS, FilterType.HIGH_PASS)
-        assertEquals(five, d.types) // the pass filters and the shelves behind MoondropCatalog.PASS_FILTERS_VERIFIED and SHELVES_VERIFIED (both true since 25.10.2026)
-        assertEquals(five, Proven.asChannel(BuildChannel.RELEASE) { DeviceTarget.DAWN_PRO_2.caps.types })
+        assertEquals(five, d.types) // the pass filters and the shelves behind MoonFixtures.passFiltersStored and SHELVES_VERIFIED (both true since 25.10.2026)
+        assertEquals(five, Proven.asChannel(BuildChannel.RELEASE) { TestDac.DAWN_PRO_2.caps.types })
         assertEquals(kotlin.math.sqrt(2.0), d.shelfQScale); assertEquals(1.0, d.peakQScale)
         // the register takes -128..0 dB; Contour offers it from its floor (Preamp.FLOOR_DB, owner 11.11.2026)
-        assertEquals(-128.0, dawn.preGainMinDb); assertEquals(Preamp.FLOOR_DB, DeviceTarget.DAWN_PRO_2.preampMin); assertEquals(dawn.preGainMaxDb, DeviceTarget.DAWN_PRO_2.preampMax)
-        assertEquals("PRE GAIN", DeviceTarget.DAWN_PRO_2.preampLabel)
-        val a = DeviceTarget.ALLEGRO_MINI.caps
+        assertEquals(-128.0, dawn.preGainMinDb); assertEquals(Preamp.FLOOR_DB, TestDac.DAWN_PRO_2.preampMin); assertEquals(dawn.preGainMaxDb, TestDac.DAWN_PRO_2.preampMax)
+        assertEquals("PRE GAIN", TestDac.DAWN_PRO_2.preampLabel)
+        val a = TestDac.ALLEGRO_MINI.caps
         assertEquals(5, a.bands); assertEquals(-12.0, a.gainMinDb); assertEquals(12.0, a.gainMaxDb); assertEquals(0.1, a.qMin); assertEquals(10.0, a.qMax)
         assertEquals(40.0, a.freqMinHz); assertEquals(20000.0, a.freqMaxHz); assertEquals(setOf(FilterType.PEAK), a.types) // the intended range: the register range 20-20000 Hz x 2, capped at 20000
-        assertFalse(DeviceTarget.ALLEGRO_MINI.hasPreamp)
+        assertFalse(TestDac.ALLEGRO_MINI.hasPreamp)
         val pk = Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0)
         fun profile(vararg b: Band, preamp: Double? = 0.0) = Profile("id", "t", bands = b.toList(), preampDb = preamp, createdAt = 0, updatedAt = 0)
-        assertEquals(emptyList(), DeviceTarget.DAWN_PRO_2.issues(profile(pk, preamp = -3.0)))
-        assertEquals(emptyList(), DeviceTarget.DAWN_PRO_2.issues(profile(Band("a", FilterType.LOW_SHELF, 100.0, 3.0, 0.7))))
-        assertEquals(emptyList(), DeviceTarget.DAWN_PRO_2.issues(profile(Band("a", FilterType.LOW_PASS, 100.0, 0.0, 0.7), Band("b", FilterType.HIGH_PASS, 10000.0, 0.0, 0.7), preamp = -3.0)))
-        assertTrue(DeviceTarget.DAWN_PRO_2.issues(profile(Band("a", FilterType.BAND_PASS, 100.0, 0.0, 0.7))).isNotEmpty())
-        assertTrue(DeviceTarget.DAWN_PRO_2.issues(profile(pk.copy(gainDb = 12.5))).isNotEmpty())
-        assertTrue(DeviceTarget.DAWN_PRO_2.issues(profile(*Array(9) { pk })).isNotEmpty()) // 9 bands, no truncation
-        assertTrue(DeviceTarget.DAWN_PRO_2.issues(profile(pk, preamp = 1.0)).isNotEmpty())  // Contour's pre-gain is -30..0
-        assertEquals(emptyList(), DeviceTarget.DAWN_PRO_2.issues(profile(pk, preamp = -30.0)))
-        assertTrue(DeviceTarget.DAWN_PRO_2.issues(profile(pk, preamp = -40.0)).isNotEmpty())  // the register would take it; Contour does not send it
-        assertEquals(emptyList(), DeviceTarget.ALLEGRO_MINI.issues(profile(pk)))
-        assertTrue(DeviceTarget.ALLEGRO_MINI.issues(profile(pk.copy(gainDb = 12.5))).isNotEmpty())
-        assertTrue(DeviceTarget.ALLEGRO_MINI.issues(profile(*Array(6) { pk })).isNotEmpty())
-        assertTrue(DeviceTarget.ALLEGRO_MINI.issues(profile(Band("a", FilterType.HIGH_SHELF, 8000.0, 3.0, 0.7))).isNotEmpty())
+        assertEquals(emptyList(), TestDac.DAWN_PRO_2.issues(profile(pk, preamp = -3.0)))
+        assertEquals(emptyList(), TestDac.DAWN_PRO_2.issues(profile(Band("a", FilterType.LOW_SHELF, 100.0, 3.0, 0.7))))
+        assertEquals(emptyList(), TestDac.DAWN_PRO_2.issues(profile(Band("a", FilterType.LOW_PASS, 100.0, 0.0, 0.7), Band("b", FilterType.HIGH_PASS, 10000.0, 0.0, 0.7), preamp = -3.0)))
+        assertTrue(TestDac.DAWN_PRO_2.issues(profile(Band("a", FilterType.BAND_PASS, 100.0, 0.0, 0.7))).isNotEmpty())
+        assertTrue(TestDac.DAWN_PRO_2.issues(profile(pk.copy(gainDb = 12.5))).isNotEmpty())
+        assertTrue(TestDac.DAWN_PRO_2.issues(profile(*Array(9) { pk })).isNotEmpty()) // 9 bands, no truncation
+        assertTrue(TestDac.DAWN_PRO_2.issues(profile(pk, preamp = 1.0)).isNotEmpty())  // Contour's pre-gain is -30..0
+        assertEquals(emptyList(), TestDac.DAWN_PRO_2.issues(profile(pk, preamp = -30.0)))
+        assertTrue(TestDac.DAWN_PRO_2.issues(profile(pk, preamp = -40.0)).isNotEmpty())  // the register would take it; Contour does not send it
+        assertEquals(emptyList(), TestDac.ALLEGRO_MINI.issues(profile(pk)))
+        assertTrue(TestDac.ALLEGRO_MINI.issues(profile(pk.copy(gainDb = 12.5))).isNotEmpty())
+        assertTrue(TestDac.ALLEGRO_MINI.issues(profile(*Array(6) { pk })).isNotEmpty())
+        assertTrue(TestDac.ALLEGRO_MINI.issues(profile(Band("a", FilterType.HIGH_SHELF, 8000.0, 3.0, 0.7))).isNotEmpty())
     }
 
     @Test fun `the DAC Settings rows of the families - the Dawn reads three, the Allegro EQ switch and Global Gain are proven on the phone, no Dawn write is enabled in the app until a unit proves it`() {
-        val dawnRows = DeviceTarget.DAWN_PRO_2.settings
+        val dawnRows = TestDac.DAWN_PRO_2.settings
         assertEquals(listOf(FamilySettings.EQ_INDEX, FamilySettings.GLOBAL_GAIN, FamilySettings.PRE_GAIN), dawnRows.map { it.id })
         assertTrue(dawnRows.all { it.read != null })
         assertEquals(listOf(FamilySettings.PRE_GAIN), dawnRows.filter { it.writeVerified }.map { it.id })
@@ -763,14 +765,14 @@ class NativeFamilyTest {
         assertEquals("GLOBAL GAIN", dawnRows.single { it.id == FamilySettings.GLOBAL_GAIN }.label) // 0x03 under its own name, not Pre Gain
         assertEquals("PRE GAIN", dawnRows.single { it.id == FamilySettings.PRE_GAIN }.label)
         assertTrue(dawnRows.filter { it.id != FamilySettings.EQ_INDEX }.all { it.scale == 10 && it.unit == "dB" })
-        val rows = DeviceTarget.ALLEGRO_MINI.settings
+        val rows = TestDac.ALLEGRO_MINI.settings
         assertEquals(listOf(FamilySettings.EQ_SWITCH, FamilySettings.GLOBAL_GAIN), rows.map { it.id })
         val sw = rows.single { it.id == FamilySettings.EQ_SWITCH }
         assertTrue(sw.writeVerified); assertEquals(0x24, sw.writeCommand) // PC bench and the phone (Pixel run 2026-10-24-kiwi-ears-allegro-mini-04-phone): on in every build
         val gg = rows.single { it.id == FamilySettings.GLOBAL_GAIN }
         assertTrue(gg.writeVerified); assertEquals(KtMicroCodec.GLOBAL_GAIN_REGISTER, gg.writeCommand) // PC runs/2026-10-21-kiwi-ears-allegro-mini-02 T14; phone run 2026-10-24-kiwi-ears-allegro-mini-04-phone
         assertEquals(1, gg.min); assertEquals(15, gg.max)
-        assertTrue(DeviceTarget.ECHO_A.settings.isEmpty()) // no DAC Settings page for the Echo-A in a release (its mic row is unproven: a review build offers it)
+        assertTrue(TestDac.ECHO_A.settings.isEmpty()) // no DAC Settings page for the Echo-A in a release (its mic row is unproven: a review build offers it)
     }
 
     @Test fun `a Dawn Pro 2 on a preset EQ index is shown, not opened, never ON DAC, nothing is written to it, and the notice says how to get to PEQ mode`() {
@@ -789,8 +791,8 @@ class NativeFamilyTest {
         assertFalse(state.holds(preset)); assertFalse(state.matches(preset))
         assertFailsWith<IllegalArgumentException> { state.importExact() }
         // no read, no send; with a read the profile's own limits decide
-        assertEquals(listOf(FamilyDevices.READ_FIRST), FamilyDevices.stateIssues(DeviceTarget.DAWN_PRO_2, null))
-        assertEquals(emptyList(), FamilyDevices.stateIssues(DeviceTarget.DAWN_PRO_2, state))
+        assertEquals(listOf(FamilyDevices.READ_FIRST), FamilyDevices.stateIssues(TestDac.DAWN_PRO_2, null))
+        assertEquals(emptyList(), FamilyDevices.stateIssues(TestDac.DAWN_PRO_2, state))
     }
 
     @Test fun `a Dawn Pro 2 write on a preset EQ index sends nothing and says to switch to PEQ mode, on 7 and 9 it goes out`() {
@@ -867,7 +869,7 @@ class NativeFamilyTest {
         val session = MoondropSession(dawn, dac)
         val eq = Profile("id", "t", bands = listOf(Band("a", FilterType.PEAK, 100.0, 4.0, 1.0), Band("b", FilterType.PEAK, 1000.0, -6.0, 2.0)),
             preampDb = -3.0, createdAt = 0, updatedAt = 0)
-        assertEquals(emptyList(), DeviceTarget.DAWN_PRO_2.issues(eq))
+        assertEquals(emptyList(), TestDac.DAWN_PRO_2.issues(eq))
         val planned = MoondropCodec.planFor(dawn, eq.bands, eq.effectivePreampDb(dawn.shelfForm))
         assertEquals(emptyList(), planned.issues)
         val r = session.write(planned.bands, planned.preGainDb, explicitHold = true)
@@ -913,7 +915,7 @@ class NativeFamilyTest {
         val session = KtMicroSession(allegro, dac)
         val eq = Profile("id", "t", bands = listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0), Band("b", FilterType.PEAK, 3000.0, -2.5, 2.0)),
             preampDb = 0.0, createdAt = 0, updatedAt = 0)
-        assertEquals(emptyList(), DeviceTarget.ALLEGRO_MINI.issues(eq))
+        assertEquals(emptyList(), TestDac.ALLEGRO_MINI.issues(eq))
         val r = session.write(eq, explicitHold = true)
         assertTrue(r.pending); assertFalse(r.verified); assertNull(r.readback) // what the app shows: SAVING TO DAC, not ON DAC
         assertTrue(dac.gone)                                                  // the DAC is off the bus
@@ -976,13 +978,13 @@ class NativeFamilyTest {
 
     @Test fun `Dawn Pro 2 AUTO uses the Q form it plays - LS 100 Hz +6 dB Q 3 sets the pre-gain to minus 12 dB, not minus 8`() {
         val p = Profile("p", "p", bands = listOf(Band("ls", FilterType.LOW_SHELF, 100.0, 6.0, 3.0)), preampDb = null, createdAt = 0, updatedAt = 0)
-        val form = DeviceTarget.DAWN_PRO_2.shelfForm
+        val form = TestDac.DAWN_PRO_2.shelfForm
         assertEquals(ShelfForm.Q, form)
         val planned = MoondropCodec.planFor(dawn, p.bands, p.effectivePreampDb(form))
         assertEquals(emptyList(), planned.issues)
         assertEquals(-12.0, planned.preGainDb)
         assertEquals(-8.0, p.effectivePreampDb(ShelfForm.SLOPE)) // what 1.7.0 sent
-        assertEquals(-12.0, DeviceTarget.DAWN_PRO_2.shownPreamp(p))
+        assertEquals(-12.0, TestDac.DAWN_PRO_2.shownPreamp(p))
         // the shelf register is the intended Q x sqrt2 whatever the preamp is
         val manual = MoondropCodec.planFor(dawn, p.bands, -3.0)
         assertEquals(planned.bands.map { listOf(it.index, it.frequencyHz, it.qQ8, it.gainQ8, it.nativeType, hex(it.coefficients)) }, manual.bands.map { listOf(it.index, it.frequencyHz, it.qQ8, it.gainQ8, it.nativeType, hex(it.coefficients)) })
@@ -991,7 +993,7 @@ class NativeFamilyTest {
     // ---- Moondrop FreeDSP Mini: the tester entry (1.8.2-freedsptest1 reads, 1.8.3-freedsptest2 writes PEAK to slot 7; the write tests are in FreeDspMiniWriteTest) ------------------------------------------------------------------------------------------------------
     // SYNTHETIC: FakeFreeDspMini answers in FreeDSP-Studio's layout (dsp2.rs 47-58); nothing here was read from a Mini.
 
-    private val mini = requireNotNull(MoondropCatalog.find(0x35D8, 0x98D4, null))
+    private val mini = requireNotNull(MoonFixtures.find(0x35D8, 0x98D4, null))
 
     /** The read of the Mini: FreeDSP-Studio's frames byte for byte, the report ID not included. */
     private val miniReadFrames = listOf("80 0c 01 00") + (0..7).map { "80 09 03 00 0$it 00" } + listOf("80 23 00")
@@ -1093,7 +1095,7 @@ class NativeFamilyTest {
         for (channel in BuildChannel.entries) Proven.asChannel(channel) {
             val dac = FakeFreeDspMini()
             val s = MoondropSession(mini, dac)
-            assertFalse(mini.writesBlocked); assertTrue(MoondropCatalog.FREEDSP_MINI_TESTER_WRITE)
+            assertFalse(mini.writesBlocked); assertTrue(MoonFixtures.miniWriteEnabled)
             val refusals = listOf<() -> Any?>(
                 { s.write(bands, -3.0, explicitHold = true) },
                 { s.write(bands, null, explicitHold = true) },
@@ -1127,13 +1129,13 @@ class NativeFamilyTest {
 
     @Test fun `the FreeDSP Mini writes in every build through its own allow-list only, offers PEAK and the shelves, checks the pre-gain range and keeps its two rows read only - the Dawn Pro 2 is untouched`() {
         for (channel in BuildChannel.entries) Proven.asChannel(channel) {
-            val t = DeviceTarget.FREEDSP_MINI
+            val t = TestDac.FREEDSP_MINI
             assertFalse(t.readOnly, "$channel")
-            assertEquals("Contour writes to Custom EQ (slot 7) only", MoondropCatalog.FREEDSP_MINI_NOTICE)
+            assertEquals("Contour writes to Custom EQ (slot 7) only", MoonFixtures.FREEDSP_MINI_NOTICE)
             assertEquals("Moondrop FreeDSP Mini", t.caps.name)
             assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), t.caps.types)
             assertEquals(emptyList(), t.issues(eqOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0))))
-            assertEquals(emptyList(), t.issues(eqOf(Band("a", FilterType.LOW_SHELF, 100.0, 3.0, 0.7))), "the shelves are offered (MoondropCatalog.FREEDSP_MINI_SHELVES)")
+            assertEquals(emptyList(), t.issues(eqOf(Band("a", FilterType.LOW_SHELF, 100.0, 3.0, 0.7))), "the shelves are offered (MoonFixtures.FREEDSP_MINI_SHELVES)")
             assertTrue(t.issues(eqOf(Band("a", FilterType.LOW_PASS, 100.0, 0.0, 0.7))).isNotEmpty(), "the pass filters are not")
             assertTrue(t.issues(eqOf(Band("a", FilterType.PEAK, 1000.0, 13.0, 1.0))).isNotEmpty())
             assertTrue(t.issues(eqOf(Band("a", FilterType.PEAK, 10.0, 3.0, 1.0))).isNotEmpty())
@@ -1145,16 +1147,16 @@ class NativeFamilyTest {
             // the DAC page: the active slot and the pre-gain, both without a control; no GLOBAL GAIN row
             assertEquals(listOf(FamilySettings.EQ_INDEX, FamilySettings.PRE_GAIN), t.settings.map { it.id })
             assertTrue(t.settings.all { it.readOnly && !it.writeEnabled })
-            assertFalse(DeviceTarget.DAWN_PRO_2.readOnly, "the Dawn Pro 2 writes in every build")
-            assertEquals(DeviceTarget.READ_ONLY_ISSUE.format("Moondrop Dawn Pro 2"), DeviceTarget.DAWN_PRO_2.readOnlyIssue)
-            assertEquals(listOf(FamilySettings.EQ_INDEX, FamilySettings.GLOBAL_GAIN, FamilySettings.PRE_GAIN), DeviceTarget.DAWN_PRO_2.settings.map { it.id })
-            assertEquals("Moondrop Dawn Pro 2", DeviceTarget.DAWN_PRO_2.caps.name)
+            assertFalse(TestDac.DAWN_PRO_2.readOnly, "the Dawn Pro 2 writes in every build")
+            assertEquals(TestDac.READ_ONLY_ISSUE.format("Moondrop Dawn Pro 2"), TestDac.DAWN_PRO_2.readOnlyIssue)
+            assertEquals(listOf(FamilySettings.EQ_INDEX, FamilySettings.GLOBAL_GAIN, FamilySettings.PRE_GAIN), TestDac.DAWN_PRO_2.settings.map { it.id })
+            assertEquals("Moondrop Dawn Pro 2", TestDac.DAWN_PRO_2.caps.name)
         }
         // the HID descriptor the app opens it through: Input up to the slot byte, Output the band write
-        assertEquals(1 + 36, NativeHidReports.minimumRawBytes(DeviceTarget.FREEDSP_MINI, NativeHidReports.Kind.INPUT))
-        assertEquals(1 + 37, NativeHidReports.minimumRawBytes(DeviceTarget.FREEDSP_MINI, NativeHidReports.Kind.OUTPUT))
-        assertEquals(1 + 36, NativeHidReports.minimumRawBytes(DeviceTarget.DAWN_PRO_2, NativeHidReports.Kind.INPUT))
-        assertEquals(1 + 37, NativeHidReports.minimumRawBytes(DeviceTarget.DAWN_PRO_2, NativeHidReports.Kind.OUTPUT))
+        assertEquals(1 + 36, NativeHidReports.minimumRawBytes(TestDac.FREEDSP_MINI, NativeHidReports.Kind.INPUT))
+        assertEquals(1 + 37, NativeHidReports.minimumRawBytes(TestDac.FREEDSP_MINI, NativeHidReports.Kind.OUTPUT))
+        assertEquals(1 + 36, NativeHidReports.minimumRawBytes(TestDac.DAWN_PRO_2, NativeHidReports.Kind.INPUT))
+        assertEquals(1 + 37, NativeHidReports.minimumRawBytes(TestDac.DAWN_PRO_2, NativeHidReports.Kind.OUTPUT))
         // the Dawn Pro 2's read still asks the Dawn's questions
         assertEquals(listOf("80 0f 00", "80 09 18 00 00 00"), MoondropCodec.readQueries(dawn).take(2).map { hex(it.payload) })
     }

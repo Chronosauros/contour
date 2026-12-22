@@ -2,15 +2,9 @@
   "id": "moondrop-echo-a",
   "name": "Moondrop Echo-A",
   "shortName": "Echo-A",
-  "productName": "ECHO-A",
   "vendor": "Moondrop",
-  "status": "records-only",
-  "usb": {
-    "vid": "0x3302",
-    "pid": "0x12C5",
-    "productName": "ECHO-A",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": false,
     "recognisedBy": "findDevice",
     "listOrder": 10,
     "notes": [
@@ -33,44 +27,74 @@
     "ab": "unknown",
     "designRateHz": "unknown"
   },
-  "peq": {
-    "bands": 8,
-    "fixedBandCount": "unknown",
-    "freqHz": [20, 20000],
-    "gainDb": [-10, 10],
-    "q": [0.1, 10],
-    "types": { "PEAK": 2, "LOW_SHELF": 1, "HIGH_SHELF": 1, "LOW_PASS": 4, "HIGH_PASS": 5 },
-    "heldTypes": "unknown",
-    "shelfQScale": "unknown",
-    "shelfForm": "slope",
-    "coefficientRateHz": 93750,
-    "emulation": "micro-hs-as-ls"
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": "unknown",
+      "types": {
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 1,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5
+      },
+      "heldTypes": "unknown",
+      "shelfQScale": "unknown",
+      "shelfForm": "slope",
+      "coefficientRateHz": 93750,
+      "emulation": "micro-hs-as-ls"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-echo-a.json#peq. No new measurements."
   },
-  "preamp": { "present": true, "db": [-30, 0], "step": 0.1, "wholeDb": true, "registerOffsetDb": 0 },
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-echo-a.json#preamp. No new measurements."
+  },
   "slots": {
-    "user": "unknown",
-    "declaredWritable": "unknown",
-    "stock": "unknown",
-    "bypass": "unknown",
-    "labels": "unknown",
-    "picker": false,
-    "names": "unknown"
+    "user": [0],
+    "declaredWritable": [0],
+    "stock": [],
+    "bypass": null,
+    "labels": { "0": "Custom" },
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": "unknown",
-    "consumeEchoes": "unknown",
-    "checksum": "unknown",
-    "needsAudioStream": "unknown",
-    "probeGapMs": "unknown",
-    "afterSaveMs": "unknown"
+  "timingMetadata": {
+    "value": {
+      "writeGapMs": "unknown",
+      "consumeEchoes": "unknown",
+      "checksum": "unknown",
+      "needsAudioStream": "unknown",
+      "probeGapMs": "unknown",
+      "afterSaveMs": "unknown"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-echo-a.json#pacing. No new measurements."
   },
-  "readback": { "qSlack": "unknown" },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": { "offered": "unknown", "src": "no vendor software for the Echo-A (scope-moondrop.md:168-170). The Protocol Micro code that drives it has the WalkPlay web tool's reset (decoded, walkplay-plan.md item 4): 01 03 02 00 00; eight flat PURE band frames (50/200/500/1000/2500/5000/10000/15000 Hz, Q 0.75, 0 dB, PK, length byte 0x18); 01 0A 04 00 00 FF FF; 01 01 00; 01 05 01..04; 01 17 00. Bench only (reset-plan echo-a --owner-consent, after a full backup); not in the app and not run on this unit; what it erases beyond the EQ is unknown" },
-  "hwVolume": { "inScope": false, "src": "no vendor software controls it; the Windows UAC endpoint is hardware (-60..0 dB) but not vendor-driven, out of scope under the rule (scope-moondrop.md:172-174)" },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/moondrop-echo-a.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "names": "unknown",
+        "picker": false
+      },
+      "readback": { "qSlack": "unknown" },
+      "reset": { "offered": "unknown", "src": "no vendor software for the Echo-A (scope-moondrop.md:168-170). The Protocol Micro code that drives it has the WalkPlay web tool's reset (decoded, walkplay-plan.md item 4): 01 03 02 00 00; eight flat PURE band frames (50/200/500/1000/2500/5000/10000/15000 Hz, Q 0.75, 0 dB, PK, length byte 0x18); 01 0A 04 00 00 FF FF; 01 01 00; 01 05 01..04; 01 17 00. Bench only (reset-plan echo-a --owner-consent, after a full backup); not in the app and not run on this unit; what it erases beyond the EQ is unknown" },
+      "hwVolume": { "inScope": false, "src": "no vendor software controls it; the Windows UAC endpoint is hardware (-60..0 dB) but not vendor-driven, out of scope under the rule (scope-moondrop.md:172-174)" }
+    }
+  },
   "tested": {
+    "hardwareProofs": [
+      "run:2026-10-22-moondrop-echo-a-01 T06 and T08, PK edge readback and whole dB preamp.",
+      "run:2026-10-25-moondrop-echo-a-05-mac-eqtest-48k response at a 48 kHz stream.",
+      "run:2026-10-25-moondrop-echo-a-phone-nothing verified Echo-A with the WalkPlay Micro sequence. Cold persistence untested."
+    ],
     "date": "2026-10-25",
     "firmware": "0.1",
     "contour": null,
@@ -80,5 +104,89 @@
     "settings": { "result": "partial", "note": "The mic gain row is read only: the unit takes the write for some values only (PC failed; phone 0 and +1 accepted, -1 ignored). No DAC Settings row is offered." },
     "beyondVendor": "No vendor software lists the Echo-A (MOONDROP Hub and Link do not). Contour drives it with the Protocol Micro's code, and the shelves, LP, HP and the emulated HS come from that profile and were measured on the unit. The positive preamp, the reset and the mic row stay off.",
     "runs": ["run:2026-10-21-moondrop-echo-a-02", "run:2026-10-22-moondrop-echo-a-01", "run:2026-10-22-moondrop-echo-a-01-phone", "run:2026-10-24-moondrop-echo-a-03-mac-eqtest", "run:2026-10-24-moondrop-echo-a-04-mac-eqtest", "run:2026-10-25-moondrop-echo-a-phone-nothing", "run:2026-10-25-moondrop-echo-a-05-mac-eqtest-48k"]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "moondrop-echo-a",
+    "addNotice": "records-only"
+  },
+  "stage": "stable",
+  "addedAt": "2026-10-26",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 4805, "productName": "ECHO-A", "matchByName": false, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "explicit_save"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 8,
+        "origin": "readback",
+        "evidence": "2026-10-22-moondrop-echo-a-01 T05/T06. Eight bands and PK endpoints read back."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "Echo-A tested.rangesAccepted and PendingRecords.ECHO_A_FREQ_HZ. T06 exercised the editor range without establishing device limits."
+      },
+      "gainDb": {
+        "value": {"min": -10, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-10-22-moondrop-echo-a-01 T05/T06. Eight bands and PK endpoints read back."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "readback",
+        "evidence": "2026-10-22-moondrop-echo-a-01 T05/T06. Eight bands and PK endpoints read back."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS"],
+        "origin": "readback",
+        "evidence": "2026-10-25-moondrop-echo-a-05-mac-eqtest-48k PK, LS, LP and HP. HS is an inverted LS plus the gain in the preamp. No native HS claim."
+      },
+      "preamp": {
+        "value": {"min": -30, "max": 0, "step": 1},
+        "origin": "unverified_template",
+        "evidence": "2026-10-22-moondrop-echo-a-01 T08 read -30, -29 and 0 dB. Echo-A tested.rangesAccepted has no independent limit or positive verification. Release caps writes at 0 dB."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-10-22-moondrop-echo-a-01 T08 whole dB values read back. The wire uses an integer dB byte."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "COEFFICIENTS",
+        "origin": "measured",
+        "evidence": "2026-10-25-moondrop-echo-a-05-mac-eqtest-48k PK, emulated HS, LP and HP fit the 93750 Hz coefficient model at a 48 kHz stream."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-10-25-moondrop-echo-a-05-mac-eqtest-48k PK, emulated HS, LP and HP fit the 93750 Hz coefficient model at a 48 kHz stream."
+      },
+      "shelfForm": {
+        "value": "SLOPE",
+        "origin": "measured",
+        "evidence": "2026-10-25-moondrop-echo-a-05-mac-eqtest-48k PK, emulated HS, LP and HP fit the 93750 Hz coefficient model at a 48 kHz stream."
+      },
+      "designRateHz": {
+        "value": 93750,
+        "origin": "measured",
+        "evidence": "2026-10-25-moondrop-echo-a-05-mac-eqtest-48k PK, emulated HS, LP and HP fit the 93750 Hz coefficient model at a 48 kHz stream."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, LEN 24, signed Q30 at 93750 Hz without wrapping, Q8.8 gain and Q, HS emulated as inverted LS plus whole dB preamp"
+    },
+    "appPolicy": [],
+    "unknown": ["slots.user", "slots.stock", "slots.bypass", "slots.names", "persistence after unplug", "stored.freqHz", "stored.preamp"]
+  },
+  "settingsModel": []
 }

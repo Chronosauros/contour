@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EqSimplifyTest {
-    private val caps = DeviceTarget.HI_MAX.caps
+    private val caps = TestDac.HI_MAX.caps
 
     private fun band(i: Int, type: FilterType, f: Double, g: Double, q: Double, on: Boolean = true) = Band("b$i", type, f, g, q, on)
 
@@ -89,12 +89,12 @@ class EqSimplifyTest {
         assertNull(EqSimplify.simplify(tenBands() + band(20, FilterType.HIGH_PASS, 5.0, 0.0, 0.7), 8, withPass))
         assertNull(EqSimplify.simplify(tenBands().mapIndexed { i, b -> if (i == 3) b.copy(gainDb = Double.NaN) else b }, 8, caps))
         assertNull(EqSimplify.simplify(tenBands().mapIndexed { i, b -> if (i == 3) b.copy(type = FilterType.LOW_PASS) else b }, 8, caps))
-        val peakOnly = DeviceTarget.NICEHCK_OCTAVE.caps
+        val peakOnly = TestDac.NICEHCK_OCTAVE.caps
         assertNull(EqSimplify.simplify(tenBands().map { it.copy(type = FilterType.PEAK) }, 10, peakOnly.copy(types = setOf(FilterType.LOW_PASS))), "no PEAK offered")
     }
 
     @Test fun `shelves on a DAC without shelves are fitted as peaks even when the count fits`() {
-        val peakOnly = DeviceTarget.NICEHCK_OCTAVE.caps.copy(types = setOf(FilterType.PEAK), bands = 10)
+        val peakOnly = TestDac.NICEHCK_OCTAVE.caps.copy(types = setOf(FilterType.PEAK), bands = 10)
         val r = assertNotNull(EqSimplify.simplify(tenBands(), 10, peakOnly))
         assertEquals(10, r.bands.size)
         assertTrue(r.bands.all { it.type == FilterType.PEAK })
@@ -105,7 +105,7 @@ class EqSimplifyTest {
     }
 
     @Test fun `a frequency below what the DAC takes is moved into the range even when the count fits`() {
-        val allegro = DeviceTarget.ALLEGRO_MINI.caps
+        val allegro = TestDac.ALLEGRO_MINI.caps
         assertTrue(allegro.freqMinHz > 30.0)
         val five = listOf(pk(0, 30.0, 4.0, 1.0), pk(1, 200.0, -2.0, 1.0), pk(2, 1000.0, 3.0, 1.0), pk(3, 4000.0, -3.0, 2.0), pk(4, 9000.0, 2.0, 1.0))
         val r = assertNotNull(EqSimplify.simplify(five, 5, allegro))
@@ -118,7 +118,7 @@ class EqSimplifyTest {
 
     @Test fun `a value the fit leaves on a limit of the DAC is moved one step inside it`() {
         // wide boosts that add up past +-10 dB, a Q the fit wants below the lowest, a frequency at the ends: every kind of limit, lower and upper
-        val dusk = DeviceTarget.MOONDROP_DUSK.caps
+        val dusk = TestDac.MOONDROP_DUSK.caps
         val cases = listOf(
             listOf(pk(0, 300.0, 9.5, 0.2), pk(1, 330.0, 9.5, 0.2), pk(2, 2000.0, -9.0, 0.2), pk(3, 2200.0, -9.0, 0.2), pk(4, 9000.0, 2.0, 1.0)),
             listOf(pk(0, 20.0, 6.0, 1.0), pk(1, 21.0, 6.0, 1.0), pk(2, 20000.0, -6.0, 1.0), pk(3, 19900.0, -6.0, 1.0), pk(4, 1000.0, 1.0, 1.0)),
@@ -154,5 +154,19 @@ class EqSimplifyTest {
         assertEquals(2, r.bands.size)
         assertTrue(r.maxErrorDb < 0.5, "max error ${r.maxErrorDb}")
         assertTrue(abs(r.bands.first { it.id == "b0" || it.id == "b1" }.freqHz - 1050.0) < 150.0)
+    }
+
+    @Test fun tenHertzIsInRangeWhileErrorStillStartsAtTwenty() {
+        val low = listOf(pk(0, 10.0, -3.0), pk(1, 15.0, -2.0))
+        val chu = TestDac.MOONDROP_CHU_II_DSP.caps
+        assertEquals(10.0, chu.freqMinHz)
+        assertNull(EqSimplify.simplify(low, 2, chu))
+        assertNotNull(EqSimplify.simplify(low, 2, chu.copy(freqMinHz = 20.0)))
+        val grid = Dsp.logFreqs(128)
+        assertEquals(20.0, grid.first(), 1e-8)
+        assertEquals(20000.0, grid.last(), 1e-8)
+        val response = Dsp.responseDb(low, chu.shelfForm, Dsp.FreqGrid(grid))
+        val rms = kotlin.math.sqrt(response.sumOf { it * it } / grid.size)
+        assertEquals(rms, assertNotNull(EqSimplify.curveError(low, emptyList(), chu.shelfForm)).second, 1e-9)
     }
 }

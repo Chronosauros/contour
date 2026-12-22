@@ -1,5 +1,7 @@
 package io.github.chronosauros.contour.core.native
 
+import io.github.chronosauros.contour.core.*
+import io.github.chronosauros.contour.family.ktmicro.KtRegisterMap
 import io.github.chronosauros.contour.core.AddedAd1ProTest.Ad1Pro
 import io.github.chronosauros.contour.core.AddedDac
 import io.github.chronosauros.contour.core.AddedDacs
@@ -73,7 +75,7 @@ class HardeningUnknownTest {
             val unit = Ad1Pro(3)
             if (id == 0x3016) {
                 unit.regs[0x34] = byteArrayOf(3, 0, 0, 0)
-                KtMicroCatalog.kt3016Map.bands.forEachIndexed { i, pair ->
+                KtRegisterMap.kt3016.bands.forEachIndexed { i, pair ->
                     unit.regs[pair.gainFrequency] = unit.regs.getValue(0x26 + 2 * i)
                     unit.regs[pair.qType] = unit.regs.getValue(0x27 + 2 * i)
                 }

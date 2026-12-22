@@ -1,6 +1,6 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.native.KtMicroCatalog
+import io.github.chronosauros.contour.core.native.KtFixtures
 import io.github.chronosauros.contour.core.native.KtMicroCodec
 import io.github.chronosauros.contour.core.native.KtMicroSession
 import io.github.chronosauros.contour.core.native.NativeHidReports
@@ -78,11 +78,11 @@ class AddedAd1ProTest {
     }
 
     /**
-     * The ADD path of an AD1 Pro, with the data of the ADDED DAC and never the record's. While [KtMicroCatalog.AD1PRO_TESTER] is true the record "Kiwi Ears AD1 Pro" is the DAC and nothing is added under that name, except under the review hook that
+     * The ADD path of an AD1 Pro, with the data of the ADDED DAC and never the record's. While [KtFixtures.ad1ProEnabled] is true the record "Kiwi Ears AD1 Pro" is the DAC and nothing is added under that name, except under the review hook that
      * ignores the records (`--es simulate unknown-real`, perf builds): the same path, and the added model of the same USB name must keep its own data (no Global Gain, `hardwareVerified`). With the switch false there is no record and no hook is needed.
      */
     private fun <T> asAdded(block: () -> T): T = Proven.asChannel(BuildChannel.PERF) {
-        AddedDacs.setReviewRealHardware(KtMicroCatalog.AD1PRO_TESTER)
+        AddedDacs.setReviewRealHardware(KtFixtures.ad1ProEnabled)
         try { block() } finally { AddedDacs.setReviewRealHardware(false) }
     }
 
@@ -98,7 +98,7 @@ class AddedAd1ProTest {
         val unit = Ad1Pro(switch)
         val original = unit.snapshot()
         // not a record: it is found by nothing but the added list, and no record answers 31B2:0113 under this name
-        assertNull(DeviceTarget.findDevice(0x31B2, pid, name))
+        assertNull(TestDac.findDevice(0x31B2, pid, name))
         // read
         val read = UnknownRead.read(plan(), unit)
         assertTrue(read.answered && read.complete); assertEquals(5, read.bands.size)
@@ -117,12 +117,12 @@ class AddedAd1ProTest {
         assertEquals(AddedDac.Kind.KT_MICRO, added.kind); assertEquals(48000, added.designRateHz)
         // added: a TEST DAC
         AddedDacs.set(listOf(added))
-        val target = assertNotNull(DeviceTarget.findDevice(0x31B2, pid, name))
+        val target = assertNotNull(TestDac.findDevice(0x31B2, pid, name))
         assertTrue(target.isTest); assertFalse(target.readOnly)
         val model = requireNotNull(target.ktMicro)
         assertTrue(model.sendTurnsEqOn && model.eqSwitchBit)
         // the added DAC has its own data, whatever the record of the same USB name says: no Global Gain and no settings row, hardwareVerified, nothing a tester switch opens
-        assertNull(model.globalGainUserSteps); assertTrue(target.settings.isEmpty()); assertTrue(model.hardwareVerified); assertFalse(model.testerWrite); assertTrue(KtMicroCatalog.isAdded(model))
+        assertNull(model.globalGainUserSteps); assertTrue(target.settings.isEmpty()); assertTrue(model.hardwareVerified); assertFalse(model.testerWrite); assertTrue(KtFixtures.isAdded(model))
         assertTrue(target.issues(threeBands).isEmpty())
         // a three-band PEAK send: the switch is turned on when it reads off and left when it reads on; VERIFIED after the read-back
         unit.writes.clear()
@@ -148,10 +148,10 @@ class AddedAd1ProTest {
     @Test fun `a unit that reads 2 is turned on as 3, as the records' own units are`() = wholeWay(switch = 2, afterSend = 3)
 
     @Test fun `an added DAC accepts 0-3 and refuses anything else, and so do the supported records since the Kiwi Ears tool writes 1`() {
-        val model = KtMicroCatalog_addedFor()
+        val model = KtFixtures_addedFor()
         assertFailsWith<IllegalArgumentException> { KtMicroSession(model, Ad1Pro(4)).read() }
         // the records read the switch by bit 0 too: a 1 is read as ON, a 4 is refused (KtSwitchByBitTest replays the real units)
-        for (record in listOf(DeviceTarget.ALLEGRO_MINI, DeviceTarget.JCALLY_JM12, DeviceTarget.KIWI_EARS_AD1, DeviceTarget.MOONDROP_CHU_II_DSP)) {
+        for (record in listOf(TestDac.ALLEGRO_MINI, TestDac.JCALLY_JM12, TestDac.KIWI_EARS_AD1, TestDac.MOONDROP_CHU_II_DSP)) {
             val m = requireNotNull(record.ktMicro)
             assertTrue(m.eqSwitchBit)
             assertFailsWith<IllegalArgumentException> { KtMicroSession(m, Ad1Pro(4)).read() }
@@ -170,7 +170,7 @@ class AddedAd1ProTest {
         assertTrue(r.notes.any { it.contains("channel flags (0x01) not answered") }, r.notes.toString())
         assertNull(AddedDacs.templateFor(r, plan(), name, pid), "SEND REPORT instead of ADD TO CONTOUR")
         // and the unit is then refused by the codec as well: what the offer protects the person from
-        val model = KtMicroCatalog_addedFor()
+        val model = KtFixtures_addedFor()
         assertFailsWith<IllegalArgumentException> { KtMicroCodec.compile(threeBands, KtMicroSession(model, silent).read(), model.sendEqEnabled) }
         // no answer to 0x01 but 0x66 zero: nothing in the way
         val zero = Ad1Pro(1).also { it.regs.remove(0x01); it.regs[0x66] = ByteArray(4) }
@@ -178,5 +178,5 @@ class AddedAd1ProTest {
         Unit
     }
 
-    private fun KtMicroCatalog_addedFor() = requireNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, pid, name, 5, 48000))?.ktMicro)
+    private fun KtFixtures_addedFor() = requireNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, pid, name, 5, 48000))?.ktMicro)
 }

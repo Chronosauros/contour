@@ -91,6 +91,7 @@
     <string name="reset_failure_copy_inexact_names">DAC のコピーを正確に記録できません（スロット名にスペースか特殊な文字があります）。</string>
     <string name="reset_failure_copy_inexact">DAC のコピーを正確に記録できません。</string>
     <string name="reset_failure_copy_unsaved">DAC のコピーをスマートフォンに保存できませんでした。</string>
+    <string name="reset_failure_copy_unconfirmed">DAC が元の USER スロットに戻ったことを確認できませんでした。新しいコピーは未確認のまま別に保存しました。DAC を接続し直し、スロットを確認してからもう一度お試しください。</string>
     <string name="status_busy">処理中</string>
     <string name="status_tap_to_connect">タップして接続</string>
     <string name="status_no_dac">DAC 未接続</string>
@@ -124,6 +125,7 @@
     <string name="report_chip_shape">%1$s 形式 · 応答なし</string>
     <string name="report_chip_none">Contour が認識できないチップ</string>
     <string name="report_send">報告を送信</string>
+    <string name="report_open_page">報告ページを開く</string>
     <string name="report_copy">コピー</string>
     <string name="report_copied">報告をコピーしました</string>
     <string name="report_no_browser">ブラウザが見つかりません。「コピー」を使ってください。</string>
@@ -173,6 +175,7 @@
     <string name="add_no_access">この DAC への USB アクセス許可が必要です</string>
     <string name="add_not_back">テストが完了しませんでした。\n元の EQ は Contour が保持しています。</string>
     <string name="add_unreadable">この DAC を読み込めませんでした</string>
+    <string name="add_check_mic_access">USB アクセスがブロックされました。Android の設定でマイクへのアクセスを確認してください。</string>
     <string name="action_clear_eq">EQ をクリア</string>
     <string name="param_freq">周波数</string>
     <string name="param_gain">ゲイン</string>
@@ -180,6 +183,9 @@
     <string name="param_preamp">プリアンプ</string>
     <string name="slider_description">%1$s スライダー</string>
     <string name="hold_send">長押しで書き込み</string>
+    <string name="hold_confirm_title">DAC に書き込みますか？</string>
+    <string name="hold_confirm_question">%1$s を %3$s の %2$s に書き込みますか？</string>
+    <string name="action_send">書き込む</string>
     <string name="hold_saving">DAC に書き込み中</string>
     <string name="hold_on_dac">書き込み完了 · 取り外せます</string>
     <string name="hold_failed">失敗 · 長押しで再試行</string>
@@ -237,17 +243,15 @@
     <string name="page_description_dac">DAC ページ</string>
     <string name="page_description_tune">EQ 調整ページ</string>
     <string name="page_description_library">ライブラリページ</string>
-    <string name="library_no_saved_version">保存済みの状態はまだありません</string>
-    <string name="library_already_saved">保存済みです</string>
     <string name="library_deleted">%1$s を削除しました</string>
-    <string name="library_archived">%1$s をアーカイブしました</string>
-    <string name="library_restored_to_saved">保存時の状態に戻しました</string>
-    <string name="library_saved">保存しました</string>
-    <string name="library_save_all_title">すべてのプロファイルを保存しますか？</string>
-    <string name="library_save_all_text">現在のすべてのプロファイルを「保存済みの状態」として保存します。これまでの保存済みの状態は上書きされます。「元に戻す」ボタンはありません。よろしいですか？</string>
-    <string name="library_save_all">すべて保存</string>
-    <plurals name="library_profiles_saved">
-        <item quantity="other">プロファイル %d 件を保存しました</item>
+    <string name="library_deleted_header">削除済み</string>
+    <string name="library_erase_all">すべて消去</string>
+    <string name="library_erase">消去</string>
+    <plurals name="library_erase_title">
+        <item quantity="other">プロファイル %1$d 件を消去しますか？</item>
+    </plurals>
+    <plurals name="library_erased">
+        <item quantity="other">プロファイル %1$d 件を消去しました</item>
     </plurals>
     <string name="incoming_title">EQ ファイルをインポートしますか？</string>
     <string name="incoming_title_cannot">インポートできません</string>
@@ -259,19 +263,9 @@
     <plurals name="incoming_summary_report">
         <item quantity="other">%1$s：フィルター %2$d 個（%3$s）。新しいプロファイルとして追加され、ほかのプロファイルはそのままです。</item>
     </plurals>
-    <string name="library_action_archive">アーカイブ</string>
-    <string name="library_action_archive_description">プロファイルをアーカイブ</string>
     <string name="library_action_delete">削除</string>
     <string name="library_action_delete_description">プロファイルを削除</string>
-    <string name="library_action_unarchive">アーカイブ解除</string>
-    <string name="library_action_unarchive_description">プロファイルのアーカイブを解除</string>
-    <string name="library_action_save">保存</string>
-    <string name="library_action_save_description">プロファイルを保存</string>
-    <string name="library_action_restore">戻す</string>
-    <string name="library_action_restore_description">プロファイルを保存時の状態に戻す</string>
-    <string name="library_action_save_all">すべて保存</string>
-    <string name="library_action_save_all_description">すべてのプロファイルを保存</string>
-    <string name="library_archive_header">アーカイブ</string>
+    <string name="library_action_restore_description">プロファイルを復元</string>
     <string name="library_on_dac">DAC に適用中</string>
     <string name="library_header_on_dac">%1$s（%2$s）</string>
     <plurals name="on_dac_simplified_bands">
@@ -290,18 +284,16 @@
     <string name="library_backup">バックアップ</string>
     <string name="library_restore_backup">バックアップから復元</string>
     <string name="library_drag_to_reorder">ドラッグで並べ替え</string>
+    <string name="library_search_profiles">プロファイルを検索</string>
+    <string name="library_clear_search">検索をクリア</string>
+    <string name="library_no_matches">一致するプロファイルがありません</string>
     <string name="library_move_up">上へ移動</string>
     <string name="library_move_down">下へ移動</string>
     <string name="library_about">アプリ情報 · プライバシー · ライセンス</string>
     <string name="library_see_more">もっと見る：</string>
-    <string name="library_row_new">新しいプロファイル。左にスワイプですべてのプロファイルを保存</string>
-    <string name="library_row_archived">%1$s、アーカイブ済み</string>
-    <string name="library_row_archived_edited">%1$s、アーカイブ済み、編集あり</string>
-    <string name="library_row_normal">%1$s。左にスワイプ：アーカイブ、削除。右にスワイプ：保存、保存時の状態に戻す。</string>
-    <string name="library_row_normal_edited">%1$s、編集あり。左にスワイプ：アーカイブ、削除。右にスワイプ：保存、保存時の状態に戻す。</string>
-    <string name="library_row_new_rtl">新しいプロファイル。右にスワイプですべてのプロファイルを保存</string>
-    <string name="library_row_normal_rtl">%1$s。右にスワイプ：アーカイブ、削除。左にスワイプ：保存、保存時の状態に戻す。</string>
-    <string name="library_row_normal_edited_rtl">%1$s、編集あり。右にスワイプ：アーカイブ、削除。左にスワイプ：保存、保存時の状態に戻す。</string>
+    <string name="library_row_new">新しいプロファイル</string>
+    <string name="library_row_archived">%1$s、削除済み。タップして復元。</string>
+    <string name="library_row_normal">%1$s。左右どちらかにスワイプして削除。</string>
     <string name="library_row_create">プロファイルを作成</string>
     <string name="library_row_select">プロファイルを選択</string>
     <string name="library_row_edit">プロファイルを編集</string>
@@ -321,7 +313,7 @@
     <string name="dac_footer_reading">DAC を読み込み中</string>
     <string name="dac_not_sent_read_only">送信していません：Contour では %1$s は読み取り専用です。</string>
     <string name="dac_not_set_reads">設定できませんでした：%1$s の現在の値は %2$s です。</string>
-    <string name="dac_not_set_no_reply">設定できませんでした：%1$s から応答がありません。</string>
+    <string name="dac_change_not_confirmed">変更を確認できませんでした</string>
     <string name="dac_not_set_busy">設定できませんでした：%1$s は処理中です。</string>
     <string name="dac_not_set_not_quiet">設定できませんでした：ほかの再生アプリを閉じ、アラームの音量を上げてサイレント モードをオフにしてから、%1$s を変更してください。</string>
     <string name="dac_not_set_not_quiet_no_alarm">設定できませんでした：ほかの再生アプリを閉じてから、%1$s を変更してください。</string>
@@ -427,7 +419,10 @@
     <string name="reset_step_replug">DAC を抜いて挿し直す</string>
     <string name="reset_step_wait">DAC の再接続を待機中</string>
     <string name="reset_step_read">初期化後の DAC を読み込み</string>
-    <string name="reset_replug_note">初期化コマンドを送信しました。今すぐ DAC を抜いて挿し直してください。DAC の再接続を確認すると Contour が処理を続行します。</string>
+    <string name="reset_replug_note">ケーブルを挿し直したら、同じ DAC であることを確認してください。</string>
+    <string name="reset_reconnected">同じ DAC を挿し直しました</string>
+    <string name="reset_compare_copy">保存したコピーと比較</string>
+    <string name="reset_differences">保存したコピー → 接続中の DAC</string>
     <string name="reset_do_not_unplug">DAC を抜かないでください。</string>
     <string name="reset_stop_waiting">待機を中止</string>
     <string name="reset_sent_title">初期化コマンドを送信しました</string>
@@ -445,6 +440,7 @@
     <string name="reset_restored_partial">保存どおりに読み戻されなかった項目があります：</string>
     <string name="reset_stopped_title">初期化を停止しました</string>
     <string name="reset_stopped_sent">初期化コマンドは送信済みでした。</string>
+    <string name="reset_stopped_not_sent">初期化コマンドは送信していません。</string>
     <string name="reset_stopped_nothing_sent">DAC には何も送信していません。</string>
     <string name="save_txt_saved">ファイルを保存しました</string>
     <string name="save_txt_failed">ファイルを保存できませんでした</string>
@@ -468,7 +464,7 @@
     <string name="restore_nothing_new">新しいプロファイルはありません。バックアップ内のプロファイルはすでにすべてライブラリにあります。</string>
     <string name="restore_nothing_report">何も追加していません：%1$s</string>
     <string name="restore_empty">バックアップにプロファイルがありません</string>
-    <string name="restore_not_backup">このファイルは Contour のバックアップではありません。</string>
+    <string name="restore_not_backup">Contour のバックアップが無効か、未対応の形式です。プロファイルは追加されませんでした。</string>
     <string name="restore_too_big">Contour のバックアップとしては大きすぎるファイルです（8 MB 超）。</string>
     <string name="core_label_read_dac_first">先に DAC を読み込んでください</string>
     <string name="core_label_preamp_out_of_range">プリアンプが範囲外</string>
@@ -606,6 +602,7 @@
     <string name="core_setting_firmware">FW %1$s</string>
     <string name="core_setting_upsampling">アップサンプリング</string>
     <string name="core_setting_usb_mode">USB モード</string>
+    <string name="core_setting_firmware_label">ファームウェア</string>
     <string name="core_setting_game_effect">ゲームエフェクト</string>
     <string name="core_setting_led_colour">LED の色</string>
     <string name="core_setting_sample_format">サンプルフォーマット</string>

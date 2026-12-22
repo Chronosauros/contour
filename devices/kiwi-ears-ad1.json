@@ -2,17 +2,10 @@
   "id": "kiwi-ears-ad1",
   "name": "Kiwi Ears AD1",
   "shortName": "AD1",
-  "productName": "AD1",
   "vendor": "Kiwi Ears",
-  "status": "stable",
   "family": "ktmicro",
-  "usb": {
-    "vid": "0x3302",
-    "pid": "0x20E3",
-    "productName": "AD1",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 16,
     "notes": [
@@ -53,69 +46,73 @@
     "sendTurnsEqOn": true,
     "eqSwitchBit": true
   },
-  "peq": {
-    "bands": 5,
-    "freqHz": [
-      10,
-      20000
-    ],
-    "designRateHz": 24000,
-    "assumedStreamHz": 48000,
-    "gainDb": [
-      -12,
-      12
-    ],
-    "q": [
-      0.2,
-      10
-    ],
-    "types": {
-      "PEAK": 0,
-      "LOW_SHELF": 3,
-      "HIGH_SHELF": 4
-    },
-    "heldTypes": {},
-    "shelfQScale": 1,
-    "shelfForm": "q",
-    "shelfGainDb": [
-      -6,
-      6
-    ],
-    "shelfQ": [
-      0.7,
-      1.0
-    ]
-  },
-  "preamp": {
-    "present": false,
-    "globalGain": {
-      "register": "0x3B",
-      "steps": 16,
-      "rangeDb": [
-        -18,
-        3
+  "peqMetadata": {
+    "value": {
+      "registerFreqHz": [
+        10,
+        20000
       ],
-      "stepDb": 1.5,
-      "defaultStep": 13,
-      "defaultDb": 0,
-      "userSteps": [
-        1,
-        15
-      ]
-    }
+      "designRateHz": 24000,
+      "assumedStreamHz": 48000,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 3,
+        "HIGH_SHELF": 4
+      },
+      "heldTypes": {},
+      "shelfQScale": 1,
+      "shelfForm": "q"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/kiwi-ears-ad1.json#peq. No new measurements."
+  },
+  "preampMetadata": {
+    "value": {
+      "present": false,
+      "editable": false,
+      "globalGain": {
+        "register": "0x3B",
+        "steps": 16,
+        "rangeDb": [
+          -18,
+          3
+        ],
+        "stepDb": 1.5,
+        "defaultStep": 13,
+        "defaultDb": 0,
+        "userSteps": [
+          1,
+          15
+        ]
+      }
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/kiwi-ears-ad1.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
       "Custom"
     ],
     "bypass": "EQ switch, register 0x24 (2 = off)",
-    "picker": false,
-    "names": "none"
+    "namesMode": "none"
   },
-  "reset": {
-    "offered": false
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/kiwi-ears-ad1.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false
+      },
+      "reset": {
+        "offered": false
+      }
+    }
   },
   "tested": {
+    "hardwareProofs": [
+      "2026-11-13-kiwi-ears-ad1-01-mac T06/T07 and phone: +/-12 dB, PK and both shelves, five bands, 20 Hz to 20 kHz at 48 kHz (10 to 10000 raw).",
+      "2026-11-13 AD1 phone: SAVE return and cold read of the five-band edge profile."
+    ],
     "date": "2026-11-13",
     "firmware": "1.0.x (register 0x04 string, read 13.11.2026)",
     "contour": "1.7.1-perf (41) on the Nothing A065, wip/devices-batch-2",
@@ -141,5 +138,112 @@
       "run:2026-11-13-kiwi-ears-ad1-02-mac-eqtest",
       "run:2026-11-13-kiwi-ears-ad1-03-mac-max"
     ]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "kiwi-ears-ad1"
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-14",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 8419, "productName": "AD1", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 0, "afterSaveMs": 1000, "returnWithinMs": 45000},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 5,
+        "origin": "readback",
+        "evidence": "2026-11-13-kiwi-ears-ad1-01-mac T06/T07 and phone: +/-12 dB, PK and both shelves, five bands, 20 Hz to 20 kHz at 48 kHz (10 to 10000 raw)."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "readback",
+        "evidence": "2026-11-13-kiwi-ears-ad1-01-mac T06/T07 and phone: +/-12 dB, PK and both shelves, five bands, 20 Hz to 20 kHz at 48 kHz (10 to 10000 raw)."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "readback",
+        "evidence": "2026-11-13-kiwi-ears-ad1-01-mac T06/T07 and phone: +/-12 dB, PK and both shelves, five bands, 20 Hz to 20 kHz at 48 kHz (10 to 10000 raw)."
+      },
+      "q": {
+        "value": {"min": 0.2, "max": 10},
+        "origin": "measured",
+        "evidence": "2026-11-13-kiwi-ears-ad1-02-mac-eqtest, 2026-11-13-kiwi-ears-ad1-03-mac-max: 24 kHz design, Q as written. PK Q 0.1 missed by 0.98 dB, extreme shelves by about 1 dB. Kept within 0.5 dB: PK Q >= 0.2 and shelves +/-6 at Q 0.7 to 1. The unit also stores Q 0.1 and larger gains."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "readback",
+        "evidence": "2026-11-13-kiwi-ears-ad1-01-mac T06/T07 and phone: +/-12 dB, PK and both shelves, five bands, 20 Hz to 20 kHz at 48 kHz (10 to 10000 raw)."
+      },
+      "shelfGainDb": {
+        "value": {"min": -6, "max": 6},
+        "origin": "measured",
+        "evidence": "2026-11-13-kiwi-ears-ad1-02-mac-eqtest, 2026-11-13-kiwi-ears-ad1-03-mac-max: 24 kHz design, Q as written. PK Q 0.1 missed by 0.98 dB, extreme shelves by about 1 dB. Kept within 0.5 dB: PK Q >= 0.2 and shelves +/-6 at Q 0.7 to 1. The unit also stores Q 0.1 and larger gains."
+      },
+      "shelfQ": {
+        "value": {"min": 0.7, "max": 1.0},
+        "origin": "measured",
+        "evidence": "2026-11-13-kiwi-ears-ad1-02-mac-eqtest, 2026-11-13-kiwi-ears-ad1-03-mac-max: 24 kHz design, Q as written. PK Q 0.1 missed by 0.98 dB, extreme shelves by about 1 dB. Kept within 0.5 dB: PK Q >= 0.2 and shelves +/-6 at Q 0.7 to 1. The unit also stores Q 0.1 and larger gains."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-11-13-kiwi-ears-ad1-02-mac-eqtest, 2026-11-13-kiwi-ears-ad1-03-mac-max: 24 kHz design, Q as written. PK Q 0.1 missed by 0.98 dB, extreme shelves by about 1 dB."
+      },
+      "designRateHz": {
+        "value": 24000,
+        "origin": "measured",
+        "evidence": "2026-11-13-kiwi-ears-ad1-02-mac-eqtest, 2026-11-13-kiwi-ears-ad1-03-mac-max: 24 kHz design, Q as written. PK Q 0.1 missed by 0.98 dB, extreme shelves by about 1 dB."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-11-13-kiwi-ears-ad1-02-mac-eqtest, 2026-11-13-kiwi-ears-ad1-03-mac-max: 24 kHz design, Q as written. PK Q 0.1 missed by 0.98 dB, extreme shelves by about 1 dB."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-11-13-kiwi-ears-ad1-02-mac-eqtest, 2026-11-13-kiwi-ears-ad1-03-mac-max: 24 kHz design, Q as written. PK Q 0.1 missed by 0.98 dB, extreme shelves by about 1 dB."
+      }
+    },
+    "wireEncoding": {"format": "KT HID 0x4B, gain x10, Q x1000, integer register Hz, half the target Hz for a 48 kHz stream"},
+    "appPolicy": [
+      {
+        "key": "responseTolerance",
+        "value": "0.5 dB",
+        "decidedAt": "2026-11-10",
+        "reason": "Offer only the measured range. 2026-11-13-kiwi-ears-ad1-02-mac-eqtest, 2026-11-13-kiwi-ears-ad1-03-mac-max: 24 kHz design, Q as written. PK Q 0.1 missed by 0.98 dB, extreme shelves by about 1 dB."
+      }
+    ],
+    "unknown": []
+  },
+  "settingsModel": [
+    {
+      "id": "eq-switch",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "2026-11-13 AD1 phone: EQ OFF read back after return."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    },
+    {
+      "id": "global-gain",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-11-13-kiwi-ears-ad1-01-mac T14: 13 to 12 and back after SAVE. Step size unmeasured."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    }
+  ]
 }

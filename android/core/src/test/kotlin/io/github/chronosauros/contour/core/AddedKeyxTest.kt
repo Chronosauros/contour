@@ -89,11 +89,11 @@ class AddedKeyxTest {
     private fun profile(vararg bands: Band, preamp: Double? = -6.0) = Profile("id", "t", bands = bands.toList(), preampDb = preamp, createdAt = 0, updatedAt = 0)
     /** The EQ of the report as its tool set it (`probe.bands`). */
     private val reportEq = profile(Band("a", FilterType.PEAK, 1360.0, -1.3, 1.0), Band("b", FilterType.PEAK, 2900.0, 4.8, 1.25), Band("c", FilterType.PEAK, 4000.0, 2.6, 1.95), Band("d", FilterType.PEAK, 5500.0, -3.2, 4.9))
-    private fun added(): DeviceTarget = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, vid, pid, name, 8)))
+    private fun added(): TestDac = assertNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, vid, pid, name, 8)))
 
     @Test fun `the KEYX record keeps the frames of issue 23 - read, TEST EQ and a send of PEAK and both shelves with the expected frames, VERIFIED`() {
         val unit = Keyx()
-        assertEquals(DeviceTarget.TRUTHEAR_KEYX, DeviceTarget.findDevice(vid, pid, name))
+        assertEquals(TestDac.TRUTHEAR_KEYX, TestDac.findDevice(vid, pid, name))
         val read = UnknownRead.read(plan(), unit)
         assertEquals("0.8", read.firmware); assertEquals(23, read.slot); assertEquals(-6.0, read.preampDb); assertEquals(8, read.bands.size); assertTrue(read.complete)
         val store = MemoryStore()
@@ -104,7 +104,7 @@ class AddedKeyxTest {
 
         assertNull(AddedDacs.templateFor(read, plan(), name, pid, scheme15 = true))
         AddedDacs.set(listOf(AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, vid, pid, name, 8)))
-        val t = assertNotNull(DeviceTarget.findDevice(vid, pid, name))
+        val t = assertNotNull(TestDac.findDevice(vid, pid, name))
         assertFalse(t.isTest); assertFalse(t.readOnly); assertTrue(t.settings.isEmpty()); assertFalse(t.emulatesHighShelf)
         assertEquals(name, t.caps.name); assertEquals(8, t.caps.bands); assertEquals(AddedDac.OFFERED_TYPES, t.caps.types)
         assertEquals(-10.0..10.0, t.caps.gainRange(FilterType.PEAK)); assertEquals(-30.0, t.preampMin); assertEquals(0.0, t.preampMax)

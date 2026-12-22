@@ -11,7 +11,7 @@ class HardeningFollowupTest {
 
     @Test fun gen1MinimumQFits() {
         val band = Band("b", FilterType.PEAK, 1000.0, 1.0, 51 / 256.0)
-        val target = DeviceTarget.MOONDROP_DUSK
+        val target = TestDac.MOONDROP_DUSK
         assertTrue(DeviceFit.blockIssues(target, profile(band)).isEmpty())
         assertTrue(DeviceFit.forSend(target, profile(band)) is DeviceFit.Out.AsIs)
         assertFalse(target.caps.acceptsQ(band.type, 50 / 256.0))
@@ -27,7 +27,7 @@ class HardeningFollowupTest {
                     return finishedRequest(byteArrayOf(0xBB.toByte(), 0x0B, 0, 0, payload[4], 1, value.toByte(), 0, 0xEE.toByte()), matches)
                 }
             }
-            return NativeSession(DeviceTarget.KA15, port).readSettings().single { it.id == "volume" }
+            return NativeSession(TestDac.KA15, port).readSettings().single { it.id == "volume" }
         }
         val invalid = SettingReading("volume", null, "unparsable reply")
         assertEquals(invalid, read(61, 0))
@@ -40,8 +40,8 @@ class HardeningFollowupTest {
         val hp = Band("b", FilterType.HIGH_PASS, 1000.0, 0.0, 0.71)
         val on = profile(hp).copy(preampDb = 0.0)
         val off = on.copy(bands = listOf(hp.copy(enabled = false)))
-        val usb = NativeSession(DeviceTarget.KA15, NativeIntegrationTest.FiioPort(DeviceTarget.KA15))
-        val bt = FiioGaiaSession(DeviceTarget.RETRO_NANO, GaiaFakeUnit())
+        val usb = NativeSession(TestDac.KA15, NativeIntegrationTest.FiioPort(TestDac.KA15))
+        val bt = FiioGaiaSession(TestDac.RETRO_NANO, GaiaFakeUnit())
         fun checkSend(send: (Profile) -> NativeWriteResult) {
             assertFalse(requireNotNull(send(on).readback).matches(off))
             val result = send(off)
@@ -56,7 +56,7 @@ class HardeningFollowupTest {
     }
 
     @Test fun ds3WholeDbShelves() {
-        val target = DeviceTarget.FOSI_DS3
+        val target = TestDac.FOSI_DS3
         for (type in listOf(FilterType.LOW_SHELF, FilterType.HIGH_SHELF)) {
             for (gain in listOf(6.0, 30.0)) for (q in listOf(0.70, 0.7071, 0.71)) {
                 val p = profile(Band("s", type, 1000.0, gain, q))
@@ -73,7 +73,7 @@ class HardeningFollowupTest {
             assertEquals(-12, Preamp.auto(listOf(peak), ShelfForm.Q), "$hz Hz")
             // At 20 Hz the old calculation put +11.1 below +11 dB and left the preamp a dB short.
             assertEquals(-12, Preamp.auto(listOf(peak.copy(gainDb = 11.1)), ShelfForm.SLOPE), "$hz Hz")
-            assertTrue(DeviceTarget.TINY_A.issues(profile(peak)).isEmpty())
+            assertTrue(TestDac.TINY_A.issues(profile(peak)).isEmpty())
         }
     }
 }

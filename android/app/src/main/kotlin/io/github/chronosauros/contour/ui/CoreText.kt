@@ -11,7 +11,7 @@ import io.github.chronosauros.contour.R
  *
  * The English values of these resources equal the messages of :core word for word, so a build that translates nothing would read the same.
  * Not mapped, on purpose (they stay English in every build; the list is in the cn report): the deep diagnostics of the codecs and sessions (register, frame and checksum texts), the
- * wording of a review (perf, debug) build, the Dawn Pro 2 / Echo-A / Allegro Mini texts that only a review build shows, and the "needs device preamp" refusal of a HIGH SHELF with a
+ * review-only wording and the "needs device preamp" refusal of a HIGH SHELF with a
  * combined number list.
  */
 object CoreText {
@@ -19,7 +19,7 @@ object CoreText {
 
     private fun rule(regex: String, @StringRes id: Int) = Rule(Regex(regex), id)
 
-    /** The label HOLD TO SEND shows for a blocked EQ ([io.github.chronosauros.contour.core.DeviceTarget.blockLabel], [io.github.chronosauros.contour.core.DeviceTarget.invalidEqHeadline]) and the other labels of :core. */
+    /** The label HOLD TO SEND shows for a blocked EQ ([io.github.chronosauros.contour.core.DeviceFit.blockLabel], [io.github.chronosauros.contour.core.invalidEqHeadline]) and the other labels of :core. */
     private val labels = listOf(
         rule("""^READ THE DAC FIRST$""", R.string.core_label_read_dac_first),
         rule("""^PREAMP OUT OF RANGE$""", R.string.core_label_preamp_out_of_range),
@@ -52,7 +52,7 @@ object CoreText {
     private val sentences = listOf(
         rule("""^Read the DAC first$""", R.string.core_issue_read_dac_first),
         rule("""^(.+) is read only in Contour$""", R.string.core_issue_read_only),
-        rule("""^(.+) takes an EQ only in UAC 2\.0: set UAC version to UAC 2\.0 in FiiO Control$""", R.string.core_issue_uac2_only),
+        rule("""^(.+) takes an EQ only in UAC 2\.0: set UAC version to UAC 2\.0 in .+? Control$""", R.string.core_issue_uac2_only),
         rule("""^(.+) takes an EQ from Contour only in UAC 2\.0$""", R.string.core_issue_added_uac2_only),
         rule("""^Band (\d+): type unsupported$""", R.string.core_issue_band_type_unsupported),
         rule("""^Band (\d+): freq (.+) Hz outside (.+)-(.+) Hz$""", R.string.core_issue_band_freq_outside),
@@ -79,13 +79,13 @@ object CoreText {
         rule("""^AUTO preamp: no finite response; cannot send to (.+)$""", R.string.core_issue_auto_no_response),
         rule("""^Contour does not write the EPZ TP65 preamp yet, so it stays at 0 dB; this EQ asks for (\S+) dB\. Reduce the boosts, or set the preamp to 0 dB \(boosts may then clip\)\.$""", R.string.core_issue_tp65_preamp),
         rule("""^Contour writes to Custom EQ \(slot 7\) only$""", R.string.core_note_freedsp_mini_write),
-        rule("""^The FreeDSP Mini is on (.+) \(slot (\d+)\)\. Switch it to Custom EQ in the Moondrop app first\. Nothing was sent\.$""", R.string.core_issue_freedsp_mini_other_slot),
-        rule("""^The FreeDSP Mini did not take PRE GAIN \(sent (\S+) dB, reads (\S+) dB\), so nothing was saved\. Unplug and replug it to go back to its saved EQ\.$""", R.string.core_issue_freedsp_mini_pre_gain),
-        rule("""^The FreeDSP Mini did not answer the PRE GAIN read, so nothing was saved\. Unplug and replug it to go back to its saved EQ\.$""", R.string.core_issue_freedsp_mini_pre_gain_no_reply),
-        rule("""^The FreeDSP Mini did not answer every read\. Nothing was sent\. Unplug and replug it, then try again\.$""", R.string.core_issue_freedsp_mini_incomplete_read),
-        rule("""^The FreeDSP Mini did not take the bands \((.+)\), so nothing was saved\. Unplug and replug it to go back to its saved EQ\.$""", R.string.core_issue_freedsp_mini_not_taken),
+        rule("""^The .+? is on (.+) \(slot (\d+)\)\. Switch it to Custom EQ in the .+? app first\. Nothing was sent\.$""", R.string.core_issue_freedsp_mini_other_slot),
+        rule("""^The .+? did not take PRE GAIN \(sent (\S+) dB, reads (\S+) dB\), so nothing was saved\. Unplug and replug it to go back to its saved EQ\.$""", R.string.core_issue_freedsp_mini_pre_gain),
+        rule("""^The .+? did not answer the PRE GAIN read, so nothing was saved\. Unplug and replug it to go back to its saved EQ\.$""", R.string.core_issue_freedsp_mini_pre_gain_no_reply),
+        rule("""^The .+? did not answer every read\. Nothing was sent\. Unplug and replug it, then try again\.$""", R.string.core_issue_freedsp_mini_incomplete_read),
+        rule("""^The .+? did not take the bands \((.+)\), so nothing was saved\. Unplug and replug it to go back to its saved EQ\.$""", R.string.core_issue_freedsp_mini_not_taken),
         rule("""^Can't send: Contour can't tell how this DAC's channels are set up\.$""", R.string.core_issue_kt_channels_unknown),
-        // the FreeDSP Mini lines of the DAC page (FamilyState.FreeDspMini.pageLines); the "not read" and "no reply" forms come before the general ones
+        // Match missing data before the general DAC page patterns.
         rule("""^Firmware not read$""", R.string.core_freedsp_mini_firmware_not_read),
         rule("""^Firmware (.+)$""", R.string.core_freedsp_mini_firmware),
         rule("""^EQ slot not read$""", R.string.core_freedsp_mini_slot_not_read),
@@ -143,7 +143,7 @@ object CoreText {
         "LINEAR PHASE FAST" to R.string.core_setting_lin_phase_fast,
         "MINIMUM PHASE SLOW" to R.string.core_setting_min_phase_slow,
         "LINEAR PHASE SLOW" to R.string.core_setting_lin_phase_slow,
-        // The DS3 spells out the roll-off already named by these translations.
+        // Labels can include the roll-off already named by the translation.
         "MINIMUM PHASE FAST ROLL-OFF" to R.string.core_setting_min_phase_fast,
         "LINEAR PHASE FAST ROLL-OFF" to R.string.core_setting_lin_phase_fast,
         "MINIMUM PHASE SLOW ROLL-OFF" to R.string.core_setting_min_phase_slow,
@@ -171,10 +171,11 @@ object CoreText {
         "no reply" to R.string.core_setting_no_reply,
     )
 
-    // The Fosi DS3 words (FamilySettings.fosiRows): row labels, options, the eight filters and their short forms. Direct R.string references, so release
+    // Row labels, options, filters and their short forms. Direct R.string references, so release
     // resource shrinking keeps them (a lookup by name with getIdentifier lost all 20 in the 1.9.8 candidate build).
     private val ds3Words = mapOf(
         "UPSAMPLING" to R.string.core_setting_upsampling,
+        "FIRMWARE" to R.string.core_setting_firmware_label,
         "USB MODE" to R.string.core_setting_usb_mode,
         "GAME EFFECT" to R.string.core_setting_game_effect,
         "LED COLOUR" to R.string.core_setting_led_colour,

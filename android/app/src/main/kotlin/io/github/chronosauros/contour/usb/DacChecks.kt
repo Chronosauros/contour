@@ -49,7 +49,7 @@ class DacCheck internal constructor(val id: String) {
         /** The person refused the USB permission: TRY AGAIN asks again. */
         data object Refused : State
         /** Nothing could be read at all (the device is gone, it could not be opened). */
-        data object Failed : State
+        data class Failed(val checkMicAccess: Boolean = false) : State
     }
 
     var state: State by mutableStateOf(State.Idle)
@@ -68,7 +68,7 @@ object DacChecks {
      * A test that was interrupted leaves its band on the DAC (the band is NOT always RAM only: the Tiny A kept one written without SAVE over a power cycle once another slot was saved, and the Space II and the TP65 are
      * noted the same way) and the backup in the app's files until the sheet restores it. True when that backup is owed for [dac]: its Library card then says TEST DID NOT FINISH with RESTORE EQ.
      */
-    fun restoreOwed(context: Context, dac: UnknownDac): Boolean = of(dac).restoreOwed
+    fun restoreOwed(dac: UnknownDac): Boolean = !dac.passiveOnly && of(dac).restoreOwed
 
     private fun hasBackup(context: Context, dac: UnknownDac): Boolean =
         if (dac.key.startsWith("simulated:")) dac.key.endsWith("-owed")
@@ -76,6 +76,7 @@ object DacChecks {
 
     /** Load on attachment. A read or test that starts meanwhile owns the next update. */
     internal fun loadBackup(context: Context, dac: UnknownDac) {
+        if (dac.passiveOnly) return
         val check = of(dac)
         val app = context.applicationContext
         val before = check.state
@@ -143,7 +144,8 @@ object DacChecks {
                 check.restoreOwed = owed
                 check.state = when (r) {
                     ChipResult.Refused -> DacCheck.State.Refused
-                    ChipResult.Failed -> DacCheck.State.Failed
+                    ChipResult.Failed -> DacCheck.State.Failed()
+                    ChipResult.CheckMicAccess -> DacCheck.State.Failed(checkMicAccess = true)
                     is ChipResult.Done -> {
                         if (check.readPath != null) check.readPath = r.readPath ?: dac.key
                         DacCheck.State.Read(r.outcome, r.restoreOwed)
@@ -167,7 +169,7 @@ object DacChecks {
             if (s.restoreOwed || UnknownTest.offer(s.outcome.read, s.outcome.plan, dac.name, dac.pid) != null) return
             val path = check.readPath
             if (path == null || check.sheetKey != dac.key) {
-                check.state = DacCheck.State.Failed
+                check.state = DacCheck.State.Failed()
                 return
             }
             readDac = dac.copy(key = path)
@@ -188,7 +190,7 @@ object DacChecks {
             synchronized(check) {
                 check.state = when (run) {
                     TestRun.Refused -> DacCheck.State.Refused
-                    TestRun.Failed -> DacCheck.State.Failed
+                    TestRun.Failed -> DacCheck.State.Failed()
                     is TestRun.Done -> {
                         val fresh = run.fresh
                         val slot = run.outcome.foundSlot

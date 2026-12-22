@@ -1,43 +1,61 @@
-<p>Contour adalah aplikasi gratis dan open source untuk EQ parametrik di dalam DAC USB. Simpan profil EQ di ponsel, colokkan DAC, pilih profil, lalu tahan untuk mengirim. Contour menulis EQ ke DAC lalu membacanya ulang untuk memeriksa tiap nilai.</p>
-<p>EQ tetap di dongle: ditulis ke DAC itu sendiri, jadi berlaku di semua aplikasi. Pada DAC yang dikonfirmasi Contour, EQ tetap ada setelah dicabut dan bekerja di perangkat apa pun saat dicolokkan: ponsel lain, laptop, PC, atau iPhone. Halaman tiap DAC menyebut apa yang dikonfirmasi. Tanpa equalizer sistem dan proses latar belakang.</p>
-<p><b>DAC yang didukung, semua diuji pada perangkat asli</b></p>
+<p>Contour adalah aplikasi EQ parametrik untuk DAC USB yang bisa menyimpan EQ. EQ ditulis ke DAC itu sendiri, jadi terdengar di semua aplikasi yang memutar audio lewat DAC. Tanpa equalizer sistem, tanpa proses latar belakang.</p>
+<p>Anda memerlukan salah satu DAC yang didukung di bawah ini.</p>
+<p><b>Cara menggunakan</b></p>
+<ol>
+<li>Colokkan DAC ke ponsel.</li>
+<li>Pilih profil, atau bentuk kurva Anda sendiri.</li>
+<li>Tahan untuk mengirim. Contour menulis EQ ke DAC lalu membacanya kembali untuk memeriksa tiap nilai.</li>
+</ol>
+<p>Pada DAC yang terkonfirmasi mempertahankan EQ, EQ tetap ada setelah DAC dicabut dan bekerja di perangkat apa pun saat dicolokkan: ponsel lain, laptop, PC, atau iPhone. Halaman tiap DAC menunjukkan apa yang sudah dikonfirmasi: contoureq.app/install</p>
+<p>Dua DAC Moondrop memerlukan satu langkah setiap kali dicolokkan sebelum EQ terdengar:</p>
 <ul>
-<li>CrinEar Protocol Micro dan Protocol Max; FiiO KA15, K13 R2R, Air Link, JadeAudio JA11 dan JadeAudio JIEZI; SnowSky Melody, Tiny A dan Retro Nano (juga via Bluetooth)</li>
-<li>Moondrop Dawn Pro 2, Echo-A, DUSK-SP, MAY, FreeDSP Mini dan CHU II DSP; Kiwi Ears Allegro Mini, AD1 dan AD1 Pro</li>
-<li>Fosi Audio DS3, TRN Black Pearl, Tanchjim Space 2 (Space II), EPZ TP65, AFUL EMBER-01, JCally JM12, NiceHCK Octave, TTGK Technology Hi-MAX, Truthear KEYX, LETSHUOER LC01</li>
+<li>Moondrop Dawn Pro 2: tahan kedua tombol volume selama 2 detik untuk menyalakan EQ kustom.</li>
+<li>Moondrop DUSK-SP: ketuk CUSTOM EQ di halaman DAC.</li>
 </ul>
-<p><b>Dibuat untuk DAC Anda</b></p>
-<p>Contour hanya menampilkan kemampuan DAC Anda: band, tipe filter, dan rentang gain. Jika ada pilihan slot, pilih sebelum mengirim: USER1, USER2 atau USER3, Custom1, Custom2 atau Custom3 di Fosi Audio DS3, atau satu dari sepuluh slot di FiiO K13 R2R.</p>
-<p><b>Atur EQ di mana saja</b></p>
+<p><b>DAC yang didukung</b></p>
+<p>Semua DAC di bawah ini sudah saya uji pada perangkat asli, atau diuji oleh pemiliknya.</p>
 <ul>
-<li>Seret band di grafik respons, atau tambah band dengan +.</li>
+<li>CrinEar Protocol Micro dan Protocol Max</li>
+<li>FiiO KA15, K13 R2R, Air Link, JadeAudio JA11 dan JadeAudio JIEZI</li>
+<li>SnowSky Melody, Tiny A dan Retro Nano (juga via Bluetooth)</li>
+<li>Moondrop Dawn Pro 2, Echo-A dan FreeDSP Mini</li>
+<li>Moondrop DUSK-SP, MAY dan CHU II DSP (DAC ada di kabel USB-C earphone)</li>
+<li>Kiwi Ears Allegro Mini, AD1 dan AD1 Pro</li>
+<li>Fosi Audio DS3</li>
+<li>TRN Black Pearl</li>
+<li>Tanchjim Space 2 (Space II)</li>
+<li>EPZ TP65</li>
+<li>AFUL EMBER-01</li>
+<li>JCally JM12</li>
+<li>NiceHCK Octave</li>
+<li>TTGK Technology Hi-MAX</li>
+<li>Truthear KEYX</li>
+<li>LETSHUOER LC01</li>
+</ul>
+<p><b>Gunakan profil EQ Anda</b></p>
+<ul>
+<li>Impor profil parametrik dari AutoEQ, squig.link atau Equalizer APO (papan klip atau file .txt).</li>
+<li>Baca EQ yang ada di DAC saat ini.</li>
+<li>Bagikan profil sebagai teks Equalizer APO atau simpan sebagai file .txt.</li>
+<li>Gunakan CADANGKAN untuk menyimpan seluruh koleksi ke satu file.</li>
+</ul>
+<p><b>Edit kurva Anda</b></p>
+<ul>
+<li>Seret band di grafik, atau tambah band dengan +.</li>
 <li>Atur frekuensi, gain, dan Q dengan slider, atau ketuk angka lalu ketik.</li>
-<li>Preamp di AUTO, atau atur sendiri dengan slider.</li>
-<li>PEAK di setiap DAC, ditambah LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, BAND PASS, ALL PASS, NOTCH dan BAND STOP jika DAC mendukungnya.</li>
-<li>Urungkan dan ulangi, hingga 100 langkah per profil.</li>
+<li>Biarkan preamp di AUTO, atau atur sendiri.</li>
+<li>Contour hanya menampilkan yang didukung DAC Anda: band, tipe filter, dan rentang gain.</li>
 </ul>
-<p><b>Koleksi EQ Anda</b></p>
-<ul>
-<li>Tiap profil punya versi tersimpan: simpan perubahan atau pulihkan versi itu.</li>
-<li>Impor profil parametrik dari AutoEQ, squig.link atau Equalizer APO (papan klip atau file .txt), atau baca EQ di DAC.</li>
-<li>Bagikan profil sebagai teks Equalizer APO atau simpan sebagai .txt.</li>
-<li>CADANGKAN menyimpan seluruh koleksi ke satu file.</li>
-<li>Tiga profil awal: BASS BOOST, VOKAL LEBIH LEMBUT dan TREBLE BOOST.</li>
-</ul>
-<p><b>Setelan DAC di aplikasi yang sama</b></p>
-<p>Sebagian besar DAC ini punya halaman DAC berisi setelan, seperti volume, balance, filter, output, atau preset.</p>
-<p><b>Privasi sejak awal</b></p>
-<p>Tanpa akun, tanpa iklan, tanpa analitik. Aplikasi tanpa akses internet, hanya berkomunikasi dengan DAC Anda. Profil tetap di ponsel dan hanya keluar saat Anda membagikan atau menyimpannya sendiri.</p>
+<p><b>Setelan DAC dalam satu aplikasi</b></p>
+<p>Sebagian besar DAC yang didukung punya halaman DAC di aplikasi untuk setelannya sendiri, seperti volume, balance, filter, output, atau preset.</p>
+<p><b>Privat dan offline</b></p>
+<p>Tanpa akun, tanpa iklan, tanpa analitik. Aplikasi ini tidak punya akses internet dan hanya berkomunikasi dengan DAC Anda. Profil tetap di ponsel dan hanya keluar saat Anda membagikan atau menyimpannya sendiri.</p>
 <p><b>Perlu diketahui</b></p>
 <ul>
 <li>Perlu Android 9 atau lebih baru dan ponsel dengan USB host (OTG).</li>
 <li>Bahasa Indonesia aktif sesuai bahasa ponsel; di Android 13+ atur di Setelan > Aplikasi > Contour > Bahasa.</li>
-<li>Contour menulis ke DAC hanya saat TAHAN UNTUK MENGIRIM, TES EQ, atau perubahan di halaman DAC.</li>
-<li>Contour tidak memperbarui firmware.</li>
-<li>Moondrop Dawn Pro 2: tahan kedua tombol volume 2 detik untuk menyalakan EQ kustom; menurut Moondrop, EQ ini mati setiap dicolokkan.</li>
-<li>Moondrop DUSK-SP: setiap dicolokkan, DAC memakai preset DUSK-DEFAULT; ketuk CUSTOM EQ di halaman DAC untuk mendengar EQ yang Anda kirim.</li>
-<li>TRN Black Pearl: colokkan headphone dulu. Jika tidak, DAC tidak muncul di USB.</li>
+<li>Anda tidak bisa memperbarui firmware dengan Contour.</li>
+<li>TRN Black Pearl: colokkan headphone dulu. Jika tidak, DAC tidak terdeteksi lewat USB.</li>
 </ul>
-<p>Batas dan catatan tiap DAC: contoureq.app/install</p>
-<p>Contour gratis dan open source (Apache-2.0), bagian dari Soundblooms, label audio kecil milik Chronosaur.</p>
-<p>Tidak resmi. Tidak berafiliasi dengan atau didukung oleh CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER atau Fosi Audio. AutoEQ, squig.link dan Equalizer APO disebut hanya sebagai format profil yang dibaca Contour.</p>
+<p>Contour gratis dan open source (Apache-2.0), bagian dari Soundblooms, label audio kecil oleh Chronosaur.</p>
+<p>Tidak resmi. Tidak berafiliasi dengan atau didukung oleh CrinEar, FiiO, JadeAudio, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER atau Fosi Audio. AutoEQ, squig.link dan Equalizer APO disebutkan hanya sebagai format profil yang dibaca Contour.</p>

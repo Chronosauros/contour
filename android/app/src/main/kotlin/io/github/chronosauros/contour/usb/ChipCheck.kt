@@ -22,6 +22,7 @@ import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownRead
 import io.github.chronosauros.contour.core.native.UnknownTest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -33,6 +34,7 @@ sealed interface ChipResult {
     data object Refused : ChipResult
     /** Nothing could be read at all (the device is gone, it could not be opened). */
     data object Failed : ChipResult
+    data object CheckMicAccess : ChipResult
     /** [restoreOwed]: an earlier test left a backup that could not be put back now; nothing else is done to the DAC until it is. */
     data class Done(val outcome: UnknownProbe.Outcome, val restoreOwed: Boolean = false) : ChipResult {
         internal var readPath: String? = null
@@ -47,14 +49,13 @@ sealed interface TestRun {
 }
 
 /**
- * The check of a USB audio device Contour does not support (the ADD sheet)
-: asks for the USB permission of that device, reads the HID report descriptor of each of its HID interfaces (standard GET_DESCRIPTOR)
+ * The ADD sheet asks for the USB permission of that device, reads the HID report descriptor of each of its HID interfaces (standard GET_DESCRIPTOR)
  * and, only when the descriptor and the VID match a row of [UnknownProbe.TABLE], reads the whole EQ of the device ([UnknownRead]: firmware, active slot, preamp and every band, with the read frames of that
  * family only, each at most [UnknownProbe.MAX_ATTEMPTS] attempts of [UnknownProbe.REPLY_TIMEOUT_MS]) - [run] - or runs the write test of [UnknownTest] on it ([test], only on the tap of the sheet, one band, RAM only).
- * It claims only HID interfaces (never an audio interface) and releases them afterwards. It shares nothing with [DeviceController]: its own permission action, its own connection. Every frame it sends comes
+ * It claims only HID interfaces (never an audio interface) and releases them afterwards. It shares nothing with the hub: its own permission action, its own connection. Every frame it sends comes
  * from a [UnknownProbe.Plan] (the read allow-list, or the write table while the test runs) and passes [UnknownProbe.Plan.gate] once more just before it goes out.
- * It takes the app-wide HID lock ([DacClient.withHidLock]) for the whole exchange, so it never claims an interface while a DAC session of the app has it (a unit that Contour also drives, review hook
- * `simulate unknown-real`); when the lock stays busy for [HID_LOCK_WAIT_MS] it gives up ([ChipResult.Failed]). In the review build every step is logged under ContourUsb.
+ * Re-resolve the exact enumeration after permission and serialize with any explicit hub probe.
+ * A supported or ambiguous identity cannot enter this path, even from a review sheet.
  */
 class ChipCheck(private val context: Context) {
     private val manager = context.getSystemService(UsbManager::class.java)
@@ -65,13 +66,15 @@ class ChipCheck(private val context: Context) {
     private sealed interface Access<out T> {
         data object Refused : Access<Nothing>
         data object Failed : Access<Nothing>
+        data object CheckMicAccess : Access<Nothing>
         data class Ok<T>(val value: T) : Access<T>
     }
 
     /** The permission, the HID lock, the connection and the claim; [work] runs on the IO dispatcher with them (null = the device has no HID interface to use, or a DFU one). */
     private suspend fun <T> access(dac: UnknownDac, exact: Boolean = false, work: (Opened?) -> T): Access<T> {
+        if (dac.passiveOnly) return Access.Failed
         val device = runCatching { findDevice(dac, exact) }.getOrNull()
-        if (device == null) { log("device ${dac.key} is not on the bus"); return Access.Failed }
+        if (device == null || !DeviceIdentity.unknown(context, device)) { log("device ${dac.key} is not on the bus"); return Access.Failed }
         log("start %04X:%04X".format(device.vendorId, device.productId))
         if (manager.hasPermission(device)) log("permission: already granted")
         else {
@@ -79,16 +82,23 @@ class ChipCheck(private val context: Context) {
             log("permission: " + if (granted) "granted" else "refused")
             if (!granted) return Access.Refused
         }
-        val result = DacClient.withHidLock(HID_LOCK_WAIT_MS) {
-            log("hid lock taken")
-            withContext(Dispatchers.IO) {
+        val lock = DeviceIdentity.probeLock
+        val owner = Any()
+        try {
+            if (withTimeoutOrNull(HID_LOCK_WAIT_MS) { lock.lock(owner); true } != true) return Access.Failed
+            return withContext(Dispatchers.IO) {
+                log("hid lock taken")
                 runCatching {
-                    if (exact && findDevice(dac, true) == null) Access.Failed else open(device, work)
+                    val live = findDevice(dac, true)
+                    when {
+                        live == null || live.deviceId != device.deviceId || !DeviceIdentity.unknown(context, live) -> Access.Failed
+                        manager.hasPermission(live) -> open(live, work)
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hasAudioInput(live) -> Access.CheckMicAccess
+                        else -> Access.Failed
+                    }
                 }.getOrElse { log("failed: ${it.message}"); Access.Failed }
             }
-        }
-        if (result == null) log("hid lock busy for $HID_LOCK_WAIT_MS ms: not checked")
-        return result ?: Access.Failed
+        } finally { if (lock.holdsLock(owner)) lock.unlock(owner) }
     }
 
     /**
@@ -102,9 +112,11 @@ class ChipCheck(private val context: Context) {
         if (dac.key.startsWith("simulated:")) return UnknownDacSimulation.probe(dac)?.let { ChipResult.Done(it, restoreOwed = dac.key.endsWith("-owed")) } ?: ChipResult.Failed
         return when (val a = access(dac) { o -> readOn(o, dac, store) }) {
             Access.Refused -> ChipResult.Refused
-            Access.Failed -> if (store != null && hasBackup(dac, store)) {
-                ChipResult.Done(UnknownProbe.Outcome(emptyList(), null, null), restoreOwed = true)
-            } else ChipResult.Failed
+            Access.Failed, Access.CheckMicAccess -> when {
+                store != null && hasBackup(dac, store) -> ChipResult.Done(UnknownProbe.Outcome(emptyList(), null, null), restoreOwed = true)
+                a == Access.CheckMicAccess -> ChipResult.CheckMicAccess
+                else -> ChipResult.Failed
+            }
             is Access.Ok -> a.value
         }
     }
@@ -146,13 +158,21 @@ class ChipCheck(private val context: Context) {
             else {
                 val port = TestPort(HidProbePort(o.connection, intf, plan))
                 val result = withStream(plan, o.device) { UnknownTest.run(consent, plan, port, store, dac.name, o.device.productId, onStep) }
+                if (result.comparison.isNotEmpty()) {
+                    val nonce = java.util.UUID.randomUUID().toString().replace("-", "")
+                    val host = (context.applicationContext as? io.github.chronosauros.contour.ContourApplication)?.container?.usb
+                    result.attempt = nonce
+                    val key = host?.unitKey(o.device)
+                    result.unitTag = DeviceReport.tag(nonce, key)
+                    result.noSerial = key == ""
+                }
                 val snow = plan.family == UnknownProbe.Family.FIIO && FiioUserSlots.find(dac.name)?.snowsky == true
                 val read = runCatching { port.initialRead(plan, snow) }.getOrNull()?.takeIf { !result.passed || it.complete }
                 TestRun.Done(result, UnknownProbe.Outcome(o.hids, plan, read))
             }
         }) {
             Access.Refused -> TestRun.Refused
-            Access.Failed -> TestRun.Failed
+            Access.Failed, Access.CheckMicAccess -> TestRun.Failed
             is Access.Ok -> a.value ?: TestRun.Failed
         }
     }
@@ -181,11 +201,22 @@ class ChipCheck(private val context: Context) {
     private fun findDevice(dac: UnknownDac, exact: Boolean): UsbDevice? {
         val all = manager.deviceList.values
         val same = all.filter { it.vendorId == dac.vid && it.productId == dac.pid && it.productName == dac.name }
-        return same.firstOrNull { it.deviceName == dac.key } ?: if (exact) null else same.singleOrNull()
+        val device = same.firstOrNull { it.deviceName == dac.key } ?: if (exact) null else same.singleOrNull()
+        // Both resolutions, before permission and again under the HID lock, must exclude every FE interface.
+        return device?.takeUnless { it.dfuInterfaces().any() }
     }
 
     /** The review build logs every step under ContourUsb; a release logs nothing of the check but what [UsbLog] always keeps. */
     private fun log(text: String) { if (Proven.channel == BuildChannel.PERF) UsbLog.line("chip check: $text") }
+
+    // Android can deny access even after Allow. Exclude playback interfaces with an IN feedback endpoint.
+    private fun hasAudioInput(device: UsbDevice): Boolean = DeviceIdentity.interfacesOf(device).any { intf ->
+        intf.interfaceClass == UsbConstants.USB_CLASS_AUDIO && intf.interfaceSubclass == AUDIO_STREAMING &&
+            intf.endpointCount > 0 && (0 until intf.endpointCount).all { i ->
+                val ep = intf.getEndpoint(i)
+                ep.type == UsbConstants.USB_ENDPOINT_XFER_ISOC && ep.direction == UsbConstants.USB_DIR_IN
+            }
+    }
 
     /** The system permission dialog of this device; true when granted. */
     private suspend fun askPermission(device: UsbDevice): Boolean = suspendCancellableCoroutine { cont ->
@@ -237,7 +268,7 @@ class ChipCheck(private val context: Context) {
     }
 
     /**
-     * Runs [block] with the FiiO audio keep-alive where the family needs it: the KA15 answers HID only while a USB audio stream runs, which is why [DacClient] keeps a silent track on it for a HID session
+     * Runs [block] with the FiiO audio keep-alive where the family needs it: the KA15 answers HID only while a USB audio stream runs, which is why the USB host keeps a silent track on it for a HID session
      * ([UsbAudioKeepAlive]); the gate of the FiiO family cannot tell that unit from another, so the same silent track runs here, for the read or the test only. No audio interface is claimed over HID.
      */
     private fun <R> withStream(plan: UnknownProbe.Plan, device: UsbDevice, block: () -> R): R {
@@ -348,9 +379,10 @@ class ChipCheck(private val context: Context) {
 
     private companion object {
         const val ACTION_PERMISSION = "io.github.chronosauros.contour.USB_CHIP_CHECK_PERMISSION"
+        const val AUDIO_STREAMING = 2
         const val CONTROL_TIMEOUT_MS = 1000
         const val GEN1_FIRST_WAIT_MS = 20L
-        /** How long CHECK waits for a DAC session of the app to let go of the HID lock. */
+        /** Maximum wait for a competing probe. */
         const val HID_LOCK_WAIT_MS = 10_000L
         const val INPUT = 1
         const val OUTPUT = 2

@@ -32,6 +32,7 @@ const DEFAULT_OWNER_LOGIN = 'Chronosauros';
 const CONTACT_LABEL = 'tester-contact';
 const TITLE_PREFIX = 'Device report: ';
 const API_COMMENT_PREFIX = 'Another report of this DAC, sent from '; // shared by buildCommentV1 and buildCommentV2
+const REPORT_PART = /^Replay \d+\/\d+\s*<details><summary>Machine-readable report/; // parts 2+ from publicParts in device-report.js
 const SENDER = { name: 'Chronosaur', email: 'chronosaur@soundblooms.com' };
 const MAX_BODY = 1024 * 1024;
 const GITHUB_TIMEOUT_MS = 8000;
@@ -237,6 +238,7 @@ function ignoreReason(payload) {
   if (typeof issue.title !== 'string' || !issue.title.startsWith(TITLE_PREFIX)) return 'not_device_report';
   if (typeof comment.body !== 'string') return 'body';
   if (comment.body.trim().startsWith(API_COMMENT_PREFIX)) return 'api_comment';
+  if (REPORT_PART.test(comment.body.trim())) return 'report_part';
   return null;
 }
 

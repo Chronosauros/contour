@@ -1,6 +1,6 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.native.MoondropCatalog
+import io.github.chronosauros.contour.core.native.MoonFixtures
 import io.github.chronosauros.contour.core.native.MoondropCodec
 import kotlin.math.sqrt
 import kotlin.test.Test
@@ -12,18 +12,18 @@ import kotlin.test.assertTrue
  * shelf case by 1.13 dB), so the record's `peq.shelfQScale` = sqrt2 puts intended Q x sqrt(2) in the register of a shelf, and only there: peaks and pass filters play the register as Q.
  */
 class MoondropShelfQTest {
-    private val model = MoondropCatalog.dawnPro2
+    private val model = MoonFixtures.dawnPro2
     private fun band(type: FilterType, q: Double, gain: Double = 5.0, f: Double = 100.0) = Band("t", type, f, if (type.isPass) 0.0 else gain, q)
     private fun q8(type: FilterType, q: Double, f: Double = 100.0, gain: Double = 5.0) = MoondropCodec.planFor(model, listOf(band(type, q, gain, f)), null).also { assertEquals(emptyList(), it.issues, "$type $q") }.bands[0].qQ8
 
     @Test fun `the record carries sqrt2 and the model, the target and the catalog table say so`() {
         assertEquals(sqrt(2.0), model.shelfQScale)
-        assertEquals(sqrt(2.0), DeviceTarget.DAWN_PRO_2.caps.shelfQScale)
-        assertEquals(1.0, DeviceTarget.DAWN_PRO_2.caps.peakQScale)
+        assertEquals(sqrt(2.0), TestDac.DAWN_PRO_2.caps.shelfQScale)
+        assertEquals(1.0, TestDac.DAWN_PRO_2.caps.peakQScale)
         // the intended Q range of a shelf is the register range divided by the scale; a peak and a pass filter keep the register range
-        assertEquals(model.maxQ / sqrt(2.0), DeviceTarget.DAWN_PRO_2.caps.qRange(FilterType.LOW_SHELF).endInclusive, 1e-12)
-        assertEquals(model.maxQ, DeviceTarget.DAWN_PRO_2.caps.qRange(FilterType.PEAK).endInclusive)
-        assertEquals(model.maxQ, DeviceTarget.DAWN_PRO_2.caps.qRange(FilterType.LOW_PASS).endInclusive)
+        assertEquals(model.maxQ / sqrt(2.0), TestDac.DAWN_PRO_2.caps.qRange(FilterType.LOW_SHELF).endInclusive, 1e-12)
+        assertEquals(model.maxQ, TestDac.DAWN_PRO_2.caps.qRange(FilterType.PEAK).endInclusive)
+        assertEquals(model.maxQ, TestDac.DAWN_PRO_2.caps.qRange(FilterType.LOW_PASS).endInclusive)
     }
 
     @Test fun `a shelf at Q 0_71 writes the register Q x sqrt2, a peak and a pass filter write the Q as it is`() {
@@ -41,8 +41,8 @@ class MoondropShelfQTest {
         assertEquals(emptyList(), MoondropCodec.planFor(model, listOf(band(FilterType.HIGH_SHELF, top - 0.01, 0.0)), null).issues)
         assertTrue(MoondropCodec.planFor(model, listOf(band(FilterType.HIGH_SHELF, top + 0.01, 0.0)), null).issues.isNotEmpty())
         // the target says the same before a send
-        assertEquals(emptyList(), DeviceTarget.DAWN_PRO_2.issues(Profile("p", "", bands = listOf(band(FilterType.LOW_SHELF, top - 0.01, 0.0)), preampDb = 0.0, createdAt = 0, updatedAt = 0)))
-        assertTrue(DeviceTarget.DAWN_PRO_2.issues(Profile("p", "", bands = listOf(band(FilterType.LOW_SHELF, top + 0.01, 0.0)), preampDb = 0.0, createdAt = 0, updatedAt = 0)).isNotEmpty())
+        assertEquals(emptyList(), TestDac.DAWN_PRO_2.issues(Profile("p", "", bands = listOf(band(FilterType.LOW_SHELF, top - 0.01, 0.0)), preampDb = 0.0, createdAt = 0, updatedAt = 0)))
+        assertTrue(TestDac.DAWN_PRO_2.issues(Profile("p", "", bands = listOf(band(FilterType.LOW_SHELF, top + 0.01, 0.0)), preampDb = 0.0, createdAt = 0, updatedAt = 0)).isNotEmpty())
         // a peak keeps the whole register range
         assertEquals(emptyList(), MoondropCodec.planFor(model, listOf(band(FilterType.PEAK, 10.0, 0.0)), null).issues)
     }

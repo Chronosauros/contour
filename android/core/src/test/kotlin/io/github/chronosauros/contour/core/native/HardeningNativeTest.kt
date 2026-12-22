@@ -1,8 +1,10 @@
 package io.github.chronosauros.contour.core.native
 
+import io.github.chronosauros.contour.core.*
+import io.github.chronosauros.contour.family.moondropgen1.Gen1Codec as MoondropGen1Codec
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.DeviceFit
-import io.github.chronosauros.contour.core.DeviceTarget
+import io.github.chronosauros.contour.core.TestDac
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.NativeIntegrationTest.FakePort
 import io.github.chronosauros.contour.core.NativeIntegrationTest.FiioPort
@@ -15,7 +17,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class HardeningNativeTest {
-    private val ka = DeviceTarget.KA15
+    private val ka = TestDac.KA15
     private val config = requireNotNull(ka.fiio)
 
     private fun backup(c: FiioConfig = config, preamp: Int = 90): FiioResetBackup {
@@ -98,7 +100,7 @@ class HardeningNativeTest {
     }
 
     @Test fun resetShowsIntendedPreamp() {
-        for (c in listOf(config, FiioCatalog.MELODY)) {
+        for (c in listOf(config, FiioFixtures.MELODY)) {
             val lines = FiioReset.diff(c, backup(c, 90), backup(c, 60))
             assertTrue(lines.any { "preamp -3.0 dB" in it && "preamp -6.0 dB" in it })
         }
@@ -107,8 +109,8 @@ class HardeningNativeTest {
     @Test fun activePresetAloneCounts() {
         val saved = backup()
         assertEquals(listOf("PRESET: USER2 -> USER1"), FiioReset.diff(config, saved.copy(activeSlot = 8), saved))
-        val melody = backup(FiioCatalog.MELODY)
-        assertTrue(FiioReset.diff(FiioCatalog.MELODY, melody.copy(activeSlot = 9), melody).isEmpty())
+        val melody = backup(FiioFixtures.MELODY)
+        assertTrue(FiioReset.diff(FiioFixtures.MELODY, melody.copy(activeSlot = 9), melody).isEmpty())
     }
 
     @Test fun emberChecksBothChannels() {
@@ -139,7 +141,7 @@ class HardeningNativeTest {
     }
 
     @Test fun gen1MinimumQRoundTrips() {
-        val model = MoondropGen1Catalog.duskSp
+        val model = Gen1Fixtures.duskSp
         val codec = MoondropGen1Codec
         val bank = codec.plan(model, listOf(Band("a", FilterType.PEAK, 1000.0, 1.0, 0.20))).map {
             MoondropGen1Codec.RawBand(it.index, it.meta.freqHz, it.meta.qRaw, it.meta.type, it.meta.gainDb)
@@ -151,12 +153,12 @@ class HardeningNativeTest {
     }
 
     @Test fun disabledKtBandIsNeutral() {
-        for (target in listOf(DeviceTarget.ALLEGRO_MINI, DeviceTarget.JCALLY_JM12)) {
+        for (target in listOf(TestDac.ALLEGRO_MINI, TestDac.JCALLY_JM12)) {
             val model = requireNotNull(target.ktMicro)
             val codec = KtMicroCodec
             val before = codec.snapshot(model, "kt", codec.readQueries(model).map { KtMicroCodec.Reply("kt", it.reportId, it.payload) })
             // Allegro Mini only takes peaks. JM12 accepts shelves within its own range.
-            val q = if (target == DeviceTarget.ALLEGRO_MINI) 1.0 else 10.5
+            val q = if (target == TestDac.ALLEGRO_MINI) 1.0 else 10.5
             val shelf = Band("b", FilterType.HIGH_SHELF, 8000.0, 1.0, q, enabled = false)
             val eq = Profile("p", "p", bands = listOf(Band("a", FilterType.PEAK, 1000.0, 1.0, 1.0), shelf),
                 preampDb = 0.0, createdAt = 0, updatedAt = 0)

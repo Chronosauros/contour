@@ -1,8 +1,8 @@
 package io.github.chronosauros.contour.core
 
-import io.github.chronosauros.contour.core.devices.GeneratedDevices
+import io.github.chronosauros.contour.family.ktmicro.KtModelSpec
 import io.github.chronosauros.contour.core.native.KtDesignRates
-import io.github.chronosauros.contour.core.native.KtMicroCatalog
+import io.github.chronosauros.contour.core.native.KtFixtures
 import io.github.chronosauros.contour.core.native.UnknownReport
 import io.github.chronosauros.contour.core.native.KtMicroCodec
 import io.github.chronosauros.contour.core.native.KtMicroSession
@@ -28,12 +28,12 @@ import kotlin.test.assertTrue
 class AddedKtTest {
     @AfterTest fun clear() { AddedDacs.set(emptyList()); AddedDacs.setReviewRealHardware(false) }
 
-    private val allegroName = GeneratedDevices.KIWI_EARS_ALLEGRO_MINI.productName
+    private val allegroName = requireNotNull(Discovery.usb("kiwi-ears-allegro-mini").productName)
 
     private val profile = Profile("id", "t", bands = listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0), Band("b", FilterType.PEAK, 4000.0, -2.5, 2.0)), preampDb = 0.0, createdAt = 0, updatedAt = 0)
 
     /** A KT unit as a register store: every register is zero except the EQ switch (off) and five neutral bands. */
-    private class Kt(model: KtMicroCatalog.Model) : NativePort {
+    private class Kt(model: KtModelSpec) : NativePort {
         override val deviceKey = "k"
         val regs = HashMap<Int, ByteArray>()
         init {
@@ -60,31 +60,31 @@ class AddedKtTest {
         return (f.payload[8].toInt() and 255) or ((f.payload[9].toInt() and 255) shl 8)
     }
 
-    private fun planOn(model: KtMicroCatalog.Model, p: Profile = profile) = KtMicroCodec.compile(p, KtMicroSession(model, Kt(model)).read(), model.sendEqEnabled)
+    private fun planOn(model: KtModelSpec, p: Profile = profile) = KtMicroCodec.compile(p, KtMicroSession(model, Kt(model)).read(), model.sendEqEnabled)
 
     @Test fun `the register written for 1000 Hz is the intended frequency at 48000 Hz and half of it at 24000 Hz`() {
         val a24 = AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Test KT Twenty Four", 5, 24000)
         val a48 = AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Test KT Forty Eight", 5, 48000)
-        val m24 = requireNotNull(DeviceTarget.forAdded(a24)?.ktMicro)
-        val m48 = requireNotNull(DeviceTarget.forAdded(a48)?.ktMicro)
+        val m24 = requireNotNull(TestDac.forAdded(a24)?.ktMicro)
+        val m48 = requireNotNull(TestDac.forAdded(a48)?.ktMicro)
         assertEquals(500, bandRegister(planOn(m24), 0), "a design rate of 24000 Hz: the register for 1000 Hz is 500")
         assertEquals(1000, bandRegister(planOn(m48), 0), "a design rate of 48000 Hz: the register for 1000 Hz is 1000")
         assertEquals(2000, bandRegister(planOn(m24), 1), "4000 Hz is 2000 at 24000")
         assertEquals(4000, bandRegister(planOn(m48), 1))
         // no design rate, or one that is neither: nothing is built
-        assertNull(DeviceTarget.forAdded(a24.copy(designRateHz = null)))
-        assertNull(DeviceTarget.forAdded(a24.copy(designRateHz = 44100)))
+        assertNull(TestDac.forAdded(a24.copy(designRateHz = null)))
+        assertNull(TestDac.forAdded(a24.copy(designRateHz = 44100)))
     }
 
     @Test fun `a KT Micro of 24000 Hz sends the JM12's frames and one of 48000 Hz the CHU II DSP's, the EQ switch turned ON, VERIFIED, PEAK and both shelves`() {
-        val t24 = requireNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Test KT Twenty Four", 5, 24000)))
-        val t48 = requireNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Test KT Forty Eight", 5, 48000)))
+        val t24 = requireNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Test KT Twenty Four", 5, 24000)))
+        val t48 = requireNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Test KT Forty Eight", 5, 48000)))
         assertTrue(t24.isTest); assertFalse(t24.readOnly); assertTrue(t24.settings.isEmpty())
         assertEquals("Test KT Twenty Four", t24.caps.name); assertEquals(AddedDac.OFFERED_TYPES, t24.caps.types); assertEquals(5, t24.caps.bands)
         fun frames(p: KtMicroCodec.Plan) = p.frames.map { it.payload.toList() }
-        assertEquals(frames(planOn(requireNotNull(DeviceTarget.JCALLY_JM12.ktMicro))), frames(planOn(requireNotNull(t24.ktMicro))), "the JM12's frames (24000 Hz, EQ switch ON when it reads OFF) for the same profile")
+        assertEquals(frames(planOn(requireNotNull(TestDac.JCALLY_JM12.ktMicro))), frames(planOn(requireNotNull(t24.ktMicro))), "the JM12's frames (24000 Hz, EQ switch ON when it reads OFF) for the same profile")
         assertTrue(planOn(requireNotNull(t24.ktMicro)).frames.any { (it.payload[0].toInt() and 255) == 0x24 && (it.payload[6].toInt() and 255) == KtMicroCodec.EQ_ON }, "the switch write is in the plan")
-        assertEquals(frames(planOn(requireNotNull(DeviceTarget.MOONDROP_CHU_II_DSP.ktMicro))), frames(planOn(requireNotNull(t48.ktMicro))), "the CHU II DSP's frames for the same profile")
+        assertEquals(frames(planOn(requireNotNull(TestDac.MOONDROP_CHU_II_DSP.ktMicro))), frames(planOn(requireNotNull(t48.ktMicro))), "the CHU II DSP's frames for the same profile")
         // VERIFIED: the unit after SAVE holds the planned registers, and a new read compares equal
         val model = requireNotNull(t24.ktMicro)
         val unit = Kt(model)
@@ -103,10 +103,10 @@ class AddedKtTest {
         val seeds = listOf(seed("BASS BOOST", FilterType.LOW_SHELF, 105.0, 5.0), seed("TREBLE BOOST", FilterType.HIGH_SHELF, 7000.0, 4.0))
         fun frames(p: KtMicroCodec.Plan) = p.frames.map { it.payload.toList() }
         for ((added, relative) in listOf(
-            AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Test KT Twenty Four", 5, 24000) to DeviceTarget.JCALLY_JM12,
-            AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Test KT Forty Eight", 5, 48000) to DeviceTarget.MOONDROP_CHU_II_DSP,
+            AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Test KT Twenty Four", 5, 24000) to TestDac.JCALLY_JM12,
+            AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Test KT Forty Eight", 5, 48000) to TestDac.MOONDROP_CHU_II_DSP,
         )) {
-            val t = requireNotNull(DeviceTarget.forAdded(added))
+            val t = requireNotNull(TestDac.forAdded(added))
             val model = requireNotNull(t.ktMicro); val rel = requireNotNull(relative.ktMicro)
             // addedModel uses the JM12 limits at both rates. Check both template limits independently of the USB identities.
             assertEquals(ShelfLimits(-6.0, 6.0, 0.7, 1.0), model.shelfLimits)
@@ -124,9 +124,9 @@ class AddedKtTest {
             val tooMuch = seed("loud", FilterType.LOW_SHELF, 105.0, 8.0)
             val tooSharp = seed("sharp", FilterType.HIGH_SHELF, 7000.0, 3.0).let { it.copy(bands = it.bands.map { b -> b.copy(q = 1.5) }) }
             for (p in listOf(tooMuch, tooSharp)) {
-                val refused = DeviceTarget.JCALLY_JM12.issues(p)
+                val refused = KtMicroCodec.issues(requireNotNull(TestDac.JCALLY_JM12.ktMicro), p.copy(preampDb = 0.0))
                 assertTrue(refused.isNotEmpty(), "JM12 refuses ${p.name}")
-                assertEquals(refused, t.issues(p), "${p.name}: refused as on the JM12")
+                assertEquals(refused.map { it.replace(TestDac.JCALLY_JM12.ktMicro!!.name, model.name) }, t.issues(p), "${p.name}: refused as on the JM12")
                 assertFailsWith<IllegalArgumentException> { planOn(model, p) }
             }
             assertTrue(t.issues(profile.copy(bands = listOf(Band("a", FilterType.PEAK, 1000.0, 9.0, 1.0)))).isEmpty(), "a PEAK of +9 dB is within -12..+12")
@@ -148,7 +148,7 @@ class AddedKtTest {
         override fun delete(key: String) { files.remove(key) }
     }
 
-    private class KtProbe(model: KtMicroCatalog.Model) : ProbePort {
+    private class KtProbe(model: KtModelSpec) : ProbePort {
         val unit = Kt(model)
         var writes = 0
         override fun exchange(wire: ByteArray, timeoutMs: Int, match: (ByteArray) -> Boolean): ByteArray? {
@@ -163,7 +163,7 @@ class AddedKtTest {
     }
 
     private fun plan() = assertNotNull(UnknownProbe.plan(0x31B2, listOf(UnknownProbe.Hid(3, ktDescriptor)), false))
-    private val allegro get() = requireNotNull(DeviceTarget.ALLEGRO_MINI.ktMicro)
+    private val allegro get() = requireNotNull(TestDac.ALLEGRO_MINI.ktMicro)
     private val tap = UnknownTest.Consent.fromTap()
 
     @Test fun `a KT chip with another register layout and bands that are not bands are report only, and the factory states of the records pass`() {
@@ -280,7 +280,7 @@ class AddedKtTest {
         assertEquals("design rate 24000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, 0x0111, allegroName))
         assertEquals("design rate 24000 Hz: from the chip name KT-0211L, not measured on this product id", UnknownReport.rateNote(0x31B2, 0x0117, "Test KT"))
         assertEquals("design rate 48000 Hz: measured on this product id", UnknownReport.rateNote(0x31B2, 0x0113, "Test KT"))
-        assertEquals(if (KtDesignRates.KT_RATE_TESTER) 8 else 7, KtDesignRates.TABLE.size)
+        assertEquals(if (KtDesignRates.ktRateEnabled) 8 else 7, KtDesignRates.TABLE.size)
     }
 
     @Test fun exactKtIdentitiesAndSwitches() {
@@ -308,8 +308,8 @@ class AddedKtTest {
                 val added = assertNotNull(a)
                 assertEquals(24000, added.designRateHz)
                 assertTrue(UnknownTest.run(tap, p, unit, MemoryStore(), name, pid).passed)
-                assertTrue(assertNotNull(DeviceTarget.forAdded(added, ktRateTester = true)).isTest)
-                assertNull(DeviceTarget.forAdded(added, ktRateTester = false))
+                assertTrue(assertNotNull(TestDac.forAdded(added, ktRateTester = true)).isTest)
+                assertNull(TestDac.forAdded(added, ktRateTester = false))
             } else {
                 assertNull(a)
                 assertNotNull(UnknownTest.offer(read, p, name, pid))

@@ -129,6 +129,7 @@
       states: {
         idle: {
           head: "Add your DAC to Contour",
+          catalogError: "Could not load the supported device list. Reload the page before scanning.",
           desktopLine: "Plug in your USB DAC and press Check DAC. Works in Chrome and Edge — read-only by default.",
           graphOverlay: "Waiting for USB DAC · Chrome or Edge",
           footNote: "Read-only by default · No serial number · No account required",
@@ -1092,6 +1093,25 @@
     var nav = options.navigator !== undefined ? options.navigator : (win && win.navigator ? win.navigator : null);
     var fetchFn = options.fetch || (win && typeof win.fetch === "function" ? win.fetch.bind(win) : (typeof fetch === "function" ? fetch : null));
     var probeApi = options.probeApi || resolveDefaultProbeApi(win);
+
+    // Fetch on startup so the picker can still open directly from the user gesture.
+    // A missing catalog must never turn a supported DAC into an unknown probe target.
+    var catalogReady = null;
+    if (probeApi && probeApi.setKnownDevices && !probeApi.KNOWN_DEVICES.length) {
+      catalogReady = loadCatalog();
+    }
+
+    async function loadCatalog() {
+      try {
+        var init = { cache: "no-cache" };
+        if (win && win.AbortSignal && win.AbortSignal.timeout) init.signal = win.AbortSignal.timeout(10000);
+        var res = await fetchFn("/shared/known-devices.json", init);
+        if (!res.ok) return false;
+        probeApi.setKnownDevices(await res.json());
+        return true;
+      } catch (e) { return false; }
+    }
+
     var T = I18N.en;
     var dom = makeDomFactory(doc);
     var h = dom.el;
@@ -1424,6 +1444,19 @@
           h("span", { text: T.states.noWebHid.apkLinkText }),
           dom.iconArrow()
         ])
+      ];
+    }
+
+    function renderUpload() {
+      var input = h("input", { id: "in-report-file", type: "file" });
+      input.setAttribute("accept", ".json,application/json");
+      input.addEventListener("change", function () {
+        if (input.files && input.files[0]) return loadReportFile(input.files[0]);
+      });
+      return [
+        renderHead(T.hero.eyebrow, T.hero.appHead, "", "", "mute"),
+        h("label", { htmlFor: input.id, text: "Choose the Contour report (.json) saved from the share menu." }),
+        input
       ];
     }
 
@@ -2259,7 +2292,8 @@
       if (!card) return;
       clearNode(card);
       var nodes;
-      if (state.phase === "noWebHid") nodes = renderNoWebHid();
+      if (state.phase === "upload") nodes = renderUpload();
+      else if (state.phase === "noWebHid") nodes = renderNoWebHid();
       else if (state.phase === "incomplete") nodes = renderIncomplete();
       else if (state.phase === "reading") nodes = renderReading();
       else if (state.phase === "alreadySupported") nodes = renderAlreadySupported();
@@ -2275,6 +2309,7 @@
       else if (state.phase === "sent") nodes = renderSent();
       else nodes = renderIdle();
 
+      if (state.phase === "incomplete" && uploadMode()) nodes = renderUpload().concat(nodes.slice(1, 2));
       if (needsRestore() && (state.phase === "finish" || state.phase === "sent")) nodes.unshift(renderEmergencyRestoreBox());
       for (var i = 0; i < nodes.length; i++) {
         if (nodes[i]) card.appendChild(nodes[i]);
@@ -2371,6 +2406,12 @@
     var handleCheckDac = sessionOperation(async function () {
       if (!hasWebHid() || !probeApi || typeof probeApi.probeDevice !== "function") {
         state.phase = "noWebHid";
+        render();
+        return;
+      }
+      if (catalogReady && !(await catalogReady)) {
+        state.phase = "idle";
+        state.idleNotice = T.states.idle.catalogError;
         render();
         return;
       }
@@ -2669,21 +2710,53 @@
 
     /* ---------- Initialization & Hash Handoff ---------- */
 
+    function uploadMode() {
+      return !!(win && win.location && /(?:^\?|&)upload=1(?:&|$)/.test(win.location.search || ""));
+    }
+
+    async function loadReportFile(file) {
+      if (state.sessionBusy || needsRestore()) return;
+      var request = ++hashRequest;
+      var checked;
+      try {
+        if (!file || !/^contour-report-[\w-]+(?: ?\((?:[1-9]|[12][0-9]|3[0-2])\))?\.json$/i.test(file.name) || file.size > 256 * 1024)
+          throw new Error("Invalid report file");
+        var text = await new Promise(function (resolve, reject) {
+          var reader = new win.FileReader();
+          reader.onerror = reader.onabort = reject;
+          reader.onload = function () { resolve(reader.result); };
+          reader.readAsText(file, "UTF-8");
+        });
+        var raw = probeApi.stripPii(JSON.parse(text));
+        if (raw.src !== "app") throw new Error("Invalid report source");
+        checked = probeApi.validateReport(raw);
+      } catch (e) {
+        checked = { ok: false };
+      }
+      return showHandoff(request, checked);
+    }
+
     async function startFromHashOrBrowser(explicitHash) {
       if (state.sessionBusy || needsRestore()) return state;
       var request = ++hashRequest;
       syncThemeButton();
       var hash = explicitHash !== undefined ? String(explicitHash) : String((win && win.location && win.location.hash) || "");
 
+      if (catalogReady && !(await catalogReady)) state.idleNotice = T.states.idle.catalogError;
+      if (request !== hashRequest) return state;
       var decoded = hash.length >= 2 && probeApi && typeof probeApi.decodeFragment === "function"
         ? await probeApi.decodeFragment(hash) : null;
+      return showHandoff(request, decoded);
+    }
+
+    function showHandoff(request, decoded) {
       if (request !== hashRequest || state.sessionBusy || needsRestore()) return state;
       clearSubmission();
       state.report = null;
       state.verifyResult = null;
       state.probeResult = null;
       if (decoded === null) {
-        state.phase = hasWebHid() ? "idle" : "noWebHid";
+        state.phase = uploadMode() ? "upload" : hasWebHid() ? "idle" : "noWebHid";
       } else if (!decoded.ok || !decoded.report) {
         state.phase = "incomplete";
       } else {

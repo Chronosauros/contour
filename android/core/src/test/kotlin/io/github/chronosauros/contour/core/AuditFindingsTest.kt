@@ -26,21 +26,21 @@ class AuditFindingsTest {
         }
         for (type in listOf(FilterType.LOW_SHELF, FilterType.HIGH_SHELF)) {
             val b = steepShelf.copy(type = type, gainDb = -12.0)
-            for (t in listOf(DeviceTarget.TRN, DeviceTarget.SPACE_2, DeviceTarget.DAWN_PRO_2))
+            for (t in listOf(TestDac.TRN, TestDac.SPACE_2, TestDac.DAWN_PRO_2))
                 assertEquals(emptyList(), DeviceFit.blockIssues(t, profile(b, preamp = 0.0)), t.caps.name)
-            assertTrue(DeviceTarget.AFUL_EMBER_01.issues(profile(b, preamp = 0.0)).isNotEmpty())
+            assertTrue(TestDac.AFUL_EMBER_01.issues(profile(b, preamp = 0.0)).isNotEmpty())
         }
-        for (p in listOf(DeviceProtocol.SCHEME_15, DeviceProtocol.SCHEME_16, DeviceProtocol.SCHEME_18_SHELVES)) {
+        for (p in listOf(WalkCase.SCHEME_15, WalkCase.SCHEME_16, WalkCase.SCHEME_18_SHELVES)) {
             assertTrue(!p.caps.wrapQ30 && !p.caps.qShelfFallback && !p.caps.qHighShelfFallback, p.name)
             assertTrue(!p.caps.acceptsQ(FilterType.HIGH_SHELF, 8.0))
         }
         val shelf = steepShelf.copy(q = 0.71)
-        assertEquals(257, WalkPlay.bandWrite(0, shelf, DeviceTarget.SPACE_2.caps).registers().q256)
-        assertEquals(182, WalkPlay.bandWrite(0, shelf.copy(type = FilterType.PEAK), DeviceTarget.SPACE_2.caps).registers().q256)
+        assertEquals(257, WalkPlay.bandWrite(0, shelf, TestDac.SPACE_2.caps).registers().q256)
+        assertEquals(182, WalkPlay.bandWrite(0, shelf.copy(type = FilterType.PEAK), TestDac.SPACE_2.caps).registers().q256)
     }
 
     @Test fun fiioKeepsPreampIndependentAndPadsForeignDisabledFilters() {
-        val target = DeviceTarget.MELODY
+        val target = TestDac.MELODY
         val cfg = requireNotNull(target.fiio)
         val codec = FiioCodec(cfg)
         val active = Band("a", FilterType.PEAK, 1000.0, -24.0, 1.0)
@@ -60,23 +60,23 @@ class AuditFindingsTest {
         for (type in listOf(FilterType.LOW_SHELF, FilterType.HIGH_SHELF)) {
             val band = Band("x", type, if (type == FilterType.LOW_SHELF) 320.0 else 2560.0, -4.0, 8.0)
             val eq = profile(band, preamp = -6.0)
-            for (t in listOf(DeviceTarget.KA15, DeviceTarget.TINY_A, DeviceTarget.FIIO_JIEZI, DeviceTarget.SPACE_2, DeviceTarget.DAWN_PRO_2))
+            for (t in listOf(TestDac.KA15, TestDac.TINY_A, TestDac.FIIO_JIEZI, TestDac.SPACE_2, TestDac.DAWN_PRO_2))
                 assertTrue(t.issues(eq).isNotEmpty(), t.caps.name)
-            for (t in listOf(DeviceTarget.MAX, DeviceTarget.TRN, DeviceTarget.MELODY)) {
+            for (t in listOf(TestDac.MAX, TestDac.TRN, TestDac.MELODY)) {
                 assertEquals(emptyList(), DeviceFit.blockIssues(t, eq), t.caps.name)
                 assertTrue(t.issues(profile(band.copy(q = 8.001))).isNotEmpty())
                 for (other in listOf(FilterType.PEAK, FilterType.LOW_PASS))
                     assertEquals(0.1..10.0, t.qRange(other))
             }
-            for (p in listOf(DeviceProtocol.MAX, DeviceProtocol.TRN)) {
+            for (p in listOf(WalkCase.MAX, WalkCase.TRN)) {
                 val write = (p.plan(eq) as DevicePlan.Ready).bands.first()
                 assertEquals(2896, write.registers().q256)
                 val regs = (p.plan(eq) as DevicePlan.Ready).bands.map { it.registers() }
-                assertTrue(!DeviceProtocol.SCHEME_16.matches(eq, regs, -6))
+                assertTrue(!WalkCase.SCHEME_16.matches(eq, regs, -6))
                 val decoded = WalkPlay.intendedQ(2896, type, p.caps)
                 assertEquals(2896, WalkPlay.bandWrite(0, band.copy(q = decoded), p.caps).registers().q256)
             }
-            val codec = FiioCodec(requireNotNull(DeviceTarget.MELODY.fiio))
+            val codec = FiioCodec(requireNotNull(TestDac.MELODY.fiio))
             fun plan(b: Band) = codec.planOnExplicitSend(listOf(b), -6.0, 160, true).expected
             val held = plan(band)
             assertEquals(1131, held.bands.single().qHundredths)
@@ -90,16 +90,16 @@ class AuditFindingsTest {
             for (other in listOf(FilterType.PEAK, FilterType.LOW_PASS))
                 assertFailsWith<IllegalArgumentException> { plan(band.copy(type = other, q = 10.01)) }
         }
-        assertTrue(!DeviceTarget.K13.caps.acceptsQ(FilterType.PEAK, 8.0))
+        assertTrue(!TestDac.K13.caps.acceptsQ(FilterType.PEAK, 8.0))
     }
 
     @Test fun retroTransportDoesNotBorrowUsbOnlyTypes() {
-        assertTrue(FilterType.ALL_PASS in DeviceTarget.RETRO_NANO.caps.types)
-        assertTrue(FilterType.ALL_PASS !in DeviceTarget.RETRO_NANO_BT.caps.types)
-        assertEquals(1.0, DeviceTarget.RETRO_NANO.preampStep)
-        assertEquals(1.0, DeviceTarget.FIIO_JIEZI.preampStep)
-        assertEquals(0.1, DeviceTarget.RETRO_NANO_BT.preampStep)
-        assertEquals(DeviceTarget.RETRO_NANO, DeviceTarget.RETRO_NANO_BT.ofRecordIdentity)
+        assertTrue(FilterType.ALL_PASS in TestDac.RETRO_NANO.caps.types)
+        assertTrue(FilterType.ALL_PASS !in TestDac.RETRO_NANO_BT.caps.types)
+        assertEquals(1.0, TestDac.RETRO_NANO.preampStep)
+        assertEquals(1.0, TestDac.FIIO_JIEZI.preampStep)
+        assertEquals(0.1, TestDac.RETRO_NANO_BT.preampStep)
+        assertEquals(TestDac.RETRO_NANO, TestDac.RETRO_NANO_BT.ofRecordIdentity)
     }
 
     /** LOW SHELF +12 dB at Q 6 is inside the Dawn Pro 2's ranges (shelf Q up to 7.07) and has no real slope solution: (A + 1/A)(1/Q - 1) + 2 < 0. */
@@ -107,20 +107,20 @@ class AuditFindingsTest {
 
     @Test
     fun dawnUsesRegisterQOnAutoAndManual() {
-        assertEquals(emptyList(), DeviceTarget.DAWN_PRO_2.issues(profile(steepShelf)))
-        assertEquals(emptyList(), DeviceTarget.DAWN_PRO_2.issues(profile(steepShelf, preamp = 0.0)))
+        assertEquals(emptyList(), TestDac.DAWN_PRO_2.issues(profile(steepShelf)))
+        assertEquals(emptyList(), TestDac.DAWN_PRO_2.issues(profile(steepShelf, preamp = 0.0)))
         // an issue found before the preamp is still the one reported
-        val alsoOutOfRange = DeviceTarget.DAWN_PRO_2.issues(profile(steepShelf, Band("b", FilterType.PEAK, 1000.0, 12.5, 1.0)))
+        val alsoOutOfRange = TestDac.DAWN_PRO_2.issues(profile(steepShelf, Band("b", FilterType.PEAK, 1000.0, 12.5, 1.0)))
         assertTrue(alsoOutOfRange.any { it.startsWith("Band 2: gain") }, "$alsoOutOfRange")
     }
 
     @Test
     fun `a profile that plans cleanly keeps its issues exactly`() {
         val pk = Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0)
-        assertEquals(emptyList(), DeviceTarget.DAWN_PRO_2.issues(profile(pk)))
-        assertEquals(emptyList(), DeviceTarget.DAWN_PRO_2.issues(profile(pk, preamp = -3.0)))
-        assertTrue(DeviceTarget.DAWN_PRO_2.issues(profile(pk, preamp = 1.0)).single().startsWith("Pregain"))
-        assertEquals(emptyList(), DeviceTarget.ALLEGRO_MINI.issues(profile(pk)))
+        assertEquals(emptyList(), TestDac.DAWN_PRO_2.issues(profile(pk)))
+        assertEquals(emptyList(), TestDac.DAWN_PRO_2.issues(profile(pk, preamp = -3.0)))
+        assertTrue(TestDac.DAWN_PRO_2.issues(profile(pk, preamp = 1.0)).single().startsWith("Pregain"))
+        assertEquals(emptyList(), TestDac.ALLEGRO_MINI.issues(profile(pk)))
     }
 
     @Test

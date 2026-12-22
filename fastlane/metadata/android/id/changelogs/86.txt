@@ -1,0 +1,5 @@
+Beta pertama Contour yang dibangun ulang. Bagian yang berkomunikasi dengan DAC kini ditulis ulang, jadi mohon periksa DAC Anda: kirim profil, cabut DAC, colokkan lagi, lalu lihat apakah EQ tetap tersimpan.
+
+Impor: Contour kini mempertahankan setiap filter dari file apa adanya. Jika DAC tidak mendukung salah satunya, Contour memberi tahu Anda dan memblokir pengiriman sampai filter itu diubah.
+
+Pemilik JCALLY PJ3 dan FreeDSP Mini: saya tidak punya kedua DAC ini, jadi laporan Anda sangat membantu.

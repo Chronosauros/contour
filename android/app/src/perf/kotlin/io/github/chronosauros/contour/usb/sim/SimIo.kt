@@ -1,43 +1,32 @@
 package io.github.chronosauros.contour.usb.sim
 
-import io.github.chronosauros.contour.core.DeviceTarget
-import io.github.chronosauros.contour.core.native.NativeHidReports
+import io.github.chronosauros.contour.core.native.NativeHidReports.Kind
 import io.github.chronosauros.contour.core.native.NativePort
-import io.github.chronosauros.contour.usb.HidIo
+import io.github.chronosauros.contour.device.*
+import java.io.IOException
 
-/**
- * The connection of a simulated DAC (review builds): the [HidIo] the sessions talk to, answered by [dac] instead of a USB endpoint. A report goes in, the DAC's answer comes straight
- * back, so no queue of input reports builds up. [guard] is the session guard of the operation, as on a real connection.
- */
-internal class SimIo(private val target: DeviceTarget, private val dac: NativePort, private val guard: () -> Unit) : HidIo {
-    /** The Protocol Micro, Max and TRN are opened the old way (plain reports); everything else is descriptor-proven (native). */
-    override val isNative: Boolean get() = target.walkplay == null
-    override fun nativePayloadSize(id: Int, kind: NativeHidReports.Kind): Int = dac.payloadSize(id, kind)
-    override fun checkSession() = guard()
-    override fun receive(timeoutMs: Int): ByteArray? = null
-
-    override fun send(report: ByteArray) = dac.send(report[0].toInt() and 255, NativeHidReports.Kind.OUTPUT, report.copyOfRange(1, report.size))
-
-    override fun requestOnce(report: ByteArray, matches: (ByteArray) -> Boolean): ByteArray {
-        val id = report[0].toInt() and 255
-        checkSession()
-        val reply = dac.request(id, report.copyOfRange(1, report.size)) { matches(byteArrayOf(id.toByte()) + it) }
-        checkSession()
-        return byteArrayOf(id.toByte()) + reply
+/** Only the fake register bank is synchronous. Real drivers and guards see a ReportLink. */
+internal class SimIo(private val dac: NativePort, private val checkOpen: () -> Unit) : ReportLink {
+    override val capabilities = LinkCapabilities(true, true) { id, kind ->
+        if (dac is SimFiio) 63 else dac.payloadSize(id, Kind.valueOf(kind.name))
     }
 
-    override fun sendNative(id: Int, kind: NativeHidReports.Kind, payload: ByteArray) {
-        checkSession()
-        dac.send(id, kind, payload)
-        checkSession()
+    override suspend fun send(reportId: Int, kind: ReportKind, payload: ByteArray) {
+        checkOpen()
+        dac.send(reportId, Kind.valueOf(kind.name), payload)
     }
 
-    override fun requestNative(id: Int, payload: ByteArray, matches: (ByteArray) -> Boolean): ByteArray {
-        checkSession()
-        return dac.request(id, payload, matches).also { checkSession() }
+    override suspend fun request(reportId: Int, payload: ByteArray, timeoutMs: Int,
+                                 matches: (ByteArray) -> Boolean): ByteArray {
+        checkOpen()
+        return try { dac.request(reportId, payload, matches) }
+        catch (e: IOException) { throw LinkTimeoutException("No simulated reply", e) }
     }
 
-    override fun classRequest(toDevice: Boolean, request: Int, value: Int, entity: Int, data: ByteArray): Int = dac.classRequest(toDevice, request, value, entity, data)
-
-    override fun close() {}
+    override suspend fun getReport(reportId: Int, kind: ReportKind): ByteArray? = null
+    override suspend fun classRequest(req: ClassRequest): Int {
+        checkOpen()
+        return dac.classRequest(!req.input, req.request, req.value, req.index ushr 8, req.data)
+    }
+    override suspend fun pause(ms: Int) = checkOpen()
 }

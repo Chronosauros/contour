@@ -10,15 +10,15 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The NiceHCK Octave (3302:39C3, WalkPlay SchemeNo18) behind [AddedDacs.OCTAVE_SHELF_TESTER]: PEAK, LOW and HIGH SHELF with the gain register of a shelf at half of the intended gain, as the AFUL EMBER-01 needs
+ * The NiceHCK Octave (3302:39C3, WalkPlay SchemeNo18) behind [AddedDacs.octaveShelfEnabled]: PEAK, LOW and HIGH SHELF with the gain register of a shelf at half of the intended gain, as the AFUL EMBER-01 needs
  * (dac-lab run 2026-12-06-aful-ember-01-walkplay-shelves). Nobody has measured an Octave: the two profiles at the end are what its tester listens to.
  */
 class OctaveShelfTest {
     private val octave = AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, AddedDacs.OCTAVE_PID, "Octave", 10)
     private val litz = AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39A4, "Litz", 10)
     private fun profile(vararg bands: Band, preamp: Double? = 0.0) = Profile("id", "t", bands = bands.toList(), preampDb = preamp, createdAt = 0, updatedAt = 0)
-    private fun target(a: AddedDac, switch: Boolean) = assertNotNull(DeviceTarget.forAdded(a, octaveShelf = switch))
-    private fun planned(t: DeviceTarget, p: Profile) = t.walkplay!!.plan(p.bands, p.preampDb, t.caps).let { assertNotNull(it as? DevicePlan.Ready, "the profile is sent: $it ${p.bands}") }
+    private fun target(a: AddedDac, switch: Boolean) = assertNotNull(TestDac.forAdded(a, octaveShelf = switch))
+    private fun planned(t: TestDac, p: Profile) = t.walkplay!!.plan(p.bands, p.preampDb, t.caps).let { assertNotNull(it as? DevicePlan.Ready, "the profile is sent: $it ${p.bands}") }
 
     @Test fun `the Octave offers PEAK and both shelves while the switch is true and PEAK alone when it is false - Litz and every other SchemeNo18 stay at PEAK`() {
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), octave.offeredTypes(true))
@@ -26,7 +26,7 @@ class OctaveShelfTest {
         assertEquals(AddedDac.OFFERED_TYPES, target(octave, true).caps.types)
         assertEquals(setOf(FilterType.PEAK), target(octave, false).caps.types)
         // the switch as shipped is the one the property follows
-        assertEquals(octave.offeredTypes(AddedDacs.OCTAVE_SHELF_TESTER), octave.offeredTypes)
+        assertEquals(octave.offeredTypes(AddedDacs.octaveShelfEnabled), octave.offeredTypes)
         // Litz 39A4 (hand-written, InferredAddableDacs) and every other product id of SchemeNo18, either way
         assertTrue(0x39A4 in InferredAddableDacs.SCHEME_18)
         for (pid in AddableDacs.SCHEME_18 + InferredAddableDacs.SCHEME_18) if (pid != AddedDacs.OCTAVE_PID) for (sw in listOf(true, false)) {
@@ -65,7 +65,7 @@ class OctaveShelfTest {
         assertEquals(-10 * 256, peak.bands[0].registers().gain256)
         // a DAC that gave back a shelf at the full register (the Octave does not double, or the same EQ written without the scale) is another EQ: that is LOST, and it is the only way to it
         val sent = profile(Band("a", FilterType.LOW_SHELF, 500.0, -10.0, 0.707))
-        val unscaled = assertNotNull(DeviceProtocol.SCHEME_16.plan(sent.bands, 0.0) as? DevicePlan.Ready)
+        val unscaled = assertNotNull(WalkCase.SCHEME_16.plan(sent.bands, 0.0) as? DevicePlan.Ready)
         assertEquals(-10 * 256, unscaled.bands[0].registers().gain256)
         assertFalse(t.walkplay!!.matches(sent, unscaled.bands.map { it.registers() }, 0))
     }

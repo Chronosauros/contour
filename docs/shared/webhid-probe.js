@@ -6,7 +6,7 @@
   timeouts. Everything here is data-in / data-out; the page decides what to show.
 
   What it does
-    1. KNOWN_DEVICES / findKnownDevice: every device of devices/*.json that has a device page (a device Contour already supports needs no probe); the records of TESTER_ONLY in android/tools/site/devices/gen_device_pages.py are left out in the release.
+    1. KNOWN_DEVICES / findKnownDevice: stable USB identities from known-devices.json, loaded before the first scan.
     2. isDeviceBlocked, matchFamilyGate, isPlainAdapter: which device gets NO frame at all, and which one passes the gate of a family
        (VID AND the shape of the WebHID report descriptor: report id, Output/Input size in one collection, usage page).
     3. validateFrame: the runtime check that runs on EVERY frame right before device.sendReport() - never a report id other than the family's,
@@ -218,37 +218,25 @@
   /* the catalog of supported DACs (every record of devices/*.json)                                                                   */
   /* ================================================================================================================================ */
 
-  var KNOWN_DEVICES = deepFreeze([
-    { id: "aful-ember-01", name: "AFUL EMBER-01", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x44D9, productName: "AFUL EMBER-01", matchByName: true, nameAliases: [] },
-    { id: "crinear-protocol-max", name: "CrinEar Protocol Max", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43CC, productName: "Protocol Max", matchByName: false, nameAliases: [] },
-    { id: "crinear-protocol-micro", name: "CrinEar Protocol Micro", family: "walkplay", status: "stable", bands: 8, vid: 0x3302, pid: 0xC20F, productName: "unknown", matchByName: false, nameAliases: [] },
-    { id: "epz-tp65", name: "EPZ TP65", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x4325, productName: "TP65", matchByName: true, nameAliases: [] },
-    { id: "fosi-audio-ds3", name: "Fosi Audio DS3", family: "fosi", status: "stable", bands: 32, vid: 0x152A, pid: 0x889B, productName: "Fosi Audio DS3", matchByName: true, nameAliases: [], altIds: [{ vid: 0x20B1, pid: 0x80D5, productName: "Fosi Audio DS3" }] },
-    { id: "fiio-air-link", name: "FiiO Air Link", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0158, productName: "FIIO Air Link", matchByName: true, nameAliases: [], altIds: [{ pid: 0x4033, productName: "FIIO Air Link" }] },
-    { id: "fiio-ja11", name: "FiiO JadeAudio JA11", family: "fiio", status: "stable", bands: 5, vid: 0x2972, pid: 0x0102, productName: "JadeAudio JA11", matchByName: true, nameAliases: [], altIds: [{ pid: 0x0101, productName: "JadeAudio JA11" }] },
-    { id: "fiio-jiezi", name: "FiiO JadeAudio JIEZI", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0151, productName: "JadeAudio JIEZI", matchByName: true, nameAliases: [], altIds: [{ pid: 0x0150, productName: "JadeAudio JIEZI" }] },
-    { id: "fiio-k13-r2r", name: "FiiO K13 R2R", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0120, productName: "FIIO K13 R2R", matchByName: false, nameAliases: [] },
-    { id: "fiio-ka15", name: "FiiO KA15", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0104, productName: "FIIO KA15", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0103, productName: "FIIO KA15" }] },
-    { id: "hi-max", name: "TTGK Technology Hi-MAX", family: "walkplay", status: "stable", bands: 8, vid: 0x3302, pid: 0x12CA, productName: "Hi-MAX", matchByName: true, nameAliases: [] },
-    { id: "jcally-jm12", name: "JCally JM12", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0111, productName: "KT02H20 HIFI Audio", matchByName: true, nameAliases: [] },
-    { id: "kiwi-ears-ad1", name: "Kiwi Ears AD1", family: "ktmicro", status: "stable", bands: 5, vid: 0x3302, pid: 0x20E3, productName: "AD1", matchByName: true, nameAliases: [] },
-    { id: "kiwi-ears-ad1-pro", name: "Kiwi Ears AD1 Pro", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0113, productName: "Kiwi Ears AD1 Pro", matchByName: true, nameAliases: [] },
-    { id: "kiwi-ears-allegro-mini", name: "Kiwi Ears Allegro Mini", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0111, productName: "Kiwi Ears-Allegro Mini", matchByName: true, nameAliases: ["Kiwi Ears Allegro Mini"] },
-    { id: "letshuoer-lc01", name: "LETSHUOER LC01", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43EF, productName: "LC01", matchByName: true, nameAliases: [] },
-    { id: "moondrop-chu-ii-dsp", name: "Moondrop CHU II DSP", family: "ktmicro", status: "stable", bands: 5, vid: 0x31B2, pid: 0x0113, productName: "Chu2 DSP", matchByName: true, nameAliases: [] },
-    { id: "moondrop-dawn-pro-2", name: "Moondrop Dawn Pro 2", family: "moondrop", status: "stable", bands: 8, vid: 0x35D8, pid: 0x011D, productName: "DAWN PRO2", matchByName: true, nameAliases: [] },
-    { id: "moondrop-dusk", name: "Moondrop DUSK-SP", family: "moondrop-gen1", status: "stable", bands: 9, vid: 0x35D8, pid: 0x1499, productName: "DUSK-SP", matchByName: true, nameAliases: [] },
-    { id: "moondrop-echo-a", name: "Moondrop Echo-A", family: "walkplay", status: "records-only", bands: 8, vid: 0x3302, pid: 0x12C5, productName: "ECHO-A", matchByName: false, nameAliases: [] },
-    { id: "moondrop-freedsp-mini", name: "Moondrop FreeDSP Mini", family: "moondrop", status: "stable", bands: 8, vid: 0x35D8, pid: 0x98D4, productName: "FreeDSP Mini", matchByName: false, nameAliases: [] },
-    { id: "moondrop-may", name: "Moondrop MAY", family: "moondrop-gen1", status: "stable", bands: 9, vid: 0x35D8, pid: 0x1497, productName: "MAY", matchByName: true, nameAliases: [] },
-    { id: "nicehck-octave", name: "NiceHCK Octave", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x39C3, productName: "Octave", matchByName: true, nameAliases: [] },
-    { id: "snowsky-melody", name: "SnowSky Melody", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0126, productName: "SNOWSKY Melody", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0127, productName: "SNOWSKY Melody" }] },
-    { id: "snowsky-retro-nano", name: "SnowSky RETRO NANO", family: "fiio", status: "stable", bands: 10, vid: 0x0A12, pid: 0x4007, productName: "RETRO NANO", matchByName: true, nameAliases: [] },
-    { id: "snowsky-tiny-a", name: "SnowSky Tiny A", family: "fiio", status: "stable", bands: 10, vid: 0x2972, pid: 0x0147, productName: "SNOWSKY TINY A", matchByName: false, nameAliases: [], altIds: [{ pid: 0x0146, productName: "SNOWSKY TINY A" }] },
-    { id: "tanchjim-space-ii", name: "TANCHJIM SPACE II", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x4381, productName: "TANCHJIM-SPACE II", matchByName: true, nameAliases: [] },
-    { id: "trn-black-pearl", name: "TRN Black Pearl", family: "walkplay", status: "stable", bands: 10, vid: 0x3302, pid: 0x43E8, productName: "TE-C", matchByName: false, nameAliases: [] },
-    { id: "truthear-keyx", name: "Truthear KEYX", family: "walkplay", status: "stable", bands: 8, vid: 0x3302, pid: 0x4362, productName: "Truthear KEYX", matchByName: true, nameAliases: [] }
-  ]);
+  var KNOWN_DEVICES = Object.freeze([]);
+
+  function setKnownDevices(list) {
+    function validId(id) { return Number.isInteger(id) && id >= 0 && id <= 0xFFFF; }
+    function validAlt(a) {
+      return a && (a.vid === undefined || validId(a.vid)) && validId(a.pid) && typeof a.productName === "string";
+    }
+    if (!Array.isArray(list) || !list.length || !list.every(function (d) {
+      return d && typeof d.id === "string" && typeof d.name === "string" && validId(d.vid) && validId(d.pid) &&
+        typeof d.productName === "string" && typeof d.matchByName === "boolean" && Array.isArray(d.nameAliases) &&
+        (d.altIds === undefined || (Array.isArray(d.altIds) && d.altIds.every(validAlt)));
+    })) throw new Error("Invalid device catalog");
+    KNOWN_DEVICES = deepFreeze(list);
+  }
+
+  if (typeof module === "object" && module && module.exports) {
+    var fs = require("fs"), path = require("path");
+    setKnownDevices(JSON.parse(fs.readFileSync(path.join(__dirname, "known-devices.json"), "utf8")));
+  }
 
   /**
    * The record of a device Contour already supports, or null. matchByName: VID and PID and the exact USB product name (the record's productName or one
@@ -1623,7 +1611,8 @@
   var OP_NAME = /^[A-Za-z0-9_.-]{1,24}$/;
   var TYPE_NAME = /^[A-Z0-9_]{1,16}$/;
   var VERIFY_STATUS = ["passed", "ok", "failed", "readback-mismatch", "restore-mismatch", "error", "skipped"];
-  var PII_KEYS = ["credit", "contact", "email", "serial", "serialnumber", "profiles"];
+  var PII_KEYS = ["credit", "contact", "email", "serial", "serialnumber", "profiles",
+    "mac", "macaddress", "btaddress", "address", "slotnames", "path", "filepath", "proto"];
 
   function SchemaError(path) { this.path = path; }
   function bad(path) { throw new SchemaError(path); }
@@ -1824,6 +1813,42 @@
   }
 
   /** Validates a v2 report and returns a clean copy (whitelist: whatever else the input holds, personal data included, is dropped): { ok, report } or { ok: false, reason }. */
+  // The upload controller and the API use the same schema. Keep only wire data,
+  // never user-supplied labels or arbitrary metadata. No truncation on overflow.
+  function checkReplay(replay) {
+    if (!isObj(replay) || replay.format !== "contour-replay-v1" ||
+        !Array.isArray(replay.frames) || replay.frames.length > 2048) bad("replay");
+    var frames = replay.frames.map(function (f) {
+      if (!isObj(f)) bad("replay.frame");
+      var out = {};
+      ["op", "mode"].forEach(function (k) {
+        if (typeof f[k] !== "string" || !/^[a-zA-Z0-9_-]{1,32}$/.test(f[k])) bad("replay." + k);
+        out[k] = f[k];
+      });
+      if (f.transport !== undefined) {
+        if (["USB_HID", "BT_RFCOMM", "BLE_GATT"].indexOf(f.transport) < 0) bad("replay.transport");
+        out.transport = f.transport;
+      }
+      if (f.reportId !== undefined) out.reportId = int(f.reportId, 0, 255, "replay.reportId");
+      if (f.dir !== undefined) {
+        if ((f.dir !== "TX" && f.dir !== "RX") || f[f.dir.toLowerCase()] === undefined) bad("replay.dir");
+        out.dir = f.dir;
+      }
+      if (f.tx === undefined && f.rx === undefined) bad("replay.payload");
+      ["tx", "rx"].forEach(function (k) {
+        if (f[k] === undefined) return;
+        if (typeof f[k] !== "string" || !/^(?:[0-9a-fA-F]{2}(?: [0-9a-fA-F]{2})*|(?:[0-9a-fA-F]{2})*)$/.test(f[k]))
+          bad("replay." + k);
+        out[k] = f[k];
+      });
+      ["gapMs", "elapsedMs"].forEach(function (k) {
+        if (f[k] !== undefined) out[k] = int(f[k], 0, Number.MAX_SAFE_INTEGER, "replay." + k);
+      });
+      return out;
+    });
+    return { format: replay.format, frames: frames };
+  }
+
   function validateReport(raw) {
     try {
       var r = stripPii(raw);
@@ -1841,10 +1866,26 @@
       if (!absent(u.hid)) usb.hid = checkHid(u.hid, "usb.hid");
       var out = { v: 2, src: r.src, usb: usb, probe: checkProbe(r.probe, "probe") };
       if (!absent(r.verify)) out.verify = checkVerify(r.verify, "verify");
+      if (r.src === 'app' && r.trial && typeof r.trial === 'object') {
+        const trial = {};
+        for (const k of ['build', 'sendBuild', 'coldBuild', 'slot']) {
+          if (Number.isSafeInteger(r.trial[k]) && r.trial[k] >= 0) trial[k] = r.trial[k];
+        }
+        if (typeof r.trial.ver === 'string' && /^[0-9][0-9A-Za-z.+_-]{0,31}$/.test(r.trial.ver)) trial.ver = r.trial.ver;
+        for (const k of ['attempt', 'unit', 'sendUnit', 'coldUnit', 'before', 'test', 'back', 'restore', 'restored']) {
+          if (typeof r.trial[k] === 'string' && /^[0-9a-f]{32,74}$/.test(r.trial[k])) trial[k] = r.trial[k];
+        }
+        for (const k of ['sendFw', 'coldFw']) {
+          if (typeof r.trial[k] === 'string' && /^[0-9]{1,6}\.[0-9]{1,6}$/.test(r.trial[k])) trial[k] = r.trial[k];
+        }
+        if (['same', 'none', 'changed'].includes(r.trial.unitCheck)) trial.unitCheck = r.trial.unitCheck;
+        out.trial = trial;
+      }
       if (r.src === "app" && !absent(r.replug)) out.replug = checkReplug(r.replug, "replug");
       var answers = cleanAnswers(r.answers);
       if (answers) out.answers = answers;
       out.env = checkEnv(r.env, r.src, "env");
+      if (r.replay !== undefined) out.replay = checkReplay(r.replay);
       return { ok: true, report: out };
     } catch (e) {
       if (e instanceof SchemaError) return { ok: false, reason: "schema:" + e.path };
@@ -2004,7 +2045,8 @@
     MAX_ATTEMPTS: MAX_ATTEMPTS,
     MAX_FRAGMENT: MAX_FRAGMENT,
     FAMILIES: FAMILIES,
-    KNOWN_DEVICES: KNOWN_DEVICES,
+    get KNOWN_DEVICES() { return KNOWN_DEVICES; },
+    setKnownDevices: setKnownDevices,
     TEST_BAND: TEST_BAND,
     ProbeSafetyError: ProbeSafetyError,
     computeIir: computeIir,
@@ -2021,6 +2063,7 @@
     createVerifySession: createVerifySession,
     runSafeWriteTest: runSafeWriteTest,
     buildReport: buildReport,
+    checkReplay: checkReplay,
     validateReport: validateReport,
     stripPii: stripPii,
     cleanAnswers: cleanAnswers,

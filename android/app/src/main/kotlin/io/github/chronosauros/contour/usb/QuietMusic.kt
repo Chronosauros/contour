@@ -28,7 +28,7 @@ import kotlin.random.Random
 internal class QuietMusic(private val context: Context) {
     private val audio: AudioManager? = context.getSystemService(AudioManager::class.java)
 
-    /** [testLevel]: the review hook's own noise peak in dBFS before the alarm volume (DeviceController.quietTest), null = the level of a real write. Runs [write] as the class says. Null = nothing was written: the phone shows no output for the DAC, the media stream could not be muted, or the noise did not run. [device] null (the simulated DAC): the write alone. */
+    /** [testLevel]: the review hook's own noise peak in dBFS before the alarm volume, null = the level of a real write. Runs [write] as the class says. Null = nothing was written: the phone shows no output for the DAC, the media stream could not be muted, or the noise did not run. [device] null (the simulated DAC): the write alone. */
     suspend fun <T : Any> during(device: UsbDevice?, testLevel: Float? = null, write: suspend () -> T): T? {
         if (device == null) return write()
         val am = audio ?: return null

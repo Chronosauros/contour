@@ -28,7 +28,7 @@ class AddedShelfReadTest {
     private fun withLowPass() = peaks().copy(bands = peaks().bands + Band("s", FilterType.LOW_PASS, 5000.0, 0.0, 0.7))
 
     @Test fun `a FiiO USER3 that holds a HIGH SHELF is scanned and read as it is, shows as a FROM DAC profile, a pass filter send is refused and a PEAK send is VERIFIED`() {
-        val t = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.FIIO_TINY, 0x2972, 0x0999, "SNOWSKY TINY B", 10)))
+        val t = assertNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.FIIO_TINY, 0x2972, 0x0999, "SNOWSKY TINY B", 10)))
         assertEquals(AddedDac.OFFERED_TYPES, t.caps.types, "PEAK and both shelves are offered, no pass filter")
         val port = NativeIntegrationTest.FiioPort(t)
         port.state = port.state.copy(count = 10, bands = tenBands { i -> if (i == 2) FiioRegisters(2, 8000, -30, 70, 2) else null }) // band 3 is a HIGH SHELF, -3.0 dB, 8 kHz
@@ -53,14 +53,14 @@ class AddedShelfReadTest {
     }
 
     @Test fun `a code that no type of the family has is still not readable - it fails, it is never coerced`() {
-        val t = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.FIIO_TINY, 0x2972, 0x0999, "SNOWSKY TINY B", 10)))
+        val t = assertNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.FIIO_TINY, 0x2972, 0x0999, "SNOWSKY TINY B", 10)))
         val port = NativeIntegrationTest.FiioPort(t)
         port.state = port.state.copy(count = 10, bands = tenBands { i -> if (i == 1) FiioRegisters(1, 1000, 0, 100, 9) else null })
         assertFailsWith<IllegalArgumentException> { NativeSession(t, port).read() }
     }
 
     @Test fun `a KT unit with a LOW SHELF in its current EQ connects, shows as a FROM DAC profile, refuses a pass filter send and takes a PEAK send VERIFIED`() {
-        val t = assertNotNull(DeviceTarget.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Kiwi Ears AD1 Pro", 5, 48000)))
+        val t = assertNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0113, "Kiwi Ears AD1 Pro", 5, 48000)))
         val model = requireNotNull(t.ktMicro)
         assertEquals(AddedDac.OFFERED_TYPES, t.caps.types, "PEAK and both shelves are offered, no pass filter")
         val unit = AddedAd1ProTest.Ad1Pro(1)
@@ -85,8 +85,8 @@ class AddedShelfReadTest {
     }
 
     @Test fun `the supported records read and write exactly as before - the Tiny A, the Allegro Mini and the JM12 keep their types`() {
-        assertEquals(DeviceTarget.TINY_A.fiio!!.typeCodes.keys, DeviceTarget.TINY_A.caps.types)
-        for (record in listOf(DeviceTarget.ALLEGRO_MINI, DeviceTarget.JCALLY_JM12, DeviceTarget.KIWI_EARS_AD1, DeviceTarget.MOONDROP_CHU_II_DSP)) {
+        assertEquals(TestDac.TINY_A.fiio!!.typeCodes.keys, TestDac.TINY_A.caps.types)
+        for (record in listOf(TestDac.ALLEGRO_MINI, TestDac.JCALLY_JM12, TestDac.KIWI_EARS_AD1, TestDac.MOONDROP_CHU_II_DSP)) {
             val m = requireNotNull(record.ktMicro)
             assertEquals(m.nativeTypes, m.readTypes)
         }

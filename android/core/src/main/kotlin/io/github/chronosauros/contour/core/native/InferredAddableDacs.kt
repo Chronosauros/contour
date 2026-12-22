@@ -1,9 +1,11 @@
 package io.github.chronosauros.contour.core.native
 
+import io.github.chronosauros.contour.core.FeatureGates
+
 /**
  * WalkPlay product ids (VID 0x3302) that neither devicePEQ nor FreeDSP-Studio lists, written by hand beside the generated [AddableDacs]: each one's
  * scheme is inferred from its neighbours in walkplay.json, and each unit already passed TEST EQ on its owner's phone. [io.github.chronosauros.contour.core.AddedDacs.templateFor]
- * offers ADD TO CONTOUR for one only while [WALKPLAY_INFERRED_TESTER] is true, only after a passed TEST EQ, and only with the band count of its
+ * offers ADD TO CONTOUR for one only while [walkplayInferredEnabled] is true, only after a passed TEST EQ, and only with the band count of its
  * template (8 for SchemeNo11, 10 for SchemeNo16 and SchemeNo18; a SchemeNo18 id takes PEAK only, [io.github.chronosauros.contour.core.AddedDac.offeredTypes]).
  */
 internal object InferredAddableDacs {
@@ -11,7 +13,7 @@ internal object InferredAddableDacs {
      * The inferred ids stay enabled in stable 1.9.8. The UAC 1.0 block protects TEST EQ and subsequent writes.
      * The KEYSION of #83 passed the eight-band test with the same HID descriptor as 0xC200.
      */
-    const val WALKPLAY_INFERRED_TESTER = true
+    internal val walkplayInferredEnabled: Boolean get() = FeatureGates.isEnabled("walkplay-inferred")
 
     /** SchemeNo11, driven like the Echo-A (8 bands): the 0x129x block and every catalogued 0xC2xx id are SchemeNo11. */
     val SCHEME_11: Set<Int> = setOf(

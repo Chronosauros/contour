@@ -2,16 +2,9 @@
   "id": "kiwi-ears-allegro-mini",
   "name": "Kiwi Ears Allegro Mini",
   "shortName": "Allegro Mini",
-  "productName": "Kiwi Ears-Allegro Mini",
   "vendor": "Kiwi Ears",
-  "status": "stable",
-  "usb": {
-    "vid": "0x31B2",
-    "pid": "0x0111",
-    "productName": "Kiwi Ears-Allegro Mini",
+  "usbMetadata": {
     "hidInterface": 3,
-    "matchByName": true,
-    "nameAliases": ["Kiwi Ears Allegro Mini"],
     "recognisedBy": "findDevice",
     "listOrder": 9,
     "notes": [
@@ -46,52 +39,90 @@
     "designRateHz": "unknown",
     "eqSwitchBit": true
   },
-  "peq": {
-    "bands": 5,
-    "fixedBandCount": "unknown",
-    "freqHz": [20, 20000],
-    "designRateHz": 24000,
-    "assumedStreamHz": 48000,
-    "gainDb": [-12, 12],
-    "q": [0.1, 10],
-    "types": { "PEAK": 0 },
-    "heldTypes": { "LOW_SHELF": 3, "HIGH_SHELF": 4 },
-    "shelfQScale": "unknown",
-    "shelfForm": "unknown",
-    "emulation": null
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": "unknown",
+      "registerFreqHz": [
+        20,
+        20000
+      ],
+      "designRateHz": 24000,
+      "assumedStreamHz": 48000,
+      "types": {
+        "PEAK": 0
+      },
+      "heldTypes": {
+        "LOW_SHELF": 3,
+        "HIGH_SHELF": 4
+      },
+      "shelfQScale": "unknown",
+      "shelfForm": "unknown",
+      "emulation": null
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/kiwi-ears-allegro-mini.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": false,
-    "db": "unknown",
-    "step": "unknown",
-    "wholeDb": "unknown",
-    "registerOffsetDb": "unknown",
-    "globalGain": { "register": "0x3B", "steps": 16, "rangeDb": [-18, 3], "stepDb": 1.5, "defaultStep": 13, "defaultDb": 0, "userSteps": [1, 15] }
+  "preampMetadata": {
+    "value": {
+      "present": false,
+      "editable": false,
+      "db": "unknown",
+      "step": "unknown",
+      "wholeDb": "unknown",
+      "registerOffsetDb": "unknown",
+      "globalGain": {
+        "register": "0x3B",
+        "steps": 16,
+        "rangeDb": [
+          -18,
+          3
+        ],
+        "stepDb": 1.5,
+        "defaultStep": 13,
+        "defaultDb": 0,
+        "userSteps": [
+          1,
+          15
+        ]
+      }
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/kiwi-ears-allegro-mini.json#preamp. No new measurements."
   },
   "slots": {
-    "user": "unknown",
-    "declaredWritable": "unknown",
-    "stock": "unknown",
+    "user": ["Custom"],
     "bypass": "EQ enable register 0x24 (2 = off)",
-    "labels": "unknown",
-    "picker": false,
-    "names": "none"
+    "namesMode": "none"
   },
-  "pacing": {
-    "writeGapMs": "unknown",
-    "consumeEchoes": "unknown",
-    "checksum": "unknown",
-    "needsAudioStream": "unknown",
-    "probeGapMs": "unknown",
-    "afterSaveMs": "unknown"
+  "timingMetadata": {
+    "value": {
+      "writeGapMs": "unknown",
+      "consumeEchoes": "unknown",
+      "checksum": "unknown",
+      "needsAudioStream": "unknown",
+      "probeGapMs": "unknown",
+      "afterSaveMs": "unknown"
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/kiwi-ears-allegro-mini.json#pacing. No new measurements."
   },
-  "readback": { "qSlack": "unknown" },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": { "offered": true, "src": "vendor web tool CLEAR (command 0x43); Contour ships no reset for any device (scope-kt-walkplay.md)" },
-  "hwVolume": { "inScope": "unknown", "src": "not examined for the Allegro Mini" },
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/kiwi-ears-allegro-mini.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false
+      },
+      "readback": { "qSlack": "unknown" },
+      "reset": { "offered": true, "src": "vendor web tool CLEAR (command 0x43); Contour ships no reset for any device (scope-kt-walkplay.md)" },
+      "hwVolume": { "inScope": "unknown", "src": "not examined for the Allegro Mini" }
+    }
+  },
   "tested": {
+    "hardwareProofs": [
+      "2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k, 2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k: five PEAK bands written. No shelf test.",
+      "2026-10-24-kiwi-ears-allegro-mini-04-phone: EQ switch and Global Gain read after re-enumeration."
+    ],
     "date": "2026-10-25",
     "firmware": "bcdDevice 0x0001",
     "contour": null,
@@ -101,5 +132,88 @@
     "settings": { "result": "pass", "note": "EQ switch OFF and ON and Global Gain 1, 15 and 13 each verified after the re-enumeration on a Pixel, and 13 to 12 to 13 written, saved and read back on the PC. A first phone run could not open the 10-byte HID report (fixed); on in every build since 2026-10-25." },
     "beyondVendor": "The vendor web tool offers five PEQ bands, peak only. Contour adds the Global Gain output level (16 steps of 1.5 dB, -18..+3 dB), the EQ switch row and the frequency conversion for a 48 kHz stream; LS and HS stay held back until the vendor tool or a capture shows them.",
     "runs": ["run:2026-10-20-kiwi-ears-allegro-mini-05", "run:2026-10-21-kiwi-ears-allegro-mini-02", "run:2026-10-22-kiwi-ears-allegro-mini-01-phone", "run:2026-10-24-kiwi-ears-allegro-mini-04-phone", "run:2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k", "run:2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k"]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "kiwi-ears-allegro-mini"
+  },
+  "stage": "stable",
+  "addedAt": "2026-10-26",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {
+        "vid": 12722,
+        "pid": 273,
+        "productName": "Kiwi Ears-Allegro Mini",
+        "matchByName": true,
+        "readOnly": false,
+        "nameAliases": ["Kiwi Ears Allegro Mini"]
+      }
+    }
+  ],
+  "persistence": {"writeMode": "save_disconnects"},
+  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "timing": {"minWriteGapMs": 0, "afterSaveMs": 1000, "returnWithinMs": 45000},
+  "peqModel": {
+    "stored": {
+      "bands": {"value": 5, "origin": "readback", "evidence": "2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k, 2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k: five PEAK bands written. No shelf test."},
+      "freqHz": {
+        "value": {"min": 40, "max": 20000},
+        "origin": "vendor",
+        "evidence": "Kiwi Ears Equalizer for Allegro Mini, v1 tested.rangesAccepted: five PEAK bands, +/-12 dB, Q 0.1 to 10. Register floor 20 Hz maps to 40 Hz at 48 kHz (2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k, 2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k)."
+      },
+      "gainDb": {
+        "value": {"min": -12, "max": 12},
+        "origin": "vendor",
+        "evidence": "Kiwi Ears Equalizer for Allegro Mini, v1 tested.rangesAccepted: five PEAK bands, +/-12 dB, Q 0.1 to 10. Register floor 20 Hz maps to 40 Hz at 48 kHz (2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k, 2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k)."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "vendor",
+        "evidence": "Kiwi Ears Equalizer for Allegro Mini, v1 tested.rangesAccepted: five PEAK bands, +/-12 dB, Q 0.1 to 10. Register floor 20 Hz maps to 40 Hz at 48 kHz (2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k, 2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k)."
+      },
+      "types": {
+        "value": ["PEAK"],
+        "origin": "vendor",
+        "evidence": "Kiwi Ears Equalizer for Allegro Mini, v1 tested.rangesAccepted: five PEAK bands, +/-12 dB, Q 0.1 to 10. Register floor 20 Hz maps to 40 Hz at 48 kHz (2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k, 2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k)."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k, 2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k: frequency doubled at 48 kHz, free fits 24061 and 24143 Hz."
+      },
+      "designRateHz": {
+        "value": 24000,
+        "origin": "measured",
+        "evidence": "2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k, 2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k: frequency doubled at 48 kHz, free fits 24061 and 24143 Hz."
+      }
+    },
+    "wireEncoding": {"format": "KT HID 0x4B, gain x10, Q x1000, integer register Hz, half the target Hz for a 48 kHz stream"},
+    "appPolicy": [],
+    "unknown": ["persistence.coldBandRead", "persistence.disconnectAfterSave", "shelf support", "settings.global-gain.calibration"]
+  },
+  "settingsModel": [
+    {
+      "id": "eq-switch",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "2026-10-24-kiwi-ears-allegro-mini-04-phone: OFF and ON after return."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    },
+    {
+      "id": "global-gain",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-10-21-kiwi-ears-allegro-mini-02 and 2026-10-24-kiwi-ears-allegro-mini-04-phone: 13 to 12 and back, 1 and 15 verified."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": true
+    }
+  ]
 }

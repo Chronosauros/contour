@@ -1,11 +1,25 @@
-<p>Contour is a free, open-source app for the parametric EQ stored inside your USB DAC. Keep your EQ profiles on your phone, plug the DAC in, pick a profile and hold to send. Contour writes the EQ into the DAC and reads it back to check every value.</p>
-<p>The EQ stays in the dongle. It is written into the DAC itself, so it works in every app, not just one. On the DACs where Contour has confirmed it, the EQ stays after you unplug and plays on every device you plug the DAC into: another phone, a laptop, a PC or an iPhone. Each DAC's page says what was confirmed. No system equalizer, nothing running in the background.</p>
-<p><b>Supported DACs, each tested on real hardware</b></p>
+<p>Contour is a parametric EQ app for USB DACs that store EQ. It writes your EQ straight into the DAC itself. You hear it in every app that plays through the DAC. There is no system equalizer, and nothing runs in the background.</p>
+<p>You need one of the supported DACs below.</p>
+<p><b>How to use it</b></p>
+<ol>
+<li>Connect the DAC to your phone.</li>
+<li>Pick a profile, or build your own curve.</li>
+<li>Hold to send. Contour writes the EQ to your DAC, then reads every value back to check it.</li>
+</ol>
+<p>On DACs where it was confirmed, the EQ stays after you unplug and plays on every device you plug the DAC into: another phone, a laptop, a PC or an iPhone. Each DAC's page shows what was confirmed: contoureq.app/install</p>
+<p>Two Moondrop DACs need one step after every plug-in before you hear the EQ:</p>
+<ul>
+<li>Moondrop Dawn Pro 2: hold both volume buttons for 2 seconds to turn on its custom EQ.</li>
+<li>Moondrop DUSK-SP: on the DAC page, tap CUSTOM EQ.</li>
+</ul>
+<p><b>Supported DACs</b></p>
+<p>I tested every DAC below on real hardware, or its owner did.</p>
 <ul>
 <li>CrinEar Protocol Micro and Protocol Max</li>
 <li>FiiO KA15, K13 R2R, Air Link, JadeAudio JA11 and JadeAudio JIEZI</li>
 <li>SnowSky Melody, Tiny A and Retro Nano (also over Bluetooth)</li>
-<li>Moondrop Dawn Pro 2, Echo-A, DUSK-SP, MAY, FreeDSP Mini and CHU II DSP</li>
+<li>Moondrop Dawn Pro 2, Echo-A and FreeDSP Mini</li>
+<li>Moondrop DUSK-SP, MAY and CHU II DSP (the DAC is in the earphones' USB-C cable)</li>
 <li>Kiwi Ears Allegro Mini, AD1 and AD1 Pro</li>
 <li>Fosi Audio DS3</li>
 <li>TRN Black Pearl</li>
@@ -18,37 +32,29 @@
 <li>Truthear KEYX</li>
 <li>LETSHUOER LC01</li>
 </ul>
-<p><b>Made for your DAC</b></p>
-<p>Contour only shows what your DAC can do: its bands, filter types and gain range. Where Contour shows a slot picker, you pick a slot before you send: USER1, USER2 or USER3, Custom1, Custom2 or Custom3 on the Fosi Audio DS3, or one of ten on the FiiO K13 R2R.</p>
-<p><b>Tune on the go</b></p>
+<p><b>Use your EQ profiles</b></p>
 <ul>
-<li>Drag bands on the response graph, or add one with +.</li>
-<li>Fine-tune frequency, gain and Q with sliders, or tap a number to type it.</li>
-<li>Leave the preamp on AUTO, or set it by hand with its slider.</li>
-<li>PEAK on every DAC, plus LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, BAND PASS, ALL PASS, NOTCH and BAND STOP where your DAC has them.</li>
-<li>Undo and redo, up to 100 steps per profile.</li>
+<li>Import a parametric profile from AutoEQ, squig.link or Equalizer APO from your clipboard or a .txt file.</li>
+<li>Read the EQ that is on your DAC right now.</li>
+<li>Share a profile as Equalizer APO text, or save it to a .txt file.</li>
+<li>Use BACKUP to save your whole library in one file.</li>
 </ul>
-<p><b>Your EQ library</b></p>
+<p><b>Edit your curve</b></p>
 <ul>
-<li>Every profile keeps a saved version: save your changes or restore the saved one.</li>
-<li>Import a parametric profile from AutoEQ, squig.link or Equalizer APO (clipboard or .txt file), or read the EQ on the DAC now.</li>
-<li>Share a profile as Equalizer APO text or save it as a .txt file.</li>
-<li>BACKUP saves the whole library to one file.</li>
-<li>Three profiles to start from: BASS BOOST, SOFTER VOCALS and TREBLE BOOST.</li>
+<li>Drag bands on the graph, or tap + to add one.</li>
+<li>Adjust frequency, gain and Q with sliders, or tap a number to type it.</li>
+<li>Keep the preamp on AUTO, or set it yourself.</li>
+<li>Contour shows only what your DAC supports: its bands, filter types and gain range.</li>
 </ul>
-<p><b>DAC settings in the same app</b></p>
-<p>Most of these DACs have a DAC page with their own settings, such as volume, balance, filter, output or presets.</p>
-<p><b>Private by design</b></p>
-<p>No account, no ads, no analytics. The app has no internet access and talks only to your DAC. Your profiles stay on your phone and leave it only when you share or save them yourself.</p>
+<p><b>DAC settings in one app</b></p>
+<p>Most supported DACs also have a DAC page in the app for their own settings, such as volume, balance, filter, output or presets.</p>
+<p><b>Private and offline</b></p>
+<p>Contour needs no account and has no ads or analytics. It has no internet access and talks only to your DAC. Your profiles stay on your phone and leave it only when you share or save them.</p>
 <p><b>Good to know</b></p>
 <ul>
-<li>Needs Android 9 or newer and a phone with USB host (OTG) support.</li>
-<li>Contour writes to the DAC only on HOLD TO SEND, TEST EQ or a change on the DAC page.</li>
-<li>Contour does not update firmware.</li>
-<li>Moondrop Dawn Pro 2: switch its custom EQ on by holding both volume buttons for 2 seconds; Moondrop says it is off after every plug-in.</li>
-<li>Moondrop DUSK-SP: after every plug-in it plays its DUSK-DEFAULT preset. Tap CUSTOM EQ on the DAC page to hear what you sent.</li>
-<li>TRN Black Pearl: plug your headphones in first. Without them it does not show up on USB.</li>
+<li>You need Android 9 or newer and a phone with USB host (OTG) support.</li>
+<li>You cannot update firmware with Contour.</li>
+<li>TRN Black Pearl: plug your headphones in first. Without headphones, it does not show up on USB.</li>
 </ul>
-<p>Each DAC has a page with its limits and notes: contoureq.app/install</p>
-<p>Contour is free and open source (Apache-2.0) and part of Soundblooms, a small audio label by Chronosaur.</p>
-<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER or Fosi Audio. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>
+<p>Contour is free and open source under the Apache-2.0 license. It is part of Soundblooms, a small audio label by Chronosaur.</p>
+<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, JadeAudio, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER or Fosi Audio. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>

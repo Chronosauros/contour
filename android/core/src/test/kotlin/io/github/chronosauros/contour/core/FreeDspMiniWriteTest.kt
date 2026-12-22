@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.core
 
+import io.github.chronosauros.contour.family.moondrop.MoondropCodec
 import io.github.chronosauros.contour.core.native.*
 import java.io.IOException
 import kotlin.test.Test
@@ -21,16 +22,7 @@ private fun bytesOf(s: String) = s.trim().split(Regex("\\s+")).map { it.toInt(16
  */
 class FreeDspMiniWriteTest {
     companion object {
-        val TESTER_RX = listOf(
-            "80 09 03 00 00 00 00 00 00 00 40 98 54 2c 80 a7 bc d3 3f 68 ab d3 7f 59 43 2c c0 1f 00 c0 00 00 00 02 00 07",
-            "80 09 03 00 01 00 00 00 00 00 40 f6 ac 58 80 eb 97 a7 3f 0a 53 a7 7f 15 68 58 c0 3e 00 c0 00 00 00 02 00 07",
-            "80 09 03 00 02 00 00 00 00 00 40 47 d7 b2 80 ef 3f 4e 3f b9 28 4d 7f 11 c0 b1 c0 7d 00 c0 00 00 00 02 00 07",
-            "80 09 03 00 03 00 00 24 b3 b6 3f 3c ba f8 81 4a 56 53 3e c4 45 07 7e 92 f6 f5 c1 c8 00 80 00 00 fd 02 00 07",
-            "80 09 03 00 04 00 00 3a f0 ad 3f 35 a8 77 82 b7 9e eb 3d cb 57 88 7d 0f 71 66 c2 f4 01 00 01 4d fd 02 00 07",
-            "80 09 03 00 05 00 00 0d e1 a6 3e 66 80 7c 89 ca b7 1d 38 9a 7f 83 76 2a 67 3b c9 e8 03 80 00 00 fd 02 00 07",
-            "80 09 03 00 06 00 00 ab 59 7b 3c 64 ce 16 9a 07 f6 6c 2b 9c 31 e9 65 4e b0 17 d8 b8 0b 80 00 00 fd 02 00 07",
-            "80 09 03 00 07 00 00 1f 4c 27 38 d9 83 14 c5 f5 04 1d 12 27 7c eb 3a ec ae bb f5 10 27 80 00 00 fd 02 00 07",
-        )
+        val TESTER_RX = miniRecording
         /** Freq Hz, Q Q8.8, gain Q8.8 of each tester band, read from the reply bytes 27-32. */
         val TUPLES: List<Triple<Int, Int, Int>> = TESTER_RX.map { bytesOf(it).let { p ->
             Triple((p[27].toInt() and 255) or ((p[28].toInt() and 255) shl 8), ((p[29].toInt() and 255) or (p[30].toInt() shl 8)).toShort().toInt(), ((p[31].toInt() and 255) or (p[32].toInt() shl 8)).toShort().toInt())
@@ -43,13 +35,13 @@ class FreeDspMiniWriteTest {
         fun frameFor(i: Int, rx: String): String = "01 09 21 00 0$i 00 00 " + bytesOf(rx).copyOfRange(7, 36).let { hx(it) } + " 00"
     }
 
-    private val mini = requireNotNull(MoondropCatalog.find(0x35D8, 0x98D4, null))
-    private val dawn = MoondropCatalog.dawnPro2
+    private val mini = requireNotNull(MoonFixtures.find(0x35D8, 0x98D4, null))
+    private val dawn = MoonFixtures.dawnPro2
     private val readFrames = listOf("80 0c 01 00") + (0..7).map { "80 09 03 00 0$it 00" } + listOf("80 23 00")
     private val bandReads = (0..7).map { "80 09 03 00 0$it 00" }
 
     /** A fake FreeDSP Mini built on the tester's replies, with a RAM bank (what reads return), a flash bank, staged band frames and the faults the tests ask for. */
-    private class MiniUnit(
+    internal class MiniUnit(
         slot: Int = 7,
         val silentBands: Set<Int> = emptySet(),
         /** Band frames the unit drops (it does not stage them). */
@@ -315,7 +307,7 @@ class FreeDspMiniWriteTest {
         val unit2 = MiniUnit()
         assertFailsWith<IllegalArgumentException> { session(unit2).writeMini(wide, explicitHold = true) }
         assertEquals(emptyList(), unit2.sent.map { hx(it) })
-        assertTrue(DeviceTarget.FREEDSP_MINI.issues(profile(wide)).isNotEmpty(), "HOLD TO SEND says so before a send")
+        assertTrue(TestDac.FREEDSP_MINI.issues(profile(wide)).isNotEmpty(), "HOLD TO SEND says so before a send")
     }
 
     @Test fun `a disabled or missing band goes out as a PEAK at 0 dB at the frequency and Q the unit had, and the unit keeps them`() {
@@ -380,21 +372,21 @@ class FreeDspMiniWriteTest {
         assertEquals("Moondrop FreeDSP Mini band 1 cannot be represented safely. Reduce the boost, raise the shelf frequency or adjust Q.", blocked)
         val hs = Band("e", FilterType.HIGH_SHELF, 5000.0, 6.0, 0.7)
         assertEquals(listOf(blocked), FreeDspMiniCodec.issues(mini, listOf(hs)))
-        assertEquals(listOf(blocked), DeviceTarget.FREEDSP_MINI.issues(profile(listOf(hs)).copy(preampDb = -6.0)))
+        assertEquals(listOf(blocked), TestDac.FREEDSP_MINI.issues(profile(listOf(hs)).copy(preampDb = -6.0)))
         val unit = MiniUnit()
         assertFailsWith<IllegalArgumentException> { session(unit).writeMini(listOf(hs), explicitHold = true, preGainDb = -6.0) }
         assertEquals(emptyList(), unit.sent.map { hx(it) }, "zero I/O"); assertEquals(0, unit.guards)
         // a shelf with no real response (a large Q at a large gain: the slope form has no real filter), by hand and with AUTO
         val none = Band("e", FilterType.LOW_SHELF, 1000.0, 12.0, 10.0)
         assertEquals(listOf("Band 1: shelf gain/Q has no real response"), FreeDspMiniCodec.issues(mini, listOf(none)))
-        assertEquals(listOf("Band 1: shelf gain/Q has no real response"), DeviceTarget.FREEDSP_MINI.issues(profile(listOf(none)).copy(preampDb = -12.0)))
-        assertEquals(listOf("Band 1: shelf gain/Q has no real response"), DeviceTarget.FREEDSP_MINI.issues(profile(listOf(none)).copy(preampDb = null)))
+        assertEquals(listOf("Band 1: shelf gain/Q has no real response"), TestDac.FREEDSP_MINI.issues(profile(listOf(none)).copy(preampDb = -12.0)))
+        assertEquals(listOf("Band 1: shelf gain/Q has no real response"), TestDac.FREEDSP_MINI.issues(profile(listOf(none)).copy(preampDb = null)))
         // the pre-gain range of the other families applies, then the codec's own rules
-        assertEquals(listOf("Pregain 5.0 outside -30.0..0.0 dB"), DeviceTarget.FREEDSP_MINI.issues(profile(listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0))).copy(preampDb = 5.0)))
-        assertEquals(listOf("Pregain -31.0 outside -30.0..0.0 dB"), DeviceTarget.FREEDSP_MINI.issues(profile(listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0))).copy(preampDb = -31.0)))
-        assertEquals(emptyList(), DeviceTarget.FREEDSP_MINI.issues(profile(listOf(Band("a", FilterType.LOW_SHELF, 105.0, 4.0, 0.7))).copy(preampDb = -4.0)))
+        assertEquals(listOf("Pregain 5.0 outside -30.0..0.0 dB"), TestDac.FREEDSP_MINI.issues(profile(listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0))).copy(preampDb = 5.0)))
+        assertEquals(listOf("Pregain -31.0 outside -30.0..0.0 dB"), TestDac.FREEDSP_MINI.issues(profile(listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0))).copy(preampDb = -31.0)))
+        assertEquals(emptyList(), TestDac.FREEDSP_MINI.issues(profile(listOf(Band("a", FilterType.LOW_SHELF, 105.0, 4.0, 0.7))).copy(preampDb = -4.0)))
         // LOW PASS and HIGH PASS are not offered
-        assertEquals(listOf("Band 1: type unsupported"), DeviceTarget.FREEDSP_MINI.issues(profile(listOf(Band("a", FilterType.LOW_PASS, 1000.0, 0.0, 0.7))).copy(preampDb = 0.0)))
+        assertEquals(listOf("Band 1: type unsupported"), TestDac.FREEDSP_MINI.issues(profile(listOf(Band("a", FilterType.LOW_PASS, 1000.0, 0.0, 0.7))).copy(preampDb = 0.0)))
     }
 
     // ---- the pre-gain and the shelves in one send ---------------------------------------------------------------------------------------
@@ -550,7 +542,7 @@ class FreeDspMiniWriteTest {
         assertEquals(-4.0, imported.preampDb)
         val p = profile(imported.bands).copy(preampDb = imported.preampDb)
         assertTrue(state.holds(p)); assertTrue(state.matches(p))
-        assertEquals(emptyList(), DeviceTarget.FREEDSP_MINI.issues(p))
+        assertEquals(emptyList(), TestDac.FREEDSP_MINI.issues(p))
         assertTrue(state.holds(p.copy(preampDb = -3.0))); assertFalse(state.matches(p.copy(preampDb = -3.0)), "a changed pre-gain is not ON DAC")
         assertEquals("1  LS  105 Hz  +4.0 dB  Q 0.70", state.pageLines()[3]); assertEquals("8  HS  8000 Hz  -3.0 dB  Q 0.70", state.pageLines()[10])
         // the type of a band changed: not the same registers
@@ -602,8 +594,8 @@ class FreeDspMiniWriteTest {
         // the switch off (test 1): every frame with OP 0x01 is refused with the read-only text, the reads still go
         val off = MiniAllowListPort(inner, writesOn = false)
         for (p in listOf(band(), bytesOf(COMMIT), bytesOf(SAVE))) {
-            assertEquals(MoondropCatalog.FREEDSP_MINI_READ_ONLY_TEXT, assertFailsWith<IllegalStateException> { off.send(0x4B, NativeHidReports.Kind.OUTPUT, p) }.message)
-            assertEquals(MoondropCatalog.FREEDSP_MINI_READ_ONLY_TEXT, assertFailsWith<IllegalStateException> { off.request(0x4B, p) { true } }.message)
+            assertEquals(MoonFixtures.FREEDSP_MINI_READ_ONLY_TEXT, assertFailsWith<IllegalStateException> { off.send(0x4B, NativeHidReports.Kind.OUTPUT, p) }.message)
+            assertEquals(MoonFixtures.FREEDSP_MINI_READ_ONLY_TEXT, assertFailsWith<IllegalStateException> { off.request(0x4B, p) { true } }.message)
         }
         off.request(0x4B, bytesOf("80 0c 01 00")) { true }
         assertEquals(listOf("80 0c 01 00"), inner.seen)
@@ -613,8 +605,8 @@ class FreeDspMiniWriteTest {
         assertTrue(FreeDspMiniCodec.isAllowed(band(type = 2), shelvesOn = false))
         assertFalse(FreeDspMiniCodec.isAllowed(band(type = 1), shelvesOn = false)); assertFalse(FreeDspMiniCodec.isAllowed(band(type = 3), shelvesOn = false))
         assertTrue(FreeDspMiniCodec.isAllowed(band(type = 1), shelvesOn = true)); assertTrue(FreeDspMiniCodec.isAllowed(band(type = 3), shelvesOn = true))
-        assertTrue(MoondropCatalog.FREEDSP_MINI_SHELVES)
-        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), MoondropCatalog.FREEDSP_MINI_OFFERED_TYPES)
+        assertTrue(MoonFixtures.FREEDSP_MINI_SHELVES)
+        assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), MoonFixtures.FREEDSP_MINI_OFFERED_TYPES)
     }
 
     @Test fun `MoondropCodec still refuses 01 04 and the Dawn Pro 2's frames are untouched - the Mini's offset save is the Mini's own`() {
@@ -651,7 +643,7 @@ class FreeDspMiniWriteTest {
         assertTrue(imported.bands.all { it.type == FilterType.PEAK && it.enabled })
         val p = profile(imported.bands).copy(preampDb = imported.preampDb)
         assertTrue(state.holds(p)); assertTrue(state.matches(p))
-        assertEquals(emptyList(), DeviceTarget.FREEDSP_MINI.issues(p))
+        assertEquals(emptyList(), TestDac.FREEDSP_MINI.issues(p))
         // one band changed: not on the DAC
         assertFalse(state.matches(p.copy(bands = imported.bands.toMutableList().also { it[5] = it[5].copy(gainDb = -1.0) })))
         // the editor's -2.7 for band 5 is the same register: still on the DAC
@@ -694,7 +686,7 @@ class FreeDspMiniWriteTest {
         assertTrue(loudState.importable)
         val p = profile(loudState.importExact().bands)
         assertEquals(15.0, p.bands[6].gainDb)
-        assertEquals(listOf("Band 7: gain 15 dB outside -12..12 dB"), DeviceTarget.FREEDSP_MINI.issues(p))
+        assertEquals(listOf("Band 7: gain 15 dB outside -12..12 dB"), TestDac.FREEDSP_MINI.issues(p))
         val fresh = MiniUnit().also { it.ram[6][31] = 0; it.ram[6][32] = 0x0f }
         val e = assertFailsWith<IllegalArgumentException> { session(fresh).writeMini(p.bands, explicitHold = true) }
         assertEquals("Band 7: gain 15.0 dB outside -12.0..12.0 dB", e.message)

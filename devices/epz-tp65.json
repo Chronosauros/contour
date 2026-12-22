@@ -2,16 +2,9 @@
   "id": "epz-tp65",
   "name": "EPZ TP65",
   "shortName": "TP65",
-  "productName": "TP65",
   "vendor": "EPZ",
-  "status": "stable",
-  "usb": {
-    "vid": "0x3302",
-    "pid": "0x4325",
-    "productName": "TP65",
+  "usbMetadata": {
     "hidInterface": 0,
-    "matchByName": true,
-    "nameAliases": [],
     "recognisedBy": "findDevice",
     "listOrder": 18,
     "notes": [
@@ -36,41 +29,37 @@
     "ab": false,
     "designRateHz": 96000
   },
-  "peq": {
-    "bands": 10,
-    "fixedBandCount": true,
-    "freqHz": [
-      20,
-      20000
-    ],
-    "gainDb": [
-      -10,
-      10
-    ],
-    "q": [
-      0.1,
-      10
-    ],
-    "types": {
-      "PEAK": 2,
-      "LOW_SHELF": 1,
-      "HIGH_SHELF": 3
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 3
+      },
+      "heldTypes": {},
+      "shelfQScale": 1.0,
+      "shelfForm": "q",
+      "coefficientRateHz": 96000,
+      "emulation": null
     },
-    "heldTypes": {},
-    "shelfQScale": 1.0,
-    "shelfForm": "q",
-    "coefficientRateHz": 96000,
-    "emulation": null
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/epz-tp65.json#peq. No new measurements."
   },
-  "preamp": {
-    "present": true,
-    "db": [
-      -30,
-      0
-    ],
-    "step": 0.1,
-    "wholeDb": true,
-    "registerOffsetDb": 0
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": false,
+      "db": [
+        -30,
+        0
+      ],
+      "step": 0.1,
+      "wholeDb": true,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/epz-tp65.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
@@ -84,96 +73,104 @@
     "labels": {
       "0": "Custom"
     },
-    "picker": false,
-    "names": "none",
-    "slotByte": "echo-read-value",
-    "factoryFlat": [
-      [
-        31,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        62,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        125,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        250,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        500,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        1000,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        2000,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        4000,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        8000,
-        0.7109375,
-        "PEAK"
-      ],
-      [
-        16000,
-        0.7109375,
-        "PEAK"
+    "namesMode": "none"
+  },
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": null,
+      "afterSaveMs": 200,
+      "sequence": [
+        "connect (every build): version 80 0C 00, the slot byte 80 09 00, ten bands 80 09 00 00 i 00, the preamp 80 03 01; any reply that does not parse stops the read",
+        "a send (since 1.8.1-tp65test3): the same full read first, then only the bands whose registers differ from it, each 01 09 18 00 i 00 00 + 20 coefficient bytes + freq, Q, gain, type, 00, slot, 20 ms after it (120 ms after the last); then the RAM apply 01 0A 04 00 00 FF FF and 250 ms; then the same full strict read-back, compared register by register with the plan",
+        "never in a send: the preamp write 01 03, 01 05, 01 17, the flash 01 01 01. Its owner saw an edited band still read after a replug with no flash command (Windows), as the Space II keeps band frames without one (A/B session, 16.11.2026); a send whose preamp differs from the DAC's is refused before the first write frame, and a band that reads back different ends the send NOT VERIFIED, never sent again by itself"
       ]
-    ]
+    },
+    "origin": "unverified_template",
+    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/epz-tp65.json#pacing. No new measurements. The historical 200 ms differs from the 250 ms wait after RAM apply."
   },
-  "pacing": {
-    "writeGapMs": 20,
-    "consumeEchoes": false,
-    "checksum": false,
-    "needsAudioStream": false,
-    "probeGapMs": null,
-    "afterSaveMs": 200,
-    "sequence": [
-      "connect (every build): version 80 0C 00, the slot byte 80 09 00, ten bands 80 09 00 00 i 00, the preamp 80 03 01; any reply that does not parse stops the read",
-      "a send (since 1.8.1-tp65test3): the same full read first, then only the bands whose registers differ from it, each 01 09 18 00 i 00 00 + 20 coefficient bytes + freq, Q, gain, type, 00, slot, 20 ms after it (120 ms after the last); then the RAM apply 01 0A 04 00 00 FF FF and 250 ms; then the same full strict read-back, compared register by register with the plan",
-      "never in a send: the preamp write 01 03, 01 05, 01 17, the flash 01 01 01. Its owner saw an edited band still read after a replug with no flash command (Windows), as the Space II keeps band frames without one (A/B session, 16.11.2026); a send whose preamp differs from the DAC's is refused before the first write frame, and a band that reads back different ends the send NOT VERIFIED, never sent again by itself"
-    ]
-  },
-  "readback": {
-    "qSlack": "q256",
-    "readBoundsHz": [
-      1,
-      48000
-    ],
-    "readBoundsDb": [
-      -60,
-      60
-    ]
-  },
-  "settings": [],
-  "info": [],
-  "preview": {},
-  "reset": {
-    "offered": "unknown",
-    "src": "nothing read from a TP65 by Contour; command 0x05 resets are never sent to it"
-  },
-  "hwVolume": {
-    "inScope": "unknown",
-    "src": "the owner reports physical volume control not validated yet; nothing recorded about a UAC Feature Unit or vendor volume control"
+  "referenceMetadata": {
+    "origin": "unverified_template",
+    "evidence": "Archived from 3f7771f3:devices/epz-tp65.json (Contour 1.9.12, build 85). No new measurement.",
+    "value": {
+      "slots": {
+        "picker": false,
+        "slotByte": "echo-read-value",
+        "factoryFlat": [
+          [
+            31,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            62,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            125,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            250,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            500,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            1000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            2000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            4000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            8000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            16000,
+            0.7109375,
+            "PEAK"
+          ]
+        ]
+      },
+      "readback": {
+        "qSlack": "q256",
+        "readBoundsHz": [
+          1,
+          48000
+        ],
+        "readBoundsDb": [
+          -60,
+          60
+        ]
+      },
+      "reset": {
+        "offered": "unknown",
+        "src": "nothing read from a TP65 by Contour; command 0x05 resets are never sent to it"
+      },
+      "hwVolume": {
+        "inScope": "unknown",
+        "src": "the owner reports physical volume control not validated yet; nothing recorded about a UAC Feature Unit or vendor volume control"
+      }
+    }
   },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L702",
@@ -195,6 +192,9 @@
     "schemeConstraintsRef": "peq10Band10dBFullShelves"
   },
   "tested": {
+    "hardwareProofs": [
+      "Issue #6, 2026-11-27. FW 0.4. Ten bands read, PEAK and both shelves matched. Changed bands plus apply persisted after replug."
+    ],
     "date": "2026-11-27",
     "firmware": "0.4",
     "contour": "1.8.1-tp65test4 (43), run by a TP65 owner on their Android phone; the four checks below are theirs, not Contour's",
@@ -222,5 +222,77 @@
     "community": [
       { "name": "jrequiroso", "url": "https://github.com/jrequiroso" }
     ]
-  }
+  },
+  "presentation": {
+    "soundbloomsSlug": "epz-tp65"
+  },
+  "stage": "stable",
+  "addedAt": "2026-11-27",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {"vid": 13058, "pid": 17189, "productName": "TP65", "matchByName": true, "readOnly": false}
+    }
+  ],
+  "persistence": {"writeMode": "auto_commit"},
+  "ab": {
+    "ramWrite": "disproven",
+    "mode": "none",
+    "evidence": "Issue #6, TP65 tested.persistence. Changed bands with RAM apply survived unplug without a flash command."
+  },
+  "timing": {"minWriteGapMs": 20, "afterSaveMs": 250, "returnWithinMs": 0},
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "Issue #6, 2026-11-27. FW 0.4. Ten bands read, PEAK and both shelves matched. Changed bands plus apply persisted after replug."
+      },
+      "freqHz": {
+        "value": {"min": 20, "max": 20000},
+        "origin": "unverified_template",
+        "evidence": "EPZ TP65 SchemeNo16 template. Issue #6 did not verify range edges."
+      },
+      "gainDb": {
+        "value": {"min": -10, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "EPZ TP65 SchemeNo16 template. Issue #6 did not verify range edges."
+      },
+      "q": {
+        "value": {"min": 0.1, "max": 10},
+        "origin": "unverified_template",
+        "evidence": "EPZ TP65 SchemeNo16 template. Issue #6 did not verify range edges."
+      },
+      "types": {
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
+        "origin": "readback",
+        "evidence": "Issue #6, tp65test3 and tp65test4. PK and LS/HS -6 dB at Q 0.71 read back byte for byte."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "Issue #6, 2026-11-27. No measured frequency response or comparison of registers with coefficient bytes."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, signed Q30 at 96000 Hz, LEN 24. Changed bands and apply only. Preamp read only, reject changes before sending."
+    },
+    "appPolicy": [],
+    "unknown": [
+      "acoustic.designRateHz",
+      "acoustic.shelfForm",
+      "acoustic.qScale",
+      "preamp limits",
+      "shelf Q convention",
+      "stored.freqHz",
+      "stored.gainDb",
+      "stored.q",
+      "acoustic.dspExecution"
+    ]
+  },
+  "settingsModel": []
 }

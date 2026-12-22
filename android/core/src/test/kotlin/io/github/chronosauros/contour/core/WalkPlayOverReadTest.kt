@@ -63,7 +63,7 @@ class WalkPlayOverReadTest {
         assertEquals(8, (read.backup as UnknownRead.WalkPlayBackup).bands.size)
         assertTrue(read.complete)
         // a SchemeNo11 pid that is not the Echo-A's own record (its record wins) is added through the Echo-A's path, strictly with 8 bands
-        val pid = AddableDacs.SCHEME_11.first { it != DeviceTarget.ECHO_A.caps.productId }
+        val pid = AddableDacs.SCHEME_11.first { it != TestDac.ECHO_A.caps.productId }
         val a = assertNotNull(AddedDacs.templateFor(read, plan(), "Test Echo Path", pid))
         assertEquals(AddedDac.Kind.WALKPLAY_ECHO, a.kind); assertEquals(8, a.bands)
         // the template check stays strict: ten real bands on a SchemeNo11 pid, or eight on a SchemeNo16 pid, are no template
