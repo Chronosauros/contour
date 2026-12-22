@@ -44,7 +44,7 @@
       "name": "Hi-MAX EQ app for Android - Contour EQ",
       "description": "Free, open-source Android EQ app for the Hi-MAX USB DAC: 8 PEAK and shelf bands and a preamp, sent from your phone and checked on the DAC.",
       "inLanguage": "en",
-      "dateModified": "2026-12-07",
+      "dateModified": "2026-12-22",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -185,7 +185,7 @@ document.addEventListener('click', function (event) {
       <p class="lead">Contour is a free, open-source Android app for tuning your DAC’s EQ. It works offline without an account.</p>
 
       <div class="actions">
-        <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
       <div class="small">Android 9+ · USB OTG</div>
@@ -234,7 +234,7 @@ document.addEventListener('click', function (event) {
 <section id="facts" class="dv-main" aria-labelledby="facts-h">
   <div>
     <h2 class="dv-h2" id="facts-h">What Contour does on the Hi-MAX</h2>
-<p class="dv-lede">Contour EQ is a free, open-source Android app for the parametric EQ inside the Hi-MAX: keep your EQ profiles on the phone and send one to the DAC in seconds.</p><p class="dv-lede">The EQ is written into the DAC itself, so it works in every app and on every device you plug it into.</p>
+<p class="dv-lede">Contour EQ is a free, open-source Android app for the parametric EQ inside the Hi-MAX: keep your EQ profiles on the phone and switch between them in seconds.</p><p class="dv-lede">The EQ is saved in the DAC itself, so it works in every app and on every device you plug it into.</p>
     <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
   </div>
   <div class="dv-well dv-facts">
@@ -304,7 +304,7 @@ document.addEventListener('click', function (event) {
 </section>
 <div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="TTGK Technology Hi-MAX: community tested by jtremblant"><div class="mc-b"><span data-spin class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n">jtremblant</p><p class="mc-s">Tested on their own TTGK Technology Hi-MAX, not by the developer. It works, with some limits.</p></div></div></section><aside class="brand-invite"><h3 class="overline"><span class="signal" aria-hidden="true"></span>For brands</h3><p>This model has limited support in Contour. <a class="link" href="#brands">Contact me</a> so I can test your device and work on full support.</p></aside></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By a Hi-MAX owner on their own unit, December 2026, firmware 0.1: the eight bands were read, a safe write test passed, and the EQ stayed after unplugging and plugging the DAC back in.</p><p>That unit held PEAK and LOW SHELF bands; nobody has sent a HIGH SHELF to a Hi-MAX yet.</p><p>Not measured on a test rig: the developer has no Hi-MAX.</p></div></section></div>
+  <div class="device-notes"><section><h3>Tested</h3><div><p>By a Hi-MAX owner on their own unit, December 2026, firmware 0.1: the eight bands were read, the EQ stayed after unplugging and plugging the DAC back in, and a safe write test passed.</p><p>That unit held PEAK and LOW SHELF bands; nobody has sent a HIGH SHELF to a Hi-MAX yet.</p><p>Not measured on a test rig: the developer has no Hi-MAX.</p></div></section></div>
 </div>
 <section id="vendor-app" class="dv-block pair">
   <div>
@@ -314,6 +314,7 @@ document.addEventListener('click', function (event) {
   </div>
   </div>
   <div class="dv-text">
+  <p>Some shops list the Hi-MAX as CB1200AU, the name of its DAC chip. Other dongles use that chip too, so check the USB name: Contour looks for Hi-MAX with the ID 3302:12CA.</p>
   <p>The Hi-MAX reports itself as made by TTGK Technology and runs WalkPlay's EQ protocol, SchemeNo11, the same family as the Moondrop Echo-A, and Contour drives it with the same code. It writes 8 bands of PEAK, LOW SHELF and HIGH SHELF, from -10 to +10 dB and Q 0.1 to 10, and a preamp from -30 to 0 dB in whole dB.</p>
   <p>The Hi-MAX came to Contour through a Hi-MAX owner who added it with ADD TO CONTOUR, sent profiles and checked that the EQ stayed after unplugging. Contour runs on the Android phone the DAC is plugged into, keeps your profiles in a library on the phone and needs no internet or account. The same profiles work with the other DACs that Contour supports.</p>
   </div>
@@ -323,7 +324,7 @@ document.addEventListener('click', function (event) {
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the Hi-MAX on Android?</h3></summary>
-      <p>Yes. Contour EQ writes the Hi-MAX's 8-band EQ from an Android phone, with PEAK, LOW SHELF and HIGH SHELF, and reads every send back. It is free and open source (Apache 2.0).</p>
+      <p>Yes. Contour EQ sets the Hi-MAX's 8-band EQ from an Android phone, with PEAK, LOW SHELF and HIGH SHELF, and checks every send on the DAC. It is free and open source (Apache 2.0).</p>
     </details>
     <details class="qa">
       <summary><h3>Do I need a driver or root?</h3></summary>
@@ -335,7 +336,7 @@ document.addEventListener('click', function (event) {
     </details>
     <details class="qa">
       <summary><h3>Was the Hi-MAX tested?</h3></summary>
-      <p>Yes, by a Hi-MAX owner on their own unit with firmware 0.1, in December 2026: the eight bands were read, a safe write test passed, and the EQ stayed after unplugging. It was not measured on a test rig, so the shelf shape and the edges of the range are the WalkPlay family's.</p>
+      <p>Yes, by a Hi-MAX owner on their own unit with firmware 0.1, in December 2026: the eight bands were read, the EQ stayed after unplugging, and a safe write test passed. It was not measured on a test rig, so the shelf shape and the edges of the range are the WalkPlay family's.</p>
     </details>
   </div>
 </section>
