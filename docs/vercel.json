@@ -6,7 +6,8 @@
     { "source": "/ja/devices", "destination": "/ja/install/", "statusCode": 301 },
     { "source": "/ja/devices/", "destination": "/ja/install/", "statusCode": 301 },
     { "source": "/report", "destination": "/add/", "statusCode": 301 },
-    { "source": "/report/", "destination": "/add/", "statusCode": 301 }
+    { "source": "/report/", "destination": "/add/", "statusCode": 301 },
+    { "source": "/media/guide-ds3.mp4", "destination": "/devices/fosi-audio-ds3/#video", "statusCode": 301 }
   ],
   "headers": [
     {
