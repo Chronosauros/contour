@@ -142,14 +142,19 @@ document.addEventListener('click', function (event) {
 <section class="hero one" id="quick"><div class="wrap layout">
 <div class="pitch" id="thumb"><div class="intro"><span class="signal" aria-hidden="true"></span>Contour EQ <a href="/ja/install/" title="2026-12-22">v2.0.0</a></div>
 <h1>DAC の音を<br>Android で調整<span>。</span></h1>
-<p>プロファイルを選んでパラメトリック EQ のカーブを調整し、長押しで USB DAC に保存します。Contour を閉じても、どのアプリでも調整した音で聴けます。<span class="scope">この Android アプリ 1 つで 15 ブランド、計 29 機種の DAC に対応。</span>
-<span class="demo-links">デモで試す　<button class="copy-library" type="button">ライブラリから選択</button>・<button class="copy-new" type="button">新規作成</button></span></p>
+<p>プロファイルを選んでパラメトリック EQ のカーブを調整し、長押しで USB DAC に保存します。Contour を閉じても、どのアプリでも調整した音で聴けます。<span class="demo-links">デモで試す　<button class="copy-library" type="button">ライブラリから選択</button>・<button class="copy-new" type="button">新規作成</button></span></p>
+<div class="ways">
+<div class="way way-web"><h2>パソコンで <span class="beta">BETA</span></h2>
+<p><span>Chrome で動作。</span><span>インストール不要、</span><span>英語表示。</span></p>
+<div class="actions"><a class="btn webopen" href="https://soundblooms.com/contour" hreflang="en" data-copied="コピーしました"><span class="by-mouse">Contour Web を開く</span><span class="by-touch" aria-live="polite">パソコン用にリンクをコピー</span></a></div></div>
+<div class="way way-app"><h2>Android スマートフォンで</h2>
+<p>15 ブランド、計 29 機種の DAC に対応。<span>Android 9+、USB OTG 対応。</span><a href="https://github.com/Chronosauros/contour">無料・オープンソース</a></p>
 <div class="actions" id="install">
 <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Dhome" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Google Play で入手</a>
 <a class="btn secondary" id="find" href="#devices">お使いの DAC を探す <svg class="ico" aria-hidden="true"><use href="#down"/></svg></a>
+</div></div>
 </div>
-<p class="fine"><a href="https://github.com/Chronosauros/contour" aria-label="無料・オープンソース"><span class="full">無料・オープンソース</span><span class="brief">無料</span></a> <i>·</i> Android 9+、USB OTG 対応 <a class="chat-link" href="https://discord.gg/msgvnUG7js"><svg width="21" height="21" fill="currentColor" aria-hidden="true"><use href="#discord-mark"/></svg>Discord</a></p>
-<p class="fine"><a href="https://soundblooms.com/contour" hreflang="en">Contour Web BETA</a>（パソコンの Chrome 対応、英語のみ）</p>
+<p class="fine">ご質問は <a class="chat-link" href="https://discord.gg/msgvnUG7js"><svg width="21" height="21" fill="currentColor" aria-hidden="true"><use href="#discord-mark"/></svg>Discord</a></p>
 <button class="watch" type="button" aria-controls="film" aria-expanded="false" id="play" data-hide="動画を閉じる"><i><svg width="12" height="14" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg></i>EQ の編集を見る <span>9 秒</span></button>
 <div class="film" id="film" data-length="9" hidden><div class="film-in">
 <div class="film-side"><p class="film-title"><b>WARM の編集 · SnowSky Melody</b>Pixel 9 Pro で収録 · 英語画面</p>
@@ -330,6 +335,18 @@ document.addEventListener('click', function (event) {
 <a href="https://truthear.com/" data-maker="Truthear" class="out" target="_blank" rel="noopener">Truthear <svg class="ico" aria-hidden="true"><use href="#external"/></svg></a>
 <a href="https://szttgk.com/en" data-maker="TTGK Technology" class="out" target="_blank" rel="noopener">TTGK Technology <svg class="ico" aria-hidden="true"><use href="#external"/></svg></a></div></details>
 </div>
+</section>
+<section class="wrap webband" id="web" aria-labelledby="web-title">
+<div class="webhead">
+<div><h2 id="web-title">大画面で使う Contour <span class="beta">BETA</span></h2>
+<p>EQ ファイルをドロップするか、ゼロから作成し、点をドラッグして調整します。DAC がなくても試せます。音量を下げてピンクノイズを再生し、EQ とバイパスを切り替えると、違いがわかります。音楽で使うには、DAC を接続して長押しで保存します。</p>
+<p class="aside">ライブラリはブラウザに保存され、スマートフォンとは同期しません。AFUL EMBER-01、Moondrop DUSK-SP、Moondrop MAY に保存するには、Android アプリが必要です。</p></div>
+<a class="btn webopen" href="https://soundblooms.com/contour" hreflang="en" data-copied="コピーしました"><span class="by-mouse">Contour Web を開く</span><span class="by-touch" aria-live="polite">パソコン用にリンクをコピー</span></a>
+</div>
+<figure class="browser"><div class="browserbar"><i></i><i></i><i></i><span dir="ltr">soundblooms.com/contour</span></div>
+<picture class="on-light"><source media="(max-width:680px)" srcset="/images/web-narrow-light.webp" width="1774" height="1400"><img src="/images/web-wide-light.webp" width="2560" height="1400" loading="lazy" decoding="async" alt="ブラウザで開いた Contour Web（英語）。ライブラリの WARM を EQ エディターで表示しています。"></picture>
+<picture class="on-dark"><source media="(max-width:680px)" srcset="/images/web-narrow-dark.webp" width="1774" height="1400"><img src="/images/web-wide-dark.webp" width="2560" height="1400" loading="lazy" decoding="async" alt="ブラウザで開いた Contour Web（英語）。ライブラリの WARM を EQ エディターで表示しています。"></picture>
+</figure>
 </section>
 <section class="lab" id="testing">
 <div class="wrap labgrid">

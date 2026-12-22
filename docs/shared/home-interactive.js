@@ -17,6 +17,25 @@ tabs.forEach((b,i)=>{
   e.preventDefault();const n=tabs[(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];n.focus();n.click();
  });
 });
+// Contour Web needs a computer. On a touch screen its link is copied instead of opened (same query as .by-touch).
+const touch=matchMedia('(pointer:coarse) and (scripting:enabled)');
+async function copy(text){
+ try{await navigator.clipboard.writeText(text);return true}catch{}
+ const box=document.createElement('textarea');box.value=text;box.readOnly=true;box.style.cssText='position:fixed;top:0;opacity:0';
+ document.body.append(box);box.select();
+ try{return document.execCommand('copy')}catch{return false}finally{box.remove()}
+}
+// Android comes first on a touch screen, for the eye (CSS order) and for a screen reader.
+if(matchMedia('(pointer:coarse)').matches)$('.ways').prepend($('.way-app'));
+$$('.webopen').forEach(a=>{
+ const say=$('.by-touch',a),label=say.textContent;let timer;
+ a.addEventListener('click',async e=>{
+  if(!touch.matches)return;
+  e.preventDefault();
+  if(!await copy(a.href)){location.href=a.href;return}
+  say.textContent=a.dataset.copied;clearTimeout(timer);timer=setTimeout(()=>{say.textContent=label},2400);
+ });
+});
 // The slot icon in the Three slots note follows the slot picked in the scene.
 const slotNote=$('.slotsnote'),slotBtns=$$('.slots button');
 if(slotNote&&slotBtns.length){
