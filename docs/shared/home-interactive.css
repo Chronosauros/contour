@@ -456,29 +456,17 @@ h2{letter-spacing:-.037em}
 .chart-scene .badgeplate strong{max-width:none;overflow:visible;text-overflow:clip}
 @media(max-width:680px){.chart-scene .bandstage{padding:12px 12px 0}.bandlegend{font-size:12px;gap:2px 14px;padding-left:4px}}
 
-/* Two ways to use Contour: the browser on a computer, the app on an Android phone. */
 .beta{display:inline-block;vertical-align:middle;margin-left:5px;border:1px solid var(--line);border-radius:7px;padding:2px 6px;color:var(--dim);font-size:max(12px,.3em);font-weight:550;line-height:1.5;letter-spacing:.02em}
-.ways{display:grid;gap:10px;margin:24px 0 12px;max-width:600px;container-type:inline-size}
-.way{background:var(--surface);background:light-dark(var(--surface),var(--bg));border-radius:26px;padding:16px 18px 18px;box-shadow:var(--lift-card)}
-.way h2{font-size:20px;letter-spacing:-.02em;line-height:1.25}
-.way p{margin-top:4px;font-size:15px;line-height:1.45;color:var(--dim)}
-.way p :is(a,span){white-space:nowrap}
-.way p a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--wave)}
-.pitch .way .actions{margin:13px 0 0;gap:8px}
-.pitch .way .btn{height:48px;font-size:15px;padding:0 18px}
-.pitch>.fine .chat-link{margin-left:5px}
-.pitch>.watch{margin-top:8px}
 /* Contour Web needs a computer. A touch screen gets the link to copy (home-interactive.js uses the same query). */
 .by-touch{display:none}
 @media (pointer:coarse) and (scripting:enabled){.by-touch{display:inline}.by-mouse{display:none}}
-@media (pointer:coarse){.way-app{order:-1}}
 
 /* Contour Web: a real screenshot in a drawn browser window. */
 .webband{border-top:1px solid var(--line);padding:58px 0 64px}
 .webhead{display:flex;justify-content:space-between;align-items:flex-start;gap:48px;margin-bottom:32px}
 .webhead h2 .beta{margin-left:8px}
 .webhead p{margin-top:17px;font-size:clamp(17px,1.29vw,19px);line-height:1.5;color:var(--dim);max-width:44em;text-wrap:pretty}
-.webhead p.aside{margin-top:12px;font-size:16px}
+.webhead p.aside{margin-top:12px;font-size:16px;max-width:50em}
 .webhead .btn{flex:none}
 .browser{padding:0;background:var(--surface);color:var(--ink);border-radius:26px;overflow:hidden;box-shadow:0 20px 44px -34px #2a160880,0 0 0 1px var(--line)}
 .browserbar{display:flex;align-items:center;gap:7px;padding:11px 18px;border-bottom:1px solid var(--line)}
@@ -493,22 +481,10 @@ h2{letter-spacing:-.037em}
  :root:not([data-mode]) .browser .on-light{display:none}
 }
 @media(max-width:680px){
- .ways{margin:18px 0 10px}
- .way{border-radius:21px;padding:14px 14px 15px}
- .way h2{font-size:19px}.way p{font-size:14px}
- .pitch .way .actions{display:grid;margin-top:12px}
- .pitch .way .actions .btn{font-size:15px;gap:8px}
  .webband{padding:38px 0}
  .webhead{display:block;margin-bottom:22px}
  .webhead p,.webhead p.aside{margin-top:12px;font-size:16px;line-height:1.45}
  .webhead .btn{width:100%;margin-top:20px}
  .browser{border-radius:21px}
  .browserbar{padding:9px 14px;gap:5px}.browserbar i{width:9px;height:9px}.browserbar span{margin-left:8px;font-size:13px}
-}
-@media(min-width:681px) and (max-width:850px){.ways{margin-right:14px}}
-/* One button fits beside the text, so Google Play stays on the first screen of a laptop. */
-@container (min-width:480px){
- .way-web{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:20px;padding-bottom:16px}
- .way-web .actions{grid-area:1/2/3/3}
- .pitch .way-web .actions{margin:0}
 }

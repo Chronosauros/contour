@@ -11,7 +11,7 @@ html:lang(ja) .pitch .film:not([hidden]) + #clip-fallback {display:block;width:f
 html:lang(ja) .story h3,
 html:lang(ja) .jmnote h4 {letter-spacing:normal;line-height:1.32;line-break:strict}
 html:lang(ja) .jm-result strong {white-space:normal}
-html:lang(ja) :is(.way p,.webhead h2) {word-break:auto-phrase}
+html:lang(ja) .webhead h2 {word-break:auto-phrase}
 html:lang(ja) .comparehead .tabs button {padding-inline:clamp(6px,1vw,14px)}
 html:lang(ja) .meterlabel>small {font-size:9px;letter-spacing:normal}
 html:lang(ja) .type-picker button span,

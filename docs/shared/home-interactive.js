@@ -25,8 +25,6 @@ async function copy(text){
  document.body.append(box);box.select();
  try{return document.execCommand('copy')}catch{return false}finally{box.remove()}
 }
-// Android comes first on a touch screen, for the eye (CSS order) and for a screen reader.
-if(matchMedia('(pointer:coarse)').matches)$('.ways').prepend($('.way-app'));
 $$('.webopen').forEach(a=>{
  const say=$('.by-touch',a),label=say.textContent;let timer;
  a.addEventListener('click',async e=>{
