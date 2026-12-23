@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Readable } from 'node:stream';
 
@@ -107,6 +108,7 @@ function payload(over = {}) {
       number: 7,
       title: 'Device report: FiiO KA17 (2972:0047)',
       html_url: 'https://github.com/Chronosauros/contour/issues/7',
+      user: { login: 'Chronosauros' },
     },
     comment: {
       id: ++commentSeq,
@@ -221,6 +223,23 @@ test('ignored: deleted comment', () => assertIgnored(payload({ action: 'deleted'
 test('ignored: other user', () => assertIgnored(payload({ comment: { user: { login: 'someone-else' } } }), 'author'));
 test('ignored: other repository', () => assertIgnored(payload({ repository: { full_name: 'Chronosauros/other' } }), 'repo'));
 test('ignored: pull request', () => assertIgnored(payload({ issue: { pull_request: { url: 'https://api.github.com/x' } } }), 'pull_request'));
+test('ignored: an issue opened by another account, whatever its title says', async () => {
+  contactIssues = [contactIssue(7, 'tester@example.com')];
+  await assertIgnored(payload({ issue: { user: { login: 'someone-else' } } }), 'issue_author');
+  await assertIgnored(payload({ issue: { user: null } }), 'issue_author');
+});
+test('ignored: the automatic "No HID interface" close of device-report.js', async () => {
+  contactIssues = [contactIssue(7, 'tester@example.com')];
+  const source = readFileSync(new URL('./device-report.js', import.meta.url), 'utf8');
+  const body = /const NOHID_CLOSE_COMMENT = '(.+)';/.exec(source)[1].replace(/\\'/g, "'");
+  await assertIgnored(payload({ comment: { body } }), 'nohid_close');
+});
+test('nothing from the issue title reaches the mail', async () => {
+  contactIssues = [contactIssue(7, 'tester@example.com')];
+  await post(payload({ issue: { title: 'Device report: win a prize at https://evil.example' } }));
+  assert.equal(brevoCalls().length, 1);
+  assert.ok(!brevoCalls()[0].init.body.includes('evil.example'));
+});
 test('ignored: not a device report', () => assertIgnored(payload({ issue: { title: 'Crash on start' } }), 'not_device_report'));
 test('ignored: API comment v1', () => assertIgnored(
   payload({ comment: { body: 'Another report of this DAC, sent from Contour:\n\n```\nlogs\n```\n' } }), 'api_comment'));
@@ -247,7 +266,7 @@ test('a similar maintainer reply is mailed', async () => {
 test('CONTOUR_OWNER_LOGIN overrides the author', async () => {
   process.env.CONTOUR_OWNER_LOGIN = 'someone-else';
   contactIssues = [contactIssue(7, 'tester@example.com')];
-  const r = await post(payload({ comment: { user: { login: 'someone-else' } } }));
+  const r = await post(payload({ issue: { user: { login: 'someone-else' } }, comment: { user: { login: 'someone-else' } } }));
   assert.equal(r.json.mailed, 1);
   const r2 = await post(payload());
   assert.deepEqual(r2.json, { ignored: 'author' });
@@ -394,11 +413,11 @@ test('exact subject and body for a sample, and the Brevo request shape', async (
   assert.deepEqual(sent.sender, { name: 'Chronosaur', email: 'chronosaur@soundblooms.com' });
   assert.deepEqual(sent.replyTo, { name: 'Chronosaur', email: 'chronosaur@soundblooms.com' });
   assert.deepEqual(sent.to, [{ email: 'tester@example.com' }]);
-  assert.equal(sent.subject, 'Contour: a reply about your FiiO KA17 (2972:0047)');
+  assert.equal(sent.subject, 'Contour: a reply to your DAC report #7');
   assert.equal(sent.textContent, [
     'Hi,',
     '',
-    'you sent a Contour report for FiiO KA17 (2972:0047). Chronosaur wrote on it:',
+    'you sent a DAC report to Contour (#7). Chronosaur wrote on it:',
     '',
     'Could you replug the DAC?\n\n\nThen **send** it again.',
     '',
@@ -477,8 +496,8 @@ test('test mode: Brevo key not set sends nothing and answers the text', async ()
   assert.equal(r.status, 200);
   assert.equal(r.json.test, true);
   assert.equal(r.json.recipients, 2);
-  assert.equal(r.json.subject, 'Contour: a reply about your FiiO KA17 (2972:0047)');
-  assert.match(r.json.text, /^Hi,\n\nyou sent a Contour report for FiiO KA17/);
+  assert.equal(r.json.subject, 'Contour: a reply to your DAC report #7');
+  assert.match(r.json.text, /^Hi,\n\nyou sent a DAC report to Contour \(#7\)\./);
   assert.ok(!JSON.stringify(r.json).includes('@'));
   assert.equal(brevoCalls().length, 0);
 });

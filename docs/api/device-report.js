@@ -25,6 +25,7 @@
 const rejectedDevices = require('../shared/rejected-devices.json');
 const DEFAULT_REPO = 'Chronosauros/contour';
 const DEFAULT_CONTACT_REPO = 'Chronosauros/contour-dev';
+const DEFAULT_OWNER_LOGIN = 'Chronosauros';
 const LABEL = 'device-report';
 const CONTACT_LABEL = 'tester-contact';
 const { checkReplay } = require('../shared/webhid-probe.js');
@@ -44,6 +45,9 @@ const GITHUB_TIMEOUT_MS = 8000;
 const HEX4 = /^[0-9A-F]{4}$/;
 const HEX4_ANY = /^[0-9A-Fa-f]{4}$/;
 const HEX2 = /^[0-9A-Fa-f]{2}$/;
+// Raw bytes, the same patterns as on the page (webhid-probe.js).
+const HEX_FRAME = /^([0-9A-F]{2}( [0-9A-F]{2}){0,63})?$/;
+const HEX_DESC = /^([0-9A-Fa-f]{2}( [0-9A-Fa-f]{2}){0,511})?$/;
 const APP_VER_RE = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,23}$/;
 const CHANNELS = ['release', 'beta', 'cn', 'perf'];
 const EP_TYPES = ['ctl', 'iso', 'bulk', 'int'];
@@ -172,8 +176,8 @@ function validateHidV2(list) {
     if (!isPlainObj(item)) bad('bad_hid');
     // Shape A: Android HID report descriptor { i: int(0..255), desc: string(<= 2048) }
     if (!absent(item.i) || !absent(item.desc)) {
-      if (!isInt(item.i, 0, 255) || !isStr(item.desc, 2048)) bad('bad_hid');
-      return { i: item.i, desc: clean(item.desc).trim() };
+      if (!isInt(item.i, 0, 255) || !isStr(item.desc, 2048) || !HEX_DESC.test(item.desc)) bad('bad_hid');
+      return { i: item.i, desc: item.desc };
     }
     // Shape B: WebHID collection summary { page: HEX4, usage: HEX4, reports: [...] }
     if (typeof item.page === 'string' && HEX4_ANY.test(item.page) &&
@@ -289,15 +293,15 @@ function validateProbeV2(p) {
   if (!Array.isArray(p.frames) || p.frames.length > 64) bad('bad_probe');
   out.frames = p.frames.map((f) => {
     if (!isPlainObj(f)) bad('bad_probe');
-    if (!isStr(f.tx, 256) || !isStr(f.rx, 256)) bad('bad_probe');
+    if (!isStr(f.tx, 256) || !isStr(f.rx, 256) || !HEX_FRAME.test(f.tx) || !HEX_FRAME.test(f.rx)) bad('bad_probe');
     const frame = {};
     if (!absent(f.op)) {
       if (!isStr(f.op, 32)) bad('bad_probe');
       const op = clean(f.op).trim();
       if (op) frame.op = op;
     }
-    frame.tx = clean(f.tx).trim();
-    frame.rx = clean(f.rx).trim();
+    frame.tx = f.tx;
+    frame.rx = f.rx;
     return frame;
   });
 
@@ -407,8 +411,8 @@ function validateV1(r, credit) {
   const src = absent(r.src) ? 'app' : r.src;
   if (src !== 'app' && src !== 'web') bad('bad_src');
 
-  if (!isStr(r.name, 64)) bad('bad_name');
-  if (!absent(r.maker) && !isStr(r.maker, 64)) bad('bad_maker');
+  if (!isStr(r.name, 64) || hasUrl(r.name)) bad('bad_name');
+  if (!absent(r.maker) && (!isStr(r.maker, 64) || hasUrl(r.maker))) bad('bad_maker');
   if (typeof r.vid !== 'string' || typeof r.pid !== 'string' || !HEX4.test(r.vid) || !HEX4.test(r.pid)) bad('bad_hex');
   if (typeof r.eq !== 'string' || r.eq.length < 1 || r.eq.length > 64) bad('bad_eq');
 
@@ -447,8 +451,8 @@ function validateV2(r, credit) {
   const u = r.usb;
   if (!isPlainObj(u)) bad('bad_usb');
   if (typeof u.vid !== 'string' || typeof u.pid !== 'string' || !HEX4.test(u.vid) || !HEX4.test(u.pid)) bad('bad_hex');
-  if (!isStr(u.name, 64)) bad('bad_name');
-  if (!absent(u.maker) && !isStr(u.maker, 64)) bad('bad_maker');
+  if (!isStr(u.name, 64) || hasUrl(u.name)) bad('bad_name');
+  if (!absent(u.maker) && (!isStr(u.maker, 64) || hasUrl(u.maker))) bad('bad_maker');
   if (!absent(u.bcd) && !isStr(u.bcd, 16)) bad('bad_bcd');
   if (typeof u.eqControl !== 'string' || u.eqControl.length < 1 || u.eqControl.length > 64) bad('bad_eq');
   const eqControl = clean(u.eqControl).trim();
@@ -848,6 +852,13 @@ function contactRepo() {
   return r && /^[\w.-]+\/[\w.-]+$/.test(r) ? r : DEFAULT_CONTACT_REPO;
 }
 
+// The account of the reports: only its own issues are matched.
+function ownerLogin() {
+  const l = process.env.CONTOUR_OWNER_LOGIN;
+  return l && /^[\w-]+$/.test(l) ? l : DEFAULT_OWNER_LOGIN;
+}
+const isOurs = (item) => Boolean(item && item.user) && item.user.login === ownerLogin();
+
 async function gh(token, path, init, logTag) {
   const res = await fetch('https://api.github.com' + path, {
     method: init && init.method,
@@ -899,7 +910,7 @@ const byRecent = (list) => list.map((item, n) => ({ item, n })).sort((a, b) => (
 
 // Open AND closed issues of this USB ID (a "duplicate" closure is skipped): { items } or null when the search failed.
 async function searchIssues(token, repo, vid, pid) {
-  const q = encodeURIComponent(`"${vid}:${pid}" repo:${repo} is:issue`);
+  const q = encodeURIComponent(`"${vid}:${pid}" repo:${repo} is:issue author:${ownerLogin()}`);
   const items = [];
   for (let page = 1; page <= SEARCH_PAGES_MAX; page++) {
     let data;
@@ -910,7 +921,7 @@ async function searchIssues(token, repo, vid, pid) {
       return page === 1 ? null : { items, incomplete: true };
     }
     const batch = data && Array.isArray(data.items) ? data.items : [];
-    items.push(...batch.filter((i) => i && Number.isInteger(i.number) && !(i.state === 'closed' && i.state_reason === 'duplicate')));
+    items.push(...batch.filter((i) => i && Number.isInteger(i.number) && isOurs(i) && !(i.state === 'closed' && i.state_reason === 'duplicate')));
     if (batch.length < SEARCH_PAGE_SIZE || page * SEARCH_PAGE_SIZE >= data.total_count) break;
   }
   return { items };
@@ -956,8 +967,8 @@ async function savePrivateContact(pubRepo, issueNumber, parsed) {
 }
 
 // "No HID interface" report (reason nohid) of a DAC with no answers.makerApp: nothing to wait for, Contour cannot reach an EQ in it (owner's decision
-// 09.12.2026). The tester gets a thank-you comment (the e-mail relay docs/api/issue-comment.js mails it to the saved contact, so it must run AFTER
-// savePrivateContact) and the issue is closed as not planned. A failure here never fails the report: the issue exists, the owner can close it by hand.
+// 09.12.2026). The issue gets a thank-you comment and is closed as not planned. Since 23.12.2026 this comment is not e-mailed (issue-comment.js,
+// NOHID_CLOSE_PREFIX): the page already shows the reason. A failure here never fails the report: the issue exists, the owner can close it by hand.
 const NOHID_CLOSE_COMMENT = 'Thanks for the report! Unfortunately this DAC gives Contour no way to change its EQ: it has no control interface for it on USB, so we couldn\'t add it even with one here on the desk. If the maker updates its firmware and adds EQ on their side, we will come back to this report. Closing it as not planned until then.';
 
 function shouldCloseNohid(parsed) {

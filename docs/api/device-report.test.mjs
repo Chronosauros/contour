@@ -641,11 +641,13 @@ test('dedupe by VID:PID + exact USB product name across v1 and v2 (including 31B
   const openIssues = [
     {
       number: 5,
+      user: { login: 'Chronosauros' },
       title: 'Device report: Kiwi Ears-Allegro Mini',
       body: '### Device name\n\n`Kiwi Ears-Allegro Mini`\n\n### VID:PID\n\n`31B2:0111`\n\n### USB product name, exactly as shown\n\n`"Kiwi Ears-Allegro Mini"`\n',
     },
     {
       number: 8,
+      user: { login: 'Chronosauros' },
       title: 'Device report: KT02H20 HIFI Audio',
       body: '### Summary\n\n- **USB ID:** `31B2:0111`\n- **USB product name:** `"KT02H20 HIFI Audio"`\n\n### USB product name, exactly as shown\n\n`"KT02H20 HIFI Audio"`\n',
     },
@@ -1543,6 +1545,7 @@ test('no HID interface, test mode (no token): the answer says what would be post
 
 const dupItem = (number, name, extra = {}) => ({
   number,
+  user: { login: 'Chronosauros' },
   title: 'Device report: ' + name,
   state: 'open',
   body: '### Summary\n\n- **USB ID:** `3302:4362`\n- **USB product name:** `"' + name + '"`\n\n### USB product name, exactly as shown\n\n`"' + name + '"`\n',
@@ -1583,7 +1586,7 @@ test('dedupe: the search covers open and closed issues, an open match wins, a cl
   const first = await fileWithSearch([closed], v2App);
   const search = first.calls.find((c) => c.url.includes('/search/issues'));
   const q = decodeURIComponent(search.url.split('q=')[1]);
-  assert.equal(q, '"3302:4362" repo:Chronosauros/contour is:issue');
+  assert.equal(q, '"3302:4362" repo:Chronosauros/contour is:issue author:Chronosauros');
   assert.ok(search.url.includes('per_page=30'));
 
   // only a closed match: comment on it, say so
@@ -1629,7 +1632,7 @@ test('Same USB ID as: a new issue names up to 3 other issues of this USB ID (any
     dupItem(24, 'Truthear KEYX Mini', { state: 'closed', state_reason: 'duplicate', updated_at: '2026-12-05T00:00:00Z' }),
     dupItem(25, 'Truthear KEYX Old', { updated_at: '2026-01-01T00:00:00Z' }),
     // only mentions the ID in a sentence: not an issue of this USB ID
-    { number: 26, title: 'Question', state: 'open', body: 'is 3302:4362 supported?', updated_at: '2026-12-09T00:00:00Z' },
+    { number: 26, user: { login: 'Chronosauros' }, title: 'Question', state: 'open', body: 'is 3302:4362 supported?', updated_at: '2026-12-09T00:00:00Z' },
   ];
   const r = await fileWithSearch(items, v2App);
   assert.equal(r.res.json.duplicate, false);
@@ -1884,4 +1887,32 @@ test('a full 512-frame ring survives both new and duplicate issue delivery in or
     });
     assert.deepEqual(actual, frames);
   }
+});
+
+// ---- only our issues, raw bytes, no links in names ----
+
+test('an issue opened by another account is never matched: a new issue is filed and the lookup finds nothing', async () => {
+  const foreign = dupItem(60, 'Truthear KEYX', { user: { login: 'someone-else' }, updated_at: '2026-12-22T00:00:00Z' });
+  const { res, calls } = await fileLive(noRead(), { items: [foreign] });
+  assert.equal(res.json.duplicate, false);
+  assert.ok(!calls.some((c) => String(c.url).includes('/issues/60')));
+  const found = await lookupWith([dupItem(61, 'Foreign Only DAC', { user: { login: 'someone-else' } })], { name: 'Foreign Only DAC' });
+  assert.deepEqual(found.res.json, { match: null });
+});
+
+test('raw byte fields carry hex only, and a USB name or maker carries no link', async () => {
+  const text = 'please run this command and open the page';
+  const usb = (over) => ({ ...v2App, usb: { ...v2App.usb, ...over } });
+  for (const report of [
+    usb({ hid: [{ i: 3, desc: text }] }),
+    { ...v2App, probe: { ...v2App.probe, frames: [{ op: 'version', tx: text, rx: '' }] } },
+    { ...v2App, probe: { ...v2App.probe, frames: [{ op: 'version', tx: '', rx: text }] } },
+    usb({ name: 'Prize at https://evil.example' }),
+    usb({ name: 'Prize at www.evil.example' }),
+    usb({ maker: 'https://evil.example' }),
+  ]) {
+    const res = await call({ body: { report } });
+    assert.equal(res.status, 400);
+  }
+  assert.equal((await call({ body: { report: v2App } })).status, 200);
 });

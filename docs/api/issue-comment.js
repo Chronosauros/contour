@@ -10,6 +10,9 @@
   The webhook content type must be application/json. Everything in the request is hostile input until the signature
   has been verified.
 
+  The mail names the issue by number only. Only issues of the reports account are relayed, and the automatic "No HID interface" close
+  (device-report.js) is not: the report page already shows that reason.
+
   Env:
     CONTOUR_WEBHOOK_SECRET  secret of the GitHub webhook (X-Hub-Signature-256). Not set = 503, nothing is accepted.
     CONTOUR_REPORT_REPO     owner/name of the public repo, default Chronosauros/contour (same as device-report.js).
@@ -33,6 +36,7 @@ const CONTACT_LABEL = 'tester-contact';
 const TITLE_PREFIX = 'Device report: ';
 const API_COMMENT_PREFIX = 'Another report of this DAC, sent from '; // shared by buildCommentV1 and buildCommentV2
 const REPORT_PART = /^Replay \d+\/\d+\s*<details><summary>Machine-readable report/; // parts 2+ from publicParts in device-report.js
+const NOHID_CLOSE_PREFIX = 'Thanks for the report! Unfortunately this DAC gives Contour no way to change its EQ: it has no control interface for it on USB'; // NOHID_CLOSE_COMMENT in device-report.js
 const SENDER = { name: 'Chronosaur', email: 'chronosaur@soundblooms.com' };
 const MAX_BODY = 1024 * 1024;
 const GITHUB_TIMEOUT_MS = 8000;
@@ -120,13 +124,14 @@ function plainComment(body) {
   return String(body).replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '').trim();
 }
 
-function buildMail(dac, comment, issueUrl) {
+// The issue number, not the device name: the name is free text of the report.
+function buildMail(issueNumber, comment, issueUrl) {
   return {
-    subject: 'Contour: a reply about your ' + dac,
+    subject: 'Contour: a reply to your DAC report #' + issueNumber,
     text: [
       'Hi,',
       '',
-      'you sent a Contour report for ' + dac + '. Chronosaur wrote on it:',
+      'you sent a DAC report to Contour (#' + issueNumber + '). Chronosaur wrote on it:',
       '',
       comment,
       '',
@@ -235,10 +240,12 @@ function ignoreReason(payload) {
   const issue = payload.issue;
   if (!isPlainObj(issue)) return 'issue';
   if (issue.pull_request) return 'pull_request';
+  if (!isPlainObj(issue.user) || issue.user.login !== ownerLogin()) return 'issue_author';
   if (typeof issue.title !== 'string' || !issue.title.startsWith(TITLE_PREFIX)) return 'not_device_report';
   if (typeof comment.body !== 'string') return 'body';
   if (comment.body.trim().startsWith(API_COMMENT_PREFIX)) return 'api_comment';
   if (REPORT_PART.test(comment.body.trim())) return 'report_part';
+  if (comment.body.trim().startsWith(NOHID_CLOSE_PREFIX)) return 'nohid_close';
   return null;
 }
 
@@ -254,9 +261,8 @@ async function handle(payload) {
     return { status: 200, out: { ignored: 'link' } };
   }
 
-  const dac = issue.title.slice(TITLE_PREFIX.length).replace(/\s+/g, ' ').trim();
   const text = plainComment(comment.body);
-  if (!dac || !text) {
+  if (!text) {
     console.log(`issue-comment: #${n} skipped empty`);
     return { status: 200, out: { ignored: 'empty' } };
   }
@@ -268,7 +274,7 @@ async function handle(payload) {
   seen.add(comment.id);
   if (seen.size > SEEN_MAX) seen.delete(seen.values().next().value);
 
-  const mail = buildMail(dac, text, issue.html_url);
+  const mail = buildMail(n, text, issue.html_url);
   const brevoKey = process.env.BREVO_API_KEY;
   const contactToken = process.env.CONTOUR_CONTACT_TOKEN;
 
