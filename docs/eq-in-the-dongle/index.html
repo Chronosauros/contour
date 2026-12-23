@@ -27,6 +27,15 @@
 
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script id="download-click">
+document.addEventListener('click', function (event) {
+  var link = event.target.closest && event.target.closest('a[data-download]');
+  if (!link) return;
+  var dest = link.getAttribute('data-download');
+  if (dest !== 'play' && dest !== 'apk' && dest !== 'fdroid') return;
+  window.va && window.va('event', {name: 'contour_download_click', data: {source: 'eq-in-the-dongle', dest: dest}});
+});
+</script>
 <script>
 try {
   if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
@@ -148,7 +157,7 @@ main.eq-in-the-dongle #limits-of-an-eq-in-the-dongle li + li {
       "name": "EQ in the dongle vs EQ app on the phone - Contour EQ",
       "description": "Why an EQ stored in a USB DAC dongle plays in every app, and when Wavelet, Poweramp or UAPP on the phone is the better choice.",
       "inLanguage": "en",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-23",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       }
@@ -304,6 +313,10 @@ main.eq-in-the-dongle #limits-of-an-eq-in-the-dongle li + li {
 
 <section class="plain" id="questions">
   <h2>Questions</h2>
+  <div class="qa">
+    <h3>Can I change the EQ inside my DAC from my phone, without a PC?</h3>
+    <p>Yes, if the DAC has an EQ inside and the phone runs Android. Plug the DAC into the phone, pick a profile in Contour and use HOLD TO SEND. Check the <a href="/install/#dacs">list of supported DACs</a> first. An iPhone plays an EQ that stays in the DAC after unplugging, but Contour does not run on iPhones.</p>
+  </div>
   <div class="qa">
     <h3>Does the EQ in the dongle work on an iPhone or a PC?</h3>
     <p>Yes, on the DACs where Contour has confirmed the EQ stays after unplugging: it is stored in the dongle, so it plays on every device you plug the dongle into. Each DAC's page says what was confirmed. You need an Android phone only to change it with Contour.</p>

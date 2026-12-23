@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SnowSky Tiny A EQ app for Android - Contour EQ</title>
-<meta name="description" content="Free, open-source Android app that reads and writes the SnowSky Tiny A's 10-band EQ and preamp in USER1-3, plus its DAC settings. Tested on hardware.">
+<meta name="description" content="Tune the SnowSky Tiny A on Android: free 10-band EQ and preamp in USER1 to USER3, plus volume, balance, mic and light settings. Works offline.">
 <link rel="canonical" href="https://contoureq.app/devices/snowsky-tiny-a/">
 <link rel="alternate" hreflang="en" href="https://contoureq.app/devices/snowsky-tiny-a/">
 <link rel="alternate" hreflang="x-default" href="https://contoureq.app/devices/snowsky-tiny-a/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://contoureq.app/devices/snowsky-tiny-a/">
 <meta property="og:title" content="SnowSky Tiny A EQ app for Android - Contour EQ">
-<meta property="og:description" content="Free, open-source Android app that reads and writes the SnowSky Tiny A's 10-band EQ and preamp in USER1-3, plus its DAC settings. Tested on hardware.">
+<meta property="og:description" content="Tune the SnowSky Tiny A on Android: free 10-band EQ and preamp in USER1 to USER3, plus volume, balance, mic and light settings. Works offline.">
 <meta property="og:image" content="https://contoureq.app/images/og-card-2.0.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -43,9 +43,9 @@
       "@id": "https://contoureq.app/devices/snowsky-tiny-a/#webpage",
       "url": "https://contoureq.app/devices/snowsky-tiny-a/",
       "name": "SnowSky Tiny A EQ app for Android - Contour EQ",
-      "description": "Free, open-source Android app that reads and writes the SnowSky Tiny A's 10-band EQ and preamp in USER1-3, plus its DAC settings. Tested on hardware.",
+      "description": "Tune the SnowSky Tiny A on Android: free 10-band EQ and preamp in USER1 to USER3, plus volume, balance, mic and light settings. Works offline.",
       "inLanguage": "en",
-      "dateModified": "2026-11-11",
+      "dateModified": "2026-12-23",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -235,7 +235,7 @@ document.addEventListener('click', function (event) {
 <section id="facts" class="dv-main" aria-labelledby="facts-h">
   <div>
     <h2 class="dv-h2" id="facts-h">What Contour does on the Tiny A</h2>
-<p class="dv-lede">Contour EQ is a free, open-source Android app that reads and writes the parametric EQ stored inside the SnowSky Tiny A.</p><p class="dv-lede">The EQ is written into one of the dongle's USER slots, so it works in every app, with no system equaliser.</p>
+<p class="dv-lede">Contour EQ is a free, open-source Android app for the parametric EQ stored inside the SnowSky Tiny A.</p><p class="dv-lede">Your EQ goes into one of the dongle's USER slots, so it works in every app, with no system equaliser.</p>
     <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
   </div>
   <div class="dv-well dv-facts">
@@ -288,7 +288,7 @@ document.addEventListener('click', function (event) {
         </tbody>
       </table>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>Read and write to USER1, USER2 and USER3; every send is read back from the DAC.</p><p>Slot names are read from the DAC.</p><p>Since 1.9.8 this works in UAC 1.0 too.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the USER slot you pick, USER1, USER2 or USER3, which becomes the active one.</p></div></section></div>
+    <div class="device-notes"><section><h3>EQ</h3><div><p>USER1, USER2 and USER3.</p><p>Contour checks every band and the preamp on the DAC after each send.</p><p>Slot names come from the DAC.</p><p>Since 1.9.8 this works in UAC 1.0 too.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the USER slot you pick, USER1, USER2 or USER3, which becomes the active one.</p></div></section></div>
   </div>
 </section>
 <div class="device-notes controls" id="controls"><section><h3>DAC page</h3><div><p>Since 1.6.0: VOLUME, VOLUME STEPS, BALANCE, IN-LINE MIC and LIGHT; USB AUDIO is shown, read-only.</p></div></section></div>
@@ -302,7 +302,7 @@ document.addEventListener('click', function (event) {
 </section>
 <div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="SnowSky Tiny A: full support"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></section></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By the developer on hardware and on a test rig, October 2026.</p><p>First reported working by a community tester in a beta build.</p><p>UAC 1.0: by the developer on a phone, December 2026, firmware 1.30; a profile sent to USER3 stayed after unplugging.</p></div></section></div>
+  <div class="device-notes"><section><h3>Tested</h3><div><p>By the developer on hardware and on a test rig, October 2026.</p><p>At 44.1 kHz peaks and shelves of +5 and -6 dB played within 0.03 dB of the curve.</p><p>First reported working by a community tester in a beta build.</p><p>UAC 1.0: by the developer on a phone, December 2026, firmware 1.30; a profile sent to USER3 stayed after unplugging.</p></div></section></div>
 </div>
 <section id="vendor-app" class="dv-block pair">
   <div>
@@ -321,11 +321,15 @@ document.addEventListener('click', function (event) {
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the SnowSky Tiny A on Android?</h3></summary>
-      <p>Yes. Contour EQ reads and writes the Tiny A's 10-band EQ and preamp in its USER slots from an Android phone. It is free and open source (Apache 2.0). FiiO's own tools for this DAC are the FiiO Control app and FiiO's web app.</p>
+      <p>Yes. Contour EQ sets the Tiny A's 10-band EQ and preamp in its USER slots from an Android phone. It is free and open source (Apache 2.0). FiiO's own tools for this DAC are the FiiO Control app and FiiO's web app.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>Why is the Tiny A quieter with my EQ?</h3></summary>
+      <p>Because of the boosts. On a test rig, profiles with +5 dB boosts and the preamp at 0 dB played everything 5 dB lower on the Tiny A. Pass filters without a boost did not lower it, and smaller boosts were not measured. The shape of the curve stays right, so turn the volume up.</p>
     </details>
     <details class="qa">
       <summary><h3>Can Contour update the Tiny A's firmware?</h3></summary>
-      <p>No. Contour does not update firmware. It reads and writes the EQ, the preamp and the settings on the DAC page, and shows the firmware version at the top of the DAC page.</p>
+      <p>No. Contour does not update firmware. It changes the EQ, the preamp and the settings on the DAC page, and shows the firmware version at the top of the DAC page.</p>
     </details>
     <details class="qa">
       <summary><h3>Do I need a driver or root?</h3></summary>

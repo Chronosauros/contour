@@ -45,7 +45,7 @@
       "name": "FiiO JIEZI (JadeAudio) EQ app for Android - Contour EQ",
       "description": "Tune the FiiO JIEZI on Android with free 10-band EQ and three USER slots. Tested on the 3.5 mm JIEZI A; the 4.4 mm JIEZI B is not tested yet.",
       "inLanguage": "en",
-      "dateModified": "2026-12-11",
+      "dateModified": "2026-12-23",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -304,7 +304,7 @@ document.addEventListener('click', function (event) {
 </section>
 <div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="FiiO JadeAudio JIEZI: full support"><div class="mc-b"><svg class="m m-full mc-m" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#mk-full"/></svg><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></section></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By the developer on hardware and on a test rig, November 2026, on the 3.5 mm JIEZI A.</p><p>The 4.4 mm JIEZI B is not tested.</p><p>Contour cannot read this DAC's firmware version.</p></div></section></div>
+  <div class="device-notes"><section><h3>Tested</h3><div><p>By the developer on hardware and on a test rig, November 2026, on the 3.5 mm JIEZI A.</p><p>At 48 kHz peaks and shelves of +5 and -6 dB played within 0.2 dB of the curve.</p><p>The 4.4 mm JIEZI B is not tested.</p><p>Contour cannot read this DAC's firmware version.</p></div></section></div>
 </div>
 <section id="vendor-app" class="dv-block pair">
   <div>
@@ -328,6 +328,10 @@ document.addEventListener('click', function (event) {
     <details class="qa">
       <summary><h3>Does the JIEZI have 5 or 10 EQ bands?</h3></summary>
       <p>The tested JIEZI reported 10 bands. FiiO Control and FiiO's web app also list 10.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>Why is the JIEZI quieter with my EQ?</h3></summary>
+      <p>Because of the boosts. On a test rig, profiles with boosts of +5 and +6 dB played everything 5 dB lower on the JIEZI, on top of the preamp. Pass filters without a boost did not lower it, and smaller boosts were not measured. The shape of the curve stays right, so turn the volume up.</p>
     </details>
     <details class="qa">
       <summary><h3>Can Contour update the JIEZI's firmware?</h3></summary>

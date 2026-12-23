@@ -45,7 +45,7 @@
       "name": "CrinEar Protocol Max EQ app for Android - Contour EQ",
       "description": "Tune the CrinEar Protocol Max on Android with free 10-band EQ, preamp, filter and balance controls. The Max keeps your EQ and preamp after unplugging.",
       "inLanguage": "en",
-      "dateModified": "2026-12-15",
+      "dateModified": "2026-12-23",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -290,7 +290,7 @@ document.addEventListener('click', function (event) {
         </tbody>
       </table>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>Contour checks every band and the preamp after each save.</p><p>If any value differs, the profile fails verification.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the DAC's memory: one EQ, no slots.</p><p>It stays after unplugging, preamp included.</p></div></section></div>
+    <div class="device-notes"><section><h3>EQ</h3><div><p>Contour checks every band and the preamp after each save.</p><p>If any value differs, the profile fails verification.</p><p>Profiles with boosts play quieter: on the test rig boosts of +4, +5 and +9 dB made the Max lower everything by 5 dB, on top of the preamp.</p><p>A cut alone did not.</p><p>Smaller boosts were not measured.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the DAC's memory: one EQ, no slots.</p><p>It stays after unplugging, preamp included.</p></div></section></div>
   </div>
 </section>
 <div class="device-notes controls" id="controls"><section><h3>DAC page</h3><div><p>Since 1.7.0: FILTER (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC, NON-OS), OUTPUT (CLASS H, CLASS AB), BALANCE, up to 15 steps to either side, and MIC GAIN, -15 to +15 dB.</p><p>Each change is read back and stays after unplugging.</p><p>There is no GAIN row: the Max's Eco / Boost switch sets the gain.</p></div></section></div>
@@ -314,6 +314,7 @@ document.addEventListener('click', function (event) {
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/crinear-protocol-max" rel="noopener" target="_blank">Protocol Max specs and prices on soundblooms.com</a>
     <div class="dv-tile dv-tile-more"><a href="/devices/crinear-protocol-micro/">CrinEar Protocol Micro 8-band EQ on Android</a></div>
+    <div class="dv-tile dv-tile-more"><span class="dv-tile-pre">On a computer: </span><a href="https://soundblooms.com/contour" rel="noopener" target="_blank">Open Contour Web in Chrome or Edge</a>.</div>
   </div>
   </div>
   <div class="dv-text">
@@ -339,6 +340,10 @@ document.addEventListener('click', function (event) {
     <details class="qa">
       <summary><h3>Can Contour update the Protocol Max's firmware?</h3></summary>
       <p>No. Contour does not update firmware. The Protocol Max tests used firmware 1.4.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>Can I set the EQ on the Protocol Max from a computer?</h3></summary>
+      <p>Yes. Contour Web runs in Chrome or Edge on a computer, with nothing to install. In December 2026 a profile sent from it to a real Protocol Max, firmware 1.4, was read back the same. Its library stays in the browser and does not sync with your phone.</p>
     </details>
   </div>
 </section>

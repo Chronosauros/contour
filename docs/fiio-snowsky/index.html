@@ -27,6 +27,15 @@
 
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script id="download-click">
+document.addEventListener('click', function (event) {
+  var link = event.target.closest && event.target.closest('a[data-download]');
+  if (!link) return;
+  var dest = link.getAttribute('data-download');
+  if (dest !== 'play' && dest !== 'apk' && dest !== 'fdroid') return;
+  window.va && window.va('event', {name: 'contour_download_click', data: {source: 'fiio-snowsky', dest: dest}});
+});
+</script>
 <script>
 try {
   if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
@@ -146,7 +155,7 @@ main.fiio-snowsky .data tbody tr:focus-within > *{background:var(--bg)}
       "name": "FiiO and SnowSky PEQ on Android: Contour EQ or FiiO Control",
       "description": "Contour EQ or FiiO Control for the FiiO KA15, K13 R2R, SnowSky Melody and Tiny A: what each app does, and where FiiO's own tools do more.",
       "inLanguage": "en",
-      "dateModified": "2026-12-22",
+      "dateModified": "2026-12-23",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       }
@@ -234,7 +243,7 @@ main.fiio-snowsky .data tbody tr:focus-within > *{background:var(--bg)}
       <p class="overline"><span class="signal" aria-hidden="true"></span>Contour EQ · Stable 2.0.1</p>
       <h1>FiiO and SnowSky: PEQ on Android with Contour EQ or FiiO Control</h1>
       <p class="lead">Contour is a free, open-source Android app for tuning the 10-band parametric EQ on the FiiO KA15, FiiO K13 R2R, SnowSky Melody and SnowSky Tiny A. FiiO's own tools for these models are FiiO Control and FiiO's web app.</p>
-      <p class="lead">Other DACs using the FiiO protocol include the <a href="/devices/fiio-ja11/">FiiO JadeAudio JA11</a> (supported since Contour 1.7.0), <a href="/devices/fiio-jiezi/">FiiO JadeAudio JIEZI</a> and <a href="/devices/snowsky-retro-nano/">SnowSky RETRO NANO</a> (since 1.8.0) and <a href="/devices/fiio-air-link/">FiiO Air Link</a> (since 1.9.6).</p>
+      <p class="lead">Other DACs using the FiiO protocol include the <a href="/devices/fiio-ja11/">FiiO JadeAudio JA11</a> (supported since Contour 1.7.0), <a href="/devices/fiio-jiezi/">FiiO JadeAudio JIEZI</a> and <a href="/devices/snowsky-retro-nano/">SnowSky RETRO NANO</a> (since 1.8.0) and <a href="/devices/fiio-air-link/">FiiO Air Link</a> (since 1.9.6). The <a href="/devices/fiio-ka17/">FiiO KA17</a> and <a href="/devices/fiio-qx11/">FiiO QX11</a> are not supported yet.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Darticle" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Install Contour</a>
         <a class="btn secondary" href="/install/">Install options</a>
@@ -250,6 +259,7 @@ main.fiio-snowsky .data tbody tr:focus-within > *{background:var(--bg)}
         <li><a href="#both-apps-on-one-phone">Both apps on one phone</a></li>
         <li><a href="#device-pages">Device pages</a></li>
         <li><a href="#questions">Questions</a></li>
+        <li><a href="#related">Related pages</a></li>
       </ul>
     </nav>
     <article class="prose">
@@ -328,8 +338,15 @@ main.fiio-snowsky .data tbody tr:focus-within > *{background:var(--bg)}
   </div>
   <div class="qa">
     <h3>Does the EQ work on a PC or an iPhone?</h3>
-    <p>Yes. The EQ is stored in the DAC; FiiO says PEQ saved from Android also applies when the Tiny A is used with an iPhone, and on the KA15 it plays on PCs, Macs and iPhones. You need an Android phone only to change it with Contour.</p>
+    <p>Yes. The EQ is stored in the DAC; FiiO says PEQ saved from Android also applies when the Tiny A is used with an iPhone, and on the KA15 it plays on PCs, Macs and iPhones. To change it, use Contour on an Android phone or FiiO's tools.</p>
   </div>
+</section>
+
+<section class="plain" id="related">
+  <h2>Related pages</h2>
+  <ul class="plain-list">
+    <li><a href="/eq-in-the-dongle/">EQ in the dongle vs EQ app on the phone</a></li>
+  </ul>
 </section>
     </article>
   </div>

@@ -27,6 +27,15 @@
 
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script id="download-click">
+document.addEventListener('click', function (event) {
+  var link = event.target.closest && event.target.closest('a[data-download]');
+  if (!link) return;
+  var dest = link.getAttribute('data-download');
+  if (dest !== 'play' && dest !== 'apk' && dest !== 'fdroid') return;
+  window.va && window.va('event', {name: 'contour_download_click', data: {source: 'autoeq-to-dongle', dest: dest}});
+});
+</script>
 <script>
 try {
   if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
@@ -182,6 +191,7 @@ try {
         <li><a href="#pasting-text-instead">Pasting text instead</a></li>
         <li><a href="#send-it-to-the-dongle">Send it to the dongle</a></li>
         <li><a href="#questions">Questions</a></li>
+        <li><a href="#related">Related pages</a></li>
       </ul>
     </nav>
     <article class="prose">
@@ -240,6 +250,13 @@ try {
     <h3>Can I take a profile from Contour back to squig.link?</h3>
     <p>Yes. Long-press the profile in LIBRARY and tap SAVE .TXT. In the squig.link Equalizer, tap Import and select the file. Check the result, since squig.link skips filter lines without a Gain field. To share the profile as text, use SHARE in Contour.</p>
   </div>
+</section>
+
+<section class="plain" id="related">
+  <h2>Related pages</h2>
+  <ul class="plain-list">
+    <li><a href="/eq-in-the-dongle/">EQ in the dongle vs EQ app on the phone</a></li>
+  </ul>
 </section>
     </article>
   </div>
