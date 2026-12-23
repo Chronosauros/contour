@@ -1,54 +1,151 @@
-// The recording in the first screen, the wave behind it and the two DAC scenes of "Why Contour?".
+// The two silent recordings and the simulated Melody slot switch.
 (()=>{
 'use strict';
 const words=JSON.parse(document.querySelector('#demo-text')?.textContent||'{}'),t=s=>words[s]||s;
-const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],dsp=window.ContourDSP;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion:reduce)'),dsp=window.ContourDSP;
 const band=(type,freqHz,gainDb,q)=>({type,freqHz,gainDb,q});
 const WARM=[band('LOW_SHELF',105,4.5,.71),band('PEAK',2050,-3,1.3),band('HIGH_SHELF',6000,2,.71)];
 const BASS=[band('LOW_SHELF',105,5,.7)];
 const NIGHT=[band('LOW_SHELF',165,3,.71),band('PEAK',2600,-2,.8),band('HIGH_SHELF',6700,2.5,.71)];
-const FLAT=[band('PEAK',1000,0,.71)];
-function trace(values,w,h,amp,pad=0,n=128){
+function trace(values,w,h,amp,n=128){
  let d='';
- for(let i=0;i<=n;i++)d+=(i?'L':'M')+(pad+i*(w-2*pad)/n).toFixed(2)+' '+(h/2-amp*values[Math.round(i*(values.length-1)/n)]).toFixed(2);
+ for(let i=0;i<=n;i++)d+=(i?'L':'M')+(i*w/n).toFixed(2)+' '+(h/2-amp*values[Math.round(i*(values.length-1)/n)]).toFixed(2);
  return d;
 }
-const spark=bands=>'<svg class="spark" viewBox="0 0 74 28" aria-hidden="true"><path d="'+trace(dsp.responseDb(bands),74,28,1.38,2,70)+'"/></svg>';
-const line=trace(dsp.responseDb(WARM),860,240,17);
-$('.ribbons').innerHTML='<svg viewBox="0 0 860 240">'+Array.from({length:18},(_,k)=>'<path d="'+line+'" opacity="'+(.15+Math.sin(k/17*Math.PI)*.35).toFixed(2)+'" transform="translate(0 '+(k*5-42)+')"/>').join('')+'</svg>';
-$('.pearl-line').innerHTML=spark(FLAT);
+const ribbon=trace(dsp.responseDb(WARM),860,240,17);
+$('.ribbons').innerHTML='<svg viewBox="0 0 860 240">'+Array.from({length:18},(_,k)=>'<path d="'+ribbon+'" opacity="'+(.15+Math.sin(k/17*Math.PI)*.35).toFixed(2)+'" transform="translate(0 '+(k*5-42)+')"/>').join('')+'</svg>';
 
-// A loop longer than 5 seconds needs a way to stop it. With reduced motion it waits on "On DAC". It also stops when the film opens.
-const take=$('#take'),pause=$('#takepause');
-const label=()=>{pause.textContent=take.paused?pause.dataset.play:pause.dataset.pause};
-pause.hidden=false;pause.onclick=()=>{if(take.paused)take.play().catch(()=>{});else take.pause()};
-take.addEventListener('play',label);take.addEventListener('pause',label);
-if(matchMedia('(prefers-reduced-motion: reduce)').matches){take.autoplay=false;take.loop=false;take.poster='/media/home-send-end.webp';take.load()}
-label();
-$('.hero .watch')?.addEventListener('click',()=>take.pause());
+const take=$('#take'),proof=$('.proof'),video=$('video',proof),pause=$('.proofpause');
+function control(v,b,toggle){
+ const label=()=>{b.textContent=v.paused?words.play:words.pause};
+ b.hidden=false;b.onclick=toggle;
+ v.addEventListener('play',label);v.addEventListener('pause',label);label();
+}
+take.controls=false;
+if(calm.matches){take.autoplay=false;take.loop=false;take.poster='/media/home-send-end.webp';take.load()}
+control(take,$('#takepause'),()=>take.paused?take.play().catch(()=>{}):take.pause());
 
-// Three slots. Match HoldToSend: a preloaded slot ramps to 85% in 800 ms, finishes in 150 ms, then settles until 250 ms after the switch.
-// The Melody stores a slot name in at most 8 characters, A-Z and 0-9 (FiioCodec.slotName), so the switcher shows short names the DAC keeps as they are.
-const buttons=all('.slots button'),transfer=$('.slot-transfer'),names=['WARM','BASS','NIGHT'],curves=[WARM,BASS,NIGHT];
-let timer;
+// Keep the poster and recording out of the initial load. A manual pause survives scrolling.
+let visible=false,stopped=calm.matches;
+const story=$('.story');
+function playback(){
+ if(!visible||stopped||document.hidden||story.classList.contains('filming'))video.pause();
+ else video.play().catch(()=>{});
+}
+function load(){
+ if(video.hasAttribute('src'))return;
+ video.poster=video.dataset.poster;video.src=video.dataset.src;video.hidden=false;
+ control(video,pause,()=>{stopped=!video.paused;playback()});
+}
+if(!calm.matches)proof.classList.add('wait');
+new IntersectionObserver(([e],observer)=>{
+ if(e.isIntersecting){load();observer.disconnect()}
+},{rootMargin:'320px 0px'}).observe(proof);
+new IntersectionObserver(([e])=>{
+ visible=e.intersectionRatio>=.45;
+ if(visible){load();proof.classList.replace('wait','go')}
+ playback();
+},{threshold:[0,.45]}).observe(proof);
+document.addEventListener('visibilitychange',playback);
+new MutationObserver(()=>{
+ if(story.classList.contains('filming'))take.pause();
+ playback();
+}).observe(story,{attributes:true,attributeFilter:['class']});
+
+// In home-5000-2 the app leaves the screen at 1.4 s, starts to return at 2.45 s and the list stands still 0.52 s later.
+const LEAVE=1.4,RETURN=2.45,READY=.52,clock=$('.clock b');
+let sync;
+function follow(){
+ const t=video.currentTime,away=t>=LEAVE&&t<RETURN;
+ proof.classList.toggle('away',away);
+ clock.textContent=(away?0:t<LEAVE?READY:Math.min(READY,t-RETURN)).toFixed(1)+' s';
+ if(!video.paused)sync=requestAnimationFrame(follow);
+}
+video.addEventListener('play',()=>{cancelAnimationFrame(sync);follow()});
+video.addEventListener('pause',()=>cancelAnimationFrame(sync));
+calm.addEventListener('change',()=>{
+ if(calm.matches){stopped=true;take.pause();video.pause();proof.classList.remove('wait')}
+});
+
+// A static WARM curve also works without scripting. Give each trail its own path for the delayed frames.
+const scene=$('.melody-photo'),wave=$('.eqwave',scene),line=$('#warm',wave),photo=$('img.melody',scene);
+const trails=$$('.trail',wave).map(use=>{
+ const path=document.createElementNS(wave.namespaceURI,'path');
+ path.classList.add('trail');path.setAttribute('opacity',use.getAttribute('opacity'));use.replaceWith(path);
+ return path;
+});
+const over=wave.cloneNode(false),ghost=document.createElementNS(wave.namespaceURI,'path');
+over.classList.add('over');over.append(ghost);$('img.cut',scene).after(over);
+const N=128,values=[WARM,BASS,NIGHT].map(b=>{const v=dsp.responseDb(b);return Array.from({length:N+1},(_,i)=>v[Math.round(i*(v.length-1)/N)])});
+const flat=Array(N+1).fill(0);
+const LAG=28,SEND=950;
+// same curve of time as the bar: 85 % after 800 ms, the rest in 150 ms
+const progress=ms=>ms<=0?0:ms<800?.85*ms/800:ms<SEND?.85+.15*(1-(1-(ms-800)/150)**3):1;
+let from=values[0],to=values[0],started=-1e9,frame=0,size=null;
+const at=ms=>{const p=progress(ms);return from.map((v,i)=>v+(to[i]-v)*p)};
+function measure(){
+ const W=scene.clientWidth,H=scene.clientHeight;
+ if(!W||!H)return;
+ // the zero line runs a little under the middle of the DAC, so the curve shows on both sides of it
+ const box=photo.getBoundingClientRect(),top=box.top-scene.getBoundingClientRect().top;
+ const shown=Math.min(box.height,box.width*.75);
+ size={W,H,cy:top+box.height/2+shown*.04,k:W*.046,gap:Math.min(1,W/520)};
+ [wave,over].forEach(el=>el.setAttribute('viewBox','0 0 '+W+' '+H));
+ trails.forEach((el,n)=>{const i=trails.length-n;el.setAttribute('transform','translate(0 '+((i*9+i*i*.42)*size.gap).toFixed(1)+')')});
+}
+const path=v=>v.reduce((d,y,i)=>d+(i?'L':'M')+(-6+i*(size.W+12)/N).toFixed(1)+' '+(size.cy-y*size.k).toFixed(1),'');
+function draw(ms){
+ if(!size)return;
+ const d=path(at(ms));line.setAttribute('d',d);ghost.setAttribute('d',d);
+ // the faint ribbons are older moments of the same curve, so a change rolls through them
+ trails.forEach((el,n)=>el.setAttribute('d',path(at(ms-(trails.length-n)*LAG))));
+}
+function run(){
+ const ms=performance.now()-started;
+ draw(ms);
+ frame=ms<SEND+trails.length*LAG?requestAnimationFrame(run):0;
+}
+function morph(next){
+ from=frame?at(performance.now()-started):to;
+ to=next;
+ cancelAnimationFrame(frame);frame=0;
+ if(calm.matches){from=to;draw(SEND*2);return}
+ started=performance.now();frame=requestAnimationFrame(run);
+}
+
+// Only the latest tap may confirm. The slot icon and the curve follow the dock.
+const buttons=$$('.slots button',scene),transfer=$('.slot-transfer',scene),icons=$$('.i-slots .sl');
+let timer,played=calm.matches;
 function slot(k,animate=false){
  clearTimeout(timer);
- buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(k===i)));
- $('.slot-head span').textContent=names[k];$('.slotpath').innerHTML=spark(curves[k]);
+ buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(k===i));icons[i].classList.toggle('on',i===k)});
+ const name=buttons[k].textContent;
  transfer.classList.remove('saving');
  const complete=()=>{
   transfer.classList.remove('saving');
-  transfer.querySelector('span').textContent=t('ON DAC · SAFE TO UNPLUG');
-  transfer.setAttribute('aria-label',names[k]+' '+t('on DAC. Safe to unplug.'));
+  $('span',transfer).textContent=t('ON DAC · SAFE TO UNPLUG');
+  transfer.setAttribute('aria-label',name+' '+t('on DAC. Safe to unplug.'));
  };
  if(!animate)return complete();
- // Fresh animation on consecutive taps. Only the latest tap may confirm.
  void transfer.offsetWidth;
  transfer.classList.add('saving');
- transfer.querySelector('span').textContent=t('READING THE DAC');
- transfer.setAttribute('aria-label',t('Switching to {name}').replace('{name}',names[k]));
+ $('span',transfer).textContent=t('READING THE DAC');
+ transfer.setAttribute('aria-label',t('Switching to {name}').replace('{name}',name));
  timer=setTimeout(complete,1050);
 }
-buttons.forEach((b,i)=>{b.textContent=names[i];b.onclick=()=>slot(i,true)});
+buttons.forEach((b,i)=>{b.disabled=false;b.onclick=()=>{played=true;slot(i,true);morph(values[i])}});
 slot(0);
+if(!played)from=to=flat;
+const panel=scene.closest('.panel');
+let seen=false;
+function refresh(){
+ measure();draw(performance.now()-started);
+ if(!played&&seen&&!panel.inert){played=true;morph(values[0])}
+}
+new MutationObserver(refresh).observe(panel,{attributes:true,attributeFilter:['inert']});
+new IntersectionObserver(([e])=>{seen=e.intersectionRatio>=.45;refresh()},{threshold:[0,.45]}).observe(scene);
+new ResizeObserver(refresh).observe(scene);
+photo.addEventListener('load',refresh);
+refresh();
 })();

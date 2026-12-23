@@ -11,8 +11,8 @@
 .cf-steps button:hover{background:var(--soft)}.cf-steps .past{color:var(--ink)}
 .cf-steps [aria-current],.cf-steps [aria-current]:hover{background:var(--ink);color:#fff}
 .cf-steps [aria-current]:after{content:"";position:absolute;left:16px;right:16px;bottom:7px;height:2px;border-radius:2px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--f,0%) 100% no-repeat,#ffffff2e}
-.cf-ctl{display:flex;flex-wrap:wrap;gap:6px}.cf-ctl button{min-height:44px;padding:0 13px;border-radius:15px;background:var(--soft);font-size:14px;transition:background .2s}.cf-ctl button:hover{background:var(--soft2)}
-.cf-ctl .ic{padding:0;width:46px;display:grid;place-items:center}.cf-ctl svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.cf-ctl [aria-pressed=false] .on,.cf-ctl [aria-pressed=true] .off{display:none}
+.cf-ctl{display:flex;flex-wrap:wrap;gap:4px}.cf-ctl button{min-height:44px;padding:0 11px;border-radius:15px;background:var(--soft);font-size:14px;transition:background .2s}.cf-ctl button:hover{background:var(--soft2)}
+.cf-ctl .cf-pp{min-width:6.1em;padding:0 8px}.cf-ctl .ic{padding:0;width:43px;display:grid;place-items:center}.cf-ctl svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.cf-ctl [aria-pressed=false] .on,.cf-ctl [aria-pressed=true] .off{display:none}
 .cf button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .cf-phone{width:var(--ph);font-size:calc(var(--ph)/100);padding:1.1em;border-radius:13em;background:linear-gradient(90deg,#5a554f,#2c2925 3%,#1b1917 10% 90%,#2c2925 97%,#5a554f);box-shadow:inset 0 0 0 .2em #0b0a09,inset 0 .4em .35em -.25em #ffffff40,0 0 0 1px #00000017,0 5em 8em -4em #2a160899,0 1.4em 2.6em -1.4em #2a160855;cursor:pointer}
 .cf-phone:before,.cf-phone:after{content:"";position:absolute;width:.8em;background:#3a3631}.cf-phone:before{left:-.7em;top:22%;height:17%;border-radius:.6em 0 0 .6em;background:linear-gradient(#3a3631 0 45%,#0000 45% 55%,#3a3631 55%)}.cf-phone:after{right:-.7em;top:30%;height:9.5%;border-radius:0 .6em .6em 0}
@@ -21,18 +21,55 @@
 .cf-glass:after{content:"";position:absolute;left:50%;bottom:2.7em;width:27em;height:1.1em;margin-left:-13.5em;border-radius:1em;background:#e6e2dc;opacity:.6}
 .cf-bar{position:absolute;left:0;right:0;top:0;height:8.4em;display:flex;align-items:center;justify-content:space-between;padding:0 7em;color:#ebe7e1}.cf-bar span{font-size:3.3em}.cf-bar svg{height:2.6em;width:auto}
 .cf-bar:before{content:"";position:absolute;left:50%;top:50%;width:3.6em;height:3.6em;margin:-1.8em;border-radius:50%;background:radial-gradient(circle at 37% 33%,#46506a 0 .3em,#10131a .9em,#020203 1.7em);box-shadow:0 0 0 .3em #0c0c0c}
-.cf-view{position:relative;overflow:hidden}.cf video{display:block;width:100%;height:auto;aspect-ratio:1080/2220;background:#161412}
+.cf-view{position:relative;overflow:hidden}.cf .cf-pic{position:absolute;inset:auto}.cf video{display:block;width:100%;height:auto;aspect-ratio:1080/2220;background:#161412}
 .cf-gear{align-self:end;justify-self:center;width:min(92%,400px);aspect-ratio:4/2.35;margin-bottom:64px;mix-blend-mode:multiply}
 .cf-gear img{position:absolute;left:0;top:-14%;width:100%;height:auto;opacity:0;transform:translateX(26px);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1)}.cf-gear .in{opacity:1;transform:none}.cf-gear .gone{transform:translateX(-26px)}
 .cf .cf-cap{color:var(--ink);max-width:none;position:absolute;right:30px;bottom:26px;left:calc(264px + var(--ph) + 110px);text-align:center;font-size:19px;line-height:1.3;min-height:1.3em;margin:0;text-wrap:balance}.cf.nocap .cf-cap{visibility:hidden}
+.cf-next{position:absolute;z-index:2;right:30px;bottom:18px;left:calc(264px + var(--ph) + 110px);display:flex;justify-content:center}.cf-next[hidden]{display:none}.cf.over .cf-cap{visibility:hidden}
+.cf .cf-next button{min-height:52px;padding:8px 26px;border-radius:17px;background:var(--acc);color:#fff;font-size:18px;font-weight:600;line-height:1.2;box-shadow:0 12px 26px -12px #a8480f;transition:transform .2s,box-shadow .2s}.cf .cf-next button:hover{transform:translateY(-2px);box-shadow:0 18px 30px -12px #a8480f}
 .cf.waits .cf-view:after{content:"";position:absolute;left:50%;top:50%;width:27em;height:27em;margin:-13.5em;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231d1410' d='M9 6.6v10.8L17.6 12z'/%3E%3C/svg%3E") center/72% no-repeat;box-shadow:0 2em 6em #0008}
 .cf-lens{position:absolute;z-index:1;border-radius:4.4em;box-shadow:0 0 0 300em #100c0a70;opacity:0;transition:opacity .4s;pointer-events:none}.cf-lens.in{opacity:1}
 /* the control the narrator is talking about, lifted off the phone: live pixels of the same video */
 .cf .cf-zoom{position:absolute;inset:auto;z-index:3;opacity:0;transform-origin:0 50%;transition:transform .55s cubic-bezier(.2,1.25,.35,1),opacity .28s;box-shadow:0 0 0 2px #fff,0 14px 34px -8px #2a1608a6,0 3px 10px #2a160840;background:#161412}.cf-zoom.in{opacity:1}
-@media(max-width:1080px){.cf{--ph:clamp(220px,calc((100svh - 130px)*.478),270px);grid-template-columns:220px var(--ph) minmax(0,1fr);gap:0 26px;padding:26px 22px}.cf .cf-cap{left:calc(220px + var(--ph) + 74px);font-size:17px}}
-@media(min-width:701px) and (max-width:1000px){.cf{--ph:260px;grid-template-columns:var(--ph) minmax(0,1fr);gap:22px 30px}.cf-phone{order:1}.cf-gear{order:2;margin-bottom:84px}.cf-side{order:3;grid-column:1/-1;gap:14px}.cf .cf-cap{left:calc(var(--ph) + 60px);bottom:auto;top:calc(var(--ph)*2.066 - 26px)}
+/* room under the phone for the plug */
+@media(min-width:1001px){.cf.plugs{--ph:clamp(220px,calc((100svh - 172px)*.478),300px);padding-bottom:74px}.cf.plugs .cf-side{margin:0 0 -42px}}
+@media(max-width:1080px){.cf{--ph:clamp(220px,calc((100svh - 130px)*.478),270px);grid-template-columns:220px var(--ph) minmax(0,1fr);gap:0 26px;padding:26px 22px}.cf .cf-cap{left:calc(220px + var(--ph) + 74px);font-size:17px}.cf-next{left:calc(220px + var(--ph) + 74px)}}
+@media(min-width:1001px) and (max-width:1080px){.cf-ctl{gap:3px}.cf .cf-ctl button{font-size:13px;padding:0 8px}.cf .cf-ctl .cf-pp{min-width:5.7em;padding:0 5px}.cf .cf-ctl .ic{width:40px;padding:0}}
+@media(min-width:701px) and (max-width:1000px){.cf{--ph:260px;grid-template-columns:var(--ph) minmax(0,1fr);gap:22px 30px}.cf-phone{order:1}.cf-gear{order:2;margin-bottom:84px}.cf-side{order:3;grid-column:1/-1;gap:14px}.cf .cf-cap{left:calc(var(--ph) + 60px);bottom:auto;top:calc(var(--ph)*2.066 - 26px)}.cf-next{left:calc(var(--ph) + 60px);bottom:auto;top:calc(var(--ph)*2.066 - 40px)}.cf.plugs .cf-side{margin-top:34px}
 .cf-steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding:0 22px}.cf-steps li{flex:none}.cf-steps button{width:auto;white-space:nowrap;min-height:46px;background:var(--soft)}}
-@media(max-width:700px){.cf{--ph:min(250px,66vw);grid-template-columns:minmax(0,1fr);padding:22px 16px 18px;gap:0;justify-items:center}.cf-phone{order:1}.cf-gear{order:2;width:190px;margin:92px 0 4px;align-self:auto}.cf .cf-cap{order:3;position:static;padding:0 4px;min-height:2.6em;display:grid;align-items:center;font-size:18px}.cf-side{order:4;width:100%;gap:12px;margin-top:6px}.cf .cf-title{font-size:19px}
+@media(max-width:700px){.cf{--ph:min(250px,66vw);grid-template-columns:minmax(0,1fr);padding:22px 16px 18px;gap:0;justify-items:center}.cf-phone{order:1}.cf-gear{order:2;width:190px;margin:92px 0 4px;align-self:auto}.cf.plugs .cf-gear{margin-right:64px}.cf .cf-cap{order:3;position:static;padding:0 4px;min-height:2.6em;display:grid;align-items:center;font-size:18px}.cf-next{order:3;position:static}.cf.over .cf-cap{display:none}.cf .cf-next button{min-height:47px}.cf-side{order:4;width:100%;gap:12px;margin-top:6px}.cf .cf-title{font-size:19px}
 .cf-steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.cf-steps li{flex:none}.cf-steps button{width:auto;white-space:nowrap;min-height:46px;background:var(--soft)}}
 @media(prefers-reduced-motion:reduce){.cf *{transition:none!important}}
 .film-place>.cf{margin:0 0 34px}
+/* iPhones report a tap on plain text only when it looks clickable, and a tap outside closes the film. */
+@media(pointer:coarse){.film-open body{cursor:pointer;-webkit-tap-highlight-color:transparent}}
+/* The stage with a large phone (film-stage.js, `cam`). The script sets the phone's place and size (--ph) and the stage's height. */
+.cf-big{display:block;padding:0}
+.cf-big .cf-draw,.cf-big .cf-top{inset:0 auto auto 0;z-index:0}.cf-big .cf-top{z-index:1}
+/* the phone's body is a picture with a hole for the screen; the recording lies in it exactly as on the real one */
+.cf-big .cf-phone{position:absolute;z-index:1;padding:0;background:none;box-shadow:none;border-radius:0}.cf-big .cf-phone:before,.cf-big .cf-phone:after,.cf-big .cf-glass:before{content:none}
+.cf-body{position:absolute;left:-16.667em;top:-16.11em;width:133.333em;height:auto;max-width:none;pointer-events:none;z-index:3}.cf-big .cf-glass{border:0;border-radius:18em;padding:16.92em 5.09em 10.76em;background:#181614}.cf-big .cf-glass:after{bottom:4.8em;width:23.2em;margin-left:-11.6em;height:.9em;opacity:.95}.cf-big .cf-bar{top:7.33em;padding:0 10em}
+.cf-big .cf-view{aspect-ratio:1260/2590}
+.cf-big .cf-tap{display:none;position:absolute;width:5.4em;height:5.4em;border-radius:50%;background:#ffffff33;border:.42em solid #ffffffe6;box-shadow:0 0 0 .2em #00000059,inset 0 0 0 .2em #00000040}
+.cf-dac{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.cf-head{position:absolute;z-index:2;left:var(--xr);right:96px;top:30px}.cf-big .cf-title{font-size:25px}.cf-big .cf-sub{font-size:15px;margin-top:4px}
+.cf-big .cf-cap{left:var(--xr);right:36px;bottom:104px;max-width:450px;text-align:left;font-size:23px;line-height:1.28;letter-spacing:-.005em;z-index:2;min-height:0}
+.cf-big .cf-foot{position:absolute;z-index:2;left:var(--xr);right:36px;bottom:26px;display:flex;gap:18px;align-items:center}
+.cf-big .cf-ctl{flex:none;flex-wrap:nowrap}.cf-big .ic{width:44px;height:44px;min-width:0;padding:0;display:grid;place-items:center;border-radius:14px;background:var(--soft);transition:background .2s}.cf-big .ic:hover{background:var(--soft2)}
+.cf-big .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.cf-big .cf-pp svg{stroke-width:3}.cf-big .cf-pp .go{fill:currentColor;stroke-width:1.5}.cf-big .cf-pp.on .go,.cf-big .cf-pp:not(.on) .st{display:none}
+.cf-big .cf-x{position:absolute;z-index:3;right:26px;top:24px}
+.cf-big .cf-steps{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.cf-big .cf-steps button,.cf-big .cf-steps button:hover,.cf-big .cf-steps [aria-current],.cf-big .cf-steps [aria-current]:hover{background:none;color:var(--dim);min-height:52px;padding:11px 0 0;border-radius:0;font-size:14px;line-height:1.2;display:flex;align-items:flex-start;text-align:left;white-space:normal;text-wrap:balance}
+.cf-big .cf-steps button:hover,.cf-big .cf-steps [aria-current],.cf-big .cf-steps [aria-current]:hover{color:var(--ink)}
+.cf-big .cf-steps button:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:2px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--f,0%) 100% no-repeat,var(--soft2)}.cf-big .cf-steps [aria-current]:after{content:none}
+.cf-big .cf-cap:lang(ja){word-break:auto-phrase}
+.cf-big .cf-next{left:var(--xr);right:36px;bottom:92px;justify-content:flex-start}.cf-sheet{display:none}
+.cf-big.waits .cf-view:after{top:var(--mid,50%)}
+/* narrow: the phone slides behind a white sheet that holds the curve, the DAC and the words */
+.cf-big.stack .cf-phone{z-index:0}.cf-big.stack .cf-draw,.cf-big.stack .cf-top{z-index:2}.cf-big.stack .cf-sheet{display:block;position:absolute;z-index:1;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -10px 26px -12px #2a160840}
+.cf-big.stack{padding:calc(var(--top) + 8px) 18px 18px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}.cf-big.stack .cf-steps li{min-width:0}.cf-big.stack .cf-cap{position:relative;left:auto;right:auto;bottom:auto;top:auto;max-width:430px;align-self:stretch;text-align:left;display:block;order:0;padding:0;min-height:2.56em;font-size:19px}
+.cf-big.stack .cf-head{position:relative;left:auto;right:auto;top:auto;order:1;margin-top:10px}.cf-big.stack .cf-title{font-size:17px}.cf-big.stack .cf-sub{font-size:13px;margin-top:1px}
+.cf-big.stack .cf-foot{position:relative;left:auto;right:auto;bottom:auto;flex-direction:column;align-items:stretch;gap:12px;margin-top:14px;order:2}.cf-big.stack .cf-ctl{order:2}.cf-big.stack .cf-steps{margin:0;padding:0;gap:6px;overflow:visible}.cf-big.stack .cf-steps button{width:100%;font-size:12.5px;min-height:46px}
+.cf-big.stack .cf-x{right:18px;top:auto;bottom:18px}.cf-big.stack .cf-next{position:relative;left:auto;right:auto;bottom:auto;margin:0}
+/* rendered to a file: the chapters stay, the controls go */
+.cf-file{border-radius:0;height:100%}.cf-file *{transition:none!important}.cf-file .cf-ctl,.cf-file .cf-x{display:none}.cf-file .cf-cap{font-size:25px;max-width:480px}

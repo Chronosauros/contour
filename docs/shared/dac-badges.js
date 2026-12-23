@@ -1,5 +1,5 @@
 /* DAC badges (contoureq.app): the mark button opens its card. Plain JS, no dependencies. Markup: android/tools/site/devices/badges.py,
-   look: dac-badges.css, the chrome marks: dac-marks.js (loaded before this file). Without JavaScript the marks are still there as pictures
+   look: dac-badges.css, the marks: dac-marks.js (loaded before this file). Without JavaScript the marks are still there as pictures
    and each button's aria-label says all of it. */
 (function () {
   "use strict";
@@ -48,7 +48,7 @@
     b.setAttribute("aria-expanded", "true");
     fitNames(c);
     place(c, b);
-    /* the chrome marks in the card land like a coin */
+    /* the marks in the card land like a coin */
     if (window.__dacMarks) [].forEach.call(c.querySelectorAll(".dmk"), function (el) { window.__dacMarks.land(el); });
     cur = c; curBtn = b; mode = how; y0 = window.scrollY;
     /* Android: Back closes the open card instead of leaving the page */

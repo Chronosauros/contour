@@ -1,25 +1,20 @@
-/* Load after home-interactive.css. Keep the existing Japanese home actions. */
-html:lang(ja) .pitch {container-type:inline-size}
 html:lang(ja) .pitch>p:not(.fine),
-html:lang(ja) .storycopy p {line-height:1.65;line-break:strict}
+html:lang(ja) .panel>p {line-height:1.65;line-break:strict}
+html:lang(ja) [data-show] {letter-spacing:normal;line-height:1.25;line-break:strict}
+html:lang(ja) .pitch>p:not(.fine),
+html:lang(ja) .webhead h2,
+html:lang(ja) .proof-text :is(h3,p),
+html:lang(ja) #testing :is(h2,h3,.lead,.ask p,summary) {word-break:auto-phrase}
 
-html:lang(ja) .pitch #play {display:inline-flex;font-weight:595;gap:10px;padding:0;border-radius:0}
-html:lang(ja) .pitch #play:hover {background:transparent}
-html:lang(ja) .pitch #clip-fallback {display:none;margin-top:12px;font-size:14px;color:var(--dim)}
-html:lang(ja) .pitch #clip-fallback:target {display:block;width:fit-content}
-html:lang(ja) .story h3,
-html:lang(ja) .jmnote h4 {letter-spacing:normal;line-height:1.32;line-break:strict}
-html:lang(ja) .jm-result strong {white-space:normal}
-html:lang(ja) .webhead h2 {word-break:auto-phrase}
-html:lang(ja) .comparehead .tabs button {padding-inline:clamp(6px,1vw,14px)}
-
-@media (max-width:850px) {
-  html:lang(ja) .chart-scene .badgeplate {gap:8px;padding:10px}
-  html:lang(ja) .chart-scene .badgeplate :is(span,strong) {font-size:12px;letter-spacing:normal}
-
+/* Reserve two lines for the longest reason title, whichever one is open. */
+@media (min-width:681px) {
+  html:lang(ja) [data-show][aria-expanded=true] {font-size:clamp(19px,1.9vw,26px);min-height:2lh}
+}
+@media (max-width:430px) {
+  html:lang(ja) .filters {display:grid;grid-template-columns:1fr}
+  html:lang(ja) .pick {width:100%}
 }
 @media (max-width:380px) {
-  html:lang(ja) .comparehead h2 {font-size:30px}
+  html:lang(ja) .story h2 {font-size:30px}
   html:lang(ja) .scene .watch {gap:6px;padding-inline:8px;font-size:13px}
 }
-html:lang(ja) .pitch>p:not(.fine) {word-break:auto-phrase}

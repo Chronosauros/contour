@@ -104,33 +104,33 @@ The pass filters on the Micro, KA15, K13, Melody and Tiny A arrived in 1.6.0.
 
 | DAC | USB ID | Chip / protocol | Kept in the DAC | DAC page | Tested |
 |---|---|---|---|---|---|
-| CrinEar Protocol Micro | `3302:C20F` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| CrinEar Protocol Max | `3302:43CC` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| FiiO KA15 | `2972:0104` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| FiiO K13 R2R | `2972:0120` | FiiO | 10 slots | - | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| FiiO JadeAudio JA11 | `2972:0102` | FiiO | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| FiiO JadeAudio JIEZI | `2972:0151` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
+| CrinEar Protocol Micro | `3302:C20F` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| CrinEar Protocol Max | `3302:43CC` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| FiiO KA15 | `2972:0104` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| FiiO K13 R2R | `2972:0120` | FiiO | 10 slots | - | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| FiiO JadeAudio JA11 | `2972:0102` | FiiO | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| FiiO JadeAudio JIEZI | `2972:0151` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
 | FiiO Air Link | `2972:4033, 2972:0158` | FiiO | USER slot | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: jtremblant |
-| SnowSky Melody | `2972:0126` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| SnowSky Tiny A | `2972:0147` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| SnowSky RETRO NANO | `0A12:4007` | FiiO | 3 slots | - | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig, <img src="docs/images/marks/bluetooth.svg" width="20" alt=""> Bluetooth |
-| TRN Black Pearl | `3302:43E8` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| Kiwi Ears Allegro Mini | `31B2:0111` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| Kiwi Ears AD1 | `3302:20E3` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
+| SnowSky Melody | `2972:0126` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| SnowSky Tiny A | `2972:0147` | FiiO | 3 slots | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| SnowSky RETRO NANO | `0A12:4007` | FiiO | 3 slots | - | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig, <img src="docs/images/marks/bluetooth.webp" width="20" alt=""> Bluetooth |
+| TRN Black Pearl | `3302:43E8` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| Kiwi Ears Allegro Mini | `31B2:0111` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| Kiwi Ears AD1 | `3302:20E3` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
 | Kiwi Ears AD1 Pro | `31B2:0113` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/community.webp" width="20" alt=""> community: xicor22 |
-| Moondrop Dawn Pro 2 | `35D8:011D` | Moondrop | PEQ bank | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| Moondrop Echo-A | `3302:12C5` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| Moondrop DUSK-SP | `35D8:1499` | Moondrop FreeDSP (gen 1) | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer |
-| Moondrop CHU II DSP | `31B2:0113` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
+| Moondrop Dawn Pro 2 | `35D8:011D` | Moondrop | PEQ bank | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| Moondrop Echo-A | `3302:12C5` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| Moondrop DUSK-SP | `35D8:1499` | Moondrop FreeDSP (gen 1) | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer |
+| Moondrop CHU II DSP | `31B2:0113` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
 | Moondrop FreeDSP Mini | `35D8:98D4` | Moondrop | Custom EQ | read-only | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [ajmalabdulla93-sudo](https://github.com/ajmalabdulla93-sudo), [riedel](https://github.com/riedel) |
 | Moondrop MAY | `35D8:1497` | Moondrop FreeDSP (gen 1) | 1 EQ | read-only | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [jrequiroso](https://github.com/jrequiroso) |
-| JCally JM12 | `31B2:0111` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
-| TANCHJIM SPACE II | `3302:4381` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
+| JCally JM12 | `31B2:0111` | KT Micro | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
+| TANCHJIM SPACE II | `3302:4381` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
 | EPZ TP65 | `3302:4325` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [jrequiroso](https://github.com/jrequiroso) |
-| AFUL EMBER-01 | `3302:44D9` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig |
+| AFUL EMBER-01 | `3302:44D9` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
 | NiceHCK Octave | `3302:39C3` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: jtremblant |
 | TTGK Technology Hi-MAX | `3302:12CA` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: jtremblant |
-| Fosi Audio DS3 | `152A:889B` | Fosi Audio | 3 slots | yes | <img src="docs/images/marks/full.svg" width="20" alt=""> developer + test rig, <img src="docs/images/marks/sent.webp" width="20" alt=""> sent by [Fosi Audio](https://fosiaudio.com) |
+| Fosi Audio DS3 | `152A:889B` | Fosi Audio | 3 slots | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig, <img src="docs/images/marks/sent.webp" width="20" alt=""> sent by [Fosi Audio](https://fosiaudio.com) |
 | LETSHUOER LC01 | `3302:43EF` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [andreostrovsky](https://github.com/andreostrovsky) |
 | Truthear KEYX | `3302:4362` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [andreostrovsky](https://github.com/andreostrovsky) |
 
