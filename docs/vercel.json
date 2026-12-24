@@ -8,12 +8,38 @@
     { "source": "/report", "destination": "/add/", "statusCode": 301 },
     { "source": "/report/", "destination": "/add/", "statusCode": 301 },
     { "source": "/media/guide-ds3.mp4", "destination": "/devices/fosi-audio-ds3/#video", "statusCode": 301 },
-    { "source": "/media/film-ds3-2.mp4", "destination": "/media/film-ds3-3.mp4", "statusCode": 301 }
+    { "source": "/media/film-ds3-2.mp4", "destination": "/media/film-ds3-3.mp4", "statusCode": 301 },
+    { "source": "/media/guide.mp4", "destination": "/media/guide-2.mp4", "statusCode": 301 },
+    { "source": "/media/guide-poster.jpg", "destination": "/media/guide-2-poster.jpg", "statusCode": 301 },
+    { "source": "/media/film.mp4", "destination": "/#why", "statusCode": 301 }
   ],
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
+      "source": "/shared/fonts/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/add/",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "frame-ancestors 'self'" },
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
+        { "key": "Permissions-Policy", "value": "hid=(self)" }
+      ]
+    },
+    {
       "source": "/USER-GUIDE.md",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
     }
   ]
 }

@@ -3,6 +3,7 @@
   "use strict";
   const root = document.documentElement;
   const get = selector => document.querySelector(selector);
+  root.classList.remove("hinted"); // the room kept for the language suggestion; the suggestion itself comes below, in the same task
   const theme = get("#theme");
   if (theme) {
     const key = "contour-catalog-mode";
@@ -58,6 +59,10 @@
 
   const languages = get(".lang");
   if (!languages) return;
+  // The code alone ("EN") does not say what the button does. Its visible text stays at the start of the name.
+  const summary = languages.querySelector("summary");
+  summary.setAttribute("aria-label", summary.textContent.trim() +
+    ({ja: "、言語を選択", "zh-CN": "，选择语言"}[root.lang] || ", change language"));
   const key = "contour-language";
   const valid = value => ["en", "ja", "zh-CN"].includes(value);
   let hint;
@@ -84,15 +89,20 @@
     hint?.remove();
   }
 
-  document.addEventListener("click", e => {
-    if (!languages.contains(e.target)) languages.open = false;
-    else {
-      const link = e.target.closest("a[hreflang]");
-      if (link) remember(link.hreflang);
-    }
+  // Capture: the badge buttons keep their clicks to themselves. A choice closes the menu too, so Back does not show it open.
+  window.addEventListener("click", e => {
+    const inside = languages.contains(e.target);
+    const link = inside && e.target.closest("a[hreflang]");
+    if (link) remember(link.hreflang);
+    if (link || !inside) languages.open = false;
+  }, true);
+  languages.addEventListener("focusout", e => {
+    if (e.relatedTarget && !languages.contains(e.relatedTarget)) languages.open = false;
   });
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") languages.open = false;
+    if (e.key !== "Escape" || !languages.open) return;
+    if (languages.contains(document.activeElement)) summary.focus();
+    languages.open = false;
   });
 
   if (root.lang !== "en") return;
@@ -156,7 +166,7 @@
   stay.textContent = japanese ? "英語のまま" : "继续使用英文";
   stay.addEventListener("click", () => {
     remember("en");
-    languages.querySelector("summary").focus({preventScroll: true});
+    summary.focus({preventScroll: true});
   });
   hint.append(link, stay);
 

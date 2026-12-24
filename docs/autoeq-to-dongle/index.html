@@ -22,7 +22,7 @@
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/png" href="/images/icon-512.png">
+<link rel="icon" type="image/png" href="/images/icon-128.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
 
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -36,28 +36,14 @@ document.addEventListener('click', function (event) {
   window.va && window.va('event', {name: 'contour_download_click', data: {source: 'autoeq-to-dongle', dest: dest}});
 });
 </script>
-<script>
-try {
-  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
-    document.documentElement.dataset.mode = "dark";
-    document.addEventListener("DOMContentLoaded", () => {
-      const button = document.getElementById("theme");
-      if (document.documentElement.dataset.mode === "dark") {
-        button.querySelector("use").setAttribute("href", "#sun");
-        button.setAttribute("aria-label", button.dataset.light);
-      }
-    });
-  }
-} catch { /* Storage is optional. */ }
-</script>
-<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<script>try{const m=sessionStorage.getItem("contour-catalog-mode");if(m==="dark"||m==="light")document.documentElement.dataset.mode=m}catch{}</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
 <link rel="stylesheet" href="/shared/site.css">
 <link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
 <script defer src="/shared/site.js"></script>
-<script defer src="/install/theme.js"></script>
 <style>
 .prose>.plain:first-child>h2{margin-top:0}
 .prose .qa{padding-block:1.2em;border-top:1px solid var(--line)}
@@ -165,7 +151,7 @@ try {
 </defs></svg>
 <div class="mast">
 <header class="wrap bar">
-<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<div class="identity"><a class="word" translate="no" href="/"><img src="/images/icon-128.webp" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
 <nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
 <div class="tools"><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
@@ -213,7 +199,7 @@ try {
   <h2>From squig.link</h2>
   <ol class="plain-list">
     <li>On <a href="https://squig.link/" rel="noopener" target="_blank">squig.link</a>, add your headphones and a target curve to the graph. Open Equalizer and select the model and target.</li>
-    <li>Use the gear next to Parametric Equalizer to limit the number and types of filters. Tap Auto EQ.</li>
+    <li>Use the gear next to Parametric Equalizer to limit the number and types of filters. Tap Auto EQ.</li>
     <li>Tap Export to download the file ending in Filters.txt. Export Graphic EQ (Wavelet) produces a different format that Contour cannot import.</li>
     <li>Use OPEN FILE in Contour. Both ears get the same EQ. Shared filters take priority. If the file contains only separate left and right sets, Contour uses the left set.</li>
   </ol>
@@ -224,7 +210,7 @@ try {
   <h2>Pasting text instead</h2>
   <p>Copy the Equalizer APO filter lines, including the Preamp line if present. In LIBRARY, tap + and choose PASTE. PASTE needs at least one readable filter. A link to the graph won't work.</p>
   <p>You can try PASTE with this single line.</p>
-  <p>Filter 1: ON PK Fc 105 Hz Gain -2.5 dB Q 0.70</p>
+  <p>Filter 1: ON PK Fc 105 Hz Gain -2.5 dB Q 0.70</p>
   <p>Check the filter count and any import messages. Contour skips unreadable filter lines and can omit empty rows. Without a Preamp line, it uses AUTO on devices with a preamp.</p>
 </section>
 
@@ -233,8 +219,8 @@ try {
   <ol class="plain-list">
     <li>Connect your dongle and allow USB access. If the EQ screen shows slots, tap the slot you want to overwrite. This loads its current EQ.</li>
     <li>Open LIBRARY and tap the imported profile. Check the curve on the EQ screen. On a dongle without a preamp, Contour sends the bands and leaves the preamp setting in your library. Reduce boosts if the profile relies on a preamp cut to avoid clipping.</li>
-    <li>If sending is blocked, check the message on the EQ screen. You may need to change a filter type, gain or Q. A read-only preamp can also block a send. On the EPZ TP65, Contour checks that the final EQ calls for 0 dB and that the DAC reports 0 dB.</li>
-    <li>Press HOLD TO SEND until the button fills. Keep the dongle connected while Contour checks the result. ON DAC means the dongle holds the EQ. If you see NOT CONFIRMED, follow the prompt to read the dongle again.</li>
+    <li>If sending is blocked, check the message on the EQ screen. You may need to change a filter type, gain or Q. A read-only preamp can also block a send. On the EPZ TP65, Contour checks that the final EQ calls for 0 dB and that the DAC reports 0 dB.</li>
+    <li>Press HOLD TO SEND until the button fills. Keep the dongle connected while Contour checks the result. ON DAC means the dongle holds the EQ. If you see NOT CONFIRMED, follow the prompt to read the dongle again.</li>
   </ol>
   <p>Too many active bands? Contour can approximate the curve with fewer bands when it sends the profile. It can also use peak filters in place of unsupported shelves. If you see EQ simplified, hold the profile name on the EQ screen to compare the curves. Your library profile stays unchanged.</p>
   <p>If you see ON DAC but hear no change, check that EQ is enabled on the dongle. Open your model in <a href="/install/#dacs">Supported devices</a> for its EQ settings and storage details.</p>
@@ -263,7 +249,7 @@ try {
 </main>
 <footer><div class="wrap">
 <a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
-<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="identity" translate="no" dir="ltr"><span class="word"><img src="/images/icon-128.webp" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
 <span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
 </a>
 <div><strong>Get Contour</strong>

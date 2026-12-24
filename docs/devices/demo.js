@@ -21,17 +21,19 @@
     clip.hidden = !active;
     step.hidden = !active;
     if (active) describeStep();
-    play.setAttribute("aria-pressed", String(active));
     play.querySelector("span").textContent = active ? play.dataset.stop : play.dataset.start;
     play.querySelector("path").setAttribute("d", active ? "M2 2H14V14H2Z" : "M3 1 15 8 3 15Z");
   }
   for (const event of ["ended", "pause", "playing"]) clip.addEventListener(event, sync);
+  // Scroll to the recording once per start: "playing" also fires after every buffering stall.
+  let reveal = false;
   play.addEventListener("click", async () => {
     if (!clip.paused) {
       clip.pause();
       clip.currentTime = 0;
       return;
     }
+    reveal = true;
     try {
       await clip.play();
     } catch (error) {
@@ -45,6 +47,8 @@
   const phone = get(".phone");
   phone.addEventListener("click", () => { if (!play.hidden) play.click(); });
   clip.addEventListener("playing", () => {
+    if (!reveal) return;
+    reveal = false;
     const rect = phone.getBoundingClientRect();
     if (rect.bottom > innerHeight - 30 || rect.top < 40) {
       get(".stage").scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});

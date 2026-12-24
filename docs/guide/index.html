@@ -25,47 +25,36 @@
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/png" href="../images/icon-512.png">
+<link rel="icon" type="image/png" href="../images/icon-128.png">
 <link rel="apple-touch-icon" href="../images/icon-512.png">
 
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script>
-try {
-  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
-    document.documentElement.dataset.mode = "dark";
-    document.addEventListener("DOMContentLoaded", () => {
-      const button = document.getElementById("theme");
-      if (document.documentElement.dataset.mode === "dark") {
-        button.querySelector("use").setAttribute("href", "#sun");
-        button.setAttribute("aria-label", button.dataset.light);
-      }
-    });
-  }
-} catch { /* Storage is optional. */ }
-</script>
-<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<script>try{const m=sessionStorage.getItem("contour-catalog-mode");if(m==="dark"||m==="light")document.documentElement.dataset.mode=m}catch{}</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
 <link rel="stylesheet" href="/shared/site.css">
 <link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
 <script defer src="/shared/site.js"></script>
-<script defer src="/install/theme.js"></script>
 <style>
 /* Guide · player and chapter list */
 .guide .hero>.wrap{padding-block:clamp(28px,3vw,46px) clamp(32px,4vw,60px)}
 .guide h1{margin-top:0}
 .guide .lead{max-width:76ch;font-size:clamp(17px,1.45vw,19px);margin-top:12px}
 .film{display:grid;grid-template-columns:minmax(0,1fr) clamp(292px,27%,340px);gap:clamp(20px,2.4vw,36px);margin-top:26px}
-#guide-video{width:100%;height:auto;aspect-ratio:16/9;display:block;background:var(--ink);border-radius:var(--r-row);box-shadow:var(--lift-hero);scroll-margin-top:12px}
+#guide-video{width:100%;height:auto;aspect-ratio:16/9;display:block;background:#171615;border-radius:var(--r-row);box-shadow:var(--lift-hero);scroll-margin-top:12px}
 .chapters{position:relative;min-width:0}
 .chapter-panel{position:absolute;inset:0;display:flex;flex-direction:column}
 .chapter-title{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 6px 12px}
 .chapter-title h2{font-size:21px;letter-spacing:-.02em}
 .chapter-title span,.chapters .t{font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim)}
 .chapters ol{margin:0;padding:0 4px 0 0;list-style:none;overflow-y:auto;scrollbar-color:var(--wave) transparent;scrollbar-width:thin}
-.chapters a{display:flex;align-items:center;gap:11px;min-height:36px;padding:4px 9px;border-radius:var(--r-option);font-size:15px;line-height:1.28;font-weight:520}
+/* While chapters are left below, the list fades out at its lower edge. The last one lies over the fade. */
+.chapters ol::after{content:"";display:block;position:sticky;bottom:0;flex:0 0 100%;height:24px;margin-top:-24px;background:linear-gradient(to top,var(--hero),transparent);pointer-events:none}
+.chapters li:last-child{position:relative;z-index:1;background:var(--hero)}
+.chapters a{display:flex;align-items:center;gap:11px;min-height:32px;padding:3px 9px;border-radius:var(--r-option);font-size:15px;line-height:1.28;font-weight:520}
 .chapters a:focus-visible{outline-offset:-3px}
 .chapters .t{min-width:3.4em;background:var(--surface);text-align:center;border-radius:var(--r-tag);padding:4px 6px}
 .chapters a:is(:hover,:focus-visible){background:var(--alt)}
@@ -73,6 +62,8 @@ try {
 .chapters [aria-current] .t{background:var(--accent);color:var(--on-accent);font-weight:650}
 
 #recording{color:var(--dim);font-size:14px;margin-top:16px;text-wrap:pretty}
+#recording a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:3px}
+#recording a:hover{text-decoration-color:var(--accent)}
 .quick .back-to-film{display:block;width:fit-content;padding:9px 0;font-size:15px}
 .chapters .t{flex:none}
 /* Current release */
@@ -102,7 +93,8 @@ try {
 @media(max-width:950px){
   .film{grid-template-columns:1fr;gap:20px}
   .chapter-panel{position:static}
-  .chapters ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:232px;column-gap:10px}
+  .chapters ol{display:flex;flex-wrap:wrap;max-height:232px;column-gap:10px}
+  .chapters li{flex:0 0 calc(50% - 5px)}
   .chapters a{min-height:44px;height:100%}
   .models ul{columns:3}
   .steps,.shortcuts{gap:12px}
@@ -117,7 +109,7 @@ try {
   .models ul{columns:2}
 }
 @media(max-width:680px){
-  .chapters ol{display:block;max-height:242px}
+  .chapters ol{display:block;max-height:250px}
   .chapters a{height:auto}
   .film{margin-top:20px}
   .models ul{column-gap:14px}
@@ -244,7 +236,7 @@ try {
 </defs></svg>
 <div class="mast">
 <header class="wrap bar">
-<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<div class="identity"><a class="word" href="/"><img src="/images/icon-128.webp" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
 <nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a aria-current="page" href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
 <div class="tools"><details class="lang"><summary>EN <svg class="ico"><use href="#chev"/></svg></summary><div><a href="/ja/guide/" hreflang="ja" lang="ja">日本語</a><a href="/zh/guide/" hreflang="zh-CN" lang="zh-CN">中文</a></div></details><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
@@ -254,7 +246,7 @@ try {
     <h1>Contour guide</h1>
     <p class="lead" id="what-contour-does">Try an edit, build a profile and find it again. You can follow along without a DAC. <a href="#quick">Quick steps</a></p>
     <div class="film" id="short-video">
-      <video id="guide-video" controls playsinline preload="metadata" poster="/media/guide-2-poster.jpg" aria-label="Contour 2.0 video guide in English" aria-describedby="recording" data-duration="402.133">
+      <video id="guide-video" controls playsinline preload="none" poster="/media/guide-2-poster.jpg" aria-label="Contour 2.0 video guide in English" aria-describedby="recording" data-duration="402.133">
         <source src="/media/guide-2.mp4" type="video/mp4">
         <track kind="captions" label="English" srclang="en" src="/media/guide-2.vtt">
       </video>
@@ -282,7 +274,7 @@ try {
         </div>
       </nav>
     </div>
-    <p id="recording">Recorded on a Pixel 9 Pro and a Nothing Phone (2) with a SnowSky Melody, Contour 2.0. English narration and captions. Using a Fosi Audio DS3? Watch the <a href="/devices/fosi-audio-ds3/#video">DS3 video</a> (40 sec).</p>
+    <p id="recording">Recorded on a Pixel 9 Pro and a Nothing Phone (2) with a SnowSky Melody, Contour 2.0. English narration and captions. Using a Fosi Audio DS3? Watch the <a href="/devices/fosi-audio-ds3/#video">DS3 video</a> (40&nbsp;sec).</p>
   </div>
 </div>
 
@@ -300,7 +292,7 @@ try {
     </li>
     <li id="sending">
       <h3>Send a profile</h3>
-      <p>Now tap a Library profile to edit it without sending. Press <strong>HOLD TO SEND</strong> until it fills. Wait for <strong>ON DAC</strong> after Contour reads back the EQ.</p>
+      <p>Now tap a Library profile to edit it without sending. Press <strong>HOLD&nbsp;TO&nbsp;SEND</strong> until it fills. Wait for <strong>ON DAC</strong> after Contour reads back the EQ.</p>
     </li>
   </ol>
 
@@ -316,7 +308,7 @@ try {
       <h3 id="library-title">Manage your Library</h3>
       <p id="import">Use <strong>+ → OPEN FILE</strong> or <strong>PASTE</strong> for <a href="/autoeq-to-dongle/">AutoEQ or squig.link filters</a>. Check the curve before sending.</p>
       <p id="name-and-icon">Long-press a card to rename it, change its icon or share it. With 30 or more active profiles, you can search by name or subtitle.</p>
-      <p id="saved">Each card shows your current EQ. To keep the original, long-press the card and choose <strong>DUPLICATE</strong> before editing. Use <strong>HOLD TO SEND</strong> to write your changes to the DAC.</p>
+      <p id="saved">Each card shows your current EQ. To keep the original, long-press the card and choose <strong>DUPLICATE</strong> before editing. Use <strong>HOLD&nbsp;TO&nbsp;SEND</strong> to write your changes to the DAC.</p>
       <p id="organise"><strong>In 2.0, swiping right no longer saves a profile.</strong> Swipe an active card partway left or right and tap <strong>DELETE</strong>. A full swipe either way moves it straight to <strong>DELETED</strong>.</p>
       <p>Tap <strong>UNDO</strong> right away, or expand <strong>DELETED</strong> later and tap the profile to restore it. Confirming <strong>ERASE ALL</strong> permanently removes every profile in that section.</p>
       <p id="library-more"><span id="backup">Before uninstalling, tap <strong>BACKUP</strong> below your profiles. The file includes profiles in <strong>DELETED</strong>.</span> Use <strong>+ → RESTORE FROM BACKUP</strong> to add missing profiles without replacing existing ones or writing to the DAC.</p>
@@ -325,7 +317,7 @@ try {
       <h3 id="help-title">Settings and help</h3>
       <p id="dac-page">Open <strong>DAC</strong> for device settings. On DS3, disable upsampling before sending. <span id="service">Check your version beside <strong>ABOUT · PRIVACY · LICENCES</strong> in the Library.</span></p>
       <p id="limits">Send blocked? Read the warning. <a href="/install/#dacs">Compare bands and filters</a> or check your model below for gain limits.</p>
-      <p><strong>NO DAC?</strong> Reconnect directly. See <a href="/install/#troubleshooting">USB troubleshooting</a>.</p>
+      <p><strong>NO DAC?</strong> Reconnect directly. See <a href="/install/#troubleshooting">USB&nbsp;troubleshooting</a>.</p>
       <p id="next"><span id="add-a-dac"><strong>NEW DAC?</strong> Tap <strong>ADD</strong> in the Library. Test at low volume. <a href="/add/">Check on desktop</a>.</span></p>
       <p>Still stuck? <a href="https://github.com/Chronosauros/contour/issues">Ask on GitHub Issues</a>.</p>
     </section>
@@ -334,11 +326,11 @@ try {
   <details class="models">
     <summary>Device guides and EQ limits (29)</summary>
     <ul>
-      <li><a href="/devices/aful-ember-01/">AFUL EMBER-01</a></li>
+      <li><a href="/devices/aful-ember-01/">AFUL <span class="nb">EMBER-01</span></a></li>
       <li><a href="/devices/crinear-protocol-max/">CrinEar Protocol Max</a></li>
       <li><a href="/devices/crinear-protocol-micro/">CrinEar Protocol Micro</a></li>
       <li><a href="/devices/epz-tp65/">EPZ TP65</a></li>
-      <li><a href="/devices/fiio-air-link/">FiiO Air Link</a></li>
+      <li><a href="/devices/fiio-air-link/">FiiO&nbsp;Air&nbsp;Link</a></li>
       <li><a href="/devices/fiio-ja11/">FiiO JadeAudio JA11</a></li>
       <li><a href="/devices/fiio-jiezi/">FiiO JadeAudio JIEZI</a></li>
       <li><a href="/devices/fiio-k13-r2r/">FiiO K13 R2R</a></li>
@@ -351,9 +343,9 @@ try {
       <li><a href="/devices/letshuoer-lc01/">LETSHUOER LC01</a></li>
       <li><a href="/devices/moondrop-chu-ii-dsp/">Moondrop CHU II DSP</a></li>
       <li><a href="/devices/moondrop-dawn-pro-2/">Moondrop Dawn Pro 2</a></li>
-      <li><a href="/devices/moondrop-dusk/">Moondrop DUSK-SP</a></li>
-      <li><a href="/devices/moondrop-echo-a/">Moondrop Echo-A</a></li>
-      <li><a href="/devices/moondrop-freedsp-mini/">Moondrop FreeDSP Mini</a></li>
+      <li><a href="/devices/moondrop-dusk/">Moondrop <span class="nb">DUSK-SP</span></a></li>
+      <li><a href="/devices/moondrop-echo-a/">Moondrop <span class="nb">Echo-A</span></a></li>
+      <li><a href="/devices/moondrop-freedsp-mini/">Moondrop FreeDSP&nbsp;Mini</a></li>
       <li><a href="/devices/moondrop-may/">Moondrop MAY</a></li>
       <li><a href="/devices/nicehck-octave/">NiceHCK Octave</a></li>
       <li><a href="/devices/snowsky-melody/">SnowSky Melody</a></li>
@@ -362,14 +354,14 @@ try {
       <li><a href="/devices/tanchjim-space-ii/">Tanchjim SPACE II</a></li>
       <li><a href="/devices/trn-black-pearl/">TRN Black Pearl</a></li>
       <li><a href="/devices/truthear-keyx/">Truthear KEYX</a></li>
-      <li><a href="/devices/hi-max/">TTGK Technology Hi-MAX</a></li>
+      <li><a href="/devices/hi-max/">TTGK Technology <span class="nb">Hi-MAX</span></a></li>
     </ul>
   </details>
 </section>
 </main>
 <footer><div class="wrap">
 <a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
-<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-128.webp" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
 <span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
 </a>
 <div><strong>Get Contour</strong>

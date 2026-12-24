@@ -13,60 +13,66 @@ function trace(values,w,h,amp,n=128){
  for(let i=0;i<=n;i++)d+=(i?'L':'M')+(i*w/n).toFixed(2)+' '+(h/2-amp*values[Math.round(i*(values.length-1)/n)]).toFixed(2);
  return d;
 }
-const ribbon=trace(dsp.responseDb(WARM),860,240,17);
-$('.ribbons').innerHTML='<svg viewBox="0 0 860 240">'+Array.from({length:18},(_,k)=>'<path d="'+ribbon+'" opacity="'+(.15+Math.sin(k/17*Math.PI)*.35).toFixed(2)+'" transform="translate(0 '+(k*5-42)+')"/>').join('')+'</svg>';
-
-const take=$('#take'),proof=$('.proof'),video=$('video',proof),pause=$('.proofpause');
-function control(v,b,toggle){
- const label=()=>{b.textContent=v.paused?words.play:words.pause};
- b.hidden=false;b.onclick=toggle;
- v.addEventListener('play',label);v.addEventListener('pause',label);label();
+const take=$('#take'),proof=$('.proof'),video=$('video',proof),story=$('.story');
+// A silent recording plays while its block is in view, no film is open and the tab is visible. A press on its button wins and is remembered.
+function recording(v,b){
+ const own={seen:false,stopped:calm.matches,sync(){
+  if(own.stopped||!own.seen||document.hidden||story.classList.contains('filming'))v.pause();
+  else v.play().catch(()=>{});
+ }};
+ own.button=()=>{
+  const label=()=>{b.textContent=v.paused?words.play:words.pause};
+  b.hidden=false;
+  b.onclick=()=>{own.stopped=!v.paused;if(v.paused)v.play().catch(()=>{});else v.pause()};
+  v.addEventListener('play',label);v.addEventListener('pause',label);label();
+ };
+ return own;
 }
-take.controls=false;
+const hero=recording(take,$('#takepause')),speed=recording(video,$('.proofpause'));
 if(calm.matches){take.autoplay=false;take.loop=false;take.poster='/media/home-send-end.webp';take.load()}
-control(take,$('#takepause'),()=>take.paused?take.play().catch(()=>{}):take.pause());
+hero.button();
+new IntersectionObserver(([e])=>{hero.seen=e.isIntersecting;hero.sync()}).observe(take.closest('figure'));
 
-// Keep the poster and recording out of the initial load. A manual pause survives scrolling.
-let visible=false,stopped=calm.matches;
-const story=$('.story');
-function playback(){
- if(!visible||stopped||document.hidden||story.classList.contains('filming'))video.pause();
- else video.play().catch(()=>{});
-}
+// Keep the poster and recording out of the initial load.
 function load(){
  if(video.hasAttribute('src'))return;
  video.poster=video.dataset.poster;video.src=video.dataset.src;video.hidden=false;
- control(video,pause,()=>{stopped=!video.paused;playback()});
+ speed.button();
 }
 if(!calm.matches)proof.classList.add('wait');
 new IntersectionObserver(([e],observer)=>{
  if(e.isIntersecting){load();observer.disconnect()}
 },{rootMargin:'320px 0px'}).observe(proof);
 new IntersectionObserver(([e])=>{
- visible=e.intersectionRatio>=.45;
- if(visible){load();proof.classList.replace('wait','go')}
- playback();
+ speed.seen=e.intersectionRatio>=.45;
+ if(speed.seen){load();proof.classList.replace('wait','go')}
+ speed.sync();
 },{threshold:[0,.45]}).observe(proof);
-document.addEventListener('visibilitychange',playback);
-new MutationObserver(()=>{
- if(story.classList.contains('filming'))take.pause();
- playback();
-}).observe(story,{attributes:true,attributeFilter:['class']});
+const both=()=>{hero.sync();speed.sync()};
+document.addEventListener('visibilitychange',both);
+new MutationObserver(both).observe(story,{attributes:true,attributeFilter:['class']});
 
 // In home-5000-2 the app leaves the screen at 1.4 s, starts to return at 2.45 s and the list stands still 0.52 s later.
-const LEAVE=1.4,RETURN=2.45,READY=.52,clock=$('.clock b');
-let sync;
-function follow(){
- const t=video.currentTime,away=t>=LEAVE&&t<RETURN;
+const LEAVE=1.4,RETURN=2.45,READY=.52,clock=$('.clock b'),framed='requestVideoFrameCallback' in video;
+let sync=0;
+function follow(_,frame){
+ const t=frame?.mediaTime??video.currentTime,away=t>=LEAVE&&t<RETURN;
+ const text=(away?0:t<LEAVE?READY:Math.min(READY,t-RETURN)).toFixed(1)+' s';
  proof.classList.toggle('away',away);
- clock.textContent=(away?0:t<LEAVE?READY:Math.min(READY,t-RETURN)).toFixed(1)+' s';
- if(!video.paused)sync=requestAnimationFrame(follow);
+ if(clock.textContent!==text)clock.textContent=text;
+ sync=framed?video.requestVideoFrameCallback(follow):video.paused?0:requestAnimationFrame(follow);
 }
-video.addEventListener('play',()=>{cancelAnimationFrame(sync);follow()});
-video.addEventListener('pause',()=>cancelAnimationFrame(sync));
+const halt=()=>{framed?video.cancelVideoFrameCallback(sync):cancelAnimationFrame(sync)};
+video.addEventListener('play',()=>{halt();follow()});
+video.addEventListener('pause',halt);
 calm.addEventListener('change',()=>{
- if(calm.matches){stopped=true;take.pause();video.pause();proof.classList.remove('wait')}
+ if(calm.matches){hero.stopped=speed.stopped=true;both();proof.classList.remove('wait')}
 });
+
+// The recordings above need no EQ maths. The curves below do.
+if(!dsp)return;
+const ribbon=trace(dsp.responseDb(WARM),860,240,17);
+$('.ribbons').innerHTML='<svg viewBox="0 0 860 240">'+Array.from({length:18},(_,k)=>'<path d="'+ribbon+'" opacity="'+(.15+Math.sin(k/17*Math.PI)*.35).toFixed(2)+'" transform="translate(0 '+(k*5-42)+')"/>').join('')+'</svg>';
 
 // A static WARM curve also works without scripting. Give each trail its own path for the delayed frames.
 const scene=$('.melody-photo'),wave=$('.eqwave',scene),line=$('#warm',wave),photo=$('img.melody',scene);

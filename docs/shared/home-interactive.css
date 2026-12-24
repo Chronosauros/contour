@@ -26,11 +26,15 @@ header .tools{margin-left:0}
 .ribbons svg{width:100%;display:block;stroke-width:1;fill:none}
 .ribbons path{fill:none;stroke:currentColor;stroke-width:1.1;vector-effect:non-scaling-stroke}
 .take{position:relative;isolation:isolate;padding:0;border-radius:0;background:none;box-shadow:none;color:inherit}
-.takebox{aspect-ratio:960/1068;border-radius:34px;overflow:hidden;background:#171614;box-shadow:0 34px 60px -34px #1a0f0699,0 0 0 1px var(--line)}
+.takebox{aspect-ratio:960/1068;border-radius:34px;overflow:hidden;background:#171614;box-shadow:0 10px 14px -12px #1a0f0699,0 0 0 1px var(--line)}
 .takebox video{display:block;width:100%;height:100%;object-fit:cover}
 .take figcaption{gap:10px;margin-top:12px;padding:0 4px;font-size:var(--small);color:var(--dim)}
 .take figcaption button{flex:none;min-height:44px;margin:-9px 0;padding:0 4px;font-weight:600;color:var(--ink);white-space:nowrap;text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:3px}
+/* Its place is kept until home-scenes.js shows it, or a long caption wraps and moves the page. */
+@media(scripting:enabled){#takepause[hidden]{display:block!important;visibility:hidden}}
 
+/* White in both themes, so the focus ring stays dark here. */
+:is(.scene,#testing .card){--focus:#b84d12}
 /* Keep the active stage at the full width of the story. Other stages stay hidden. */
 .story.filming>:not(.cf){display:none}
 .story{overflow-anchor:none}
@@ -248,9 +252,9 @@ header .tools{margin-left:0}
  .proof-text{position:static;transform:none;width:auto;padding:28px 22px 18px;grid-area:1/1}
  .proof-text h3{font-size:30px;margin-bottom:12px}
  .proof-text p{font-size:16px}
- .proof .cf-phone{position:relative;left:auto;bottom:auto;grid-area:3/1;justify-self:center;margin:-96px 0 26px;mask-image:linear-gradient(to top,#000 300px,transparent 372px)}
+ .proof .cf-phone{position:relative;left:auto;bottom:auto;grid-area:3/1;justify-self:center;margin:calc(var(--ph)*-.44) 0 26px;mask-image:linear-gradient(to top,#000 calc(var(--ph)*1.376),transparent calc(var(--ph)*1.706))}
  .clock{position:static;grid-area:2/1;padding:0 22px;display:flex;align-items:baseline;gap:10px}
- .clock b{font-size:40px}
+ .clock b{font-size:40px;white-space:nowrap;flex:none}
  .proof .band{display:none}
  .proofpause{background:#1d1b19ef;border-radius:13px;right:6px;bottom:6px}
 }

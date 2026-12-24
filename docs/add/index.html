@@ -24,32 +24,18 @@
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/png" href="/images/icon-512.png">
+<link rel="icon" type="image/png" href="/images/icon-128.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script>
-try {
-  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
-    document.documentElement.dataset.mode = "dark";
-    document.addEventListener("DOMContentLoaded", () => {
-      const button = document.getElementById("theme");
-      if (document.documentElement.dataset.mode === "dark") {
-        button.querySelector("use").setAttribute("href", "#sun");
-        button.setAttribute("aria-label", button.dataset.light);
-      }
-    });
-  }
-} catch { /* Storage is optional. */ }
-</script>
-<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<script>try{const m=sessionStorage.getItem("contour-catalog-mode");if(m==="dark"||m==="light")document.documentElement.dataset.mode=m}catch{}</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
 <link rel="stylesheet" href="/shared/site.css">
 <link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
 <script defer src="/shared/site.js"></script>
-<script defer src="/install/theme.js"></script>
 <style>
 /* A4 owns the header, footer and data-mode. Keep the app's original
    surface levels local to the instrument, including its canvas. */
@@ -64,6 +50,8 @@ try {
   --curve-stroke: var(--ink);
   --curve-ghost: rgba(29, 27, 25, 0.24);
   --text-mute: #89827B;
+  --chart-grid: #C4BDB5;
+  --chart-label: #66605A;
   --accent-ink: #A8440E;
   --led: #2DA85C;
   --led-ink: #16643B;
@@ -94,6 +82,8 @@ try {
   --fill: #D9D5D0;
   --curve-ghost: rgba(243, 240, 236, 0.25);
   --text-mute: #8C8781;
+  --chart-grid: #34312E;
+  --chart-label: #8C8781;
   --accent-ink: #FF995E;
   --led: var(--led-on);
   --led-ink: var(--led-on);
@@ -102,6 +92,36 @@ try {
   --control-shadow: rgba(0, 0, 0, 0.55);
   --button-shadow: rgba(0, 0, 0, 0.58);
   --edge-light: rgba(255, 255, 255, 0.065);
+}
+@media (prefers-color-scheme: dark) {
+:root:not([data-mode]) .add-page {
+  --bg: #171615;
+  --surface: #242220;
+  --surface2: #2E2B29;
+  --sunken: #121110;
+  --grid: #34312E;
+  --fill: #D9D5D0;
+  --curve-ghost: rgba(243, 240, 236, 0.25);
+  --text-mute: #8C8781;
+  --chart-grid: #34312E;
+  --chart-label: #8C8781;
+  --accent-ink: #FF995E;
+  --led: var(--led-on);
+  --led-ink: var(--led-on);
+  --led-dim: rgba(70, 209, 122, 0.16);
+  --card-shadow: rgba(0, 0, 0, 0.42);
+  --control-shadow: rgba(0, 0, 0, 0.55);
+  --button-shadow: rgba(0, 0, 0, 0.58);
+  --edge-light: rgba(255, 255, 255, 0.065);
+}
+}
+.add-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .add-page > * { max-width: 608px; margin-inline: auto; }
 .add-page a:not(.c-btn, .issue-link-card) {
@@ -159,6 +179,8 @@ try {
   color: var(--text);
   overflow-wrap: anywhere;
 }
+/* Each new step puts the focus on its heading, for the keyboard and screen readers. */
+.inst-title:focus { outline: none; }
 .inst-sub {
   margin: 6px 0 0;
   font-size: 15px;
@@ -237,17 +259,20 @@ try {
   -webkit-tap-highlight-color: transparent;
 }
 .c-btn svg, .issue-link-card svg { flex: none; }
-.c-btn:active:not(:disabled) { transform: translateY(1.5px) scale(.99); transition-duration: 65ms; }
+.c-btn:active:not(:disabled, [aria-disabled=true]) { transform: translateY(1.5px) scale(.99); transition-duration: 65ms; }
 .c-btn-primary:active:not(:disabled) { box-shadow: var(--lift-hero-held); filter: brightness(.97); }
 .c-btn-secondary:active:not(:disabled) { box-shadow: var(--lift-raised-held); }
-.c-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+.c-btn:is(:disabled, [aria-disabled=true]) { opacity: 0.48; cursor: not-allowed; }
+/* Waits for the device list, usually a moment: dims only when that takes longer. */
+#btn-check-dac:disabled { cursor: progress; animation: btnWait 0.2s 0.5s both; }
+@keyframes btnWait { from { opacity: 1; } to { opacity: 0.48; } }
 .c-btn-primary {
   background: var(--accent);
   color: var(--on-accent);
   box-shadow: var(--lift-hero);
 }
 @media (hover: hover) {
-  .c-btn-primary:hover:not(:disabled, :active) { filter: brightness(1.045); transform: translateY(-1px); }
+  .c-btn-primary:hover:not(:disabled, [aria-disabled=true], :active) { filter: brightness(1.045); transform: translateY(-1px); }
   .c-btn-secondary:hover:not(:disabled, :active) { filter: brightness(1.05); }
 }
 .c-btn-secondary {
@@ -593,12 +618,26 @@ try {
   font-size: 16px;
   transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
 }
-.field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240, 122, 58, 0.35); outline: none; }
+.field input:focus { border-color: #B84D12; box-shadow: 0 0 0 1.5px #B84D12, 0 0 0 5px rgba(240, 122, 58, 0.35); outline: none; }
 .field input::placeholder { color: #77706A; opacity: 1; }
 .field-hint {
   font-size: 13px;
   color: var(--text-dim);
   line-height: 1.42;
+}
+#in-report-file { width: 100%; min-height: 44px; font-size: 14px; color: var(--text-dim); }
+#in-report-file::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface2);
+  box-shadow: var(--lift-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 .add-trap {
   position: absolute;
@@ -725,7 +764,6 @@ details.tech[open] summary::after { content: "-"; }
 .issue-link-card strong {
   font-size: 14px;
   display: block;
-  word-break: break-all;
 }
 .issue-link-card span {
   font-size: 12px;
@@ -777,8 +815,7 @@ details.tech summary:focus-visible { outline-offset: -4px; border-radius: 14px; 
   .inst-head .status-pill { grid-area: 1 / 2; padding: 5px 10px; font-size: 10.5px; }
   .inst-head .inst-title, .inst-head .inst-sub { grid-column: 1 / -1; }
   .inst-sub { margin-top: 0; font-size: 14px; }
-  .dongle-badge { transform: translateY(-8px); }
-  .graph-overlay-label { top: calc(50% + 27px); font-size: 11px; }
+  .graph-overlay-label { font-size: 11px; }
   .tech-kv { flex-wrap: wrap; gap: 4px 12px; }
   .tech-kv span:last-child { margin-left: auto; }
   .replug-actions .c-btn { flex-basis: 100% !important; }
@@ -800,12 +837,13 @@ details.tech summary:focus-visible { outline-offset: -4px; border-radius: 14px; 
 </defs></svg>
 <div class="mast">
 <header class="wrap bar">
-<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<div class="identity"><a class="word" translate="no" href="/"><img src="/images/icon-128.webp" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
 <nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
 <div class="tools"><a class="lang-switch" href="/zh/" hreflang="zh-CN" lang="zh-CN">中文</a><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
 <main class="add-page">
-  <section id="add-card" class="c-card instrument" aria-live="polite">
+  <p id="add-status" class="add-status" role="status"></p>
+  <section id="add-card" class="c-card instrument">
     <div class="inst-head">
       <div class="inst-title-group">
         <div class="inst-eyebrow">USB DAC Diagnostic</div>
@@ -823,12 +861,12 @@ details.tech summary:focus-visible { outline-offset: -4px; border-radius: 14px; 
         <div class="graph-overlay-label">Waiting for USB DAC · Chrome or Edge</div>
       </div>
     </div>
-    <button type="button" id="btn-check-dac" class="c-btn c-btn-primary">
+    <button type="button" id="btn-check-dac" class="c-btn c-btn-primary" disabled>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 10.2 H6.5 V13.8 H2.5 Z M9 7.5 H19 A2.5 2.5 0 0 1 21.5 10 V14 A2.5 2.5 0 0 1 19 16.5 H9 A2.5 2.5 0 0 1 6.5 14 V10 A2.5 2.5 0 0 1 9 7.5 Z M15.2 12 H18"/></svg>
       <span>Check DAC</span>
     </button>
     <div class="idle-foot">
-      <div>Read-only by default · No serial number · No account required</div>
+      <div>Read-only by default · No serial number · No account required</div>
       <div class="idle-phone-line">On a phone, open Contour instead — it reads your DAC directly over USB. <a href="/install/">Install Contour for Android</a></div>
     </div>
     <noscript>
@@ -840,12 +878,12 @@ details.tech summary:focus-visible { outline-offset: -4px; border-radius: 14px; 
   </section>
   <aside class="add-note">
     <p>Contour is free and made by one person. Find a DAC for it on <a href="https://soundblooms.com/dacs" rel="noopener" target="_blank">Soundblooms</a>, or ask for yours on <a href="https://discord.gg/msgvnUG7js" rel="noopener" target="_blank">Discord</a>.</p>
-    <p>Contour is an unofficial project, not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, Truthear, LETSHUOER or Fosi Audio. Product names belong to their owners.</p>
+    <p>Contour is an unofficial project, not affiliated with or endorsed by CrinEar, FiiO, SnowSky, TRN, Moondrop, Kiwi Ears, JCally, Tanchjim, EPZ, AFUL, Truthear, LETSHUOER, Fosi Audio, NiceHCK or TTGK Technology. Product names belong to their owners.</p>
   </aside>
 </main>
 <footer><div class="wrap">
 <a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
-<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="identity" translate="no" dir="ltr"><span class="word"><img src="/images/icon-128.webp" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
 <span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
 </a>
 <div><strong>Get Contour</strong>
@@ -855,7 +893,7 @@ details.tech summary:focus-visible { outline-offset: -4px; border-radius: 14px; 
 <div><strong>Learn</strong><a href="/guide/">Video guide</a><a href="/eq-in-the-dongle/" hreflang="en">EQ on your DAC</a><a href="/autoeq-to-dongle/" hreflang="en">Import AutoEQ</a></div>
 <div><strong>Community</strong><a href="https://github.com/Chronosauros/contour">GitHub</a><a href="https://discord.gg/msgvnUG7js">Discord</a><a href="https://ko-fi.com/chronosaur">Support on Ko-fi</a></div>
 <div><strong>Soundblooms</strong><a href="https://soundblooms.com/dacs">DAC catalog</a><a href="https://eqsweep.app/">EQ Sweep</a><a href="https://soundblooms.com/about">About Chronosaur</a></div>
-<small>Contour EQ · Apache 2.0 <a href="/privacy/">Privacy</a><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">Credits</a></small>
+<small>Contour EQ · Apache 2.0 <a href="/privacy/">Privacy</a><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">Credits</a><a href="/ja/" hreflang="ja" lang="ja">日本語トップページ</a></small>
 </div></footer>
 <script src="/shared/webhid-probe.js"></script>
 <script src="/shared/device-report.js"></script>

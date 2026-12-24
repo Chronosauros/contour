@@ -12,6 +12,7 @@ h2{font-size:clamp(36px,3.35vw,52px);font-weight:640;letter-spacing:-.037em}
 details[open] summary .ico{transform:rotate(180deg)}
 
 .devices{font-size:17px;background:var(--hero);box-shadow:0 0 0 100vmax var(--hero);clip-path:inset(0 -100vmax)}
+@media print{.devices{box-shadow:none;clip-path:none}}
 .devices :is(.catalog li,.field){--bg:var(--surface)}
 .labels,.labels>span,.field,.under,.cataloglinks,figcaption,.credit,.samples,.mkb{display:flex;align-items:center}
 .cataloghead,.filters{display:flex;align-items:center;gap:12px}
@@ -21,7 +22,7 @@ details[open] summary .ico{transform:rotate(180deg)}
 #count{margin-top:8px;color:var(--dim)}
 .filters{width:min(52%,497px)}
 .field{background:var(--bg);height:48px;gap:10px;padding:0 17px;border-radius:16px;color:var(--dim);box-shadow:inset 0 1px 3px #241c120e;border:1px solid var(--line)}
-.field:focus-within{outline:2px solid var(--accent)}
+.field:focus-within{outline:2px solid var(--focus)}
 .field:not(.pick){flex:1;min-width:0}
 input{width:100%;color:var(--ink)}input::placeholder{color:var(--dim)}
 .field input:focus,.field select:focus{outline:none}
@@ -61,7 +62,7 @@ select{appearance:none;-webkit-appearance:none;padding:0 32px 0 16px;height:100%
 .contact section{display:flex;flex-direction:column;align-items:flex-start;scroll-margin-top:32px}
 .contact h2{font-size:30px;letter-spacing:-.03em;line-height:1.16}
 .contact p{margin:16px 0 26px;font-size:var(--body);line-height:1.5;color:var(--dim);max-width:26.4em}
-.contact .btn{margin-top:auto;max-width:100%;padding-inline:20px;font-size:16px;white-space:normal;overflow-wrap:anywhere}
+.contact .btn{margin-top:auto;max-width:100%;height:auto;min-height:56px;padding:10px 20px;font-size:16px;white-space:normal;overflow-wrap:anywhere}
 
 @media(max-width:1150px){
 .catalog{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -73,6 +74,7 @@ select{appearance:none;-webkit-appearance:none;padding:0 32px 0 16px;height:100%
 .contact .btn{padding-inline:12px;gap:8px}
 }
 @media(max-width:950px){
+.contact .btn{min-height:50px}
 .devices{font-size:16px}
 .catalog{grid-template-columns:repeat(3,minmax(0,1fr))}
 .filters{gap:8px}.field:not(.pick){padding:0 11px}

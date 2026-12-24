@@ -22,7 +22,7 @@
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/png" href="/images/icon-512.png">
+<link rel="icon" type="image/png" href="/images/icon-128.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
 
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -36,28 +36,14 @@ document.addEventListener('click', function (event) {
   window.va && window.va('event', {name: 'contour_download_click', data: {source: 'fiio-snowsky', dest: dest}});
 });
 </script>
-<script>
-try {
-  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
-    document.documentElement.dataset.mode = "dark";
-    document.addEventListener("DOMContentLoaded", () => {
-      const button = document.getElementById("theme");
-      if (document.documentElement.dataset.mode === "dark") {
-        button.querySelector("use").setAttribute("href", "#sun");
-        button.setAttribute("aria-label", button.dataset.light);
-      }
-    });
-  }
-} catch { /* Storage is optional. */ }
-</script>
-<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<script>try{const m=sessionStorage.getItem("contour-catalog-mode");if(m==="dark"||m==="light")document.documentElement.dataset.mode=m}catch{}</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
 <link rel="stylesheet" href="/shared/site.css">
 <link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
 <script defer src="/shared/site.js"></script>
-<script defer src="/install/theme.js"></script>
 <style>
 .prose>.plain:first-child>h2{margin-top:0}
 .prose .qa{padding-block:1.2em;border-top:1px solid var(--line)}
@@ -90,10 +76,6 @@ main.fiio-snowsky .table-scroll{
   border-radius:var(--r-row);
   scrollbar-color:var(--dim) var(--hero);
 }
-main.fiio-snowsky .table-scroll:focus-visible{
-  outline:3px solid var(--accent);
-  outline-offset:3px;
-}
 main.fiio-snowsky table.data{
   display:table;
   overflow:visible;
@@ -116,7 +98,7 @@ main.fiio-snowsky .data :is(th,td){
   border:0;
   border-bottom:1px solid var(--line);
 }
-main.fiio-snowsky .data thead th{background:var(--hero);vertical-align:bottom}
+main.fiio-snowsky .data thead th{background:var(--hero);vertical-align:bottom;text-wrap:balance}
 main.fiio-snowsky .data th:first-child{width:15%}
 main.fiio-snowsky .data th:nth-child(2){width:19%}
 main.fiio-snowsky .data th:nth-child(3){width:24%}
@@ -233,7 +215,7 @@ main.fiio-snowsky .data tbody tr:focus-within > *{background:var(--bg)}
 </defs></svg>
 <div class="mast">
 <header class="wrap bar">
-<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<div class="identity"><a class="word" translate="no" href="/"><img src="/images/icon-128.webp" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
 <nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
 <div class="tools"><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
@@ -241,9 +223,9 @@ main.fiio-snowsky .data tbody tr:focus-within > *{background:var(--bg)}
   <div class="hero">
     <div class="wrap">
       <p class="overline"><span class="signal" aria-hidden="true"></span>Contour EQ · Stable 2.0.1</p>
-      <h1>FiiO and SnowSky: PEQ on Android with Contour EQ or FiiO Control</h1>
-      <p class="lead">Contour is a free, open-source Android app for tuning the 10-band parametric EQ on the FiiO KA15, FiiO K13 R2R, SnowSky Melody and SnowSky Tiny A. FiiO's own tools for these models are FiiO Control and FiiO's web app.</p>
-      <p class="lead">Other DACs using the FiiO protocol include the <a href="/devices/fiio-ja11/">FiiO JadeAudio JA11</a> (supported since Contour 1.7.0), <a href="/devices/fiio-jiezi/">FiiO JadeAudio JIEZI</a> and <a href="/devices/snowsky-retro-nano/">SnowSky RETRO NANO</a> (since 1.8.0) and <a href="/devices/fiio-air-link/">FiiO Air Link</a> (since 1.9.6). The <a href="/devices/fiio-ka17/">FiiO KA17</a> and <a href="/devices/fiio-qx11/">FiiO QX11</a> are not supported yet.</p>
+      <h1>FiiO and SnowSky: PEQ on Android with Contour EQ or FiiO Control</h1>
+      <p class="lead">Contour is a free, open-source Android app for tuning the <span class="nb">10-band</span> parametric EQ on the FiiO KA15, FiiO K13 R2R, SnowSky Melody and SnowSky Tiny A. FiiO's own tools for these models are FiiO Control and FiiO's web app.</p>
+      <p class="lead">Other DACs using the FiiO protocol include the <a href="/devices/fiio-ja11/">FiiO JadeAudio JA11</a> (supported since Contour 1.7.0), <a href="/devices/fiio-jiezi/">FiiO JadeAudio JIEZI</a> and <a href="/devices/snowsky-retro-nano/">SnowSky RETRO NANO</a> (since 1.8.0) and <a href="/devices/fiio-air-link/">FiiO Air Link</a> (since 1.9.6). The <a href="/devices/fiio-ka17/">FiiO KA17</a> and <a href="/devices/fiio-qx11/">FiiO QX11</a> are not supported yet.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Darticle" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Install Contour</a>
         <a class="btn secondary" href="/install/">Install options</a>
@@ -271,30 +253,30 @@ main.fiio-snowsky .data tbody tr:focus-within > *{background:var(--bg)}
       <table class="data" style="--cols:5">
         <thead><tr><th scope="col">DAC</th><th scope="col">Where the EQ goes</th><th scope="col">Bands, gain, preamp</th><th scope="col">DAC page</th><th scope="col">Tested</th></tr></thead>
         <tbody>
-          <tr><td><a href="/devices/fiio-ka15/">FiiO KA15</a></td><td>USER1 to USER3, named after the profile</td><td>10 bands, -12 to +12 dB, preamp -24 to 0 dB</td><td>Yes, with FACTORY RESET</td><td>Developer, hardware and test rig, October 2026, firmware 1.1.6</td></tr>
-          <tr><td><a href="/devices/fiio-k13-r2r/">FiiO K13 R2R</a></td><td>USER1 to USER10</td><td>10 bands, -24 to +12 dB, preamp -24 to +12 dB</td><td>Not yet</td><td>Developer, hardware and test rig, October 2026, firmware 1.15</td></tr>
-          <tr><td><a href="/devices/snowsky-melody/">SnowSky Melody</a></td><td>USER1 to USER3</td><td>10 bands, -24 to +12 dB, preamp -24 to 0 dB in whole dB</td><td>Yes, with FACTORY RESET</td><td>Developer, hardware and test rig, October 2026, firmware 1.2.0</td></tr>
-          <tr><td><a href="/devices/snowsky-tiny-a/">SnowSky Tiny A</a></td><td>USER1 to USER3</td><td>10 bands, -12 to +12 dB, preamp -12 to +12 dB</td><td>Yes, no factory reset</td><td>Developer, hardware and test rig, October 2026</td></tr>
+          <tr><td><a href="/devices/fiio-ka15/">FiiO KA15</a></td><td>USER1 to USER3, named after the profile</td><td>10 bands, -12 to +12 dB, preamp -24 to 0 dB</td><td>Yes, with FACTORY RESET</td><td>Developer, hardware and test rig, October 2026, firmware 1.1.6</td></tr>
+          <tr><td><a href="/devices/fiio-k13-r2r/">FiiO K13 R2R</a></td><td>USER1 to USER10</td><td>10 bands, -24 to +12 dB, preamp -24 to +12 dB</td><td>Not yet</td><td>Developer, hardware and test rig, October 2026, firmware 1.15</td></tr>
+          <tr><td><a href="/devices/snowsky-melody/">SnowSky Melody</a></td><td>USER1 to USER3</td><td>10 bands, -24 to +12 dB, preamp -24 to 0 dB in whole dB</td><td>Yes, with FACTORY RESET</td><td>Developer, hardware and test rig, October 2026, firmware 1.2.0</td></tr>
+          <tr><td><a href="/devices/snowsky-tiny-a/">SnowSky Tiny A</a></td><td>USER1 to USER3</td><td>10 bands, -12 to +12 dB, preamp -12 to +12 dB</td><td>Yes, no factory reset</td><td>Developer, hardware and test rig, October 2026</td></tr>
         </tbody>
       </table>
     </div>
   </div>
   <ul class="plain-list">
-    <li>Filters on all four: PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, BAND PASS and ALL PASS.</li>
-    <li>Q 0.1 to 10 (shelves up to 8 on the Melody and up to 7.07 on the KA15 and Tiny A; PEAK up to 7.07 on the K13 R2R), frequency 20 Hz to 20 kHz.</li>
-    <li>The DAC page holds the DAC's own settings, such as VOLUME and BALANCE. USB AUDIO is shown there; Contour switches it only on the KA15.</li>
+    <li>Filters on all four: PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, BAND PASS and ALL PASS.</li>
+    <li>Q 0.1 to 10 (shelves up to 8 on the Melody and up to 7.07 on the KA15 and Tiny A; PEAK up to 7.07 on the K13 R2R), frequency 20 Hz to 20 kHz.</li>
+    <li>The DAC page holds the DAC's own settings, such as VOLUME and BALANCE. USB AUDIO is shown there; Contour switches it only on the KA15.</li>
   </ul>
 </section>
 
 <section class="plain" id="where-fiio-s-tools-do-more">
   <h2>Where FiiO's tools do more</h2>
-  <p>FiiO Control and FiiO's web app at <a href="https://fiiocontrol.fiio.com/" rel="noopener" target="_blank">fiiocontrol.fiio.com</a> are the maker's tools, and they cover things Contour does not.</p>
+  <p>FiiO Control and FiiO's web app at <a href="https://fiiocontrol.fiio.com/" rel="noopener" target="_blank">fiiocontrol.fiio.com</a> are the maker's tools, and they cover things Contour does not.</p>
   <ul class="plain-list">
-    <li>Firmware. FiiO publishes firmware updates for these DACs; Contour does not update firmware. For the Melody, FiiO's instructions use a Windows upgrade tool or the web version in Chrome, Edge or Opera on a computer. FiiO posted firmware V1.3.0 for the Tiny A on 20 October 2026. On the K13 R2R, two parts update from a computer and the Bluetooth part from the FiiO Control app.</li>
+    <li>Firmware. FiiO publishes firmware updates for these DACs; Contour does not update firmware. For the Melody, FiiO's instructions use a Windows upgrade tool or the web version in Chrome, Edge or Opera on a computer. FiiO posted firmware V1.3.0 for the Tiny A on 20 October 2026. On the K13 R2R, two parts update from a computer and the Bluetooth part from the FiiO Control app.</li>
     <li>Stock presets. FiiO's tools switch to the built-in EQ presets: seven on the Tiny A (Jazz, Pop, Rock, Dance, R&amp;B, Classical and Hip-Hop). Contour works with the USER slots; on the K13 R2R, BYPASS and the stock presets are chosen on the K13 itself.</li>
     <li>Sharing curves. FiiO's apps export, import, share and save EQ curves, including tunings FiiO recommends.</li>
-    <li>The K13 R2R over Bluetooth. FiiO Control reaches the K13 over Bluetooth only, and there it also sets the input source, the lights, the device name and Clear pairing. Contour has no DAC page for the K13 yet.</li>
-    <li>Model-specific settings. FiiO lists a theme among the KA15's app settings, which Contour's DAC page does not have. FiiO Control switches the UAC mode (USB AUDIO) on the KA15 and the Tiny; FiiO says UAC 1.0 makes the Tiny easier to use with consoles such as the Switch and PS5. Contour switches USB AUDIO on the KA15 since 1.8.4 and shows it read-only on the other three.</li>
+    <li>The K13 R2R over Bluetooth. FiiO Control reaches the K13 over Bluetooth only, and there it also sets the input source, the lights, the device name and Clear pairing. Contour has no DAC page for the K13 yet.</li>
+    <li>Model-specific settings. FiiO lists a theme among the KA15's app settings, which Contour's DAC page does not have. FiiO Control switches the UAC mode (USB AUDIO) on the KA15 and the Tiny; FiiO says UAC 1.0 makes the Tiny easier to use with consoles such as the Switch and PS5. Contour switches USB AUDIO on the KA15 since 1.8.4 and shows it read-only on the other three.</li>
     <li>A computer. FiiO's web app runs on Windows and macOS in Chrome, Edge or Opera. Contour runs on Android only.</li>
   </ul>
 </section>
@@ -311,9 +293,9 @@ main.fiio-snowsky .data tbody tr:focus-within > *{background:var(--bg)}
 
 <section class="plain" id="both-apps-on-one-phone">
   <h2>Both apps on one phone</h2>
-  <p>Close FiiO Control before you use Contour with a Melody: while FiiO Control runs in the background it holds the Melody, and Contour cannot connect.</p>
+  <p>Close FiiO Control before you use Contour with a Melody: while FiiO Control runs in the background it holds the Melody, and Contour cannot connect.</p>
   <p>When you plug the DAC in, Contour reads the USER slot that is playing first, so you can start right away. The first time, it then reads the other slots while no music is playing: the DAC switches to each one for a moment and goes back to yours. An EQ saved with FiiO's tools shows up in Contour when its slot is playing or when you tap that slot. If it is not in the Library yet, Contour adds it as a new profile.</p>
-  <p>On an iPhone, FiiO says iOS devices cannot control the Melody through FiiO Control, and FiiO Control's KA15 control works only in the Android app. The EQ saved in the DAC still plays on an iPhone.</p>
+  <p>On an iPhone, FiiO says iOS devices cannot control the Melody through FiiO Control, and FiiO Control's KA15 control works only in the Android app. The EQ saved in the DAC still plays on an iPhone.</p>
 </section>
 
 <section class="plain" id="device-pages">
@@ -329,12 +311,12 @@ main.fiio-snowsky .data tbody tr:focus-within > *{background:var(--bg)}
 <section class="plain" id="questions">
   <h2>Questions</h2>
   <div class="qa">
-    <h3>Does Contour replace FiiO Control?</h3>
-    <p>For the EQ on these four DACs, it can: Contour manages the 10-band EQ and the preamp in the USER slots. For firmware updates, stock presets, the K13 R2R's Bluetooth settings and switching USB AUDIO on the three that are not the KA15, use FiiO's tools.</p>
+    <h3>Does Contour replace FiiO Control?</h3>
+    <p>For the EQ on these four DACs, it can: Contour manages the <span class="nb">10-band</span> EQ and the preamp in the USER slots. For firmware updates, stock presets, the K13 R2R's Bluetooth settings and switching USB AUDIO on the three that are not the KA15, use FiiO's tools.</p>
   </div>
   <div class="qa">
     <h3>Can I use both apps?</h3>
-    <p>Yes. After you plug the DAC in, Contour reads its USER slots, the one that is playing first. Tap a slot to switch the DAC to it and see what FiiO's tools saved there. With a Melody, close FiiO Control first, or Contour cannot connect.</p>
+    <p>Yes. After you plug the DAC in, Contour reads its USER slots, the one that is playing first. Tap a slot to switch the DAC to it and see what FiiO's tools saved there. With a Melody, close FiiO Control first, or Contour cannot connect.</p>
   </div>
   <div class="qa">
     <h3>Does the EQ work on a PC or an iPhone?</h3>
@@ -353,7 +335,7 @@ main.fiio-snowsky .data tbody tr:focus-within > *{background:var(--bg)}
 </main>
 <footer><div class="wrap">
 <a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
-<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="identity" translate="no" dir="ltr"><span class="word"><img src="/images/icon-128.webp" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
 <span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
 </a>
 <div><strong>Get Contour</strong>

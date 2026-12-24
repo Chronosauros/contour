@@ -18,19 +18,15 @@
   if (root) {
     root.ContourDeviceReport = mod;
     if (root.document && root.document.getElementById && root.document.getElementById("add-card")) {
-      if (root.document.readyState === "loading") {
-        root.document.addEventListener("DOMContentLoaded", function () {
-          mod.createController({ window: root, document: root.document, autoStart: true });
-        });
-      } else {
-        mod.createController({ window: root, document: root.document, autoStart: true });
-      }
+      // The script is the last element of the page, so the card exists: a slow deferred script does not hold the first screen back.
+      mod.createController({ window: root, document: root.document, autoStart: true });
     }
   }
 })(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
   var API_ENDPOINT = "/api/device-report/";
+  var SEND_TIMEOUT_MS = 60000;   // a stalled connection must give the buttons back; a repeated report is recognised by the API
   var SVG_NS = "http://www.w3.org/2000/svg";
   var SAFE_GITHUB_URL_RE = /^https:\/\/github\.com\/Chronosauros\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_./#-]+$/;
   var SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -67,6 +63,7 @@
         hideTechDetails: "Technical details",
         copyJson: "Copy raw JSON",
         copiedJson: "Copied JSON ✓",
+        copyFailed: "Copy failed. The text is selected.",
         restoreOriginalEq: "Restore original EQ",
         restoringEq: "Restoring original EQ…",
         replugNow: "Replug now",
@@ -321,6 +318,7 @@
         },
         errors: {
           incomplete: "This report link looks incomplete. Please open it again from Contour.",
+          wrongFile: "This is not a Contour report file. Choose the .json file saved from the share menu.",
           blockedDfuTitle: "DFU firmware interface detected — probe skipped",
           blockedDfuDesc: "This device exposes a USB DFU firmware update interface (class 0xFE). For hardware safety, Contour sends zero probe commands to DFU devices.",
           blockedBtTitle: "Shared Bluetooth VID (0x0A12) — probe skipped",
@@ -333,9 +331,10 @@
         },
         networkErrors: {
           sendFailed: "Could not send right now. Please try again in a minute.",
-          rateLimited: "Too many reports sent recently (HTTP 429). Please wait a few minutes and try again.",
+          rateLimited: "Too many reports sent recently (HTTP 429). Please wait an hour and try again.",
           badCredit: "The display name contains unsupported characters or a link. Please edit it and retry.",
           payloadTooLarge: "This report exceeds the size limit (HTTP 413). Refresh the page and scan again.",
+          timedOut: "Sending took too long. Check your connection and try again.",
           offline: "Network request failed. Check your connection, or open Technical details to copy the raw JSON.",
           duplicateFound: "This DAC was already reported — your scan was added to it:"
         }
@@ -680,7 +679,8 @@
       return v || fallback;
     }
 
-    var cGrid = token("--grid", "#34312E");
+    var cGrid = token("--chart-grid", token("--grid", "#34312E"));
+    var cLabel = token("--chart-label", token("--text-mute", "#77726C"));
     var cMute = token("--text-mute", "#77726C");
     var cCurve = token("--curve-stroke", "#F3F0EC");
     var cGhost = token("--curve-ghost", "rgba(243, 240, 236, 0.25)");
@@ -708,7 +708,7 @@
       var gx = Math.round(xOf(gridFreqs[gf])) + 0.5;
       ctx.beginPath();
       ctx.moveTo(gx, 6);
-      ctx.lineTo(gx, h - 6);
+      ctx.lineTo(gx, h - padY);   // ends above the frequency labels
       ctx.stroke();
     }
 
@@ -726,7 +726,7 @@
     }
 
     ctx.font = '600 10.5px "Google Sans Flex", system-ui, sans-serif';
-    ctx.fillStyle = cMute;
+    ctx.fillStyle = cLabel;
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     var axisLabels = [[100, "100"], [1000, "1K"], [2000, "2K"], [5000, "5K"], [10000, "10K"]];
@@ -792,7 +792,7 @@
       var maxX = padX + plotW * reveal;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(0, 0, maxX, h);
+      ctx.rect(0, 0, reveal < 1 ? maxX : w, h);   // a full curve keeps both round ends
       if (typeof ctx.clip === "function") ctx.clip();
 
       ctx.strokeStyle = opts.dimCurve ? cMute : cCurve;
@@ -1097,8 +1097,14 @@
     // Fetch on startup so the picker can still open directly from the user gesture.
     // A missing catalog must never turn a supported DAC into an unknown probe target.
     var catalogReady = null;
+    var catalogLoading = false;
     if (probeApi && probeApi.setKnownDevices && !probeApi.KNOWN_DEVICES.length) {
-      catalogReady = loadCatalog();
+      catalogLoading = true;
+      catalogReady = loadCatalog().then(function (ok) {
+        catalogLoading = false;
+        catalogSettled(ok);
+        return ok;
+      });
     }
 
     async function loadCatalog() {
@@ -1117,6 +1123,7 @@
     var h = dom.el;
 
     var card = options.rootCard || doc.getElementById("add-card");
+    var statusLine = doc.getElementById("add-status");
     var siteTheme = doc.getElementById("theme");
     var themeBtn = options.themeButton || doc.getElementById("btn-theme");
 
@@ -1150,6 +1157,7 @@
       submittedCredit: "",
       submittedContact: "",
       sentResponse: null,
+      wrongFile: false,
       copiedJson: false,
       techOpen: false
     };
@@ -1254,7 +1262,10 @@
 
     /* ---------- Shared UI building blocks ---------- */
 
+    var pillShown = "";   // the label on screen, for the status line
+
     function renderPill(label, pillState) {
+      pillShown = label;
       return h("div", { className: "status-pill", dataset: { state: pillState } }, [
         h("span", { text: label }),
         h("span", { className: "led" })
@@ -1265,10 +1276,10 @@
       return h("div", { className: "inst-head" }, [
         h("div", { className: "inst-title-group" }, [
           eyebrow ? h("div", { className: "inst-eyebrow", text: eyebrow }) : null,
-          h("h1", { className: "inst-title", id: "add-title", text: title }),
+          h("h1", { className: "inst-title", id: "add-title", tabIndex: -1, text: title }),
           subtitle ? h("p", { className: "inst-sub", text: subtitle }) : null
         ]),
-        renderPill(pillLabel, pillState)
+        pillLabel ? renderPill(pillLabel, pillState) : null
       ]);
     }
 
@@ -1283,8 +1294,14 @@
         if (sl) chipParts.push(sl);
       }
       var showTag = !showOverlay && state.phase !== "reading" && chipParts.length > 0;
+      var canvas = h("canvas", { id: "add-canvas" });
+      var shown = doc.getElementById("add-canvas");
+      if (shown && shown.width) {   // same size as the drawn one, so an unchanged graph counts as unchanged
+        canvas.width = shown.width;
+        canvas.height = shown.height;
+      }
       return h("div", { className: "graph-box" + (compact ? " compact" : "") }, [
-        h("canvas", { id: "add-canvas" }),
+        canvas,
         h("div", { className: "graph-overlay" + (showOverlay ? "" : " hidden") }, [
           h("div", { className: "dongle-badge" }, [dom.iconDongle()]),
           h("div", { className: "graph-overlay-label", text: T.states.idle.graphOverlay })
@@ -1293,8 +1310,8 @@
       ]);
     }
 
-    function renderVerdict(tone, title, desc, extraChild) {
-      return h("div", { className: "verdict", dataset: { tone: tone || "ok" } }, [
+    function renderVerdict(tone, title, desc, extraChild, role) {
+      return h("div", { className: "verdict", dataset: { tone: tone || "ok" }, role: role }, [
         h("span", { className: "verdict-dot" }),
         h("div", { className: "verdict-body" }, [
           title ? h("div", { className: "verdict-title", text: title }) : null,
@@ -1359,6 +1376,39 @@
       ]);
     }
 
+    async function copyRawJson() {
+      var button = doc.getElementById("btn-copy-json");
+      var pre = doc.getElementById("tech-json-pre");
+      if (!button || !pre) return;
+      var ok = false;
+      try {
+        if (nav && nav.clipboard && typeof nav.clipboard.writeText === "function") {
+          await nav.clipboard.writeText(pre.textContent);
+          ok = true;
+        }
+      } catch (e) { /* refused: the older way below */ }
+      if (doc.getElementById("btn-copy-json") !== button) return;
+      if (!ok && doc.createRange && win && win.getSelection) {
+        var range = doc.createRange();
+        var selection = win.getSelection();
+        range.selectNodeContents(pre);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        try { ok = doc.execCommand("copy"); } catch (e) { ok = false; }
+        if (ok) selection.removeAllRanges();   // otherwise the text stays selected, to copy by hand
+      }
+      state.copiedJson = ok;
+      button.textContent = ok ? T.buttons.copiedJson : T.buttons.copyFailed;
+      announce(button.textContent);
+      if (win && typeof win.setTimeout === "function") {
+        win.setTimeout(function () {
+          state.copiedJson = false;
+          var b = doc.getElementById("btn-copy-json");
+          if (b) b.textContent = T.buttons.copyJson;
+        }, ok ? 1800 : 6000);
+      }
+    }
+
     function renderTechDetails(reportObj) {
       if (!reportObj || !reportObj.usb) return null;
       var u = reportObj.usb;
@@ -1392,7 +1442,7 @@
           if (ev && ev.target) state.techOpen = Boolean(ev.target.open);
         }
       }, [
-        h("summary", { text: T.buttons.showTechDetails }),
+        h("summary", { id: "tech-summary", text: T.buttons.showTechDetails }),
         h("div", { className: "tech-body" },
           kvPairs.map(function (pair) {
             return h("div", { className: "tech-kv" }, [
@@ -1406,22 +1456,7 @@
               id: "btn-copy-json",
               className: "c-btn c-btn-secondary c-btn-compact",
               style: { alignSelf: "flex-start" },
-              onclick: async function () {
-                try {
-                  if (!nav || !nav.clipboard || typeof nav.clipboard.writeText !== "function") return;
-                  await nav.clipboard.writeText(jsonStr);
-                } catch (e) { return; }
-                if (state.report !== reportObj) return;
-                state.copiedJson = true;
-                render();
-                if (win && typeof win.setTimeout === "function") {
-                  win.setTimeout(function () {
-                    state.copiedJson = false;
-                    var b = doc.getElementById && doc.getElementById("btn-copy-json");
-                    if (b) b.textContent = T.buttons.copyJson;
-                  }, 1800);
-                }
-              },
+              onclick: copyRawJson,
               text: state.copiedJson ? T.buttons.copiedJson : T.buttons.copyJson
             })
           ])
@@ -1450,13 +1485,16 @@
     function renderUpload() {
       var input = h("input", { id: "in-report-file", type: "file" });
       input.setAttribute("accept", ".json,application/json");
+      input.addEventListener("click", function () { input.value = ""; });   // the same file can be chosen again after a fix
       input.addEventListener("change", function () {
         if (input.files && input.files[0]) return loadReportFile(input.files[0]);
       });
       return [
         renderHead(T.hero.eyebrow, T.hero.appHead, "", "", "mute"),
         h("label", { htmlFor: input.id, text: "Choose the Contour report (.json) saved from the share menu." }),
-        input
+        input,
+        state.phase === "incomplete"
+          ? renderVerdict("warn", state.wrongFile ? T.states.errors.wrongFile : T.states.errors.incomplete, "", null, "alert") : null
       ];
     }
 
@@ -1470,10 +1508,16 @@
           type: "button",
           id: "btn-check-dac",
           className: "c-btn c-btn-secondary",
+          disabled: catalogLoading,
           onclick: handleCheckDac
         }, [dom.iconDongle(), h("span", { text: T.buttons.checkDac })]));
       }
       return out;
+    }
+
+    // No line break inside one of the short statements: the line wraps after a separator.
+    function keepTogether(text) {
+      return text.split(" · ").map(function (part) { return part.replace(/ /g, "\u00a0"); }).join("\u00a0· ");
     }
 
     function renderIdle() {
@@ -1485,10 +1529,11 @@
           type: "button",
           id: "btn-check-dac",
           className: "c-btn c-btn-primary",
+          disabled: catalogLoading,   // no probe without the device list; the browser prompt needs a fresh click
           onclick: handleCheckDac
         }, [dom.iconDongle(), h("span", { text: T.buttons.checkDac })]),
         h("div", { className: "idle-foot" }, [
-          h("div", { text: T.states.idle.footNote }),
+          h("div", { text: keepTogether(T.states.idle.footNote) }),
           h("div", { className: "idle-phone-line" }, [
             h("span", { text: T.states.idle.phoneEndNote + " " }),
             h("a", { href: T.states.idle.phoneLinkHref, text: T.states.idle.phoneLinkText })
@@ -1534,7 +1579,7 @@
           "live"
         ),
         renderFactStrip([
-          { k: T.rows.writeTest, v: T.states.alreadySupported.statusValue, color: "var(--led)" },
+          { k: T.rows.writeTest, v: T.states.alreadySupported.statusValue, color: "var(--led-ink)" },
           { k: T.rows.family, v: familyDisplayName(known.family) },
           { k: T.rows.bands, v: fmt(T.states.read.bandsCount, { count: known.bands || 0 }) }
         ]),
@@ -1621,7 +1666,7 @@
         renderFactStrip([
           { k: T.rows.usbId, v: u.vid + ":" + u.pid },
           { k: T.rows.eq, v: u.eqControl || "HID" },
-          { k: T.rows.family, v: T.states.unknownChip.familyValue, color: "var(--accent)" }
+          { k: T.rows.family, v: T.states.unknownChip.familyValue, color: "var(--accent-ink)" }
         ]),
         renderVerdict("warn", T.states.unknownChip.head, T.states.unknownChip.desc),
         renderTechDetails(state.report),
@@ -1719,7 +1764,8 @@
               checked: state.consentChecked,
               onchange: function (ev) {
                 state.consentChecked = Boolean(ev && ev.target && ev.target.checked);
-                if (state.consentChecked) state.consentError = "";
+                if (!state.consentChecked || !state.consentError) return;
+                state.consentError = "";
                 render();
               }
             }),
@@ -1963,6 +2009,16 @@
       if (!box || state.phase !== "finish") return;
       clearNode(box);
       renderNoticeNodes().forEach(function (node) { box.appendChild(node); });
+      var installOffered = Boolean(doc.getElementById("link-install-contour"));
+      if (((currentNotice() || {}).kind === "supported") !== installOffered) render();
+    }
+
+    /** The device list has loaded, or failed to: the button wakes up, and a report opened meanwhile gets its notice. */
+    function catalogSettled(ok) {
+      if (!ok) state.idleNotice = T.states.idle.catalogError;
+      if (shownView === null) return;
+      if (state.phase === "idle" || state.phase === "incomplete") render();
+      else refreshNotice();
     }
 
     // Once per report. A failed lookup still leaves the final decision to POST.
@@ -1998,8 +2054,8 @@
     function renderRejection(rejected) {
       var url = isSafeGithubUrl(rejected.issueUrl) ? rejected.issueUrl : "";
       return [
-        h("div", { className: "inst-title-group", role: "status" }, [
-          h("h1", { className: "inst-title", id: "add-title", text: T.states.finish.rejectedTitle }),
+        h("div", { className: "inst-title-group" }, [
+          h("h1", { className: "inst-title", id: "add-title", tabIndex: -1, text: T.states.finish.rejectedTitle }),
           h("p", { className: "inst-sub", text: rejected.reason })
         ]),
         h("div", { className: "sent-issue-group" }, [
@@ -2008,6 +2064,45 @@
             h("strong", { text: url.replace(/^https:\/\//, "") })
           ]) : null
         ])
+      ];
+    }
+
+    function renderFinishActions() {
+      var supportedNotice = (currentNotice() || {}).kind === "supported";
+      var submitLabel = state.sending
+        ? T.buttons.sending
+        : (isVerifiedPass() ? T.buttons.sendVerifiedReport : T.buttons.sendReport);
+      return [
+        supportedNotice ? h("a", {
+          id: "link-install-contour",
+          className: "c-btn c-btn-primary",
+          href: "/install/",
+          text: T.states.finish.noticeInstall
+        }) : null,
+        // While sending the button stays focusable (aria-disabled); handleSubmitReport ignores a second press.
+        h("button", {
+          type: "submit",
+          id: "btn-submit-report",
+          className: supportedNotice ? "c-btn c-btn-secondary" : "c-btn c-btn-primary",
+          disabled: state.sessionBusy,
+          "aria-disabled": state.sending ? "true" : undefined
+        }, supportedNotice
+          ? [h("span", { text: state.sending ? T.buttons.sending : T.states.finish.noticeSendAnyway })]
+          : [h("span", { text: submitLabel }), dom.iconArrow()]),
+        !state.fromApp ? h("button", {
+          type: "button",
+          id: "btn-back-scan",
+          className: "c-btn c-btn-ghost",
+          disabled: state.sending || state.sessionBusy,
+          onclick: function () {
+            state.networkError = "";
+            if (state.verifyResult) state.phase = "verified";
+            else if (state.classification) state.phase = state.classification.phase;
+            else state.phase = "idle";
+            render();
+          },
+          text: T.buttons.backToScan
+        }) : null
       ];
     }
 
@@ -2029,11 +2124,6 @@
         : fmt(T.states.finish.subUnknown, { vid: u.vid, pid: u.pid, eqControl: u.eqControl || "HID" });
       subtitle = failedTestLabel() || subtitle;
       if (r.replug && !r.replug.after) subtitle = T.states.finish.unplugAfterNone;
-
-      var submitLabel = state.sending
-        ? T.buttons.sending
-        : (verified ? T.buttons.sendVerifiedReport : T.buttons.sendReport);
-      var supportedNotice = (currentNotice() || {}).kind === "supported";
 
       return [
         state.fromApp ? h("div", { className: "handoff-banner", id: "app-handoff-banner" }, [
@@ -2141,39 +2231,10 @@
               })
             ])
           ]),
-          state.networkError ? renderVerdict("warn", state.networkError, "") : null,
+          state.networkError ? h("div", { id: "send-error" }, [renderVerdict("warn", state.networkError, "", null, "alert")]) : null,
           renderTechDetails(r),
           h("div", { id: "report-notice" }, renderNoticeNodes()),
-          h("div", { className: "action-stack" }, [
-            supportedNotice ? h("a", {
-              id: "link-install-contour",
-              className: "c-btn c-btn-primary",
-              href: "/install/",
-              text: T.states.finish.noticeInstall
-            }) : null,
-            h("button", {
-              type: "submit",
-              id: "btn-submit-report",
-              className: supportedNotice ? "c-btn c-btn-secondary" : "c-btn c-btn-primary",
-              disabled: state.sending || state.sessionBusy
-            }, supportedNotice
-              ? [h("span", { text: state.sending ? T.buttons.sending : T.states.finish.noticeSendAnyway })]
-              : [h("span", { text: submitLabel }), dom.iconArrow()]),
-            !state.fromApp ? h("button", {
-              type: "button",
-              id: "btn-back-scan",
-              className: "c-btn c-btn-ghost",
-              disabled: state.sending || state.sessionBusy,
-              onclick: function () {
-                state.networkError = "";
-                if (state.verifyResult) state.phase = "verified";
-                else if (state.classification) state.phase = state.classification.phase;
-                else state.phase = "idle";
-                render();
-              },
-              text: T.buttons.backToScan
-            }) : null
-          ])
+          h("div", { id: "report-actions", className: "action-stack" }, renderFinishActions())
         ])
       ];
     }
@@ -2190,7 +2251,7 @@
             renderPill(T.pills.sent, "accent")
           ]),
           h("div", null, [
-            h("h1", { className: "inst-title", text: T.states.sent.head }),
+            h("h1", { className: "inst-title", id: "add-title", tabIndex: -1, text: T.states.sent.head }),
             h("p", { className: "inst-sub", text: T.states.sent.testMode })
           ]),
           renderVerdict("warn", T.states.sent.testMode, T.states.sent.testModeContactNote),
@@ -2247,7 +2308,7 @@
           renderPill(T.pills.sent, "live")
         ]),
         h("div", null, [
-          h("h1", { className: "inst-title", text: T.states.sent.head }),
+          h("h1", { className: "inst-title", id: "add-title", tabIndex: -1, text: T.states.sent.head }),
           h("p", { className: "inst-sub", text: failedTestLabel() || (isVerifiedPass() ? T.states.sent.subVerified : T.states.sent.subReadOnly) })
         ]),
         h("div", { className: "sent-issue-group" }, [
@@ -2288,11 +2349,84 @@
       return [h("div", { className: "sent-box" }, children)];
     }
 
+    var shownView = null;    // the step on screen
+    var owedFocus = "";      // a control that was disabled while it had the focus
+
+    function inUpload() {
+      return state.phase === "upload" || (state.phase === "incomplete" && uploadMode());
+    }
+
+    /** One view = one step with one set of data. A new view gets the focus on its heading, a repeated one keeps what did not change. */
+    function currentView() {
+      if (inUpload()) return "upload";
+      var rejected = state.phase === "finish" && state.lookup && state.lookup.rejected;
+      return state.phase + (rejected ? " rejected " : " ") + reportGeneration;
+    }
+
+    /** What a screen reader hears after a step: the new status only, never the whole card. */
+    function announce(text) {
+      if (statusLine && statusLine.textContent !== text) statusLine.textContent = text;
+    }
+
+    function statusText() {
+      if (state.phase === "idle") return state.idleNotice;
+      if (state.phase === "reading") return T.states.reading.verdictTitle;
+      if (state.phase === "verifying") return T.states.verifying.steps[state.verifyStep - 1] || "";
+      if (state.phase === "replug") return T.states.replug.title;
+      if (state.phase === "finish" && state.sending) return T.buttons.sending;
+      if (state.phase === "finish" && state.networkError) return "";   // the error is an alert of its own
+      return pillShown;
+    }
+
+    /** Replaces only what differs. Controls are replaced whole, because their handlers belong to the text on them. */
+    function patchChildren(parent, next) {
+      var old = Array.prototype.slice.call(parent.childNodes);
+      var head = 0, tail = 0, i;
+      while (head < old.length && head < next.length && old[head].isEqualNode(next[head])) head++;
+      while (tail < old.length - head && tail < next.length - head &&
+        old[old.length - 1 - tail].isEqualNode(next[next.length - 1 - tail])) tail++;
+      var oldMid = old.slice(head, old.length - tail);
+      var newMid = next.slice(head, next.length - tail);
+      if (oldMid.length === newMid.length) {
+        for (i = 0; i < newMid.length; i++) {
+          var a = oldMid[i], b = newMid[i];
+          if (a.isEqualNode(b)) continue;
+          if (/^(DIV|FORM|DETAILS)$/.test(a.nodeName) && a.cloneNode(false).isEqualNode(b.cloneNode(false)))
+            patchChildren(a, Array.prototype.slice.call(b.childNodes));
+          else parent.replaceChild(b, a);
+        }
+        return;
+      }
+      oldMid.forEach(function (node) { parent.removeChild(node); });
+      var before = tail ? old[old.length - tail] : null;
+      newMid.forEach(function (node) { parent.insertBefore(node, before); });
+    }
+
+    function focusStep() {
+      var target = doc.getElementById(state.phase === "replug" ? "btn-replug-now" : "add-title");
+      if (target && !target.disabled && typeof target.focus === "function") target.focus({ preventScroll: true });
+    }
+
+    /** A new step starts in view: its heading, or the button the step waits for. */
+    function scrollToStep() {
+      var replug = state.phase === "replug";
+      var target = doc.getElementById(replug ? "btn-replug-now" : "add-title");
+      if (!target || typeof target.scrollIntoView !== "function") return;
+      var box = target.getBoundingClientRect();
+      if (box.top >= 0 && box.bottom <= win.innerHeight) return;
+      (replug ? target : card).scrollIntoView({ block: replug ? "center" : "start", behavior: "instant" });
+    }
+
     function render() {
       if (!card) return;
-      clearNode(card);
+      var active = doc.activeElement;
+      var inside = Boolean(active && typeof card.contains === "function" && card.contains(active));
+      var nowhere = !active || active === doc.body;
+      var focusId = inside ? active.id : nowhere ? owedFocus : "";
+      owedFocus = "";
+      pillShown = "";
       var nodes;
-      if (state.phase === "upload") nodes = renderUpload();
+      if (inUpload()) nodes = renderUpload();
       else if (state.phase === "noWebHid") nodes = renderNoWebHid();
       else if (state.phase === "incomplete") nodes = renderIncomplete();
       else if (state.phase === "reading") nodes = renderReading();
@@ -2309,11 +2443,31 @@
       else if (state.phase === "sent") nodes = renderSent();
       else nodes = renderIdle();
 
-      if (state.phase === "incomplete" && uploadMode()) nodes = renderUpload().concat(nodes.slice(1, 2));
       if (needsRestore() && (state.phase === "finish" || state.phase === "sent")) nodes.unshift(renderEmergencyRestoreBox());
-      for (var i = 0; i < nodes.length; i++) {
-        if (nodes[i]) card.appendChild(nodes[i]);
+      nodes = nodes.filter(Boolean);
+
+      var view = currentView();
+      var first = shownView === null;
+      var sameView = view === shownView;
+      shownView = view;
+      if (sameView && typeof card.isEqualNode === "function") patchChildren(card, nodes);
+      else {
+        clearNode(card);
+        for (var i = 0; i < nodes.length; i++) card.appendChild(nodes[i]);
       }
+
+      if (sameView) {
+        if ((inside && doc.activeElement !== active) || (nowhere && focusId)) {
+          var again = doc.getElementById(focusId || "add-title");
+          if (again && again.disabled) owedFocus = focusId;
+          else if (again && typeof again.focus === "function") again.focus({ preventScroll: true });
+        }
+      } else if (!first) {
+        if (inside || nowhere) focusStep();
+        scrollToStep();
+      }
+      var line = statusText();
+      if (!first && !(sameView && line === pillShown)) announce(line);
       scheduleRedraw();
     }
 
@@ -2415,28 +2569,25 @@
         render();
         return;
       }
+      announce("");
+      var picked = null;
+      try {
+        picked = await nav.hid.requestDevice({ filters: [] });
+      } catch (e) { /* the same as nothing chosen */ }
+      if (!picked || !picked.length) {
+        // The prompt was closed: a finished scan stays on screen and can still be sent.
+        if (state.phase === "idle") {
+          state.idleNotice = T.states.idle.noneChosen;
+          render();
+        } else announce(T.states.idle.noneChosen);
+        return;
+      }
       await closeActiveSessionSafely();
       state.idleNotice = "";
       state.consentChecked = false;
       state.consentError = "";
       state.verifyResult = null;
       state.testMix = 0;
-
-      var picked;
-      try {
-        picked = await nav.hid.requestDevice({ filters: [] });
-      } catch (e) {
-        state.idleNotice = T.states.idle.noneChosen;
-        state.phase = "idle";
-        render();
-        return;
-      }
-      if (!picked || !picked.length) {
-        state.idleNotice = T.states.idle.noneChosen;
-        state.phase = "idle";
-        render();
-        return;
-      }
 
       var siblings = collectSiblingDevices(picked);
       state.siblings = siblings;
@@ -2491,6 +2642,8 @@
       if (!state.consentChecked) {
         state.consentError = T.states.read.step2ConsentRequired;
         render();
+        var box = doc.getElementById("in-consent");
+        if (box && typeof box.focus === "function") box.focus();
         return;
       }
       if (!probeApi || typeof probeApi.createVerifySession !== "function" || !state.probeResult || !state.probeResult.canVerifyWrite) {
@@ -2616,6 +2769,13 @@
       if (typeof session.restoreOriginalEq === "function") await finishRestoreAndVerify(session, true);
     }, true);
 
+    /** The error stands above the buttons and can be off screen on a phone. */
+    function showSendError() {
+      render();
+      var error = doc.getElementById("send-error");
+      if (error && typeof error.scrollIntoView === "function") error.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+
     async function handleSubmitReport() {
       if (!state.report || state.sessionBusy || state.sending || !fetchFn || (state.lookup && state.lookup.rejected)) return;
       var submittedGeneration = reportGeneration;
@@ -2646,13 +2806,18 @@
       };
 
       try {
-        var res = await fetchFn(API_ENDPOINT, {
+        var post = {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
-        });
+        };
+        if (win && win.AbortSignal && win.AbortSignal.timeout) post.signal = win.AbortSignal.timeout(SEND_TIMEOUT_MS);
+        var res = await fetchFn(API_ENDPOINT, post);
         var data = null;
-        try { data = await res.json(); } catch (eJson) { data = null; }
+        try { data = await res.json(); } catch (eJson) {
+          if (eJson && eJson.name === "TimeoutError") throw eJson;
+          data = null;
+        }
         if (reportGeneration !== submittedGeneration) return;
 
         if (!res.ok || !data) {
@@ -2667,7 +2832,7 @@
           else if (errCode === "bad_credit") state.networkError = T.states.networkErrors.badCredit;
           else state.networkError = T.states.networkErrors.sendFailed;
           state.sending = false;
-          render();
+          showSendError();
           return;
         }
 
@@ -2678,7 +2843,6 @@
           state.sending = false;
           state.phase = "sent";
           render();
-          if (win && typeof win.scrollTo === "function") win.scrollTo(0, 0);
           return;
         }
 
@@ -2693,18 +2857,17 @@
           state.sending = false;
           state.phase = "sent";
           render();
-          if (win && typeof win.scrollTo === "function") win.scrollTo(0, 0);
           return;
         }
 
         state.networkError = T.states.networkErrors.sendFailed;
         state.sending = false;
-        render();
+        showSendError();
       } catch (netErr) {
         if (reportGeneration !== submittedGeneration) return;
-        state.networkError = T.states.networkErrors.offline;
+        state.networkError = netErr && netErr.name === "TimeoutError" ? T.states.networkErrors.timedOut : T.states.networkErrors.offline;
         state.sending = false;
-        render();
+        showSendError();
       }
     }
 
@@ -2733,7 +2896,20 @@
       } catch (e) {
         checked = { ok: false };
       }
+      state.wrongFile = !checked.ok;
       return showHandoff(request, checked);
+    }
+
+    function holdsFile(ev) {
+      var types = ev.dataTransfer && ev.dataTransfer.types;
+      return Boolean(types) && Array.prototype.indexOf.call(types, "Files") >= 0;
+    }
+
+    // A file dropped beside the small button would otherwise open in the browser instead of the page.
+    function catchDrop(ev) {
+      if (!inUpload() || !holdsFile(ev) || (ev.target && ev.target.id === "in-report-file")) return;
+      ev.preventDefault();
+      if (ev.type === "drop" && ev.dataTransfer.files[0]) loadReportFile(ev.dataTransfer.files[0]);
     }
 
     async function startFromHashOrBrowser(explicitHash) {
@@ -2742,11 +2918,13 @@
       syncThemeButton();
       var hash = explicitHash !== undefined ? String(explicitHash) : String((win && win.location && win.location.hash) || "");
 
-      if (catalogReady && !(await catalogReady)) state.idleNotice = T.states.idle.catalogError;
-      if (request !== hashRequest) return state;
+      // The first screen does not need the device list; catalogSettled adds what depends on it.
       var decoded = hash.length >= 2 && probeApi && typeof probeApi.decodeFragment === "function"
         ? await probeApi.decodeFragment(hash) : null;
-      return showHandoff(request, decoded);
+      if (request === hashRequest) state.wrongFile = false;
+      showHandoff(request, decoded);
+      if (catalogReady) await catalogReady;
+      return state;
     }
 
     function showHandoff(request, decoded) {
@@ -2771,8 +2949,11 @@
       return state;
     }
 
-    // A4 owns data-mode. Repaint the canvas without rebuilding the form or probe session.
-    if (siteTheme) siteTheme.addEventListener("click", scheduleRedraw);
+    // site.js owns data-mode. Repaint the canvas without rebuilding the form or probe session, also when the system theme changes.
+    if (win && win.MutationObserver) {
+      new win.MutationObserver(scheduleRedraw).observe(doc.documentElement, { attributes: true, attributeFilter: ["data-mode"] });
+    } else if (siteTheme) siteTheme.addEventListener("click", scheduleRedraw);
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(scheduleRedraw);   // the axis labels
     if (themeBtn) {
       themeBtn.addEventListener("click", toggleTheme);
       syncThemeButton();
@@ -2780,8 +2961,11 @@
     if (win && typeof win.addEventListener === "function") {
       win.addEventListener("resize", scheduleRedraw);
       win.addEventListener("hashchange", function () {
-        startFromHashOrBrowser();
+        // An ordinary #anchor is not a report link and leaves the scan alone.
+        if (/(^#|&)(v|d)=/.test(win.location.hash)) startFromHashOrBrowser();
       });
+      win.addEventListener("dragover", catchDrop);
+      win.addEventListener("drop", catchDrop);
     }
 
     var readyPromise = options.autoStart ? startFromHashOrBrowser() : Promise.resolve(state);

@@ -1,14 +1,22 @@
 html:lang(ja) .pitch>p:not(.fine),
 html:lang(ja) .panel>p {line-height:1.65;line-break:strict}
 html:lang(ja) [data-show] {letter-spacing:normal;line-height:1.25;line-break:strict}
-html:lang(ja) .pitch>p:not(.fine),
-html:lang(ja) .webhead h2,
-html:lang(ja) .proof-text :is(h3,p),
-html:lang(ja) #testing :is(h2,h3,.lead,.ask p,summary) {word-break:auto-phrase}
+html:lang(ja) :is(.labels,footer a) {word-break:auto-phrase}
+/* These headings carry their own break points (word joiners in the copy). */
+html:lang(ja) :is(.contact h2,.story h3) {word-break:normal}
+/* The longer label gets the wider half. */
+html:lang(ja) #testing .switch button {flex:1 1 auto}
 
 /* Reserve two lines for the longest reason title, whichever one is open. */
 @media (min-width:681px) {
   html:lang(ja) [data-show][aria-expanded=true] {font-size:clamp(19px,1.9vw,26px);min-height:2lh}
+}
+@media (min-width:881px) and (max-width:1000px) {
+  html:lang(ja) .filters input::placeholder {font-size:14px}
+}
+@media (max-width:680px) {
+  /* The wider pause button stands under the phone, not on its corner. */
+  html:lang(ja) .proof .cf-phone {margin-bottom:54px}
 }
 @media (max-width:430px) {
   html:lang(ja) .filters {display:grid;grid-template-columns:1fr}

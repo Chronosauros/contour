@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Contour EQ アプリの使い方：動画と詳しい説明</title>
-<meta name="description" content="CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears、JCally、Tanchjim、EPZ、AFUL、NiceHCK、Truthear、LETSHUOER、Fosi Audio の USB DAC 用 EQ マネージャー、Contour の使い方。英語の動画と日本語の説明で紹介します。">
+<meta name="description" content="CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears、JCally、Tanchjim、EPZ、AFUL、NiceHCK、Truthear、LETSHUOER、Fosi Audio、TTGK Technology の USB DAC 用 EQ マネージャー、Contour の使い方。英語の動画と日本語の説明で紹介します。">
 <link rel="canonical" href="https://contoureq.app/ja/guide/">
 <link rel="alternate" hreflang="en" href="https://contoureq.app/guide/">
 <link rel="alternate" hreflang="zh-CN" href="https://contoureq.app/zh/guide/">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://contoureq.app/ja/guide/">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="Contour EQ アプリの使い方：動画と詳しい説明">
-<meta property="og:description" content="CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears、JCally、Tanchjim、EPZ、AFUL、NiceHCK、Truthear、LETSHUOER、Fosi Audio の USB DAC 用 EQ マネージャー、Contour の使い方。英語の動画と日本語の説明で紹介します。">
+<meta property="og:description" content="CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears、JCally、Tanchjim、EPZ、AFUL、NiceHCK、Truthear、LETSHUOER、Fosi Audio、TTGK Technology の USB DAC 用 EQ マネージャー、Contour の使い方。英語の動画と日本語の説明で紹介します。">
 <meta property="og:image" content="https://contoureq.app/media/guide-2-poster.jpg">
 <meta property="og:site_name" content="Contour">
 <meta property="og:image:width" content="1920">
@@ -22,61 +22,38 @@
 <meta property="og:image:alt" content="Contour の使い方の動画のサムネイル：Contour アプリの EQ 画面（英語表示）">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Contour EQ アプリの使い方：動画と詳しい説明">
-<meta name="twitter:description" content="CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears、JCally、Tanchjim、EPZ、AFUL、NiceHCK、Truthear、LETSHUOER、Fosi Audio の USB DAC 用 EQ マネージャー、Contour の使い方。英語の動画と日本語の説明で紹介します。">
+<meta name="twitter:description" content="CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears、JCally、Tanchjim、EPZ、AFUL、NiceHCK、Truthear、LETSHUOER、Fosi Audio、TTGK Technology の USB DAC 用 EQ マネージャー、Contour の使い方。英語の動画と日本語の説明で紹介します。">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/png" href="/images/icon-512.png">
+<link rel="icon" type="image/png" href="/images/icon-128.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
 
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script>
-try {
-  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
-    document.documentElement.dataset.mode = "dark";
-    document.addEventListener("DOMContentLoaded", () => {
-      const button = document.getElementById("theme");
-      if (document.documentElement.dataset.mode === "dark") {
-        button.querySelector("use").setAttribute("href", "#sun");
-        button.setAttribute("aria-label", button.dataset.light);
-      }
-    });
-  }
-} catch { /* Storage is optional. */ }
-</script>
-<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<script>try{const m=sessionStorage.getItem("contour-catalog-mode");if(m==="dark"||m==="light")document.documentElement.dataset.mode=m}catch{}</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
 <link rel="stylesheet" href="/shared/site.css">
 <link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
 <script defer src="/shared/site.js"></script>
-<script defer src="/install/theme.js"></script>
 <style>
-/* Guide, EN / JA / ZH. Keep the two films at their native proportions. */
-.film{
-  display:grid;
-  grid-template-columns:minmax(0,2.7fr) minmax(0,1fr);
-  grid-template-areas:"guide note" "guide demo";
-  grid-template-rows:1fr auto;
-  gap:14px clamp(22px,3vw,44px);
-  align-items:center;
-  padding-top:clamp(28px,3.8vw,56px);
-}
+/* Guide, JA / ZH */
+.film{padding-top:clamp(28px,3.8vw,56px)}
 .film video{
   display:block;
-  width:100%;
+  width:min(100%,calc((100svh - 48px)*16/9)); /* the whole player fits a laptop screen */
   height:auto;
+  aspect-ratio:16/9;
+  margin-inline:auto;
   object-fit:contain;
   border-radius:var(--r-row);
   background:var(--alt);
   box-shadow:0 0 0 1px var(--line);
   scroll-margin-top:12px;
 }
-#guide-video{grid-area:guide;aspect-ratio:16/9}
-#short-video{grid-area:demo;aspect-ratio:4/5}
-.film-note{grid-area:note;font-size:16px;line-height:1.45;color:var(--dim);text-wrap:pretty}
 
 /* Keep navigation scrollable on short screens and time labels aligned. */
 .read-nav.chapters h2{
@@ -135,12 +112,6 @@ try {
 .plain .tw td:first-child{font-weight:600}
 
 @media (max-width:950px){
-  .film{
-    grid-template-columns:minmax(0,1fr) min(42%,240px);
-    grid-template-areas:"guide guide" "note demo";
-    grid-template-rows:auto auto;
-    row-gap:24px;
-  }
   .chapters ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
   .chapters a{height:100%}
 }
@@ -148,11 +119,6 @@ try {
   .chapters ol{grid-template-columns:1fr}
   .prose .plain>h2{gap:10px}
   .plain .tw table{font-size:14px}
-}
-@media (max-width:480px){
-  .film{grid-template-columns:1fr;grid-template-areas:"guide" "note" "demo";row-gap:12px}
-  .film-note{margin-top:10px}
-  #short-video{max-width:280px;justify-self:center}
 }
 @media print{
   .film,.chapters{display:none}
@@ -166,7 +132,7 @@ try {
   "@context": "https://schema.org",
   "@type": "VideoObject",
   "name": "Contour の使い方",
-  "description": "CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears、JCally、Tanchjim、EPZ、AFUL、NiceHCK、Truthear、LETSHUOER、Fosi Audio の USB DAC 用 EQ マネージャー、Contour の使い方。英語の動画と日本語の説明で紹介します。",
+  "description": "CrinEar Protocol、FiiO、SnowSky、TRN、Moondrop（水月雨）、Kiwi Ears、JCally、Tanchjim、EPZ、AFUL、NiceHCK、Truthear、LETSHUOER、Fosi Audio、TTGK Technology の USB DAC 用 EQ マネージャー、Contour の使い方。英語の動画と日本語の説明で紹介します。",
   "thumbnailUrl": "https://contoureq.app/media/guide-2-poster.jpg",
   "uploadDate": "2026-12-22T00:00:00+01:00",
   "duration": "PT6M42S",
@@ -177,91 +143,91 @@ try {
       "name": "書き込まずに編集を試す",
       "startOffset": 0.0,
       "endOffset": 39.317,
-      "url": "https://contoureq.app/ja/guide/#what-contour-does"
+      "url": "https://contoureq.app/ja/guide/?t=0.0#guide-video"
     },
     {
       "@type": "Clip",
       "name": "新しいプロファイルを作る",
       "startOffset": 39.317,
       "endOffset": 68.567,
-      "url": "https://contoureq.app/ja/guide/#new-profile"
+      "url": "https://contoureq.app/ja/guide/?t=39.317#guide-video"
     },
     {
       "@type": "Clip",
       "name": "ピークとローシェルフ",
       "startOffset": 68.567,
       "endOffset": 90.067,
-      "url": "https://contoureq.app/ja/guide/#filters"
+      "url": "https://contoureq.app/ja/guide/?t=68.567#guide-video"
     },
     {
       "@type": "Clip",
       "name": "バンドを一時的に無効にする",
       "startOffset": 90.067,
       "endOffset": 117.333,
-      "url": "https://contoureq.app/ja/guide/#bands"
+      "url": "https://contoureq.app/ja/guide/?t=90.067#guide-video"
     },
     {
       "@type": "Clip",
       "name": "Q で幅を調整する",
       "startOffset": 117.333,
       "endOffset": 141.5,
-      "url": "https://contoureq.app/ja/guide/#exact-values"
+      "url": "https://contoureq.app/ja/guide/?t=117.333#guide-video"
     },
     {
       "@type": "Clip",
       "name": "元に戻す、やり直す",
       "startOffset": 141.5,
       "endOffset": 168.4,
-      "url": "https://contoureq.app/ja/guide/#compare-undo"
+      "url": "https://contoureq.app/ja/guide/?t=141.5#guide-video"
     },
     {
       "@type": "Clip",
       "name": "複製して元の EQ を残す",
       "startOffset": 168.4,
       "endOffset": 188.133,
-      "url": "https://contoureq.app/ja/guide/#organise"
+      "url": "https://contoureq.app/ja/guide/?t=168.4#guide-video"
     },
     {
       "@type": "Clip",
       "name": "削除したプロファイルを戻す",
       "startOffset": 188.133,
       "endOffset": 216.583,
-      "url": "https://contoureq.app/ja/guide/#organise"
+      "url": "https://contoureq.app/ja/guide/?t=188.133#guide-video"
     },
     {
       "@type": "Clip",
       "name": "ファイルから読み込む",
       "startOffset": 216.583,
       "endOffset": 247.467,
-      "url": "https://contoureq.app/ja/guide/#library-more"
+      "url": "https://contoureq.app/ja/guide/?t=216.583#guide-video"
     },
     {
       "@type": "Clip",
       "name": "共有とバックアップ",
       "startOffset": 247.467,
       "endOffset": 280.25,
-      "url": "https://contoureq.app/ja/guide/#library-more"
+      "url": "https://contoureq.app/ja/guide/?t=247.467#guide-video"
     },
     {
       "@type": "Clip",
       "name": "バックアップから復元",
       "startOffset": 280.25,
       "endOffset": 315.767,
-      "url": "https://contoureq.app/ja/guide/#library-more"
+      "url": "https://contoureq.app/ja/guide/?t=280.25#guide-video"
     },
     {
       "@type": "Clip",
       "name": "説明で検索する",
       "startOffset": 315.767,
       "endOffset": 336.55,
-      "url": "https://contoureq.app/ja/guide/#name-and-icon"
+      "url": "https://contoureq.app/ja/guide/?t=315.767#guide-video"
     },
     {
       "@type": "Clip",
       "name": "書き込む前の確認",
       "startOffset": 336.55,
       "endOffset": 402.133,
-      "url": "https://contoureq.app/ja/guide/#sending"
+      "url": "https://contoureq.app/ja/guide/?t=336.55#guide-video"
     }
   ],
   "inLanguage": "en"
@@ -276,14 +242,14 @@ try {
 </defs></svg>
 <div class="mast">
 <header class="wrap bar">
-<div class="identity"><a class="word" href="/ja/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<div class="identity"><a class="word" href="/ja/"><img src="/images/icon-128.webp" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
 <nav aria-label="メインナビゲーション"><a href="/ja/install/#dacs">デバイス <span class="device-number">29</span></a><a aria-current="page" href="/ja/guide/">ガイド</a><a href="/ja/#testing">テスト方法</a><a class="brandLink" href="/ja/install/#brands">ブランドの方へ</a></nav>
 <div class="tools"><details class="lang"><summary>日本語 <svg class="ico"><use href="#chev"/></svg></summary><div><a href="/guide/" hreflang="en" lang="en">English</a><a href="/zh/guide/" hreflang="zh-CN" lang="zh-CN">中文</a></div></details><button id="theme" hidden data-dark="ダークモードに切り替え" data-light="ライトモードに切り替え" aria-label="ダークモードに切り替え"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
 <main class="reading">
 <div class="hero">
 <div class="wrap">
-  <p class="overline"><span class="signal" aria-hidden="true"></span>バージョン 2.0 で撮影 · 6 分 42 秒</p>
+  <p class="overline"><span class="signal" aria-hidden="true"></span>バージョン&nbsp;2.0 で撮影 · 6&nbsp;分 42&nbsp;秒</p>
   <h1>Contour の使い方</h1>
   <p class="lead">編集を試し、プロファイルを作り、あとで見つけるまでを、チャプターに分けて紹介します。動画は英語で、英語表示のアプリを映しています。DAC がなくても、同じ操作を試せます。スマートフォンかアプリの言語が日本語なら、アプリのボタン、表示、メッセージも日本語になります。</p>
 </div>
@@ -291,7 +257,7 @@ try {
 
 <div class="wrap">
 <div class="film">
-  <video id="guide-video" controls playsinline preload="metadata" poster="/media/guide-2-poster.jpg" aria-label="Contour の使い方の動画、6 分 42 秒、英語のナレーションと字幕付き"><source src="/media/guide-2.mp4" type="video/mp4"><track kind="captions" label="English" srclang="en" src="/media/guide-2.vtt"></video>
+  <video id="guide-video" controls playsinline preload="none" data-duration="402.133" poster="/media/guide-2-poster.jpg" aria-label="Contour の使い方の動画、6 分 42 秒、英語のナレーションと字幕付き"><source src="/media/guide-2.mp4" type="video/mp4"><track kind="captions" label="English" srclang="en" src="/media/guide-2.vtt"></video>
 </div>
 </div>
 
@@ -325,9 +291,9 @@ try {
 <section class="plain" id="what-contour-does">
   <h2><a class="t" href="#what-contour-does" data-t="0.0">0:00</a><span>Contour でできること</span></h2>
   <div class="body">
-    <p>Contour は次の DAC のための EQ マネージャーです：CrinEar の <a href="/devices/crinear-protocol-micro/" hreflang="en">Protocol Micro</a> と <a href="/devices/crinear-protocol-max/" hreflang="en">Max</a>、FiiO の <a href="/ja/devices/fiio-ka15/">KA15</a>、<a href="/ja/devices/fiio-k13-r2r/">K13 R2R</a>、<a href="/ja/devices/fiio-ja11/">JadeAudio JA11</a>、<a href="/devices/fiio-jiezi/" hreflang="en">JIEZI</a>、<a href="/ja/devices/fiio-air-link/">Air Link</a>、SnowSky の <a href="/ja/devices/snowsky-melody/">Melody</a>、<a href="/devices/snowsky-tiny-a/" hreflang="en">Tiny A</a>、<a href="/ja/devices/snowsky-retro-nano/">RETRO NANO</a>、TRN の <a href="/ja/devices/trn-black-pearl/">Black Pearl</a>、Moondrop（水月雨）の <a href="/ja/devices/moondrop-dawn-pro-2/">Dawn Pro 2</a>、<a href="/devices/moondrop-echo-a/" hreflang="en">Echo-A</a>、<a href="/devices/moondrop-dusk/" hreflang="en">DUSK-SP</a>、<a href="/devices/moondrop-may/" hreflang="en">MAY</a>、<a href="/ja/devices/moondrop-freedsp-mini/">FreeDSP Mini</a>、<a href="/devices/moondrop-chu-ii-dsp/" hreflang="en">CHU II DSP</a>、Kiwi Ears の <a href="/devices/kiwi-ears-allegro-mini/" hreflang="en">Allegro Mini</a>、<a href="/devices/kiwi-ears-ad1/" hreflang="en">AD1</a>、<a href="/devices/kiwi-ears-ad1-pro/" hreflang="en">AD1 Pro</a>、JCally の <a href="/devices/jcally-jm12/" hreflang="en">JM12</a>、Tanchjim の <a href="/devices/tanchjim-space-ii/" hreflang="en">SPACE II</a>、EPZ の <a href="/devices/epz-tp65/" hreflang="en">TP65</a>、AFUL の <a href="/ja/devices/aful-ember-01/">EMBER-01</a>、NiceHCK の <a href="/devices/nicehck-octave/" hreflang="en">Octave</a>、Truthear の <a href="/devices/truthear-keyx/" hreflang="en">KEYX</a>、LETSHUOER の <a href="/devices/letshuoer-lc01/" hreflang="en">LC01</a>、Fosi Audio の <a href="/devices/fosi-audio-ds3/" hreflang="en">DS3</a>、そして <a href="/devices/hi-max/" hreflang="en">Hi-MAX</a>。EQ はドングルの中に保存されるので、どのアプリでも、ドングルを挿したどの機器でも効きます。</p>
+    <p>Contour は次の DAC のための EQ マネージャーです：CrinEar の <a href="/devices/crinear-protocol-micro/" hreflang="en">Protocol Micro</a> と <a href="/devices/crinear-protocol-max/" hreflang="en">Max</a>、FiiO の <a href="/ja/devices/fiio-ka15/">KA15</a>、<a href="/ja/devices/fiio-k13-r2r/">K13 R2R</a>、<a href="/ja/devices/fiio-ja11/">JadeAudio JA11</a>、<a href="/devices/fiio-jiezi/" hreflang="en">JIEZI</a>、<a href="/ja/devices/fiio-air-link/">Air Link</a>、SnowSky の <a href="/ja/devices/snowsky-melody/">Melody</a>、<a href="/devices/snowsky-tiny-a/" hreflang="en">Tiny A</a>、<a href="/ja/devices/snowsky-retro-nano/">RETRO NANO</a>、TRN の <a href="/ja/devices/trn-black-pearl/">Black Pearl</a>、Moondrop（水月雨）の <a href="/ja/devices/moondrop-dawn-pro-2/">Dawn Pro 2</a>、<a href="/devices/moondrop-echo-a/" hreflang="en"><span class="nb">Echo-A</span></a>、<a href="/devices/moondrop-dusk/" hreflang="en"><span class="nb">DUSK-SP</span></a>、<a href="/devices/moondrop-may/" hreflang="en">MAY</a>、<a href="/ja/devices/moondrop-freedsp-mini/">FreeDSP&nbsp;Mini</a>、<a href="/devices/moondrop-chu-ii-dsp/" hreflang="en">CHU II DSP</a>、Kiwi Ears の <a href="/devices/kiwi-ears-allegro-mini/" hreflang="en">Allegro Mini</a>、<a href="/devices/kiwi-ears-ad1/" hreflang="en">AD1</a>、<a href="/devices/kiwi-ears-ad1-pro/" hreflang="en">AD1 Pro</a>、JCally の <a href="/devices/jcally-jm12/" hreflang="en">JM12</a>、Tanchjim の <a href="/devices/tanchjim-space-ii/" hreflang="en">SPACE II</a>、EPZ の <a href="/devices/epz-tp65/" hreflang="en">TP65</a>、AFUL の <a href="/ja/devices/aful-ember-01/"><span class="nb">EMBER-01</span></a>、NiceHCK の <a href="/devices/nicehck-octave/" hreflang="en">Octave</a>、Truthear の <a href="/devices/truthear-keyx/" hreflang="en">KEYX</a>、LETSHUOER の <a href="/devices/letshuoer-lc01/" hreflang="en">LC01</a>、Fosi Audio の <a href="/devices/fosi-audio-ds3/" hreflang="en">DS3</a>、そして <a href="/devices/hi-max/" hreflang="en"><span class="nb">Hi-MAX</span></a>。EQ はドングルの中に保存されるので、どのアプリでも、ドングルを挿したどの機器でも効きます。</p>
     <p>動画の撮影には Pixel 9 Pro と Nothing Phone (2)、SnowSky Melody を使いました。各 DAC のバンドとフィルターは、下の<a href="#limits">制限とトラブルシューティング</a>にあります。</p>
-    <p>Contour は、この EQ を Android スマートフォンから変更します。アカウントもインターネット接続も必要ありません。インストール直後から、出発点になる 3 つのプロファイルが入っています：「低音ブースト」、「ボーカル控えめ」、「高音ブースト」。</p>
+    <p>Contour は、この EQ を Android スマートフォンから変更します。アカウントもインターネット接続も必要ありません。インストール直後から、出発点になる 3&nbsp;つのプロファイルが入っています：「低音ブースト」、「ボーカル控えめ」、「高音ブースト」。</p>
   </div>
 </section>
 
@@ -370,29 +336,29 @@ try {
   <div class="body">
     <p>プロファイルをタップすると、EQ ページで開きます。ドングルにプロファイルを書き込むボタンは「長押しで書き込み」だけです。ボタンがいっぱいになるまで押し続けてください。タップしただけでは何も起きません。Contour はすべてのバンドとプリアンプを書き込んで読み戻し、すべて一致した場合にだけ保存させます。</p>
     <p>「DAC に適用中」と表示されたら、このプロファイルはドングルのメモリに入っています。抜いて、どこででも使えます。ライブラリでもこのプロファイルに「DAC に適用中」と表示されるので、ドングルに何が入っているかがいつでもわかります。</p>
-    <p><strong>FiiO KA15：</strong>KA15 にはユーザースロットが 3 つあります。「長押しで書き込み」の上の列で USER1、USER2、USER3 のどれかを選びます。列には、各スロットに付いている名前が表示されます。Contour はプロファイルをそのスロットに書き込み、スロットにプロファイルの名前を付けます（英字と数字で 7 文字まで）。スロットを長押しすると、EQ を変えずに名前だけを変更できます。読み込みと書き込みの間、Contour は KA15 に無音のストリームを流します。KA15 は、音声がストリーミングされている間しか応答しないためです。音楽はそのまま再生されます。</p>
-    <p><strong>FiiO K13 R2R：</strong>K13 R2R にはユーザースロットが 10 個あります。「長押しで書き込み」の上の列で 1〜10 のスロットを選びます（選んだスロットは番号の下に USER と表示されます）。Contour はプロファイルをそのスロットに書き込み、そのスロットを有効にします。スロットの名前は USER のままです。K13 は常に 10 バンドを保持するため、バンド数の少ないプロファイルはフラットなバンドで埋められます。1 回の書き込みには約 5 秒かかります。電源を切った後も内容を保つために、K13 は書き込みのたびに少し間を置く必要があるためです。BYPASS や内蔵プリセットへの切り替えは、K13 本体で行ってください。</p>
-    <p><strong>FiiO JadeAudio JA11：</strong>5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、ローパス、ハイパス、プリアンプは -24〜0 dB です。0 dB は、EQ をオフにした JA11 と同じ音量です。Contour は常に唯一のユーザースロットである USER1 にプロファイルを書き込み、そのスロットを有効にするので、スロットを選ぶ必要はありません。JA11 の内蔵プリセットはそのまま残ります。書き込みのたびに JA11 は約 2 秒間 USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。</p>
-    <p><strong>FiiO JadeAudio JIEZI：</strong>ユーザースロットが 3 つあり、常に 10 バンドを保持します。「長押しで書き込み」の上の列で USER1、USER2、USER3 のどれかを選ぶと、Contour はプロファイルをそのスロットに書き込んで読み戻し、そのスロットを有効にします。バンド数の少ないプロファイルは、フラットなバンドで埋められます。スロットの名前は JIEZI から読み込まれ、スロットに付けた名前は JIEZI に書き込まれます。</p>
-    <p><strong>FiiO Air Link：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプは -12〜+12 dB（1 dB 単位）です。スロットを選ぶ必要はありません。Contour は Air Link が今使っている USER スロット（FiiO Control での Custom1、Custom2、Custom3）にプロファイルを書き込み、読み戻します。FiiO のプリセットになっている場合は、書き込みの前に Custom2 に切り替えます。読み込みと書き込みの間、Contour は Air Link に無音のストリームを流します。音楽はそのまま再生されます。この DAC をテストしたのは開発者ではなく、ファームウェア 2.3.0 の Air Link を持つユーザーで、Contour のテスト版を使いました。測定は行っていません。その個体では、10 バンドのピークのプロファイルとプリアンプが、抜いた後も残りました。ファームウェア 1.4.0 の Air Link は認識されますが、まだ何も書き込まれていません。</p>
-    <p><strong>SnowSky Melody と Tiny A：</strong>どちらもユーザースロットが 3 つあります。「長押しで書き込み」の上の列で USER1、USER2、USER3 のどれかを選ぶと、Contour はプロファイルをそのスロットに書き込んで確認し、そのスロットを有効にします。常に 10 バンドを保持するため、バンド数の少ないプロファイルはフラットなバンドで埋められます。1.9.8 からは、Tiny A は UAC 1.0 でも同じように動作し、このときは USB 2972:0146 として認識されます。Tiny A の「USB オーディオ」は FiiO Control で切り替えてください。Contour は表示するだけです。</p>
-    <p><strong>SnowSky RETRO NANO：</strong>使い方は同じで、USER1、USER2、USER3 と 10 バンドですが、Q は 0.25〜8 で、スロットの名前は Contour がアプリ内に保存します。USB で使うときは、いずれかの USB モードにしてください。1.9.9 からは、Contour は Bluetooth でも EQ を変更できます。Android の Bluetooth 設定でスマートフォンとペアリングし、「タップして接続」をタップして、付近のデバイスの権限を許可してください（Android 12 以降）。Bluetooth ではプリアンプが 0.1 dB 刻みになり、オールパスは使えません。USB ではプリアンプは 1 dB 単位のままです。操作を受け付けていないと Contour に表示された場合は、FiiO Control が接続している可能性があります。電源を切って 1 分待ち、もう一度電源を入れてください。挿したときに Close EQ になっていると、Contour は有効な EQ がないと表示し、最初の書き込みで選んだスロットに切り替えます。</p>
-    <p><strong>TANCHJIM SPACE II：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、ローパス、ハイパス、プリアンプは -30〜0 dB（1 dB 単位）です。書き込み後、Contour はすべてのバンドとプリアンプを読み戻し、すべて一致した場合にだけ「DAC に適用中」と表示します。抜いた後も、EQ は SPACE II に残ります。</p>
-    <p><strong>EPZ TP65：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフです。書き込み後、Contour はすべてのバンドを読み戻し、すべて一致した場合にだけ「DAC に適用中」と表示します。プリアンプは読み取り専用です。Contour は書き込み前に、プロファイルの最終的なプリアンプ値と TP65 から読み取った値がどちらも 0 dB であることを確認します。インポートしたファイルのプリアンプがマイナスの場合や、「自動」が EQ カーブ全体から減衰が必要と判断した場合は書き込めません。「自動」で 0 dB になるまでブーストを抑えるか、「自動」をオフにしてプリアンプを 0 dB にしてください。手動で 0 dB にすると、ブーストによって音がクリップすることがあります。この DAC をテストしたのは開発者ではなく、自分の TP65 で Contour のテスト版を使ったユーザーです。測定は行っていません。その個体では、抜いた後も EQ が残りました。</p>
-    <p><strong>AFUL EMBER-01：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、ローパス、ハイパス、プリアンプは -30〜0 dB（1 dB 単位）です。書き込み後、Contour はすべてのバンドとプリアンプを確認し、すべて一致した場合にだけ「DAC に適用中」と表示します。どれかのバンドで約 1 dB を超えるブーストがあると、EMBER-01 自身が全体を 5 dB 下げます。EQ がさらに必要とする場合は、ブーストで音が歪まないように「自動」がさらに下げます。プリアンプの数値は、Contour がこの 5 dB に加える分です。10 バンドすべてを使うと、同じ EQ でも 9 バンドのときより最大 5 dB 小さく鳴ることがあります。手動で設定したプリアンプで歪みを防げるのは、「自動」の値と同じかそれより低い場合だけです。抜いた後も、EQ は EMBER-01 に残ります。</p>
-    <p><strong>Truthear KEYX：</strong>ピーク、ローシェルフ、ハイシェルフを最大 8 バンドと、-30〜0 dB（1 dB 単位）のプリアンプが使えます。EQ は 1 つで、選ぶスロットはありません。Contour は各バンドについて KEYX が返すスロット番号を使い、プリアンプは別に書き込みます。読み戻したときに、すべてのバンド、プリアンプ、スロット番号が一致した場合にだけ「DAC に適用中」と表示します。KEYX の持ち主の個体では、抜いた後も EQ が残りました。</p>
-    <p><strong>LETSHUOER LC01：</strong>ピーク、ローシェルフ、ハイシェルフを最大 10 バンドと、-30〜0 dB（1 dB 単位）のプリアンプが使えます。EQ は 1 つで、選ぶスロットはありません。Contour は各バンドについて LC01 が返すスロット番号を使い、プリアンプは別に書き込みます。読み戻したときに、すべてのバンド、プリアンプ、スロット番号が一致した場合にだけ「DAC に適用中」と表示します。LC01 の持ち主の個体では、抜いた後も EQ が残りました。</p>
-    <p><strong>Fosi Audio DS3：</strong>ユーザースロットが Custom1、Custom2、Custom3 の 3 つあり、それぞれ 32 バンドと -30〜0 dB（1 dB 単位）のプリアンプを持ちます。工場出荷時のプリセットも 7 つあります：JAZZ、POP、ROCK、CLASSIC、R&amp;B、3A GAME、FPS。「長押しで書き込み」の上の列には、この 10 個がすべて並びます。どれかをタップすると DS3 がそれに切り替わり、そのカーブが表示されます。書き込みは選んだ Custom スロットに入り、そのスロットを有効にして EQ をオンにします。プリセットが変更されることはありません。その後、スロットには書き込んだプロファイルの名前が表示されます。この名前はスマートフォンが記憶しています。書き込みには、ファームウェア 1.4.15 以降と、「アップサンプリング」がオフであることが必要です。DS3 は EQ とアップサンプリングを同時に使えないためです。フィルターの種類は 9 つです：ピーク、ローシェルフ、ハイシェルフ、ローパス、ハイパス、ノッチ、バンドストップ、バンドパス、オールパス。Contour は、DS3 がグラフのとおりのカーブで鳴るようにピークの Q とシェルフのコーナー周波数を調整し、DS3 が保持できないバンドがあれば書き込みの前に示し、書き込み後にはすべてのバンド、プリアンプ、有効なスロット、EQ のスイッチを確認します。DAC ページの「USB モード」で選べる UAC 1.0 では、各 Custom スロットが UAC 2.0 とは別に、独自の 8 バンドの EQ を保持します。どちらのモードでも、抜いた後も EQ は残ります。</p>
-    <p><strong>Moondrop Dawn Pro 2：</strong>8 バンドと、Moondrop のアプリ（Moondrop Hub）が使うカスタム EQ を持っています。Contour は DAC で有効になっている PEQ バンクにプロファイルを書き込んで読み戻し、DAC 内蔵のプリセットを上書きすることはありません。カスタム EQ は DAC 側でオンにする必要があります。Moondrop によると、挿すたびにオフに戻り、両方の音量ボタンを 2 秒長押しするとオンとオフが切り替わります。</p>
-    <p><strong>Moondrop Echo-A：</strong>8 バンドで、フィルターはピーク、ローシェルフ、ローパス、ハイパスです。ハイシェルフはローシェルフとプリアンプを組み合わせて作るため、ゲインは 1 dB 単位になり、それに合わせて Contour がプリアンプを下げることがあります（たとえば -6 dB から -9 dB に）。</p>
-    <p><strong>Moondrop DUSK-SP：</strong>この DSP ケーブルは 9 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。Contour はプロファイルを CUSTOM EQ に書き込み、Moondrop の 5 つのプリセットを上書きすることはありません。書き込みのたびにケーブルが再起動し（約 1 秒）、Android から USB へのアクセス許可を再度求められることがあります。許可してください。挿すたびにケーブルは DUSK-DEFAULT で鳴りますが、CUSTOM EQ の内容は保存されたままです。このとき、プロファイルを選ぶか変更するまでは、EQ ページの一番下のボタンに再生中のプリセットが表示されます。それをタップして DAC ページを開き、CUSTOM EQ をタップしてください。書き込んでも、ケーブルは CUSTOM EQ に戻ります。</p>
-    <p><strong>Moondrop MAY：</strong>このイヤホンの USB-C ケーブルに入っている DSP は、DUSK-SP と同じプロトコルを使います：9 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。Contour はプロファイルを CUSTOM EQ に入れ、ケーブルをそれに切り替えて読み戻し、5 つのプリセットは変更しません。書き込み後にケーブルが USB から切断された場合は、Android から USB へのアクセス許可を再度求められることがあります。許可してください。MAY がプリセットのどれかを再生しているときは、EQ ページの一番下のボタンにその名前が表示されます。書き込むと、ケーブルは CUSTOM EQ に戻ります。MAY をテストしたのは開発者ではなく、自分の MAY で Contour のテスト版を使ったユーザーです。ピーク 1 つとローシェルフ 1 つが抜いた後も残りました。測定は行っていません。</p>
-    <p><strong>Moondrop FreeDSP Mini：</strong>8 バンドで、Contour はピーク、ローシェルフ、ハイシェルフ、プリゲインを Custom EQ（スロット 7）に書き込みます。シェルフとプリゲインは 1.9.3 から対応しています。Moondrop の 5 つのプリセットを上書きすることはなく、Mini がそのどれかになっている間は何も書き込まないので、先に Moondrop のアプリで Custom EQ に切り替えてください。書き込み後、Contour はバンドとプリゲインを読み戻し、すべて一致した場合にだけ DAC のメモリに保存します。一致しなければ何も保存せず、抜くと元の EQ に戻ります。この DAC をテストしたのは開発者ではなく、自分の Mini で Contour のテスト版を使った 2 人のユーザーです。測定は行っていません。書き込みを受け付けた個体では、ピークのバンド、ローシェルフ 1 つ、ハイシェルフのカット 1 つ、プリゲインが、抜いた後も残りました。Contour で Mini にハイシェルフのブーストを書き込んだ例はまだありません。</p>
-    <p><strong>Moondrop CHU II DSP：</strong>このイヤホンのケーブルの DSP は 5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6 dB、Q は 0.7〜1.0 で、バンドは 10 Hz まで下げられます。EQ がオフなら、書き込みでオンになります。書き込みのたびに CHU II DSP は約 1.5 秒間 USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。Allegro Mini、AD1、JM12 とは違い、再生している 48 kHz のストリームに合わせてフィルターを計算するので、Contour は各バンドを表示どおりの周波数で書き込みます。</p>
-    <p><strong>Kiwi Ears Allegro Mini：</strong>5 バンドでピークのみ、プリアンプはありません。Contour はプリアンプの設定をライブラリに残し、各バンドだけを書き込みます。プリアンプで音量を下げていた場合は、クリッピングを防ぐためにブーストを抑えてください。バンドが 5 つを超える場合やシェルフを使う場合は、5 つのピークフィルターで元のカーブを近似できます。それ以外の非対応フィルターがあると、書き込めないことがあります。書き込みのたびに Allegro Mini は約 1 秒間 USB から切断され、自動で再接続されます。この DAC はストリームが 24 kHz であるかのようにフィルターを計算するので、Contour は一般的な 48 kHz のストリームを想定し、それに合わせて換算した周波数を書き込みます。</p>
-    <p><strong>Kiwi Ears AD1：</strong>5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6 dB、Q は 0.7〜1.0 です。新品の AD1 は EQ がオフの状態で届き、最初の書き込みでオンになります。書き込みのたびに AD1 は約 1 秒間 USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。ストリームが 24 kHz であるかのようにフィルターを計算するので、Contour は一般的な 48 kHz のストリームに合わせて換算した周波数を書き込みます。</p>
-    <p><strong>Kiwi Ears AD1 Pro：</strong>AD1 とは別のドングルで、Moondrop CHU II DSP と同じチップを使っています。5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6 dB、Q は 0.7〜1.0 で、バンドは 10 Hz まで下げられます。EQ がオフなら、書き込みでオンになります。書き込みのたびに AD1 Pro は USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。Contour は 48 kHz のストリームに合わせて各バンドを書き込みます。これは CHU II DSP で測定したレートで、AD1 Pro ではまだ確認していません。この DAC をテストしたのは開発者ではなく、自分の AD1 Pro で Contour のテスト版を使ったユーザーです。測定は行っていません。その個体では、抜いた後も EQ が残りました。</p>
-    <p><strong>JCally JM12：</strong>5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6 dB、Q は 0.7〜1.0 です。新品の JM12 は EQ がオフの状態で届き、最初の書き込みでオンになります。書き込みのたびに JM12 は約 1 秒間 USB から切断され、自動で再接続されます。再接続されない場合は、いったん抜いて挿し直すよう Contour が案内します。Allegro Mini と同じく、ストリームが 24 kHz であるかのようにフィルターを計算するので、Contour は一般的な 48 kHz のストリームに合わせて換算した周波数を書き込みます。</p>
+    <p><strong>FiiO KA15：</strong>KA15 にはユーザースロットが 3&nbsp;つあります。「長押しで書き込み」の上の列で USER1、USER2、USER3 のどれかを選びます。列には、各スロットに付いている名前が表示されます。Contour はプロファイルをそのスロットに書き込み、スロットにプロファイルの名前を付けます（英字と数字で 7&nbsp;文字まで）。スロットを長押しすると、EQ を変えずに名前だけを変更できます。読み込みと書き込みの間、Contour は KA15 に無音のストリームを流します。KA15 は、音声がストリーミングされている間しか応答しないためです。音楽はそのまま再生されます。</p>
+    <p><strong>FiiO K13 R2R：</strong>K13 R2R にはユーザースロットが 10&nbsp;個あります。「長押しで書き込み」の上の列で 1〜10 のスロットを選びます（選んだスロットは番号の下に USER と表示されます）。Contour はプロファイルをそのスロットに書き込み、そのスロットを有効にします。スロットの名前は USER のままです。K13 は常に 10 バンドを保持するため、バンド数の少ないプロファイルはフラットなバンドで埋められます。1 回の書き込みには約 5&nbsp;秒かかります。電源を切った後も内容を保つために、K13 は書き込みのたびに少し間を置く必要があるためです。BYPASS や内蔵プリセットへの切り替えは、K13 本体で行ってください。</p>
+    <p><strong>FiiO JadeAudio JA11：</strong>5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、ローパス、ハイパス、プリアンプは -24〜0&nbsp;dB です。0&nbsp;dB は、EQ をオフにした JA11 と同じ音量です。Contour は常に唯一のユーザースロットである USER1 にプロファイルを書き込み、そのスロットを有効にするので、スロットを選ぶ必要はありません。JA11 の内蔵プリセットはそのまま残ります。書き込みのたびに JA11 は約 2&nbsp;秒間 USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。</p>
+    <p><strong>FiiO JadeAudio JIEZI：</strong>ユーザースロットが 3&nbsp;つあり、常に 10 バンドを保持します。「長押しで書き込み」の上の列で USER1、USER2、USER3 のどれかを選ぶと、Contour はプロファイルをそのスロットに書き込んで読み戻し、そのスロットを有効にします。バンド数の少ないプロファイルは、フラットなバンドで埋められます。スロットの名前は JIEZI から読み込まれ、スロットに付けた名前は JIEZI に書き込まれます。</p>
+    <p><strong>FiiO&nbsp;Air&nbsp;Link：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプは -12〜+12&nbsp;dB（1&nbsp;dB 単位）です。スロットを選ぶ必要はありません。Contour は Air Link が今使っている USER スロット（FiiO&nbsp;Control での Custom1、Custom2、Custom3）にプロファイルを書き込み、読み戻します。FiiO のプリセットになっている場合は、書き込みの前に Custom2 に切り替えます。読み込みと書き込みの間、Contour は Air Link に無音のストリームを流します。音楽はそのまま再生されます。この DAC をテストしたのは開発者ではなく、ファームウェア&nbsp;2.3.0 の Air Link を持つユーザーで、Contour のテスト版を使いました。測定は行っていません。その個体では、10 バンドのピークのプロファイルとプリアンプが、抜いた後も残りました。ファームウェア&nbsp;1.4.0 の Air Link は認識されますが、まだ何も書き込まれていません。</p>
+    <p><strong>SnowSky Melody と Tiny A：</strong>どちらもユーザースロットが 3&nbsp;つあります。「長押しで書き込み」の上の列で USER1、USER2、USER3 のどれかを選ぶと、Contour はプロファイルをそのスロットに書き込んで確認し、そのスロットを有効にします。常に 10 バンドを保持するため、バンド数の少ないプロファイルはフラットなバンドで埋められます。1.9.8 からは、Tiny A は UAC&nbsp;1.0 でも同じように動作し、このときは USB 2972:0146 として認識されます。Tiny A の「USB オーディオ」は FiiO&nbsp;Control で切り替えてください。Contour は表示するだけです。</p>
+    <p><strong>SnowSky RETRO NANO：</strong>使い方は同じで、USER1、USER2、USER3 と 10 バンドですが、Q は 0.25〜8 で、スロットの名前は Contour がアプリ内に保存します。USB で使うときは、いずれかの USB モードにしてください。1.9.9 からは、Contour は Bluetooth でも EQ を変更できます。Android の Bluetooth 設定でスマートフォンとペアリングし、「タップして接続」をタップして、付近のデバイスの権限を許可してください（Android&nbsp;12 以降）。Bluetooth ではプリアンプが 0.1&nbsp;dB 刻みになり、オールパスは使えません。USB ではプリアンプは 1&nbsp;dB 単位のままです。操作を受け付けていないと Contour に表示された場合は、FiiO&nbsp;Control が接続している可能性があります。電源を切って 1&nbsp;分待ち、もう一度電源を入れてください。挿したときに Close EQ になっていると、Contour は有効な EQ がないと表示し、最初の書き込みで選んだスロットに切り替えます。</p>
+    <p><strong>TANCHJIM SPACE II：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、ローパス、ハイパス、プリアンプは -30〜0&nbsp;dB（1&nbsp;dB 単位）です。書き込み後、Contour はすべてのバンドとプリアンプを読み戻し、すべて一致した場合にだけ「DAC に適用中」と表示します。抜いた後も、EQ は SPACE II に残ります。</p>
+    <p><strong>EPZ TP65：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフです。書き込み後、Contour はすべてのバンドを読み戻し、すべて一致した場合にだけ「DAC に適用中」と表示します。プリアンプは読み取り専用です。Contour は書き込み前に、プロファイルの最終的なプリアンプ値と TP65 から読み取った値がどちらも 0&nbsp;dB であることを確認します。インポートしたファイルのプリアンプがマイナスの場合や、「自動」が EQ カーブ全体から減衰が必要と判断した場合は書き込めません。「自動」で 0&nbsp;dB になるまでブーストを抑えるか、「自動」をオフにしてプリアンプを 0&nbsp;dB にしてください。手動で 0&nbsp;dB にすると、ブーストによって音がクリップすることがあります。この DAC をテストしたのは開発者ではなく、自分の TP65 で Contour のテスト版を使ったユーザーです。測定は行っていません。その個体では、抜いた後も EQ が残りました。</p>
+    <p><strong>AFUL <span class="nb">EMBER-01</span>：</strong>10 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、ローパス、ハイパス、プリアンプは -30〜0&nbsp;dB（1&nbsp;dB 単位）です。書き込み後、Contour はすべてのバンドとプリアンプを確認し、すべて一致した場合にだけ「DAC に適用中」と表示します。どれかのバンドで約 1&nbsp;dB を超えるブーストがあると、<span class="nb">EMBER-01</span> 自身が全体を 5&nbsp;dB 下げます。EQ がさらに必要とする場合は、ブーストで音が歪まないように「自動」がさらに下げます。プリアンプの数値は、Contour がこの 5&nbsp;dB に加える分です。10 バンドすべてを使うと、同じ EQ でも 9 バンドのときより最大 5&nbsp;dB 小さく鳴ることがあります。手動で設定したプリアンプで歪みを防げるのは、「自動」の値と同じかそれより低い場合だけです。抜いた後も、EQ は <span class="nb">EMBER-01</span> に残ります。</p>
+    <p><strong>Truthear KEYX：</strong>ピーク、ローシェルフ、ハイシェルフを最大 8 バンドと、-30〜0&nbsp;dB（1&nbsp;dB 単位）のプリアンプが使えます。EQ は 1&nbsp;つで、選ぶスロットはありません。Contour は各バンドについて KEYX が返すスロット番号を使い、プリアンプは別に書き込みます。読み戻したときに、すべてのバンド、プリアンプ、スロット番号が一致した場合にだけ「DAC に適用中」と表示します。KEYX の持ち主の個体では、抜いた後も EQ が残りました。</p>
+    <p><strong>LETSHUOER LC01：</strong>ピーク、ローシェルフ、ハイシェルフを最大 10 バンドと、-30〜0&nbsp;dB（1&nbsp;dB 単位）のプリアンプが使えます。EQ は 1&nbsp;つで、選ぶスロットはありません。Contour は各バンドについて LC01 が返すスロット番号を使い、プリアンプは別に書き込みます。読み戻したときに、すべてのバンド、プリアンプ、スロット番号が一致した場合にだけ「DAC に適用中」と表示します。LC01 の持ち主の個体では、抜いた後も EQ が残りました。</p>
+    <p><strong>Fosi Audio DS3：</strong>ユーザースロットが Custom1、Custom2、Custom3 の 3&nbsp;つあり、それぞれ 32 バンドと -30〜0&nbsp;dB（1&nbsp;dB 単位）のプリアンプを持ちます。工場出荷時のプリセットも 7&nbsp;つあります：JAZZ、POP、ROCK、CLASSIC、R&amp;B、3A GAME、FPS。「長押しで書き込み」の上の列には、この 10&nbsp;個がすべて並びます。どれかをタップすると DS3 がそれに切り替わり、そのカーブが表示されます。書き込みは選んだ Custom スロットに入り、そのスロットを有効にして EQ をオンにします。プリセットが変更されることはありません。その後、スロットには書き込んだプロファイルの名前が表示されます。この名前はスマートフォンが記憶しています。書き込みには、ファームウェア&nbsp;1.4.15 以降と、「アップサンプリング」がオフであることが必要です。DS3 は EQ とアップサンプリングを同時に使えないためです。フィルターの種類は 9&nbsp;つです：ピーク、ローシェルフ、ハイシェルフ、ローパス、ハイパス、ノッチ、バンドストップ、バンドパス、オールパス。Contour は、DS3 がグラフのとおりのカーブで鳴るようにピークの Q とシェルフのコーナー周波数を調整し、DS3 が保持できないバンドがあれば書き込みの前に示し、書き込み後にはすべてのバンド、プリアンプ、有効なスロット、EQ のスイッチを確認します。DAC ページの「USB モード」で選べる UAC&nbsp;1.0 では、各 Custom スロットが UAC&nbsp;2.0 とは別に、独自の 8 バンドの EQ を保持します。どちらのモードでも、抜いた後も EQ は残ります。</p>
+    <p><strong>Moondrop Dawn Pro 2：</strong>8 バンドと、Moondrop のアプリ（Moondrop Hub）が使うカスタム EQ を持っています。Contour は DAC で有効になっている PEQ バンクにプロファイルを書き込んで読み戻し、DAC 内蔵のプリセットを上書きすることはありません。カスタム EQ は DAC 側でオンにする必要があります。Moondrop によると、挿すたびにオフに戻り、両方の音量ボタンを 2&nbsp;秒長押しするとオンとオフが切り替わります。</p>
+    <p><strong>Moondrop <span class="nb">Echo-A</span>：</strong>8 バンドで、フィルターはピーク、ローシェルフ、ローパス、ハイパスです。ハイシェルフはローシェルフとプリアンプを組み合わせて作るため、ゲインは 1&nbsp;dB 単位になり、それに合わせて Contour がプリアンプを下げることがあります（たとえば -6&nbsp;dB から -9&nbsp;dB に）。</p>
+    <p><strong>Moondrop <span class="nb">DUSK-SP</span>：</strong>この DSP ケーブルは 9 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。Contour はプロファイルを CUSTOM EQ に書き込み、Moondrop の 5&nbsp;つのプリセットを上書きすることはありません。書き込みのたびにケーブルが再起動し（約 1&nbsp;秒）、Android から USB へのアクセス許可を再度求められることがあります。許可してください。挿すたびにケーブルは DUSK-DEFAULT で鳴りますが、CUSTOM EQ の内容は保存されたままです。このとき、プロファイルを選ぶか変更するまでは、EQ ページの一番下のボタンに再生中のプリセットが表示されます。それをタップして DAC ページを開き、CUSTOM EQ をタップしてください。書き込んでも、ケーブルは CUSTOM EQ に戻ります。</p>
+    <p><strong>Moondrop MAY：</strong>このイヤホンの USB-C ケーブルに入っている DSP は、<span class="nb">DUSK-SP</span> と同じプロトコルを使います：9 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。Contour はプロファイルを CUSTOM EQ に入れ、ケーブルをそれに切り替えて読み戻し、5&nbsp;つのプリセットは変更しません。書き込み後にケーブルが USB から切断された場合は、Android から USB へのアクセス許可を再度求められることがあります。許可してください。MAY がプリセットのどれかを再生しているときは、EQ ページの一番下のボタンにその名前が表示されます。書き込むと、ケーブルは CUSTOM EQ に戻ります。MAY をテストしたのは開発者ではなく、自分の MAY で Contour のテスト版を使ったユーザーです。ピーク 1&nbsp;つとローシェルフ 1&nbsp;つが抜いた後も残りました。測定は行っていません。</p>
+    <p><strong>Moondrop FreeDSP&nbsp;Mini：</strong>8 バンドで、Contour はピーク、ローシェルフ、ハイシェルフ、プリゲインを Custom EQ（スロット 7）に書き込みます。シェルフとプリゲインは 1.9.3 から対応しています。Moondrop の 5&nbsp;つのプリセットを上書きすることはなく、Mini がそのどれかになっている間は何も書き込まないので、先に Moondrop のアプリで Custom EQ に切り替えてください。書き込み後、Contour はバンドとプリゲインを読み戻し、すべて一致した場合にだけ DAC のメモリに保存します。一致しなければ何も保存せず、抜くと元の EQ に戻ります。この DAC をテストしたのは開発者ではなく、自分の Mini で Contour のテスト版を使った 2 人のユーザーです。測定は行っていません。書き込みを受け付けた個体では、ピークのバンド、ローシェルフ 1&nbsp;つ、ハイシェルフのカット 1&nbsp;つ、プリゲインが、抜いた後も残りました。Contour で Mini にハイシェルフのブーストを書き込んだ例はまだありません。</p>
+    <p><strong>Moondrop CHU II DSP：</strong>このイヤホンのケーブルの DSP は 5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6&nbsp;dB、Q は 0.7〜1.0 で、バンドは 10&nbsp;Hz まで下げられます。EQ がオフなら、書き込みでオンになります。書き込みのたびに CHU II DSP は約 1.5&nbsp;秒間 USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。Allegro Mini、AD1、JM12 とは違い、再生している 48&nbsp;kHz のストリームに合わせてフィルターを計算するので、Contour は各バンドを表示どおりの周波数で書き込みます。</p>
+    <p><strong>Kiwi Ears Allegro Mini：</strong>5 バンドでピークのみ、プリアンプはありません。Contour はプリアンプの設定をライブラリに残し、各バンドだけを書き込みます。プリアンプで音量を下げていた場合は、クリッピングを防ぐためにブーストを抑えてください。バンドが 5&nbsp;つを超える場合やシェルフを使う場合は、5&nbsp;つのピークフィルターで元のカーブを近似できます。それ以外の非対応フィルターがあると、書き込めないことがあります。書き込みのたびに Allegro Mini は約 1&nbsp;秒間 USB から切断され、自動で再接続されます。この DAC はストリームが 24&nbsp;kHz であるかのようにフィルターを計算するので、Contour は一般的な 48&nbsp;kHz のストリームを想定し、それに合わせて換算した周波数を書き込みます。</p>
+    <p><strong>Kiwi Ears AD1：</strong>5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6&nbsp;dB、Q は 0.7〜1.0 です。新品の AD1 は EQ がオフの状態で届き、最初の書き込みでオンになります。書き込みのたびに AD1 は約 1&nbsp;秒間 USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。ストリームが 24&nbsp;kHz であるかのようにフィルターを計算するので、Contour は一般的な 48&nbsp;kHz のストリームに合わせて換算した周波数を書き込みます。</p>
+    <p><strong>Kiwi Ears AD1 Pro：</strong>AD1 とは別のドングルで、Moondrop CHU II DSP と同じチップを使っています。5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6&nbsp;dB、Q は 0.7〜1.0 で、バンドは 10&nbsp;Hz まで下げられます。EQ がオフなら、書き込みでオンになります。書き込みのたびに AD1 Pro は USB から切断され、自動で再接続されます。Android から USB へのアクセス許可を再度求められることがあります。許可してください。Contour は 48&nbsp;kHz のストリームに合わせて各バンドを書き込みます。これは CHU II DSP で測定したレートで、AD1 Pro ではまだ確認していません。この DAC をテストしたのは開発者ではなく、自分の AD1 Pro で Contour のテスト版を使ったユーザーです。測定は行っていません。その個体では、抜いた後も EQ が残りました。</p>
+    <p><strong>JCally JM12：</strong>5 バンドで、フィルターはピーク、ローシェルフ、ハイシェルフ、プリアンプはありません。シェルフは -6〜+6&nbsp;dB、Q は 0.7〜1.0 です。新品の JM12 は EQ がオフの状態で届き、最初の書き込みでオンになります。書き込みのたびに JM12 は約 1&nbsp;秒間 USB から切断され、自動で再接続されます。再接続されない場合は、いったん抜いて挿し直すよう Contour が案内します。Allegro Mini と同じく、ストリームが 24&nbsp;kHz であるかのようにフィルターを計算するので、Contour は一般的な 48&nbsp;kHz のストリームに合わせて換算した周波数を書き込みます。</p>
     <p><strong>USER スロット：</strong>USER スロットの選択が表示されたら、スロットをタップすると DAC がそのスロットに切り替わり、中の EQ が表示されます。その EQ がすでにライブラリにあれば Contour はそのプロファイルを開き、なければ新しいプロファイルとして追加します。DAC を挿したときに Contour が読み込むのは、現在選択されている USER スロットだけです。ほかのスロットは、タップしたときに読み込みます。「長押しで書き込み」を長押しするまで、DAC の内容は何も変わりません。</p>
   </div>
 </section>
@@ -400,8 +366,8 @@ try {
 <section class="plain" id="new-profile">
   <h2><a class="t" href="#new-profile" data-t="39.317">0:39</a><span>新しいプロファイル</span></h2>
   <div class="body">
-    <p>新しいプロファイルを作るには、+ の付いた空のカードをタップします。「フラット」を選ぶと、1 kHz にフラットなバンドが 1 つできます。</p>
-    <p>白い線は、EQ が音をどう変えるかを示しています。番号の付いた点が 1 つずつバンドです。横にドラッグすると周波数が、上下にドラッグするとゲインが変わります。何もないところを長押しすると、その位置にバンドを追加できます。</p>
+    <p>新しいプロファイルを作るには、+ の付いた空のカードをタップします。「フラット」を選ぶと、1&nbsp;kHz にフラットなバンドが 1&nbsp;つできます。</p>
+    <p>白い線は、EQ が音をどう変えるかを示しています。番号の付いた点が 1&nbsp;つずつバンドです。横にドラッグすると周波数が、上下にドラッグするとゲインが変わります。何もないところを長押しすると、その位置にバンドを追加できます。</p>
   </div>
 </section>
 
@@ -417,7 +383,7 @@ try {
 <section class="plain" id="name-and-icon">
   <h2><a class="t" href="#name-and-icon" data-t="315.767">5:15</a><span>名前とアイコン</span></h2>
   <div class="body">
-    <p>カードを長押しすると、名前と説明を編集したり、アイコンを選んだりできます。おすすめは、ヘッドホンやイヤホンごとに 1 つのプロファイルを作り、その製品の名前を付けることです。あとはプロファイルを開いて、「長押しで書き込み」で書き込みます。</p>
+    <p>カードを長押しすると、名前と説明を編集したり、アイコンを選んだりできます。おすすめは、ヘッドホンやイヤホンごとに 1&nbsp;つのプロファイルを作り、その製品の名前を付けることです。あとはプロファイルを開いて、「長押しで書き込み」で書き込みます。</p>
   </div>
 </section>
 
@@ -425,7 +391,7 @@ try {
   <h2><a class="t" href="#bands" data-t="90.067">1:30</a><span>バンドを詳しく</span></h2>
   <div class="body">
     <p>「EQ」と「ライブラリ」の間は、スワイプでも移動できます。</p>
-    <p>点かチップをタップすると、そのバンドを選択できます。点をダブルタップすると、ゲインが 0 dB に戻ります。ピンチ操作で、選択したバンドを狭くしたり広くしたりできます。これが Q です。</p>
+    <p>点かチップをタップすると、そのバンドを選択できます。点をダブルタップすると、ゲインが 0&nbsp;dB に戻ります。ピンチ操作で、選択したバンドを狭くしたり広くしたりできます。これが Q です。</p>
     <p>+ のチップでバンドを追加できます。どの DAC を挿していても最大 64 バンドです。プロファイルは DAC より多くのバンドを持てます。ライブラリはすべてのバンドを保持し、Contour がプロファイルを DAC のバンドに合わせるのは書き込むときだけです。その後は「DAC に適用中」の表示に「簡略化済み」が付きます。選択中のチップをもう一度タップすると、そのバンドを「バイパス」、「バイパス解除」、「削除」できます。バイパス中のバンドは、枠線だけのチップで表示されます。FiiO と SnowSky の DAC では、バイパス中のバンドは種類や値に関係なくフラットなバンドとして書き込まれるので、書き込みを妨げることはありません。+ の隣にあるマイナスのチップは、選択したバンドを削除します。「元に戻す」で元に戻せます。</p>
   </div>
 </section>
@@ -434,7 +400,7 @@ try {
   <h2><a class="t" href="#exact-values" data-t="117.333">1:57</a><span>正確な値とプリアンプ</span></h2>
   <div class="body">
     <p>周波数のスライダーを 1 回すばやくスワイプすると、範囲全体を動かせます。正確な値にしたいときは、数値をタップして入力します。</p>
-    <p>プリアンプにも周波数、ゲイン、Q と同じようなスライダーがあり、横に「自動」のチップがあります。「自動」をタップすると、オンとオフが切り替わります。「自動」がオンのときは、Contour が計算した値がスライダーに薄く表示されます。「自動」がオフのときは、スライダーをドラッグするか、数値をタップして、お使いの DAC のプリアンプの範囲内で値を入力します（<a href="#limits">制限とトラブルシューティング</a>を参照）。1 dB 単位しか保持しない DAC では 1 dB 単位で動き、-4.0 ではなく -4 と表示されるので、見えている数値が DAC に入る数値です。書き込んだ後に音が小さくなるのは、プリアンプがブーストのための余裕を作っているからです。</p>
+    <p>プリアンプにも周波数、ゲイン、Q と同じようなスライダーがあり、横に「自動」のチップがあります。「自動」をタップすると、オンとオフが切り替わります。「自動」がオンのときは、Contour が計算した値がスライダーに薄く表示されます。「自動」がオフのときは、スライダーをドラッグするか、数値をタップして、お使いの DAC のプリアンプの範囲内で値を入力します（<a href="#limits">制限とトラブルシューティング</a>を参照）。1&nbsp;dB 単位しか保持しない DAC では 1&nbsp;dB 単位で動き、-4.0 ではなく -4 と表示されるので、見えている数値が DAC に入る数値です。書き込んだ後に音が小さくなるのは、プリアンプがブーストのための余裕を作っているからです。</p>
     <p>ドングルに書き込む値は、すべて音が小さくなる方向に丸められ、大きくなることはありません。「自動」に必要な値が DAC のプリアンプの下限を超える場合や、バンドを設定どおりに保存できない場合は、「長押しで書き込み」が使えなくなり、その理由が赤い行で表示されます。ブーストを下げて、もう一度書き込んでください。</p>
   </div>
 </section>
@@ -443,8 +409,8 @@ try {
   <h2><a class="t" href="#compare-undo" data-t="141.5">2:21</a><span>比較、元に戻す、保存時の状態に戻す</span></h2>
   <div class="body">
     <p><strong>比較：</strong>A/B は、プロファイルが「DAC に適用中」のときに使えます。タップするとカーブはオフになりますが、プリアンプはそのまま残るので、同じ音量で違いを聴き比べられます。もう一度 A/B をタップすると、EQ が戻ります。A/B がドングルに何かを保存することはありません。A/B は今のところ Protocol Micro 専用で、ほかの DAC ではまだ使えません。</p>
-    <p><strong>元に戻す：</strong>プロファイル名の横にある 2 つの矢印は、パソコンの Ctrl+Z と同じように働きます。「元に戻す」は直前の変更を、それが何であっても取り消し、「やり直す」はもう一度先に進めます。どれだけドラッグしても、1 回のタッチが 1 ステップです。各プロファイルは最大 100 ステップを保持し、アプリを閉じても残ります。</p>
-    <p><strong>クリア：</strong>「EQ をクリア」すると、フラットなバンドが 1 つだけ残ります。これもほかの変更と同じなので、「元に戻す」ですぐに戻せます。</p>
+    <p><strong>元に戻す：</strong>プロファイル名の横にある 2&nbsp;つの矢印は、パソコンの Ctrl+Z と同じように働きます。「元に戻す」は直前の変更を、それが何であっても取り消し、「やり直す」はもう一度先に進めます。どれだけドラッグしても、1 回のタッチが 1 ステップです。各プロファイルは最大 100 ステップを保持し、アプリを閉じても残ります。</p>
+    <p><strong>クリア：</strong>「EQ をクリア」すると、フラットなバンドが 1&nbsp;つだけ残ります。これもほかの変更と同じなので、「元に戻す」ですぐに戻せます。</p>
     <p>ライブラリのプロファイルカードには、EQ編集の現在の状態が表示されます。アプリで行った変更は、「長押しで書き込み」を使うまでDACには保存されません。</p>
   </div>
 </section>
@@ -462,10 +428,10 @@ try {
   <div class="body">
     <p>あとでプロファイルを復元したい場合は、ライブラリの「削除済み」を展開して、そのプロファイルをタップしてください。「すべて消去」を選んで確認すると、このセクションのプロファイルがすべて完全に削除されます。</p>
     <p>「共有」（カードを長押し）は、プロファイルを Equalizer APO 形式のプレーンテキストとして送ります。その隣の「.txt で保存」は、同じテキストを squig.link や graph.hangout.audio がインポートできるファイルとして保存します。Topping のウェブインターフェース（DX1ii）に読み込んだユーザーもいて、ピークとシェルフのフィルターもプリアンプも含めて読み込めました。どこかにコピーを残しておいてください。プロファイルはスマートフォンの中にしかありません。</p>
-    <p>「貼り付け」（+ のカードをタップ）は、同じ形式のテキストをインポートします。AutoEQ、Squiglink、EQ by Ear から書き出したものが使えます。その隣の「ファイルを開く」は .txt ファイルをインポートします。.txt ファイルをほかのアプリで開くときや共有するときの選択肢にも、Contour が表示されます。ファイル内の使われていない枠を埋めるだけの空のフィルターはスキップされます。また DAC によっては、ドングルのバンドが足りないか、そのフィルターの種類がない場合に、ほかの 0 dB のフィルターも除外されます。それ以外はすべて、最大 64 個のフィルターまでファイルのとおりに取り込まれます。1.9.9 からは、最後に使った DAC に合わせてインポートの内容が削られることはなくなりました。挿している DAC がそのままではプロファイルを受け付けられない場合は、インポート時にそう表示され、「長押しで書き込み」にも理由が表示されます。余分なバンドが DAC に合わせて調整されるのは、書き込むときだけです。書き込む前にカーブを確認してください。</p>
+    <p>「貼り付け」（+ のカードをタップ）は、同じ形式のテキストをインポートします。AutoEQ、Squiglink、EQ by Ear から書き出したものが使えます。その隣の「ファイルを開く」は .txt ファイルをインポートします。.txt ファイルをほかのアプリで開くときや共有するときの選択肢にも、Contour が表示されます。ファイル内の使われていない枠を埋めるだけの空のフィルターはスキップされます。また DAC によっては、ドングルのバンドが足りないか、そのフィルターの種類がない場合に、ほかの 0&nbsp;dB のフィルターも除外されます。それ以外はすべて、最大 64&nbsp;個のフィルターまでファイルのとおりに取り込まれます。1.9.9 からは、最後に使った DAC に合わせてインポートの内容が削られることはなくなりました。挿している DAC がそのままではプロファイルを受け付けられない場合は、インポート時にそう表示され、「長押しで書き込み」にも理由が表示されます。余分なバンドが DAC に合わせて調整されるのは、書き込むときだけです。書き込む前にカーブを確認してください。</p>
     <p>「DAC から取得」（+ のカードをタップ）は、ドングルに今入っている内容を新しいプロファイルとして保存します。</p>
     <p>アクティブなリストにプロファイルが30件以上あるときは、名前またはサブタイトルでプロファイルを検索できます。</p>
-    <p>ライブラリの一番下にある「プロファイルを並べ替え」を使うと、プロファイルがカードになり、好きな順番にドラッグできます。「完了」か戻る操作で終わります。その下の「バックアップ」は、すべてのプロファイルを、並び順、削除済みのプロファイル、各プロファイルの保存済みの状態も含めて、Android のファイル画面で選んだ 1 つのファイルに保存します。「バックアップから復元」（+ のカードをタップし、「ファイルを開く」の下）は、選んだバックアップファイルのプロファイルをライブラリに追加します。すでにライブラリにあるプロファイルはスキップされ、何も削除されず、DAC にも何も書き込みません。「プロファイルを編集」（プロファイルを長押し）の「アイコン」では、40 種類のアイコンからプロファイルのアイコンを選べます。一番下の「触覚フィードバック」では、Contour の振動の強さを「オフ」、「弱」、「中」、「強」から選べます。</p>
+    <p>ライブラリの一番下にある「プロファイルを並べ替え」を使うと、プロファイルがカードになり、好きな順番にドラッグできます。「完了」か戻る操作で終わります。その下の「バックアップ」は、すべてのプロファイルを、並び順、削除済みのプロファイル、各プロファイルの保存済みの状態も含めて、Android のファイル画面で選んだ 1&nbsp;つのファイルに保存します。「バックアップから復元」（+ のカードをタップし、「ファイルを開く」の下）は、選んだバックアップファイルのプロファイルをライブラリに追加します。すでにライブラリにあるプロファイルはスキップされ、何も削除されず、DAC にも何も書き込みません。「プロファイルを編集」（プロファイルを長押し）の「アイコン」では、40&nbsp;種類のアイコンからプロファイルのアイコンを選べます。一番下の「触覚フィードバック」では、Contour の振動の強さを「オフ」、「弱」、「中」、「強」から選べます。</p>
   </div>
 </section>
 
@@ -481,25 +447,25 @@ try {
   <h2>DAC ページと初期化</h2>
   <p class="muted">動画にはまだありません。</p>
   <div class="body">
-    <p>独自の設定を持つ DAC では、「EQ」と「ライブラリ」の隣に 3 つ目のページ「DAC」が加わります。そこにはお使いの DAC にある項目だけが表示され、上部にはサンプルレートとファームウェアが表示されます。FiiO KA15 には「音量」、「音量ステップ」、「左右バランス」、「デジタルフィルター」、「出力」、「DRE」、「明るさ」、「画面消灯」、「画面の向き」、「言語」があります。SnowSky Melody には「音量」、「音量ステップ」、「左右バランス」、「デジタルフィルター」、「ゲイン」、「出力」、「DRE」、「インラインマイク」、「ライト」、「ボタン」があります。SnowSky Tiny A には「音量」、「音量ステップ」、「左右バランス」、「インラインマイク」、「ライト」があります。FiiO JadeAudio JA11 には「音量」（0〜60）と「インラインマイク」があります。FiiO JadeAudio JIEZI には「音量」、「左右バランス」、「インラインマイク」があり、「音量ステップ」は読み取り専用で表示されます。これらの DAC では「USB オーディオ」（UAC）も表示されます。KA15 では 1.8.4 から UAC 1.0 と UAC 2.0 を切り替えられます。切り替えると KA15 は一瞬 USB から切断され、もう一方のモードで再接続されるので、Android から USB へのアクセス許可を再度求められることがあります。JA11 で「インラインマイク」を変更すると、書き込みの後と同じように、一瞬 USB から切断されます。</p>
-    <p>TRN Black Pearl の DAC ページには、「デジタルフィルター」（FAST-LL、FAST-PC、SLOW-LL、SLOW-PC、NON-OS）、「出力」（「H級」か「AB級」）、「ゲイン」（「ロー」か「ハイ」）、「左右バランス」（左右それぞれ最大 15 段階）があります。WalkPlay のウェブツールがこの DAC に用意しているのと同じ設定です。変更はそれぞれ DAC から読み戻して確認され、抜いた後も残ります。WalkPlay のウェブツールは接続するたびにプリアンプを 0 dB にするので、使った後は Contour からもう一度プロファイルを書き込んでください。</p>
-    <p>CrinEar Protocol Max の DAC ページには、「デジタルフィルター」（Black Pearl と同じ 5 種類）、「出力」（「H級」か「AB級」）、「左右バランス」、「マイクゲイン」（-15〜+15 dB）があります。変更はそれぞれ DAC から読み戻して確認され、抜いた後も残ります。「ゲイン」はありません。ゲインは Max 本体の Eco / Boost スイッチで決まり、Max を挿すたびにスイッチの設定が優先されます。</p>
-    <p>TANCHJIM SPACE II の DAC ページには、Black Pearl と同じ「デジタルフィルター」、「ゲイン」、「左右バランス」のほか、「出力」（「AB級」か「H級」で、呼び方は Tanchjim のアプリに合わせています）、「マイクゲイン」（-15〜+15 dB）、「DRE」（「オフ」か「オン」）、「音量」があります。「音量」は DAC 自体の音量で 0〜60、スマートフォンの音量ボタンには連動しません。変更はそれぞれ DAC から読み戻して確認され、「ゲイン」と「音量」も含めて抜いた後も残ります。SPACE II には本体のゲインスイッチがないためです。「マイクゲイン」は、3.5 mm ジャックにつないだヘッドセットのマイク（CTIA）用です。</p>
-    <p>AFUL EMBER-01 の DAC ページには、「デジタルフィルター」（1.9.5 からは AKM の AK4493SEQ の 6 つの名前：SHORT DELAY SHARP ROLL-OFF、SHORT DELAY SLOW ROLL-OFF、SHARP ROLL-OFF、SLOW ROLL-OFF、SUPER SLOW ROLL-OFF、LOW DISPERSION SHORT DELAY）、「左右バランス」（左右それぞれ最大 15 段階）、「音量」（-80〜0 dB、0.5 dB 刻み）、「マイクゲイン」（-15〜+15 dB）があります。変更はそれぞれ DAC 上で確認され、「デジタルフィルター」、「左右バランス」、「マイクゲイン」は抜いた後も残ります。Contour の「音量」で音量を下げた場合は、DAC を抜くたびに最大に戻ります。DAC のボタンで下げた場合は、設定した位置のまま残ります。「ゲイン」はありません。ゲインは本体のスイッチで決まり、EMBER-01 を挿すたびにスイッチの設定が優先されます。フィルターを変更すると EMBER-01 は一瞬最大音量で鳴るため、Contour は音楽を約 3 秒間ミュートし、その間に「デジタルフィルター」を変更します。USB Audio Player PRO など、ほかの再生アプリが DAC を占有している場合や、スマートフォンのアラームが鳴らない状態（アラームの音量が下がっているか、サイレント モードで消音されている）の場合、Contour は何も変更せず、どうすればよいかを表示します。ほかのツールでフィルターを変更する前に、イヤホンやヘッドホンを抜いてください。</p>
-    <p>Fosi Audio DS3 の DAC ページには、「EQ」（「オフ」か「オン」）、8 種類のデジタルフィルターを選べる「デジタルフィルター」、「ライト」（「オフ」か「オン」）、「ゲイン」（「ロー」か「ハイ」）、「音量」（DS3 自体の音量で 0〜60）、「アップサンプリング」、「USB モード」があり、「LED の色」と「サンプルフォーマット」は読み取り専用で表示されます。変更はそれぞれ読み戻して確認されます。「EQ」をオフにすると、バンドとプリアンプはバイパスされます。DS3 は EQ と「アップサンプリング」を同時に使えません。一方をオンにするともう一方はオフになり、Contour は先に確認します。開発者のテスト機では、アップサンプリングをオンにすると音も歪みました。「USB モード」は、UAC 2.0 と、ゲーム機向けのモードである UAC 1.0 を切り替えます。DS3 は別の USB デバイスとして再起動するので、Android から USB へのアクセス許可を再度求められることがあります。抜いて挿し直すと UAC 2.0 に戻ります。UAC 1.0 では「ゲームエフェクト」（「なし」、「FPS」、「バーチャル 7.1」）が表示され、変更できるのは「EQ」、「USB モード」、「ゲームエフェクト」だけです。「ゲームエフェクト」を変更すると、DS3 が一瞬 USB から切断されることがあります。</p>
-    <p>CrinEar Protocol Micro の DAC ページには「最大音量」（-30〜0 dB、1 dB 単位）があります。すべてのプロファイルのプリアンプの下にかかる固定のカットで、スマートフォンの音量を下げても Micro の音が大きすぎるときに使います。プリアンプとこのカットの合計は -30 dB までです。変更すると、「DAC に適用中」のプロファイルにこのカットを加えてもう一度書き込むので、先にプロファイルを書き込んでおいてください。Micro は抜いた後もこのカットを保持しますが、Contour がこの値を覚えているのは、設定したスマートフォンだけです。別のスマートフォンや再インストール後は、Micro の音は小さいままなのに、ページには 0 dB と表示されます。</p>
-    <p>Moondrop Dawn Pro 2 の DAC ページには、読み取り専用の「EQ 番号」と「グローバルゲイン」（DAC は「グローバルゲイン」の変更を無視します）、そして「プリゲイン」が表示されます。「プリゲイン」は 1.9.9 から、バンク 7 か 9 が有効な間、-30〜0 dB の範囲で 0.1 dB 刻みで変更できます。次に書き込むと、プロファイルのプリアンプの値に設定し直されます。Moondrop FreeDSP Mini では、読み取り専用の「EQ 番号」と「プリゲイン」に加えて、ファームウェアと、DAC が保持している 8 つのバンドが表示されます。Kiwi Ears Allegro Mini には、EQ のスイッチ（「オフ」か「オン」）と「グローバルゲイン」（-18〜+3 dB を段階的に調整）があります。「長押しで書き込み」をしても、スイッチの状態は変わりません。JCally JM12、Kiwi Ears AD1、Kiwi Ears AD1 Pro にも同じ 2 つの項目があり、「グローバルゲイン」は -18〜+3 dB を 1.5 dB ずつ 15 段階で調整します。これらの DAC では、EQ がオフなら書き込みでオンになります。Moondrop CHU II DSP にも同じ 2 つの項目があり、1.9.9 から変更できます。こちらも書き込みで EQ がオンになります。</p>
-    <p>Moondrop DUSK-SP の DAC ページには、ケーブルの 6 つのプリセットがボタンとして並びます。Contour が書き込んだ内容が入る CUSTOM EQ と、DUSK-DEFAULT、DUSK-V、DUSK-HARMAN、DUSK-BASS+、DUSK-DIFFUSE-TILTED です。タップするとケーブルはすぐに切り替わり、EQ ページには選んだプリセットのカーブが表示されます。このカーブは、DUSK のチューニングに共同で携わった Crinacle が公開した値に基づいています。次に挿したときは、また DUSK-DEFAULT で鳴ります。Moondrop MAY では、同じ列に CUSTOM EQ と 5 つのプリセットが、FreeDSP-Studio での名前で並びます：STANDARD、BASS HEAD、REFERENCE、NO BASS、HARMAN STYLE。MAY ではこの列は読み取り専用で、Contour からプリセットに切り替えることはできません。また、これらのプリセットのバンドは誰も公開していないため、EQ ページにはカーブが表示されません。</p>
+    <p>独自の設定を持つ DAC では、「EQ」と「ライブラリ」の隣に 3&nbsp;つ目のページ「DAC」が加わります。そこにはお使いの DAC にある項目だけが表示され、上部にはサンプルレートとファームウェアが表示されます。FiiO KA15 には「音量」、「音量ステップ」、「左右バランス」、「デジタルフィルター」、「出力」、「DRE」、「明るさ」、「画面消灯」、「画面の向き」、「言語」があります。SnowSky Melody には「音量」、「音量ステップ」、「左右バランス」、「デジタルフィルター」、「ゲイン」、「出力」、「DRE」、「インラインマイク」、「ライト」、「ボタン」があります。SnowSky Tiny A には「音量」、「音量ステップ」、「左右バランス」、「インラインマイク」、「ライト」があります。FiiO JadeAudio JA11 には「音量」（0〜60）と「インラインマイク」があります。FiiO JadeAudio JIEZI には「音量」、「左右バランス」、「インラインマイク」があり、「音量ステップ」は読み取り専用で表示されます。これらの DAC では「USB オーディオ」（UAC）も表示されます。KA15 では 1.8.4 から UAC&nbsp;1.0 と UAC&nbsp;2.0 を切り替えられます。切り替えると KA15 は一瞬 USB から切断され、もう一方のモードで再接続されるので、Android から USB へのアクセス許可を再度求められることがあります。JA11 で「インラインマイク」を変更すると、書き込みの後と同じように、一瞬 USB から切断されます。</p>
+    <p>TRN Black Pearl の DAC ページには、「デジタルフィルター」（<span class="nb">FAST-LL</span>、<span class="nb">FAST-PC</span>、<span class="nb">SLOW-LL</span>、<span class="nb">SLOW-PC</span>、<span class="nb">NON-OS</span>）、「出力」（「H級」か「AB級」）、「ゲイン」（「ロー」か「ハイ」）、「左右バランス」（左右それぞれ最大 15&nbsp;段階）があります。WalkPlay のウェブツールがこの DAC に用意しているのと同じ設定です。変更はそれぞれ DAC から読み戻して確認され、抜いた後も残ります。WalkPlay のウェブツールは接続するたびにプリアンプを 0&nbsp;dB にするので、使った後は Contour からもう一度プロファイルを書き込んでください。</p>
+    <p>CrinEar Protocol Max の DAC ページには、「デジタルフィルター」（Black Pearl と同じ 5&nbsp;種類）、「出力」（「H級」か「AB級」）、「左右バランス」、「マイクゲイン」（-15〜+15&nbsp;dB）があります。変更はそれぞれ DAC から読み戻して確認され、抜いた後も残ります。「ゲイン」はありません。ゲインは Max 本体の Eco / Boost スイッチで決まり、Max を挿すたびにスイッチの設定が優先されます。</p>
+    <p>TANCHJIM SPACE II の DAC ページには、Black Pearl と同じ「デジタルフィルター」、「ゲイン」、「左右バランス」のほか、「出力」（「AB級」か「H級」で、呼び方は Tanchjim のアプリに合わせています）、「マイクゲイン」（-15〜+15&nbsp;dB）、「DRE」（「オフ」か「オン」）、「音量」があります。「音量」は DAC 自体の音量で 0〜60、スマートフォンの音量ボタンには連動しません。変更はそれぞれ DAC から読み戻して確認され、「ゲイン」と「音量」も含めて抜いた後も残ります。SPACE II には本体のゲインスイッチがないためです。「マイクゲイン」は、3.5&nbsp;mm ジャックにつないだヘッドセットのマイク（CTIA）用です。</p>
+    <p>AFUL <span class="nb">EMBER-01</span> の DAC ページには、「デジタルフィルター」（1.9.5 からは AKM の AK4493SEQ の 6&nbsp;つの名前：SHORT DELAY SHARP ROLL-OFF、SHORT DELAY SLOW ROLL-OFF、SHARP ROLL-OFF、SLOW ROLL-OFF、SUPER SLOW ROLL-OFF、LOW DISPERSION SHORT DELAY）、「左右バランス」（左右それぞれ最大 15&nbsp;段階）、「音量」（-80〜0&nbsp;dB、0.5&nbsp;dB 刻み）、「マイクゲイン」（-15〜+15&nbsp;dB）があります。変更はそれぞれ DAC 上で確認され、「デジタルフィルター」、「左右バランス」、「マイクゲイン」は抜いた後も残ります。Contour の「音量」で音量を下げた場合は、DAC を抜くたびに最大に戻ります。DAC のボタンで下げた場合は、設定した位置のまま残ります。「ゲイン」はありません。ゲインは本体のスイッチで決まり、<span class="nb">EMBER-01</span> を挿すたびにスイッチの設定が優先されます。フィルターを変更すると <span class="nb">EMBER-01</span> は一瞬最大音量で鳴るため、Contour は音楽を約 3&nbsp;秒間ミュートし、その間に「デジタルフィルター」を変更します。USB Audio Player PRO など、ほかの再生アプリが DAC を占有している場合や、スマートフォンのアラームが鳴らない状態（アラームの音量が下がっているか、サイレント モードで消音されている）の場合、Contour は何も変更せず、どうすればよいかを表示します。ほかのツールでフィルターを変更する前に、イヤホンやヘッドホンを抜いてください。</p>
+    <p>Fosi Audio DS3 の DAC ページには、「EQ」（「オフ」か「オン」）、8&nbsp;種類のデジタルフィルターを選べる「デジタルフィルター」、「ライト」（「オフ」か「オン」）、「ゲイン」（「ロー」か「ハイ」）、「音量」（DS3 自体の音量で 0〜60）、「アップサンプリング」、「USB モード」があり、「LED の色」と「サンプルフォーマット」は読み取り専用で表示されます。変更はそれぞれ読み戻して確認されます。「EQ」をオフにすると、バンドとプリアンプはバイパスされます。DS3 は EQ と「アップサンプリング」を同時に使えません。一方をオンにするともう一方はオフになり、Contour は先に確認します。開発者のテスト機では、アップサンプリングをオンにすると音も歪みました。「USB モード」は、UAC&nbsp;2.0 と、ゲーム機向けのモードである UAC&nbsp;1.0 を切り替えます。DS3 は別の USB デバイスとして再起動するので、Android から USB へのアクセス許可を再度求められることがあります。抜いて挿し直すと UAC&nbsp;2.0 に戻ります。UAC&nbsp;1.0 では「ゲームエフェクト」（「なし」、「FPS」、「バーチャル 7.1」）が表示され、変更できるのは「EQ」、「USB モード」、「ゲームエフェクト」だけです。「ゲームエフェクト」を変更すると、DS3 が一瞬 USB から切断されることがあります。</p>
+    <p>CrinEar Protocol Micro の DAC ページには「最大音量」（-30〜0&nbsp;dB、1&nbsp;dB 単位）があります。すべてのプロファイルのプリアンプの下にかかる固定のカットで、スマートフォンの音量を下げても Micro の音が大きすぎるときに使います。プリアンプとこのカットの合計は -30&nbsp;dB までです。変更すると、「DAC に適用中」のプロファイルにこのカットを加えてもう一度書き込むので、先にプロファイルを書き込んでおいてください。Micro は抜いた後もこのカットを保持しますが、Contour がこの値を覚えているのは、設定したスマートフォンだけです。別のスマートフォンや再インストール後は、Micro の音は小さいままなのに、ページには 0&nbsp;dB と表示されます。</p>
+    <p>Moondrop Dawn Pro 2 の DAC ページには、読み取り専用の「EQ 番号」と「グローバルゲイン」（DAC は「グローバルゲイン」の変更を無視します）、そして「プリゲイン」が表示されます。「プリゲイン」は 1.9.9 から、バンク 7 か 9 が有効な間、-30〜0&nbsp;dB の範囲で 0.1&nbsp;dB 刻みで変更できます。次に書き込むと、プロファイルのプリアンプの値に設定し直されます。Moondrop FreeDSP&nbsp;Mini では、読み取り専用の「EQ 番号」と「プリゲイン」に加えて、ファームウェアと、DAC が保持している 8&nbsp;つのバンドが表示されます。Kiwi Ears Allegro Mini には、EQ のスイッチ（「オフ」か「オン」）と「グローバルゲイン」（-18〜+3&nbsp;dB を段階的に調整）があります。「長押しで書き込み」をしても、スイッチの状態は変わりません。JCally JM12、Kiwi Ears AD1、Kiwi Ears AD1 Pro にも同じ 2&nbsp;つの項目があり、「グローバルゲイン」は -18〜+3&nbsp;dB を 1.5&nbsp;dB ずつ 15&nbsp;段階で調整します。これらの DAC では、EQ がオフなら書き込みでオンになります。Moondrop CHU II DSP にも同じ 2&nbsp;つの項目があり、1.9.9 から変更できます。こちらも書き込みで EQ がオンになります。</p>
+    <p>Moondrop <span class="nb">DUSK-SP</span> の DAC ページには、ケーブルの 6&nbsp;つのプリセットがボタンとして並びます。Contour が書き込んだ内容が入る CUSTOM EQ と、DUSK-DEFAULT、DUSK-V、DUSK-HARMAN、DUSK-BASS+、DUSK-DIFFUSE-TILTED です。タップするとケーブルはすぐに切り替わり、EQ ページには選んだプリセットのカーブが表示されます。このカーブは、DUSK のチューニングに共同で携わった Crinacle が公開した値に基づいています。次に挿したときは、また DUSK-DEFAULT で鳴ります。Moondrop MAY では、同じ列に CUSTOM EQ と 5&nbsp;つのプリセットが、FreeDSP-Studio での名前で並びます：STANDARD、BASS HEAD、REFERENCE、NO BASS、HARMAN STYLE。MAY ではこの列は読み取り専用で、Contour からプリセットに切り替えることはできません。また、これらのプリセットのバンドは誰も公開していないため、EQ ページにはカーブが表示されません。</p>
     <p>FiiO KA15 と SnowSky Melody では、DAC ページの一番下に「初期化」があります。「コピーを保存して初期化」は、まず USER スロット、その名前、設定を読み込んでスマートフォンに保存し、それから DAC を初期化して、何が変わったかを表示します。「保存したコピーを書き戻す」で、スロットと設定を元に戻せます。初期化の後は、DAC をいったん抜いて挿し直してください。Melody では Contour が時間制限なしで待ち、「待機を中止」で待つのをやめられます。Tiny A には初期化のボタンがありません。Tiny A の DAC がこのコマンドを無視するためです。</p>
   </div>
 </section>
 
 <section class="plain" id="limits">
-  <h2>制限とトラブルシューティング</h2>
+  <h2 id="limits-title">制限とトラブルシューティング</h2>
   <p class="muted">動画にはまだありません。</p>
   <div class="body">
-    <p>Contour では DAC の制限を超える設定はできないので、画面で見たとおりの音が鳴ります。表に別の記載がない限り、どの DAC でも Q は 0.1〜10、周波数は 20 Hz〜20 kHz です。</p>
-    <div class="tw"><table>
+    <p>Contour では DAC の制限を超える設定はできないので、画面で見たとおりの音が鳴ります。表に別の記載がない限り、どの DAC でも Q は 0.1〜10、周波数は 20&nbsp;Hz〜20&nbsp;kHz です。</p>
+    <div class="tw" tabindex="0" role="region" aria-labelledby="limits-title"><table>
 <thead><tr><th>DAC</th><th>バンド</th><th>フィルター</th><th>ゲイン（dB）</th><th>プリアンプ（dB）</th></tr></thead><tbody>
 <tr><td>CrinEar Protocol Micro</td><td>8</td><td>PK、LS、HS（ミラー）、LP、HP</td><td>-10〜+10</td><td>-30〜+6、1&nbsp;dB 単位</td></tr>
 <tr><td>CrinEar Protocol Max</td><td>10</td><td>PK、LS、HS、LP、HP（シェルフの Q は 8 まで）</td><td>-12〜+12</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
@@ -507,30 +473,32 @@ try {
 <tr><td>FiiO K13 R2R</td><td>10</td><td>PK、LS、HS、LP、HP、BP、AP（ピークの Q は 7.07 まで）</td><td>-24〜+12</td><td>-24〜+12</td></tr>
 <tr><td>FiiO JadeAudio JA11</td><td>5</td><td>PK、LS、HS、LP、HP</td><td>-12〜+12</td><td>-24〜0</td></tr>
 <tr><td>FiiO JadeAudio JIEZI</td><td>10</td><td>PK、LS、HS、LP、HP、BP、AP（シェルフの Q は 7.07 まで）</td><td>-12〜+12</td><td>-12〜+12、1&nbsp;dB 単位</td></tr>
-<tr><td>FiiO Air Link</td><td>10</td><td>PK、LS、HS</td><td>-12〜+12</td><td>-12〜+12、1&nbsp;dB 単位</td></tr>
+<tr><td>FiiO&nbsp;Air&nbsp;Link</td><td>10</td><td>PK、LS、HS</td><td>-12〜+12</td><td>-12〜+12、1&nbsp;dB 単位</td></tr>
 <tr><td>SnowSky Melody</td><td>10</td><td>PK、LS、HS、LP、HP、BP、AP（シェルフの Q は 8 まで）</td><td>-24〜+12</td><td>-24〜0、1&nbsp;dB 単位</td></tr>
 <tr><td>SnowSky Tiny A</td><td>10</td><td>PK、LS、HS、LP、HP、BP、AP（シェルフの Q は 7.07 まで）</td><td>-12〜+12</td><td>-12〜+12、1&nbsp;dB 単位</td></tr>
 <tr><td>SnowSky RETRO NANO</td><td>10</td><td>PK、LS、HS、LP、HP、AP（AP は USB のみ、Q は 0.25〜8）</td><td>-12〜+12</td><td>-12〜+12、USB では 1&nbsp;dB 単位、Bluetooth では 0.1&nbsp;dB 刻み</td></tr>
 <tr><td>TRN Black Pearl</td><td>10</td><td>PK、LS、HS（シェルフの Q は 8 まで）</td><td>-12〜+10</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
 <tr><td>TANCHJIM SPACE II</td><td>10</td><td>PK、LS、HS、LP、HP（シェルフの Q は 7.07 まで）</td><td>-12〜+12</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
 <tr><td>EPZ TP65</td><td>10</td><td>PK、LS、HS</td><td>-10〜+10</td><td>読み取り専用（0&nbsp;dB）</td></tr>
-<tr><td>AFUL EMBER-01</td><td>10</td><td>PK、LS、HS、LP、HP</td><td>-12〜+12</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
+<tr><td>AFUL <span class="nb">EMBER-01</span></td><td>10</td><td>PK、LS、HS、LP、HP</td><td>-12〜+12</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
+<tr><td>NiceHCK Octave</td><td>10</td><td>PK のみ</td><td>-10〜+10</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
+<tr><td>TTGK Technology <span class="nb">Hi-MAX</span></td><td>8</td><td>PK、LS、HS（ミラー）</td><td>-10〜+10</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
 <tr><td>Truthear KEYX</td><td>8</td><td>PK、LS、HS（シェルフの Q は 7.07 まで）</td><td>-10〜+10</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
 <tr><td>LETSHUOER LC01</td><td>10</td><td>PK、LS、HS（シェルフの Q は 7.07 まで）</td><td>-10〜+10</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
 <tr><td>Fosi Audio DS3</td><td>32（UAC&nbsp;1.0 では 8）</td><td>PK、LS、HS、LP、HP、BP、AP、NO、BS（Q は 0.1〜20、ピークの上限はゲインによって変わり、シェルフの Q は 0.71 固定）</td><td>-30〜+30</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
 <tr><td>Moondrop Dawn Pro 2</td><td>8</td><td>PK、LS、HS、LP、HP（シェルフの Q は 7.07 まで）</td><td>-18〜+12</td><td>-30〜0</td></tr>
-<tr><td>Moondrop Echo-A</td><td>8</td><td>PK、LS、HS（ミラー）、LP、HP</td><td>-10〜+10</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
-<tr><td>Moondrop DUSK-SP</td><td>9</td><td>PK、LS、HS（Q は 0.2〜10）</td><td>-12〜+12</td><td>なし</td></tr>
+<tr><td>Moondrop <span class="nb">Echo-A</span></td><td>8</td><td>PK、LS、HS（ミラー）、LP、HP</td><td>-10〜+10</td><td>-30〜0、1&nbsp;dB 単位</td></tr>
+<tr><td>Moondrop <span class="nb">DUSK-SP</span></td><td>9</td><td>PK、LS、HS（Q は 0.2〜10）</td><td>-12〜+12</td><td>なし</td></tr>
 <tr><td>Moondrop MAY</td><td>9</td><td>PK、LS、HS（Q は 0.2〜10）</td><td>-12〜+12</td><td>なし</td></tr>
-<tr><td>Moondrop FreeDSP Mini</td><td>8</td><td>PK、LS、HS（12&nbsp;dB ではシェルフの Q は 5.02 まで）</td><td>-12〜+12</td><td>-30〜0（プリゲイン）</td></tr>
-<tr><td>Moondrop CHU II DSP</td><td>5</td><td>PK、LS、HS（10 Hz〜20 kHz、シェルフは -6〜+6&nbsp;dB、Q 0.7〜1.0）</td><td>-12〜+12</td><td>なし</td></tr>
-<tr><td>Kiwi Ears Allegro Mini</td><td>5</td><td>PK のみ（40 Hz〜20 kHz）</td><td>-12〜+12</td><td>なし</td></tr>
-<tr><td>Kiwi Ears AD1</td><td>5</td><td>PK、LS、HS（Q は 0.2〜10、シェルフは -6〜+6&nbsp;dB、Q 0.7〜1.0）</td><td>-12〜+12</td><td>なし</td></tr>
-<tr><td>Kiwi Ears AD1 Pro</td><td>5</td><td>PK、LS、HS（10 Hz〜20 kHz、シェルフは -6〜+6&nbsp;dB、Q 0.7〜1.0）</td><td>-12〜+12</td><td>なし</td></tr>
-<tr><td>JCally JM12</td><td>5</td><td>PK、LS、HS（Q は 0.2〜10、シェルフは -6〜+6&nbsp;dB、Q 0.7〜1.0）</td><td>-12〜+12</td><td>なし</td></tr>
+<tr><td>Moondrop FreeDSP&nbsp;Mini</td><td>8</td><td>PK、LS、HS（12&nbsp;dB ではシェルフの Q は 5.02 まで）</td><td>-12〜+12</td><td>-30〜0（プリゲイン）</td></tr>
+<tr><td>Moondrop CHU II DSP</td><td>5</td><td>PK、LS、HS（10&nbsp;Hz〜20&nbsp;kHz、シェルフは -6〜+6&nbsp;dB、Q&nbsp;0.7〜1.0）</td><td>-12〜+12</td><td>なし</td></tr>
+<tr><td>Kiwi Ears Allegro Mini</td><td>5</td><td>PK のみ（40&nbsp;Hz〜20&nbsp;kHz）</td><td>-12〜+12</td><td>なし</td></tr>
+<tr><td>Kiwi Ears AD1</td><td>5</td><td>PK、LS、HS（Q は 0.2〜10、シェルフは -6〜+6&nbsp;dB、Q&nbsp;0.7〜1.0）</td><td>-12〜+12</td><td>なし</td></tr>
+<tr><td>Kiwi Ears AD1 Pro</td><td>5</td><td>PK、LS、HS（10&nbsp;Hz〜20&nbsp;kHz、シェルフは -6〜+6&nbsp;dB、Q&nbsp;0.7〜1.0）</td><td>-12〜+12</td><td>なし</td></tr>
+<tr><td>JCally JM12</td><td>5</td><td>PK、LS、HS（Q は 0.2〜10、シェルフは -6〜+6&nbsp;dB、Q&nbsp;0.7〜1.0）</td><td>-12〜+12</td><td>なし</td></tr>
 </tbody></table></div>
     <p class="muted">PK：ピーク、LS / HS：ローシェルフ / ハイシェルフ、LP / HP：ローパス / ハイパス、BP：バンドパス、AP：オールパス、NO：ノッチ、BS：バンドストップ</p>
-    <p>Micro と Echo-A には本物のハイシェルフがないため、Contour はミラーしたローシェルフとプリアンプを組み合わせて書き込みます。カーブは同じです。Max、KA15、K13 R2R、JA11、JIEZI、Air Link、Melody、Tiny A、RETRO NANO、Black Pearl、SPACE II、TP65、EMBER-01、Dawn Pro 2、DUSK-SP、MAY、FreeDSP Mini、CHU II DSP、AD1、AD1 Pro、JM12 はシェルフフィルターを本来備えているので、ミラーは必要ありません。保存の後に KA15 が応答しなくなったら、いったん抜いて挿し直してください。</p>
+    <p>Micro、<span class="nb">Echo-A</span>、<span class="nb">Hi-MAX</span> には本物のハイシェルフがないため、Contour はミラーしたローシェルフとプリアンプを組み合わせて書き込みます。カーブは同じです。Max、KA15、K13 R2R、JA11、JIEZI、Air Link、Melody、Tiny A、RETRO NANO、Black Pearl、SPACE II、TP65、<span class="nb">EMBER-01</span>、Dawn Pro 2、<span class="nb">DUSK-SP</span>、MAY、FreeDSP&nbsp;Mini、CHU II DSP、AD1、AD1 Pro、JM12 はシェルフフィルターを本来備えているので、ミラーは必要ありません。保存の後に KA15 が応答しなくなったら、いったん抜いて挿し直してください。</p>
     <ul>
       <li><strong>「DAC 未接続」のまま変わりませんか？</strong>アダプターやハブを使わずに、ドングルを挿し直してください。TRN Black Pearl は、イヤホンかヘッドホンを挿しているときだけ認識されます。</li>
       <li><strong>書き込みに失敗しましたか？</strong>もう一度ボタンを長押ししてください。たいていは、ドングルが動いたことが原因です。</li>
@@ -552,7 +520,7 @@ try {
 </main>
 <footer><div class="wrap">
 <a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · もっと見る： www.soundblooms.com">
-<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-128.webp" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
 <span class="site-address">もっと見る： <span dir="ltr">www.soundblooms.com</span></span>
 </a>
 <div><strong>Contour を入手</strong>
@@ -584,6 +552,7 @@ try {
     if (video.readyState >= 1) go();
     else {
       video.addEventListener("loadedmetadata", go, { once: true });
+      video.preload = "metadata"; /* the page itself loads nothing of the video */
       try { video.load(); } catch(e){}
     }
     video.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
@@ -610,6 +579,14 @@ try {
   }
   video.addEventListener("timeupdate", function(){ if (!video.paused || video.currentTime > 0) mark(); });
   video.addEventListener("seeked", function(){ if (video.currentTime > 0) mark(); });
+
+  /* ---- links to a moment of the video: ?t=seconds ---- */
+  var start = Number(new URLSearchParams(location.search).get("t"));
+  if (start > 0 && start < Number(video.getAttribute("data-duration"))) {
+    /* Before the metadata arrives this sets where playback starts. */
+    try { video.currentTime = start; } catch(e){}
+    mark();
+  }
 })();
 </script>
 </body>

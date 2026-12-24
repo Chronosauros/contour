@@ -14,19 +14,25 @@ const gainAt=(b,f)=>{ // RBJ biquads at 48 kHz, the same math as the app; slope:
  else if(b.k==='HIGH_SHELF'){n=[A*(A+1+(A-1)*c+s),-2*A*(A-1+(A+1)*c),A*(A+1+(A-1)*c-s)];d=[A+1-(A-1)*c+s,2*(A-1-(A+1)*c),A+1-(A-1)*c-s]}
  else{n=[1+al*A,-2*c,1-al*A];d=[1+al/A,-2*c,1-al/A]}
  const m=p=>{const r=p[0]+p[1]*Math.cos(w)+p[2]*Math.cos(2*w),i=p[1]*Math.sin(w)+p[2]*Math.sin(2*w);return r*r+i*i};return 10*Math.log10(m(n)/m(d))};
+const kept=new Map(),bandOf=(b,FQ)=>{const k=[b.k,b.f,b.g,b.q,b.slope,FQ.length].join();let r=kept.get(k);if(!r){if(kept.size>160)kept.clear();kept.set(k,r=Float64Array.from(FQ,f=>gainAt(b,f)))}return r};
 const grid=n=>[...Array(n+1)].map((_,i)=>20*1000**(i/n)),N=150;
 const clone=b=>b.map(x=>({...x}));
 const ICON={play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M11 5 6 9H3v6h3l5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18.4 6.4a8 8 0 0 1 0 11.2"/><path class="off" d="M11 5 6 9H3v6h3l5 4zM16 9.5l5 5M21 9.5l-5 5"/></svg>',cc:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M10.4 10.4a2.3 2.3 0 1 0 0 3.2M17 10.4a2.3 2.3 0 1 0 0 3.2"/><path class="off" d="M3 21 21 3"/></svg>'};
 // the phone's screen on a canvas, one canvas pixel per screen pixel, lined up with the screen's grid
-const picture=(v,c)=>{const x=c.getContext('2d');return(src,dpr)=>{const p=c.parentNode.getBoundingClientRect(),w=Math.round(p.width*dpr),h=Math.round(p.height*dpr);if(!w)return;if(c.width!==w||c.height!==h){c.width=w;c.height=h}
- const l=Math.round(p.left*dpr)/dpr-p.left,t=Math.round(p.top*dpr)/dpr-p.top;c.style.cssText=`left:${l}px;top:${t}px;width:${w/dpr}px;height:${h/dpr}px`;if(!src||src===v&&v.readyState<2)return;x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h)}};
+const picture=(v,c)=>{const x=c.getContext('2d');let w=0,h=0;return(src,dpr,moved=true)=>{if(moved||!w){const p=c.parentNode.getBoundingClientRect();w=Math.round(p.width*dpr);h=Math.round(p.height*dpr);if(!w)return;if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ const l=Math.round(p.left*dpr)/dpr-p.left,t=Math.round(p.top*dpr)/dpr-p.top;c.style.cssText=`left:${l}px;top:${t}px;width:${w/dpr}px;height:${h/dpr}px`}if(!src||src===v&&v.readyState<2)return;x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h)}};
+// One loop per stage. While a video plays, the stage is drawn once per picture of that video: on a 120 or 175 Hz screen anything more only repeats it. `still` draws a second go to what moves while the film waits. Nothing is drawn out of sight.
+const pulse=(root,source,draw,still=0)=>{let raf=0,last=0,fresh=true,seen=true,on=null;const frames='requestVideoFrameCallback' in HTMLVideoElement.prototype;
+ const mark=v=>{if(v!==on)return;fresh=true;v.requestVideoFrameCallback(()=>mark(v))},loop=n=>{raf=0;if(root.hidden||!seen)return;const v=source(),run=!v.paused&&!v.ended;if(v!==on){on=v;if(frames)v.requestVideoFrameCallback(()=>mark(v));fresh=true}
+  if(run?fresh||!frames||n-last>90:still&&n-last>=1000/still-3){fresh=false;last=n;draw()}if(run||still)raf=requestAnimationFrame(loop)},wake=()=>{fresh=true;if(!raf&&!root.hidden)raf=requestAnimationFrame(loop)};
+ new IntersectionObserver(([e])=>{seen=e.isIntersecting;if(seen)wake()}).observe(root);return wake};
 // the curves of a film as a function of its time: what the phone shows, what the DAC uses, how far the send is
 const model=(D,N)=>{
  const FQ=grid(N);
  const EQ={...CURVES,...D.eq};
  const send=D.send,s0=send[0][0],s1=send.at(-1)[0],prog=t=>{if(t<=s0)return 0;for(let i=1;i<send.length;i++)if(t<send[i][0]){const[a,x]=send[i-1],[b,y]=send[i];return x+(y-x)*(t-a)/(b-a)}return 1},full=prog(D.read[0]),wrote=t=>Math.min(1,prog(t)/full);
  const eqAt=(name,t)=>{const c=clone(EQ[name]);for(const e of D.edit??[]){if((e.eq??'warm')!==name)continue;const b=[c[e.band??0]],x=e.undo?0:Math.min(1,Math.max(0,(t-e.t0)/(e.t1-e.t0)));if(t<e.t0)continue;if(e.undo){const y=settle(t,e.t0,.42);b[0].f=e.f0+(e.f1-e.f0)*y;b[0].g=e.g0+(e.g1-e.g0)*y}else{b[0].f=e.f0*(e.f1/e.f0)**x;b[0].g=e.g0+(e.g1-e.g0)*x}}return c};
- const resp=(name,t)=>{const a=new Float32Array(N+1);for(const b of eqAt(name,t))for(let i=0;i<=N;i++)a[i]+=gainAt(b,FQ[i]);return a};
+ const resp=(name,t)=>{const a=new Float32Array(N+1);for(const b of eqAt(name,t)){const r=bandOf(b,FQ);for(let i=0;i<=N;i++)a[i]+=r[i]}return a};
  const lane=(key,t)=>{let k=0;D.wave.forEach((w,i)=>{if(w[key]!==undefined&&t>=w.t)k=i});const now=D.wave[k],pr=D.wave.slice(0,k).filter(w=>w[key]!==undefined).at(-1),y=pr?settle(t,now.t,.55):1,a=resp(now[key],t);if(y===1||!pr)return a;const b=resp(pr[key],t);return a.map((x,i)=>b[i]+(x-b[i])*y)};
  const memo=new Map(),phoneEq=t=>{const k=Math.round(t*120);let r=memo.get(k);if(!r){if(memo.size>900)memo.clear();r=lane('phone',k/120);memo.set(k,r)}return r};
  let sent=null;const final=()=>D.sent?sent??=resp(D.sent,s1):phoneEq(s1);
@@ -48,7 +54,7 @@ const classic=(root,D)=>{
  let W=0,H=0,dpr=1,G={},vt=0,vw=0;const face=getComputedStyle(root).fontFamily;
  const box=e=>{const a=e.getBoundingClientRect(),b=root.getBoundingClientRect();return{x:a.left-b.left,y:a.top-b.top,w:a.width,h:a.height}};
  const layout=()=>{W=root.clientWidth;H=root.clientHeight;if(!W)return;dpr=Math.min(3,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;const p=box(phone),g=box(gear),wide=g.x>p.x+p.w;
-  G=wide?{x0:p.x+p.w-26,x1:W+8,y:H*.35,db:H*.0215,wide,p,g}:{x0:-4,x1:W+4,y:p.y+p.h+58,db:4.6,wide,p,g};G.txt=Math.max(...[...root.querySelectorAll('.cf-sub')].map(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().right-root.getBoundingClientRect().left}));draw()};
+  G=wide?{x0:p.x+p.w-26,x1:W+8,y:H*.35,db:H*.0215,wide,p,g}:{x0:-4,x1:W+4,y:p.y+p.h+66,db:4.6,wide,p,g};G.txt=Math.max(...[...root.querySelectorAll('.cf-sub')].map(e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().right-root.getBoundingClientRect().left}));draw()};
  // a cable from the phone's port to the DAC, for a film that starts with plugging in
  const PL=D.plug,live=t=>PL?ease(t,PL.t1,PL.t1+.55):1;
  const cable=(t,k)=>{const g=D.gear[0],m=G.p.w/300,hit=settle(t,PL.t1-.42,.42),off=(1-hit)*(G.wide?46:74)*m,px=G.p.x+G.p.w/2,py=G.p.y+G.p.h+off,ux=G.g.x+G.g.w*g.usb[0],uy=G.g.y+G.g.w*g.usb[1],hw=36*m,hh=(G.wide?34:28)*m,a=ease(t,PL.t0,PL.t0+.35);if(!a)return;
@@ -93,14 +99,14 @@ const classic=(root,D)=>{
   if(D.dots&&t>D.dots.t&&t<(D.dots.t1??1e9))for(const q of dots){const z=settle(t,D.dots.t+q.i*.05,.45);if(z<=0)continue;const m=ease(t,q.at,q.at+.7),gap=(G.wide?19:11)/(G.x1-G.x0),u0=q.u+q.off*gap,u=u0+(q.to-u0)*m,n=Math.min(N,Math.max(0,Math.round(u*N))),y=G.y-(ph[n]+(dac[n]-ph[n])*m)*G.db,R=(G.wide?7.5:4.6)*Math.max(.01,z)*(1+.6*Math.sin(Math.PI*m)*(q.off||q.lead?1:.5)),hot=t>q.at+.12;
     cx.beginPath();cx.arc(G.x0+(G.x1-G.x0)*u,y,R,0,7);cx.fillStyle=hot?'#f07a3a':'#fff';cx.fill();cx.lineWidth=G.wide?3:2;cx.strokeStyle=hot?'#fff':'#1d1b19';cx.stroke()}
   // the seconds of the send, at real speed
-  if(D.clock&&t>D.clock.t0-.3){const C=D.clock,a=ease(t,C.t0-.3,C.t0),q=(Math.min(C.t1,Math.max(C.t0,t))-C.t0).toFixed(1),end=t>=C.t1?Math.exp(-(t-C.t1)*2.6):0,z=G.wide?W<1000?42:58:30,wd=[...q].reduce((m,c)=>m+(c==='.'?z*.26:z*.6),0)+z*.36,x=G.wide?G.x0+48:W-14-wd,y=G.wide?Math.min(G.y+118*H/820,PL?G.g.y+G.g.w*D.gear[0].usb[1]-48:1e9):G.g.y+G.g.h*.62;cx.globalAlpha=a;cx.textBaseline='alphabetic';cx.textAlign='center';cx.font=`500 ${z}px ${face}`;cx.fillStyle=end>.02?`rgb(${29+211*end|0},${27+95*end|0},${25+33*end|0})`:'#1d1b19';let X=x;for(const c of q){const w=c==='.'?z*.26:z*.6;cx.fillText(c,X+w/2,y);X+=w}cx.textAlign='left';cx.font=`500 ${z*.5}px ${face}`;cx.fillText('s',X+z*.1,y);cx.fillStyle='#8d867e';T.clock.split('|').forEach((q,i)=>{let f=G.wide?13:11.5;cx.font=`600 ${f}px ${face}`;if(G.wide)cx.fillText(q,x+2,y+24+i*18);else{const w=cx.measureText(q).width;if(w>122)cx.font=`600 ${f*122/w}px ${face}`;cx.textAlign='right';cx.fillText(q,W-14,y+17+i*15);cx.textAlign='left'}});cx.globalAlpha=1}
+  if(D.clock&&t>D.clock.t0-.3){const C=D.clock,a=ease(t,C.t0-.3,C.t0),q=(Math.min(C.t1,Math.max(C.t0,t))-C.t0).toFixed(1),end=t>=C.t1?Math.exp(-(t-C.t1)*2.6):0,z=G.wide?W<1000?42:58:30,wd=[...q].reduce((m,c)=>m+(c==='.'?z*.26:z*.6),0)+z*.36,x=G.wide?G.x0+48:W-14-wd,y=G.wide?Math.min(G.y+118*H/820,PL?G.g.y+G.g.w*D.gear[0].usb[1]-48:1e9):G.g.y+G.g.h*.62;cx.globalAlpha=a;cx.textBaseline='alphabetic';cx.textAlign='center';cx.font=`500 ${z}px ${face}`;cx.fillStyle=end>.02?`rgb(${29+211*end|0},${27+95*end|0},${25+33*end|0})`:'#1d1b19';let X=x;for(const c of q){const w=c==='.'?z*.26:z*.6;cx.fillText(c,X+w/2,y);X+=w}cx.textAlign='left';cx.font=`500 ${z*.5}px ${face}`;cx.fillText('s',X+z*.1,y);cx.fillStyle='#6b655e';T.clock.split('|').forEach((q,i)=>{let f=G.wide?13:11.5;cx.font=`600 ${f}px ${face}`;if(G.wide)cx.fillText(q,x+2,y+24+i*18);else{const w=cx.measureText(q).width;if(w>122)cx.font=`600 ${f*122/w}px ${face}`;cx.textAlign='right';cx.fillText(q,W-14,y+17+i*15);cx.textAlign='left'}});cx.globalAlpha=1}
   // names, only while the two curves differ
   let diff=0;for(let i=0;i<=N;i++)diff=Math.max(diff,Math.abs(ph[i]-dac[i]));const show=ease(diff,.6,2)*(s>0&&!done?1-ease(s,.5,.9):1);
   cx.font=`600 ${G.wide?15:12.5}px ${face}`;cx.textBaseline='middle';const lx=G.wide?G.x0+48:14,i0=G.wide?9:4;
   if(show*live(t)>.02&&G.wide&&!both){cx.globalAlpha=show;const tag=(s,y,c)=>{const w=cx.measureText(s).width;cx.fillStyle='#ffffffe8';cx.beginPath();cx.roundRect(lx-8,y-13,w+30,26,9);cx.fill();cx.fillStyle=c;cx.beginPath();cx.arc(lx+3,y,4.5,0,7);cx.fill();cx.fillStyle='#1d1b19';cx.fillText(s,lx+14,y+1)};const own=(D.tags??[]).find(g=>t>=g.t0&&t<g.t1);tag(own?T[own.name]:T.onPhone,G.y-ph[i0]*G.db-26,'#1d1b19');tag(D.gear[cur].tag,G.y-dac[i0]*G.db+24,'#f07a3a');cx.globalAlpha=1}
-  const named=D.legend&&!G.wide&&!both?show*live(t):0;if(named>.02){cx.globalAlpha=named;[[T.onPhone,14,'#1d1b19'],[D.gear[cur].tag,W-32-cx.measureText(D.gear[cur].tag).width,'#f07a3a']].forEach(([s,x,c])=>{cx.fillStyle=c;cx.beginPath();cx.arc(x+3,G.y-46,4.5,0,7);cx.fill();cx.fillStyle='#1d1b19';cx.fillText(s,x+14,G.y-45)});cx.globalAlpha=1}
-  if(both>.02){cx.globalAlpha=both;const put=(s,x,y,c)=>{const w=cx.measureText(s).width;cx.fillStyle='#ffffffe8';cx.beginPath();cx.roundRect(x-8,y-13,w+30,26,9);cx.fill();cx.fillStyle=c;cx.beginPath();cx.arc(x+3,y,4.5,0,7);cx.fill();cx.fillStyle='#1d1b19';cx.fillText(s,x+14,y+1);return w+30};if(G.wide){const x=G.x0+(G.x1-G.x0)*.6;put(T[PR.phone],x,G.y+86,'#1d1b19');put(T[PR.dac],x,G.y+116,'#f07a3a');if(PR.gap){cx.fillStyle='#1d1b19';cx.font=`500 46px ${face}`;cx.textBaseline='alphabetic';cx.fillText(PR.gap,x-3,G.y+182);cx.font=`600 13px ${face}`;cx.fillStyle='#8d867e';cx.fillText(T.gap,x,G.y+204);cx.textBaseline='middle'}}else{const w=cx.measureText(T[PR.phone]).width+30;const x=Math.max(14,(W-w-cx.measureText(T[PR.dac]).width-40)/2);put(T[PR.phone],x,G.y-46,'#1d1b19');put(T[PR.dac],x+w+6,G.y-46,'#f07a3a');if(PR.gap){const X=W-14,y=G.g.y+G.g.h*.72;cx.textAlign='right';cx.fillStyle='#1d1b19';cx.font=`500 28px ${face}`;cx.textBaseline='alphabetic';cx.fillText(PR.gap,X,y);cx.font=`600 11.5px ${face}`;cx.fillStyle='#8d867e';cx.fillText(T.gap,X,y+17);cx.textBaseline='middle';cx.textAlign='left'}}cx.globalAlpha=1}
-  cx.fillStyle='#8d867e';cx.font=`600 ${G.wide?13:11.5}px ${face}`;const ty=G.wide?H*.045+14:G.y-46;if(G.wide||!(D.apps&&t>D.apps)&&!both&&!named)[[T.bass,.13],[T.voice,PL&&!G.wide?.67:.55],[T.treble,.86]].forEach(([s,u])=>{cx.textAlign='center';cx.fillText(s,G.x0+(G.x1-G.x0)*u,ty)});cx.textAlign='left';
+  const named=D.legend&&!G.wide&&!both?show*live(t):0;if(named>.02){cx.globalAlpha=named;[[T.onPhone,14,'#1d1b19'],[D.gear[cur].tag,W-32-cx.measureText(D.gear[cur].tag).width,'#f07a3a']].forEach(([s,x,c])=>{cx.fillStyle=c;cx.beginPath();cx.arc(x+3,G.y-54,4.5,0,7);cx.fill();cx.fillStyle='#1d1b19';cx.fillText(s,x+14,G.y-53)});cx.globalAlpha=1}
+  if(both>.02){cx.globalAlpha=both;const put=(s,x,y,c)=>{const w=cx.measureText(s).width;cx.fillStyle='#ffffffe8';cx.beginPath();cx.roundRect(x-8,y-13,w+30,26,9);cx.fill();cx.fillStyle=c;cx.beginPath();cx.arc(x+3,y,4.5,0,7);cx.fill();cx.fillStyle='#1d1b19';cx.fillText(s,x+14,y+1);return w+30};if(G.wide){const x=G.x0+(G.x1-G.x0)*.6;put(T[PR.phone],x,G.y+86,'#1d1b19');put(T[PR.dac],x,G.y+116,'#f07a3a');if(PR.gap){cx.fillStyle='#1d1b19';cx.font=`500 46px ${face}`;cx.textBaseline='alphabetic';cx.fillText(PR.gap,x-3,G.y+182);cx.font=`600 13px ${face}`;cx.fillStyle='#6b655e';cx.fillText(T.gap,x,G.y+204);cx.textBaseline='middle'}}else{const w=cx.measureText(T[PR.phone]).width+30;const x=Math.max(14,(W-w-cx.measureText(T[PR.dac]).width-40)/2);put(T[PR.phone],x,G.y-46,'#1d1b19');put(T[PR.dac],x+w+6,G.y-46,'#f07a3a');if(PR.gap){const X=W-14,y=G.g.y+G.g.h*.72;cx.textAlign='right';cx.fillStyle='#1d1b19';cx.font=`500 28px ${face}`;cx.textBaseline='alphabetic';cx.fillText(PR.gap,X,y);cx.font=`600 11.5px ${face}`;cx.fillStyle='#6b655e';cx.fillText(T.gap,X,y+17);cx.textBaseline='middle';cx.textAlign='left'}}cx.globalAlpha=1}
+  cx.fillStyle='#6b655e';cx.font=`600 ${G.wide?13:11.5}px ${face}`;const ty=G.wide?H*.045+14:G.y-54;if(G.wide||!(D.apps&&t>D.apps)&&!both&&!named)[[T.bass,.13],[T.voice,PL&&!G.wide?.67:.55],[T.treble,.86]].forEach(([s,u])=>{cx.textAlign='center';cx.fillText(s,G.x0+(G.x1-G.x0)*u,ty)});cx.textAlign='left';
   // page state
   const fo=(D.focus??[]).find(f=>t>=f.t0&&t<f.t1);lens.classList.toggle('in',!!fo);
   if(fo){const r=PART[fo.on],pv=box(v),w=(r[2]-r[0])*pv.w,h=(r[3]-r[1])*pv.h,x=pv.x+r[0]*pv.w,y=pv.y+r[1]*pv.h,z=Math.min(r[G.wide?4:5],(W-16)/w);
@@ -110,12 +116,12 @@ const classic=(root,D)=>{
    zx.imageSmoothingQuality='high';if(v.readyState>1)zx.drawImage(v,r[0]*v.videoWidth,r[1]*v.videoHeight,(r[2]-r[0])*v.videoWidth,(r[3]-r[1])*v.videoHeight,0,0,zoom.width,zoom.height)}
   else if(zoomed){zoomed=null;zoom.classList.remove('in');zoom.style.transform='none'}
   imgs.forEach((im,i)=>{im.className=PL&&t<PL.t0?'':i===cur?'in':i<cur?'gone':''});
-  let c=0;D.chapters.forEach((x,i)=>{if(t>=x.t-.02)c=i});steps.forEach((b,i)=>{const on=i===c;if(on!==b.hasAttribute('aria-current')){on?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');if(on&&b.parentNode.parentNode.scrollWidth>b.parentNode.parentNode.clientWidth)b.parentNode.parentNode.scrollTo({left:b.parentNode.offsetLeft-b.parentNode.parentNode.offsetLeft-16,behavior:calm.matches?'auto':'smooth'})}b.classList.toggle('past',i<c);if(on){const e=D.chapters[i+1]?.t??D.length;b.style.setProperty('--f',Math.min(100,(t-D.chapters[i].t)/(e-D.chapters[i].t)*100)+'%')}});
+  let c=0;D.chapters.forEach((x,i)=>{if(t>=x.t-.02)c=i});steps.forEach((b,i)=>{const on=i===c;if(on!==b.hasAttribute('aria-current')){on?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');if(on&&b.parentNode.parentNode.scrollWidth>b.parentNode.parentNode.clientWidth)b.parentNode.parentNode.scrollTo({left:b.parentNode.offsetLeft-b.parentNode.parentNode.offsetLeft-parseFloat(getComputedStyle(b.parentNode.parentNode).paddingLeft),behavior:calm.matches?'auto':'smooth'})}b.classList.toggle('past',i<c);if(on){const e=D.chapters[i+1]?.t??D.length;b.style.setProperty('--f',Math.min(100,(t-D.chapters[i].t)/(e-D.chapters[i].t)*100)+'%')}});
  };
  const idle=()=>root.classList.toggle('waits',v.paused&&v.currentTime<.05);for(const e of ['play','pause','seeked','loadeddata'])v.addEventListener(e,idle);
- let raf=0;const loop=()=>{raf=0;if(root.hidden)return;draw();raf=requestAnimationFrame(loop)},wake=()=>{if(!raf&&!root.hidden)raf=requestAnimationFrame(loop)};
+ const wake=pulse(root,()=>v,draw,calm.matches?0:30);
  const tr=v.textTracks[0];tr.mode='hidden';const cue=()=>{cap.textContent=[...(tr.activeCues??[])].map(c=>c.text).join(' ')};tr.addEventListener('cuechange',cue);
- const play=()=>{if(v.ended)v.currentTime=0;return v.play().catch(()=>{pp.textContent=T.play;idle()})};
+ const play=()=>{if(v.error)v.load();if(v.ended)v.currentTime=0;return v.play().catch(()=>{pp.textContent=T.play;idle()})};
  v.addEventListener('play',()=>{pp.textContent=T.pause;wake()});v.addEventListener('pause',()=>{pp.textContent=v.ended?T.again:T.play});v.addEventListener('seeked',draw);
  pp.onclick=phone.onclick=()=>v.paused?play():v.pause();
  q('.cf-snd').onclick=e=>{v.muted=!v.muted;e.currentTarget.setAttribute('aria-pressed',!v.muted)};q('.cf-cc').onclick=e=>{const off=root.classList.toggle('nocap');e.currentTarget.setAttribute('aria-pressed',!off)};
@@ -130,7 +136,7 @@ const classic=(root,D)=>{
    cam [{t,d,z,v}]: from second t, over d seconds, the phone goes to size z (0 whole phone, 1 its screen about 410 px wide) and shows its top (v 0) or bottom (v 1); p instead of v: the phone's lower edge stands at that share of the stage's height; o: that share of the phone is above the frame.
    rings [[kind,t,[x,y],end]]: a finger on the screen, in pixels of the recording. layers [names]: drawings from film-<name>.js, window.ContourLayers[name]={own,gear,place(S),under(S),over(S),top(S)}; place may move the DAC (S.gear) and its logo (S.ax, S.ay); own: it draws the two curves itself; gear: it draws the DAC itself; top draws above the phone, on S.top. */
 const BASE=(document.currentScript?.src??'').replace(/[^/]*$/,''),CROP={x:10,y:176,w:1260,h:2590};
-const layerFile=n=>new Promise((ok,no)=>{if(window.ContourLayers?.[n])return ok();const s=document.createElement('script');s.src=`${BASE}film-${n}.js`;s.onload=ok;s.onerror=no;document.head.append(s)});
+const layerFile=n=>new Promise(ok=>{if(window.ContourLayers?.[n])return ok();const s=document.createElement('script');s.src=`${BASE}film-${n}.js`;s.onload=s.onerror=ok;document.head.append(s)});
 const big=(root,D)=>{
  const T=D.text,esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),M=model(D,360),{EQ,s0,s1,prog,resp,phoneEq,lane,final,N,FQ}=M;
  root.classList.add('cf','cf-big');root.classList.toggle('cf-file',!!D.file);
@@ -138,19 +144,21 @@ const big=(root,D)=>{
  root.innerHTML=`<div class="cf-phone"><div class="cf-glass"><div class="cf-bar" aria-hidden="true"><span>12:30</span><svg viewBox="0 0 60 14" fill="currentColor"><path d="M0 12h3V8.5H0zM4.5 12h3V6h-3zM9 12h3V3.5H9zM13.5 12h3V1h-3zM27 12.5 19.6 5.1a10.5 10.5 0 0 1 14.8 0z"/><rect x="39" y="2.5" width="18" height="9" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="41" y="4.5" width="11.5" height="5" rx="1.2"/></svg></div><div class="cf-view">${D.file?'':`<video playsinline preload="none" poster="${D.poster}" src="${D.src}" aria-label="${esc(D.description)}"><track kind="captions" srclang="${D.lang??'en'}" label="${esc(T.captions)}" src="${D.vtt}"></video>`}<canvas class="cf-pic" aria-hidden="true"></canvas><i class="cf-tap"></i></div></div><img class="cf-body" src="${D.body??BASE+'../media/film-phone.webp'}" alt=""></div><div class="cf-sheet"></div><canvas class="cf-draw" aria-hidden="true"></canvas><canvas class="cf-top" aria-hidden="true"></canvas><div class="cf-head"><p class="cf-title" role="heading" aria-level="3">${esc(D.title)}</p><p class="cf-sub">${esc(D.subtitle)}</p></div><p class="cf-cap" aria-hidden="true"></p><div class="cf-foot"><div class="cf-ctl"><button type="button" class="cf-pp ic" aria-label="${esc(T.play)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.5v13l10.500-6.500z"/><path class="st" d="M8.500 6v12M15.500 6v12"/></svg></button><button type="button" class="cf-snd ic" aria-pressed="true" aria-label="${esc(T.sound)}">${ICON.play}</button><button type="button" class="cf-cc ic" aria-pressed="true" aria-label="${esc(T.captions)}">${ICON.cc}</button></div><ol class="cf-steps" aria-label="${esc(T.chapters)}">${D.chapters.map(c=>`<li><button type="button">${esc(c.label)}</button></li>`).join('')}</ol></div><button type="button" class="cf-x ic" aria-label="${esc(T.close)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>${D.gear.map(g=>`<img class="cf-dac" src="${g.src}" alt="${esc(g.alt)}">`).join('')}${D.next?`<div class="cf-next" hidden><button type="button">${esc(D.next.label)}</button></div>`:''}`;
  const q=s=>root.querySelector(s),v=q('video'),cv=q('.cf-draw'),tv=q('.cf-top'),cx=cv.getContext('2d'),phone=q('.cf-phone'),pic=picture(v,q('.cf-pic')),tap=q('.cf-tap'),cap=q('.cf-cap'),pp=q('.cf-pp'),steps=[...root.querySelectorAll('.cf-steps button')],imgs=[...root.querySelectorAll('.cf-dac')];
  const calm=matchMedia('(prefers-reduced-motion:reduce)'),layers=()=>(D.layers??[]).map(n=>window.ContourLayers?.[n]).filter(Boolean);
- let clock=D.file?0:null,shot=null,dpr=1,vt=0,vw=0,B={};
- const RATIO=2.1290,S={cx,D,T,M,N,FQ,EQ,resp,prog,s0,s1,ease,settle,gainAt,CROP,imgs,G:{},ink:'#1d1b19',acc:'#f07a3a',dim:'#8d867e',soft:'#d9d3cc'};
+ let clock=D.file?0:null,shot=null,dpr=1,vt=0,vw=0,B={},stood='',sized=true;
+ const RATIO=2.1290,S={cx,D,T,M,N,FQ,EQ,resp,prog,s0,s1,ease,settle,gainAt,bandOf,CROP,imgs,G:{},ink:'#1d1b19',acc:'#f07a3a',dim:'#6b655e',soft:'#d9d3cc'};
  const mix=(a,b,x)=>a+(b-a)*x,soft=x=>{x=Math.min(1,Math.max(0,x));return x*x*x*(x*(6*x-15)+10)};
  // v names a height by the phone's own top and bottom, p puts its lower edge at a share of the stage's height, o cuts a share of its top; all end as a place in pixels, so one glides into the other
  const cam=t=>{const go=(first,step)=>{let a=first;for(const k of D.cam.slice(1)){if(t<k.t)break;a=mix(a,step(k),calm.matches?1:soft((t-k.t)/k.d))}return a},z=go(D.cam[0].z,k=>k.z),w=B.whole*(B.near/B.whole)**z,h=w*RATIO,top=k=>k.o!==undefined?-k.o*h:k.p!==undefined?k.p*(B.wide?B.H:B.top)-h:B.y-Math.max(0,h-B.h)*k.v;return{w,h,y:go(top(D.cam[0]),top)}};
  // sizes: B.whole and B.near are the phone's width in the two framings, B.area the part of the stage the phone may use
- const layout=()=>{const W=root.clientWidth;if(!W)return;dpr=D.file?devicePixelRatio:Math.min(3,devicePixelRatio||1);const wide=W>=900,vh=D.file?1e4:innerHeight;
-  if(wide){const H=D.file?root.clientHeight:Math.round(Math.max(600,Math.min(720,vh-56)));if(!D.file)root.style.height=H+'px';const whole=(H-48-(D.room??0))/RATIO,near=Math.max(whole*1.36,Math.min(448,W*.36));B={W,H,wide,whole,near,x:36,y:24,h:H-48,xr:36+near+44};S.k=1}
-  else{const h=Math.round(Math.min(W*.9,vh*.44,420)),low=W>600?270:232;B={W,H:0,wide,whole:(h-22-(D.room??0)*.6)/RATIO,near:Math.min(W-36,430),x:0,y:16,h:h-22,top:h,low,xr:16};S.k=.8;root.style.height='auto';root.style.setProperty('--top',h+low+'px');B.H=root.clientHeight;q('.cf-sheet').style.top=h+'px'}
-  root.classList.toggle('stack',!wide);root.style.setProperty('--xr',B.xr+'px');cv.width=Math.round(W*dpr);cv.height=Math.round(B.H*dpr);cv.style.width=W+'px';cv.style.height=B.H+'px';draw()};
- const place=t=>{const{w,h,y}=cam(t),x=B.wide?B.x:(B.W-w)/2;phone.style.cssText=`left:${x.toFixed(3)}px;top:${y.toFixed(3)}px;--ph:${w.toFixed(3)}px`;S.phone={x,y,w,h,port:{x:x+w/2,y:y+h}};
+ // a phone's address bar comes and goes while the page scrolls; that alone must not change the stage's height
+ const touch=matchMedia('(pointer:coarse)');let tall=0;
+ const layout=()=>{const W=Math.ceil(root.getBoundingClientRect().width);if(!W)return;dpr=D.file?devicePixelRatio:Math.min(3,devicePixelRatio||1);if(W!==B.W||!touch.matches)tall=innerHeight;const wide=W>=900,vh=D.file?1e4:tall;
+  if(wide){const H=D.file?root.clientHeight:Math.round(Math.max(600,Math.min(720,vh-56)));if(!D.file)root.style.height=H+'px';const whole=(H-48-(D.room??0))/RATIO,near=Math.max(whole*1.06,Math.min(Math.max(whole*1.36,Math.min(448,W*.36)),(W-36)*.384));root.classList.toggle('snug',W<1040);B={W,H,wide,whole,near,x:36,y:24,h:H-48,xr:36+near+44};S.k=1}
+  else{const h=Math.round(Math.min(W*.9,vh*.44,420)),low=Math.min(W>600?270:232,Math.max(150,vh*.42));B={W,H:0,wide,whole:(h-22-(D.room??0)*.6)/RATIO,near:Math.min(W-36,430),x:0,y:16,h:h-22,top:h,low,xr:16};S.k=.8;root.style.height='auto';root.style.setProperty('--top',h+low+'px');B.H=root.clientHeight;q('.cf-sheet').style.top=h+'px'}
+  root.classList.toggle('stack',!wide);root.style.setProperty('--xr',B.xr+'px');cv.width=Math.round(W*dpr);cv.height=Math.round(B.H*dpr);cv.style.width=W+'px';cv.style.height=B.H+'px';sized=true;draw()};
+ const place=t=>{const{w,h,y}=cam(t),x=B.wide?B.x:(B.W-w)/2;S.phone={x,y,w,h,port:{x:x+w/2,y:y+h}};
   S.G=B.wide?{x0:x+w-24,x1:B.W+8,y:B.H*.385,db:B.H*.0195}:{x0:-4,x1:B.W+4,y:B.top+B.low*.39,db:B.low*.0295};
-  const gw=B.wide?Math.min(430,(B.W-B.xr)*.62):Math.min(250,B.W*.6);S.gear=B.wide?{x:B.W-gw*.94-6,y:B.H*.735-gw*.375,w:gw}:{x:B.W-gw*.93,y:B.top+B.low*.80-gw*.375,w:gw}};
+  const gw=B.wide?Math.min(430,(B.W-B.xr)*.62):Math.min(250,B.W*.6);S.gear=B.wide?{x:B.W-gw*.94-6,y:B.H*(B.W<1040?.67:.735)-gw*.375,w:gw}:{x:B.W-gw*.93,y:B.top+B.low*.80-gw*.375,w:gw}};
  const line=(a,off=0,k=1,from=0,to=1)=>{const G=S.G;cx.beginPath();const i0=Math.max(0,Math.floor(from*N)),i1=Math.min(N,Math.ceil(to*N));for(let i=i0;i<=i1;i++){const u=Math.min(to,Math.max(from,i/N)),x=G.x0+(G.x1-G.x0)*u,y=G.y+off-a[i]*G.db*k;i>i0?cx.lineTo(x,y):cx.moveTo(x,y)}};
  const at=(a,u)=>{const p=Math.min(1,Math.max(0,u))*N,i=Math.min(N-1,Math.floor(p));return a[i]+(a[i+1]-a[i])*(p-i)};
  Object.assign(S,{line,at,mix,soft,U:f=>Math.log(f/20)/Math.log(1000),X:f=>S.G.x0+(S.G.x1-S.G.x0)*S.U(f),Xu:u=>S.G.x0+(S.G.x1-S.G.x0)*u,Y:d=>S.G.y-d*S.G.db,
@@ -162,32 +170,32 @@ const big=(root,D)=>{
   zero(a=1){cx.save();cx.globalAlpha*=a;cx.strokeStyle=S.soft;cx.lineWidth=1;cx.setLineDash([2,6]);cx.beginPath();cx.moveTo(S.G.x0,S.G.y);cx.lineTo(S.G.x1,S.G.y);cx.stroke();cx.restore()}});
  const now=()=>{if(clock!==null)return clock;const c=v.currentTime;if(v.paused)return c;const n=performance.now();if(c!==vt){vt=c;vw=n}return c+Math.min(.05,(n-vw)/1000)};
  const cues=()=>D.cues?.filter(c=>S.t>=c[0]&&S.t<c[1]).map(c=>c[2]).join(' ')??[...(v?.textTracks[0]?.activeCues??[])].map(c=>c.text).join(' ');
- const draw=()=>{if(!B.W)return;const t=S.t=now();S.W=B.W;S.H=B.H;S.wide=B.wide;S.xr=B.xr;S.calm=calm.matches;S.face=getComputedStyle(root).fontFamily;S.cur=D.gear.reduce((m,g,i)=>t>=(g.t??0)?i:m,0);place(t);pic(shot??v,dpr);
-  const L=layers();S.ax=S.ay=null;for(const l of L)l.place?.(S);const G=S.G,aim=D.gear[S.cur].aim,s=prog(t),done=t>=s1-.01;S.ax??=S.gear.x+S.gear.w*aim[0];S.ay??=S.gear.y+S.gear.w*aim[1];
+ const draw=()=>{if(!B.W)return;const t=S.t=now();S.W=B.W;S.H=B.H;S.wide=B.wide;S.xr=B.xr;S.near=B.near;S.whole=B.whole;S.calm=calm.matches;S.face=getComputedStyle(root).fontFamily;S.cur=D.gear.reduce((m,g,i)=>t>=(g.t??0)?i:m,0);place(t);const L=layers();S.ax=S.ay=null;for(const l of L)l.place?.(S);const css=`left:${S.phone.x.toFixed(3)}px;top:${S.phone.y.toFixed(3)}px;--ph:${S.phone.w.toFixed(3)}px`,moved=css!==stood||sized;if(moved){phone.style.cssText=stood=css;sized=false}pic(shot??v,dpr,moved);const G=S.G,aim=D.gear[S.cur].aim,s=prog(t),done=t>=s1-.01;S.ax??=S.gear.x+S.gear.w*aim[0];S.ay??=S.gear.y+S.gear.w*aim[1];
   cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,B.W,B.H);cx.lineJoin=cx.lineCap='round';cx.globalAlpha=1;
   S.ph=phoneEq(t);S.dacOld=lane('dac',t);S.dacNew=final();const own=L.some(l=>l.own);
-  for(const l of L){cx.save();l.under?.(S);cx.restore()}
+  if(!L.some(l=>l.covers?.(S)))for(const l of L){cx.save();l.under?.(S);cx.restore()}
   if(!own){S.echoes();S.zero();line(S.ph);cx.strokeStyle=S.ink;cx.lineWidth=B.wide?3.6:2.8;cx.stroke();const f=s*1.08-.04,a=done?S.dacNew:s?S.dacOld.map((x,i)=>x+(S.dacNew[i]-x)*ease(f-i/N,-.035,.035)):S.dacOld;line(a);cx.strokeStyle=S.acc;cx.lineWidth=B.wide?5:3.8;cx.stroke()}
   if(L.some(l=>l.gear));else if(S.cur&&t<D.gear[S.cur].t+.8){const o=soft((t-D.gear[S.cur].t)/.34),n=soft((t-D.gear[S.cur].t-.28)/.5);S.dac(S.cur-1,1-o,-60*o*S.k);S.dac(S.cur,n,80*(1-n)*S.k)}else S.dac();for(const l of L){cx.save();l.over?.(S);cx.restore()}
   if(L.some(l=>l.top)){const x=S.top=tv.getContext('2d');if(tv.width!==cv.width||tv.height!==cv.height){tv.width=cv.width;tv.height=cv.height;tv.style.width=cv.style.width;tv.style.height=cv.style.height}x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,B.W,B.H);for(const l of L){x.save();l.top?.(S);x.restore()}}
   // the finger
   const r=(D.rings??[]).find(r=>t>=r[1]&&t<(r[0]==='tap'?r[1]+.5:r[3]));if(r){const u=t-r[1],end=r[0]==='tap'?.5:r[3]-r[1],a=Math.min(1,u/.1)*Math.min(1,(end-u)/.2),k=r[0]==='tap'?1.18-.3*soft(u/.14)+.42*soft((u-.2)/.3):1.18-.2*soft(u/.16);let[x,y]=r[2];if(r[0]==='drag'){const[[ta,xa,ya],[tb,xb,yb]]=r[2],p=Math.min(1,Math.max(0,(t-ta)/(tb-ta)));x=mix(xa,xb,p);y=mix(ya,yb,p)}
-   tap.style.cssText=`display:block;left:${((x-CROP.x)/CROP.w*100).toFixed(3)}%;top:${((y-CROP.y)/CROP.h*100).toFixed(3)}%;opacity:${a.toFixed(3)};transform:translate(-50%,-50%) scale(${k.toFixed(3)})`}else tap.style.display='none';
+   tap.style.cssText=`display:block;left:${((x-CROP.x)/CROP.w*100).toFixed(3)}%;top:${((y-CROP.y)/CROP.h*100).toFixed(3)}%;opacity:${a.toFixed(3)};transform:translate(-50%,-50%) scale(${k.toFixed(3)})`}else if(tap.style.display!=='none')tap.style.display='none';
   const said=cues();if(cap.textContent!==said)cap.textContent=said;
-  let c=0;D.chapters.forEach((x,i)=>{if(t>=x.t-.02)c=i});steps.forEach((b,i)=>{const e=D.chapters[i+1]?.t??D.length,f=i<c?1:i>c?0:Math.min(1,(t-D.chapters[i].t)/(e-D.chapters[i].t));b.style.setProperty('--f',(f*100).toFixed(2)+'%');if((i===c)!==b.hasAttribute('aria-current'))i===c?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});
+  let c=0;D.chapters.forEach((x,i)=>{if(t>=x.t-.02)c=i});steps.forEach((b,i)=>{const e=D.chapters[i+1]?.t??D.length,f=i<c?1:i>c?0:Math.min(1,(t-D.chapters[i].t)/(e-D.chapters[i].t));const p=(f*100).toFixed(2)+'%';if(b.was!==p)b.style.setProperty('--f',b.was=p);if((i===c)!==b.hasAttribute('aria-current'))i===c?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});
  };
- const ready=Promise.all([...(D.layers??[]).map(layerFile),...[...imgs,q('.cf-body')].map(i=>i.decode().catch(()=>{})),document.fonts?.ready]);ready.then(()=>layout());new ResizeObserver(layout).observe(root);
+ const ready=Promise.all([...(D.layers??[]).map(layerFile),...[...imgs,q('.cf-body')].map(i=>i.decode().catch(()=>{})),document.fonts?.ready]);let loaded=false;ready.then(()=>{loaded=true;root.classList.remove('loads');layout()});root.classList.add('loads');new ResizeObserver(layout).observe(root);
  if(D.file)return{ready,length:D.length,at(t,p){clock=t;if(p)shot=p;draw()}};
  addEventListener('resize',layout);
- const idle=()=>root.classList.toggle('waits',v.paused&&v.currentTime<.05),label=()=>{pp.setAttribute('aria-label',v.paused?(v.ended?T.again:T.play):T.pause);pp.classList.toggle('on',!v.paused)};for(const e of ['play','pause','seeked','loadeddata','ended'])v.addEventListener(e,()=>{idle();label();draw()});
- let raf=0;const loop=()=>{raf=0;if(root.hidden)return;draw();if(!v.paused)raf=requestAnimationFrame(loop)},wake=()=>{if(!raf&&!root.hidden)raf=requestAnimationFrame(loop)};v.addEventListener('play',wake);
+ const rests=()=>v.paused&&!root.classList.contains('holds'),idle=()=>root.classList.toggle('waits',rests()&&v.currentTime<.05),label=()=>{pp.setAttribute('aria-label',rests()?(v.ended?T.again:T.play):T.pause);pp.classList.toggle('on',!rests())};for(const e of ['play','pause','seeked','loadeddata','ended'])v.addEventListener(e,()=>{idle();label();draw()});
+ const wake=pulse(root,()=>layers().reduce((s,l)=>l.source?.(S)??s,v),draw);v.addEventListener('play',wake);
  const tr=v.textTracks[0];tr.mode='hidden';tr.addEventListener('cuechange',draw);
- const play=()=>{if(v.ended)v.currentTime=0;return v.play().catch(()=>{idle();label()})};
- pp.onclick=phone.onclick=()=>v.paused?play():v.pause();
+ let held=0;const play=()=>{if(v.error)v.load();if(v.ended)v.currentTime=0;const mine=++held,go=()=>mine===held&&!root.hidden?v.play().catch(()=>{idle();label()}):0,first=v.play();first.catch(()=>{});if(loaded&&!layers().some(l=>l.wait?.(S)))return first.catch(()=>{idle();label()});
+  v.pause();root.classList.add('holds');return ready.then(()=>Promise.race([Promise.all(layers().map(l=>l.wait?.(S))),new Promise(r=>setTimeout(r,4000))])).then(()=>{root.classList.remove('holds');return go()})},stop=()=>{held++;root.classList.remove('holds');v.pause();idle();label()};
+ pp.onclick=phone.onclick=()=>v.paused&&!root.classList.contains('holds')?play():stop();
  q('.cf-snd').onclick=e=>{v.muted=!v.muted;e.currentTarget.setAttribute('aria-pressed',!v.muted)};q('.cf-cc').onclick=e=>{const off=root.classList.toggle('nocap');e.currentTarget.setAttribute('aria-pressed',!off)};
  steps.forEach((b,i)=>b.onclick=()=>{v.currentTime=D.chapters[i].t+.01;play()});
  const nx=q('.cf-next');if(nx){const at=()=>{nx.hidden=!v.ended;root.classList.toggle('over',v.ended)};for(const e of ['ended','play','seeking','emptied'])v.addEventListener(e,at);nx.firstElementChild.onclick=e=>{e.stopPropagation();root.dispatchEvent(new CustomEvent('contour-film-next',{bubbles:true,detail:{id:D.next.id}}))}}
- const api={video:v,ready,open(){root.hidden=false;layout();wake();return play()},close(){v.pause();root.hidden=true},draw};q('.cf-x').onclick=()=>root.dispatchEvent(new Event('filmclose'));
+ const api={video:v,ready,open(){root.hidden=false;layout();wake();return play()},close(){stop();root.hidden=true},draw};q('.cf-x').onclick=()=>root.dispatchEvent(new Event('filmclose'));
  return api};
 window.ContourFilm=(root,D)=>(D.cam?big:classic)(root,D);
 // page: two narrated recordings, each on its own white stage (film-stage.js), built at the first click. One plays at a time.
@@ -208,7 +216,7 @@ if(filmData){
  }
  // After the last frame the stage folds back by itself. The pause leaves time for the last picture and the button of the next film.
  function foldAfter(film,el){
-  const v=film.video,over=()=>now?.film===film&&v.ended;let timer=0;
+  const v=film.video,over=()=>now?.film===film&&v.ended;let timer=0,fade=null;
   const seen=()=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight};
   // Someone read on meanwhile: close it without moving the text under their eyes.
   const leave=()=>{const a=document.elementFromPoint(innerWidth/2,innerHeight/2),top=a?.getBoundingClientRect().top;close();if(a)scrollBy({top:a.getBoundingClientRect().top-top,behavior:'instant'})};
@@ -216,23 +224,27 @@ if(filmData){
    if(!over())return;
    if(!seen())return leave();
    const done=()=>over()?close(true,true):el.getAnimations().forEach(a=>a.cancel());
-   if(still.matches)done();else el.animate([{opacity:1},{opacity:0}],{duration:220,easing:'ease-in',fill:'forwards'}).finished.then(done,()=>{});
+   if(still.matches)done();else{fade=el.animate([{opacity:1},{opacity:0}],{duration:220,easing:'ease-in',fill:'forwards'});fade.finished.then(done,()=>{})}
   };
-  const wait=()=>{clearTimeout(timer);timer=setTimeout(fold,2200)};
+  // someone on the keyboard is reading the button of the next film: the stage waits for them
+  const chosen=()=>el.querySelector('.cf-next')?.contains(document.activeElement)&&document.activeElement.matches(':focus-visible');
+  const wait=()=>{clearTimeout(timer);timer=setTimeout(()=>chosen()?wait():fold(),2200)};
   // Capture: before the stage grows by the button of the next film.
   v.addEventListener('ended',()=>{if(over())seen()?wait():leave()},true);
   el.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&over())wait()}); // on the way to a button
-  for(const e of ['play','seeking','emptied'])v.addEventListener(e,()=>clearTimeout(timer));
+  for(const e of ['keydown','focusin'])el.addEventListener(e,()=>{if(over())wait()});
+  for(const e of ['play','seeking','emptied'])v.addEventListener(e,()=>{clearTimeout(timer);fade?.cancel();fade=null});
  }
  function open(btn){
   const id=btn.dataset.film,el=$('#film-'+id),story=btn.closest('.story');close();
   const y=scrollY,from=story&&btn.closest('.scene').getBoundingClientRect();
   const film=stages[id]??=ContourFilm(el,filmData[id]);
-  now={btn,film,el,story,y,label:story?'':btn.innerHTML};
+  now={btn,film,el,story,y,label:story?'':btn.innerHTML,at:performance.now()};
   btn.setAttribute('aria-expanded','true');story?.classList.add('filming');document.documentElement.classList.add('film-open');
   if(!story)btn.innerHTML=btn.innerHTML.replace(/<path[^>]*>/,'<path d="M1 1h3.6v12H1zM7.4 1H11v12H7.4z"/>').replace(/<\/i>[\s\S]*$/,'</i>'+btn.dataset.hide);
   film.video.currentTime=0;film.open(); // inside the click, so the narrator may speak
-  if(!el.dataset.bound){el.dataset.bound='1';el.addEventListener('filmclose',()=>close(true,true));foldAfter(film,el)}
+  // the second click of a double click belongs to the button that opened the film
+  if(!el.dataset.bound){el.dataset.bound='1';el.addEventListener('click',e=>{if(now&&performance.now()-now.at<400){e.stopPropagation();e.preventDefault()}},true);el.addEventListener('filmclose',()=>close(true,true));foldAfter(film,el)}
   const to=el.getBoundingClientRect(),o={duration:480,easing:'cubic-bezier(.2,.75,.25,1)'};
   if(!still.matches)el.animate(story
    ?[{clipPath:`inset(${Math.max(0,from.top-to.top)}px ${Math.max(0,to.right-from.right)}px ${Math.max(0,to.bottom-from.bottom)}px ${Math.max(0,from.left-to.left)}px round 26px)`},{clipPath:'inset(0 round 26px)'}]
@@ -242,9 +254,9 @@ if(filmData){
  const buttons=[...document.querySelectorAll('[data-film]')];buttons.forEach(b=>b.addEventListener('click',()=>b.getAttribute('aria-expanded')==='true'?close():open(b)));
  document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{if(now?.story)close()}));
  // A click anywhere outside the stage closes the film. composedPath, because the button may have redrawn its label by now.
- document.addEventListener('click',e=>{const path=e.composedPath();if(now&&!path.includes(now.el)&&!path.includes(now.btn))close()});
+ document.addEventListener('click',e=>{const path=e.composedPath();if(now&&performance.now()-now.at>400&&!path.includes(now.el)&&!path.includes(now.btn))close()});
  // Escape belongs to the film only while the focus is on it, its button or nowhere.
- document.addEventListener('keydown',e=>{const f=document.activeElement;if(now&&e.key==='Escape'&&!e.defaultPrevented&&(now.el.contains(f)||f===now.btn||f===document.body))close(true)});
+ document.addEventListener('keydown',e=>{const f=document.activeElement;if(now&&e.key==='Escape'&&!e.defaultPrevented&&(now.el.contains(f)||f===now.btn||f===document.body))close(true,true)});
  // A link to #video opens the film. The browser lets the narrator speak only after a click, so it may wait on Play.
  const linked=()=>{if(location.hash!=='#video'||buttons.length!==1||now)return;open(buttons[0]);const top=()=>now&&scrollTo({top:now.el.getBoundingClientRect().top+scrollY-20,behavior:'instant'});top();setTimeout(top,120)};
  document.readyState==='complete'?linked():addEventListener('load',linked);addEventListener('hashchange',linked);

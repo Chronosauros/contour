@@ -5,7 +5,7 @@
   "use strict";
   if (!window.HTMLElement || !HTMLElement.prototype.showPopover) return;
   var doc = document, root = doc.documentElement;
-  var cur = null, curBtn = null, mode = "", tOpen = 0, tClose = 0, y0 = 0, raf = 0, lastScroll = 0, back = null;
+  var cur = null, curBtn = null, mode = "", tOpen = 0, tClose = 0, y0 = 0, raf = 0, lastScroll = 0, back = null, mx = -1, my = -1, lastEdit = 0, wait = null, vw0 = root.clientWidth;
 
   function cardOf(b) { return doc.getElementById(b.getAttribute("aria-controls")); }
 
@@ -45,6 +45,7 @@
     var c = cardOf(b);
     if (!c) return;
     c.showPopover();
+    c.style.inset = "auto"; c.style.margin = "0";   /* the stylesheet centres a card that has no script */
     b.setAttribute("aria-expanded", "true");
     fitNames(c);
     place(c, b);
@@ -69,18 +70,34 @@
   }
 
   /* mouse: opens after a short delay, stays while the pointer is on the button or the card */
+  function hover(b) {
+    clearTimeout(tClose);
+    if (curBtn === b) return;
+    clearTimeout(tOpen);
+    /* a row sliding under a still pointer while the page scrolls does not open a card */
+    if (Date.now() - lastScroll < 150) return;
+    tOpen = setTimeout(function () { if (Date.now() - lastScroll >= 150) open(b, "hover"); }, 80);
+  }
+  /* sorting and searching move the tiles under a resting pointer: the card waits until the pointer itself moves */
+  function edited() { lastEdit = Date.now(); clearTimeout(tOpen); }
+  doc.addEventListener("input", edited, true);
+  doc.addEventListener("change", edited, true);
+  doc.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse") return;
+    var moved = e.clientX !== mx || e.clientY !== my, b = wait;
+    mx = e.clientX; my = e.clientY;
+    if (!b || !moved || Date.now() - lastEdit < 400) return;
+    wait = null;
+    if (e.target.closest && e.target.closest(".mkb") === b) hover(b);
+  }, { passive: true });
   doc.addEventListener("pointerover", function (e) {
     if (e.pointerType !== "mouse" || !e.target.closest) return;
     var b = e.target.closest(".mkb");
     if (b) {
-      clearTimeout(tClose);
-      if (curBtn === b) return;
-      clearTimeout(tOpen);
-      /* a row sliding under a still pointer while the page scrolls does not open a card */
-      if (Date.now() - lastScroll < 150) return;
-      tOpen = setTimeout(function () { if (Date.now() - lastScroll >= 150) open(b, "hover"); }, 80);
+      if (curBtn !== b && (e.clientX === mx && e.clientY === my || Date.now() - lastEdit < 400)) wait = b; else hover(b);
       return;
     }
+    wait = null;
     var c = e.target.closest(".mcard");
     if (c && c === cur) clearTimeout(tClose);
   });
@@ -117,7 +134,8 @@
   }, true);
 
   doc.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && cur) { e.preventDefault(); close(true); }
+    /* a card opened by the mouse does not take the focus from the field someone types in */
+    if (e.key === "Escape" && cur) { var a = doc.activeElement, own = mode === "pin" || a === curBtn || cur.contains(a); if (own) e.preventDefault(); close(own); }
   });
 
   doc.addEventListener("focusout", function (e) {
@@ -162,7 +180,10 @@
   }
 
   function layout() { fitTiles(); if (cur) { fitNames(cur); place(cur, curBtn); } }
-  window.addEventListener("resize", layout);
+  /* the bars of a phone browser change only the height: the tiles stay as they are */
+  window.addEventListener("resize", function () {
+    if (root.clientWidth !== vw0) { vw0 = root.clientWidth; layout(); } else if (cur) place(cur, curBtn);
+  });
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", layout); else layout();
   window.addEventListener("load", layout);
   if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(layout);

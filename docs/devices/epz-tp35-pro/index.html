@@ -16,9 +16,12 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://contoureq.app/images/og-card-2.0.png">
-<link rel="icon" href="/images/icon-512.png">
+<meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
+<script>try{const m=sessionStorage.getItem("contour-catalog-mode");if(m==="dark"||m==="light")document.documentElement.dataset.mode=m}catch{}</script>
+<link rel="icon" href="/images/icon-128.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
-<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
 <link rel="stylesheet" href="/shared/dac-badges.css">
@@ -30,7 +33,6 @@
 <script defer src="/shared/dac-badges.js"></script>
 <script defer src="/shared/site.js"></script>
 <script defer src="/install/contact.js"></script>
-<script defer src="/install/theme.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -103,10 +105,13 @@
 </defs></svg>
 <div class="mast">
 <header class="wrap bar">
-<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<div class="identity"><a class="word" translate="no" href="/"><img src="/images/icon-128.webp" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
 <nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="#brands">For brands</a></nav>
 <div class="tools"><details class="lang"><summary>EN <svg class="ico"><use href="#chev"/></svg></summary><div><a class="lang-switch" href="/zh/devices/" hreflang="zh-CN" lang="zh-CN">中文</a></div></details><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
+<script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
+try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
+if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
 <main class="dv ordered">
 
 <header class="hero">
@@ -114,7 +119,7 @@
     <h1>EPZ TP35 Pro and Contour</h1>
     <p class="status"><span class="signal" aria-hidden="true"></span>Not supported yet</p>
     <p class="lead">The TP35 Pro is not on our supported list because we have not tested it ourselves. You can still try it: plug it in, run TEST EQ in Contour and tap ADD TO CONTOUR. Owners' reports show the safe write test passed. Nobody has confirmed yet that the EQ stays after unplugging.</p>
-    <p class="lead">Our unit shipped on 18 December 2026. We'll test it when it arrives and add it to the list if it passes.</p>
+    <p class="lead">Our unit shipped on 18 December 2026. We'll test it when it arrives and add it to the list if it passes.</p>
     <p class="lead expected"><strong>Expected:</strong> no date yet. We test each new DAC before adding it.</p>
     <div class="actions">
       <a class="btn" href="/install/#dacs">See supported DACs</a>
@@ -126,7 +131,7 @@
 <section id="today" class="dv-block pair">
   <h2 class="dv-h2">What you can use today</h2>
   <div class="dv-text">
-    <p>The TP35 Pro has a 10-band parametric EQ inside. You can set it with WalkPlay, or with Contour after you add it.</p>
+    <p>The TP35 Pro has a <span class="nb">10-band</span> parametric EQ inside. You can set it with WalkPlay, or with Contour after you add it.</p>
     <p><a class="link" href="https://epzaudio.com/blogs/guides/epz-tp35-pro-peq-tuning-guide-walkplay-app-web-tuning" rel="noopener" target="_blank">EPZ's guide to the TP35 Pro EQ</a></p>
     <p><a class="link" href="https://soundblooms.com/dacs/epz-tp35-pro" rel="noopener" target="_blank">TP35 Pro specs and prices on soundblooms.com</a></p>
   </div>
@@ -136,7 +141,7 @@
   <ul class="dv-devs">
     <li><a class="dv-dev" href="/devices/epz-tp65/">EPZ TP65</a></li>
     <li><a class="dv-dev" href="/devices/moondrop-dawn-pro-2/">Moondrop Dawn Pro 2</a></li>
-    <li><a class="dv-dev" href="/devices/moondrop-freedsp-mini/">Moondrop FreeDSP Mini</a></li>
+    <li><a class="dv-dev" href="/devices/moondrop-freedsp-mini/">Moondrop FreeDSP Mini</a></li>
     <li><a class="dv-dev" href="/devices/crinear-protocol-max/">CrinEar Protocol Max</a></li>
   </ul>
 </section>
@@ -175,7 +180,7 @@
 </main>
 <footer><div class="wrap">
 <a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
-<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="identity" translate="no" dir="ltr"><span class="word"><img src="/images/icon-128.webp" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
 <span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
 </a>
 <div><strong>Get Contour</strong>

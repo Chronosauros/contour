@@ -22,7 +22,7 @@
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/png" href="/images/icon-512.png">
+<link rel="icon" type="image/png" href="/images/icon-128.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
 
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
@@ -36,28 +36,14 @@ document.addEventListener('click', function (event) {
   window.va && window.va('event', {name: 'contour_download_click', data: {source: 'eq-in-the-dongle', dest: dest}});
 });
 </script>
-<script>
-try {
-  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
-    document.documentElement.dataset.mode = "dark";
-    document.addEventListener("DOMContentLoaded", () => {
-      const button = document.getElementById("theme");
-      if (document.documentElement.dataset.mode === "dark") {
-        button.querySelector("use").setAttribute("href", "#sun");
-        button.setAttribute("aria-label", button.dataset.light);
-      }
-    });
-  }
-} catch { /* Storage is optional. */ }
-</script>
-<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<script>try{const m=sessionStorage.getItem("contour-catalog-mode");if(m==="dark"||m==="light")document.documentElement.dataset.mode=m}catch{}</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
 <link rel="stylesheet" href="/shared/site.css">
 <link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
 <script defer src="/shared/site.js"></script>
-<script defer src="/install/theme.js"></script>
 <style>
 .prose>.plain:first-child>h2{margin-top:0}
 .prose .qa{padding-block:1.2em;border-top:1px solid var(--line)}
@@ -235,7 +221,7 @@ main.eq-in-the-dongle #limits-of-an-eq-in-the-dongle li + li {
 </defs></svg>
 <div class="mast">
 <header class="wrap bar">
-<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<div class="identity"><a class="word" translate="no" href="/"><img src="/images/icon-128.webp" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
 <nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
 <div class="tools"><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
@@ -266,7 +252,7 @@ main.eq-in-the-dongle #limits-of-an-eq-in-the-dongle li + li {
     <article class="prose">
 <section class="plain" id="eq-in-the-dongle">
   <h2>EQ in the dongle</h2>
-  <p>Every DAC Contour supports keeps its parametric EQ inside the DAC itself. Contour writes it from an Android phone: plug the dongle in, pick a profile, hold HOLD TO SEND. The dongle stores it.</p>
+  <p>Every DAC Contour supports keeps its parametric EQ inside the DAC itself. Contour writes it from an Android phone: plug the dongle in, pick a profile, hold HOLD TO SEND. The dongle stores it.</p>
   <p>Then the phone is out of the picture. The EQ works with every app, and on the DACs where Contour has confirmed it stays after unplugging, with every device you plug the dongle into: another phone, a laptop, an iPhone. No system equaliser, no app running in the background. Contour itself does not process audio; it only talks to the DAC.</p>
 </section>
 
@@ -276,7 +262,7 @@ main.eq-in-the-dongle #limits-of-an-eq-in-the-dongle li + li {
   <ul class="plain-list">
     <li>Wavelet calls itself a system-wide equalizer that works across many audio sources, not just one app. It has more than 5000 AutoEq profiles and imports profiles from autoeq.app or squig.link. It works with wired, Bluetooth and USB headphones and DACs.</li>
     <li>Poweramp Equalizer works with most other player and streaming apps; in some cases the player's own equalizer setting has to be on. It has 5 to 32 bands and a parametric mode. The Poweramp music player is a separate app with its own EQ for what it plays.</li>
-    <li>USB Audio Player PRO plays through its own USB audio driver, bypassing Android's audio system, and its equalizer is part of the player. The app itself warns that it is not a generic system-wide driver; an optional Feature Pack can route other apps' audio through it on Android 10 and newer.</li>
+    <li>USB Audio Player PRO plays through its own USB audio driver, bypassing Android's audio system, and its equalizer is part of the player. The app itself warns that it is not a generic system-wide driver; an optional Feature Pack can route other apps' audio through it on Android 10 and newer.</li>
   </ul>
 </section>
 
@@ -305,8 +291,8 @@ main.eq-in-the-dongle #limits-of-an-eq-in-the-dongle li + li {
   <h2>Limits of an EQ in the dongle</h2>
   <ul class="plain-list">
     <li>Compare band counts and filter types in <a href="/install/#dacs">Supported devices</a>. Select your model to check its gain range and other limits.</li>
-    <li>FiiO says the KA15's EQ works with PCM up to 384 kHz/32-bit and not with DSD, and the K13 R2R's PEQ with PCM up to 192 kHz/24-bit.</li>
-    <li>The Kiwi Ears Allegro Mini and AD1 and the JCally JM12 tune their filters for a 48 kHz stream, so a player that forces 44.1 kHz shifts every band about 8% down.</li>
+    <li>FiiO says the KA15's EQ works with PCM up to 384 kHz/<span class="nb">32-bit</span> and not with DSD, and the K13 R2R's PEQ with PCM up to 192 kHz/<span class="nb">24-bit</span>.</li>
+    <li>The Kiwi Ears Allegro Mini and AD1 and the JCally JM12 tune their filters for a 48 kHz stream, so a player that forces 44.1 kHz shifts every band about 8% down.</li>
     <li>Changing the EQ takes an Android phone with Contour, or the maker's own tool. Playing it takes nothing.</li>
   </ul>
 </section>
@@ -315,7 +301,7 @@ main.eq-in-the-dongle #limits-of-an-eq-in-the-dongle li + li {
   <h2>Questions</h2>
   <div class="qa">
     <h3>Can I change the EQ inside my DAC from my phone, without a PC?</h3>
-    <p>Yes, if the DAC has an EQ inside and the phone runs Android. Plug the DAC into the phone, pick a profile in Contour and use HOLD TO SEND. Check the <a href="/install/#dacs">list of supported DACs</a> first. An iPhone plays an EQ that stays in the DAC after unplugging, but Contour does not run on iPhones.</p>
+    <p>Yes, if the DAC has an EQ inside and the phone runs Android. Plug the DAC into the phone, pick a profile in Contour and use HOLD TO SEND. Check the <a href="/install/#dacs">list of supported DACs</a> first. An iPhone plays an EQ that stays in the DAC after unplugging, but Contour does not run on iPhones.</p>
   </div>
   <div class="qa">
     <h3>Does the EQ in the dongle work on an iPhone or a PC?</h3>
@@ -331,7 +317,7 @@ main.eq-in-the-dongle #limits-of-an-eq-in-the-dongle li + li {
 </main>
 <footer><div class="wrap">
 <a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
-<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="identity" translate="no" dir="ltr"><span class="word"><img src="/images/icon-128.webp" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
 <span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
 </a>
 <div><strong>Get Contour</strong>

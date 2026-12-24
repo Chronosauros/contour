@@ -65,12 +65,12 @@ Twenty-nine DACs from fifteen makers. Every one of them was tested on real hardw
 | CrinEar Protocol Micro | 8 | PK, LS, HS, LP, HP | -10 to +10 dB | 0.1 to 10 | 20 Hz to 20 kHz | -30 to +6 dB, whole dB |
 | CrinEar Protocol Max | 10 | PK, LS, HS, LP, HP | -12 to +12 dB | 0.1 to 10 (shelves up to 8) | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
 | FiiO KA15 | 10 | PK, LS, HS, LP, HP, BP, AP | -12 to +12 dB | 0.1 to 10 (shelves up to 7.07) | 20 Hz to 20 kHz | -24 to 0 dB, whole dB |
-| FiiO K13 R2R | 10 | PK, LS, HS, LP, HP, BP, AP | -24 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -24 to +12 dB |
+| FiiO K13 R2R | 10 | PK, LS, HS, LP, HP, BP, AP | -24 to +12 dB | 0.1 to 10 (PEAK up to 7.07) | 20 Hz to 20 kHz | -24 to +12 dB |
 | FiiO JadeAudio JA11 | 5 | PK, LS, HS, LP, HP | -12 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -24 to 0 dB |
 | FiiO JadeAudio JIEZI | 10 | PK, LS, HS, LP, HP, BP, AP | -12 to +12 dB | 0.1 to 10 (shelves up to 7.07) | 20 Hz to 20 kHz | -12 to +12 dB, whole dB |
 | FiiO Air Link | 10 | PK, LS, HS | -12 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -12 to +12 dB, whole dB |
 | SnowSky Melody | 10 | PK, LS, HS, LP, HP, BP, AP | -24 to +12 dB | 0.1 to 10 (shelves up to 8) | 20 Hz to 20 kHz | -24 to 0 dB, whole dB |
-| SnowSky Tiny A | 10 | PK, LS, HS, LP, HP, BP, AP | -12 to +12 dB | 0.1 to 10 | 20 Hz to 20 kHz | -12 to +12 dB, whole dB |
+| SnowSky Tiny A | 10 | PK, LS, HS, LP, HP, BP, AP | -12 to +12 dB | 0.1 to 10 (shelves up to 7.07) | 20 Hz to 20 kHz | -12 to +12 dB, whole dB |
 | SnowSky RETRO NANO | 10 | PK, LS, HS, LP, HP, AP | -12 to +12 dB | 0.25 to 8 | 20 Hz to 20 kHz | -12 to +12 dB, whole dB over USB, 0.1 dB steps over Bluetooth |
 | TRN Black Pearl | 10 | PK, LS, HS | -12 to +10 dB | 0.1 to 10 (shelves up to 8) | 20 Hz to 20 kHz | -30 to 0 dB, whole dB |
 | Kiwi Ears Allegro Mini | 5 | PK | -12 to +12 dB | 0.1 to 10 | 40 Hz to 20 kHz | none |

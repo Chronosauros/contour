@@ -1,31 +1,11 @@
 (()=>{
 'use strict';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const story=$('.story'),reasons=$$('[data-show]',story);
-const panels=reasons.map(b=>document.getElementById(b.getAttribute('aria-controls')));
-function show(index){
- // One heading and the buttons up to the open one precede the shared text row.
- story.style.setProperty('--text-row',index+3);
- reasons.forEach((b,i)=>{
-  b.setAttribute('aria-expanded',String(i===index));
-  b.setAttribute('aria-disabled',String(i===index));
-  panels[i].toggleAttribute('inert',i!==index);
- });
-}
-show(0);
-story.classList.add('ready');
-reasons.forEach((b,i)=>{
- b.disabled=false;
- b.addEventListener('click',()=>{
-  show(i);
-  if(matchMedia('(max-width:680px)').matches&&b.getBoundingClientRect().top<0)b.scrollIntoView({block:'start'});
- });
- b.addEventListener('keydown',e=>{
-  if(!['ArrowUp','ArrowDown'].includes(e.key))return;
-  e.preventDefault();
-  reasons[(i+(e.key==='ArrowDown'?1:-1)+reasons.length)%reasons.length].focus();
- });
-});
+// The reasons themselves are switched by the script in the page (story.show), so they work before this file arrives.
+const story=$('.story'),panels=$$('.panel',story);
+// The photos of the closed reasons wait until the page has loaded, then they are ready for a tap.
+const rest=()=>(window.requestIdleCallback||setTimeout)(()=>$$('.panel img[loading=lazy]',story).forEach(i=>{i.loading='eager'}));
+if(!navigator.connection?.saveData){if(document.readyState==='complete')rest();else addEventListener('load',rest,{once:true})}
 // Contour Web needs a computer. On a touch screen its link is copied instead of opened (same query as .by-touch).
 const touch=matchMedia('(pointer:coarse) and (scripting:enabled)');
 async function copy(text){
@@ -47,12 +27,15 @@ $$('.webopen').forEach(a=>{
 // Use the player's own close and click handlers, including its focus return, Escape and outside click.
 const watches=$$('[data-film]',story);
 if(window.ContourFilm)watches.forEach(b=>b.hidden=false);
+// A film shows its photo at full size. Fetch it when the pointer, a finger or the keyboard reaches the button.
+const warm=e=>JSON.parse($('#film-data').textContent)[e.currentTarget.dataset.film].gear.forEach(g=>{new Image().src=g.src});
+watches.forEach(b=>['pointerenter','focus'].forEach(type=>b.addEventListener(type,warm,{once:true})));
 story.addEventListener('contour-film-next',e=>{
  const button=watches.find(b=>b.dataset.film===e.detail.id);
  if(!button||e.target.hidden)return;
  const top=scrollY;
  e.target.dispatchEvent(new Event('filmclose'));
- show(panels.indexOf(button.closest('.panel')));
+ story.show(panels.indexOf(button.closest('.panel')));
  button.click(); // still in the user gesture, so the narrator can start
  // The stage already occupies this part of the page. Cancel the normal reveal for a new opener.
  const stage=document.getElementById(button.getAttribute('aria-controls'));

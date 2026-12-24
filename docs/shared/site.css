@@ -1,9 +1,9 @@
 /* Contour website. Load after tokens.css. App controls keep their own palette. */
-:root{--surface:#faf8f5;--bg:#efece8;--hero:#f2efea;--ink:#1d1b19;--dim:#625e59;--line:#d8d3cd;--alt:#e9e5e0;--accent:#f07a3a;--button:#201e1c;--cta:#fffdfa;--wave:#a9a097;color-scheme:light;--text:var(--ink);--text-dim:var(--dim);--lift-hero:0 12px 48px #23160630,0 0 0 1px var(--line)}
+:root{--surface:#faf8f5;--bg:#efece8;--hero:#f2efea;--ink:#1d1b19;--dim:#625e59;--line:#d8d3cd;--alt:#e9e5e0;--accent:#f07a3a;--focus:#b84d12;--button:#201e1c;--cta:#fffdfa;--wave:#a9a097;color-scheme:light;--text:var(--ink);--text-dim:var(--dim);--lift-hero:0 12px 48px #23160630,0 0 0 1px var(--line)}
 /* Before deferred JS (or without it), match the browser. Keep the same
    specificity as :root so page-specific palettes can still refine it. */
 @media (prefers-color-scheme:dark){
-  :root:where(:not([data-mode])){--surface:#171615;--bg:#242220;--hero:#1d1b19;--ink:#f3f0ec;--dim:#b5aea7;--line:#443e39;--alt:#33302d;--button:#f3f0ec;--cta:#171615;--wave:#766e67;color-scheme:dark;--lift-hero:0 12px 48px #000a,0 0 0 1px var(--line)}
+  :root:where(:not([data-mode])){--focus:var(--accent);--surface:#171615;--bg:#242220;--hero:#1d1b19;--ink:#f3f0ec;--dim:#b5aea7;--line:#443e39;--alt:#33302d;--button:#f3f0ec;--cta:#171615;--wave:#766e67;color-scheme:dark;--lift-hero:0 12px 48px #000a,0 0 0 1px var(--line)}
   :root:where(:not([data-mode])):has(link[href="/shared/home-interactive.css"]){--surface:#191817;--hero:#141312;--ink:#f7f4ef}
   :root:where(:not([data-mode])):has(link[href="/install/compare.css"]){
     --well:inset 0 3px 9px #0009,inset 0 1px 2px #0006,0 1px 0 #ffffff17;
@@ -19,8 +19,8 @@
 [data-mode=dark]{
   --surface2:#2E2B29;--track:#3A3734;--fill:#D9D5D0;--text-mute:#77726C;
   --grid:#34312E;--sunken:#121110;--shadow:#000;--k-card:42%;--k-high:55%;
-  --surface:#171615;--bg:#242220;--hero:#1d1b19;--ink:#f3f0ec;--dim:#b5aea7;--line:#443e39;--alt:#33302d;--button:#f3f0ec;--cta:#171615;--wave:#766e67;color-scheme:dark;--lift-hero:0 12px 48px #000a,0 0 0 1px var(--line)}
-html{background:var(--surface)}
+  --focus:var(--accent);--surface:#171615;--bg:#242220;--hero:#1d1b19;--ink:#f3f0ec;--dim:#b5aea7;--line:#443e39;--alt:#33302d;--button:#f3f0ec;--cta:#171615;--wave:#766e67;color-scheme:dark;--lift-hero:0 12px 48px #000a,0 0 0 1px var(--line)}
+html{background:var(--surface);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box}
 body,h1,h2,h3,p,ul,figure{margin:0}
 body{background:var(--surface);color:var(--ink);font:450 16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
@@ -30,11 +30,13 @@ button,select,input{font:inherit;color:inherit;background:transparent;border:0;p
 button,select,summary{cursor:pointer}
 a,button,summary,select{touch-action:manipulation}
 button,.btn{transition:background .16s,box-shadow .16s,transform .16s}
-:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+/* --focus is the accent, darker on light grounds: 3:1 at least. */
+:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
 summary{list-style:none}summary::-webkit-details-marker{display:none}
 [hidden]{display:none!important}
 .ico{width:1.2em;height:1.2em;display:inline-block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.22em;flex:none}
-.wrap{width:min(1196px,88%);margin:auto}
+/* The maximum keeps the text clear of the notch of a phone held sideways. The backgrounds still reach the edges. */
+.wrap{width:min(1196px,88%);max-width:calc(100% - 24px - 2*max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)));margin:auto}
 .bar,.identity,.bar nav,.tools,.word,.intro,.actions,.btn,.overline,summary{display:flex;align-items:center}
 .bar{height:82px;position:relative;z-index:3;gap:40px;border-bottom:1px solid var(--line);font-size:15px;font-weight:580}
 .identity{gap:12px;--by-fs:15px;--by-ink:var(--dim);--by-word:var(--dim);flex-shrink:0}
@@ -49,11 +51,17 @@ summary{list-style:none}summary::-webkit-details-marker{display:none}
 .lang div{position:absolute;background:var(--surface);top:100%;right:0;border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 6px 28px #0001}
 .lang a{display:block;white-space:nowrap;padding:9px 16px}
 #theme{border:1px solid var(--line);width:38px;height:38px;display:grid;place-items:center;border-radius:50%}
+/* Its place is kept until site.js shows it, so the menu does not jump. */
+@media (scripting:enabled){#theme[hidden]{display:grid!important;visibility:hidden}}
 .hero,.mast{background:var(--hero)}
 .signal{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block;flex:none}
 .intro,.overline{gap:10px;font-size:13px;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
 .intro a{font-size:12px;letter-spacing:.02em;text-transform:none;color:var(--dim);font-weight:550;border:1px solid var(--line);border-radius:7px;padding:2px 6px}
-h1,h2{font-weight:650;letter-spacing:-.039em;line-height:1.02;text-wrap:balance}
+h1,h2{font-weight:650;letter-spacing:-.039em;line-height:1.02}
+:is(h1,h2,h3,h4){text-wrap:balance}
+/* No single short word on the last line, and no broken terms. */
+:is(p,li,dd,td,figcaption,summary,.fine){text-wrap:pretty}
+.nb{white-space:nowrap}
 .actions{flex-wrap:wrap;gap:12px;margin:32px 0 16px}
 .btn{justify-content:center;gap:12px;height:56px;padding:0 26px;background:var(--button);color:var(--cta);border-radius:19px;font-weight:600;letter-spacing:-.012em;font-size:16px;box-shadow:0 3px 6px #29160215;white-space:nowrap}
 .secondary{background:transparent;color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 32%,transparent);box-shadow:none}
@@ -111,6 +119,9 @@ footer small{gap:12px;font-size:12px;flex-wrap:wrap}
 .bar{height:74px}
 }
 html:is(:lang(ja),:lang(zh)) :is(h1,h2,.overline){letter-spacing:normal;line-height:1.26;line-break:strict}
+/* Japanese breaks between phrases where the browser can (Chrome), else by the strict rules: no line starts with ー or a small kana. */
+html:is(:lang(ja),:lang(zh)) body{line-break:strict}
+html:lang(ja) :is(h1,h2,h3,h4,p,li,dt,dd,figcaption,summary,label,.fine,.btn){word-break:auto-phrase;overflow-wrap:break-word}
 html:is(:lang(ja),:lang(zh)) .bar nav{gap:clamp(12px,2vw,28px)}
 html:lang(ja) .bar{gap:20px}
 html:is(:lang(ja),:lang(zh)) .overline{font-size:14px}
@@ -122,6 +133,8 @@ html:is(:lang(ja),:lang(zh)) .overline{font-size:14px}
 @media (max-width:680px){
   html:lang(ja) .bar{gap:0}
   html:lang(ja) .bar nav{font-size:12px;gap:2px}
+  html:lang(zh) .bar nav{gap:4px}
+  html:lang(zh) .bar nav a{white-space:nowrap}
 }
 @media (max-width:380px){
   html:lang(ja) .bar nav{font-size:11px}
@@ -137,6 +150,18 @@ html:is(:lang(ja),:lang(zh)) .overline{font-size:14px}
 .lang-hint :is(a,button):hover{background:var(--alt);color:var(--ink)}
 .tools .lang-hint{flex-direction:column;gap:1px;padding:0;font-size:13px}
 .tools .lang-hint :is(a,button){min-height:28px;padding:0 10px;border-radius:10px}
+/* Kept by the script under the header until the suggestion stands there. */
+@media (max-width:1259px){.hinted .mast{padding-bottom:48px}}
 @media (max-width:350px){.lang-hint{gap:4px;font-size:13px}.lang-hint :is(a,button){padding-inline:7px}}
 .lang a.lang-preferred{font-weight:680}
 .lang-preferred::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-inline-start:8px;vertical-align:middle}
+
+/* Windows high contrast: drawings keep their own ink, and the chosen option gets an outline, as its background is gone. */
+@media (forced-colors:active){
+.cf,.scene,.proof,#testing .card{forced-color-adjust:none}
+[aria-pressed=true]{outline:2px solid;outline-offset:-2px}
+}
+/* On paper the page is always light. */
+@media print{
+html:root:root{--surface:#fff;--bg:#fff;--hero:#fff;--ink:#1d1b19;--dim:#625e59;--line:#d8d3cd;--alt:#f3f0ec;--button:#201e1c;--cta:#fffdfa;--wave:#a9a097;color-scheme:light}
+}

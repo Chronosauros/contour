@@ -7,6 +7,8 @@
   var EASE_SETTLE = "cubic-bezier(0.22, 1, 0.36, 1)";
   var EASE_DRIFT = "cubic-bezier(0.45, 0.05, 0.55, 0.95)";
   var EASE_BOUNCE = "linear(0, 0.45 16%, 0.83 32%, 1.05 52%, 0.985 66%, 1.018 80%, 0.997 90%, 1)";
+  // Safari before 17.2 does not know linear() and would keep the slow drift for this move.
+  if (!(window.CSS && CSS.supports("transition-timing-function", "linear(0,1)"))) EASE_BOUNCE = "cubic-bezier(.34, 1.4, .64, 1)";
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   var marks = Array.prototype.slice.call(document.querySelectorAll(".sb-face"));
   if (!marks.length) return;

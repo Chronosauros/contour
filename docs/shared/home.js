@@ -61,5 +61,6 @@
     query.focus();
   });
   get(".filters").hidden = false;
-  window.addEventListener("pageshow", order);
+  // A browser may refill the fields after a reload. A page restored with Back still has its order, its focus and its open card.
+  window.addEventListener("pageshow", e => { if (!e.persisted) order(); });
 })();

@@ -27,32 +27,18 @@
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/png" href="/images/icon-512.png">
+<link rel="icon" type="image/png" href="/images/icon-128.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script>
-try {
-  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
-    document.documentElement.dataset.mode = "dark";
-    document.addEventListener("DOMContentLoaded", () => {
-      const button = document.getElementById("theme");
-      if (document.documentElement.dataset.mode === "dark") {
-        button.querySelector("use").setAttribute("href", "#sun");
-        button.setAttribute("aria-label", button.dataset.light);
-      }
-    });
-  }
-} catch { /* Storage is optional. */ }
-</script>
-<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<script>try{const m=sessionStorage.getItem("contour-catalog-mode");if(m==="dark"||m==="light")document.documentElement.dataset.mode=m}catch{}</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
 <link rel="stylesheet" href="/shared/site.css">
 <link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
 <script defer src="/shared/site.js"></script>
-<script defer src="/install/theme.js"></script>
 </head>
 <body id="top">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -62,7 +48,7 @@ try {
 </defs></svg>
 <div class="mast">
 <header class="wrap bar">
-<div class="identity"><a class="word" href="/zh/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<div class="identity"><a class="word" href="/zh/"><img src="/images/icon-128.webp" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
 <nav aria-label="主导航"><a href="/zh/devices/">设备 <span class="device-number">29</span></a><a href="/zh/guide/">使用指南</a><a href="/zh/#testing">测试方法</a><a class="brandLink" href="/zh/devices/#brands">品牌合作</a></nav>
 <div class="tools"><details class="lang"><summary>中文 <svg class="ico"><use href="#chev"/></svg></summary><div><a href="/privacy/" hreflang="en" lang="en">English</a><a href="/ja/privacy/" hreflang="ja" lang="ja">日本語</a></div></details><button id="theme" hidden data-dark="切换到深色模式" data-light="切换到浅色模式" aria-label="切换到深色模式"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
@@ -82,24 +68,24 @@ try {
       <li><strong>没有统计分析、广告、崩溃报告或账号。</strong>以上各项均未内置在应用中。</li>
       <li><strong>你的配置留在手机上。</strong>EQ（均衡器）配置和设置保存在应用的私有存储空间中。应用数据不包含在 Android 云备份和设备间数据迁移中。Contour 还会在其外部存储空间的应用专属文件目录中，于 <code>Android/<wbr>data/<wbr>&lt;package&gt;/<wbr>files/<wbr>backup/</code> 下为配置库文件创建本地副本（包括一份 v1 之前的副本，以及可选的核对用转储文件，即 dump）。这些副本不是云备份，也不能代替导出配置；只要应用还装在手机上，通过连接的电脑就能读取它们。本政策不会删除已有的副本。卸载应用通常会删除应用专属数据，包括这些本地副本。</li>
       <li><strong>USB。</strong>通过 USB 时，本应用只与你插上的、受支持的 USB 解码耳放（小尾巴）通信，而且只在你通过 Android 的 USB 权限对话框允许访问之后。它会读取解码器的 EQ 设置，并在你要求时写入新的设置。它还可以显示解码器报告的或其 USB 描述符中列出的 USB 音频模式，以及解码器提供的固件版本。</li>
-      <li><strong>蓝牙。</strong>Contour 可以通过蓝牙更改雪漫天（SnowSky）RETRO NANO 的 EQ。为此，它会在你第一次点按“点击连接”（TAP TO CONNECT）时请求 Android 的“附近的设备”权限（蓝牙连接），而不是在应用启动时请求。它只从你在 Android 蓝牙设置中已配对的设备里寻找 RETRO NANO，只在读取或更改 EQ 时打开与它的连接，并在一秒后或你离开应用时关闭连接。它不会搜索其他设备，也不会用蓝牙获取位置。如果你不允许，Contour 仍可照常配合 USB 解码器使用。</li>
+      <li><strong>蓝牙。</strong>Contour 可以通过蓝牙更改雪漫天（SnowSky）RETRO NANO 的 EQ。为此，它会在你第一次点按“点击连接”（TAP&nbsp;TO&nbsp;CONNECT）时请求 Android 的“附近的设备”权限（蓝牙连接），而不是在应用启动时请求。它只从你在 Android 蓝牙设置中已配对的设备里寻找 RETRO NANO，只在读取或更改 EQ 时打开与它的连接，并在一秒后或你离开应用时关闭连接。它不会搜索其他设备，也不会用蓝牙获取位置。如果你不允许，Contour 仍可照常配合 USB 解码器使用。</li>
       <li><strong>解码器恢复出厂设置。</strong>在恢复出厂设置之前，Contour 会把解码器的 USER 存储位、这些存储位的名称以及解码器的设置保存为一个文本文件，存放在应用的私有存储空间中，以便之后将它们写回。卸载应用会删除这份副本。</li>
       <li><strong>剪贴板。</strong>当你打开新建配置面板时，应用会读取手机上的剪贴板，以便提供粘贴 EQ 配置的选项；如果你在面板打开期间插上另一个解码器，应用会再次读取剪贴板。任何内容都不会离开手机。</li>
       <li><strong>分享。</strong>如果你对某个配置使用“分享”（SHARE），Android 的分享面板会把配置文本发送到你选择的应用。</li>
       <li><strong>文件。</strong>“保存为 .txt”（SAVE .TXT）会把配置写入你在 Android 文件对话框中选择的文件和位置，“备份配置库”（BACKUP）则会把你的全部配置写入一个文件，同样保存在你在那里选择的位置。当你用 Contour 打开 .txt 文件，或把 .txt 文件分享给 Contour 时，它只读取该文件，向你显示读取到的内容，并在你确认后导入；新建配置面板中的“打开文件”（OPEN FILE）会读取你选择的文件，它下方的“从备份恢复”（RESTORE FROM BACKUP）只读取你选择的备份文件。本应用没有存储权限。</li>
       <li><strong>权限。</strong>振动，用于触感反馈。“附近的设备”（蓝牙连接），仅用于通过蓝牙控制 RETRO NANO（见上文“蓝牙”）。对解码器的访问权限在 Android 的 USB 对话框中授予（见上文“USB”）。除此之外没有其他权限。</li>
-      <li><strong>设备报告（仅限英文版应用）。</strong>中文版应用（版本号带 <code>-cn</code>）没有设备报告功能。在英文版应用中，你可以通过 <a href="https://contoureq.app/add/" hreflang="en">contoureq.app/add</a>（英文）报告尚未支持的解码器。较短的报告放在链接中 <code>#</code> 之后的部分；如果链接会超过 6000 个字符，或报告包含与解码器的通信记录，Android 会改为询问 JSON 文件的保存位置。保存后会打开报告页面，请在页面上选择该文件。如果在保存对话框中取消，则不会打开任何页面，也不会分享任何内容。你可以自行删除保存的文件。如果 Android 没有文件选择器，你可以把文件分享到你选择的应用。云端文件夹或其他应用可能会按照各自的隐私政策传输该文件。保存期间，Contour 会在私有缓存中保留一份临时副本，保存后将其删除；分享时，它通过 Android 的 FileProvider 授予所选应用临时读取权限，缓存副本会在你下次导出报告文件时清除。报告和文件可能包含解码器的名称、厂商、USB ID、USB 和 HID 描述符、芯片系列、固件版本、与解码器交换的诊断消息、EQ 频段和前置增益、测试结果、你对解码器相关问题的回答，以及手机型号、Android 版本和 Contour 版本。文件还可能包含经过筛选的指令与回复记录（<code>contour-replay-v1</code>），以及顺序、时间和传输方式等信息，其中没有音频。Contour 不会写入序列号和蓝牙地址字段、存储位名称、本地文件路径、你的配置库和联系方式。请不要在回答中填写个人信息。运行 TEST EQ（测试 EQ）后生成的报告还包含一个只为该次测试生成的随机数。如果解码器有 USB 序列号，报告还包含应用用这个随机数和序列号生成的单向代码，开发者可以借此确认拔下前和重新插上后的检查是在同一台解码器上进行的。每次测试的代码都不同，序列号本身不会写入报告。只有当你在网页上点按 Send report 时，浏览器才会把报告发送到网站。网站会将报告（包括通信记录和你选择填写的公开名称）发布在公开仓库 <code>Chronosauros/contour</code> 的 GitHub issue 或评论中，任何人都可以阅读。在电脑上，点按 Check DAC 会通过浏览器读取硬件信息；如果你决定进行可选的写入测试，页面会先备份当前的 EQ，在一个频段上临时写入小幅衰减并回读校验，然后恢复原来的 EQ。如果你另外选择填写联系方式（电子邮箱或 Discord 账号），它不会出现在公开 issue 中，而是单独保存在私有仓库 <code>Chronosauros/contour-dev</code>；开发者在你的报告下发表的每条评论（包括其中为你的解码器提供的测试版本链接），会通过 Brevo 邮件服务发送到该地址。解码器添加完成后或应你的要求，联系方式会被删除（回复 STOP、发邮件至 <a href="mailto:privacy@contoureq.app">privacy@contoureq.app</a>，或在 <code>Chronosauros/contour</code> 提交 issue）。</li>
-      <li><strong>指向 soundblooms.com 的链接。</strong>“关于”页面和配置库底部链接到开发者自己的音频设备网站 <a href="https://soundblooms.com/">soundblooms.com</a>，受支持解码器的 DAC 页则链接到这款解码器在该网站上的页面。点按后会在浏览器中打开该页面，并且只告诉该网站这次访问来自 Contour：地址末尾带有 <code>?ref=contour-app</code>，同时应用的包名（例如 <code>android-app://io.github.chronosauros.contour.cn</code>）可能会由浏览器作为来源（referrer）传递。这两项对每位点按的用户都完全相同，不包含任何关于你、你的手机或你的解码器的信息，只用于让 soundblooms.com 统计有多少次访问来自本应用。soundblooms.com 使用 Vercel Web Analytics 统计匿名访问，不使用 Cookie；它自己的隐私政策见 <a href="https://soundblooms.com/privacy">soundblooms.com/privacy</a>。</li>
+      <li><strong>设备报告（仅限英文版应用）。</strong>中文版应用（版本号带 <code class="nb">-cn</code>）没有设备报告功能。在英文版应用中，你可以通过 <a href="https://contoureq.app/add/" hreflang="en">contoureq.app/add</a>（英文）报告尚未支持的解码器。较短的报告放在链接中 <code>#</code> 之后的部分；如果链接会超过 6000 个字符，或报告包含与解码器的通信记录，Android 会改为询问 JSON 文件的保存位置。保存后会打开报告页面，请在页面上选择该文件。如果在保存对话框中取消，则不会打开任何页面，也不会分享任何内容。你可以自行删除保存的文件。如果 Android 没有文件选择器，你可以把文件分享到你选择的应用。云端文件夹或其他应用可能会按照各自的隐私政策传输该文件。保存期间，Contour 会在私有缓存中保留一份临时副本，保存后将其删除；分享时，它通过 Android 的 FileProvider 授予所选应用临时读取权限，缓存副本会在你下次导出报告文件时清除。报告和文件可能包含解码器的名称、厂商、USB ID、USB 和 HID 描述符、芯片系列、固件版本、与解码器交换的诊断消息、EQ 频段和前置增益、测试结果、你对解码器相关问题的回答，以及手机型号、Android 版本和 Contour 版本。文件还可能包含经过筛选的指令与回复记录（<code class="nb">contour-replay-v1</code>），以及顺序、时间和传输方式等信息，其中没有音频。Contour 不会写入序列号和蓝牙地址字段、存储位名称、本地文件路径、你的配置库和联系方式。请不要在回答中填写个人信息。运行 TEST EQ（测试 EQ）后生成的报告还包含一个只为该次测试生成的随机数。如果解码器有 USB 序列号，报告还包含应用用这个随机数和序列号生成的单向代码，开发者可以借此确认拔下前和重新插上后的检查是在同一台解码器上进行的。每次测试的代码都不同，序列号本身不会写入报告。只有当你在网页上点按 Send report 时，浏览器才会把报告发送到网站。网站会将报告（包括通信记录和你选择填写的公开名称）发布在公开仓库 <code class="nb">Chronosauros/contour</code> 的 GitHub issue 或评论中，任何人都可以阅读。在电脑上，点按 Check DAC 会通过浏览器读取硬件信息；如果你决定进行可选的写入测试，页面会先备份当前的 EQ，在一个频段上临时写入小幅衰减并回读校验，然后恢复原来的 EQ。如果你另外选择填写联系方式（电子邮箱或 Discord 账号），它不会出现在公开 issue 中，而是单独保存在私有仓库 <code class="nb">Chronosauros/contour-dev</code>；开发者在你的报告下发表的每条评论（包括其中为你的解码器提供的测试版本链接），会通过 Brevo 邮件服务发送到该地址。解码器添加完成后或应你的要求，联系方式会被删除（回复 STOP、发邮件至 <a href="mailto:privacy@contoureq.app">privacy@contoureq.app</a>，或在 <code class="nb">Chronosauros/contour</code> 提交 issue）。</li>
+      <li><strong>指向 soundblooms.com 的链接。</strong>“关于”页面和配置库底部链接到开发者自己的音频设备网站 <a href="https://soundblooms.com/">soundblooms.com</a>，受支持解码器的 DAC 页则链接到这款解码器在该网站上的页面。点按后会在浏览器中打开该页面，并且只告诉该网站这次访问来自 Contour：地址末尾带有 <code class="nb">?ref=contour-app</code>，同时应用的包名（例如 <code><span class="nb">android-app://</span><wbr>io.github.<wbr>chronosauros.<wbr>contour.cn</code>）可能会由浏览器作为来源（referrer）传递。这两项对每位点按的用户都完全相同，不包含任何关于你、你的手机或你的解码器的信息，只用于让 soundblooms.com 统计有多少次访问来自本应用。soundblooms.com 使用 Vercel Web Analytics 统计匿名访问，不使用 Cookie；它自己的隐私政策见 <a href="https://soundblooms.com/privacy">soundblooms.com/privacy</a>。</li>
       <li><strong>本网站。</strong>contoureq.app 使用 Vercel Web Analytics 统计匿名访问，不使用 Cookie。根据 Vercel 的说明，访客仅通过由请求生成的哈希值来识别，该哈希值会在 24 小时后被丢弃，且统计数据不会与任何个人或 IP 地址相关联。本网站会在此浏览器中记住你选择的语言，手动选择的主题则只保留到当前标签页关闭。</li>
     </ul>
-    <p>如有疑问，或需要删除非公开的联系方式，请发邮件至 <a href="mailto:privacy@contoureq.app">privacy@contoureq.app</a>，或在 <a href="https://github.com/Chronosauros/contour/issues">https://github.com/Chronosauros/contour/issues</a> 提交 issue。</p>
+    <p>如有疑问，或需要删除非公开的联系方式，请发邮件至 <a href="mailto:privacy@contoureq.app">privacy@contoureq.app</a>，或在 <a href="https://github.com/Chronosauros/contour/issues">https://github.com/<wbr>Chronosauros/<wbr>contour/<wbr>issues</a> 提交 issue。</p>
     <p>本页为英文隐私政策的中文译文，如有出入，以<a href="/privacy/" hreflang="en">英文版本</a>为准。</p>
   </article>
 </div>
 </main>
 <footer><div class="wrap">
 <a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · 查看更多： www.soundblooms.com">
-<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-128.webp" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
 <span class="site-address">查看更多： <span dir="ltr">www.soundblooms.com</span></span>
 </a>
 <div><strong>获取 Contour</strong>

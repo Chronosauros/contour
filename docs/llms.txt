@@ -20,6 +20,7 @@ Brands: happy to test your DAC with Contour or review your IEMs on Soundblooms -
 - [Contour or FiiO Control](https://contoureq.app/fiio-snowsky/): what each app does for FiiO and SnowSky DACs (KA15, K13 R2R, Melody, Tiny A, with links to JA11, JIEZI, RETRO NANO and Air Link).
 - [Privacy](https://contoureq.app/privacy/)
 - [Chinese version](https://contoureq.app/zh/)
+- [Japanese version](https://contoureq.app/ja/)
 
 ## From the same maker
 

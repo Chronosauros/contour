@@ -12,7 +12,7 @@ footer small{flex-wrap:wrap}
 .read-body.with-nav{display:grid;grid-template-columns:minmax(200px,24%) minmax(0,1fr);align-items:start;gap:clamp(32px,6vw,96px)}
 .read-nav{position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow:auto;font-size:15px;line-height:1.4}
 .read-nav :where(ol,ul){margin:0;padding:0;list-style:none}
-.read-nav a{display:block;color:var(--dim);border-inline-start:2px solid var(--line);padding:10px 14px}
+.read-nav a{display:block;text-wrap:balance;color:var(--dim);border-inline-start:2px solid var(--line);padding:10px 14px}
 .read-nav a:is(:hover,:focus-visible,[aria-current]){color:var(--ink);border-color:var(--accent);background:var(--hero)}
 .read-nav a:focus-visible{outline-offset:-3px}
 .prose{max-width:76ch;min-width:0;font-size:clamp(17px,1.3vw,19px);line-height:1.65}
@@ -30,25 +30,32 @@ footer small{flex-wrap:wrap}
 .prose :where(img,video){max-width:100%;height:auto}
 .prose :where(figure img,video){display:block;border-radius:var(--r-row)}
 .prose figcaption{margin-top:10px;font-size:.88em;color:var(--dim)}
-.prose code{font: .88em/1.5 ui-monospace,monospace}
-.prose :not(pre)>code{padding:.1em .3em;border-radius:5px;background:var(--alt)}
+.prose code{font:.88em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+/* Every line of a wrapped identifier keeps its own padding and corners. */
+.prose :not(pre)>code{padding:.1em .3em;border-radius:5px;background:var(--alt);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.reading .nb{white-space:nowrap}
 .prose pre{padding:18px;background:var(--bg);border-radius:var(--r-row);overflow:auto}
-.prose :where(blockquote),.read-note{border-inline-start:3px solid var(--accent);padding:4px 0 4px 1.1em}
+.prose :where(blockquote){border-inline-start:3px solid var(--accent);padding:4px 0 4px 1.1em}
 .prose table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;font-size:.93em}
 .prose :where(th,td){text-align:start;border-bottom:1px solid var(--line);padding:12px;vertical-align:top}
 .prose th{background:var(--hero);font-weight:650}
+/* A table wider than its column fades out on the right until the end is reached: the strip stays at the edge
+   of the scrolling box, and the empty end of the last column lies over it. */
+.prose :is(.table-scroll,.tw){display:flex}
+.prose :is(.table-scroll,.tw)>table{flex:none}
+.prose :is(.table-scroll,.tw)::after{content:"";flex:none;position:sticky;inset-inline-end:0;z-index:1;width:36px;margin-inline-start:-36px;background:linear-gradient(to left,var(--alt),transparent);pointer-events:none}
+.prose :is(.table-scroll,.tw) :is(th,td):last-child{position:relative;padding-inline-end:36px}
+.prose :is(.table-scroll,.tw) td:last-child{background:var(--surface)}
+.prose :is(.table-scroll,.tw) :is(th,td):last-child::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;z-index:2;width:36px;background:inherit}
+.prose :is(.table-scroll,.tw):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .prose details{border-block-end:1px solid var(--line);padding-bottom:1em}
 .prose summary{justify-content:space-between;gap:1em;font-weight:600;min-height:48px;padding-top:1em}
 .prose summary::after{content:"+";font-size:1.3em;color:var(--dim)}
 .prose details[open]>summary::after{content:"−"}
-.read-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.read-card,.read-inset{min-width:0;padding:clamp(20px,2.4vw,32px);border-radius:var(--r-card)}
-.read-card{background:var(--surface);border:1px solid var(--line);box-shadow:0 3px 13px #2b211812}
-.read-inset{background:var(--bg);box-shadow:inset 0 2px 7px #2b21181f}
-[data-mode=dark] .read-card{box-shadow:0 3px 13px #0006}
-[data-mode=dark] .read-inset{box-shadow:inset 0 2px 7px #0008}
-:is(.prose,.read-card,.read-inset,.read-note,blockquote)>:first-child{margin-top:0}
-:is(.prose,.read-card,.read-inset,.read-note,blockquote)>:last-child{margin-bottom:0}
+:is(.prose,blockquote)>:first-child{margin-top:0}
+:is(.prose,blockquote)>:last-child{margin-bottom:0}
+/* Break Japanese headings between phrases, not inside a word. */
+html:lang(ja) .reading :is(h1,h2,h3){word-break:auto-phrase}
 html:is(:lang(ja),:lang(zh)) .reading h1{max-width:18em}
 html:is(:lang(ja),:lang(zh)) .reading .lead{max-width:38em;font-size:17px;line-height:1.8}
 html:is(:lang(ja),:lang(zh)) .prose{max-width:42em;font-size:17px;line-height:1.85;line-break:strict}
@@ -61,7 +68,6 @@ html:is(:lang(ja),:lang(zh)) .prose{max-width:42em;font-size:17px;line-height:1.
   .reading h1{font-size:clamp(34px,9vw,46px);margin-top:14px}
   html:is(:lang(ja),:lang(zh)) .reading h1{font-size:clamp(27px,7.3vw,40px)}
   .reading .lead{font-size:17px;margin-top:14px}
-  .read-grid{grid-template-columns:1fr;gap:16px}
   .prose h2{font-size:28px}
 }
 @media print{
@@ -70,4 +76,7 @@ html:is(:lang(ja),:lang(zh)) .prose{max-width:42em;font-size:17px;line-height:1.
   .reading .wrap,.prose{width:100%;max-width:none;padding:0}
   .reading .hero>.wrap{padding:0 0 24px}
   .prose :where(h2,h3,h4){break-after:avoid}
+  .prose :is(.table-scroll,.tw)::after{display:none}
 }
+/* a rounding pixel of a wide table must not let the page slide sideways */
+.reading{overflow-x:clip}
