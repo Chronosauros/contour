@@ -128,7 +128,7 @@ const classic=(root,D)=>{
  steps.forEach((b,i)=>b.onclick=()=>{v.currentTime=D.chapters[i].t+.01;play()});
  new ResizeObserver(layout).observe(root);imgs.forEach(i=>i.decode?.().then(layout,()=>{}));document.fonts?.ready.then(draw);
  // after the last frame: the way to the next film. Its click must not reach the page's own "click outside closes the film".
- const nx=q('.cf-next');if(nx){const at=()=>{nx.hidden=!v.ended;root.classList.toggle('over',v.ended)};for(const e of ['ended','play','seeking','emptied'])v.addEventListener(e,at);nx.firstElementChild.onclick=e=>{e.stopPropagation();root.dispatchEvent(new CustomEvent('contour-film-next',{bubbles:true,detail:{id:D.next.id}}))}}
+ const nx=q('.cf-next');if(nx){const at=()=>{const last=tr.cues?.length?tr.cues[tr.cues.length-1].endTime:1e9,on=v.ended||v.currentTime>=last;if(on===!nx.hidden)return;nx.hidden=!on;root.classList.toggle('over',on)};for(const e of ['ended','play','timeupdate','seeking','seeked','emptied'])v.addEventListener(e,at);nx.firstElementChild.onclick=e=>{e.stopPropagation();root.dispatchEvent(new CustomEvent('contour-film-next',{bubbles:true,detail:{id:D.next.id}}))}}
  const api={video:v,open(){root.hidden=false;layout();wake();return play()},close(){v.pause();root.hidden=true},draw};q('.cf-x').onclick=()=>root.dispatchEvent(new Event('filmclose'));
  return api};
 /* The stage with a large phone, for films with `cam`. Phone on the left, curve and DAC beside it (under it on a narrow stage), words below.
@@ -196,7 +196,7 @@ const big=(root,D)=>{
  pp.onclick=phone.onclick=()=>v.paused&&!root.classList.contains('holds')?play():stop();
  q('.cf-snd').onclick=e=>{v.muted=!v.muted;e.currentTarget.setAttribute('aria-pressed',!v.muted)};q('.cf-cc').onclick=e=>{const off=root.classList.toggle('nocap');e.currentTarget.setAttribute('aria-pressed',!off)};
  steps.forEach((b,i)=>b.onclick=()=>{v.currentTime=D.chapters[i].t+.01;play()});
- const nx=q('.cf-next');if(nx){const at=()=>{nx.hidden=!v.ended;root.classList.toggle('over',v.ended)};for(const e of ['ended','play','seeking','emptied'])v.addEventListener(e,at);nx.firstElementChild.onclick=e=>{e.stopPropagation();root.dispatchEvent(new CustomEvent('contour-film-next',{bubbles:true,detail:{id:D.next.id}}))}}
+ const nx=q('.cf-next');if(nx){const at=()=>{const last=tr.cues?.length?tr.cues[tr.cues.length-1].endTime:1e9,on=v.ended||v.currentTime>=last;if(on===!nx.hidden)return;nx.hidden=!on;root.classList.toggle('over',on)};for(const e of ['ended','play','timeupdate','seeking','seeked','emptied'])v.addEventListener(e,at);nx.firstElementChild.onclick=e=>{e.stopPropagation();root.dispatchEvent(new CustomEvent('contour-film-next',{bubbles:true,detail:{id:D.next.id}}))}}
  const api={video:v,ready,open(){root.hidden=false;layout();wake();return play()},close(){stop();root.hidden=true},draw};q('.cf-x').onclick=()=>root.dispatchEvent(new Event('filmclose'));
  return api};
 window.ContourFilm=(root,D)=>(D.cam?big:classic)(root,D);
@@ -205,54 +205,153 @@ window.ContourFilm=(root,D)=>(D.cam?big:classic)(root,D);
 const $=s=>document.querySelector(s),filmData=JSON.parse($('#film-data')?.textContent||'null');
 if(filmData){
  const still=matchMedia('(prefers-reduced-motion: reduce)'),stages={};let now=null;
- const reveal=el=>{const r=el.getBoundingClientRect(),low=r.bottom-innerHeight+20,gap=Math.min(20,Math.max(4,(innerHeight-r.height)/2));if(low>0||r.top<0)scrollBy({top:r.height>innerHeight-40?r.top-gap:r.top<0?r.top-20:low,behavior:still.matches?'auto':'smooth'})};
+ const reveal=el=>{ours=true;still_();const r=el.getBoundingClientRect(),low=r.bottom-innerHeight+20,gap=Math.min(20,Math.max(4,(innerHeight-r.height)/2));if(low>0||r.top<0)scrollBy({top:r.height>innerHeight-40?r.top-gap:r.top<0?r.top-20:low,behavior:still.matches?'auto':'smooth'})};
  // a phone turned while a film is open: bring the stage back into the window
- let across=innerWidth;const handheld=matchMedia('(pointer:coarse)');addEventListener('resize',()=>{if(innerWidth===across)return;across=innerWidth;if(handheld.matches)setTimeout(()=>{if(now)reveal(now.el)},80)});
- function close(focus,back){
-  if(!now)return;const {btn,film,el,story,label,y}=now;now=null;
-  el.getAnimations().forEach(a=>a.cancel());film.close();story?.classList.remove('filming');document.documentElement.classList.remove('film-open');
-  btn.setAttribute('aria-expanded','false');if(label)btn.innerHTML=label;
-  if(focus)btn.focus({preventScroll:back||!!story});
-  if(!back)return;
-  // The stage is much taller than the photo on a phone. Return to the place the film was started from.
-  scrollTo({top:y,behavior:'instant'});const r=btn.getBoundingClientRect();
-  if(r.top<0||r.bottom>innerHeight)btn.scrollIntoView({block:'center',behavior:'instant'});
+ let across=innerWidth;const handheld=matchMedia('(pointer:coarse)');addEventListener('resize',()=>{if(innerWidth===across)return;across=innerWidth;ours=true;still_();if(handheld.matches)setTimeout(()=>{if(now)reveal(now.el)},80)});
+ // Closing. The white surface of the stage draws in to the photo it was opened from, the recording dissolves into the photo, and the page around it glides to its new place.
+ // back: return to where the film was started. pass: the reader scrolls on; the page keeps its place under their finger (see hold).
+ const box=e=>{const q=e.getBoundingClientRect();return{x:q.left,y:q.top,w:q.width,h:q.height}},EDGE='cubic-bezier(.32,.08,.18,1)',PASS='cubic-bezier(.22,.64,.26,1)';
+ // the aperture R, written as an inset of the box B
+ const inset=(R,B,rad,only)=>{const m=only?x=>Math.max(0,x):x=>x;return`inset(${m(R.y-B.y).toFixed(2)}px ${m(B.x+B.w-R.x-R.w).toFixed(2)}px ${m(B.y+B.h-R.y-R.h).toFixed(2)}px ${m(R.x-B.x).toFixed(2)}px round ${rad}px)`};
+ // The page around the stage, level by level from the top: at each level the box that holds the stage first, then the boxes beside it, each with the place it stands in now.
+ const around=host=>{const chain=[];for(let e=host;e&&e!==document.body;e=e.parentElement)chain.unshift(e);return chain.flatMap((c,i)=>[c,...[...c.parentElement.children].filter(k=>k!==c&&!/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(k.tagName)&&!k.classList.contains('cf')&&!k.classList.contains('film-paper'))].map(e=>{const b=box(e);return{e,i,holds:e===c,y:b.y,h:b.h}}))};
+ const near=(y,h)=>y<innerHeight+80&&y+h>-80;
+ // Everything glides from where it stood to where it stands. A box carries what is inside it, so only the difference to its parent is left to move.
+ const glide=(rest,o)=>{
+  const by=[0],is=rest.map(({e,h})=>h||e.offsetHeight?box(e).y:null),out=[],deep=Math.max(...rest.map(r=>r.i));
+  if(!rest.some(({e,i,holds,y,h},n)=>(!holds||i===deep&&!e.classList.contains('film-place'))&&is[n]!==null&&Math.abs(y-is[n])>.5&&(near(y,h)||near(is[n],h))))return out; // nothing in view has moved
+  rest.forEach(({e,i,holds,y,h},n)=>{if(is[n]===null)return;let d=y-is[n]-(by[i]??0);if(Math.abs(d)<.5)d=0;if(holds)by[i+1]=(by[i]??0)+d;if(d&&(holds||near(y,h)||near(is[n],h)))out.push(e.animate({translate:[`0 ${d.toFixed(2)}px`,'0 0']},o))});return out;
+ };
+ let folding=null,carry=null;
+ const root=document.documentElement,steady=()=>{root.style.overflowAnchor='none';clearTimeout(steady.t);steady.t=setTimeout(()=>root.style.overflowAnchor='',400)};
+ function close({focus=false,back=false,pass=0,instant=false}={}){
+  if(!now)return;folding?.finish();
+  const {btn,film,el,story,label,y}=now,v=film.video,host=story??el.parentElement,scene=story&&btn.closest('.scene');now=null;steady();settle(true);
+  const F=box(el),radius=parseFloat(getComputedStyle(el).borderTopLeftRadius)||26,rest=around(host),anims=[],loud=v.volume,tall=document.documentElement.scrollHeight;let paper=null,fading=0;
+  el.getAnimations().forEach(a=>a.cancel());
+  story?.classList.remove('filming');document.documentElement.classList.remove('film-open');btn.setAttribute('aria-expanded','false');if(label)btn.innerHTML=label;
+  el.classList.add('leaving');story?.classList.add('folding');
+  if(pass)hold(host,tall,pass);
+  if(back){
+   ours=true;still_();
+   // The stage is much taller than the photo on a phone. Return to the place the film was started from.
+   scrollTo({top:y,behavior:'instant'});const q=btn.getBoundingClientRect();if(q.top<0||q.bottom>innerHeight)btn.scrollIntoView({block:'center',behavior:'instant'});
+  }
+  const finish=()=>{if(folding!==me)return;folding=null;cancelAnimationFrame(fading);anims.forEach(a=>a.cancel());paper?.remove();film.close();v.volume=loud;el.classList.remove('leaving');el.style.top=el.style.transformOrigin='';story?.classList.remove('folding');if(focus)btn.focus({preventScroll:true})},me={finish};folding=me;
+  if(instant||still.matches||!near(F.y,F.h)||scene&&!box(scene).h)return finish();
+  const S=box(host),at={x:F.x-S.x,y:pass?F.y-S.y:0,w:F.w,h:F.h},upright=F.w<540,sideways=!upright&&innerHeight<520,k=pass?(upright?200:sideways?190:220)/220:(upright?320:sideways?300:360)/360;
+  const run=(node,frames,start,time,easing)=>{const a=node.animate(frames,{delay:start*k,duration:time*k,easing,fill:'both'});anims.push(a);return a};
+  el.style.top=at.y+'px';
+  if(scene){
+   const c=box(scene),C={x:c.x-S.x,y:c.y-S.y,w:c.w,h:c.h},turn=parseFloat(getComputedStyle(scene).borderTopLeftRadius)||0,U={x:Math.min(at.x,C.x),y:Math.min(at.y,C.y)};U.w=Math.max(at.x+at.w,C.x+C.w)-U.x;U.h=Math.max(at.y+at.h,C.y+C.h)-U.y;
+   const time=pass?220:360,edge=pass?PASS:EDGE;
+   paper=document.createElement('div');paper.className='film-paper';paper.style.cssText=`left:${U.x}px;top:${U.y}px;width:${U.w}px;height:${U.h}px`;host.append(paper);
+   run(paper,{clipPath:[inset(at,U,radius),inset(C,U,turn)]},0,time,edge);
+   run(el,{clipPath:[inset(at,at,radius),inset(C,at,turn)]},0,time,edge);
+   if(!upright){el.style.transformOrigin=`${C.x+C.w/2-at.x}px ${C.y+C.h/2-at.y}px`;run(el,{scale:['1',pass||sideways?'.985':'.972']},0,pass?180:300,edge)}
+   run(el,{opacity:[1,0]},pass?12:72,pass?130:174,pass?'cubic-bezier(.32,0,.36,1)':'cubic-bezier(.38,0,.42,1)');
+   // the words of the film go first, so they never print across the words of the page
+   el.querySelectorAll('.cf-cap,.cf-head,.cf-next,.cf-foot,.cf-side').forEach(e=>run(e,[{offset:1,opacity:0}],pass?12:72,pass?56:74,'cubic-bezier(.38,0,.42,1)'));
+   run(scene,{clipPath:[inset(at,C,0,true),inset(C,C,0,true)]},0,time,edge);
+   run(scene,{opacity:[0,1]},pass?68:146,pass?152:214,pass?'cubic-bezier(.2,.66,.25,1)':'cubic-bezier(.22,.68,.26,1)');
+   if(!pass&&!upright)scene.querySelectorAll('.gear').forEach(g=>run(g,{scale:['1.018','1']},146,214,'cubic-bezier(.22,.68,.26,1)'));
+   const words=[...story.querySelectorAll('h2,h3,.panel>p')].filter(e=>e.checkVisibility?.({visibilityProperty:true})??true);
+   words.forEach(e=>run(e,pass?{opacity:[0,1]}:{opacity:[0,1],translate:['0 7px','0 0']},pass?12:44,pass?150:236,pass?'cubic-bezier(.2,.66,.25,1)':'cubic-bezier(.2,.7,.25,1)'));
+  }else{
+   const shut=F.h.toFixed(2)+'px';run(el,{clipPath:[inset(at,at,radius),`inset(${pass>0?shut:'0px'} 0px ${pass>0?'0px':shut} 0px round ${radius}px)`]},0,pass?220:360,pass?PASS:EDGE);run(el,{opacity:[1,0]},pass?60:150,pass?150:200,'linear');
+  }
+  if(pass&&spare&&Math.abs(spare.extra)>.5)spare.glides=rest.filter(({holds,y,h})=>!holds&&h&&(pass>0?y+h/2<F.y:y+h/2>F.y+F.h)&&y<innerHeight*2&&y+h>-innerHeight).map(({e})=>e.animate({translate:['0 0',`0 ${pass>0?spare.extra:-spare.extra}px`]},{duration:220*k,easing:PASS,fill:'both'}));
+  if(!pass){
+   if(!story){// the section the film unfolded in keeps its colour down to the film's lower edge while it folds
+    let a=host;while(a!==document.body&&/, 0\)$/.test(getComputedStyle(a).backgroundColor))a=a.parentElement;
+    if(a!==document.body){paper=document.createElement('div');paper.className='film-paper';paper.style.cssText=`left:${-S.x}px;top:0;width:${root.clientWidth}px;height:${tall-root.scrollHeight}px;z-index:0;background:${getComputedStyle(a).backgroundColor}`;host.append(paper);run(paper,{clipPath:['inset(0)','inset(0 0 100% 0)']},0,360,EDGE)}
+   }
+   anims.push(...glide(rest,{duration:360*k,easing:EDGE,fill:'both'}));
+  }
+  if(!v.paused){// the voice fades while the picture stands still; where a page may not set the volume, it stops at once
+   const t0=performance.now();v.volume=loud*.98;if(loud&&v.volume===loud)v.pause();else{const step=n=>{const x=Math.min(1,Math.max(0,n-t0)/150);v.volume=loud*(1-x);x<1?fading=requestAnimationFrame(step):v.pause()};fading=requestAnimationFrame(step)}
+  }
+  Promise.all(anims.map(a=>a.finished)).then(finish,()=>{});
  }
- // After the last frame the stage folds back by itself. The pause leaves time for the last picture and the button of the next film.
- function foldAfter(film,el){
-  const v=film.video,over=()=>now?.film===film&&v.ended;let timer=0,fade=null;
-  const seen=()=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight};
-  // Someone read on meanwhile: close it without moving the text under their eyes.
-  const leave=()=>{const a=document.elementFromPoint(innerWidth/2,innerHeight/2),top=a?.getBoundingClientRect().top;close();if(a)scrollBy({top:a.getBoundingClientRect().top-top,behavior:'instant'})};
-  const fold=()=>{
-   if(!over())return;
-   if(!seen())return leave();
-   const done=()=>over()?close(true,true):el.getAnimations().forEach(a=>a.cancel());
-   if(still.matches)done();else{fade=el.animate([{opacity:1},{opacity:0}],{duration:220,easing:'ease-in',fill:'forwards'});fade.finished.then(done,()=>{})}
-  };
-  // someone on the keyboard is reading the button of the next film: the stage waits for them
+ // While the reader scrolls on, the closed story keeps the height the film had, on the side they are leaving, so nothing under their eyes moves. What stands on that side slides up to the story as the film folds. Once the page stands still, the spare height and the slide go together, unseen.
+ let spare=null;
+ function hold(host,was,way){
+  const side=host.classList.contains('film-place')?'paddingTop':way>0?'marginTop':'marginBottom',m=parseFloat(getComputedStyle(host)[side])||0;spare={host,side,way,extra:was-root.scrollHeight};
+  host.style[side]=m+spare.extra+'px';
+ }
+ function settle(at_once){
+  if(!spare)return;if(folding&&!at_once)return still_();steady();const{host,side,way,glides}=spare,rest=at_once||still.matches?[]:around(host),end=()=>{const b=box(host);return b.y+b.h},was=end();spare=null;glides?.forEach(a=>a.cancel());host.style[side]='';
+  if(way>0){const d=end()-was;if(Math.abs(d)>.5){ours=true;scrollBy({top:d,behavior:'instant'})}}
+  glide(rest,{duration:260,easing:EDGE});
+ }
+ // Is the reader leaving the film? Any scrolling that is not ours counts: wheel, finger, keys, scrollbar.
+ let ours=false,idle=0,finger=null,path=[];
+ const share=(F,move=0)=>{const top=F.y-move,h=Math.min(innerHeight,top+F.h)-Math.max(0,top);return Math.max(0,h)/Math.min(F.h,innerHeight)};
+ const armed=()=>now&&performance.now()-now.at>600;
+ // 1: they go down and its lower edge is well inside the window, -1: up. 0: a tall stage still fills the window, they only move about in it.
+ const way=F=>F.y+F.h<innerHeight-24&&F.y<0?1:F.y>24&&F.y+F.h>innerHeight?-1:0;
+ const leaving=()=>{if(!armed()||ours||Math.abs(scrollY-now.from)<64)return;const F=box(now.el),w=way(F);if(w&&share(F)<.72)close({pass:w})};
+ const still_=()=>{clearTimeout(idle);idle=setTimeout(()=>{if(finger)return still_();leaving();ours=false;settle();now?.wait?.()},150)};
+ addEventListener('scroll',()=>{if(now){if(ours)now.from=scrollY;else{now.pause?.();leaving()}}still_()},{passive:true});
+ addEventListener('wheel',e=>{if(!e.ctrlKey&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){ours=false;now?.pause?.();still_()}},{passive:true});
+ addEventListener('touchstart',e=>{if(e.touches.length>1){finger=null;return}const t=e.touches[0];finger={x:t.clientX,y:t.clientY};path=[[e.timeStamp,t.clientY]];ours=false;now?.pause?.()},{passive:true});
+ addEventListener('touchmove',e=>{if(!finger||e.touches.length>1)return;path.push([e.timeStamp,e.touches[0].clientY]);while(path.length>2&&e.timeStamp-path[1][0]>80)path.shift()},{passive:true});
+ // A decisive swipe: where would the page come to rest? If that leaves less than 60% of the film, it closes as the finger lifts.
+ const lift=e=>{
+  const f=finger;finger=null;still_();if(!f||!armed())return;
+  const t=e.changedTouches[0],dx=t.clientX-f.x,dy=t.clientY-f.y,[t0,y0]=path.find(p=>e.timeStamp-p[0]<=80)??path.at(-1),v=(y0-t.clientY)/Math.max(8,e.timeStamp-t0);
+  if(Math.abs(dy)<40||Math.abs(dy)<Math.abs(dx)*1.3||Math.abs(v)<.8||dy*v>0)return;
+  const F=box(now.el),w=Math.sign(v),go=w*Math.min(Math.abs(v)*280,innerHeight*.9),inside=F.h>innerHeight&&(w>0?F.y+F.h>innerHeight-24:F.y<24);
+  if(!inside&&share(F,go)<.6)close({pass:w});
+ };
+ addEventListener('touchend',lift,{passive:true});addEventListener('touchcancel',lift,{passive:true});
+ // After the last frame the stage closes by itself. A mouse on its way to a button, a finger on the glass or the keyboard on the next film hold it.
+ function closeAfter(film,el){
+  const v=film.video,over=()=>now?.film===film&&v.ended,at=film.hold??={timer:0,moved:-1e4,down:false}; // one state for every viewing, the listeners below are bound once
   const chosen=()=>el.querySelector('.cf-next')?.contains(document.activeElement)&&document.activeElement.matches(':focus-visible');
-  const wait=()=>{clearTimeout(timer);timer=setTimeout(()=>chosen()?wait():fold(),2200)};
-  // Capture: before the stage grows by the button of the next film.
-  v.addEventListener('ended',()=>{if(over())seen()?wait():leave()},true);
-  el.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&over())wait()}); // on the way to a button
-  for(const e of ['keydown','focusin'])el.addEventListener(e,()=>{if(over())wait()});
-  for(const e of ['play','seeking','emptied'])v.addEventListener(e,()=>{clearTimeout(timer);fade?.cancel();fade=null});
+  const pause=()=>clearTimeout(at.timer),wait=()=>{pause();if(!over()||at.down)return;const F=box(el);if(!near(F.y+80,F.h-160))return close({pass:F.y<0?1:-1,instant:true});at.timer=setTimeout(()=>{if(!over())return;chosen()||at.down||finger?wait():close({focus:true,back:true})},Math.max(420,at.moved+1400-performance.now()))};
+  now.wait=wait;now.pause=pause;
+  if(el.dataset.bound)return;el.dataset.bound='1';
+  // the second click of a double click belongs to the button that opened the film
+  el.addEventListener('click',e=>{if(now&&performance.now()-now.at<400){e.stopPropagation();e.preventDefault()}},true);
+  // detail.next: the next film takes this place in the same moment (home-interactive.js), so the page glides from one height to the other
+  el.addEventListener('filmclose',e=>{const next=e.detail?.next&&now;if(next)carry={rest:around(now.story),top:scrollY};close({focus:!next,back:true,instant:next})});
+  v.addEventListener('ended',()=>now?.film===film&&now.wait());
+  el.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){at.moved=performance.now();if(over())now.wait()}});
+  el.addEventListener('pointerdown',()=>{at.down=true;now?.pause?.()});for(const e of ['pointerup','pointercancel'])addEventListener(e,()=>{if(at.down){at.down=false;now?.wait?.()}});
+  for(const e of ['keydown','focusin','focusout'])el.addEventListener(e,()=>{if(over()){at.moved=performance.now();now.wait()}});
+  for(const e of ['play','seeking','emptied'])v.addEventListener(e,()=>now?.film===film&&now.pause());
  }
+ // the first picture of a film comes out of plain white
+ const appear=(el,delay)=>{const veil=document.createElement('div'),gone=()=>veil.remove();veil.className='film-veil';el.append(veil);veil.animate({opacity:[1,0]},{delay,duration:180,fill:'both',easing:'cubic-bezier(.2,.66,.25,1)'}).finished.then(gone,gone)};
  function open(btn){
-  const id=btn.dataset.film,el=$('#film-'+id),story=btn.closest('.story');close();
-  const y=scrollY,from=story&&btn.closest('.scene').getBoundingClientRect();
+  const id=btn.dataset.film,el=$('#film-'+id),story=btn.closest('.story');steady();close({instant:true});folding?.finish();settle(true);
+  const y=scrollY,from=story&&btn.closest('.scene').getBoundingClientRect(),host=story??el.parentElement,next=carry,rest=next?.rest??around(host);carry=null;
   const film=stages[id]??=ContourFilm(el,filmData[id]);
-  now={btn,film,el,story,y,label:story?'':btn.innerHTML,at:performance.now()};
+  now={btn,film,el,story,y,label:story?'':btn.innerHTML,at:performance.now(),from:y};
+  const lively=story&&!next&&!still.matches,photo=lively&&btn.closest('.scene').cloneNode(true);
+  if(lively){// the title and the reasons stay a moment behind the widening stage
+   const words=story.cloneNode(false),c=getComputedStyle(story);words.append(...[...story.children].filter(e=>!e.matches('.cf,.film-paper')).map(e=>e.cloneNode(true)));
+   words.querySelectorAll('[id],[data-film]').forEach(e=>['id','data-film'].forEach(a=>e.removeAttribute(a)));words.removeAttribute('id');words.inert=true;words.classList.add('film-words');
+   words.style.cssText+=`;position:absolute;left:0;top:0;width:${story.offsetWidth}px;height:${story.offsetHeight}px;margin:0;z-index:0;pointer-events:none`;words.style.setProperty('display',c.display,'important');
+   story.prepend(words);const gone=()=>words.remove();words.animate({opacity:[1,0]},{duration:140,fill:'forwards',easing:'cubic-bezier(.38,0,.42,1)'}).finished.then(gone,gone);
+  }
   btn.setAttribute('aria-expanded','true');story?.classList.add('filming');document.documentElement.classList.add('film-open');
   if(!story)btn.innerHTML=btn.innerHTML.replace(/<path[^>]*>/,'<path d="M1 1h3.6v12H1zM7.4 1H11v12H7.4z"/>').replace(/<\/i>[\s\S]*$/,'</i>'+btn.dataset.hide);
+  el.classList.add('opening');setTimeout(()=>el.classList.remove('opening'),160); // the first picture stands at once, nothing fades in from the last visit
   film.video.currentTime=0;film.open(); // inside the click, so the narrator may speak
-  // the second click of a double click belongs to the button that opened the film
-  if(!el.dataset.bound){el.dataset.bound='1';el.addEventListener('click',e=>{if(now&&performance.now()-now.at<400){e.stopPropagation();e.preventDefault()}},true);el.addEventListener('filmclose',()=>close(true,true));foldAfter(film,el)}
-  const to=el.getBoundingClientRect(),o={duration:480,easing:'cubic-bezier(.2,.75,.25,1)'};
-  if(!still.matches)el.animate(story
+  closeAfter(film,el);
+  if(next)scrollTo({top:next.top,behavior:'instant'});
+  const to=el.getBoundingClientRect(),to_=e=>e.offsetWidth<540?420:innerHeight<520?400:480,o={duration:to_(el),easing:'cubic-bezier(.2,.75,.25,1)'};
+  if(!still.matches&&!next)el.animate(story
    ?[{clipPath:`inset(${Math.max(0,from.top-to.top)}px ${Math.max(0,to.right-from.right)}px ${Math.max(0,to.bottom-from.bottom)}px ${Math.max(0,from.left-to.left)}px round 26px)`},{clipPath:'inset(0 round 26px)'}]
    :[{clipPath:'inset(0 0 100% round 26px)',opacity:.3},{clipPath:'inset(0 round 26px)',opacity:1}],o);
+  if(next&&!still.matches)appear(el,0);
+  if(photo){// the picture the reader clicked dissolves into the recording on the same white surface
+   photo.querySelectorAll('[data-film],a').forEach(e=>{e.removeAttribute('data-film');e.removeAttribute('href');e.removeAttribute('aria-controls')});photo.querySelectorAll('img').forEach(e=>{e.loading='eager';e.decoding='sync'});photo.inert=true;photo.classList.add('film-photo');
+   photo.style.cssText=`left:${from.left-to.left}px;top:${from.top-to.top}px;width:${from.width}px;height:${from.height}px`;
+   appear(el,60);el.append(photo);const gone=()=>photo.remove();photo.animate({opacity:[1,0]},{duration:140,fill:'forwards',easing:'cubic-bezier(.38,0,.42,1)'}).finished.then(gone,gone)}
+  if(!still.matches)glide(rest,o);
   reveal(el);if(story)el.querySelector('.cf-pp').focus({preventScroll:true});
  }
  const buttons=[...document.querySelectorAll('[data-film]')];buttons.forEach(b=>b.addEventListener('click',()=>b.getAttribute('aria-expanded')==='true'?close():open(b)));
@@ -260,7 +359,7 @@ if(filmData){
  // A click anywhere outside the stage closes the film. composedPath, because the button may have redrawn its label by now.
  document.addEventListener('click',e=>{const path=e.composedPath();if(now&&performance.now()-now.at>400&&!path.includes(now.el)&&!path.includes(now.btn))close()});
  // Escape belongs to the film only while the focus is on it, its button or nowhere.
- document.addEventListener('keydown',e=>{const f=document.activeElement;if(now&&e.key==='Escape'&&!e.defaultPrevented&&(now.el.contains(f)||f===now.btn||f===document.body))close(true,true)});
+ document.addEventListener('keydown',e=>{const f=document.activeElement;if(now&&e.key==='Escape'&&!e.defaultPrevented&&(now.el.contains(f)||f===now.btn||f===document.body))close({focus:true,back:true})});
  // A link to #video opens the film. The browser lets the narrator speak only after a click, so it may wait on Play.
  const linked=()=>{if(location.hash!=='#video'||buttons.length!==1||now)return;open(buttons[0]);const top=()=>now&&scrollTo({top:now.el.getBoundingClientRect().top+scrollY-20,behavior:'instant'});top();setTimeout(top,120)};
  document.readyState==='complete'?linked():addEventListener('load',linked);addEventListener('hashchange',linked);

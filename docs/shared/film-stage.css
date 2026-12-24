@@ -31,6 +31,9 @@
 .cf-lens{position:absolute;z-index:1;border-radius:4.4em;box-shadow:0 0 0 300em #100c0a70;opacity:0;transition:opacity .4s;pointer-events:none}.cf-lens.in{opacity:1}
 /* the control the narrator is talking about, lifted off the phone: live pixels of the same video */
 .cf .cf-zoom{position:absolute;inset:auto;z-index:3;opacity:0;transform-origin:0 50%;transition:transform .55s cubic-bezier(.2,1.25,.35,1),opacity .28s;box-shadow:0 0 0 2px #fff,0 14px 34px -8px #2a1608a6,0 3px 10px #2a160840;background:#161412}.cf-zoom.in{opacity:1}
+/* closing: the stage leaves the flow and stays where it was; under it the white paper that becomes the photo card (film-stage.js, close) */
+.film-place{position:relative}.cf.leaving{position:absolute;left:0;top:0;width:100%;margin:0;z-index:8;pointer-events:none}.film-paper{position:absolute;z-index:6;background:#fff;pointer-events:none}.story.folding{position:relative}.story.folding .scene{z-index:7}.cf.opening{z-index:1}.cf.opening *{transition:none!important}.story.filming,.film-place{position:relative}.cf>.film-veil{position:absolute;inset:0;z-index:9;background:#fff;pointer-events:none}.cf>.film-photo{position:absolute;grid-area:auto!important;min-height:0;margin:0;z-index:9;pointer-events:none}
+.cf-next:not([hidden]){animation:cf-next .22s cubic-bezier(.18,.76,.24,1)}@keyframes cf-next{0%{opacity:0;translate:0 6px}68%{opacity:1}100%{opacity:1;translate:0 0}}
 /* room under the phone for the plug */
 @media(min-width:1001px){.cf.plugs{--ph:clamp(220px,calc((100svh - 172px)*.478),300px);padding-bottom:74px}.cf.plugs .cf-side{margin:0 0 -42px}}
 @media(max-width:1080px){.cf{--ph:clamp(220px,calc((100svh - 130px)*.478),270px);grid-template-columns:220px var(--ph) minmax(0,1fr);gap:0 26px;padding:26px 22px}.cf .cf-cap{left:calc(220px + var(--ph) + 74px);font-size:17px}.cf-next{left:calc(220px + var(--ph) + 74px)}}
@@ -39,7 +42,7 @@
 .cf-steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding:0 22px}.cf-steps li{flex:none}.cf-steps button{width:auto;white-space:nowrap;min-height:46px;background:var(--soft)}}
 @media(max-width:700px){.cf{--ph:min(250px,66vw);grid-template-columns:minmax(0,1fr);padding:22px 16px 18px;gap:0;justify-items:center}.cf-phone{order:1}.cf-gear{order:2;width:190px;margin:92px 0 4px;align-self:auto}.cf.plugs .cf-gear{margin-right:64px}.cf .cf-cap{order:3;position:static;padding:0 4px;min-height:2.6em;display:grid;align-items:center;font-size:18px}.cf-next{order:3;position:static}.cf.over .cf-cap{display:none}.cf .cf-next button{min-height:47px}.cf-side{order:4;width:100%;gap:12px;margin-top:6px}.cf .cf-title{font-size:19px}
 .cf-steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.cf-steps li{flex:none}.cf-steps button{width:auto;white-space:nowrap;min-height:46px;background:var(--soft)}}
-@media(prefers-reduced-motion:reduce){.cf *{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.cf *{transition:none!important}.cf-next:not([hidden]){animation:none}}
 /* the chapter row scrolls sideways and would cut a ring outside its buttons */
 @media(max-width:1000px){.cf:not(.cf-big) .cf-steps button:focus-visible{outline-offset:-3px}}
 .film-place>.cf{margin:0 0 34px}

@@ -34,12 +34,9 @@ story.addEventListener('contour-film-next',e=>{
  const button=watches.find(b=>b.dataset.film===e.detail.id);
  if(!button||e.target.hidden)return;
  const top=scrollY;
- e.target.dispatchEvent(new Event('filmclose'));
+ e.target.dispatchEvent(new CustomEvent('filmclose',{detail:{next:true}}));
  story.show(panels.indexOf(button.closest('.panel')));
  button.click(); // still in the user gesture, so the narrator can start
- // The stage already occupies this part of the page. Cancel the normal reveal for a new opener.
- const stage=document.getElementById(button.getAttribute('aria-controls'));
- stage.getAnimations().forEach(a=>a.cancel());
- window.scrollTo({top,behavior:'instant'});
+ window.scrollTo({top,behavior:'instant'}); // the new stage stands where the last one stood
 });
 })();
