@@ -47,7 +47,7 @@
       "name": "Moondrop MAY EQ app for Android - Contour EQ",
       "description": "Free, open-source Android EQ app for the Moondrop MAY: tune the 9-band EQ in the DSP of its USB-C cable from your phone, offline and without an account.",
       "inLanguage": "en",
-      "dateModified": "2026-12-22",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -170,7 +170,7 @@ document.addEventListener('click', function (event) {
 <script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
 try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
 if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
-<main class="dv">
+<main class="dv view">
 
 <svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol>
@@ -186,17 +186,13 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 <header class="hero">
   <div class="wrap landing">
     <div class="pitch">
-      <a class="trust" href="#testing"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a class="trust" href="#testing"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested · Sound not measured <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
       <h1>Moondrop MAY EQ app for Android</h1>
-      <p class="lead">Contour is a free, open-source Android app that saves EQ to your USB-C cable. It works offline without an account.</p>
-<p class="first">Contour EQ keeps your EQ profiles on your Android phone. Plug the USB-C cable of the Moondrop MAY into the phone, pick a profile and hold to send, and Contour puts it in the cable's Custom EQ.</p>
+      <p class="lead">Your MAY’s USB-C cable has its own EQ. You can adjust it with Contour, a free Android app. While the cable is using your EQ, you’ll hear it in every music app. Contour works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
-      <div class="small">Android 9+ · USB OTG · 9 bands · No preamp<br>An owner verified two bands by reading them back. Sound was not measured.</div>
-      <div class="altlinks"><a href="/install/" class="link">APK and other sources</a>
-        <a href="/" class="link">Learn more about Contour</a></div>
 
     </div>
     <div class="stage" id="quick">
@@ -224,7 +220,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a SnowSky Melody, not the Moondrop MAY</div><div class="phone" id="switch">
+<div class="example">Recorded with a SnowSky Melody</div><div class="phone" id="switch">
 <img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
 <video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
 </div>
@@ -237,118 +233,114 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
   </div>
 </header>
 <div class="wrap">
-<section id="facts" class="dv-main" aria-labelledby="facts-h">
-  <div>
-    <h2 class="dv-h2" id="facts-h">What Contour does on the MAY</h2>
-<p class="dv-lede">The EQ stays in the cable, so while the MAY plays its Custom EQ, the EQ goes with it to every app, with no system equaliser.</p>
-    <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+<section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
+  <h2 class="v-h3" id="ranges-h">What you can adjust on the MAY</h2>
+  <div class="dv-well v-spec">
+    <div class="v-count"><p class="v-num">9 bands</p><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+    <p class="v-num v-kept">Stores one EQ</p>
+    <ul class="v-filters" aria-label="Filter types">
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><span>Peak</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><span>Low shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><span>High shelf</span></li>
+    </ul>
   </div>
-  <div class="dv-well dv-facts">
+  <details class="qa v-fold">
+    <summary><h3>EQ ranges and USB ID</h3><span class="v-peek">-12 to +12 dB, 20 Hz to 20 kHz, Q 0.2 to 10</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="EQ ranges and USB ID"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.2 to 10 (shelves up to 5.02 at 12 dB of boost or cut)</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">none</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.9.9</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">35D8:1497</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">Moondrop FreeDSP (gen 1)</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Which preset is playing</h3><span class="v-peek">CUSTOM EQ, STANDARD, BASS HEAD, REFERENCE and 2 more</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="Which preset is playing"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Preset</th><td role="cell">CUSTOM EQ / STANDARD / BASS HEAD / REFERENCE / NO BASS / HARMAN STYLE</td></tr>
+    </tbody></table></div>
+    <p class="v-note">The DAC tab shows the active preset. This setting is read-only.</p>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Full test notes</h3><span class="v-peek">December 2026, GitHub issue #26</span></summary>
+    <p>The test didn’t cover HIGH SHELF, the ends of the EQ ranges or the PRESET row on the DAC tab.</p>
+    <p>Two owners checked which preset was active on their cables. One showed STANDARD and the other CUSTOM EQ.</p>
+  </details>
+</section>
+<section id="facts" class="v-major v-line v-why wide" aria-labelledby="facts-h">
+  <h2 class="v-h2" id="facts-h">Your EQ follows you from app to app</h2>
+  <div class="v-gains">
+    <div><h3>When the vocals stand out too much</h3><p>A profile is an EQ you keep in your phone’s library. Try SOFTER VOCALS next time you’re listening on Spotify. You can close Contour and keep listening.</p></div>
+    <div><h3>One EQ in the cable, more on your phone</h3><p>You can keep as many profiles as you like on your phone. They work with every DAC Contour supports.</p></div>
+    <div><h3>Check what’s playing when you reconnect</h3><p>I don’t know whether the MAY starts with your stored EQ or a factory preset when you reconnect. If you see a factory preset’s name at the bottom of the EQ tab, send your profile again to switch to Custom EQ.</p></div>
+  </div>
 
-        <table class="dv-strip" role="table" aria-labelledby="facts-h">
-          <thead role="rowgroup">
-            <tr class="dv-hr" role="row">
-              <th scope="col" class="dv-c dv-h-bands" role="columnheader">Bands</th>
-              <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">Filter types</span><span class="dv-leg"><abbr title="Peak">PK</abbr><abbr title="Low shelf">LS</abbr><abbr title="High shelf">HS</abbr><abbr title="Low pass">LP</abbr><abbr title="High pass">HP</abbr><abbr title="Band pass">BP</abbr><abbr title="All pass">AP</abbr><abbr title="Notch">NO</abbr><abbr title="Band stop">BS</abbr></span></th>
-              <th scope="col" class="dv-c dv-h-mem" role="columnheader">Kept in the DAC</th>
-              <th scope="col" class="dv-c dv-h-set" role="columnheader">DAC settings in the app</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr class="dv-st" role="row">
-              <td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="dv-n">9</span><span class="dv-w"> bands</span></td>
-              <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>All pass</title><use href="#dv-g-all_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Notch</title><use href="#dv-g-notch"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band stop</title><use href="#dv-g-band_stop"/></svg></td>
-              <td class="dv-c dv-mem" role="cell">1 EQ</td>
-              <td class="dv-c dv-set" role="cell"><span class="dv-pre">DAC settings: </span>Preset <span class="dv-ro">read only</span></td>
-            </tr>
-          </tbody>
-        </table>
-  </div>
 </section>
-<section id="steps" class="dv-block pair">
-  <h2 class="dv-h2">Using Contour with the MAY</h2>
+<section id="steps" class="v-major v-line" aria-labelledby="steps-h">
+  <h2 class="v-h2" id="steps-h">How to set your first EQ</h2>
+  <ol class="v-steps" style="--n:3">
+    <li><h3>First, connect your MAY</h3><p>Plug the MAY’s USB-C cable into your Android phone. When Android asks for permission, allow Contour to use the cable.</p></li>
+    <li><h3>Then choose a profile</h3><p>In the LIBRARY tab at the bottom, tap SOFTER VOCALS or another profile. In the EQ tab you can drag a point on the curve up or down.</p><p class="v-note">If a profile has more than nine bands, Contour fits it to nine when you send it.</p></li>
+    <li><h3>Finally, send the profile</h3><p>Hold down the button marked HOLD TO SEND. You’re done when you see ON DAC · SAFE TO UNPLUG.</p><p class="v-note">If the cable restarts and Android asks for USB access again, allow it so Contour can finish. Unsupported settings appear in red under HOLD TO SEND.</p></li>
+  </ol>
+  <p class="v-more">Contour is free and open source. You’ll need Android 9 or later. <a class="link" href="/install/">APK and other installation options</a> <a class="link" href="/guide/">Full illustrated guide</a></p>
+</section>
+<section id="testing" class="v-major v-line v-test" aria-labelledby="testing-h">
   <div>
-    <ol class="dv-list dv-steps">
-    <li>Plug the MAY's USB-C cable into the phone and allow Contour in Android's permission prompt.</li>
-    <li>Use up to 9 bands of PEAK, LOW SHELF or HIGH SHELF, with no preamp. A profile with more bands is simplified to 9 when you send it; anything else the cable can't take is named in the red line under HOLD TO SEND.</li>
-    <li>Send it with HOLD TO SEND. Contour puts all nine bands in the Custom EQ, switches the cable to it and reads every band back. If the cable drops off USB after the send, Android may ask again for permission to use it. Allow it, and Contour finishes the read-back.</li>
-    <li>If the MAY plays one of its presets, the button at the foot of the EQ page shows its name and no profile shows ON DAC. A send switches the cable back to the Custom EQ.</li>
-    </ol>
-    <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
-  </div>
-</section>
-<section id="ranges" class="dv-block">
-  <h2 class="dv-h2" id="ranges-h">EQ ranges</h2>
-  <p>Contour has supported the Moondrop MAY since version 1.9.9, released on <time datetime="2026-12-15">15 December 2026</time>.</p>
-  <div class="pair">
-    <div class="dv-well">
-      <table class="facts" role="table" aria-labelledby="ranges-h">
-        <tbody role="rowgroup">
-          <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">35D8:1497</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">Moondrop FreeDSP (gen 1)</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">9</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.2 to 10 (shelves up to 5.02 at 12 dB of boost or cut)</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">none</td></tr>
-        </tbody>
-      </table>
+    <h2 class="v-h2" id="testing-h">An owner tried the MAY. I haven’t.</h2>
+    <div class="v-text">
+      <p>jrequiroso tried Contour on their own MAY. They sent a profile with two bands, a PEAK and a LOW SHELF. Both were still there after they unplugged the cable and plugged it back in.</p>
+      <p>Nobody listened to the result or measured the sound, so I can’t tell you how closely the MAY played the curve.</p>
+      <p>Thank you, jrequiroso, for trying it on your MAY and sharing what you found!</p>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>Nine bands of PEAK, LOW SHELF and HIGH SHELF in the Custom EQ of the cable.</p><p>After each send Contour switches the MAY to its Custom EQ and reads every band back.</p><p>The <span class="nb">DUSK-SP</span>'s protocol, which the MAY uses, reports each band's gain in whole dB, while the filters Contour sends carry the exact gain.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the cable's Custom EQ.</p><p>On the tester's MAY two bands sent with Contour were still there after unplugging and plugging back in.</p><p>Which preset the MAY plays after a plug-in is not known: when two owners' units were read, one was on STANDARD and the other on CUSTOM EQ.</p></div></section></div>
   </div>
-</section>
-<div class="device-notes controls" id="controls"><section><h3>DAC page</h3><div><p>PRESET, read-only: it shows whether the cable is on CUSTOM EQ or one of its five presets, named as in FreeDSP-Studio: STANDARD, BASS HEAD, REFERENCE, NO BASS and HARMAN STYLE.</p><p>Contour does not switch to a preset.</p><p>Contour draws no curve for a preset, because nobody has published their bands.</p></div></section></div>
-<section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
-  <h2 class="dv-h2" id="not-done-h">What Contour does not do on the MAY</h2>
-  <ul class="dv-list">
-      <li>Firmware updates.</li>
-      <li>Changing the five presets or switching the cable to one. They live in the cable's firmware; Contour changes only the Custom EQ.</li>
-      <li>A preamp. The cable has no preamp setting that can be read back, so Contour offers none.</li>
-      <li>LOW PASS and HIGH PASS filters. No code for them is known on this cable.</li>
-      <li>Hardware volume. No volume setting of the cable is known; use the buttons on the cable.</li>
-      <li>Resetting the cable. No reset command is known for it.</li>
-  </ul>
-</section>
-<div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="Moondrop MAY: community tested by jrequiroso"><div class="mc-b"><span data-spin class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/jrequiroso" target="_blank" rel="noopener">jrequiroso</a></p><p class="mc-s">Tested on their own Moondrop MAY, not by the developer. It works, with some limits.</p></div></div></section><aside class="brand-invite"><h3 class="overline"><span class="signal" aria-hidden="true"></span>For brands</h3><p>This model has limited support in Contour. <a class="link" href="#brands">Contact me</a> so I can test your device and work on full support.</p></aside></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By a MAY owner, jrequiroso, with a test version of Contour 1.9.9, December 2026 (issue #26 on GitHub): a PEAK and a LOW SHELF were sent and read back the same after unplugging.</p><p>HIGH SHELF, the edges of the ranges and the PRESET row were not tried, and nothing was measured or listened to.</p><p>The developer has no MAY, and the cable does not report a firmware version.</p></div></section></div>
-</div>
-<section id="vendor-app" class="dv-block pair">
-  <div>
-    <h2 class="dv-h2">Contour EQ and FreeDSP-Studio</h2>
+</section>
+<div class="v-minor v-line v-two">
+  <section id="not-done" aria-labelledby="not-done-h">
+    <h2 class="v-h3" id="not-done-h">What Contour can’t do on the MAY</h2>
+    <ul class="v-list">
+      <li>Contour can’t select or edit factory presets. Their filter settings are unpublished, so no curves appear.</li>
+      <li>The MAY has no preamp, so boosting a band can make your music louder.</li>
+      <li>LOW PASS and HIGH PASS filters aren’t available in Contour for the MAY.</li>
+      <li>Use the cable buttons for volume. Contour can’t reset the cable or update its firmware.</li>
+    </ul>
+  </section>
+  <section id="vendor-app" aria-labelledby="vendor-h">
+    <h2 class="v-h3" id="vendor-h">Contour and Moondrop’s own EQ tools</h2>
+    <div class="v-text">
+      <p>Moondrop offers the MOONDROP Link app and an online EQ hub. I haven’t compared either of them with Contour on a MAY.</p>
+      <p>There’s also FreeDSP-Studio, a separate open-source tool under the MIT licence. Its author lists the MAY among the devices tested on real hardware.</p>
+    </div>
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/moondrop-may" rel="noopener" target="_blank">MAY specs on soundblooms.com</a>
     <div class="dv-tile dv-tile-more"><a href="/devices/moondrop-dusk/">Moondrop <span class="nb">DUSK-SP</span> <span class="nb">9-band</span> EQ on Android</a></div>
   </div>
-  </div>
-  <div class="dv-text">
-  <p>The MAY's cable speaks the protocol of the Moondrop <span class="nb">DUSK-SP</span>, the one FreeDSP-Studio uses, an open-source tool (MIT licence) whose author lists the MAY as tested on real hardware. Moondrop's own tools for the MAY are the MOONDROP Link app and Moondrop's online EQ hub; they were not compared with Contour on a MAY.</p>
-  <p>Contour sends the exact gain you set in the filter itself, and the protocol reports it back rounded to whole dB. Contour runs on the Android phone the cable is plugged into, keeps your profiles in a library on the phone and needs no internet or account. The same profiles work with the other DACs that Contour supports.</p>
-  </div>
-</section>
-<section id="questions" class="dv-block">
-  <h2 class="dv-h2">Questions about the MAY</h2>
+  </section>
+</div>
+<section id="questions" class="v-minor v-line" aria-labelledby="questions-h">
+  <h2 class="v-h3" id="questions-h">Questions about the MAY</h2>
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the Moondrop MAY on Android?</h3></summary>
-      <p>Yes. Contour EQ sets the <span class="nb">9-band</span> EQ in the DSP of the MAY's USB-C cable from an Android phone and checks every band after a send. It is free and open source (Apache 2.0). Moondrop's own app for the MAY is MOONDROP Link.</p>
+      <p>Yes. Contour EQ is open source under the Apache 2.0 licence. You can make your own EQ or open a text file from AutoEQ or squig.link. The MAY’s EQ is in the small sound processor built into its USB-C cable.</p>
     </details>
     <details class="qa">
-      <summary><h3>Has Contour been tested on a MAY?</h3></summary>
-      <p>Yes, by a MAY owner, jrequiroso, in December 2026: a PEAK and a LOW SHELF sent from Contour were read back the same after unplugging the cable. HIGH SHELF and the PRESET row were not tried, and nothing was measured or listened to. The MAY's cable speaks the protocol of the Moondrop <span class="nb">DUSK-SP</span>, which Contour has supported since 1.7.0.</p>
+      <summary><h3>Why does Contour sometimes show the gain in whole dB?</h3></summary>
+      <p>The MAY uses the same protocol as the Moondrop <span class="nb">DUSK-SP</span>. It rounds the gain it reports to Contour. On a <span class="nb">DUSK-SP</span>, for example, 6.7 dB shows up as 7 dB. Contour puts the value you chose into the filter, including the decimal part.</p>
     </details>
     <details class="qa">
-      <summary><h3>Why does Contour show whole-dB gains after reading the MAY?</h3></summary>
-      <p>The MAY's cable uses the protocol of the <span class="nb">DUSK-SP</span>, which reports each band's gain rounded to whole dB: on a <span class="nb">DUSK-SP</span> a band sent at 6.7 dB reads back as 7 dB. The sound comes from the filter itself, and Contour puts the exact gain into it; the reported gain is only a label. How closely the MAY plays the drawn curve has not been measured.</p>
+      <summary><h3>How do I hear the MAY without my EQ?</h3></summary>
+      <p>In the LIBRARY tab, tap + and choose FLAT. Send that profile to the cable. This gives you a flat Custom EQ. It leaves Moondrop’s factory presets alone.</p>
     </details>
   </div>
 </section>
-
-<section id="other-devices" class="dv-block">
-  <h2 class="dv-h2">Other DACs Contour supports</h2>
+<section id="other-devices" class="v-minor v-line" aria-labelledby="others-h">
+  <h2 class="v-h3" id="others-h">Other DACs Contour supports</h2>
   <details class="qa">
-    <summary>Browse all 28 other devices</summary>
+    <summary><h3>Browse all 28 other devices</h3></summary>
 <div class="mark-key"><span><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Developer tested</span><span><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested</span><span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Sent by brand</span><span><span class="dmk m-bluetooth" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Bluetooth EQ</span></div>
   <h3 class="dv-sub">Same chip / protocol: Moondrop FreeDSP (gen 1)</h3>
   <ul class="dv-devs">
@@ -384,8 +376,8 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/letshuoer-lc01/"><span class="dv-brand">LETSHUOER</span> <span class="dv-model"><span class="dv-mn">LC01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own LETSHUOER LC01, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/truthear-keyx/"><span class="dv-brand">Truthear</span> <span class="dv-model"><span class="dv-mn">KEYX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
   </ul>
+    <p class="dv-all"><a href="/install/#dacs">Compare all supported DACs</a></p>
   </details>
-  <p class="dv-all"><a href="/install/#dacs">All supported devices</a></p>
 </section>
 <section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
   <h2 id="dv-help-h">Can’t find your DAC?</h2>

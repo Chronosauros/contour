@@ -48,7 +48,7 @@
       "name": "FiiO SnowSky RETRO NANO EQ app for Android - Contour EQ",
       "description": "Free Android EQ app for the FiiO SnowSky RETRO NANO: its 10-band EQ and preamp in USER1-3 from your phone, over USB or Bluetooth.",
       "inLanguage": "en",
-      "dateModified": "2026-12-15",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -171,7 +171,7 @@ document.addEventListener('click', function (event) {
 <script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
 try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
 if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
-<main class="dv">
+<main class="dv view">
 
 <svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol>
@@ -189,15 +189,11 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <div class="pitch">
       <a class="trust" href="#testing"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Full support · Measured by developer <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
       <h1>FiiO SnowSky RETRO NANO EQ app for Android</h1>
-      <p class="lead">Contour is a free, open-source Android app for tuning your DAC’s EQ. It works offline without an account.</p>
-<p class="first">Contour EQ keeps your EQ profiles on your Android phone. Plug in the SnowSky RETRO NANO or connect it over Bluetooth, pick a profile, hold to send, and it plays it a few seconds later. SnowSky is a FiiO brand, so you may also see it as the FiiO Retro Nano.</p>
+      <p class="lead">Contour is a free Android app for adjusting the EQ curve on your Retro Nano. The next time you plug it in, the same curve is ready to play in every app. Contour works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
-      <div class="small">Android 9+ · USB OTG / Bluetooth</div>
-      <div class="altlinks"><a href="/install/" class="link">APK and other sources</a>
-        <a href="/" class="link">Learn more about Contour</a></div>
 
     </div>
     <div class="stage" id="quick">
@@ -225,7 +221,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a SnowSky Melody, not the SnowSky RETRO NANO</div><div class="phone" id="switch">
+<div class="example">Recorded with a SnowSky Melody</div><div class="phone" id="switch">
 <img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
 <video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
 </div>
@@ -238,123 +234,119 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
   </div>
 </header>
 <div class="wrap">
-<section id="facts" class="dv-main" aria-labelledby="facts-h">
-  <div>
-    <h2 class="dv-h2" id="facts-h">What Contour does on the RETRO NANO</h2>
-<p class="dv-lede">The EQ stays in the RETRO NANO's USER slot, so the same sound goes with it to every device and every app, with no system equaliser.</p>
-    <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+<section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
+  <h2 class="v-h3" id="ranges-h">What you can adjust on the Retro Nano</h2>
+  <div class="dv-well v-spec">
+    <div class="v-count"><p class="v-num">10 bands</p><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+    <p class="v-num v-kept">3 slots for your EQs</p>
+    <ul class="v-filters" aria-label="Filter types">
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><span>Peak</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><span>Low shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><span>High shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><span>Low pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><span>High pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="All pass"><title>All pass</title><use href="#dv-g-all_pass"/></svg><span>All pass</span></li>
+    </ul>
   </div>
-  <div class="dv-well dv-facts">
+  <details class="qa v-fold">
+    <summary><h3>EQ ranges and USB ID</h3><span class="v-peek">-12 to +12 dB, 20 Hz to 20 kHz, Q 0.25 to 8</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="EQ ranges and USB ID"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.25 to 8</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-12 to +12 dB, whole dB over USB, 0.1 dB steps over Bluetooth</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.8.0</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">0A12:4007</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">FiiO</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Full test notes</h3><span class="v-peek">USB in November 2026, Bluetooth in December</span></summary>
+    <p>With the preamp at 0 dB, a flat profile in USER1 played at the same level as Close EQ.</p>
+    <p>LOW PASS came within 0.04 dB of the curve and HIGH PASS within 0.09 dB. ALL PASS left the level unchanged. I didn’t measure phase.</p>
+    <p>Contour can’t show the firmware version on the Retro Nano.</p>
+  </details>
+</section>
+<section id="facts" class="v-major v-line v-why wide" aria-labelledby="facts-h">
+  <h2 class="v-h2" id="facts-h">Your EQ follows you from app to app</h2>
+  <div class="v-gains">
+    <div><h3>More bass for your favourite songs</h3><p>If you’d like a bit more bass in Spotify, try BASS BOOST. It’s a profile, an EQ you keep in your phone’s library.</p></div>
+    <div><h3>Your Retro Nano holds three EQs</h3><p>Each slot on the Retro Nano holds one EQ. You could use one for headphones and another for earbuds. You can keep as many profiles as you like on your phone.</p></div>
+    <div><h3>Change the EQ over Bluetooth</h3><p>You can leave the USB cable in your bag. On Android 12 or later you can send a profile over Bluetooth to the same slot you use over USB.</p></div>
+  </div>
 
-        <table class="dv-strip" role="table" aria-labelledby="facts-h">
-          <thead role="rowgroup">
-            <tr class="dv-hr" role="row">
-              <th scope="col" class="dv-c dv-h-bands" role="columnheader">Bands</th>
-              <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">Filter types</span><span class="dv-leg"><abbr title="Peak">PK</abbr><abbr title="Low shelf">LS</abbr><abbr title="High shelf">HS</abbr><abbr title="Low pass">LP</abbr><abbr title="High pass">HP</abbr><abbr title="Band pass">BP</abbr><abbr title="All pass">AP</abbr><abbr title="Notch">NO</abbr><abbr title="Band stop">BS</abbr></span></th>
-              <th scope="col" class="dv-c dv-h-mem" role="columnheader">Kept in the DAC</th>
-              <th scope="col" class="dv-c dv-h-set" role="columnheader">DAC settings in the app</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr class="dv-st" role="row">
-              <td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> bands</span></td>
-              <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="All pass"><title>All pass</title><use href="#dv-g-all_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Notch</title><use href="#dv-g-notch"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band stop</title><use href="#dv-g-band_stop"/></svg></td>
-              <td class="dv-c dv-mem" role="cell">3 slots</td>
-              <td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC settings: </span>-</td>
-            </tr>
-          </tbody>
-        </table>
-  </div>
 </section>
-<section id="steps" class="dv-block pair">
-  <h2 class="dv-h2">Using Contour with the RETRO NANO</h2>
+<section id="steps" class="v-major v-line" aria-labelledby="steps-h">
+  <h2 class="v-h2" id="steps-h">How to set your first EQ</h2>
+  <ol class="v-steps" style="--n:4">
+    <li><h3>First, connect your Retro Nano</h3><p>For USB, put the Retro Nano in a USB mode, plug it into your phone and allow USB access. For Bluetooth, pair it in Android’s Bluetooth settings. Open Contour, tap TAP TO CONNECT and allow Nearby devices.</p><p class="v-note">Only one app can control the Retro Nano over Bluetooth at a time. If FiiO Control is connected, close it. If Contour still can’t connect, turn the Retro Nano off, wait a minute and turn it back on.</p></li>
+    <li><h3>Next, pick a slot</h3><p>On the EQ tab, tap USER1, USER2 or USER3 above HOLD TO SEND. Sending a profile replaces the EQ in that slot and switches the Retro Nano to it, even if you started on Close EQ.</p></li>
+    <li><h3>Then choose a profile</h3><p>In the LIBRARY tab at the bottom, tap BASS BOOST or another profile. In the EQ tab you can drag a point on the curve up or down.</p><p class="v-note">If your profile uses ALL PASS, connect over USB before you send it.</p></li>
+    <li><h3>Finally, send the profile</h3><p>Hold down the button marked HOLD TO SEND. You’re done when you see ON DAC · SAFE TO UNPLUG.</p></li>
+  </ol>
+  <p class="v-more">Contour is free and open source. You’ll need Android 9 or later. <a class="link" href="/install/">APK and other installation options</a> <a class="link" href="/guide/">Full illustrated guide</a></p>
+</section>
+<section id="testing" class="v-major v-line v-test" aria-labelledby="testing-h">
   <div>
-    <ol class="dv-list dv-steps">
-    <li>Over USB, use the RETRO NANO in one of its USB modes and plug it into the phone. Android may ask again for permission to use it after you unplug it and plug it back in. Allow it, and Contour reads the DAC.</li>
-    <li>Over Bluetooth, pair the RETRO NANO with the phone in Android's Bluetooth settings (Android 12 or newer). Contour shows TAP TO CONNECT, and the first tap asks for Android's Nearby devices permission. Contour connects only while it reads the DAC or sends a profile.</li>
-    <li>Pick USER1, USER2 or USER3 above HOLD TO SEND. Contour puts the profile in that slot, checks every band and makes it the active one. A shorter profile is filled up with flat bands, because the RETRO NANO always holds ten.</li>
-    <li>If the RETRO NANO is on Close EQ when Contour finds it, Contour shows that no EQ is active. The first send switches it to the USER slot you picked.</li>
-    <li>If Contour says the RETRO NANO is not accepting control over Bluetooth, FiiO Control may be connected to it. Turn the RETRO NANO off, wait a minute and turn it on again, and Contour connects by itself.</li>
-    </ol>
-    <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
-  </div>
-</section>
-<section id="ranges" class="dv-block">
-  <h2 class="dv-h2" id="ranges-h">EQ ranges</h2>
-  <p>Contour has supported the SnowSky RETRO NANO since version 1.8.0, released on <time datetime="2026-11-14">14 November 2026</time>.</p>
-  <div class="pair">
-    <div class="dv-well">
-      <table class="facts" role="table" aria-labelledby="ranges-h">
-        <tbody role="rowgroup">
-          <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">0A12:4007</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">FiiO</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">10</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, ALL PASS</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.25 to 8</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-12 to +12 dB, whole dB over USB, 0.1 dB steps over Bluetooth</td></tr>
-        </tbody>
-      </table>
+    <h2 class="v-h2" id="testing-h">I measured the Retro Nano on my test rig</h2>
+    <div class="v-text">
+      <p>At 48 kHz, the peaks I measured in USER1 came within 0.12 dB of the curve in Contour and the shelves within 0.08 dB.</p>
+      <p>After I unplugged the Retro Nano and plugged it back into my phone, USER1 was still active with my EQ and preamp setting. I also tried Contour over Bluetooth on my Retro Nano.</p>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>All 10 bands and the preamp in USER1, USER2 and USER3, over USB or Bluetooth.</p><p>After each send Contour checks every band on the DAC.</p><p>Slot names are kept in the app.</p><p>Over Bluetooth the preamp moves in 0.1 dB steps and ALL PASS is not offered; over USB the preamp keeps whole dB.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the USER slot you pick, USER1, USER2 or USER3, which becomes the active one.</p><p>The EQ and the preamp stay after unplugging.</p></div></section></div>
   </div>
-</section>
-<div class="device-notes controls" id="controls"></div>
-<section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
-  <h2 class="dv-h2" id="not-done-h">What Contour does not do on the RETRO NANO</h2>
-  <ul class="dv-list">
-      <li>Firmware updates or a factory reset.</li>
-      <li>DAC settings. The RETRO NANO answers none of FiiO's settings reads over USB, so Contour has no DAC page for it.</li>
-      <li>BAND PASS, and ALL PASS over Bluetooth. BAND PASS played flat on the test rig, so Contour leaves it out. ALL PASS is offered over USB, where it left the level flat on the test rig, as an all-pass filter should.</li>
-      <li>Q below 0.25 or above 8. The RETRO NANO refuses those values and falls back to Q 0.71.</li>
-      <li>Switching to the stock voicings (Retro, sDamp-1, sDamp-2 and the others) or to Close EQ. Contour uses the USER slots only.</li>
-      <li>Connecting over Bluetooth while FiiO Control is connected to the RETRO NANO. It takes one app at a time.</li>
-  </ul>
-</section>
-<div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="SnowSky RETRO NANO: full support, EQ over Bluetooth"><div class="mc-b"><span data-spin class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div><div class="mc-b"><span data-spin class="dmk m-bluetooth mc-m" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Bluetooth</p><p class="mc-s">Contour changes its EQ over Bluetooth, no cable needed.</p></div></div></section></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By the developer on hardware and on a test rig, November 2026, and over Bluetooth on the developer's own unit, December 2026.</p><p>Contour cannot read this DAC's firmware version.</p></div></section></div>
-</div>
-<section id="vendor-app" class="dv-block pair">
-  <div>
-    <h2 class="dv-h2">Contour EQ and FiiO Control</h2>
+</section>
+<div class="v-minor v-line v-two">
+  <section id="not-done" aria-labelledby="not-done-h">
+    <h2 class="v-h3" id="not-done-h">What Contour can’t do on the Retro Nano</h2>
+    <ul class="v-list">
+      <li>Contour can’t select Close EQ or factory presets such as Retro.</li>
+      <li>There’s no DAC tab for the Retro Nano, so you can’t change its hardware settings in Contour.</li>
+      <li>ALL PASS needs USB. BAND PASS isn’t available.</li>
+      <li>Contour can’t reset the Retro Nano or update its firmware.</li>
+    </ul>
+  </section>
+  <section id="vendor-app" aria-labelledby="vendor-h">
+    <h2 class="v-h3" id="vendor-h">Your own EQ or a factory sound</h2>
+    <div class="v-text">
+      <p>Use FiiO Control to choose a factory sound such as Retro or sDamp-1. In Contour you can keep a profile for each pair of headphones on your phone and use it with any DAC Contour supports.</p>
+      <p>Both apps work over Bluetooth. FiiO also offers a web app for USB.</p>
+    </div>
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/snowsky-retro-nano" rel="noopener" target="_blank">RETRO NANO specs and prices on soundblooms.com</a>
     <div class="dv-tile dv-tile-more"><span class="dv-tile-pre">How Contour and FiiO Control compare on four other FiiO and SnowSky DACs: </span><a href="/fiio-snowsky/">Contour EQ or FiiO Control</a>.</div>
   </div>
-  </div>
-  <div class="dv-text">
-  <p>FiiO's own tools for the RETRO NANO are the FiiO Control app and FiiO's web page for USB. FiiO Control lists 10 bands, all seven filter types, Q 0.25 to 8, USER1 to USER3 and the stock voicings. Contour offers the filter types that played as drawn on a test rig, with ALL PASS over USB only, and leaves out BAND PASS, which played flat.</p>
-  <p>Both apps work over Bluetooth, but the RETRO NANO takes one of them at a time. Contour runs on your Android phone, keeps your profiles in a library there and needs no internet or account. The same profiles work with the other DACs that Contour supports.</p>
-  </div>
-</section>
-<section id="questions" class="dv-block">
-  <h2 class="dv-h2">Questions about the RETRO NANO</h2>
+  </section>
+</div>
+<section id="questions" class="v-minor v-line" aria-labelledby="questions-h">
+  <h2 class="v-h3" id="questions-h">Questions about the Retro Nano</h2>
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the SnowSky RETRO NANO on Android?</h3></summary>
-      <p>Yes. Contour EQ sets the RETRO NANO's <span class="nb">10-band</span> parametric EQ and preamp in its USER slots from an Android phone, over USB or Bluetooth, and checks every band on the DAC after a send. It is free and open source (Apache 2.0). FiiO's own tools for this DAC are the FiiO Control app and FiiO's web page.</p>
+      <p>Yes. Contour EQ is a free, open-source Android app for the <span class="nb">10-band</span> parametric EQ and preamp in each USER slot. You can connect by USB or Bluetooth. SnowSky is a FiiO brand, so you may also see the name FiiO Retro Nano.</p>
     </details>
     <details class="qa">
       <summary><h3>Can Contour change the RETRO NANO's EQ over Bluetooth?</h3></summary>
-      <p>Yes, since Contour 1.9.9, on Android 12 or newer. Pair the RETRO NANO with the phone, tap TAP TO CONNECT and allow Nearby devices. Contour uses the same USER slots as over USB and checks every band after a send, and the preamp moves in 0.1 dB steps. FiiO Control must not be connected to the RETRO NANO at the same time.</p>
+      <p>Yes. On Android 12 or later, pair the Retro Nano with your phone, tap TAP TO CONNECT in Contour and allow Nearby devices. Over Bluetooth you can adjust the preamp in 0.1 dB steps. Over USB it moves in whole dB.</p>
     </details>
     <details class="qa">
       <summary><h3>Does the EQ work on a PC or an iPhone?</h3></summary>
-      <p>Yes. The EQ is stored in the RETRO NANO's USER slot, so it plays on every device you use it with. You need an Android phone only to change it with Contour.</p>
+      <p>Yes. The Retro Nano keeps your EQ when you unplug it. You can listen with that EQ on a PC, Mac or iPhone. You don’t need to install Contour on any of them.</p>
     </details>
     <details class="qa">
       <summary><h3>Do I need a driver or root?</h3></summary>
-      <p>No. Android supports USB audio dongles out of the box. Contour talks to the RETRO NANO over USB after you allow it in Android's permission prompt, or over Bluetooth after you allow Nearby devices. No root, no extra driver.</p>
+      <p>No. For USB, allow access when Android asks, even if you’ve done it before. For Bluetooth you need Android 12 or later and the Nearby devices permission.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>How do I hear the Retro Nano without my EQ?</h3></summary>
+      <p>In the LIBRARY tab, tap + and choose FLAT. Send that profile to the Retro Nano. To go back to your previous EQ, send its profile again.</p>
     </details>
   </div>
 </section>
-
-<section id="other-devices" class="dv-block">
-  <h2 class="dv-h2">Other DACs Contour supports</h2>
+<section id="other-devices" class="v-minor v-line" aria-labelledby="others-h">
+  <h2 class="v-h3" id="others-h">Other DACs Contour supports</h2>
   <details class="qa">
-    <summary>Browse all 28 other devices</summary>
+    <summary><h3>Browse all 28 other devices</h3></summary>
 <div class="mark-key"><span><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Developer tested</span><span><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested</span><span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Sent by brand</span><span><span class="dmk m-bluetooth" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Bluetooth EQ</span></div>
   <h3 class="dv-sub">Same chip / protocol: FiiO</h3>
   <ul class="dv-devs">
@@ -390,8 +382,8 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/letshuoer-lc01/"><span class="dv-brand">LETSHUOER</span> <span class="dv-model"><span class="dv-mn">LC01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own LETSHUOER LC01, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/truthear-keyx/"><span class="dv-brand">Truthear</span> <span class="dv-model"><span class="dv-mn">KEYX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
   </ul>
+    <p class="dv-all"><a href="/install/#dacs">Compare all supported DACs</a></p>
   </details>
-  <p class="dv-all"><a href="/install/#dacs">All supported devices</a></p>
 </section>
 <section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
   <h2 id="dv-help-h">Can’t find your DAC?</h2>

@@ -47,7 +47,7 @@
       "name": "EPZ TP65 EQ app for Android - Contour EQ",
       "description": "Tune the EPZ TP65 on Android with a free, open-source 10-band EQ. Use PEAK, LOW SHELF and HIGH SHELF filters. Tested by a TP65 owner.",
       "inLanguage": "en",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -170,7 +170,7 @@ document.addEventListener('click', function (event) {
 <script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
 try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
 if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
-<main class="dv">
+<main class="dv view">
 
 <svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol>
@@ -186,17 +186,13 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 <header class="hero">
   <div class="wrap landing">
     <div class="pitch">
-      <a class="trust" href="#testing"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a class="trust" href="#testing"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested · Sound not measured <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
       <h1>EPZ TP65 EQ app for Android</h1>
-      <p class="lead">Contour is a free, open-source Android app for tuning your DAC’s EQ. It works offline without an account.</p>
-
+      <p class="lead">Contour is a free Android app for adjusting the EQ curve on your TP65. The next time you plug it in, the same curve is ready to play in every app. Contour works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
-      <div class="small">Android 9+ · USB OTG</div>
-      <div class="altlinks"><a href="/install/" class="link">APK and other sources</a>
-        <a href="/" class="link">Learn more about Contour</a></div>
 
     </div>
     <div class="stage" id="quick">
@@ -224,7 +220,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a SnowSky Melody, not the EPZ TP65</div><div class="phone" id="switch">
+<div class="example">Recorded with a SnowSky Melody</div><div class="phone" id="switch">
 <img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
 <video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
 </div>
@@ -237,124 +233,115 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
   </div>
 </header>
 <div class="wrap">
-<section id="facts" class="dv-main" aria-labelledby="facts-h">
-  <div>
-    <h2 class="dv-h2" id="facts-h">What Contour does on the TP65</h2>
-<p class="dv-lede">Contour EQ is a free, open-source Android app that lets you tune the EPZ TP65's parametric EQ and checks every change by reading it back.</p><p class="dv-lede">The TP65 stores your EQ, so it works in every app and on every device you plug it into.</p>
-    <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+<section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
+  <h2 class="v-h3" id="ranges-h">What you can adjust on the TP65</h2>
+  <div class="dv-well v-spec">
+    <div class="v-count"><p class="v-num">10 bands</p><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+    <p class="v-num v-kept">Stores one EQ</p>
+    <ul class="v-filters" aria-label="Filter types">
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><span>Peak</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><span>Low shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><span>High shelf</span></li>
+    </ul>
   </div>
-  <div class="dv-well dv-facts">
+  <details class="qa v-fold">
+    <summary><h3>EQ ranges and USB ID</h3><span class="v-peek">-10 to +10 dB, 20 Hz to 20 kHz, Q 0.1 to 10</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="EQ ranges and USB ID"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-10 to +10 dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">Read only (0 dB on the tested unit)</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.8.2</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">3302:4325</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">WalkPlay</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Full test notes</h3><span class="v-peek">Firmware 0.4, November 2026</span></summary>
+    <p>On 26 and 27 November, jrequiroso tried PEAK cuts and a small boost. They also tried a LOW SHELF at 100 Hz and a HIGH SHELF at 4 kHz, both at -6 dB with Q 0.71.</p>
+    <p>The EQ ranges come from WalkPlay’s catalogue. The test didn’t cover the ends of those ranges.</p>
+  </details>
+</section>
+<section id="facts" class="v-major v-line v-why wide" aria-labelledby="facts-h">
+  <h2 class="v-h2" id="facts-h">Your EQ follows you from app to app</h2>
+  <div class="v-gains">
+    <div><h3>When the singer sounds too loud</h3><p>Try SOFTER VOCALS next time you’re listening on Spotify. It’s a profile, an EQ you keep in your phone’s library.</p></div>
+    <div><h3>A profile for each pair of headphones</h3><p>The TP65 holds one EQ of your own. You can keep as many profiles as you like on your phone. When you change headphones, send the profile you made for that pair.</p></div>
+    <div><h3>Start with a small cut</h3><p>The preamp sets the level for the whole EQ. Contour can’t turn it down on the TP65 to make room for a boost. Try lowering the part of the curve that sounds too loud.</p></div>
+  </div>
 
-        <table class="dv-strip" role="table" aria-labelledby="facts-h">
-          <thead role="rowgroup">
-            <tr class="dv-hr" role="row">
-              <th scope="col" class="dv-c dv-h-bands" role="columnheader">Bands</th>
-              <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">Filter types</span><span class="dv-leg"><abbr title="Peak">PK</abbr><abbr title="Low shelf">LS</abbr><abbr title="High shelf">HS</abbr><abbr title="Low pass">LP</abbr><abbr title="High pass">HP</abbr><abbr title="Band pass">BP</abbr><abbr title="All pass">AP</abbr><abbr title="Notch">NO</abbr><abbr title="Band stop">BS</abbr></span></th>
-              <th scope="col" class="dv-c dv-h-mem" role="columnheader">Kept in the DAC</th>
-              <th scope="col" class="dv-c dv-h-set" role="columnheader">DAC settings in the app</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr class="dv-st" role="row">
-              <td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> bands</span></td>
-              <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>All pass</title><use href="#dv-g-all_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Notch</title><use href="#dv-g-notch"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band stop</title><use href="#dv-g-band_stop"/></svg></td>
-              <td class="dv-c dv-mem" role="cell">1 EQ</td>
-              <td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC settings: </span>-</td>
-            </tr>
-          </tbody>
-        </table>
-  </div>
 </section>
-<section id="steps" class="dv-block pair">
-  <h2 class="dv-h2">Using Contour with the TP65</h2>
+<section id="steps" class="v-major v-line" aria-labelledby="steps-h">
+  <h2 class="v-h2" id="steps-h">How to set your first EQ</h2>
+  <ol class="v-steps" style="--n:3">
+    <li><h3>First, connect your TP65</h3><p>Plug the TP65 into your phone and open Contour. When Android asks for permission, allow Contour to use the TP65.</p></li>
+    <li><h3>Then choose a profile</h3><p>In the LIBRARY tab at the bottom, tap SOFTER VOCALS or another profile. In the EQ tab you can drag a point on the curve up or down.</p><p class="v-note">The TP65 and your profile both need PREAMP at 0 dB. Reduce boosts if AUTO calls for a cut, even after Contour fits a profile to ten bands.</p></li>
+    <li><h3>Finally, send the profile</h3><p>Hold down the button marked HOLD TO SEND. You’re done when you see ON DAC · SAFE TO UNPLUG.</p></li>
+  </ol>
+  <p class="v-more">Contour is free and open source. You’ll need Android 9 or later. <a class="link" href="/install/">APK and other installation options</a> <a class="link" href="/guide/">Full illustrated guide</a></p>
+</section>
+<section id="testing" class="v-major v-line v-test" aria-labelledby="testing-h">
   <div>
-    <ol class="dv-list dv-steps">
-    <li>Check PREAMP first. If AUTO calls for a cut, reduce the boosts or use cuts only. You can also turn AUTO off and set PREAMP to 0 dB, but boosts may then clip.</li>
-    <li>Use HOLD TO SEND. If Contour fits a longer profile to 10 bands, it checks the resulting EQ before writing. A preamp cut at this stage also blocks the send.</li>
-    <li>Contour sends only the bands that change, reads every band back from the DAC and shows ON DAC only if everything matches.</li>
-    </ol>
-    <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
-  </div>
-</section>
-<section id="ranges" class="dv-block">
-  <h2 class="dv-h2" id="ranges-h">EQ ranges</h2>
-  <p>Contour has supported the EPZ TP65 since version 1.8.2, released on <time datetime="2026-11-27">27 November 2026</time>.</p>
-  <div class="pair">
-    <div class="dv-well">
-      <table class="facts" role="table" aria-labelledby="ranges-h">
-        <tbody role="rowgroup">
-          <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">3302:4325</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">WalkPlay</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">10</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-10 to +10 dB</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">Read only (0 dB on the tested unit)</td></tr>
-        </tbody>
-      </table>
+    <h2 class="v-h2" id="testing-h">An owner tried the TP65. I haven’t.</h2>
+    <div class="v-text">
+      <p>jrequiroso sent several profiles to their TP65. They heard the difference when they cut 1 kHz by 6 dB. After they unplugged the TP65 and plugged it back in, the same bands showed up on Android and Windows.</p>
+      <p>Nobody measured how closely the sound followed the curve.</p>
+      <p>Thank you, jrequiroso, for trying it on your TP65 and sharing what you found!</p>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>Write; every band is read back from the DAC after each send, and any mismatch counts as a failed send.</p><p>The preamp is read, not written.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the DAC's memory: one EQ, no slots.</p><p>It stayed after unplugging on the tested unit.</p></div></section></div>
   </div>
-</section>
-<div class="device-notes controls" id="controls"></div>
-<section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
-  <h2 class="dv-h2" id="not-done-h">What Contour does not do on the TP65</h2>
-  <ul class="dv-list">
-      <li>Writing the preamp. Contour checks that the profile needs 0 dB and that the TP65 reports 0 dB before writing any bands. If either check fails, the EQ stays unchanged.</li>
-      <li>LOW PASS and HIGH PASS.</li>
-      <li>DAC settings: the TP65 has no DAC page in Contour.</li>
-      <li>Firmware updates.</li>
-      <li>Resetting the DAC.</li>
-  </ul>
-</section>
-<div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="EPZ TP65: community tested by jrequiroso"><div class="mc-b"><span data-spin class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/jrequiroso" target="_blank" rel="noopener">jrequiroso</a></p><p class="mc-s">Tested on their own EPZ TP65, not by the developer. It works, with some limits.</p></div></div></section><aside class="brand-invite"><h3 class="overline"><span class="signal" aria-hidden="true"></span>For brands</h3><p>This model has limited support in Contour. <a class="link" href="#brands">Contact me</a> so I can test your device and work on full support.</p></aside></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By a TP65 owner on their own unit, November 2026, firmware 0.4, with test versions of Contour: PEAK, LOW SHELF and HIGH SHELF sends read back exactly, also after unplugging.</p><p>Not measured on a test rig: the developer has no TP65.</p></div></section></div>
-</div>
-<section id="vendor-app" class="dv-block pair">
-  <div>
-    <h2 class="dv-h2">Contour EQ and other apps for the TP65</h2>
+</section>
+<div class="v-minor v-line v-two">
+  <section id="not-done" aria-labelledby="not-done-h">
+    <h2 class="v-h3" id="not-done-h">What Contour can’t do on the TP65</h2>
+    <ul class="v-list">
+      <li>You can’t change the TP65’s preamp in Contour.</li>
+      <li>You can’t use LOW PASS or HIGH PASS filters in Contour on the TP65.</li>
+      <li>There’s no DAC tab for the TP65. Contour can’t control its hardware volume.</li>
+      <li>Contour can’t reset the TP65 or update its firmware.</li>
+    </ul>
+  </section>
+  <section id="vendor-app" aria-labelledby="vendor-h">
+    <h2 class="v-h3" id="vendor-h">Is Contour the official EPZ app?</h2>
+    <div class="v-text">
+      <p>No. Contour is an independent Android app. You can keep your EQ profiles on your phone and use them offline.</p>
+      <p>You’ll find EPZ’s own Android app on the driver page at epzaudio.com. EPZ also offers a web driver for Windows and recommends checking that it works with your model.</p>
+    </div>
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/epz-tp65" rel="noopener" target="_blank">TP65 specs and prices on soundblooms.com</a>
     <div class="dv-tile dv-tile-more"><span class="dv-tile-pre">How the TP65 talks over USB, by its tester: </span><a href="https://github.com/jreqtech/usb-audio-protocols/tree/main/devices/epz/tp65" rel="noopener" target="_blank">TP65 protocol notes on GitHub</a>.</div>
   </div>
-  </div>
-  <div class="dv-text">
-  <p>EPZ offers its own Android app and a web driver for Windows. Contour adjusts only the EQ: 10 bands of PEAK, LOW SHELF and HIGH SHELF, from -10 to +10 dB and Q 0.1 to 10, the range the WalkPlay catalog that devicePEQ uses lists for the TP65's USB ID. It sends only the band changes and the step that applies them, the frames that were checked on a TP65, and nothing else.</p>
-  <p>The TP65 came to Contour through a TP65 owner who ran three test versions on their unit and sent back the logs. Contour runs on the Android phone the dongle is plugged into, keeps your profiles in a library on the phone and needs no internet or account.</p>
-  </div>
-</section>
-<section id="questions" class="dv-block">
-  <h2 class="dv-h2">Questions about the TP65</h2>
+  </section>
+</div>
+<section id="questions" class="v-minor v-line" aria-labelledby="questions-h">
+  <h2 class="v-h3" id="questions-h">Questions about the TP65</h2>
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the EPZ TP65 on Android?</h3></summary>
-      <p>Yes. Use Contour EQ on Android to tune the TP65's <span class="nb">10-band</span> EQ with PEAK, LOW SHELF and HIGH SHELF. Contour reads back each change to verify it. It is free and open source (Apache 2.0).</p>
-    </details>
-    <details class="qa">
-      <summary><h3>Is Contour the official EPZ app?</h3></summary>
-      <p>No. EPZ makes its own EPZ Android App, an APK on the driver page of epzaudio.com, and EPZ Web Driver for Windows. EPZ says its app supports all its previously released devices, and asks you to check that the web driver works with your model. Contour is an independent app: on the TP65 it sets the <span class="nb">10-band</span> EQ, works offline without an account and keeps your profiles on the phone.</p>
+      <p>Yes. Contour EQ is a free, open-source Android app (Apache 2.0). It works offline without an account. You can adjust all 10 bands on the TP65 and keep as many profiles as you like on your phone.</p>
     </details>
     <details class="qa">
       <summary><h3>Why does Contour not send my AutoEQ profile to the TP65?</h3></summary>
-      <p>An AutoEQ file may specify a negative preamp to leave room for boosts. Contour can import the file, but it can only send a profile to the TP65 at 0 dB preamp. Reduce boosts and check that AUTO shows 0 dB, or set PREAMP to 0 dB manually and watch for clipping.</p>
+      <p>An AutoEQ file may lower the preamp to make room for boosts. You can open the file in Contour, but the TP65 needs a profile with PREAMP at 0 dB. Try reducing the boosts first. If you turn AUTO off and set PREAMP to 0 dB yourself, boosts can make the sound distort.</p>
     </details>
     <details class="qa">
       <summary><h3>Does the EQ work on a PC or an iPhone?</h3></summary>
-      <p>Yes. The EQ is stored in the TP65, so it plays on every device you plug the dongle into, PCs, Macs and iPhones included. You need an Android phone only to change it with Contour.</p>
+      <p>Yes. The TP65 keeps your EQ when you unplug it. You can listen with that EQ on a PC, Mac or iPhone. You don’t need to install Contour on any of them.</p>
     </details>
     <details class="qa">
       <summary><h3>Was the TP65 tested?</h3></summary>
-      <p>Yes, by a TP65 owner on their own unit with firmware 0.4, with test versions of Contour, in November 2026: reads, PEAK sends and both shelves, each read back exactly, also after unplugging. It was not measured on a test rig, so the shelf shape and the edges of the range are the WalkPlay catalog's.</p>
+      <p>Yes. jrequiroso tried Contour on a TP65 with firmware 0.4. They tried PEAK and both shelf filters. I don’t know how closely the shelves follow the EQ curve because nobody measured them.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>How do I hear the TP65 without my EQ?</h3></summary>
+      <p>In the LIBRARY tab, tap + and choose FLAT. Send that profile to the TP65. To go back to your previous EQ, send its profile again.</p>
     </details>
   </div>
 </section>
-
-<section id="other-devices" class="dv-block">
-  <h2 class="dv-h2">Other DACs Contour supports</h2>
+<section id="other-devices" class="v-minor v-line" aria-labelledby="others-h">
+  <h2 class="v-h3" id="others-h">Other DACs Contour supports</h2>
   <details class="qa">
-    <summary>Browse all 28 other devices</summary>
+    <summary><h3>Browse all 28 other devices</h3></summary>
 <div class="mark-key"><span><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Developer tested</span><span><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested</span><span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Sent by brand</span><span><span class="dmk m-bluetooth" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Bluetooth EQ</span></div>
   <h3 class="dv-sub">Same chip / protocol: WalkPlay</h3>
   <ul class="dv-devs">
@@ -390,8 +377,8 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/jcally-jm12/"><span class="dv-brand">JCally</span> <span class="dv-model"><span class="dv-mn">JM12</span></span></a><span class="dv-meta">5 bands, KT Micro</span><button class="mkb" type="button" id="b-jcally-jm12" data-id="jcally-jm12" aria-expanded="false" aria-controls="c-jcally-jm12" popovertarget="c-jcally-jm12" aria-label="JCally JM12: full support"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-jcally-jm12" popover="manual" role="group" aria-label="JCally JM12"><div class="mc-b"><span class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/fosi-audio-ds3/"><span class="dv-brand">Fosi Audio</span> <span class="dv-model"><span class="dv-mn">DS3</span></span></a><span class="dv-meta">32 bands, Fosi Audio</span><button class="mkb" type="button" id="b-fosi-audio-ds3" data-id="fosi-audio-ds3" aria-expanded="false" aria-controls="c-fosi-audio-ds3" popovertarget="c-fosi-audio-ds3" aria-label="Fosi Audio DS3: full support, sent by Fosi Audio"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-fosi-audio-ds3" popover="manual" role="group" aria-label="Fosi Audio DS3"><div class="mc-b"><span class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div><div class="mc-b"><span class="dmk m-sent mc-m" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Sent by</p><p class="mc-n" translate="no"><a href="https://fosiaudio.com" target="_blank" rel="noopener">Fosi Audio</a></p><p class="mc-s">Fosi Audio sent this DAC so Contour can support it. Thank you!</p></div></div></div></li>
   </ul>
+    <p class="dv-all"><a href="/install/#dacs">Compare all supported DACs</a></p>
   </details>
-  <p class="dv-all"><a href="/install/#dacs">All supported devices</a></p>
 </section>
 <section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
   <h2 id="dv-help-h">Can’t find your DAC?</h2>

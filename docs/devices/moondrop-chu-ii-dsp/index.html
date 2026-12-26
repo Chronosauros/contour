@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Moondrop CHU II DSP EQ app for Android - Contour EQ</title>
-<meta name="description" content="Free, open-source Android EQ app for the Moondrop CHU II DSP: tune its 5-band EQ with PEAK and both shelves, from 10 Hz and up to +12 dB, checked after every send.">
+<meta name="description" content="Free, open-source Android EQ app for the Moondrop CHU II DSP. Tune 5 bands from 10 Hz with PEAK and both shelves, with peak boosts up to +12 dB.">
 <link rel="canonical" href="https://contoureq.app/devices/moondrop-chu-ii-dsp/">
 <link rel="alternate" hreflang="en" href="https://contoureq.app/devices/moondrop-chu-ii-dsp/">
 <link rel="alternate" hreflang="x-default" href="https://contoureq.app/devices/moondrop-chu-ii-dsp/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://contoureq.app/devices/moondrop-chu-ii-dsp/">
 <meta property="og:title" content="Moondrop CHU II DSP EQ app for Android - Contour EQ">
-<meta property="og:description" content="Free, open-source Android EQ app for the Moondrop CHU II DSP: tune its 5-band EQ with PEAK and both shelves, from 10 Hz and up to +12 dB, checked after every send.">
+<meta property="og:description" content="Free, open-source Android EQ app for the Moondrop CHU II DSP. Tune 5 bands from 10 Hz with PEAK and both shelves, with peak boosts up to +12 dB.">
 <meta property="og:image" content="https://contoureq.app/images/og-card-2.0.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -45,9 +45,9 @@
       "@id": "https://contoureq.app/devices/moondrop-chu-ii-dsp/#webpage",
       "url": "https://contoureq.app/devices/moondrop-chu-ii-dsp/",
       "name": "Moondrop CHU II DSP EQ app for Android - Contour EQ",
-      "description": "Free, open-source Android EQ app for the Moondrop CHU II DSP: tune its 5-band EQ with PEAK and both shelves, from 10 Hz and up to +12 dB, checked after every send.",
+      "description": "Free, open-source Android EQ app for the Moondrop CHU II DSP. Tune 5 bands from 10 Hz with PEAK and both shelves, with peak boosts up to +12 dB.",
       "inLanguage": "en",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -170,7 +170,7 @@ document.addEventListener('click', function (event) {
 <script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
 try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
 if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
-<main class="dv">
+<main class="dv view">
 
 <svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol>
@@ -188,15 +188,11 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <div class="pitch">
       <a class="trust" href="#testing"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Full support · Measured by developer <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
       <h1>Moondrop CHU II DSP EQ app for Android</h1>
-      <p class="lead">Contour is a free, open-source Android app for tuning your DAC’s EQ. It works offline without an account.</p>
-<p class="first">Contour EQ keeps your EQ profiles on your Android phone. Plug in the Moondrop CHU II DSP, pick a profile, hold to send, and the DSP in its USB-C cable plays it a few seconds later.</p>
+      <p class="lead">Your CHU II DSP’s USB-C cable has its own EQ. You can adjust it with Contour, a free Android app. The next time you plug it in, you’ll hear your EQ in every app. Contour works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
-      <div class="small">Android 9+ · USB OTG</div>
-      <div class="altlinks"><a href="/install/" class="link">APK and other sources</a>
-        <a href="/" class="link">Learn more about Contour</a></div>
 
     </div>
     <div class="stage" id="quick">
@@ -224,7 +220,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a SnowSky Melody, not the Moondrop CHU II DSP</div><div class="phone" id="switch">
+<div class="example">Recorded with a SnowSky Melody</div><div class="phone" id="switch">
 <img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
 <video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
 </div>
@@ -237,119 +233,122 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
   </div>
 </header>
 <div class="wrap">
-<section id="facts" class="dv-main" aria-labelledby="facts-h">
-  <div>
-    <h2 class="dv-h2" id="facts-h">What Contour does on the CHU II DSP</h2>
-<p class="dv-lede">The EQ stays in the cable itself, so the same sound goes with it to every app and every device you plug it into.</p>
-    <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+<section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
+  <h2 class="v-h3" id="ranges-h">What you can adjust on the CHU II DSP</h2>
+  <div class="dv-well v-spec">
+    <div class="v-count"><p class="v-num">5 bands</p><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+    <p class="v-num v-kept">Stores one EQ</p>
+    <ul class="v-filters" aria-label="Filter types">
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><span>Peak</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><span>Low shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><span>High shelf</span></li>
+    </ul>
   </div>
-  <div class="dv-well dv-facts">
+  <details class="qa v-fold">
+    <summary><h3>EQ ranges and USB ID</h3><span class="v-peek">-12 to +12 dB (shelves -6 to +6 dB), 10 Hz to 20 kHz, Q 0.1 to 10</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="EQ ranges and USB ID"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB (shelves -6 to +6 dB)</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">10 Hz to 20 kHz</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10 (shelves 0.7 to 1.0)</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">none</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.8.4</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">31B2:0113</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">KT Micro</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Settings you can change</h3><span class="v-peek">EQ on/off, Global gain</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="Settings you can change"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">EQ on/off</th><td role="cell">OFF / ON</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Global gain</th><td role="cell">Adjustable in the DAC tab</td></tr>
+    </tbody></table></div>
+    <p class="v-note">If your player lets you choose a sample rate, use 48 kHz. At 44.1 kHz I’d expect each band to move about 8% lower in frequency. I only measured 48 kHz.</p>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Full test notes</h3><span class="v-peek">Firmware 1.0.x, November 2026</span></summary>
+    <p>I set a peak to +12 dB. My test rig only had room to measure boosts up to +9 dB.</p>
+    <p>One of 26 sweeps came out 2.4 dB quieter across the whole curve. I tried twice more and couldn’t repeat it.</p>
+    <p>I sent the cable’s original tuning back to it from my Pixel 9 Pro. When I unplugged it and plugged it back in, that tuning was still there and EQ was on.</p>
+    <p>I changed the EQ switch and GLOBAL GAIN on my phone. I didn’t measure how either setting affected the sound.</p>
+  </details>
+</section>
+<section id="facts" class="v-major v-line v-why wide" aria-labelledby="facts-h">
+  <h2 class="v-h2" id="facts-h">Your EQ follows you from app to app</h2>
+  <div class="v-gains">
+    <div><h3>When the vocals stand out too much</h3><p>A profile is an EQ you keep in your phone’s library. Try SOFTER VOCALS next time you’re listening on Spotify. You can close Contour and keep listening.</p></div>
+    <div><h3>One EQ in the cable, more on your phone</h3><p>You can keep as many profiles as you like on your phone. If you have one for music and another for podcasts, send the profile you want to hear next.</p></div>
+    <div><h3>A little less bass on your CHU II DSP</h3><p>Try a LOW SHELF. Drag its point on the curve down a little to turn down the bass. You can set the shelf as low as 10 Hz.</p></div>
+  </div>
 
-        <table class="dv-strip" role="table" aria-labelledby="facts-h">
-          <thead role="rowgroup">
-            <tr class="dv-hr" role="row">
-              <th scope="col" class="dv-c dv-h-bands" role="columnheader">Bands</th>
-              <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">Filter types</span><span class="dv-leg"><abbr title="Peak">PK</abbr><abbr title="Low shelf">LS</abbr><abbr title="High shelf">HS</abbr><abbr title="Low pass">LP</abbr><abbr title="High pass">HP</abbr><abbr title="Band pass">BP</abbr><abbr title="All pass">AP</abbr><abbr title="Notch">NO</abbr><abbr title="Band stop">BS</abbr></span></th>
-              <th scope="col" class="dv-c dv-h-mem" role="columnheader">Kept in the DAC</th>
-              <th scope="col" class="dv-c dv-h-set" role="columnheader">DAC settings in the app</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr class="dv-st" role="row">
-              <td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="dv-n">5</span><span class="dv-w"> bands</span></td>
-              <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>All pass</title><use href="#dv-g-all_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Notch</title><use href="#dv-g-notch"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band stop</title><use href="#dv-g-band_stop"/></svg></td>
-              <td class="dv-c dv-mem" role="cell">1 EQ</td>
-              <td class="dv-c dv-set" role="cell"><span class="dv-pre">DAC settings: </span>EQ on/off, Global gain</td>
-            </tr>
-          </tbody>
-        </table>
-  </div>
 </section>
-<section id="steps" class="dv-block pair">
-  <h2 class="dv-h2">Using Contour with the CHU II DSP</h2>
+<section id="steps" class="v-major v-line" aria-labelledby="steps-h">
+  <h2 class="v-h2" id="steps-h">How to set your first EQ</h2>
+  <ol class="v-steps" style="--n:3">
+    <li><h3>First, connect your CHU II DSP</h3><p>Plug the CHU II DSP’s USB-C cable into your Android phone. When Android asks for permission, allow Contour to use the cable.</p></li>
+    <li><h3>Then choose a profile</h3><p>In LIBRARY, tap + then FROM DAC to copy the cable’s tuning. Then tap SOFTER VOCALS. In the EQ tab, drag a point up or down.</p><p class="v-note">Your first profile replaces the cable’s tuning. The cable can’t use your profile’s preamp. Keep boosts small.</p></li>
+    <li><h3>Finally, send the profile</h3><p>Hold down the button marked HOLD TO SEND. EQ turns on. Leave the cable plugged in while it reconnects. Allow USB access again if Android asks. You’re done when you see ON DAC · SAFE TO UNPLUG.</p></li>
+  </ol>
+  <p class="v-more">Contour is free and open source. You’ll need Android 9 or later. <a class="link" href="/install/">APK and other installation options</a> <a class="link" href="/guide/">Full illustrated guide</a></p>
+</section>
+<section id="testing" class="v-major v-line v-test" aria-labelledby="testing-h">
   <div>
-    <ol class="dv-list dv-steps">
-    <li>Use PEAK, LOW SHELF and HIGH SHELF from 10 Hz. Keep shelf gain between -6 and +6 dB and Q between 0.7 and 1.0. Contour can fit longer profiles to five bands. Reduce boosts if the profile relies on a negative preamp.</li>
-    <li>Send it with HOLD TO SEND. After each send the CHU II DSP drops off USB for about 1.5 seconds and comes back on its own, and Android may ask again for permission to use it. Allow it, and Contour reads every band back.</li>
-    <li>Play at 48 kHz, the usual USB rate on Android. The DSP works out its filters for a 48 kHz stream, so Contour writes each band at the frequency shown; a player that forces 44.1 kHz would shift every band about 8% down.</li>
-    </ol>
-    <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
-  </div>
-</section>
-<section id="ranges" class="dv-block">
-  <h2 class="dv-h2" id="ranges-h">EQ ranges</h2>
-  <p>Contour has supported the Moondrop CHU II DSP since version 1.8.4, released on <time datetime="2026-11-29">29 November 2026</time>.</p>
-  <div class="pair">
-    <div class="dv-well">
-      <table class="facts" role="table" aria-labelledby="ranges-h">
-        <tbody role="rowgroup">
-          <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">31B2:0113</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">KT Micro</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">5</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB (shelves -6 to +6 dB)</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10 (shelves 0.7 to 1.0)</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">10 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">none</td></tr>
-        </tbody>
-      </table>
+    <h2 class="v-h2" id="testing-h">I measured the CHU II DSP on my test rig</h2>
+    <div class="v-text">
+      <p>At 48 kHz, the shelves and the five bands I tried together came within 0.29 dB of the curve in Contour. I measured boosts up to +9 dB.</p>
+      <p>One peak at 18 kHz was wider than the graph showed. At Q 2, the difference on either side was up to 0.8 dB.</p>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>Five bands of PEAK, LOW SHELF and HIGH SHELF.</p><p>After each send Contour checks every band once the CHU II DSP is back on USB.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the DAC's memory: one EQ, no slots.</p><p>Contour saves it after each send, and the CHU II DSP then drops off USB for about 1.5 seconds and comes back on its own.</p><p>It stays after unplugging.</p></div></section></div>
   </div>
-</section>
-<div class="device-notes controls" id="controls"><section><h3>DAC page</h3><div><p>Since 1.8.4: the EQ switch (OFF / ON) and GLOBAL GAIN.</p><p>Since 1.9.9 both can be changed, and Contour reads each change back from the cable.</p><p>Their effect on the sound was not measured.</p><p>A send turns the EQ switch ON if it is OFF.</p></div></section></div>
-<section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
-  <h2 class="dv-h2" id="not-done-h">What Contour does not do on the CHU II DSP</h2>
-  <ul class="dv-list">
-      <li>Applying the profile's preamp. The CHU II DSP has no preamp, so Contour sends the bands and keeps the preamp setting in your library.</li>
-      <li>LOW SHELF and HIGH SHELF beyond -6 to +6 dB, or at a Q outside 0.7 to 1.0. Contour offers the shelf range that was measured on the test rig.</li>
-      <li>LOW PASS and HIGH PASS.</li>
-      <li>Firmware updates.</li>
-      <li>Resetting the DAC.</li>
-  </ul>
-</section>
-<div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="Moondrop CHU II DSP: full support"><div class="mc-b"><span data-spin class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></section></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By the developer on hardware and on a test rig, November 2026, firmware 1.0.x.</p></div></section></div>
-</div>
-<section id="vendor-app" class="dv-block pair">
-  <div>
-    <h2 class="dv-h2">Contour EQ and Moondrop Link</h2>
+</section>
+<div class="v-minor v-line v-two">
+  <section id="not-done" aria-labelledby="not-done-h">
+    <h2 class="v-h3" id="not-done-h">What Contour can’t do on the CHU II DSP</h2>
+    <ul class="v-list">
+      <li>Without a preamp, large boosts can distort the sound.</li>
+      <li>You can’t use LOW PASS or HIGH PASS filters in Contour on the CHU II DSP.</li>
+      <li>Contour can’t control the cable’s hardware volume. Lower GLOBAL GAIN for quieter playback.</li>
+      <li>Contour can’t reset the cable or update its firmware.</li>
+    </ul>
+  </section>
+  <section id="vendor-app" aria-labelledby="vendor-h">
+    <h2 class="v-h3" id="vendor-h">Contour and Moondrop Link</h2>
+    <div class="v-text">
+      <p>Moondrop’s own app for the CHU II DSP is Moondrop Link. In Contour you can open a text file from AutoEQ or squig.link and keep it in your library. You can send the profile to the cable even when you’re offline.</p>
+    </div>
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/moondrop-chu-ii-dsp" rel="noopener" target="_blank">CHU II DSP specs and prices on soundblooms.com</a>
   </div>
-  </div>
-  <div class="dv-text">
-  <p>Moondrop's own app for the CHU II DSP is Moondrop Link. Reviews of Link give 5 bands from 40 Hz to 20 kHz and from -12 to +3 dB. Contour offers the same 5 bands with PEAK, LOW SHELF and HIGH SHELF, boosts up to +12 dB and bands down to 10 Hz, each at the frequency the DSP really plays, and it changes the EQ switch and GLOBAL GAIN on its DAC page. The bands were set and read back on the developer's unit and checked on a test rig, boosts up to +9 dB.</p>
-  <p>Contour runs on the Android phone the CHU II DSP is plugged into, keeps your profiles in a library on the phone and needs no internet or account.</p>
-  </div>
-</section>
-<section id="questions" class="dv-block">
-  <h2 class="dv-h2">Questions about the CHU II DSP</h2>
+  </section>
+</div>
+<section id="questions" class="v-minor v-line" aria-labelledby="questions-h">
+  <h2 class="v-h3" id="questions-h">Questions about the CHU II DSP</h2>
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the Moondrop CHU II DSP on Android?</h3></summary>
-      <p>Yes. Contour EQ sets the CHU II DSP's <span class="nb">5-band</span> EQ from an Android phone, with PEAK, LOW SHELF and HIGH SHELF, and checks every band after a send. It is free and open source (Apache 2.0). Moondrop's own app for it is Moondrop Link.</p>
+      <p>Yes. Contour EQ is a free, open-source Android app for the <span class="nb">5-band</span> EQ in the CHU II DSP’s USB-C cable. You can adjust the width of a peak or use shelves for bass and treble. Moondrop’s own app is Moondrop Link.</p>
     </details>
     <details class="qa">
       <summary><h3>Can Contour go beyond Moondrop Link's +3 dB and 40 Hz?</h3></summary>
-      <p>Yes. Contour offers boosts up to +12 dB, bands from 10 Hz and both shelves. On a test rig they played as Contour draws them, within 0.3 dB, with boosts checked up to +9 dB; +12 dB was set and read back but not played on the rig. One exception: a PEAK at 18 kHz and Q 2 played up to 0.8 dB wider on its sides than drawn.</p>
+      <p>Yes. The figures for Moondrop Link come from reviews. In Contour you can set a band as low as 10 Hz and boost a peak by up to 12 dB. I measured boosts up to 9 dB.</p>
     </details>
     <details class="qa">
       <summary><h3>Why does Contour not send my AutoEQ profile to the CHU II DSP?</h3></summary>
-      <p>Check the message on the EQ screen. A shelf outside -6 to +6 dB or Q 0.7 to 1.0 can block the send. A negative preamp in the file is allowed, but the CHU II DSP cannot apply it. Reduce boosts or use cuts to avoid clipping.</p>
+      <p>Look under HOLD TO SEND in the EQ tab. A shelf can stop you sending the profile if its gain is outside -6 to +6 dB or its Q is outside 0.7 to 1.0. A negative preamp in the file is fine. The cable can’t apply it, so reduce any boosts to avoid clipping.</p>
     </details>
     <details class="qa">
       <summary><h3>Does the EQ work on a PC or an iPhone?</h3></summary>
-      <p>Yes. The EQ is stored in the cable's DSP, so it plays on every device you plug the CHU II DSP into, PCs, Macs and iPhones included. You need an Android phone only to change it with Contour.</p>
+      <p>Yes. The CHU II DSP keeps your EQ when you unplug it. You can listen with that EQ on a PC, Mac or iPhone. You don’t need to install Contour on any of them.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>How do I get back to the sound it came with?</h3></summary>
+      <p>Send the profile you saved with FROM DAC. FLAT gives you a flat EQ. Contour can’t reset the cable to its original tuning.</p>
     </details>
   </div>
 </section>
-
-<section id="other-devices" class="dv-block">
-  <h2 class="dv-h2">Other DACs Contour supports</h2>
+<section id="other-devices" class="v-minor v-line" aria-labelledby="others-h">
+  <h2 class="v-h3" id="others-h">Other DACs Contour supports</h2>
   <details class="qa">
-    <summary>Browse all 28 other devices</summary>
+    <summary><h3>Browse all 28 other devices</h3></summary>
 <div class="mark-key"><span><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Developer tested</span><span><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested</span><span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Sent by brand</span><span><span class="dmk m-bluetooth" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Bluetooth EQ</span></div>
   <h3 class="dv-sub">Same chip / protocol: KT Micro</h3>
   <ul class="dv-devs">
@@ -385,8 +384,8 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/letshuoer-lc01/"><span class="dv-brand">LETSHUOER</span> <span class="dv-model"><span class="dv-mn">LC01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own LETSHUOER LC01, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/truthear-keyx/"><span class="dv-brand">Truthear</span> <span class="dv-model"><span class="dv-mn">KEYX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
   </ul>
+    <p class="dv-all"><a href="/install/#dacs">Compare all supported DACs</a></p>
   </details>
-  <p class="dv-all"><a href="/install/#dacs">All supported devices</a></p>
 </section>
 <section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
   <h2 id="dv-help-h">Can’t find your DAC?</h2>

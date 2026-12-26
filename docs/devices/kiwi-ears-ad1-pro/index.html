@@ -47,7 +47,7 @@
       "name": "Kiwi Ears AD1 Pro EQ app for Android - Contour EQ",
       "description": "Tune the Kiwi Ears AD1 Pro on Android with free 5-band EQ, shelf filters and global gain. An AD1 Pro owner confirmed the EQ stayed after unplugging.",
       "inLanguage": "en",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -170,7 +170,7 @@ document.addEventListener('click', function (event) {
 <script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
 try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
 if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
-<main class="dv">
+<main class="dv view">
 
 <svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol>
@@ -186,17 +186,13 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 <header class="hero">
   <div class="wrap landing">
     <div class="pitch">
-      <a class="trust" href="#testing"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a class="trust" href="#testing"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested · Sound not measured <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
       <h1>Kiwi Ears AD1 Pro EQ app for Android</h1>
-      <p class="lead">Contour is a free, open-source Android app for tuning your DAC’s EQ. It works offline without an account.</p>
-<p class="first">With Contour on Android, you can tune five bands, switch EQ on or off and adjust GLOBAL GAIN on the Kiwi Ears AD1 Pro.</p>
+      <p class="lead">Contour is a free Android app for adjusting the EQ on your AD1 Pro. You can tune the sound to your liking and hear it in every music app, even after you close Contour. It works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
-      <div class="small">Android 9+ · USB OTG</div>
-      <div class="altlinks"><a href="/install/" class="link">APK and other sources</a>
-        <a href="/" class="link">Learn more about Contour</a></div>
 
     <div class="dv-lede"><a class="dv-tile" href="/devices/kiwi-ears-ad1/">Switch to Kiwi Ears AD1</a></div>
     </div>
@@ -225,7 +221,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a SnowSky Melody, not the Kiwi Ears AD1 Pro</div><div class="phone" id="switch">
+<div class="example">Recorded with a SnowSky Melody</div><div class="phone" id="switch">
 <img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
 <video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
 </div>
@@ -238,120 +234,121 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
   </div>
 </header>
 <div class="wrap">
-<section id="facts" class="dv-main" aria-labelledby="facts-h">
-  <div>
-    <h2 class="dv-h2" id="facts-h">What Contour does on the AD1 Pro</h2>
-<p class="dv-lede">An AD1 Pro owner confirmed that their unit kept the EQ after unplugging.</p>
-    <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+<section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
+  <h2 class="v-h3" id="ranges-h">What you can adjust on the AD1 Pro</h2>
+  <div class="dv-well v-spec">
+    <div class="v-count"><p class="v-num">5 bands</p><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+    <p class="v-num v-kept">Stores one EQ</p>
+    <ul class="v-filters" aria-label="Filter types">
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><span>Peak</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><span>Low shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><span>High shelf</span></li>
+    </ul>
   </div>
-  <div class="dv-well dv-facts">
+  <details class="qa v-fold">
+    <summary><h3>EQ ranges and USB ID</h3><span class="v-peek">-12 to +12 dB (shelves -6 to +6 dB), 10 Hz to 20 kHz, Q 0.1 to 10</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="EQ ranges and USB ID"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB (shelves -6 to +6 dB)</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">10 Hz to 20 kHz</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10 (shelves 0.7 to 1.0)</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">none</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.9.6</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">31B2:0113</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">KT Micro</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Settings you can change</h3><span class="v-peek">EQ on/off, Global gain</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="Settings you can change"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">EQ on/off</th><td role="cell">OFF / ON</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Global gain</th><td role="cell">-18 to +3 dB in 1.5 dB steps</td></tr>
+    </tbody></table></div>
+    <p class="v-note">If your player lets you choose a sample rate, use 48 kHz. Nobody has confirmed the band frequencies on an AD1 Pro at that rate.</p>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Full test notes</h3><span class="v-peek">Firmware 1.0, December 2026</span></summary>
+    <p>The owner tried a 1 dB PEAK cut at 1 kHz. I have no test results for shelves, range limits or the effect of GLOBAL GAIN.</p>
+    <p>The EQ ranges and the playback rate come from measurements on the Moondrop CHU II DSP. It shares a chip with the AD1 Pro.</p>
+  </details>
+</section>
+<section id="facts" class="v-major v-line v-why wide" aria-labelledby="facts-h">
+  <h2 class="v-h2" id="facts-h">Your EQ follows you from app to app</h2>
+  <div class="v-gains">
+    <div><h3>When the vocals stand out too much</h3><p>A profile is an EQ you keep in your phone’s library. Try SOFTER VOCALS next time you’re listening on Spotify. You can close Contour and keep listening.</p></div>
+    <div><h3>A profile for each pair of headphones</h3><p>The AD1 Pro holds one EQ of your own. You can keep as many profiles as you like on your phone. When you change headphones, send the profile you made for that pair.</p></div>
+    <div><h3>Your original profile stays in your library</h3><p>If you import a profile with more than five bands from AutoEQ or squig.link, Contour fits the curve to five bands for the AD1 Pro. When you see EQ simplified, you still have the full profile on your phone.</p></div>
+  </div>
 
-        <table class="dv-strip" role="table" aria-labelledby="facts-h">
-          <thead role="rowgroup">
-            <tr class="dv-hr" role="row">
-              <th scope="col" class="dv-c dv-h-bands" role="columnheader">Bands</th>
-              <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">Filter types</span><span class="dv-leg"><abbr title="Peak">PK</abbr><abbr title="Low shelf">LS</abbr><abbr title="High shelf">HS</abbr><abbr title="Low pass">LP</abbr><abbr title="High pass">HP</abbr><abbr title="Band pass">BP</abbr><abbr title="All pass">AP</abbr><abbr title="Notch">NO</abbr><abbr title="Band stop">BS</abbr></span></th>
-              <th scope="col" class="dv-c dv-h-mem" role="columnheader">Kept in the DAC</th>
-              <th scope="col" class="dv-c dv-h-set" role="columnheader">DAC settings in the app</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr class="dv-st" role="row">
-              <td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span><span class="dv-n">5</span><span class="dv-w"> bands</span></td>
-              <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>All pass</title><use href="#dv-g-all_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Notch</title><use href="#dv-g-notch"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band stop</title><use href="#dv-g-band_stop"/></svg></td>
-              <td class="dv-c dv-mem" role="cell">1 EQ</td>
-              <td class="dv-c dv-set" role="cell"><span class="dv-pre">DAC settings: </span>EQ on/off, Global gain</td>
-            </tr>
-          </tbody>
-        </table>
-  </div>
 </section>
-<section id="steps" class="dv-block pair">
-  <h2 class="dv-h2">Using Contour with the AD1 Pro</h2>
+<section id="steps" class="v-major v-line" aria-labelledby="steps-h">
+  <h2 class="v-h2" id="steps-h">How to set your first EQ</h2>
+  <ol class="v-steps" style="--n:3">
+    <li><h3>First, connect your AD1 Pro</h3><p>Plug the AD1 Pro into your phone and open Contour. When Android asks for permission, allow Contour to use the AD1 Pro.</p></li>
+    <li><h3>Then choose a profile</h3><p>In LIBRARY, tap SOFTER VOCALS. Drag a point up or down in the EQ tab. The AD1 Pro can’t use your profile’s preamp. Keep boosts small.</p><p class="v-note">Shelves work from -6 to +6 dB. Under HOLD TO SEND, Contour names any band it can’t send.</p></li>
+    <li><h3>Finally, send the profile</h3><p>Hold down the button marked HOLD TO SEND. EQ turns on. Leave the AD1 Pro plugged in while it reconnects. Allow USB access again if Android asks. You’re done when you see ON DAC · SAFE TO UNPLUG.</p></li>
+  </ol>
+  <p class="v-more">Contour is free and open source. You’ll need Android 9 or later. <a class="link" href="/install/">APK and other installation options</a> <a class="link" href="/guide/">Full illustrated guide</a></p>
+</section>
+<section id="testing" class="v-major v-line v-test" aria-labelledby="testing-h">
   <div>
-    <ol class="dv-list dv-steps">
-    <li>Make a profile, or paste one from AutoEQ or squig.link, and send it with HOLD TO SEND. A profile with more than 5 bands is sent as the closest <span class="nb">5-band</span> curve, Contour shows EQ simplified, and the Library keeps the full profile.</li>
-    <li>If your profile relies on a negative preamp, reduce boosts to avoid clipping. Keep shelf gain between -6 and +6 dB and Q between 0.7 and 1.0. Check any message under HOLD TO SEND.</li>
-    <li>After each send the AD1 Pro saves the EQ, drops off USB and comes back on its own, and Android may ask again for permission to use it. Allow it, and Contour reads every band back.</li>
-    <li>Play at 48 kHz, the usual USB rate on Android. Contour writes each band for a 48 kHz stream, the rate measured on the Moondrop CHU II DSP, which has the same chip; it has not been checked on an AD1 Pro yet.</li>
-    </ol>
-    <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
-  </div>
-</section>
-<section id="ranges" class="dv-block">
-  <h2 class="dv-h2" id="ranges-h">EQ ranges</h2>
-  <p>Contour has supported the Kiwi Ears AD1 Pro since version 1.9.6, released on <time datetime="2026-12-09">9 December 2026</time>.</p>
-  <div class="pair">
-    <div class="dv-well">
-      <table class="facts" role="table" aria-labelledby="ranges-h">
-        <tbody role="rowgroup">
-          <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">31B2:0113</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">KT Micro</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">5</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB (shelves -6 to +6 dB)</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10 (shelves 0.7 to 1.0)</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">10 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">none</td></tr>
-        </tbody>
-      </table>
+    <h2 class="v-h2" id="testing-h">An owner tried the AD1 Pro. I haven’t.</h2>
+    <div class="v-text">
+      <p>xicor22 sent a profile to their AD1 Pro and tried the EQ switch and GLOBAL GAIN. They told me the EQ was still there after they unplugged the AD1 Pro and plugged it back in.</p>
+      <p>Nobody measured how closely the sound followed the curve.</p>
+      <p>Thank you, xicor22, for trying Contour on your AD1 Pro and sharing what you found!</p>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>Contour checks each band against your profile when the AD1 Pro reconnects over USB.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the DAC's memory: one EQ, no slots.</p><p>Contour saves it after each send, and the AD1 Pro then drops off USB and comes back on its own.</p><p>It stayed after unplugging on the tested unit.</p></div></section></div>
   </div>
-</section>
-<div class="device-notes controls" id="controls"><section><h3>DAC page</h3><div><p>Since 1.9.6: the EQ switch (OFF / ON) and GLOBAL GAIN from -18 to +3 dB in 1.5 dB steps.</p><p>Each change is saved and read back once the AD1 Pro is back on USB.</p><p>A send turns the EQ switch ON if it is OFF.</p></div></section></div>
-<section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
-  <h2 class="dv-h2" id="not-done-h">What Contour does not do on the AD1 Pro</h2>
-  <ul class="dv-list">
-      <li>Applying the profile's preamp. The AD1 Pro has no preamp, so Contour sends the bands and keeps the preamp setting in your library.</li>
-      <li>LOW SHELF and HIGH SHELF beyond -6 to +6 dB, or at a Q outside 0.7 to 1.0: the shelf range measured on the Moondrop CHU II DSP, which has the same chip.</li>
-      <li>LOW PASS and HIGH PASS.</li>
-      <li>Firmware updates.</li>
-      <li>Resetting the DAC.</li>
-  </ul>
-</section>
-<div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="Kiwi Ears AD1 Pro: community tested by xicor22"><div class="mc-b"><span data-spin class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no">xicor22</p><p class="mc-s">Tested on their own Kiwi Ears AD1 Pro, not by the developer. It works, with some limits.</p></div></div></section><aside class="brand-invite"><h3 class="overline"><span class="signal" aria-hidden="true"></span>For brands</h3><p>This model has limited support in Contour. <a class="link" href="#brands">Contact me</a> so I can test your device and work on full support.</p></aside></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By an AD1 Pro owner on their own unit, December 2026, firmware 1.0: EQ sends, GLOBAL GAIN and the EQ switch worked, and the EQ stayed after unplugging and plugging the DAC back in.</p><p>Not measured on a test rig: the developer has no AD1 Pro.</p></div></section></div>
-</div>
-<section id="vendor-app" class="dv-block pair">
-  <div>
-    <h2 class="dv-h2">Contour EQ and Kiwi Ears' web tool</h2>
+</section>
+<div class="v-minor v-line v-two">
+  <section id="not-done" aria-labelledby="not-done-h">
+    <h2 class="v-h3" id="not-done-h">What Contour can’t do on the AD1 Pro</h2>
+    <ul class="v-list">
+      <li>Without a preamp, large boosts can distort the sound.</li>
+      <li>You can’t use LOW PASS or HIGH PASS filters in Contour on the AD1 Pro.</li>
+      <li>Contour can’t control the AD1 Pro’s hardware volume. Lower GLOBAL GAIN for quieter playback.</li>
+      <li>Contour can’t reset the AD1 Pro or update its firmware.</li>
+    </ul>
+  </section>
+  <section id="vendor-app" aria-labelledby="vendor-h">
+    <h2 class="v-h3" id="vendor-h">Contour and the Kiwi Ears web equalizer</h2>
+    <div class="v-text">
+      <p>Kiwi Ears offers a web equalizer. With Contour you can keep a profile for each pair of headphones on your phone and switch between them offline. I haven’t compared the two on an AD1 Pro.</p>
+    </div>
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/kiwi-ears-ad1-pro" rel="noopener" target="_blank">AD1 Pro specs and prices on soundblooms.com</a>
   </div>
-  </div>
-  <div class="dv-text">
-  <p>Kiwi Ears offers its own web equalizer. Contour offers PEAK, LOW SHELF and HIGH SHELF from 10 Hz to 20 kHz on the AD1 Pro. The filter limits come from measurements on the Moondrop CHU II DSP, which shares its chip and USB ID. They were not compared with the Kiwi Ears tool.</p>
-  <p>The AD1 Pro came to Contour through an AD1 Pro owner who sent reports of it, tried test versions of Contour on it and checked that the EQ stayed after unplugging. Contour runs on the Android phone the dongle is plugged into, keeps your profiles in a library on the phone and needs no internet or account. The same profiles work with the other DACs that Contour supports.</p>
-  </div>
-</section>
-<section id="questions" class="dv-block">
-  <h2 class="dv-h2">Questions about the AD1 Pro</h2>
+  </section>
+</div>
+<section id="questions" class="v-minor v-line" aria-labelledby="questions-h">
+  <h2 class="v-h3" id="questions-h">Questions about the AD1 Pro</h2>
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the Kiwi Ears AD1 Pro on Android?</h3></summary>
-      <p>Yes. Contour is a free, open-source Android app with PEAK, LOW SHELF and HIGH SHELF filters for the AD1 Pro. Use the DAC page for the EQ switch and GLOBAL GAIN.</p>
+      <p>Yes. Contour EQ is a free, open-source Android app for the AD1 Pro’s five bands. You can adjust bass and treble with shelf filters. In the DAC tab you can switch EQ on or off and adjust GLOBAL GAIN.</p>
     </details>
     <details class="qa">
       <summary><h3>Is the AD1 Pro the same dongle as the AD1?</h3></summary>
-      <p>No. The AD1 Pro reports the USB name Kiwi Ears AD1 Pro and ID 31B2:0113. It shares that ID with the Moondrop CHU II DSP, so Contour checks the name too. The original AD1 reports AD1 and ID 3302:20E3.</p>
+      <p>No. Look for Kiwi Ears AD1 Pro when you plug it in. The original shows up as AD1. The Pro shares its USB ID with the Moondrop CHU II DSP, so Contour tells them apart by name.</p>
     </details>
     <details class="qa">
       <summary><h3>Was the AD1 Pro tested?</h3></summary>
-      <p>Yes, by an AD1 Pro owner on their own unit with firmware 1.0, in December 2026: EQ sends, GLOBAL GAIN and the EQ switch worked, and the EQ stayed after unplugging. It was not measured on a test rig, so the edges of the ranges and the 48 kHz rate are the Moondrop CHU II DSP's, which has the same chip.</p>
+      <p>Yes. xicor22 tried the EQ on their own AD1 Pro with firmware 1.0. I haven’t tried one myself. The EQ ranges come from measurements on the Moondrop CHU II DSP.</p>
     </details>
     <details class="qa">
       <summary><h3>Does the EQ work on a PC or an iPhone?</h3></summary>
-      <p>Yes. The EQ is stored in the AD1 Pro, so it plays on every device you plug it into, PCs, Macs and iPhones included. You need an Android phone only to change it with Contour.</p>
+      <p>On xicor22’s AD1 Pro, the EQ stayed in memory after unplugging. I don’t know whether EQ comes on by itself when you plug it into a PC or an iPhone.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>How do I hear the AD1 Pro without my EQ?</h3></summary>
+      <p>In the DAC tab, switch EQ off. Your EQ stays on the AD1 Pro. Switch it back on whenever you like.</p>
     </details>
   </div>
 </section>
-
-<section id="other-devices" class="dv-block">
-  <h2 class="dv-h2">Other DACs Contour supports</h2>
+<section id="other-devices" class="v-minor v-line" aria-labelledby="others-h">
+  <h2 class="v-h3" id="others-h">Other DACs Contour supports</h2>
   <details class="qa">
-    <summary>Browse all 28 other devices</summary>
+    <summary><h3>Browse all 28 other devices</h3></summary>
 <div class="mark-key"><span><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Developer tested</span><span><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested</span><span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Sent by brand</span><span><span class="dmk m-bluetooth" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Bluetooth EQ</span></div>
   <h3 class="dv-sub">Same chip / protocol: KT Micro</h3>
   <ul class="dv-devs">
@@ -387,8 +384,8 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/letshuoer-lc01/"><span class="dv-brand">LETSHUOER</span> <span class="dv-model"><span class="dv-mn">LC01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own LETSHUOER LC01, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/truthear-keyx/"><span class="dv-brand">Truthear</span> <span class="dv-model"><span class="dv-mn">KEYX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
   </ul>
+    <p class="dv-all"><a href="/install/#dacs">Compare all supported DACs</a></p>
   </details>
-  <p class="dv-all"><a href="/install/#dacs">All supported devices</a></p>
 </section>
 <section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
   <h2 id="dv-help-h">Can’t find your DAC?</h2>

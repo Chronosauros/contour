@@ -48,7 +48,7 @@
       "name": "Moondrop Dawn Pro 2 app and EQ software for Android",
       "description": "Tune the Dawn Pro 2 on Android with free 8-band EQ. Hold both volume buttons for 2 seconds to toggle custom EQ.",
       "inLanguage": "en",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -171,7 +171,7 @@ document.addEventListener('click', function (event) {
 <script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
 try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
 if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
-<main class="dv">
+<main class="dv view">
 
 <svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol>
@@ -189,15 +189,11 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <div class="pitch">
       <a class="trust" href="#testing"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Full support · Measured by developer <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
       <h1>Moondrop Dawn Pro 2 EQ app for Android</h1>
-      <p class="lead">Contour is a free, open-source Android app for tuning your DAC’s EQ. It works offline without an account.</p>
-<p class="first">Tune eight bands and the preamp on your Dawn Pro 2 with Contour on Android.</p>
+      <p class="lead">Contour is a free Android app for adjusting the EQ on your Dawn Pro 2. Turn on custom EQ each time you plug it in to hear your curve in every app. Contour works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
-      <div class="small">Android 9+ · USB OTG</div>
-      <div class="altlinks"><a href="/install/" class="link">APK and other sources</a>
-        <a href="/" class="link">Learn more about Contour</a></div>
 
     </div>
     <div class="stage" id="quick">
@@ -225,7 +221,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a SnowSky Melody, not the Moondrop Dawn Pro 2</div><div class="phone" id="switch">
+<div class="example">Recorded with a SnowSky Melody</div><div class="phone" id="switch">
 <img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
 <video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
 </div>
@@ -238,125 +234,121 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
   </div>
 </header>
 <div class="wrap">
-<section id="facts" class="dv-main" aria-labelledby="facts-h">
-  <div>
-    <h2 class="dv-h2" id="facts-h">What Contour does on the Dawn Pro 2</h2>
-<p class="dv-lede">According to Moondrop, custom EQ is off by default each time you reconnect. Hold both volume buttons for 2 seconds to turn it on. The LED turns orange.</p>
-    <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+<section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
+  <h2 class="v-h3" id="ranges-h">What you can adjust on the Dawn Pro 2</h2>
+  <div class="dv-well v-spec">
+    <div class="v-count"><p class="v-num">8 bands</p><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+    <p class="v-num v-kept">Uses the active EQ bank</p>
+    <ul class="v-filters" aria-label="Filter types">
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><span>Peak</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><span>Low shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><span>High shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><span>Low pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><span>High pass</span></li>
+    </ul>
   </div>
-  <div class="dv-well dv-facts">
-
-        <table class="dv-strip" role="table" aria-labelledby="facts-h">
-          <thead role="rowgroup">
-            <tr class="dv-hr" role="row">
-              <th scope="col" class="dv-c dv-h-bands" role="columnheader">Bands</th>
-              <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">Filter types</span><span class="dv-leg"><abbr title="Peak">PK</abbr><abbr title="Low shelf">LS</abbr><abbr title="High shelf">HS</abbr><abbr title="Low pass">LP</abbr><abbr title="High pass">HP</abbr><abbr title="Band pass">BP</abbr><abbr title="All pass">AP</abbr><abbr title="Notch">NO</abbr><abbr title="Band stop">BS</abbr></span></th>
-              <th scope="col" class="dv-c dv-h-mem" role="columnheader">Kept in the DAC</th>
-              <th scope="col" class="dv-c dv-h-set" role="columnheader">DAC settings in the app</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr class="dv-st" role="row">
-              <td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="dv-n">8</span><span class="dv-w"> bands</span></td>
-              <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>All pass</title><use href="#dv-g-all_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Notch</title><use href="#dv-g-notch"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band stop</title><use href="#dv-g-band_stop"/></svg></td>
-              <td class="dv-c dv-mem" role="cell">PEQ bank</td>
-              <td class="dv-c dv-set" role="cell"><span class="dv-pre">DAC settings: </span>Pre gain</td>
-            </tr>
-          </tbody>
-        </table>
-  </div>
+  <details class="qa v-fold">
+    <summary><h3>EQ ranges and USB ID</h3><span class="v-peek">-18 to +12 dB, 20 Hz to 20 kHz, Q 0.1 to 10</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="EQ ranges and USB ID"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-18 to +12 dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10 (shelves up to 7.07)</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">pre-gain, stored with the profile</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.6.0</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">35D8:011D</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">Moondrop</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Settings you can change</h3><span class="v-peek">Pre gain -30 to 0 dB in 0.1 dB steps</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="Settings you can change"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Pre gain</th><td role="cell">-30 to 0 dB in 0.1 dB steps</td></tr>
+    </tbody></table></div>
+    <p class="v-note">You can change PRE GAIN while EQ INDEX shows 7 or 9. EQ INDEX and GLOBAL GAIN are read-only.</p>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Full test notes</h3><span class="v-peek">October and December 2026</span></summary>
+    <p>In October I used firmware 1.5. I didn’t check the version again for the steep shelves in December.</p>
+    <p>LOW PASS came within 0.128 dB of the curve and HIGH PASS within 0.081 dB. I didn’t try the limits of gain and Q.</p>
+    <p>I changed PRE GAIN from 0 to -0.1 dB and back.</p>
+    <p>After unplugging, I checked only the bands I’d saved in bank 9 with Moondrop Hub. They were still there.</p>
+  </details>
 </section>
-<section id="steps" class="dv-block pair">
-  <h2 class="dv-h2">Using Contour with the Dawn Pro 2</h2>
-  <div>
-    <ol class="dv-list dv-steps">
-    <li>Check the USB name. Contour supports DAWN PRO2. DAWN PRO 2 with a space before the 2 identifies a different version.</li>
-    <li>Follow Moondrop's instructions to toggle custom EQ by holding both volume buttons for 2 seconds. Orange means on and red means off.</li>
-    <li>Check EQ INDEX on the DAC page. With bank 7 or 9 active, choose a profile in the Library and use HOLD TO SEND on the EQ page. If a factory preset is active, Contour leaves it alone.</li>
-    <li>To change only the level, use PRE GAIN on the DAC page while bank 7 or 9 is active. The next send sets PRE GAIN to the preamp of the profile again.</li>
-    </ol>
-    <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
+<section id="facts" class="v-major v-line v-why" aria-labelledby="facts-h">
+  <h2 class="v-h2" id="facts-h">Your EQ follows you from app to app</h2>
+  <div class="v-gains">
+    <div><h3>More bass for your favourite songs</h3><p>If you’d like a bit more bass in Spotify, try BASS BOOST. It’s a profile, an EQ you keep in your phone’s library.</p></div>
+    <div><h3>A profile for each pair of headphones</h3><p>Keep as many profiles as you like on your phone. When you change headphones, send the matching profile. The Dawn Pro 2 uses whichever custom EQ bank is active.</p></div>
+    <div><h3>A little quieter with the same curve</h3><p>If you like the sound but want it a little quieter, lower PRE GAIN in the DAC tab. The next time you send a profile, its preamp setting takes over.</p></div>
   </div>
+  <div class="v-photo"><img src="/media/dac-moondrop-dawn-pro-2-1000.webp" srcset="/media/dac-moondrop-dawn-pro-2-1000.webp 1000w, /media/dac-moondrop-dawn-pro-2-1500.webp 1500w" sizes="(max-width:680px) 90vw, 560px" width="1000" height="750" alt="Moondrop Dawn Pro 2" loading="lazy" decoding="async"></div>
 </section>
-<section id="ranges" class="dv-block">
-  <h2 class="dv-h2" id="ranges-h">EQ ranges</h2>
-  <p>Contour has supported the Moondrop Dawn Pro 2 since version 1.6.0.</p>
-  <div class="pair">
-    <div class="dv-well">
-      <table class="facts" role="table" aria-labelledby="ranges-h">
-        <tbody role="rowgroup">
-          <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">35D8:011D</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">Moondrop</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">8</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-18 to +12 dB</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10 (shelves up to 7.07)</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">pre-gain, stored with the profile</td></tr>
-        </tbody>
-      </table>
+<section id="steps" class="v-major v-line" aria-labelledby="steps-h">
+  <h2 class="v-h2" id="steps-h">How to set your first EQ</h2>
+  <ol class="v-steps" style="--n:3">
+    <li><h3>First, connect your Dawn Pro 2</h3><p>Plug the Dawn Pro 2 into your phone, open Contour and allow USB access. You don’t need a driver or root. Check the USB name. Contour supports DAWN PRO2. DAWN PRO 2, with a space before the 2, is a different version.</p><p class="v-note">Moondrop says custom EQ is off each time you plug in. Hold both volume buttons for 2 seconds to turn it on. The light turns orange. Hold them again for 2 seconds to turn it off. The light turns red.</p></li>
+    <li><h3>Then choose a profile</h3><p>In the LIBRARY tab at the bottom, tap BASS BOOST or another profile. In the EQ tab you can drag a point on the curve up or down.</p><p class="v-note">Look at EQ INDEX in the DAC tab. You can send a profile only when it shows 7 or 9. Contour leaves factory presets alone.</p></li>
+    <li><h3>Finally, send the profile</h3><p>Hold down the button marked HOLD TO SEND. You’re done when you see ON DAC · SAFE TO UNPLUG.</p></li>
+  </ol>
+  <p class="v-more">Contour is free and open source. You’ll need Android 9 or later. <a class="link" href="/install/">APK and other installation options</a> <a class="link" href="/guide/">Full illustrated guide</a></p>
+</section>
+<section id="testing" class="v-major v-line v-test" aria-labelledby="testing-h">
+  <div>
+    <h2 class="v-h2" id="testing-h">I measured the Dawn Pro 2 on my test rig</h2>
+    <div class="v-text">
+      <p>The peaks I measured on my Dawn Pro 2 came within 0.082 dB of the curve in Contour and the shelves within 0.044 dB.</p>
+      <p>In a separate test in bank 9, I tried steep shelves at -12 dB and Q 6. The LOW SHELF came within 0.135 dB of the curve and the HIGH SHELF within 0.051 dB.</p>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>Contour checks all eight bands against the settings on the DAC after each change of profile.</p><p>Since 1.9.9 steep shelves, such as a LOW SHELF or HIGH SHELF at -12 dB and Q 6, and HIGH SHELF boosts with a low corner, such as the built-in TREBLE BOOST profile, are sent instead of stopping with SEND BLOCKED.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the active PEQ bank (EQ INDEX 7 or 9).</p><p>The tested unit kept bands saved with Moondrop Hub in bank 9 after unplugging.</p><p>No unplug test with a profile saved in Contour was recorded.</p></div></section></div>
   </div>
-</section>
-<div class="device-notes controls" id="controls"><section><h3>DAC page</h3><div><p>EQ INDEX and GLOBAL GAIN, read-only; the DAC ignores a GLOBAL GAIN change.</p><p>Since 1.9.9 PRE GAIN can be changed, from -30 to 0 dB in 0.1 dB steps, while bank 7 or 9 is active, and Contour checks each change on the DAC.</p></div></section></div>
-<section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
-  <h2 class="dv-h2" id="not-done-h">What Contour does not do on the Dawn Pro 2</h2>
-  <ul class="dv-list">
-      <li>Firmware updates.</li>
-      <li>Replacing the DAC's own presets. Contour can apply a profile only when a PEQ bank is active.</li>
-      <li>Changing GLOBAL GAIN. The tested unit ignored changes to this setting.</li>
-      <li>Hardware volume and resetting the DAC.</li>
-      <li>The Dawn Pro 2 that reports the USB name DAWN PRO 2, with a space. It is a different version, and Contour does not support it.</li>
-  </ul>
-</section>
-<div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="Moondrop Dawn Pro 2: full support"><div class="mc-b"><span data-spin class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></section></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By the developer on hardware and on a test rig, October 2026 on firmware 1.5, and December 2026, when steep LOW SHELF and HIGH SHELF bands at -12 dB and Q 6 played as drawn.</p><p>A PRE GAIN change was read back from the DAC on the developer's unit.</p><p>The other gain and Q limits were not tested.</p></div></section></div>
-</div>
-<section id="vendor-app" class="dv-block pair">
-  <div>
-    <h2 class="dv-h2">Contour EQ and Moondrop Hub</h2>
+</section>
+<div class="v-minor v-line v-two">
+  <section id="not-done" aria-labelledby="not-done-h">
+    <h2 class="v-h3" id="not-done-h">What Contour can’t do on the Dawn Pro 2</h2>
+    <ul class="v-list">
+      <li>Contour can’t turn on custom EQ or replace a factory preset.</li>
+      <li>Contour can’t change GLOBAL GAIN or the hardware volume.</li>
+      <li>Contour can’t reset the Dawn Pro 2 or update its firmware.</li>
+      <li>Contour doesn’t support the version with the USB name DAWN PRO 2.</li>
+    </ul>
+  </section>
+  <section id="vendor-app" aria-labelledby="vendor-h">
+    <h2 class="v-h3" id="vendor-h">Moondrop Hub and your phone library</h2>
+    <div class="v-text">
+      <p>Moondrop Hub is Moondrop’s web tool for the Dawn Pro 2. Both tools let you adjust peaks, shelves and pass filters.</p>
+      <p>In Contour you can keep your profiles on your Android phone and switch between them even when you’re offline.</p>
+    </div>
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/moondrop-dawn-pro-2" rel="noopener" target="_blank">Dawn Pro 2 specs and prices on soundblooms.com</a>
     <div class="dv-tile dv-tile-more"><span class="dv-tile-pre">A curve made for your headphones: </span><a href="/autoeq-to-dongle/">Load an AutoEQ or squig.link profile</a>.</div>
   </div>
-  </div>
-  <div class="dv-text">
-  <p>Moondrop Hub is Moondrop's web tool for the Dawn Pro 2. Both Moondrop Hub and Contour offer peak, shelf and pass filters.</p>
-  <p>With Contour you can keep profiles on your Android phone and switch between them offline without an account. Adjust the preamp in your profile, or change PRE GAIN on the DAC page. GLOBAL GAIN is read-only in Contour, because the DAC ignores changes to it.</p>
-  </div>
-</section>
-<section id="questions" class="dv-block">
-  <h2 class="dv-h2">Questions about the Dawn Pro 2</h2>
+  </section>
+</div>
+<section id="questions" class="v-minor v-line" aria-labelledby="questions-h">
+  <h2 class="v-h3" id="questions-h">Questions about the Dawn Pro 2</h2>
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app or software for the Moondrop Dawn Pro 2 on Android?</h3></summary>
-      <p>Yes. Contour is a free, open-source Android app for adjusting the Dawn Pro 2's <span class="nb">8-band</span> parametric EQ and preamp. Moondrop's own software is Moondrop Hub.</p>
+      <p>Yes. Contour is a free, open-source Android app for the <span class="nb">8-band</span> parametric EQ and preamp. Look for the USB name DAWN PRO2, with no space before the 2. Turn on custom EQ and check that EQ INDEX shows 7 or 9. Moondrop’s own software is Moondrop Hub.</p>
     </details>
     <details class="qa">
       <summary><h3>Can I load an AutoEQ or squig.link profile into the Dawn Pro 2?</h3></summary>
-      <p>Yes. In Contour's Library, use OPEN FILE for the .txt file or PASTE for copied filter lines. If the profile has more than eight bands, Contour fits the curve to the eight the Dawn Pro 2 has.</p>
+      <p>Yes. In the LIBRARY tab, tap OPEN FILE to open a .txt file or PASTE to use filter lines you’ve copied. If the profile has more than eight bands, Contour fits the curve to eight when you send the profile.</p>
     </details>
     <details class="qa">
       <summary><h3>Can I use the EQ on a PC, Mac or iPhone?</h3></summary>
-      <p>Use Contour on Android to edit the EQ. For playback on another device, turn custom EQ back on with both volume buttons. The Dawn Pro 2 then uses its active bank. Only the bands saved with Moondrop Hub in bank 9 were checked after unplugging.</p>
+      <p>Use Contour on Android to adjust the EQ. When you plug the Dawn Pro 2 into another device, hold both volume buttons for 2 seconds. Orange means custom EQ is on. I confirmed that the bands I saved with Moondrop Hub in bank 9 stayed after unplugging. I didn’t try that with a profile sent from Contour.</p>
     </details>
     <details class="qa">
       <summary><h3>Can Contour update the Dawn Pro 2's firmware?</h3></summary>
-      <p>No. Contour does not update firmware. The Dawn Pro 2 tests used firmware 1.5.</p>
-    </details>
-    <details class="qa">
-      <summary><h3>Do I need a driver or root?</h3></summary>
-      <p>No. Android supports USB audio dongles out of the box, and Contour talks to the Dawn Pro 2 over USB after you allow it in Android's permission prompt. No root, no extra driver.</p>
+      <p>No. When you update Contour, you’re updating the app on your phone. The firmware in your Dawn Pro 2 stays as it is.</p>
     </details>
   </div>
 </section>
-
-<section id="other-devices" class="dv-block">
-  <h2 class="dv-h2">Other DACs Contour supports</h2>
+<section id="other-devices" class="v-minor v-line" aria-labelledby="others-h">
+  <h2 class="v-h3" id="others-h">Other DACs Contour supports</h2>
   <details class="qa">
-    <summary>Browse all 28 other devices</summary>
+    <summary><h3>Browse all 28 other devices</h3></summary>
 <div class="mark-key"><span><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Developer tested</span><span><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested</span><span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Sent by brand</span><span><span class="dmk m-bluetooth" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Bluetooth EQ</span></div>
   <h3 class="dv-sub">Same chip / protocol: Moondrop</h3>
   <ul class="dv-devs">
@@ -392,8 +384,8 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/letshuoer-lc01/"><span class="dv-brand">LETSHUOER</span> <span class="dv-model"><span class="dv-mn">LC01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own LETSHUOER LC01, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/truthear-keyx/"><span class="dv-brand">Truthear</span> <span class="dv-model"><span class="dv-mn">KEYX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
   </ul>
+    <p class="dv-all"><a href="/install/#dacs">Compare all supported DACs</a></p>
   </details>
-  <p class="dv-all"><a href="/install/#dacs">All supported devices</a></p>
 </section>
 <section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
   <h2 id="dv-help-h">Can’t find your DAC?</h2>

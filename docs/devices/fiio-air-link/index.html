@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FiiO Air Link EQ app for Android - Contour EQ</title>
-<meta name="description" content="Free, open-source Android EQ app for the FiiO Air Link: 10 bands and a preamp, written to the USER slot it is on and read back. Tested by an Air Link owner.">
+<meta name="description" content="Free, open-source Android EQ app for adjusting 10 bands and the preamp in the FiiO Air Link’s active USER slot. Tested by an Air Link owner.">
 <link rel="canonical" href="https://contoureq.app/devices/fiio-air-link/">
 <link rel="alternate" hreflang="en" href="https://contoureq.app/devices/fiio-air-link/">
 <link rel="alternate" hreflang="ja" href="https://contoureq.app/ja/devices/fiio-air-link/">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://contoureq.app/devices/fiio-air-link/">
 <meta property="og:title" content="FiiO Air Link EQ app for Android - Contour EQ">
-<meta property="og:description" content="Free, open-source Android EQ app for the FiiO Air Link: 10 bands and a preamp, written to the USER slot it is on and read back. Tested by an Air Link owner.">
+<meta property="og:description" content="Free, open-source Android EQ app for adjusting 10 bands and the preamp in the FiiO Air Link’s active USER slot. Tested by an Air Link owner.">
 <meta property="og:image" content="https://contoureq.app/images/og-card-2.0.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -46,9 +46,9 @@
       "@id": "https://contoureq.app/devices/fiio-air-link/#webpage",
       "url": "https://contoureq.app/devices/fiio-air-link/",
       "name": "FiiO Air Link EQ app for Android - Contour EQ",
-      "description": "Free, open-source Android EQ app for the FiiO Air Link: 10 bands and a preamp, written to the USER slot it is on and read back. Tested by an Air Link owner.",
+      "description": "Free, open-source Android EQ app for adjusting 10 bands and the preamp in the FiiO Air Link’s active USER slot. Tested by an Air Link owner.",
       "inLanguage": "en",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -171,7 +171,7 @@ document.addEventListener('click', function (event) {
 <script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
 try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
 if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
-<main class="dv">
+<main class="dv view">
 
 <svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol>
@@ -187,17 +187,13 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 <header class="hero">
   <div class="wrap landing">
     <div class="pitch">
-      <a class="trust" href="#testing"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a class="trust" href="#testing"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested · Sound not measured <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
       <h1>FiiO Air Link EQ app for Android</h1>
-      <p class="lead">Contour is a free, open-source Android app for tuning your DAC’s EQ. It works offline without an account.</p>
-
+      <p class="lead">Contour is a free Android app for adjusting the EQ in your Air Link. Pair your wireless earbuds with the Air Link and you’ll hear your EQ in every music app. Contour works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
-      <div class="small">Android 9+ · USB OTG</div>
-      <div class="altlinks"><a href="/install/" class="link">APK and other sources</a>
-        <a href="/" class="link">Learn more about Contour</a></div>
 
     </div>
     <div class="stage" id="quick">
@@ -225,7 +221,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a SnowSky Melody, not the FiiO Air Link</div><div class="phone" id="switch">
+<div class="example">Recorded with a SnowSky Melody</div><div class="phone" id="switch">
 <img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
 <video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
 </div>
@@ -238,121 +234,105 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
   </div>
 </header>
 <div class="wrap">
-<section id="facts" class="dv-main" aria-labelledby="facts-h">
-  <div>
-    <h2 class="dv-h2" id="facts-h">What Contour does on the Air Link</h2>
-<p class="dv-lede">Contour EQ is a free, open-source Android app for the parametric EQ inside the FiiO Air Link: keep your EQ profiles on the phone and send one to the Air Link in seconds.</p><p class="dv-lede">The EQ is kept in the Air Link itself, so it plays on your wireless earbuds from every app.</p>
-    <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+<section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
+  <h2 class="v-h3" id="ranges-h">What you can adjust on the Air Link</h2>
+  <div class="dv-well v-spec">
+    <div class="v-count"><p class="v-num">10 bands</p><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+    <p class="v-num v-kept">Uses the active slot</p>
+    <ul class="v-filters" aria-label="Filter types">
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><span>Peak</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><span>Low shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><span>High shelf</span></li>
+    </ul>
   </div>
-  <div class="dv-well dv-facts">
+  <details class="qa v-fold">
+    <summary><h3>EQ ranges and USB ID</h3><span class="v-peek">-12 to +12 dB, 20 Hz to 20 kHz, Q 0.1 to 10</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="EQ ranges and USB ID"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-12 to +12 dB, whole dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.9.6</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">2972:4033, 2972:0158</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">FiiO</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Full test notes</h3><span class="v-peek">Firmware 2.3.0, December 2026, GitHub issue #56</span></summary>
+    <p>The profile used ten PEAK filters. It included a cut of -12 dB. The test didn’t cover shelves, the highest boost or either end of the Q and preamp ranges.</p>
+    <p>In a separate listening test, jtremblant cut 1 kHz by 12 dB and compared it with 500 Hz and 2 kHz.</p>
+  </details>
+</section>
+<section id="facts" class="v-major v-line v-why wide" aria-labelledby="facts-h">
+  <h2 class="v-h2" id="facts-h">Your EQ follows you from app to app</h2>
+  <div class="v-gains">
+    <div><h3>When the vocals stand out too much</h3><p>If the singer sounds too loud, try SOFTER VOCALS. It’s a profile, an EQ you keep in your phone’s library.</p></div>
+    <div><h3>Three slots for your own EQs</h3><p>In FiiO Control the slots are called Custom1, Custom2 and Custom3. Contour uses whichever slot is active. You can keep as many profiles as you like on your phone.</p></div>
+    <div><h3>You can close Contour</h3><p>Once you’ve sent a profile, the Air Link handles the EQ. You can close Contour and go back to your music.</p></div>
+  </div>
 
-        <table class="dv-strip" role="table" aria-labelledby="facts-h">
-          <thead role="rowgroup">
-            <tr class="dv-hr" role="row">
-              <th scope="col" class="dv-c dv-h-bands" role="columnheader">Bands</th>
-              <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">Filter types</span><span class="dv-leg"><abbr title="Peak">PK</abbr><abbr title="Low shelf">LS</abbr><abbr title="High shelf">HS</abbr><abbr title="Low pass">LP</abbr><abbr title="High pass">HP</abbr><abbr title="Band pass">BP</abbr><abbr title="All pass">AP</abbr><abbr title="Notch">NO</abbr><abbr title="Band stop">BS</abbr></span></th>
-              <th scope="col" class="dv-c dv-h-mem" role="columnheader">Kept in the DAC</th>
-              <th scope="col" class="dv-c dv-h-set" role="columnheader">DAC settings in the app</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr class="dv-st" role="row">
-              <td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> bands</span></td>
-              <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>All pass</title><use href="#dv-g-all_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Notch</title><use href="#dv-g-notch"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band stop</title><use href="#dv-g-band_stop"/></svg></td>
-              <td class="dv-c dv-mem" role="cell">USER slot</td>
-              <td class="dv-c dv-set empty" role="cell"><span class="dv-pre">DAC settings: </span>-</td>
-            </tr>
-          </tbody>
-        </table>
-  </div>
 </section>
-<section id="steps" class="dv-block pair">
-  <h2 class="dv-h2">Using Contour with the Air Link</h2>
+<section id="steps" class="v-major v-line" aria-labelledby="steps-h">
+  <h2 class="v-h2" id="steps-h">How to set your first EQ</h2>
+  <ol class="v-steps" style="--n:3">
+    <li><h3>First, connect your Air Link</h3><p>Plug the Air Link into your phone and open Contour. When Android asks for permission, allow Contour to use the Air Link.</p><p class="v-note">The Air Link needs firmware 2.2.0 or later for EQ. An owner tried Contour on 2.3.0.</p></li>
+    <li><h3>Then choose a profile</h3><p>In the LIBRARY tab at the bottom, tap SOFTER VOCALS or another profile. In the EQ tab you can drag a point on the curve up or down.</p><p class="v-note">Leave the preamp on AUTO. If a FiiO preset is active, sending a profile switches to Custom2 and replaces the EQ there.</p></li>
+    <li><h3>Finally, send the profile</h3><p>Hold down the button marked HOLD TO SEND. You’re done when you see ON DAC · SAFE TO UNPLUG.</p></li>
+  </ol>
+  <p class="v-more">Contour is free and open source. You’ll need Android 9 or later. <a class="link" href="/install/">APK and other installation options</a> <a class="link" href="/guide/">Full illustrated guide</a></p>
+</section>
+<section id="testing" class="v-major v-line v-test" aria-labelledby="testing-h">
   <div>
-    <ol class="dv-list dv-steps">
-    <li>Make a profile, or paste one from AutoEQ or squig.link, and send it with HOLD TO SEND. Contour writes it to the USER slot the Air Link is on and shows ON DAC when every band and the preamp match.</li>
-    <li>If the Air Link is on one of FiiO's presets, the send switches it to Custom2 first.</li>
-    <li>While it reads or writes, Contour plays a silent stream to the Air Link. Your music keeps playing.</li>
-    <li>Leave the preamp on AUTO, so that boosts don't distort.</li>
-    </ol>
-    <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
-  </div>
-</section>
-<section id="ranges" class="dv-block">
-  <h2 class="dv-h2" id="ranges-h">EQ ranges</h2>
-  <p>Contour has supported the FiiO Air Link since version 1.9.6, released on <time datetime="2026-12-09">9 December 2026</time>.</p>
-  <div class="pair">
-    <div class="dv-well">
-      <table class="facts" role="table" aria-labelledby="ranges-h">
-        <tbody role="rowgroup">
-          <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">2972:4033, 2972:0158</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">FiiO</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">10</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-12 to +12 dB, whole dB</td></tr>
-        </tbody>
-      </table>
+    <h2 class="v-h2" id="testing-h">An owner tried the Air Link. I haven’t.</h2>
+    <div class="v-text">
+      <p>I haven’t tried an Air Link myself. jtremblant sent a profile, unplugged the Air Link and plugged it back in. It kept all ten bands and the -7 dB preamp.</p>
+      <p>With a cut at 1 kHz, they heard that tone get much quieter on their wireless earbuds. Nobody measured the sound.</p>
+      <p>Thank you, jtremblant, for trying Contour on your Air Link!</p>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>Read and write to the USER slot the Air Link is on; every band and the preamp are read back from the DAC after each send, and any mismatch counts as a failed send.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the USER slot the Air Link is on: Custom1, Custom2 or Custom3 in FiiO Control.</p><p>On one of FiiO's presets, the send switches it to Custom2 first.</p><p>The EQ and the preamp stayed after unplugging on the tested unit.</p></div></section></div>
   </div>
-</section>
-<div class="device-notes controls" id="controls"></div>
-<section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
-  <h2 class="dv-h2" id="not-done-h">What Contour does not do on the Air Link</h2>
-  <ul class="dv-list">
-      <li>A slot picker: Contour writes the USER slot the Air Link is on and does not switch between USER slots.</li>
-      <li>LOW PASS, HIGH PASS, BAND PASS and ALL PASS.</li>
-      <li>DAC settings: the Air Link has no DAC page in Contour.</li>
-      <li>Firmware updates.</li>
-      <li>Resetting the DAC.</li>
-  </ul>
-</section>
-<div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="FiiO Air Link: community tested by jtremblant"><div class="mc-b"><span data-spin class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no">jtremblant</p><p class="mc-s">Tested on their own FiiO Air Link, not by the developer. It works, with some limits.</p></div></div></section><aside class="brand-invite"><h3 class="overline"><span class="signal" aria-hidden="true"></span>For brands</h3><p>This model has limited support in Contour. <a class="link" href="#brands">Contact me</a> so I can test your device and work on full support.</p></aside></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By an Air Link owner on their own unit, December 2026, firmware 2.3.0: a <span class="nb">10-band</span> profile with a -7 dB preamp was read back the same after unplugging and plugging the Air Link back in, and a PEAK of -12 dB at 1000 Hz made 1000 Hz clearly quieter by ear.</p><p>On firmware 1.4.0 the Air Link is recognised, but nothing has been written to it yet.</p><p>Not measured on a test rig: the developer has no Air Link.</p></div></section></div>
-</div>
-<section id="vendor-app" class="dv-block pair">
-  <div>
-    <h2 class="dv-h2">Contour EQ and FiiO Control</h2>
+</section>
+<div class="v-minor v-line v-two">
+  <section id="not-done" aria-labelledby="not-done-h">
+    <h2 class="v-h3" id="not-done-h">What Contour can’t do on the Air Link</h2>
+    <ul class="v-list">
+      <li>You can’t switch between USER slots in Contour.</li>
+      <li>There’s no DAC tab for the Air Link, so you can’t adjust its volume in Contour.</li>
+      <li>Contour can’t reset the Air Link or update its firmware.</li>
+    </ul>
+  </section>
+  <section id="vendor-app" aria-labelledby="vendor-h">
+    <h2 class="v-h3" id="vendor-h">Choose a slot in FiiO Control</h2>
+    <div class="v-text">
+      <p>If you’d like to keep the EQ you’re listening to in Custom1, choose Custom2 or Custom3 in FiiO Control first. Then send a profile from your library in Contour.</p>
+    </div>
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/fiio-air-link" rel="noopener" target="_blank">Air Link specs and prices on soundblooms.com</a>
     <div class="dv-tile dv-tile-more"><span class="dv-tile-pre">How Contour and FiiO Control compare on four other FiiO and SnowSky DACs: </span><a href="/fiio-snowsky/">Contour EQ or FiiO Control</a>.</div>
   </div>
-  </div>
-  <div class="dv-text">
-  <p>FiiO's own app for the Air Link is FiiO Control, and FiiO gives the Air Link a PEQ from firmware 2.2.0. Contour writes 10 bands of PEAK, LOW SHELF and HIGH SHELF, from -12 to +12 dB and Q 0.1 to 10, and a preamp from -12 to +12 dB in whole dB, to the USER slot the Air Link is on, without switching presets. So far PEAK bands and the preamp have been confirmed on a unit; the shelves and the edges of the ranges have not been written to an Air Link yet.</p>
-  <p>The Air Link came to Contour through an Air Link owner who tried test versions of Contour on it, checked that the EQ stayed after unplugging and listened to a test band. Contour runs on the Android phone the Air Link is plugged into, keeps your profiles in a library on the phone and needs no internet or account. The same profiles work with the other DACs that Contour supports.</p>
-  </div>
-</section>
-<section id="questions" class="dv-block">
-  <h2 class="dv-h2">Questions about the Air Link</h2>
+  </section>
+</div>
+<section id="questions" class="v-minor v-line" aria-labelledby="questions-h">
+  <h2 class="v-h3" id="questions-h">Questions about the Air Link</h2>
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the FiiO Air Link on Android?</h3></summary>
-      <p>Yes. Contour EQ writes the Air Link's <span class="nb">10-band</span> EQ and preamp from an Android phone, to the USER slot the Air Link is on, and reads every send back. It is free and open source (Apache 2.0). FiiO's own app for it is FiiO Control.</p>
-    </details>
-    <details class="qa">
-      <summary><h3>Does the EQ play on my wireless earbuds?</h3></summary>
-      <p>Yes. The EQ is kept in the Air Link, so it plays on the earbuds from every app. On the tested unit, a PEAK of -12 dB at 1000 Hz sent from Contour made 1000 Hz clearly quieter on the tester's wireless earbuds.</p>
+      <p>Yes. Contour EQ is a free, open-source Android app. An Air Link owner used it to adjust all ten bands and the preamp on firmware 2.3.0. FiiO’s own app is FiiO Control.</p>
     </details>
     <details class="qa">
       <summary><h3>Which Air Link firmware does Contour work with?</h3></summary>
-      <p>Firmware 2.3.0, where the Air Link shows up on USB as 2972:4033: an Air Link owner's unit took a <span class="nb">10-band</span> profile with a -7 dB preamp from Contour and kept it after unplugging. On firmware 1.4.0, as 2972:0158, Contour recognises the Air Link, but nothing has been written to it yet. FiiO gives the Air Link a PEQ from firmware 2.2.0.</p>
+      <p>An owner sent a profile and tried the EQ on firmware 2.3.0. FiiO added parametric EQ in 2.2.0. I don’t have a test result for that version. On 1.4.0, Contour recognised the Air Link. Nobody tried sending a profile.</p>
     </details>
     <details class="qa">
-      <summary><h3>Can I pick the USER slot?</h3></summary>
-      <p>Not in Contour. It writes the USER slot the Air Link is on, Custom1, Custom2 or Custom3 in FiiO Control, and does not switch presets. If the Air Link is on one of FiiO's presets, the send switches it to Custom2 first.</p>
+      <summary><h3>How do I hear the Air Link without my EQ?</h3></summary>
+      <p>In the LIBRARY tab, tap + and choose FLAT. Send that profile to the Air Link. To go back to your previous EQ, send its profile again.</p>
     </details>
   </div>
 </section>
-
-<section id="other-devices" class="dv-block">
-  <h2 class="dv-h2">Other DACs Contour supports</h2>
+<section id="other-devices" class="v-minor v-line" aria-labelledby="others-h">
+  <h2 class="v-h3" id="others-h">Other DACs Contour supports</h2>
   <details class="qa">
-    <summary>Browse all 28 other devices</summary>
+    <summary><h3>Browse all 28 other devices</h3></summary>
 <div class="mark-key"><span><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Developer tested</span><span><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested</span><span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Sent by brand</span><span><span class="dmk m-bluetooth" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Bluetooth EQ</span></div>
   <h3 class="dv-sub">Same chip / protocol: FiiO</h3>
   <ul class="dv-devs">
@@ -388,8 +368,8 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/letshuoer-lc01/"><span class="dv-brand">LETSHUOER</span> <span class="dv-model"><span class="dv-mn">LC01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own LETSHUOER LC01, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/truthear-keyx/"><span class="dv-brand">Truthear</span> <span class="dv-model"><span class="dv-mn">KEYX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
   </ul>
+    <p class="dv-all"><a href="/install/#dacs">Compare all supported DACs</a></p>
   </details>
-  <p class="dv-all"><a href="/install/#dacs">All supported devices</a></p>
 </section>
 <section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
   <h2 id="dv-help-h">Can’t find your DAC?</h2>

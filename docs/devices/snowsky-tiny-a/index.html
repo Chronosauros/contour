@@ -47,7 +47,7 @@
       "name": "SnowSky Tiny A EQ app for Android - Contour EQ",
       "description": "Tune the SnowSky Tiny A on Android: free 10-band EQ and preamp in USER1 to USER3, plus volume, balance, mic and light settings. Works offline.",
       "inLanguage": "en",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -170,7 +170,7 @@ document.addEventListener('click', function (event) {
 <script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
 try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
 if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
-<main class="dv">
+<main class="dv view">
 
 <svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol>
@@ -188,15 +188,11 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <div class="pitch">
       <a class="trust" href="#testing"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Full support · Measured by developer <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
       <h1>SnowSky Tiny A EQ app for Android</h1>
-      <p class="lead">Contour is a free, open-source Android app for tuning your DAC’s EQ. It works offline without an account.</p>
-
+      <p class="lead">Contour is a free Android app for adjusting the EQ on your Tiny A. You can tune the sound to your liking and hear it in every music app, even after you close Contour. It works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
-      <div class="small">Android 9+ · USB OTG</div>
-      <div class="altlinks"><a href="/install/" class="link">APK and other sources</a>
-        <a href="/" class="link">Learn more about Contour</a></div>
 
     </div>
     <div class="stage" id="quick">
@@ -224,7 +220,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a SnowSky Melody, not the SnowSky Tiny A</div><div class="phone" id="switch">
+<div class="example">Recorded with a SnowSky Melody</div><div class="phone" id="switch">
 <img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
 <video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
 </div>
@@ -237,120 +233,128 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
   </div>
 </header>
 <div class="wrap">
-<section id="facts" class="dv-main" aria-labelledby="facts-h">
-  <div>
-    <h2 class="dv-h2" id="facts-h">What Contour does on the Tiny A</h2>
-<p class="dv-lede">Contour EQ is a free, open-source Android app for the parametric EQ stored inside the SnowSky Tiny A.</p><p class="dv-lede">Your EQ goes into one of the dongle's USER slots, so it works in every app, with no system equaliser.</p>
-    <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+<section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
+  <h2 class="v-h3" id="ranges-h">What you can adjust on the Tiny A</h2>
+  <div class="dv-well v-spec">
+    <div class="v-count"><p class="v-num">10 bands</p><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+    <p class="v-num v-kept">3 slots for your EQs</p>
+    <ul class="v-filters" aria-label="Filter types">
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><span>Peak</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><span>Low shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><span>High shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><span>Low pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><span>High pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Band pass"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><span>Band pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="All pass"><title>All pass</title><use href="#dv-g-all_pass"/></svg><span>All pass</span></li>
+    </ul>
   </div>
-  <div class="dv-well dv-facts">
-
-        <table class="dv-strip" role="table" aria-labelledby="facts-h">
-          <thead role="rowgroup">
-            <tr class="dv-hr" role="row">
-              <th scope="col" class="dv-c dv-h-bands" role="columnheader">Bands</th>
-              <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">Filter types</span><span class="dv-leg"><abbr title="Peak">PK</abbr><abbr title="Low shelf">LS</abbr><abbr title="High shelf">HS</abbr><abbr title="Low pass">LP</abbr><abbr title="High pass">HP</abbr><abbr title="Band pass">BP</abbr><abbr title="All pass">AP</abbr><abbr title="Notch">NO</abbr><abbr title="Band stop">BS</abbr></span></th>
-              <th scope="col" class="dv-c dv-h-mem" role="columnheader">Kept in the DAC</th>
-              <th scope="col" class="dv-c dv-h-set" role="columnheader">DAC settings in the app</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr class="dv-st" role="row">
-              <td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> bands</span></td>
-              <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Band pass"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="All pass"><title>All pass</title><use href="#dv-g-all_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Notch</title><use href="#dv-g-notch"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band stop</title><use href="#dv-g-band_stop"/></svg></td>
-              <td class="dv-c dv-mem" role="cell">3 slots</td>
-              <td class="dv-c dv-set" role="cell"><span class="dv-pre">DAC settings: </span>Volume, Volume steps, Balance, In-line mic, Light</td>
-            </tr>
-          </tbody>
-        </table>
-  </div>
+  <details class="qa v-fold">
+    <summary><h3>EQ ranges and USB ID</h3><span class="v-peek">-12 to +12 dB, 20 Hz to 20 kHz, Q 0.1 to 10</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="EQ ranges and USB ID"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10 (shelves up to 7.07)</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-12 to +12 dB, whole dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.5.0</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">2972:0147</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">FiiO</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Settings you can change</h3><span class="v-peek">Volume, Volume steps, Balance, In-line mic and 1 more</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="Settings you can change"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Volume</th><td role="cell">0 to 60 or 0 to 120, depending on VOLUME STEPS</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Volume steps</th><td role="cell">60 / 120</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Balance</th><td role="cell">Up to 12 steps to either side</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">In-line mic</th><td role="cell">OFF / ON</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Light</th><td role="cell">OFF / ON</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Full test notes</h3><span class="v-peek">October to December 2026</span></summary>
+    <p>On firmware 1.2.0 I tried all five DAC settings. LOW PASS, HIGH PASS and BAND PASS followed their curves. I checked the level with ALL PASS.</p>
+    <p>On 12 December I sent four bands to USER3 in UAC 1.0 on firmware 1.30. They stayed after I reconnected my Pixel 9 Pro. That was my only unplug test after sending a profile.</p>
+    <p>A Contour user was the first to report that the Tiny A worked. Thank you for trying it!</p>
+  </details>
 </section>
-<section id="steps" class="dv-block pair">
-  <h2 class="dv-h2">Using Contour with the Tiny A</h2>
-  <div>
-    <ol class="dv-list dv-steps">
-    <li>Pick USER1, USER2 or USER3 above HOLD TO SEND. Contour writes the profile to that slot, checks it and makes it the active one. A shorter profile is filled up with flat bands, because the Tiny A always holds ten.</li>
-    <li>After you plug the Tiny A in, Contour reads its USER slots while no music is playing. Tap a slot to switch the Tiny A to it and see its EQ. If the button says CHOOSE A SLOT, tap the slot you want.</li>
-    </ol>
-    <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
+<section id="facts" class="v-major v-line v-why" aria-labelledby="facts-h">
+  <h2 class="v-h2" id="facts-h">Your EQ follows you from app to app</h2>
+  <div class="v-gains">
+    <div><h3>More bass for your favourite songs</h3><p>If you’d like a bit more bass in Spotify, try BASS BOOST. It’s a profile, an EQ you keep in your phone’s library.</p></div>
+    <div><h3>Your Tiny A holds three EQs</h3><p>Each slot on the Tiny A holds one EQ. You could use one for headphones and another for earbuds. You can keep as many profiles as you like on your phone.</p></div>
+    <div><h3>Compare two EQs with a tap</h3><p>Keep your usual EQ in USER1 and try a little more bass in USER2. Tap either slot in the EQ tab to hear the difference. A boost can make the whole song quieter.</p></div>
   </div>
+  <div class="v-photo"><img src="/media/dac-snowsky-tiny-a-1000.webp" srcset="/media/dac-snowsky-tiny-a-1000.webp 1000w, /media/dac-snowsky-tiny-a-1500.webp 1500w" sizes="(max-width:680px) 90vw, 560px" width="1000" height="750" alt="SnowSky Tiny A" loading="lazy" decoding="async"></div>
 </section>
-<section id="ranges" class="dv-block">
-  <h2 class="dv-h2" id="ranges-h">EQ ranges</h2>
-  <p>Contour has supported the SnowSky Tiny A since version 1.5.0.</p>
-  <div class="pair">
-    <div class="dv-well">
-      <table class="facts" role="table" aria-labelledby="ranges-h">
-        <tbody role="rowgroup">
-          <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">2972:0147</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">FiiO</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">10</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10 (shelves up to 7.07)</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-12 to +12 dB, whole dB</td></tr>
-        </tbody>
-      </table>
+<section id="steps" class="v-major v-line" aria-labelledby="steps-h">
+  <h2 class="v-h2" id="steps-h">How to set your first EQ</h2>
+  <ol class="v-steps" style="--n:4">
+    <li><h3>First, connect your Tiny A</h3><p>Pause your music before you plug in the Tiny A. Open Contour and allow USB access when Android asks.</p><p class="v-note">Contour checks the USER slots while your music is paused. You don’t need a driver or root.</p></li>
+    <li><h3>Next, pick a slot</h3><p>On the EQ tab, tap USER1, USER2 or USER3 above HOLD TO SEND. The Tiny A switches to that slot straight away. Sending a profile replaces its EQ.</p><p class="v-note">If you turned up VOLUME, lower it before you tap another slot or choose FLAT. If the button says CHOOSE A SLOT, tap the slot you want first.</p></li>
+    <li><h3>Then choose a profile</h3><p>In the LIBRARY tab at the bottom, tap BASS BOOST or another profile. In the EQ tab you can drag a point on the curve up or down.</p><p class="v-note">If your profile has fewer than ten bands, Contour sets the remaining bands to 0 dB.</p></li>
+    <li><h3>Finally, send the profile</h3><p>Hold down the button marked HOLD TO SEND. You’re done when you see ON DAC · SAFE TO UNPLUG.</p></li>
+  </ol>
+  <p class="v-more">Contour is free and open source. You’ll need Android 9 or later. <a class="link" href="/install/">APK and other installation options</a> <a class="link" href="/guide/">Full illustrated guide</a></p>
+</section>
+<section id="testing" class="v-major v-line v-test" aria-labelledby="testing-h">
+  <div>
+    <h2 class="v-h2" id="testing-h">I measured the Tiny A on my test rig</h2>
+    <div class="v-text">
+      <p>At 44.1 kHz, I tried boosts of +5 dB and cuts of -6 dB on the Tiny A. With the boosts, the whole curve played 5 dB quieter, even with the preamp at 0 dB.</p>
+      <p>Once I allowed for that change in volume, the peaks and shelves I measured came within 0.03 dB of the curve in Contour.</p>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>USER1, USER2 and USER3.</p><p>Contour checks every band and the preamp on the DAC after each send.</p><p>Slot names come from the DAC.</p><p>Since 1.9.8 this works in UAC 1.0 too.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the USER slot you pick, USER1, USER2 or USER3, which becomes the active one.</p></div></section></div>
   </div>
-</section>
-<div class="device-notes controls" id="controls"><section><h3>DAC page</h3><div><p>Since 1.6.0: VOLUME, VOLUME STEPS, BALANCE, <span class="nb">IN-LINE MIC</span> and LIGHT; USB AUDIO is shown, read-only.</p></div></section></div>
-<section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
-  <h2 class="dv-h2" id="not-done-h">What Contour does not do on the Tiny A</h2>
-  <ul class="dv-list">
-      <li>Firmware updates.</li>
-      <li>Resetting the DAC. The Tiny A (firmware 1.2.0) ignores the reset command, so Contour has no FACTORY RESET for it.</li>
-      <li>Changing USB AUDIO. The DAC page shows it, but Contour does not change it; switch between UAC 2.0 and UAC 1.0 in FiiO Control.</li>
-  </ul>
-</section>
-<div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="SnowSky Tiny A: full support"><div class="mc-b"><span data-spin class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></section></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By the developer on hardware and on a test rig, October 2026.</p><p>At 44.1 kHz peaks and shelves of +5 and -6 dB played within 0.03 dB of the curve.</p><p>First reported working by a community tester in a beta build.</p><p>UAC 1.0: by the developer on a phone, December 2026, firmware 1.30; a profile sent to USER3 stayed after unplugging.</p></div></section></div>
-</div>
-<section id="vendor-app" class="dv-block pair">
-  <div>
-    <h2 class="dv-h2">Contour EQ and FiiO Control</h2>
+</section>
+<div class="v-minor v-line v-two">
+  <section id="not-done" aria-labelledby="not-done-h">
+    <h2 class="v-h3" id="not-done-h">What Contour can’t do on the Tiny A</h2>
+    <ul class="v-list">
+      <li>You can see USB AUDIO in Contour, but you need FiiO Control to change it.</li>
+      <li>Contour can’t reset the Tiny A or update its firmware.</li>
+    </ul>
+  </section>
+  <section id="vendor-app" aria-labelledby="vendor-h">
+    <h2 class="v-h3" id="vendor-h">You can use either USB mode</h2>
+    <div class="v-text">
+      <p>You can send a profile from Contour in UAC 1.0 or UAC 2.0. To switch between them, open FiiO Control.</p>
+      <p>The five settings you can change in Contour’s DAC tab are also in FiiO Control. FiiO offers a web app for the Tiny A too.</p>
+    </div>
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/snowsky-tiny-a" rel="noopener" target="_blank">Tiny A specs and prices on soundblooms.com</a>
     <div class="dv-tile dv-tile-more"><span class="dv-tile-pre">How Contour and FiiO Control compare on the Tiny A and the other FiiO and SnowSky DACs: </span><a href="/fiio-snowsky/">Contour EQ or FiiO Control</a>.</div>
   </div>
-  </div>
-  <div class="dv-text">
-  <p>FiiO's own tools for the Tiny A are the FiiO Control app and FiiO's web app. Contour's DAC page has the settings FiiO Control lists for the Tiny A: VOLUME, VOLUME STEPS, BALANCE, <span class="nb">IN-LINE MIC</span> and LIGHT. FiiO Control also lists USB AUDIO, which Contour shows read-only, and Restore default settings, which Contour leaves out because the DAC ignores the command. Contour runs on the Android phone the dongle is plugged into, keeps your profiles in a library on the phone and needs no internet or account.</p>
-  </div>
-</section>
-<section id="questions" class="dv-block">
-  <h2 class="dv-h2">Questions about the Tiny A</h2>
+  </section>
+</div>
+<section id="questions" class="v-minor v-line" aria-labelledby="questions-h">
+  <h2 class="v-h3" id="questions-h">Questions about the Tiny A</h2>
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the SnowSky Tiny A on Android?</h3></summary>
-      <p>Yes. Contour EQ sets the Tiny A's <span class="nb">10-band</span> EQ and preamp in its USER slots from an Android phone. It is free and open source (Apache 2.0). FiiO's own tools for this DAC are the FiiO Control app and FiiO's web app.</p>
+      <p>Yes. Contour EQ is a free, open-source Android app. You can adjust all 10 bands and the preamp in each of the Tiny A’s three USER slots.</p>
     </details>
     <details class="qa">
       <summary><h3>Why is the Tiny A quieter with my EQ?</h3></summary>
-      <p>Because of the boosts. On a test rig, profiles with +5 dB boosts and the preamp at 0 dB played everything 5 dB lower on the Tiny A. Pass filters without a boost did not lower it, and smaller boosts were not measured. The shape of the curve stays right, so turn the volume up.</p>
+      <p>With a +5 dB boost and the preamp at 0 dB, the Tiny A played 5 dB quieter. Pass filters alone didn’t change the level. I didn’t measure smaller boosts. If you raise VOLUME, lower it before choosing FLAT or another slot.</p>
     </details>
     <details class="qa">
       <summary><h3>Can Contour update the Tiny A's firmware?</h3></summary>
-      <p>No. Contour does not update firmware. It changes the EQ, the preamp and the settings on the DAC page, and shows the firmware version at the top of the DAC page.</p>
-    </details>
-    <details class="qa">
-      <summary><h3>Do I need a driver or root?</h3></summary>
-      <p>No. Android supports USB audio dongles out of the box, and Contour talks to the Tiny A over USB after you allow it in Android's permission prompt. No root, no extra driver.</p>
+      <p>No. You can change the EQ and see the firmware version at the top of the DAC tab. Updating the app leaves the firmware on your Tiny A as it is.</p>
     </details>
     <details class="qa">
       <summary><h3>Does Contour work with the Tiny A set to UAC 1.0?</h3></summary>
-      <p>Yes, since 1.9.8. In UAC 1.0 the Tiny A shows up on USB as 2972:0146 instead of 2972:0147. Contour shows its USER slots, the preamp and the DAC page there, and on the tested unit a profile sent to USER3 stayed after unplugging. To switch the mode, use FiiO Control.</p>
+      <p>Yes. You can choose a USER slot, adjust the EQ and preamp and use the DAC tab in UAC 1.0. On firmware 1.30 the profile I sent to USER3 was still there after I unplugged the Tiny A and plugged it back in.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>How do I hear the Tiny A without my EQ?</h3></summary>
+      <p>In the LIBRARY tab, tap + and choose FLAT. Send that profile to the Tiny A. To go back to your previous EQ, send its profile again.</p>
     </details>
   </div>
 </section>
-
-<section id="other-devices" class="dv-block">
-  <h2 class="dv-h2">Other DACs Contour supports</h2>
+<section id="other-devices" class="v-minor v-line" aria-labelledby="others-h">
+  <h2 class="v-h3" id="others-h">Other DACs Contour supports</h2>
   <details class="qa">
-    <summary>Browse all 28 other devices</summary>
+    <summary><h3>Browse all 28 other devices</h3></summary>
 <div class="mark-key"><span><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Developer tested</span><span><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested</span><span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Sent by brand</span><span><span class="dmk m-bluetooth" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Bluetooth EQ</span></div>
   <h3 class="dv-sub">Same chip / protocol: FiiO</h3>
   <ul class="dv-devs">
@@ -386,8 +390,8 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/letshuoer-lc01/"><span class="dv-brand">LETSHUOER</span> <span class="dv-model"><span class="dv-mn">LC01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own LETSHUOER LC01, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/truthear-keyx/"><span class="dv-brand">Truthear</span> <span class="dv-model"><span class="dv-mn">KEYX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
   </ul>
+    <p class="dv-all"><a href="/install/#dacs">Compare all supported DACs</a></p>
   </details>
-  <p class="dv-all"><a href="/install/#dacs">All supported devices</a></p>
 </section>
 <section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
   <h2 id="dv-help-h">Can’t find your DAC?</h2>

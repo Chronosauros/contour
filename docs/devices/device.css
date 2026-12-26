@@ -2,7 +2,7 @@ h1{font-size:clamp(38px,3.95vw,58px);margin:14px 0 18px;line-height:1.04}
 /* Names, units and app labels the generator keeps on one line (keep_together). */
 .nb{white-space:nowrap}
 /* Break Japanese headings between phrases, not inside a word. */
-html:lang(ja) :is(h1,h2,h3){word-break:auto-phrase}
+html:lang(ja) :is(h1,h2,h3,td,.dv-tile){word-break:auto-phrase}
 .dv-lede{font-size:18px;line-height:1.55;max-width:62ch;color:var(--dim);text-wrap:pretty}
 .dv-lede+.dv-lede{margin-top:14px}
 .actions{margin:24px 0 0}
@@ -21,16 +21,11 @@ html:lang(ja) :is(h1,h2,h3){word-break:auto-phrase}
 .dacb-here .mc-t .mc-s{margin-top:6px;line-height:1.48}
 .dv-main,.dv-block{padding:clamp(36px,3.4vw,54px) 0}
 .dv-block,.device-note{border-top:1px solid var(--line)}
-.dv-strip .dv-h-set{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.dv-strip .dv-hr{padding:12px 0}
-.dv-strip .dv-set{grid-column:1/-1;padding-top:5px}
-.dv-strip .dv-set.empty{display:none}
-.dv-strip .dv-pre{display:inline;color:var(--ink);font-weight:550}
-.dv-strip-tag{margin-top:12px}
+
 .facts{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px;line-height:1.58}
 .facts tr+tr{border-top:1px solid var(--hair)}
 .facts th,.facts td{vertical-align:top;padding:14px 0;text-align:left}
-.facts th{width:29%;font-weight:600;color:var(--dim);padding-right:20px;font-size:14px}
+.facts th{width:35%;font-weight:450;color:var(--dim);padding-right:20px;font-size:15px}
 .dv-list{padding-left:20px;color:var(--dim)}
 .dv-list li+li{margin-top:13px}
 .dv-list li::marker{color:var(--accent);font-weight:650}
@@ -47,7 +42,7 @@ html:lang(ja) :is(h1,h2,h3){word-break:auto-phrase}
 .qa{border-bottom:1px solid var(--line)}
 .qa summary{justify-content:space-between;padding:18px 0;gap:22px}
 .qa h3,.dv-sub{font-size:20px;font-weight:600;line-height:1.35;letter-spacing:-.015em;text-wrap:balance}
-.dv-strip .dv-h-mem{text-wrap:balance}
+
 .qa summary::after{content:"+";font-size:26px;line-height:1}
 .qa[open] summary::after{content:"−";color:var(--accent)}
 /* The answer only. The badge cards of the device list also open inside a .qa. */
@@ -60,8 +55,7 @@ html:lang(ja) :is(h1,h2,h3){word-break:auto-phrase}
 .dv-meta{color:var(--dim);font-size:13px}
 .dv-dev .mkb{align-self:center;grid-column:2;grid-row:1/3;--ms:24px}
 .dv-all{margin-top:24px}
-.device-note{font-size:14px;color:var(--dim);padding:24px 0 36px}
-.device-note p{margin-top:12px}
+.device-note{display:flex;align-items:start;gap:12px 32px;flex-wrap:wrap;font-size:14px;color:var(--dim);padding:24px 0 36px}
 :lang(ja) .dv-lede{font-size:17px;line-height:1.72}
 @media(max-width:1150px){
   .dv-devs{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -88,25 +82,11 @@ html:lang(ja) :is(h1,h2,h3){word-break:auto-phrase}
   .dacb-here .mc-b+.mc-b{border-top:1px solid var(--line)}
   .dacb-here .mc-t .mc-s{font-size:14px}
   .dv-main,.dv-block{padding:28px 0}
-  .dv-strip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin-top:8px}
-  .dv-strip :is(thead,tbody,tr){display:contents}
-  .dv-strip .dv-h-bands{grid-area:1/1}
-  .dv-strip .dv-h-mem{grid-area:1/2;text-align:right}
-  .dv-strip .dv-bands{grid-area:2/1}
-  .dv-strip .dv-mem{grid-area:2/2}
-  .dv-strip .dv-h-filt{grid-column:1/-1;grid-row:3;margin-top:7px}
-  .dv-strip .dv-filt{grid-column:1/-1;grid-row:4}
-  .dv-strip .dv-set{grid-row:5}
-  .dv-strip .dv-hl{display:none}
-  .dv-strip .dv-set{font-size:13px}
-  .dv-strip .dv-mem{text-align:right}
-  .dv-strip .dv-n{min-width:2ch}
-  .dv-strip .dv-h-mem{max-width:120px;align-self:center}
-  .dv-strip .dv-w{display:none}
+
   .facts,.facts tbody,.facts tr,.facts th,.facts td{display:block;width:100%}
   .facts tr{padding:11px 0}
   .facts th,.facts td{padding:0}
-  .facts th{font-size:13px;margin:0 0 3px}
+  .facts th{margin:0 0 3px}
   .dv-devs{grid-template-columns:100%}
   .qa h3,.dv-sub{font-size:18px}
   .dv-steps li{padding-left:40px}
@@ -130,7 +110,7 @@ html:lang(ja) :is(h1,h2,h3){word-break:auto-phrase}
 /* The step text gives way, the icon keeps its size. */
 #play,#play :is(i,svg){flex:none}
 #play i{display:flex}
-/* The DS3 page plays its film from the button only. */
+/* Narrated films start from the button only. */
 .stage:has(#play[data-film]) .phone{cursor:default}
 #play:hover{background:var(--alt)}
 .step,.example{font-size:14px;font-weight:600;text-align:center;text-wrap:balance}
@@ -146,7 +126,6 @@ html:lang(ja) :is(h1,h2,h3){word-break:auto-phrase}
 /* Below this width the recording covers the two points of the curve. */
 @media(max-width:1100px){.stage .waves circle{display:none}}
 
-
 @media(max-width:405px){.pitch .actions .btn{gap:6px;padding-inline:11px}.pitch [data-download="play"] svg{width:17px;height:19px}}@media(max-width:360px){.pitch .actions .btn{gap:5px;padding-inline:8px}}
 .phone{position:relative}
 .trust{--ms:28px;display:inline-flex;gap:10px;align-items:center;font-size:16px;font-weight:600;min-height:36px}
@@ -157,7 +136,7 @@ html:lang(ja) :is(h1,h2,h3){word-break:auto-phrase}
 .dv-main,.pair,.controls>section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(34px,7vw,94px)}
 .dv-main{grid-template-columns:minmax(0,1fr) minmax(520px,1.15fr);align-items:center;gap:5%}
 .dv-facts{padding:18px 22px 24px}
-.dv-strip tr{grid-template-columns:160px minmax(0,1fr) 98px;gap:12px}
+
 .dv-main .trust{margin-top:16px}
 .dv-h2{font-size:clamp(32px,3.3vw,46px);margin-bottom:16px}
 .dv-list,.dv-text,.dv-more,.device-notes,.qa>p{color:var(--ink);font-size:17px;line-height:1.58}
@@ -170,16 +149,111 @@ html:lang(ja) :is(h1,h2,h3){word-break:auto-phrase}
 #ranges>p{color:var(--dim);margin:0 0 28px}
 #ranges .dv-well{padding-inline:22px}
 .facts td{text-align:right;font-weight:600}
-.facts th{font-weight:450;width:35%;font-size:15px}
-.device-note{display:flex;align-items:start;gap:12px 32px;flex-wrap:wrap}
 .device-note p{margin:0;max-width:84ch;flex:1 1 36em}
 .device-note a{margin-left:auto}
 #other-devices .qa{padding-bottom:10px}
 #other-devices summary{font-weight:600;font-size:18px}
 #other-devices .dv-meta{padding:0;font-size:13px;color:var(--dim)}
-@media(max-width:1150px){.dv-strip tr{grid-template-columns:138px minmax(0,1fr) 94px}.dv-main{gap:4%}}
+@media(max-width:1150px){.dv-main{gap:4%}}
 @media(max-width:980px){.dv-main{grid-template-columns:1fr;gap:22px}.dv-main .dv-lede{max-width:none}.pair,.controls>section{gap:4vw}.dv-h2{font-size:32px}}
 @media(max-width:780px){.pair,.controls>section{grid-template-columns:1fr;gap:16px}.dv-h2{font-size:30px;margin-bottom:8px}.dv-list,.dv-text,.dv-more,.device-notes,.qa>p{font-size:16px}.controls>section{padding:28px 0}.controls h3{margin:0}.device-notes h3{font-size:21px}}
-@media(max-width:680px){.trust{font-size:14px;gap:6px}.pitch .actions .btn{flex:none;font-size:14px;gap:7px}.first{font-size:16px}.pitch .lead{margin:0}.small{font-size:14px}.dv-h2{font-size:29px}.pitch .dv-lede{order:4}.dv-facts{padding:10px 16px 16px}.dv-strip .dv-set{margin-top:6px}.dv-strip .dv-h-filt{margin-top:15px}#ranges .dv-well{padding-inline:16px}}
+@media(max-width:680px){.trust{font-size:14px;gap:6px}.pitch .actions .btn{flex:none;font-size:14px;gap:7px}.first{font-size:16px}.pitch .lead{margin:0}.small{font-size:14px}.dv-h2{font-size:29px}.pitch .dv-lede{order:4}.dv-facts{padding:10px 16px 16px}#ranges .dv-well{padding-inline:16px}}
 @media(max-width:365px){.pitch .actions .btn{font-size:13px;gap:5px}.pitch .trust{font-size:12px}}
 @media(max-width:640px){.facts td{text-align:left}.facts th{width:auto;font-size:14px}}
+
+/* Device page sections */
+.view{--v-note:15px}
+.v-major{padding:clamp(56px,6.2vw,92px) 0}
+.v-minor{padding:clamp(40px,4.2vw,60px) 0}
+/* What this DAC can do comes first, close to the first screen (owner, 26.12.2026). */
+.v-first{padding:clamp(28px,3vw,44px) 0 clamp(22px,2.4vw,34px)}
+.v-line{border-top:1px solid var(--line)}
+.v-h2{font-size:clamp(30px,3.3vw,46px);max-width:22ch}
+.view :is(.v-h3,#dv-help-h,#community-title,#support-title){font-size:clamp(24px,2.2vw,30px);line-height:1.12;letter-spacing:-.03em}
+.view h3:not(.overline){font-size:21px;font-weight:620;line-height:1.28;letter-spacing:-.018em}
+.v-text p,.v-gains p,.v-steps p,.v-list,.view .qa>p{font-size:17px;line-height:1.55;color:var(--dim)}
+.view p.v-note,.v-more{font-size:var(--v-note);line-height:1.5}
+
+/* First screen: one paragraph and the two buttons. The caption of the recording is quiet and stands under the phone. */
+.view .pitch .lead{max-width:44ch}
+.view .stage{gap:16px}
+.view .stage .example{order:3;font-size:14px;font-weight:450;color:var(--dim);margin-top:-6px}
+
+.v-why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:7%;align-items:center}
+.v-why>.v-h2{align-self:end;margin-bottom:34px}
+.v-why>.v-gains{align-self:start;display:grid;gap:26px}
+.v-gains h3,.v-steps h3{margin-bottom:6px}
+.v-photo{grid-area:1/2/3/3;background:#fff;border-radius:26px;overflow:hidden}
+.v-photo img{display:block;width:100%;height:auto;aspect-ratio:1/.9;object-fit:cover;transform:scale(1.06)}
+.v-why.wide{grid-template-columns:minmax(0,1fr)}
+.v-why.wide>.v-gains{grid-template-columns:repeat(3,minmax(0,1fr));gap:48px}
+
+.v-steps{list-style:none;margin:38px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0 40px}
+/* Heading, text and note each take one shared row, so the notes start on one line. */
+.v-steps li{display:grid;grid-row:span 3;grid-template-rows:subgrid;align-content:start}
+.v-steps .v-note{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.v-more{margin-top:40px;color:var(--dim)}
+.v-more a{margin-left:14px;color:var(--ink);font-weight:600}
+
+.v-test,.v-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7%;align-items:start}
+.v-test .v-h2{margin-bottom:22px}
+.v-text p+p{margin-top:14px}
+.view .v-h3{margin-bottom:20px}
+.v-list{list-style:none;margin:0;padding:0}
+.v-list li{padding:11px 0;border-top:1px solid var(--line)}
+.v-list li:first-child{border-top:0;padding-top:0}
+.v-two .v-text+.dv-tiles{margin-top:22px}
+
+.v-spec{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:20px 56px;padding:24px 28px;margin-bottom:14px}
+.v-count{display:grid;gap:10px}
+.v-num{font-size:21px;font-weight:650;line-height:1.2;letter-spacing:-.018em}
+.v-filters{list-style:none;padding:0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:14px 22px;font-size:var(--v-note);line-height:1.3}
+.v-filters li{display:grid;justify-items:center;gap:5px}
+.v-filters .dv-g{width:34px;max-width:none}
+.v-fold summary{display:grid;grid-template-columns:minmax(150px,.42fr) minmax(0,1fr) auto}
+.v-peek{font-size:var(--v-note);color:var(--dim)}
+.v-fold[open] .v-peek{visibility:hidden}
+.v-tablebox{padding:0 0 18px;max-width:760px}
+.v-tablebox .facts td{text-align:left}
+.view .v-fold>p{padding:0 0 12px;max-width:76ch}
+.view .v-fold>p:last-child{padding-bottom:26px}
+#questions .qa>p+p{margin-top:-10px}
+#ranges .v-fold:last-child,.view #other-devices .qa{border-bottom:0}
+.view .dv-help{padding:clamp(40px,4.2vw,60px) 0}
+
+@media(max-width:1100px){
+  .v-spec{grid-template-columns:auto 1fr}
+  .v-filters{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:14px 8px;text-align:center}
+}
+@media(max-width:1000px){
+  .v-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .v-steps li{margin-bottom:34px}
+}
+@media(max-width:780px){
+  .v-test,.v-two{grid-template-columns:minmax(0,1fr)}
+  .v-test,.v-two{row-gap:40px}
+}
+@media(max-width:680px){
+  .view{--v-note:14px}
+  .view h3:not(.overline){font-size:19px}
+  .v-text p,.v-gains p,.v-steps p,.v-list,.view .qa>p{font-size:16px;line-height:1.5}
+  .v-why,.v-why.wide>.v-gains{grid-template-columns:minmax(0,1fr)}
+  .v-why{row-gap:0}
+  .v-why>.v-h2{margin-bottom:22px}
+  .v-photo{grid-area:auto;margin-top:32px}
+  .v-why.wide>.v-gains{gap:26px}
+  .v-steps{grid-template-columns:minmax(0,1fr);gap:0;margin-top:26px}
+  .v-steps li{display:block;margin-bottom:28px}
+  .v-more{margin-top:12px}
+  .v-steps .v-note{padding-top:0;border-top:0;margin-top:8px}
+  .v-more a{display:block;margin:10px 0 0}
+  .v-spec{padding:18px 16px;gap:18px 24px}
+  .v-num{font-size:19px}
+  .v-filters{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px}
+  .v-fold summary{grid-template-columns:minmax(0,1fr) auto;gap:3px 16px}
+  .v-peek{grid-row:2;grid-column:1}
+  .v-fold[open] .v-peek{display:none}
+  .view .stage:has(.example) .demo{grid-row:1}
+  .view .stage:has(.example) .example{grid-row:2;margin-top:-10px}
+  .view .stage:has(.example) .phone{grid-row:3}
+}

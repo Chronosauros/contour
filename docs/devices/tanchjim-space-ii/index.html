@@ -47,7 +47,7 @@
       "name": "TANCHJIM SPACE II (Space 2) EQ app for Android - Contour EQ",
       "description": "Free, open-source Android EQ app for the Tanchjim Space 2 (SPACE II): tune its 10-band EQ and preamp and set FILTER, OUTPUT, GAIN, VOLUME, DRE and more.",
       "inLanguage": "en",
-      "dateModified": "2026-12-23",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -170,7 +170,7 @@ document.addEventListener('click', function (event) {
 <script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
 try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
 if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
-<main class="dv">
+<main class="dv view">
 
 <svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol>
@@ -188,15 +188,11 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <div class="pitch">
       <a class="trust" href="#testing"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Full support · Measured by developer <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
       <h1>TANCHJIM SPACE II (Space 2) EQ app for Android</h1>
-      <p class="lead">Contour is a free, open-source Android app for tuning your DAC’s EQ. It works offline without an account.</p>
-<p class="first">Contour EQ keeps your EQ profiles on your Android phone. Plug in the TANCHJIM SPACE II, also written Space 2, pick a profile, hold to send, and it plays it a few seconds later.</p>
+      <p class="lead">Contour is a free Android app for adjusting the EQ curve on your Space II. The next time you plug it in, the same curve is ready to play in every app. Contour works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
-      <div class="small">Android 9+ · USB OTG</div>
-      <div class="altlinks"><a href="/install/" class="link">APK and other sources</a>
-        <a href="/" class="link">Learn more about Contour</a></div>
 
     </div>
     <div class="stage" id="quick">
@@ -224,7 +220,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a SnowSky Melody, not the Tanchjim SPACE II</div><div class="phone" id="switch">
+<div class="example">Recorded with a SnowSky Melody</div><div class="phone" id="switch">
 <img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
 <video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
 </div>
@@ -237,123 +233,131 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
   </div>
 </header>
 <div class="wrap">
-<section id="facts" class="dv-main" aria-labelledby="facts-h">
-  <div>
-    <h2 class="dv-h2" id="facts-h">What Contour does on the SPACE II</h2>
-<p class="dv-lede">The EQ stays in the SPACE II itself, so the same sound goes with it to every app and every device you plug it into.</p>
-    <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+<section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
+  <h2 class="v-h3" id="ranges-h">What you can adjust on the Space II</h2>
+  <div class="dv-well v-spec">
+    <div class="v-count"><p class="v-num">10 bands</p><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+    <p class="v-num v-kept">Stores one EQ</p>
+    <ul class="v-filters" aria-label="Filter types">
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><span>Peak</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><span>Low shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><span>High shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><span>Low pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><span>High pass</span></li>
+    </ul>
   </div>
-  <div class="dv-well dv-facts">
-
-        <table class="dv-strip" role="table" aria-labelledby="facts-h">
-          <thead role="rowgroup">
-            <tr class="dv-hr" role="row">
-              <th scope="col" class="dv-c dv-h-bands" role="columnheader">Bands</th>
-              <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">Filter types</span><span class="dv-leg"><abbr title="Peak">PK</abbr><abbr title="Low shelf">LS</abbr><abbr title="High shelf">HS</abbr><abbr title="Low pass">LP</abbr><abbr title="High pass">HP</abbr><abbr title="Band pass">BP</abbr><abbr title="All pass">AP</abbr><abbr title="Notch">NO</abbr><abbr title="Band stop">BS</abbr></span></th>
-              <th scope="col" class="dv-c dv-h-mem" role="columnheader">Kept in the DAC</th>
-              <th scope="col" class="dv-c dv-h-set" role="columnheader">DAC settings in the app</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr class="dv-st" role="row">
-              <td class="dv-c dv-bands" role="cell"><span class="dv-bars" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">10</span><span class="dv-w"> bands</span></td>
-              <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>All pass</title><use href="#dv-g-all_pass"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Notch</title><use href="#dv-g-notch"/></svg><svg class="dv-g" viewBox="0 0 28 20" aria-hidden="true"><title>Band stop</title><use href="#dv-g-band_stop"/></svg></td>
-              <td class="dv-c dv-mem" role="cell">1 EQ</td>
-              <td class="dv-c dv-set" role="cell"><span class="dv-pre">DAC settings: </span>Filter, Output, Gain, Balance, Mic gain, DRE, Volume</td>
-            </tr>
-          </tbody>
-        </table>
-  </div>
+  <details class="qa v-fold">
+    <summary><h3>EQ ranges and USB ID</h3><span class="v-peek">-12 to +12 dB, 20 Hz to 20 kHz, Q 0.1 to 10</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="EQ ranges and USB ID"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10 (shelves up to 7.07)</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-30 to 0 dB, whole dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.8.0</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">3302:4381</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">WalkPlay</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Settings you can change</h3><span class="v-peek">Filter, Output, Gain, Balance and 3 more</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="Settings you can change"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Filter</th><td role="cell"><span class="nb">FAST-LL</span> / <span class="nb">FAST-PC</span> / <span class="nb">SLOW-LL</span> / <span class="nb">SLOW-PC</span> / <span class="nb">NON-OS</span></td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Output</th><td role="cell">CLASS AB / CLASS H</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">LOW / HIGH</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Balance</th><td role="cell">Up to 15 steps to either side</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Mic gain</th><td role="cell">-15 to +15 dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">DRE</th><td role="cell">OFF / ON</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Volume</th><td role="cell">0 to 60</td></tr>
+    </tbody></table></div>
+    <p class="v-note">MIC GAIN is for a headset microphone plugged into the 3.5 mm jack (CTIA).</p>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Full test notes</h3><span class="v-peek">Firmware 1.2 and 1.3, November and December 2026</span></summary>
+    <p>On firmware 1.2, the Space II kept my EQ and preamp after I unplugged it. It also kept FILTER, OUTPUT, GAIN, BALANCE and MIC GAIN. I tried DRE and VOLUME on firmware 1.3 and both stayed where I set them.</p>
+    <p>LOW was about 6 dB quieter than HIGH. Each step of BALANCE lowered one channel by 1 dB and left the other alone.</p>
+    <p>I recorded speech through a headset microphone on the 3.5 mm jack. I didn’t measure the effect of MIC GAIN on the recording or of DRE and VOLUME on playback.</p>
+  </details>
 </section>
-<section id="steps" class="dv-block pair">
-  <h2 class="dv-h2">Using Contour with the SPACE II</h2>
-  <div>
-    <ol class="dv-list dv-steps">
-    <li>Send a profile with HOLD TO SEND. Contour reads every band and the preamp back from the DAC, and shows ON DAC only if everything matches.</li>
-    <li>Since 1.9.9 Contour sends LOW SHELF and HIGH SHELF with the Q scaled the way the SPACE II reads it, so a shelf plays the shape Contour draws. If you sent profiles with shelves before, send them again after updating.</li>
-    <li>Since 1.9.9 steep shelves and HIGH SHELF boosts with a low corner, such as the built-in TREBLE BOOST profile, are sent instead of stopping with SEND BLOCKED.</li>
-    <li>Change FILTER, OUTPUT, GAIN, BALANCE, MIC GAIN, DRE or VOLUME on the DAC page. GAIN and VOLUME stay after unplugging; the SPACE II has no physical gain switch that would override GAIN, and VOLUME does not follow the phone's volume buttons.</li>
-    <li>The preamp goes from -30 to 0 dB in whole dB.</li>
-    </ol>
-    <p class="dv-more">Everything else works the same on every DAC: <a href="/guide/">How to use Contour</a>.</p>
+<section id="facts" class="v-major v-line v-why" aria-labelledby="facts-h">
+  <h2 class="v-h2" id="facts-h">Your EQ follows you from app to app</h2>
+  <div class="v-gains">
+    <div><h3>More bass for your favourite songs</h3><p>If you’d like a bit more bass in Spotify, try BASS BOOST. It’s a profile, an EQ you keep in your phone’s library.</p></div>
+    <div><h3>A profile for each pair of headphones</h3><p>The Space II holds one EQ of your own. You can keep as many profiles as you like on your phone. When you change headphones, send the profile you made for that pair.</p></div>
+    <div><h3>Set the volume on the Space II itself</h3><p>If your earphones are too loud, try LOW under GAIN in the DAC tab. You can also turn down VOLUME there. The Space II remembers both settings when you unplug it. Your phone’s volume buttons work separately.</p></div>
   </div>
+  <div class="v-photo"><img src="/media/dac-tanchjim-space-ii-1000.webp" srcset="/media/dac-tanchjim-space-ii-1000.webp 1000w, /media/dac-tanchjim-space-ii-1500.webp 1500w" sizes="(max-width:680px) 90vw, 560px" width="1000" height="750" alt="TANCHJIM SPACE II" loading="lazy" decoding="async"></div>
 </section>
-<section id="ranges" class="dv-block">
-  <h2 class="dv-h2" id="ranges-h">EQ ranges</h2>
-  <p>Contour has supported the Tanchjim SPACE II since version 1.8.0, released on <time datetime="2026-11-14">14 November 2026</time>.</p>
-  <div class="pair">
-    <div class="dv-well">
-      <table class="facts" role="table" aria-labelledby="ranges-h">
-        <tbody role="rowgroup">
-          <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">3302:4381</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">WalkPlay</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">10</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-12 to +12 dB</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 10 (shelves up to 7.07)</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-30 to 0 dB, whole dB</td></tr>
-        </tbody>
-      </table>
+<section id="steps" class="v-major v-line" aria-labelledby="steps-h">
+  <h2 class="v-h2" id="steps-h">How to set your first EQ</h2>
+  <ol class="v-steps" style="--n:3">
+    <li><h3>First, connect your Space II</h3><p>Plug the Space II into your phone and open Contour. When Android asks for permission, allow Contour to use the Space II.</p></li>
+    <li><h3>Then choose a profile</h3><p>In the LIBRARY tab at the bottom, tap BASS BOOST or another profile. In the EQ tab you can drag a point on the curve up or down.</p></li>
+    <li><h3>Finally, send the profile</h3><p>Hold down the button marked HOLD TO SEND. You’re done when you see ON DAC · SAFE TO UNPLUG.</p><p class="v-note">With boosts of +2 to +9 dB, my Space II played 5 dB quieter. If you turn up VOLUME, lower it before going back to FLAT.</p></li>
+  </ol>
+  <p class="v-more">Contour is free and open source. You’ll need Android 9 or later. <a class="link" href="/install/">APK and other installation options</a> <a class="link" href="/guide/">Full illustrated guide</a></p>
+</section>
+<section id="testing" class="v-major v-line v-test" aria-labelledby="testing-h">
+  <div>
+    <h2 class="v-h2" id="testing-h">I measured the Space II on my test rig</h2>
+    <div class="v-text">
+      <p>On firmware 1.2, all five filter types came within 0.23 dB of their curves. I measured cuts down to -12 dB and boosts up to +9 dB.</p>
+      <p>On firmware 1.3, I tried a LOW SHELF and a HIGH SHELF at -12 dB and Q 6. Both came within 0.056 dB of the shape in Contour.</p>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>All 10 bands and the preamp.</p><p>After each send Contour checks every band and the preamp on the DAC, and any mismatch counts as a failed send.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the DAC's memory: one EQ, no slots.</p><p>It stays after unplugging, preamp included.</p></div></section></div>
   </div>
-</section>
-<div class="device-notes controls" id="controls"><section><h3>DAC page</h3><div><p>Since 1.8.0: FILTER (<span class="nb">FAST-LL</span>, <span class="nb">FAST-PC</span>, <span class="nb">SLOW-LL</span>, <span class="nb">SLOW-PC</span>, <span class="nb">NON-OS</span>), OUTPUT (CLASS AB, CLASS H), GAIN (LOW, HIGH), BALANCE, up to 15 steps to either side, and MIC GAIN, -15 to +15 dB.</p><p>Since 1.8.1: DRE (OFF, ON) and VOLUME, the DAC's own volume from 0 to 60.</p><p>Each change is read back and stays after unplugging.</p></div></section></div>
-<section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
-  <h2 class="dv-h2" id="not-done-h">What Contour does not do on the SPACE II</h2>
-  <ul class="dv-list">
-      <li>Firmware updates.</li>
-      <li>Switching between UAC 1.0 and UAC 2.0. No command for it is known, and the Tanchjim app 2.5.8.1 does not offer it either.</li>
-      <li>Resetting the DAC.</li>
-  </ul>
-</section>
-<div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="Tanchjim SPACE II: full support"><div class="mc-b"><span data-spin class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></section></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>By the developer on hardware and on a test rig, November and December 2026.</p><p>On firmware 1.2 cuts to -12 dB and boosts to +9 dB played as drawn; boosts above +9 dB were set and read back but not measured.</p><p>On firmware 1.3 the shelves of Contour 1.9.9, steep shelves at -12 dB and Q 6 included, played the shape Contour draws.</p><p>The DAC page, DRE and VOLUME included, was checked on a phone on firmware 1.3.</p></div></section></div>
-</div>
-<section id="vendor-app" class="dv-block pair">
-  <div>
-    <h2 class="dv-h2">Contour EQ and the Tanchjim app</h2>
+</section>
+<div class="v-minor v-line v-two">
+  <section id="not-done" aria-labelledby="not-done-h">
+    <h2 class="v-h3" id="not-done-h">What Contour can’t do on the Space II</h2>
+    <ul class="v-list">
+      <li>Contour can’t switch the Space II between UAC 1.0 and UAC 2.0.</li>
+      <li>Contour can’t update the firmware or reset the Space II.</li>
+    </ul>
+  </section>
+  <section id="vendor-app" aria-labelledby="vendor-h">
+    <h2 class="v-h3" id="vendor-h">Contour and the Tanchjim app</h2>
+    <div class="v-text">
+      <p>You can change the same six hardware settings in both apps. Contour also gives you BALANCE. If the music sounds a little louder in one ear, you can turn down just that side.</p>
+      <p>For game EQ and the online sound effects community, use Tanchjim’s app.</p>
+    </div>
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/tanchjim-space-ii" rel="noopener" target="_blank">SPACE II specs and prices on soundblooms.com</a>
   </div>
-  </div>
-  <div class="dv-text">
-  <p>Tanchjim's own app for the SPACE II sets the gain, the digital filter, the amp class, the microphone gain, DRE and the DAC's volume. Contour's DAC page has the same settings as FILTER, OUTPUT, GAIN, MIC GAIN, DRE and VOLUME, with OUTPUT named as in the Tanchjim app, and adds BALANCE. What Contour does not have is the content of the Tanchjim app: its online sound-effect community and its game EQ. MIC GAIN is for the headset microphone on the 3.5 mm jack (CTIA), which the phone or computer sees as a USB microphone.</p>
-  <p>The WalkPlay catalog that devicePEQ uses lists the SPACE II's USB ID with 10 bands and -10 to +10 dB. Contour offers -12 to +12 dB, Q 0.1 to 10 (up to 7.07 on a shelf), and LOW PASS and HIGH PASS next to PEAK, LOW SHELF and HIGH SHELF. On a test rig the SPACE II played all five filter types as drawn, with cuts to -12 dB and boosts to +9 dB. Contour runs on the Android phone the dongle is plugged into, keeps your profiles in a library on the phone and needs no internet or account.</p>
-  </div>
-</section>
-<section id="questions" class="dv-block">
-  <h2 class="dv-h2">Questions about the SPACE II</h2>
+  </section>
+</div>
+<section id="questions" class="v-minor v-line" aria-labelledby="questions-h">
+  <h2 class="v-h3" id="questions-h">Questions about the Space II</h2>
   <div class="dv-qs">
     <details class="qa">
       <summary><h3>Is there an EQ app for the Tanchjim Space 2 (SPACE II) on Android?</h3></summary>
-      <p>Yes. Contour EQ sets the SPACE II's <span class="nb">10-band</span> parametric EQ and preamp from an Android phone, checks every band on the DAC after a send, and changes FILTER, OUTPUT, GAIN, BALANCE, MIC GAIN, DRE and VOLUME on its DAC page. It is free and open source (Apache 2.0). Tanchjim also has its own app for this DAC.</p>
-    </details>
-    <details class="qa">
-      <summary><h3>Which PEQ filters can I use on the SPACE II?</h3></summary>
-      <p>PEAK, LOW SHELF, HIGH SHELF, LOW PASS and HIGH PASS on 10 bands, from -12 to +12 dB, with Q 0.1 to 10 and shelves up to Q 7.07. Each filter type played as drawn on a test rig, with cuts to -12 dB and boosts to +9 dB.</p>
-    </details>
-    <details class="qa">
-      <summary><h3>Why is the SPACE II quieter with my EQ?</h3></summary>
-      <p>Because of the boosts. On a test rig, profiles with boosts of +2 to +9 dB played everything 5 dB lower, on top of the preamp. Profiles with only cuts kept their level, and boosts below +2 dB were not measured. The shape of the curve stays right, so turn the volume up.</p>
+      <p>Yes. Contour EQ is a free, open-source Android app for the Space II’s <span class="nb">10-band</span> parametric EQ and preamp. You can also change seven settings in the DAC tab. Tanchjim has its own app for the Space II.</p>
     </details>
     <details class="qa">
       <summary><h3>Does the EQ work on a PC or an iPhone?</h3></summary>
-      <p>Yes. The EQ is stored in the SPACE II, so it plays on every device you plug the dongle into, PCs, Macs and iPhones included. You need an Android phone only to change it with Contour.</p>
+      <p>Yes. The Space II keeps your EQ when you unplug it. You can listen with that EQ on a PC, Mac or iPhone. You don’t need to install Contour on any of them.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>Which PEQ filters can I use on the SPACE II?</h3></summary>
+      <p>You can use PEAK, LOW SHELF, HIGH SHELF, LOW PASS or HIGH PASS on any of the ten bands. Contour adjusts the width (Q) of both shelves for the Space II.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>Why is the SPACE II quieter with my EQ?</h3></summary>
+      <p>When I tried EQ profiles with boosts from +2 to +9 dB, the Space II lowered the overall level by 5 dB on top of the preamp setting. Profiles with cuts alone kept their level. I didn’t measure boosts below +2 dB.</p>
     </details>
     <details class="qa">
       <summary><h3>Can Contour update the SPACE II's firmware?</h3></summary>
-      <p>No. Contour does not update firmware. It sets the EQ, the preamp and the seven settings on the DAC page. It was measured on a test rig on firmware 1.2 and 1.3 and checked on a phone on firmware 1.3.</p>
+      <p>No. Contour lets you change the EQ and hardware settings. Updating the app leaves the firmware on your Space II as it is.</p>
+    </details>
+    <details class="qa">
+      <summary><h3>How do I hear the Space II without my EQ?</h3></summary>
+      <p>In the LIBRARY tab, tap + and choose FLAT. Send that profile to the Space II. To go back to your previous EQ, send its profile again.</p>
     </details>
   </div>
 </section>
-
-<section id="other-devices" class="dv-block">
-  <h2 class="dv-h2">Other DACs Contour supports</h2>
+<section id="other-devices" class="v-minor v-line" aria-labelledby="others-h">
+  <h2 class="v-h3" id="others-h">Other DACs Contour supports</h2>
   <details class="qa">
-    <summary>Browse all 28 other devices</summary>
+    <summary><h3>Browse all 28 other devices</h3></summary>
 <div class="mark-key"><span><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Developer tested</span><span><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested</span><span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Sent by brand</span><span><span class="dmk m-bluetooth" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Bluetooth EQ</span></div>
   <h3 class="dv-sub">Same chip / protocol: WalkPlay</h3>
   <ul class="dv-devs">
@@ -389,8 +393,8 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/jcally-jm12/"><span class="dv-brand">JCally</span> <span class="dv-model"><span class="dv-mn">JM12</span></span></a><span class="dv-meta">5 bands, KT Micro</span><button class="mkb" type="button" id="b-jcally-jm12" data-id="jcally-jm12" aria-expanded="false" aria-controls="c-jcally-jm12" popovertarget="c-jcally-jm12" aria-label="JCally JM12: full support"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-jcally-jm12" popover="manual" role="group" aria-label="JCally JM12"><div class="mc-b"><span class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/fosi-audio-ds3/"><span class="dv-brand">Fosi Audio</span> <span class="dv-model"><span class="dv-mn">DS3</span></span></a><span class="dv-meta">32 bands, Fosi Audio</span><button class="mkb" type="button" id="b-fosi-audio-ds3" data-id="fosi-audio-ds3" aria-expanded="false" aria-controls="c-fosi-audio-ds3" popovertarget="c-fosi-audio-ds3" aria-label="Fosi Audio DS3: full support, sent by Fosi Audio"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-fosi-audio-ds3" popover="manual" role="group" aria-label="Fosi Audio DS3"><div class="mc-b"><span class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div><div class="mc-b"><span class="dmk m-sent mc-m" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Sent by</p><p class="mc-n" translate="no"><a href="https://fosiaudio.com" target="_blank" rel="noopener">Fosi Audio</a></p><p class="mc-s">Fosi Audio sent this DAC so Contour can support it. Thank you!</p></div></div></div></li>
   </ul>
+    <p class="dv-all"><a href="/install/#dacs">Compare all supported DACs</a></p>
   </details>
-  <p class="dv-all"><a href="/install/#dacs">All supported devices</a></p>
 </section>
 <section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
   <h2 id="dv-help-h">Can’t find your DAC?</h2>

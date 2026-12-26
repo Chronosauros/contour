@@ -49,7 +49,7 @@
       "name": "Fosi Audio DS3 32-band EQ app for Android - Contour EQ",
       "description": "Shape the Fosi Audio DS3's 32-band EQ on Android: three Custom slots, nine filter types, UAC 1.0 and its DAC settings. The DS3 keeps your sound after unplugging.",
       "inLanguage": "en",
-      "dateModified": "2026-12-22",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       },
@@ -183,7 +183,7 @@ document.addEventListener('click', function (event) {
 <script>/* Keeps the room of the language suggestion (site.js), so the page does not move when it appears. */
 try{const r=document.documentElement,p=(navigator.languages?.[0]||navigator.language||"").split("-")[0].toLowerCase(),k="contour-language",a=document.querySelector('link[rel=alternate][hreflang="'+(p==="zh"?"zh-CN":p)+'"]');
 if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+location.pathname&&!localStorage.getItem(k)&&!sessionStorage.getItem(k)&&!sessionStorage.getItem(k+"-offered"))r.classList.add("hinted")}catch{}</script>
-<main class="dv">
+<main class="dv view">
 
 <svg class="dv-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
 <symbol id="dv-g-peak" viewBox="0 0 28 20"><path d="M1 14 C8 14 9 5 14 5 C19 5 20 14 27 14"/></symbol>
@@ -201,15 +201,11 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <div class="pitch">
       <a class="trust" href="#testing"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Full support · Measured by developer <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
       <h1>Fosi Audio DS3 <span class="nb">32-band</span> EQ app for Android</h1>
-      <p class="lead">Contour is a free, open-source Android app that saves EQ directly to your USB DAC. It works offline without an account.</p>
-<p class="first">Shape a <span class="nb">32-band</span> EQ curve on your Android phone and keep it in one of the Fosi Audio DS3's three Custom slots. The next time you plug it in, the same curve is ready to play in every app.</p>
+      <p class="lead">Contour is a free Android app for adjusting the EQ curve on your DS3. The next time you plug it in, the same curve is ready to play in every app. Contour works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
-      <div class="small">Android 9+ · USB OTG · DS3 firmware 1.4.15+<br>UAC 1.0 supports 8 bands. Turn off upsampling before sending.</div>
-      <div class="altlinks"><a href="/install/" class="link">APK and other sources</a>
-        <a href="/" class="link">Learn more about Contour</a></div>
 
     </div>
     <div class="stage" id="quick">
@@ -237,133 +233,141 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded on a Fosi Audio DS3</div><div class="phone" id="switch">
+<div class="phone" id="switch">
 <img id="app" src="/media/film-ds3-eq.webp" fetchpriority="high" alt="WARM in the Contour editor on a Fosi Audio DS3. The slot row shows FPS, Custom1 and the active Custom slot with FLAT." width="720" height="1480">
 </div>
-<div class="demo" id="video"><noscript><a class="link" href="/media/film-ds3-3.mp4">Watch the switch</a></noscript>
-<button id="play" type="button" data-film="ds3" aria-controls="film-ds3" aria-expanded="false" data-hide="Hide the recording"><i><svg viewBox="0 0 12 14" width="12" height="14" fill="currentColor" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg></i><span>Watch the switch</span></button><span class="time">40 sec</span></div>
+<div class="demo" id="video"><noscript><a class="link" href="/media/film-ds3-3.mp4">Watch me boost the bass</a></noscript>
+<button id="play" type="button" data-film="ds3" aria-controls="film-ds3" aria-expanded="false" data-hide="Hide the recording"><i><svg viewBox="0 0 12 14" width="12" height="14" fill="currentColor" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg></i><span>Watch me boost the bass</span></button><span class="time">40 sec</span></div>
 </div>
   </div>
 <div class="wrap film-place"><div id="film-ds3" hidden></div></div>
 </header>
 <div class="wrap">
-<section id="facts" class="dv-main" aria-labelledby="facts-h">
-  <div>
-    <h2 class="dv-h2" id="facts-h">What Contour does on the Fosi Audio DS3</h2>
-<p class="dv-lede">Contour adjusts the width of each peak and the corner of each shelf so the DS3 plays the curve you see on the graph. The DS3's presets, USB MODE and the rest of its settings are in the same app.</p>
-    <a class="trust" href="#ranges">EQ ranges <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+<section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
+  <h2 class="v-h3" id="ranges-h">What you can adjust on the DS3</h2>
+  <div class="dv-well v-spec">
+    <div class="v-count"><p class="v-num">32 bands</p><span class="dv-bars dense" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+    <p class="v-num v-kept">3 slots for your EQs</p>
+    <ul class="v-filters" aria-label="Filter types">
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><span>Peak</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><span>Low shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><span>High shelf</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><span>Low pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><span>High pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Band pass"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><span>Band pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="All pass"><title>All pass</title><use href="#dv-g-all_pass"/></svg><span>All pass</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Notch"><title>Notch</title><use href="#dv-g-notch"/></svg><span>Notch</span></li>
+      <li><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Band stop"><title>Band stop</title><use href="#dv-g-band_stop"/></svg><span>Band stop</span></li>
+    </ul>
   </div>
-  <div class="dv-well dv-facts">
-
-        <table class="dv-strip" role="table" aria-labelledby="facts-h">
-          <thead role="rowgroup">
-            <tr class="dv-hr" role="row">
-              <th scope="col" class="dv-c dv-h-bands" role="columnheader">Bands</th>
-              <th scope="col" class="dv-c dv-h-filt" role="columnheader"><span class="dv-hl">Filter types</span><span class="dv-leg"><abbr title="Peak">PK</abbr><abbr title="Low shelf">LS</abbr><abbr title="High shelf">HS</abbr><abbr title="Low pass">LP</abbr><abbr title="High pass">HP</abbr><abbr title="Band pass">BP</abbr><abbr title="All pass">AP</abbr><abbr title="Notch">NO</abbr><abbr title="Band stop">BS</abbr></span></th>
-              <th scope="col" class="dv-c dv-h-mem" role="columnheader">Kept in the DAC</th>
-              <th scope="col" class="dv-c dv-h-set" role="columnheader">DAC settings in the app</th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr class="dv-st" role="row">
-              <td class="dv-c dv-bands" role="cell"><span class="dv-bars dense" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="dv-n">32</span><span class="dv-w"> bands</span></td>
-              <td class="dv-c dv-filt" role="cell"><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Peak"><title>Peak</title><use href="#dv-g-peak"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low shelf"><title>Low shelf</title><use href="#dv-g-low_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High shelf"><title>High shelf</title><use href="#dv-g-high_shelf"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Low pass"><title>Low pass</title><use href="#dv-g-low_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="High pass"><title>High pass</title><use href="#dv-g-high_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Band pass"><title>Band pass</title><use href="#dv-g-band_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="All pass"><title>All pass</title><use href="#dv-g-all_pass"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Notch"><title>Notch</title><use href="#dv-g-notch"/></svg><svg class="dv-g on" viewBox="0 0 28 20" role="img" aria-label="Band stop"><title>Band stop</title><use href="#dv-g-band_stop"/></svg></td>
-              <td class="dv-c dv-mem" role="cell">3 slots</td>
-              <td class="dv-c dv-set" role="cell"><span class="dv-pre">DAC settings: </span>EQ, FILTER, LIGHT, GAIN, VOLUME, UPSAMPLING, USB MODE, GAME EFFECT</td>
-            </tr>
-          </tbody>
-        </table>
-  </div>
+  <details class="qa v-fold">
+    <summary><h3>EQ ranges and USB ID</h3><span class="v-peek">-30 to +30 dB, 20 Hz to 20 kHz, Q 0.1 to 20</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="EQ ranges and USB ID"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-30 to +30 dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 20 (peak limit depends on gain, shelves fixed at 0.71)</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-30 to 0 dB, whole dB</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Supported since</th><td role="cell">Contour 1.9.8</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">152A:889B</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB ID · UAC 1.0</th><td role="cell">20B1:80D5</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">Fosi Audio</td></tr>
+    </tbody></table></div>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Settings you can change</h3><span class="v-peek">EQ, FILTER, LIGHT, GAIN and 4 more</span></summary>
+    <div class="v-tablebox"><table class="facts" role="table" aria-label="Settings you can change"><tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">EQ</th><td role="cell">OFF / ON</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">FILTER</th><td role="cell">Eight digital filters</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">LIGHT</th><td role="cell">OFF / ON</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">GAIN</th><td role="cell">LOW / HIGH</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">VOLUME</th><td role="cell">0 to 60</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">UPSAMPLING</th><td role="cell">OFF / ON</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">USB MODE</th><td role="cell">UAC 2.0 / UAC 1.0</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">GAME EFFECT</th><td role="cell">NONE / FPS / VIRTUAL 7.1, in UAC 1.0 only</td></tr>
+    </tbody></table></div>
+    <p class="v-note">In UAC 1.0 you can change only EQ, USB MODE and GAME EFFECT. Contour also shows LED COLOUR and SAMPLE FORMAT, which you can’t change.</p>
+  </details>
+  <details class="qa v-fold">
+    <summary><h3>Full test notes</h3><span class="v-peek">Firmware 1.6.10, December 2026</span></summary>
+    <p>I ran the tests on 11 and 12 December in both USB modes, UAC 2.0 and UAC 1.0.</p>
+    <p>NOTCH, BAND STOP and ALL PASS came within 0.16 dB of their curves. BAND PASS matched its curve down to -12 dB, the lowest level I could measure.</p>
+    <p>In UAC 1.0, the game console mode, I measured an <span class="nb">8-band</span> profile. It came within 0.17 dB of the curve. I didn’t measure the sound of GAME EFFECT.</p>
+  </details>
 </section>
-<section id="steps" class="dv-block pair">
-  <h2 class="dv-h2">Using Contour with the Fosi Audio DS3</h2>
-  <div>
-    <ol class="dv-list dv-steps">
-    <li>Check the firmware at the top of the DAC page. A send needs firmware 1.4.15 or later.</li>
-    <li>In the slot row above HOLD TO SEND, pick Custom1, Custom2 or Custom3. A tap on JAZZ, POP, ROCK, CLASSIC, R&amp;B, 3A GAME or FPS switches the DS3 to that preset and shows its curve.</li>
-    <li>Choose a profile with up to 32 bands, or up to 8 in UAC 1.0, and set the preamp from -30 to 0 dB in whole dB. Use HOLD TO SEND. Contour makes the slot active and turns EQ on if needed. Wait for ON DAC before unplugging.</li>
-    <li>Contour does not send while UPSAMPLING is on. Turn EQ on from the DAC page, and Contour asks before it turns upsampling off.</li>
-    <li>For UAC 1.0, the mode for game consoles, switch USB MODE on the DAC page. The DS3 restarts as another USB device, and Android may ask for USB access again. Unplug it and plug it back in to return to UAC 2.0.</li>
-    </ol>
-    <p class="dv-more">For more about editing and saving profiles, see <a href="/guide/">How to use Contour</a>.</p>
+<section id="facts" class="v-major v-line v-why" aria-labelledby="facts-h">
+  <h2 class="v-h2" id="facts-h">Your EQ follows you from app to app</h2>
+  <div class="v-gains">
+    <div><h3>A little more bass in Spotify</h3><p>Try the BASS BOOST profile. A profile is an EQ you keep on your phone. Once you’ve sent it to the DS3, you can close Contour and go back to your music.</p></div>
+    <div><h3>Three EQs to switch between</h3><p>Each slot on the DS3 holds one EQ. You could use one for headphones and another for earbuds. Your phone remembers which profile you sent to each slot.</p></div>
+    <div><h3>Contour fits imported EQs to your DS3</h3><p>The DS3 defines filter width (Q) differently from AutoEQ and squig.link. Contour converts the values so the DS3 plays the curve you see on the graph.</p></div>
   </div>
+  <div class="v-photo"><img src="/media/home-ds3-1000.webp" srcset="/media/home-ds3-1000.webp 1000w, /media/home-ds3-1500.webp 1500w" sizes="(max-width:680px) 90vw, 560px" width="1000" height="750" alt="Fosi Audio DS3" loading="lazy" decoding="async"></div>
 </section>
-<section id="ranges" class="dv-block">
-  <h2 class="dv-h2" id="ranges-h">EQ ranges</h2>
-  <p>Contour has supported the Fosi Audio DS3 since version 1.9.8, released on <time datetime="2026-12-13">13 December 2026</time>.</p>
-  <div class="pair">
-    <div class="dv-well">
-      <table class="facts" role="table" aria-labelledby="ranges-h">
-        <tbody role="rowgroup">
-          <tr role="row"><th scope="row" role="rowheader">USB ID (VID:PID)</th><td role="cell">152A:889B</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">USB ID · UAC 1.0</th><td role="cell">20B1:80D5</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Chip / protocol</th><td role="cell">Fosi Audio</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Bands</th><td role="cell">32</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Filter types</th><td role="cell">PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, NOTCH, ALL PASS, BAND PASS, BAND STOP</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Gain</th><td role="cell">-30 to +30 dB</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Q</th><td role="cell">0.1 to 20 (peak limit depends on gain, shelves fixed at 0.71)</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Frequency</th><td role="cell">20 Hz to 20 kHz</td></tr>
-          <tr role="row"><th scope="row" role="rowheader">Preamp</th><td role="cell">-30 to 0 dB, whole dB</td></tr>
-        </tbody>
-      </table>
+<section id="steps" class="v-major v-line" aria-labelledby="steps-h">
+  <h2 class="v-h2" id="steps-h">How to set your first EQ</h2>
+  <ol class="v-steps" style="--n:4">
+    <li><h3>First, connect your DS3</h3><p>Plug the DS3 into your phone and open Contour. Tap the DAC tab at the bottom. The firmware version is beside FW at the top.</p><p class="v-note">With firmware older than 1.4.15, you can see your EQ but can’t send a profile. <a class="link" href="https://support.fosiaudio.com/products/ds3" target="_blank" rel="noopener">Download the DS3 firmware from Fosi Audio</a>.</p></li>
+    <li><h3>Next, pick a slot</h3><p>On the EQ tab, tap Custom1, Custom2 or Custom3 above HOLD TO SEND. Your new EQ will replace the one in that slot.</p></li>
+    <li><h3>Then choose a profile</h3><p>In the LIBRARY tab at the bottom, tap BASS BOOST or another profile. In the EQ tab you can drag a point on the curve up or down.</p><p class="v-note">If your profile has more bands than the DS3 can hold, Contour fits a simpler version to it automatically.</p></li>
+    <li><h3>Finally, send the profile</h3><p>Hold down the button marked HOLD TO SEND. You’re done when you see ON DAC · SAFE TO UNPLUG.</p><p class="v-note">The DS3 can’t use EQ and UPSAMPLING together. To turn off UPSAMPLING, open the DAC tab and switch on EQ. Contour will ask you to confirm.</p></li>
+  </ol>
+  <p class="v-more">Contour is free and open source. You’ll need Android 9 or later. <a class="link" href="/install/">APK and other installation options</a> <a class="link" href="/guide/">Full illustrated guide</a></p>
+</section>
+<section id="testing" class="v-major v-line v-test" aria-labelledby="testing-h">
+  <div>
+    <h2 class="v-h2" id="testing-h">I measured the DS3 on my test rig</h2>
+    <div class="v-text">
+      <p>I tried the DS3 on an Android phone. Then I measured the signal coming out of the DS3 to see how closely it followed the curve in Contour.</p>
+      <p>At 48 kHz, the peaks I measured came within 0.16 dB of the curve and the shelves within 0.12 dB.</p>
     </div>
-    <div class="device-notes"><section><h3>EQ</h3><div><p>Up to 32 bands of PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, NOTCH, BAND STOP, BAND PASS and ALL PASS, or up to 8 bands in UAC 1.0.</p><p>Contour checks that the DS3 can hold every band before a send.</p><p>Afterwards it reads back every band of the slot, the preamp, the active slot and the EQ switch and checks that they match.</p></div></section><section><h3>Where the EQ is kept</h3><div><p>In the Custom slot you pick: Custom1, Custom2 or Custom3, each with 32 bands and its own preamp.</p><p>The slot becomes the active one and shows the name of the profile you sent, which your phone remembers.</p><p>In UAC 1.0 each Custom slot keeps its own <span class="nb">8-band</span> EQ.</p><p>The EQ, the active slot and the EQ switch stay after unplugging.</p></div></section></div>
   </div>
-</section>
-<div class="device-notes controls" id="controls"><section><h3>DAC page</h3><div><p>Since 1.9.8: EQ (OFF / ON), FILTER (eight digital filters), LIGHT (OFF / ON), GAIN (LOW / HIGH), VOLUME (0 to 60), UPSAMPLING and USB MODE (UAC 2.0 / UAC 1.0); in UAC 1.0 also GAME EFFECT (NONE, FPS, VIRTUAL 7.1).</p><p>LED COLOUR and SAMPLE FORMAT are shown, read-only.</p><p>The DS3 can't use its EQ and UPSAMPLING at once, so Contour asks before it turns one off to turn the other on.</p><p>In UAC 1.0 only EQ, USB MODE and GAME EFFECT can be changed.</p><p>Each change is read back.</p></div></section></div>
-<section id="not-done" class="dv-block pair" aria-labelledby="not-done-h">
-  <h2 class="dv-h2" id="not-done-h">What Contour does not do on the Fosi Audio DS3</h2>
-  <ul class="dv-list">
-      <li>Change the seven factory presets. Contour switches to them and shows their curves, but sends only to Custom1, Custom2 and Custom3.</li>
-      <li>Store a slot name in the DS3. On the test unit a name written to the DS3 did not survive a power cycle, so the name of the profile you sent is kept on your phone.</li>
-      <li>Offer an adjustable shelf Q. The DS3 plays every shelf at Q 0.71.</li>
-      <li>Send while UPSAMPLING is on, or change FILTER, LIGHT, GAIN, VOLUME or UPSAMPLING in UAC 1.0.</li>
-      <li>Reset the DS3 or update its firmware.</li>
-  </ul>
-</section>
-<div id="testing" class="dv-block pair">
   <div><section class="dacb-here" role="group" aria-label="Fosi Audio DS3: full support, sent by Fosi Audio"><div class="mc-b"><span data-spin class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div><div class="mc-b"><span data-spin class="dmk m-sent mc-m" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Sent by</p><p class="mc-n" translate="no"><a href="https://fosiaudio.com" target="_blank" rel="noopener">Fosi Audio</a></p><p class="mc-s">Fosi Audio sent this DAC so Contour can support it. Thank you!</p></div></div></section></div>
-  <div class="device-notes"><section><h3>Tested</h3><div><p>The developer tested a DS3 with firmware 1.6.10 on 11 and 12 December 2026, on a test rig and on an Android phone, in UAC 2.0 and UAC 1.0.</p><p>At 48 kHz the measured peaks came within 0.16 dB of the curve and the shelves within 0.12 dB.</p><p>NOTCH, BAND STOP and ALL PASS came within 0.16 dB, and BAND PASS matched its curve down to -12 dB.</p><p>In UAC 1.0 an <span class="nb">8-band</span> profile played within 0.17 dB.</p><p>Every DAC page row Contour changes was written and read back; the sound of GAME EFFECT was not measured.</p><p>A profile sent from the phone stayed after unplugging, in UAC 2.0 and in UAC 1.0.</p></div></section></div>
-</div>
-<section id="vendor-app" class="dv-block pair">
-  <div>
-    <h2 class="dv-h2">Contour EQ and Fosi Audio's web app</h2>
+</section>
+<div class="v-minor v-line v-two">
+  <section id="not-done" aria-labelledby="not-done-h">
+    <h2 class="v-h3" id="not-done-h">What Contour can’t do on the DS3</h2>
+    <ul class="v-list">
+      <li>You can’t change the EQ of a factory preset.</li>
+      <li>You can’t adjust the width of a shelf filter. Its Q is fixed at 0.71.</li>
+      <li>Contour can’t reset the DS3 or update its firmware.</li>
+    </ul>
+  </section>
+  <section id="vendor-app" aria-labelledby="vendor-h">
+    <h2 class="v-h3" id="vendor-h">Your EQ library stays on your phone</h2>
+    <div class="v-text">
+      <p>Import an EQ text file into Contour once and you can use that profile offline with your DS3 or any other DAC Contour supports.</p>
+      <p>Contour covers the EQ and hardware settings in Fosi Audio’s web app at <a class="link" href="https://cc.fosiaudio.com" target="_blank" rel="noopener">cc.fosiaudio.com</a>. Fosi Audio also offers <a class="link" href="https://support.fosiaudio.com/products/ds3" target="_blank" rel="noopener">its own Android app</a>. I haven’t compared it with Contour.</p>
+    </div>
   <div class="dv-tiles">
     <a class="dv-tile" href="https://soundblooms.com/dacs/fosi-audio-ds3" rel="noopener" target="_blank">DS3 specs and prices on soundblooms.com</a>
   </div>
-  </div>
-  <div class="dv-text">
-  <p>Fosi Audio's tool for the DS3 is its web app at cc.fosiaudio.com. Contour covers what the web app changes on the DS3: the presets and Custom slots, nine filter types, FILTER, LIGHT, GAIN, VOLUME, UPSAMPLING, USB MODE and GAME EFFECT. Contour runs on the Android phone the DS3 is plugged into, keeps your profiles in a library on the phone and needs no internet or account.</p>
-  <p>The web app's shelf Q control has no effect on the measured response of the DS3, and for peaks at 8 to 10 kHz its curve is 0.6 to 1.3 dB off what the DS3 plays. Contour sends the peak Q and the shelf corner the DS3 needs to play the curve on the graph, keeps the shelf Q at 0.71 and refuses a band the DS3 cannot hold instead of sending it.</p>
-  <p>On the DS3, changing the gain can shift a shelf's corner or change a peak's width. Contour compensates for both. It uses the stream's sample rate for shelves, or 48 kHz if the DS3 reports no usable rate.</p>
-  </div>
-</section>
-<section id="questions" class="dv-block">
-  <h2 class="dv-h2">Questions about the Fosi Audio DS3</h2>
+  </section>
+</div>
+<section id="questions" class="v-minor v-line" aria-labelledby="questions-h">
+  <h2 class="v-h3" id="questions-h">Questions about the DS3</h2>
   <div class="dv-qs">
     <details class="qa">
-      <summary><h3>Can I choose Custom2, Custom3 or a factory preset?</h3></summary>
-      <p>Yes. The slot row above HOLD TO SEND lists Custom1, Custom2 and Custom3 and the seven presets. A tap switches the DS3 to that slot and shows its curve. A profile always goes to the Custom slot you picked, so the presets stay as Fosi Audio made them.</p>
+      <summary><h3>How do I get back to the sound I had before?</h3></summary>
+      <p>To hear the DS3 without your EQ, turn EQ off in the DAC tab. If you still have an earlier profile in your library, you can send it again.</p>
     </details>
     <details class="qa">
-      <summary><h3>Why does Contour refuse a peak or a shelf?</h3></summary>
-      <p>The adjusted Q or frequency can fall outside the range the DS3 can store. For example, a peak at +30 dB can have a Q of at most about 3.55. A shelf near 20 Hz or 20 kHz can also need a frequency outside the DAC's range. Contour stops the send and tells you which value to change.</p>
+      <summary><h3>Where are the DS3’s factory presets?</h3></summary>
+      <p>Look in the row above HOLD TO SEND. Tap JAZZ, POP, ROCK, CLASSIC, R&amp;B, 3A GAME or FPS. The DS3 switches to that preset and Contour shows you its curve.</p>
     </details>
     <details class="qa">
-      <summary><h3>Can I use the EQ with hardware upsampling?</h3></summary>
-      <p>No. The DS3 runs only one at a time. On the DAC page, turning UPSAMPLING on turns the EQ off, and turning EQ on turns upsampling off. Contour asks before either. On the developer's DS3 the sound also distorted with upsampling on.</p>
+      <summary><h3>How does the EQ work with a game console in UAC 1.0?</h3></summary>
+      <p>In the DAC tab, set USB MODE to UAC 1.0. Each Custom slot has an <span class="nb">8-band</span> EQ for this mode, with its own preamp. Your <span class="nb">32-band</span> EQ stays separate. The DS3 restarts and Android may ask for USB access again. Unplug the DS3 and plug it back in to return to UAC 2.0.</p>
     </details>
     <details class="qa">
-      <summary><h3>Does Contour work with the DS3 in UAC 1.0?</h3></summary>
-      <p>Yes. Switch USB MODE to UAC 1.0 on the DAC page, and Contour finds the DS3 there as USB 20B1:80D5. In UAC 1.0 each Custom slot keeps its own <span class="nb">8-band</span> EQ, separate from UAC 2.0, and GAME EFFECT appears on the DAC page. On the tested unit, a Custom slot in UAC 1.0 played 3 dB quieter than with EQ off, even with flat bands.</p>
+      <summary><h3>Why does Contour reject a peak or a shelf?</h3></summary>
+      <p>The narrower a peak is, the higher its Q. At +30 dB the DS3 can handle a Q of about 3.55 at most. A shelf near 20 Hz or 20 kHz can fall outside the DS3’s frequency range. Contour tells you which value to change. Nothing changes on your DS3.</p>
     </details>
   </div>
 </section>
-
-<section id="other-devices" class="dv-block">
-  <h2 class="dv-h2">Other DACs Contour supports</h2>
+<section id="other-devices" class="v-minor v-line" aria-labelledby="others-h">
+  <h2 class="v-h3" id="others-h">Other DACs Contour supports</h2>
   <details class="qa">
-    <summary>Browse all 28 other devices</summary>
+    <summary><h3>Browse all 28 other devices</h3></summary>
 <div class="mark-key"><span><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Developer tested</span><span><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Community tested</span><span><span class="dmk m-sent" data-k="sent"><img src="/images/marks/sent.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Sent by brand</span><span><span class="dmk m-bluetooth" data-k="bluetooth"><img src="/images/marks/bluetooth.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span>Bluetooth EQ</span></div>
   <ul class="dv-devs">
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/crinear-protocol-micro/"><span class="dv-brand">CrinEar</span> <span class="dv-model"><span class="dv-mn">Protocol Micro</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-crinear-protocol-micro" data-id="crinear-protocol-micro" aria-expanded="false" aria-controls="c-crinear-protocol-micro" popovertarget="c-crinear-protocol-micro" aria-label="CrinEar Protocol Micro: full support"><span class="dmk m-full" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-crinear-protocol-micro" popover="manual" role="group" aria-label="CrinEar Protocol Micro"><div class="mc-b"><span class="dmk m-full mc-m" data-k="full"><img src="/images/marks/full.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-n">Full support</p><p class="mc-s">Tested by the developer on a real unit and measured on a test rig.</p></div></div></div></li>
@@ -395,8 +399,8 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/letshuoer-lc01/"><span class="dv-brand">LETSHUOER</span> <span class="dv-model"><span class="dv-mn">LC01</span></span></a><span class="dv-meta">10 bands, WalkPlay</span><button class="mkb" type="button" id="b-letshuoer-lc01" data-id="letshuoer-lc01" aria-expanded="false" aria-controls="c-letshuoer-lc01" popovertarget="c-letshuoer-lc01" aria-label="LETSHUOER LC01: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-letshuoer-lc01" popover="manual" role="group" aria-label="LETSHUOER LC01"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own LETSHUOER LC01, not by the developer. It works, with some limits.</p></div></div></div></li>
     <li class="dv-dev"><a class="dv-dev-a" href="/devices/truthear-keyx/"><span class="dv-brand">Truthear</span> <span class="dv-model"><span class="dv-mn">KEYX</span></span></a><span class="dv-meta">8 bands, WalkPlay</span><button class="mkb" type="button" id="b-truthear-keyx" data-id="truthear-keyx" aria-expanded="false" aria-controls="c-truthear-keyx" popovertarget="c-truthear-keyx" aria-label="Truthear KEYX: community tested by andreostrovsky"><span class="dmk m-community" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span></button><div class="mcard" id="c-truthear-keyx" popover="manual" role="group" aria-label="Truthear KEYX"><div class="mc-b"><span class="dmk m-community mc-m" data-k="community"><img src="/images/marks/community.webp" width="224" height="224" alt="" loading="lazy" decoding="async"></span><div class="mc-t"><p class="mc-l">Community tested by</p><p class="mc-n" translate="no"><a href="https://github.com/andreostrovsky" target="_blank" rel="noopener">andreostrovsky</a></p><p class="mc-s">Tested on their own Truthear KEYX, not by the developer. It works, with some limits.</p></div></div></div></li>
   </ul>
+    <p class="dv-all"><a href="/install/#dacs">Compare all supported DACs</a></p>
   </details>
-  <p class="dv-all"><a href="/install/#dacs">All supported devices</a></p>
 </section>
 <section class="dv-help" id="help-add" aria-labelledby="dv-help-h">
   <h2 id="dv-help-h">Can’t find your DAC?</h2>
