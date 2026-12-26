@@ -52,7 +52,7 @@ main a:not(.btn):hover{text-decoration-color:currentColor}
 [data-mode=dark] .dv-sort button[aria-pressed=true]{background:var(--alt)}
 .dv-sort button[aria-pressed=true]{color:var(--ink);background:var(--surface);font-weight:650;box-shadow:0 1px 5px #1a100d28}
 .dv-sort:not(.on){display:none}
-@media(hover:hover){.dv-sort.on button:not([aria-pressed=true]):hover,.secondary:hover{background:var(--alt)}}
+@media(hover:hover){.dv-sort.on button:not([aria-pressed=true]):hover{background:var(--alt)}}
 .finder label,.dv-sort.on,#type,.copy,.box{box-shadow:var(--well);background:var(--bed)}
 .dv-sort.on{padding:4px;border-radius:15px}
 #type{font-weight:550;min-height:46px;color:var(--ink);border-radius:15px;padding:0 40px 0 16px;cursor:pointer;max-width:100%;appearance:none;

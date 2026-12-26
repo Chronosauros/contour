@@ -181,3 +181,201 @@
   if (wide.addEventListener) wide.addEventListener("change", reposition);
   else wide.addListener(reposition);
 })();
+
+/* Buttons: on hover and keyboard focus a flat line turns into an EQ curve under the label.
+   Neighbours get different curves. The mouse then bends the curve like a dragged band: the peak
+   follows it sideways and turns into a dip near the lower edge. When the
+   mouse leaves, the curve fades like a sound turned down. Nothing is added to the page before the first hover. */
+(() => {
+  "use strict";
+  const BUTTONS = ".btn, .c-btn-primary:not(:disabled)";
+  const NS = "http://www.w3.org/2000/svg";
+  const TRAILS = 7;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  // x runs 0..1 across the button, gain about -1..1.
+  const low = (x, at, gain) => gain / (1 + Math.exp((x - at) * 16));
+  const high = (x, at, gain) => gain / (1 + Math.exp((at - x) * 16));
+  const peak = (x, at, gain, width) => gain * Math.exp(-(((x - at) / width) ** 2));
+  const CURVES = [
+    x => low(x, .24, 1) + peak(x, .5, -.7, .12) + peak(x, .8, .6, .09),
+    x => peak(x, .3, .8, .13) + peak(x, .68, -1, .1) + high(x, .88, .7),
+    x => low(x, .2, .8) + peak(x, .46, -1, .16) + high(x, .76, 1),
+    x => peak(x, .2, -.8, .1) + peak(x, .52, .5, .1) + high(x, .74, 1),
+    x => low(x, .36, .9) + peak(x, .62, -1, .1) + peak(x, .87, .5, .07),
+    x => peak(x, .2, -.8, .1) + peak(x, .54, 1, .13) + peak(x, .84, -.7, .08),
+  ];
+  const states = new WeakMap();
+  let active = null;
+
+  function create(button) {
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "eqline");
+    svg.setAttribute("aria-hidden", "true");
+    const paths = Array.from({length: TRAILS + 1}, (_, i) => {
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("stroke-width", i === TRAILS ? 2.25 : 1);
+      svg.append(path);
+      return path;
+    });
+    const all = [...document.querySelectorAll(".btn, .c-btn-primary")];
+    return {button, svg, paths, curve: CURVES[Math.max(0, all.indexOf(button)) % CURVES.length], on: false, t: 0, volume: 1, frame: 0, last: 0,
+      // The bend: place (0..1), height (0..1) and strength, each with its speed and goal.
+      place: {v: .5, d: 0, to: .5}, height: {v: 1, d: 0, to: 1}, force: {v: 0, d: 0, to: 0}};
+  }
+
+  // The curve stays between the label with its icon and the lower edge.
+  function measure(s) {
+    const {button, svg} = s;
+    if (!svg.isConnected) button.append(svg);
+    const box = button.getBoundingClientRect();
+    const scale = box.width / button.offsetWidth || 1;
+    s.w = button.offsetWidth;
+    s.h = button.offsetHeight;
+    const range = document.createRange();
+    let bottom = 0;
+    const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      if (!walker.currentNode.data.trim()) continue;
+      range.selectNodeContents(walker.currentNode);
+      for (const r of range.getClientRects()) bottom = Math.max(bottom, (r.bottom - box.top) / scale);
+    }
+    for (const icon of button.querySelectorAll("svg:not(.eqline)")) {
+      const r = icon.getBoundingClientRect();
+      if (r.width) bottom = Math.max(bottom, (r.bottom - box.top) / scale);
+    }
+    s.floor = s.h - 4.5;
+    s.top = Math.min(s.floor - 4, (bottom || s.h * .66) + 1);
+    // Fit this curve to the room, whatever its own range is.
+    s.y = Array.from({length: 61}, (_, i) => s.curve(i / 60));
+    const max = Math.max(...s.y), min = Math.min(...s.y);
+    s.y = s.y.map(v => (v - min) / (max - min));
+    s.flat = -min / (max - min);
+    const edge = button.clientLeft;
+    svg.setAttribute("viewBox", `0 0 ${s.w} ${s.h}`);
+    svg.style.cssText = `width:${s.w}px;height:${s.h}px;margin:${-edge}px 0 0 ${-edge}px`;
+  }
+
+  function draw(s) {
+    const {paths, w, h, floor, top, y, flat, t} = s;
+    const room = floor - top;
+    const bend = Math.min(1, Math.max(0, s.force.v));
+    const goal = Math.min(1, Math.max(0, s.height.v));
+    const width = Math.min(30, w * .16);
+    const loud = s.volume * s.volume * (3 - 2 * s.volume);
+    const base = y.map((v, i) => {
+      // The change runs from left to right.
+      const u = Math.min(1, Math.max(0, t * 1.55 - i / 60 * .55));
+      // The bend needs room to stand out, so the rest of the curve calms down.
+      const own = flat + (v - flat) * (1 - (1 - u) ** 3);
+      return own + (.22 - own) * bend * .62;
+    });
+    paths.forEach((path, j) => {
+      const depth = (TRAILS - j) / (TRAILS + 1);
+      // The lower lines trail behind a moving mouse.
+      const at = (s.place.v - s.place.d * depth * .07) * w;
+      path.setAttribute("d", base.map((own, i) => {
+        const x = i / 60 * w;
+        const bent = own + (goal - own) * bend * Math.exp(-(((x - at) / width) ** 2));
+        const v = floor - (flat + (bent - flat) * loud) * room;
+        return `${i ? "L" : "M"}${x.toFixed(1)} ${(v + (h + 1 - v) * depth).toFixed(2)}`;
+      }).join(""));
+      path.style.opacity = (j === TRAILS ? 1 : .5 * (1 - depth)) * Math.min(1, t * 5) * loud;
+    });
+  }
+
+  // Off the page and ready for the next visit.
+  function rest(s) {
+    s.svg.remove();
+    s.t = s.force.v = s.force.d = s.force.to = 0;
+    s.volume = 1;
+  }
+
+  // Returns true while the value is still moving.
+  function spring(p, stiffness, damping, dt) {
+    for (let i = 0; i < 4; i++) {
+      p.d += ((p.to - p.v) * stiffness - p.d * damping) * dt / 4;
+      p.v += p.d * dt / 4;
+    }
+    if (Math.abs(p.to - p.v) > .002 || Math.abs(p.d) > .02) return true;
+    p.v = p.to;
+    p.d = 0;
+    return false;
+  }
+
+  function step(s, now) {
+    const dt = Math.min(.034, Math.max(.001, (now - s.last) / 1000));
+    s.last = now;
+    if (s.on) s.t = Math.min(1, s.t + dt / .7);
+    s.volume = Math.min(1, Math.max(0, s.volume + (s.on ? dt / .25 : -dt / 1.3)));
+    const moving = [spring(s.place, 300, 24, dt), spring(s.height, 260, 26, dt), spring(s.force, 120, 22, dt)].includes(true);
+    draw(s);
+    if (s.on ? s.t < 1 || s.volume < 1 || moving : s.volume > 0) s.frame = requestAnimationFrame(n => step(s, n));
+    else {
+      s.frame = 0;
+      if (!s.on) rest(s);
+    }
+  }
+
+  function run(s) {
+    if (still.matches) {
+      cancelAnimationFrame(s.frame);
+      s.frame = 0;
+      s.t = s.volume = 1;
+      if (s.on) draw(s);
+      else rest(s);
+    } else if (!s.frame) {
+      s.last = performance.now();
+      s.frame = requestAnimationFrame(n => step(s, n));
+    }
+  }
+
+  function show(button) {
+    if (active === button) return;
+    hide();
+    active = button;
+    let s = states.get(button);
+    if (!s) states.set(button, s = create(button));
+    s.on = true;
+    measure(s);
+    run(s);
+  }
+
+  function hide() {
+    const s = active && states.get(active);
+    active = null;
+    if (!s) return;
+    s.on = false;
+    run(s);
+  }
+
+  function follow(e) {
+    const s = active && states.get(active);
+    if (!s || e.pointerType === "touch" || still.matches || !active.contains(e.target)) return;
+    const box = active.getBoundingClientRect();
+    s.place.to = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+    // A peak over most of the button, a dip towards the lower edge.
+    const low = Math.min(1, Math.max(0, ((e.clientY - box.top) / box.height - .55) / .35));
+    s.height.to = 1 - low * low * (3 - 2 * low);
+    if (s.force.v < .02) { // a new visit starts under the mouse
+      s.place.v = s.place.to;
+      s.height.v = s.height.to;
+      s.place.d = s.height.d = 0;
+    }
+    s.force.to = 1;
+    run(s);
+  }
+
+  const focused = () => {
+    const button = document.activeElement?.closest?.(BUTTONS);
+    return button?.matches(":focus-visible") ? button : null;
+  };
+  const update = button => button ? show(button) : hide();
+  document.addEventListener("pointerover", e => {
+    if (e.pointerType !== "touch") update(e.target.closest?.(BUTTONS) || focused());
+  });
+  document.addEventListener("pointermove", follow, {passive: true});
+  document.documentElement.addEventListener("pointerleave", () => update(focused()));
+  document.addEventListener("focusin", () => { const b = focused(); if (b) show(b); });
+  document.addEventListener("focusout", e => { if (active && active === e.target && !active.matches(":hover")) hide(); });
+  window.addEventListener("pagehide", hide);
+})();

@@ -30,6 +30,11 @@ button,select,input{font:inherit;color:inherit;background:transparent;border:0;p
 button,select,summary{cursor:pointer}
 a,button,summary,select{touch-action:manipulation}
 button,.btn{transition:background .16s,box-shadow .16s,transform .16s}
+/* Hover and keyboard focus: each button draws its own EQ under the label (end of site.js). */
+.btn,.c-btn-primary{position:relative;isolation:isolate}
+.eqline{position:absolute;z-index:-1;left:0;top:0;border-radius:inherit;overflow:hidden;pointer-events:none;fill:none;stroke:var(--accent);stroke-linejoin:round}
+.c-btn-primary .eqline{stroke:currentColor}
+@media (forced-colors:active){.eqline{display:none}}
 /* --focus is the accent, darker on light grounds: 3:1 at least. */
 :focus-visible{outline:3px solid var(--focus);outline-offset:4px}
 summary{list-style:none}summary::-webkit-details-marker{display:none}
@@ -80,8 +85,7 @@ footer .word,footer strong{color:var(--ink)}
 footer small{grid-column:1/-1;margin-top:12px;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:20px;font-size:13px}
 @media (hover:hover){
 .library-credit:hover .site-address span{text-decoration-thickness:2px}
-.btn:hover{transform:translateY(-2px);box-shadow:0 5px 16px #29180222}
-#theme:hover,.secondary:hover{background:var(--alt)}
+#theme:hover{background:var(--alt)}
 .bar nav a:hover,footer a:not(.library-credit):hover,.lang a:hover{text-decoration:underline;text-underline-offset:4px}
 }
 @media (max-width:1150px){
