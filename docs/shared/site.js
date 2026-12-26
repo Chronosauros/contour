@@ -306,7 +306,7 @@
     const dt = Math.min(.034, Math.max(.001, (now - s.last) / 1000));
     s.last = now;
     if (s.on) s.t = Math.min(1, s.t + dt / .7);
-    s.volume = Math.min(1, Math.max(0, s.volume + (s.on ? dt / .25 : -dt / 1.3)));
+    s.volume = Math.min(1, Math.max(0, s.volume + (s.on ? dt / .25 : -dt / .8)));
     const moving = [spring(s.place, 300, 24, dt), spring(s.height, 260, 26, dt), spring(s.force, 120, 22, dt)].includes(true);
     draw(s);
     if (s.on ? s.t < 1 || s.volume < 1 || moving : s.volume > 0) s.frame = requestAnimationFrame(n => step(s, n));
