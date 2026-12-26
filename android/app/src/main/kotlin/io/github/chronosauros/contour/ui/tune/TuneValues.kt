@@ -156,7 +156,7 @@ internal fun PreampRow(model: AppModel, p: Profile, sender: Sender, actions: Tun
             // AUTO: a computed value, dimmed; manual: bright
             StackedValue(
                 UiText.Core(model.protocol.preampLabel).asString(),
-                db?.let { Param.PREAMP.number(it, model.protocol.preampStep == 1.0) } ?: "--", // -4, not -4.0, on a whole-dB DAC
+                db?.let { Param.PREAMP.number(it, model.protocol.preampStep >= 1.0) } ?: "--", // -4, not -4.0, on a whole-dB DAC
                 if (db != null) Param.PREAMP.unit else "",
                 if (auto) c.textDim else c.text,
             )

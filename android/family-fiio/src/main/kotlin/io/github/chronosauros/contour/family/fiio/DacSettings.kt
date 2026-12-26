@@ -59,6 +59,8 @@ data class DacSetting(
     val inlineChoice: Boolean = false,
     /** The DAC plays a moment at full volume when this row is written while something plays (the EMBER-01's FILTER): the app mutes the music for about three seconds, keeps an inaudible noise on the DAC over the write, and sends nothing where that does not run. */
     val quietWrite: Boolean = false,
+    /** CHOICE: the data byte the DAC uses for the first option (the Air Link's codec modes count from 1). The value everywhere else is the option index; only the decoder and [DacWrite.payload] see the byte. */
+    val wireBase: Int = 0,
 ) {
     init {
         require(id.isNotBlank() && label.isNotBlank())
@@ -113,8 +115,8 @@ object DacSettings {
     /** One data byte 0 or 1 (a[6]); anything else is not a toggle or a two-way choice. */
     private val toggle: (ByteArray) -> Int? = { a -> u(a[6]).takeIf { it in 0..1 } }
 
-    /** A choice of [count] options: the data byte a[6] when it is one of them. */
-    private fun choice(count: Int): (ByteArray) -> Int? = { a -> u(a[6]).takeIf { it in 0 until count } }
+    /** A choice of [count] options: the option index of the data byte a[6] ([base] = the byte of the first option), or null when it is none of them. */
+    private fun choice(count: Int, base: Int = 0): (ByteArray) -> Int? = { a -> (u(a[6]) - base).takeIf { it in 0 until count } }
 
     /** Volume and brightness are range-checked in [forModel], once the model's volume limits are known. */
     private val rawByte: (ByteArray) -> Int? = { a -> u(a[6]) }
@@ -174,10 +176,18 @@ object DacSettings {
         read = get(0x10, toggle), writeCommand = 0x10)
     private val language = DacSetting("language", "LANGUAGE", SettingKind.CHOICE, EvidenceRank.VB_MINUS, options = listOf("CHINESE", "ENGLISH"), group = 2,
         read = get(0x11, choice(2)), writeCommand = 0x11)
+    // The Air Link (the script of FiiO's web tool, firmware 2.x). Its LED is command 0x06 as a level 0..10, not the OFF | ON of [light]; its codec modes count from 1.
+    private val ledBrightness = DacSetting("led-brightness", "BRIGHTNESS", SettingKind.LEVEL, EvidenceRank.VB_MINUS, min = 0, max = 10, group = 0,
+        read = get(0x06, rawByte), writeCommand = 0x06)
+    private val ldacMode = DacSetting("ldac-mode", "LDAC", SettingKind.CHOICE, EvidenceRank.VB_MINUS, options = listOf("QUALITY", "STANDARD", "CONNECTION"), group = 1,
+        read = get(0x46, choice(3, base = 1)), writeCommand = 0x46, wireBase = 1)
+    private val aptxMode = DacSetting("aptx-mode", "APTX ADAPTIVE", SettingKind.CHOICE, EvidenceRank.VB_MINUS, options = listOf("LOW LATENCY", "HIGH QUALITY"), group = 1,
+        read = get(0x45, choice(2, base = 1)), writeCommand = 0x45, wireBase = 1)
 
     /** Every template by id. A device record (in devices/) lists ids and where each sits; the decoders and commands stay here. */
     private val templates: Map<String, DacSetting> = listOf(
         volume, volumeSteps, balanceSetting, mic(0), light(0), uac(0), filter, gain, output, dre, buttons, brightness, screenOff, rotation, language,
+        ledBrightness, ldacMode, aptxMode,
     ).associateBy { it.id }
 
     /**

@@ -1,5 +1,7 @@
 package io.github.chronosauros.contour.device
 
+import io.github.chronosauros.contour.core.DacDsp
+import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.ShelfForm
 import kotlinx.serialization.Required
@@ -48,13 +50,26 @@ data class PeqBounds(
 @Serializable
 enum class DspExecution { REGISTERS, COEFFICIENTS, HYBRID, UNKNOWN }
 
+/** The DAC lowers its input by [db] dB, in front of its filters, as soon as one gain register is above [aboveDb] dB. */
+@Serializable
+data class OwnCutSpec(val db: Int, val aboveDb: Double)
+
 @Serializable
 data class AcousticModel(
     val dspExecution: SourcedLimit<DspExecution>,
     val qScale: SourcedLimit<Double>? = null,
     val shelfForm: SourcedLimit<ShelfForm>? = null,
     val designRateHz: SourcedLimit<Double>? = null,
-)
+    /** The rate the DAC's filters are computed at while a phone plays, measured; absent = [Dsp.FS]. Only the response Contour draws and computes follows it ([designRateHz] is for the bytes). */
+    val curveRateHz: SourcedLimit<Double>? = null,
+    /** The part of the preamp that stands in front of the filters, measured; absent = all of it. Where it is less, AUTO cuts that much more so that a boost cannot clip inside the DAC. */
+    val preampInFront: SourcedLimit<Double>? = null,
+    /** The room the DAC makes by itself for a boost, measured; absent = none that Contour counts on. */
+    val ownCut: SourcedLimit<OwnCutSpec>? = null,
+) {
+    /** How this DAC plays a band whose shelves it builds in [form]. */
+    fun dsp(form: ShelfForm): DacDsp = DacDsp(form, curveRateHz?.value ?: Dsp.FS)
+}
 
 /** Encoding coefficient bytes does not tell us whether the DSP uses them. */
 @Serializable
@@ -65,6 +80,10 @@ data class WireEncodingSpec(
     val shelfGainScale: SourcedLimit<Double>? = null,
     val qShelfFallback: SourcedLimit<Boolean>? = null,
     val qHighShelfFallback: SourcedLimit<Boolean>? = null,
+    /** The preamp register over the preamp the DAC plays, measured; absent = 1, the register is the preamp. */
+    val preampScale: SourcedLimit<Double>? = null,
+    /** The highest preamp register the DAC plays, measured, where the send goes above the preamp's own range. */
+    val preampRegisterMax: SourcedLimit<Int>? = null,
 )
 
 @Serializable
@@ -162,7 +181,11 @@ enum class AbMode {
 }
 
 @Serializable
-data class AbSpec(val ramWrite: RamWriteStatus, val mode: AbMode, val evidence: String? = null)
+data class AbSpec(
+    val ramWrite: RamWriteStatus, val mode: AbMode, val evidence: String? = null,
+    /** RAM A/B: the bands play only after the latch `01 0A`. False: a band frame plays by itself and no latch is ever sent. */
+    val latch: Boolean? = null,
+)
 
 @Serializable
 data class TimingSpec(val minWriteGapMs: Int, val afterSaveMs: Int, val returnWithinMs: Int)
@@ -191,3 +214,9 @@ data class DeviceRecord(
     val tested: TestedEvidence,
     val driver: JsonObject,
 )
+
+/**
+ * The DAC takes part of its preamp register into its filters (`acoustic.preampInFront` between 0 and 1: the KEYX), when band 0 is written and at
+ * every plug-in. Its send runs muted through states that must not be saved, and register and filters can differ unseen.
+ */
+val DeviceRecord.takesPreampIn get() = peq.acoustic.preampInFront?.value?.let { it > 0.0 && it < 1.0 } == true

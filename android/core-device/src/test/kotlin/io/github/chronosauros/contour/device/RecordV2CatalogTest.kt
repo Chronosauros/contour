@@ -19,19 +19,6 @@ import kotlinx.serialization.json.jsonObject
 
 class RecordV2CatalogTest {
     private val devices = Path(requireNotNull(System.getProperty("contour.repoRoot")), "devices")
-    private val families = mapOf(
-        FamilyId.WALKPLAY to listOf("aful-ember-01", "crinear-protocol-max", "crinear-protocol-micro",
-            "epz-tp65", "hi-max", "letshuoer-lc01", "moondrop-echo-a", "nicehck-octave",
-            "tanchjim-space-ii", "trn-black-pearl", "truthear-keyx"),
-        FamilyId.MOONDROP to listOf("moondrop-dawn-pro-2", "moondrop-freedsp-mini"),
-        FamilyId.FIIO to listOf("fiio-air-link", "fiio-ja11", "fiio-jiezi", "fiio-k13-r2r", "fiio-ka15",
-            "snowsky-melody", "snowsky-retro-nano", "snowsky-tiny-a"),
-        FamilyId.KTMICRO to listOf("jcally-jm12", "jcally-pj3", "kiwi-ears-ad1", "kiwi-ears-ad1-pro",
-            "kiwi-ears-allegro-mini", "moondrop-chu-ii-dsp"),
-        FamilyId.FOSI to listOf("fosi-audio-ds3"),
-        FamilyId.MOONDROP_GEN1 to listOf("moondrop-dusk", "moondrop-may"),
-    )
-
     private fun source(id: String) = devices.resolve("$id.json").readText()
     private fun load(id: String) = RecordV2Loader.load(source(id), id)
 
@@ -49,11 +36,9 @@ class RecordV2CatalogTest {
                 else -> Unit
             }
         }
-        for ((family, models) in families) for (id in models) {
+        for (id in devices.listDirectoryEntries("*.json").map { it.nameWithoutExtension }.sorted()) {
             val record = load(id)
             assertTrue(ids.add(record.id))
-            assertEquals(family, record.family)
-            assertEquals(if (id == "jcally-pj3") Stage.BETA else Stage.STABLE, record.stage, id)
             val report = RecordV2Validator.validate(record)
             assertTrue(report.isValid, report.errors.toString())
             val raw = Json.parseToJsonElement(source(id)).jsonObject
@@ -65,8 +50,6 @@ class RecordV2CatalogTest {
             assertFalse(record.transports.first().readOnly, id)
             assertEquals(record, Json.decodeFromString<DeviceRecord>(RecordV2Loader.export(source(id))))
         }
-        assertEquals(30, ids.size)
-        assertEquals(devices.listDirectoryEntries("*.json").map { it.nameWithoutExtension }.toSet(), ids)
         assertEquals(sourceTemplates.sorted(), templates.sorted())
         // Local acceptance runs supply the G1 log. The public build has no private gate script.
         System.getenv("CONTOUR_G1_LOG")?.let { log ->
@@ -153,7 +136,7 @@ class RecordV2CatalogTest {
         assertEquals(RamWriteStatus.PROVEN, micro.ab.ramWrite)
         assertEquals(AbMode.RAM, micro.ab.mode)
         assertEquals(RangeBounds(-30.0, 6.0, 1.0), micro.peq.stored.preamp?.value)
-        assertEquals(LimitOrigin.READBACK, micro.peq.stored.preamp?.origin)
+        assertEquals(LimitOrigin.MEASURED, micro.peq.stored.preamp?.origin)
         assertTrue("+0.00 dB" in micro.peq.stored.preamp!!.evidence)
         for (record in listOf(echo, micro)) {
             assertEquals(DspExecution.COEFFICIENTS, record.peq.acoustic.dspExecution.value)
@@ -193,12 +176,12 @@ class RecordV2CatalogTest {
             val wire = record.peq.wireEncoding
             assertEquals(true, wire.wrapQ30?.value)
             assertEquals(kotlin.math.sqrt(2.0), wire.shelfQScale?.value)
-            assertEquals(record == max, wire.qHighShelfFallback?.value == true)
-            assertEquals(record != max, wire.qShelfFallback?.value == true)
+            assertEquals(null, wire.qHighShelfFallback)
+            assertEquals(true, wire.qShelfFallback?.value)
             val ceiling = if (record == max || record == trn) 8.0 else 10 / kotlin.math.sqrt(2.0)
             assertEquals(ceiling, record.peq.stored.shelfQ?.value?.max)
         }
-        assertEquals(RamWriteStatus.UNKNOWN, max.ab.ramWrite)
+        assertEquals(RamWriteStatus.DISPROVEN, max.ab.ramWrite)
         assertEquals(AbMode.NONE, max.ab.mode)
         assertEquals(RangeBounds(-12.0, 10.0), trn.peq.stored.gainDb.value)
         for (record in listOf(trn, max)) assertEquals(RangeBounds(-30.0, 0.0, 1.0), record.peq.stored.preamp?.value)

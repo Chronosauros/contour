@@ -19,10 +19,10 @@
       "offered since the phone run (ProtocolMax.CANDIDATES_VERIFIED true; run:2026-11-10-crinear-protocol-max-22-phone: a full edge profile written from the app, VERIFIED, byte-identical after a replug): LOW_PASS and HIGH_PASS (peq.types), peaks and shelves up to +-12 dB (peq.gainDb; devicePEQ stops at +-10), and a shelf boost whose coefficient bytes overflow signed Q30 sent wrapped to int32 as devicePEQ sends them (the unit plays the registers); the preamp is -30..0 dB in whole dB (Contour policy)",
       "the WalkPlay DAC Filter tab reads answer on this unit (same frames as the TRN): filter 1 (FAST-LL), work mode 1 (Class-AB in the TRN's mapping), gain mode 1 (High), balance 0 / 0; written on the Mac (run:2026-11-10-crinear-protocol-max-14-mac-settings and the bench's T14): FILTER NON-OS -2.6 dB at 20 kHz, BALANCE 1.00 dB per step with channel 1 the right one, WORK MODE 1 -> 0 and back read back each time (the bench rig at line level showed no level or noise difference between Class-H and Class-AB, which does not prove the mode does nothing); written from the app on a phone (run:2026-11-10-crinear-protocol-max-22-phone): FILTER (SLOW-PC) and BALANCE (L4) were kept after an unplug and are verified; WORK MODE (Class-H) was written from the app, read back and kept after an unplug (verified, WalkPlaySettings.MAX_WORK_MODE_VERIFIED)",
       "a read accepts what the unit holds in register format (the TRN's tolerance, readBounds 1-48000 Hz, +-60 dB, any type 1-5): a band outside the offered ranges loads with a warning and sending it back stays blocked",
-      "in one Mac run the first band frame of a write was dropped on 2 of about 19 writes and on none of about 60 later ones; the strict read-back caught it each time",
+      "output frames are lost now and then: the first band frame on 2 of about 19 writes in one Mac run, none of about 60 later ones, 1 of 17 setting writes and about 3 in 1000 band writes on a loaded Mac on 2026-12-24; the read-back catches it and Contour sends the EQ or the setting once more",
       "right after a USB stream opens the output is about 26 dB quiet for the first sweep (run:2026-11-10-crinear-protocol-max-10-mac-eqtest): an acoustic test needs the stream open before the first measurement",
       "GAIN is not offered for the Max, in any build: the unit has a physical Eco / Boost switch that sets the gain mode and wins after every replug. On the phone GAIN Low was written and read back VERIFIED and was High again after the replug, while FILTER and BALANCE stayed (run:2026-11-10-crinear-protocol-max-22-phone). The vendor's tool sends the same 01 19 01 m with no save. Contour therefore has no GAIN row for the Max and never sends 01 19 to it",
-      "When the auxiliary slope expression has no real solution, the Q fallback is enabled for high shelves alone. Low shelves still require a finite slope solution."
+      "Where the auxiliary slope expression has no real solution both shelves go out with Q-form bytes: the unit ignores the bytes and plays the registers (run:2026-12-24-crinear-protocol-max, eqcheck-file-steep-a: LOW SHELF 320 Hz -12 dB Q 6, LOW SHELF +-12 dB and HIGH SHELF +12 dB at Q 8 within 0.11 dB)."
     ]
   },
   "family": "walkplay",
@@ -30,7 +30,7 @@
     "reportId": 75,
     "schemeNo": 16,
     "bandLen": 24,
-    "writeSequence": "devicepeq",
+    "writeSequence": "devicepeq-v022",
     "strictParse": true,
     "importMode": "strict",
     "ab": false,
@@ -58,7 +58,7 @@
     "value": {
       "present": true,
       "editable": true,
-      "step": 0.1,
+      "step": 1,
       "registerOffsetDb": 0
     },
     "origin": "unverified_template",
@@ -79,14 +79,16 @@
       "needsAudioStream": false,
       "probeGapMs": null,
       "sequence": [
-        "every band write, 20 ms after it (120 ms after the last band)",
-        "preamp write 01 03 02 00 g, 50 ms",
-        "commit 01 05, 20 ms; 01 17, 20 ms; TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, 0 ms, then 200 ms",
-        "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
+        "preamp write 01 03 02 00 g with g = -80 (silence), 50 ms, read back before the next step",
+        "stand-in writes for band 1, then band 10: PEAK 0 dB Q 1 at 1000 Hz (2000 Hz where the real band has 1000 Hz), 20 ms after each",
+        "all ten band writes in ascending order, 20 ms after each (120 ms after the last band)",
+        "preamp write 01 03 02 00 g with the register of the EQ, 50 ms",
+        "commit TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, 0 ms, then 200 ms; no 01 05 and no 01 17",
+        "then a full strict read-back of every band, the preamp and the slot byte; after a mismatch the whole sequence once more, a second one is a failure, not ON DAC"
       ]
     },
-    "origin": "unverified_template",
-    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/crinear-protocol-max.json#pacing. No new measurements."
+    "origin": "measured",
+    "evidence": "run:2026-12-24-crinear-protocol-max switch.json, mute.json and lost-frame.json. The register mutes the unit while the bands change: at -30 changes of gain were never more than about 1 dB above the louder steady level, but bands that moved to other frequencies popped 12.0 dB above the loudest moment of the signal; at -80 0.4 dB (moved/moved-mute30.json, moved/moved-mute80.json, mute-depth.json, 25.12.2026). A lost band 1 or 10 of unchanged content leaves the read-back equal and can leave the level 5 dB wrong; after a stand-in it reads back different. reset-0446.md: a send with 01 05 and 01 17 ended with register 0 instead of -30, filter, work mode and balance at factory values and mic untouched; the likely cause, not proven, is a lost frame beside them, so neither is sent. EQ and settings survived the unplug of 24.12.2026 with this shorter commit (cold.json)."
   },
   "referenceMetadata": {
     "origin": "unverified_template",
@@ -111,14 +113,14 @@
   },
   "tested": {
     "hardwareProofs": ["run:2026-11-10-crinear-protocol-max-22-phone Ten bands and PK edge readback."],
-    "date": "2026-12-14",
+    "date": "2026-12-24",
     "firmware": "1.4",
-    "contour": "1.6.6-perf (39) from wip/devices-batch, APK d62df02f (earlier). 1.9.9 bench 48121ceb (Mac, 48 kHz), EQ restored after each desk run.",
-    "rangesAccepted": { "result": "pass", "note": "Mac runs 07 and 08 wrote and read back PK, LS, HS, LP and HP, +-12 dB gains at the edges and the preamp -30..0 dB; on the phone (Nothing A065, run 22) a full edge profile (LS 20 Hz +12, PK 100 Hz -12 Q10, PK 500 Hz +12 Q0.1, HS 20000 Hz -12 Q4, HS 8000 Hz +9 sent wrapped, LP, HP, PK 20000 Hz +12 Q10, preamp -12) was written from the app, read back VERIFIED and ON DAC - SAFE TO UNPLUG. The record offers LP and HP, +-12 dB and Q 0.1-10 (shelf Q 0.0707-8, register = Q x sqrt2). Desk runs on firmware 1.4 verified both shelves at -4 dB, Q 5.657 and 8 (2048 and 2896), and -12 dB Q 6 (2172)." },
-    "acoustic": { "result": "partial", "note": "Runs 15, 16, 19 and 20 at a 48 kHz stream: every case within 0.18 dB of Contour's model (PK, LS, HS, LP, HP, -12 dB cuts, +9 dB boosts, Q 0.1 and Q 10, ten bands, preamp -6). The DSP plays the registers at the stream rate, shelves at Q = register / sqrt2; a shelf boost whose bytes overflow Q30 plays right when sent wrapped. Eco at -24 dBFS, 2026-12-14: use Q already decoded from the register / sqrt2. Both shelves at -4 dB through Q 8 passed (4/4, max 0.078 dB). Control and HS 2560 Hz -12 dB Q 6 fit within 0.082 and 0.096 dB. LS 320 Hz -12 dB Q 6 missed by 2.615 dB at 149.9788 Hz (RMS 0.267 dB). Its readback matched. Only HS uses the Q fallback when the slope formula is undefined." },
-    "persistence": { "result": "pass", "note": "Phone, run 22: after an unplug and replug all ten band registers and the preamp read back byte-identical, and FILTER (SLOW-PC) and BALANCE (L4) were kept. The gain mode is not kept (back on HIGH after the replug), which is why that row is unverified." },
-    "settings": { "result": "pass", "note": "FILTER and BALANCE: written from the app, read back and kept after a replug, effect measured on the Mac (NON-OS -2.6 dB at 20 kHz, 1.00 dB per balance step, channel 1 the right one): offered in a release. WORK MODE: writable and verified (written and read back on the Mac, 1 -> 0 and back; on the phone Class-H written from the app, read back and kept after an unplug). GAIN: not offered, because the unit's physical Eco / Boost switch sets the gain mode and wins after every replug. MIC GAIN: offered for vendor parity (the devicePEQ extras for this profile list micGain; owner 10.11.2026). The unit exposes no audio input, so the setting has no audible path on this DAC; it is written as 01 02 02 lsb msb (-15..+15 whole dB) followed by the WalkPlay web tool's flash save 01 01 00 (200 ms later) and read back (80 02 02 lsb msb, mic 0 on the unit). Encoding source: devicePEQ master's setMicGain / readMicGain (a signed 16-bit little-endian value, t = round(dB x 32767 / 15), read value x 15 / 32767 rounded to the nearest dB). devicePEQ's own +-15 dB encoding (32767 / 32769) wraps on this unit (+15 sent ff 7f read back 00 82 = -15, -15 sent 01 80 read 00 7e = +15; the unit stores the value in steps of 0x80 and rounds, -14..+14 read back right), so Contour clamps t to +-0x7F00 and sends 0x7F00 (00 7f) for +15 and 0x8100 (00 81) for -15, which read back 15 and -15 (Mac sweep, run:2026-11-10-crinear-protocol-max-22-phone raw/mic-sweep-mac.txt), whose header confirms the mic gain on SchemeNo16 (Protocol Max); the WalkPlay-capture encoding of the TRN (01 02 02 80 e) stored wrong values on this unit (phone, perf f18f8fee: 10 read back, -1 read 0, 2 read 3, -11 came back as a 32-bit sign extension). The save is needed: written alone, mic -7 was lost after a replug (read 0); with 01 01 00 it read -7, was kept over an unplug and replug, and the EQ was unaffected (a PK 1000 Hz -12 Q2 marker identical before and after the save and after the replug, within 0.002 dB; run:2026-11-11-crinear-protocol-max-23-mac-mic-save). The Max guard lets 01 01 00 through only as that save. Verified (WalkPlaySettings.MAX_MIC_VERIFIED true), offered in a release. All four software settings are verified; GAIN is a physical switch, not a software setting, so the result is pass." },
-    "beyondVendor": "Contour adds LOW_PASS and HIGH_PASS, peaks and shelves up to +-12 dB, high-shelf boosts that devicePEQ's +-10 dB profile allows but Contour used to refuse (the unit plays the registers), shelves at their measured Q convention, and the filter and balance settings.",
+    "contour": "Bench tool from wip/crinear-protocol-max (Mac, 48 kHz stream), run:2026-12-24-crinear-protocol-max. From a phone (Nothing A065): 2.0.1-perf (90) of the same branch, 2026-12-24: each of the 18 EQs sent and played by the phone was within 0.5 dB of the graph at least once, but no single full run passed: in the last one (11:46) 16 of 18 did, SHELVES TURNED was 0.83 dB and LP + HP 0.77 dB off at 53 Hz, in the left channel only, while BALANCE held it 16 dB down (most likely mains hum; 0.15 and 0.34 dB in the run before, with a louder tone). One reading of LP + HP at Q 4 was 2.18 dB low at 12 kHz with a tone that this EQ lifts 4 dB over full scale (most likely clipping of the test; 0.32 and 0.09 dB with quieter tones). HOLD TO SEND within 0.10 dB; before that 1.6.6-perf (39), 2026-11-10.",
+    "rangesAccepted": { "result": "pass", "note": "Run 2026-12-24: PEAK, LOW SHELF and HIGH SHELF at -24 dB, +12 dB, Q 0.1 and 10, shelves at Q 8, LOW PASS and HIGH PASS, 20 and 20000 Hz, preamp -30 to 0 dB, written, read back and heard. The phone (Nothing A065, run 2026-11-10-22) wrote a full edge profile at +-12 dB, VERIFIED and byte-identical after an unplug." },
+    "acoustic": { "result": "pass", "note": "Run 2026-12-24: 18 EQs sent with Contour's frames against the graph the app draws, both channels, level included, 48 kHz stream: worst 0.45 dB (preamp -30 dB, 53 Hz, near the noise), 0.27 dB for the rest. LOW SHELF 320 Hz -12 dB Q 6 within 0.07 dB; the 2.6 dB of 2026-12-14 at 150 Hz was mains noise. The DSP plays the registers at the rate of the stream, so against the 48 kHz graph a 44.1 kHz stream is off by up to 2.3 dB and a 96 kHz one by up to 6.0 dB above 10 kHz (LOW PASS 8 kHz, PEAK 16 kHz Q 5). The unit cuts 5 dB by itself in front of the filters once a gain register is above +1.0 dB, and its preamp register stands behind them: Contour gives the 5 dB back in the register and makes further room with a cut band, so +12 dB under AUTO is clean with a tone at -1 dBFS (it clipped with 2.0.1)." },
+    "persistence": { "result": "pass", "note": "Phone, run 2026-11-10-22: after an unplug all ten band registers, the preamp, FILTER (SLOW-PC) and BALANCE (L4) read back as written. Run 2026-12-24: the EQ found after a plug-in played as it read, within 0.10 dB. With the frames of 24.12.2026: moved from the Mac to a phone, the unit read back the same EQ, preamp, FILTER, OUTPUT, BALANCE and MIC, and the boost it held played as drawn at once (0.17 dB, level 0.00), so the unit applies its own 5 dB cut right after a power-up (`cold.json`). That EQ had been written with band frames alone, without 01 0A and 01 01 01: the unit saves band writes by itself, so there is no A/B (`ab.json`)." },
+    "settings": { "result": "pass", "note": "FILTER and BALANCE: written from the app, read back and kept after a replug, effect measured on the Mac (NON-OS -2.6 dB at 20 kHz, 1.00 dB per balance step, channel 1 the right one): offered in a release. WORK MODE: writable and verified (written and read back on the Mac, 1 -> 0 and back; on the phone Class-H written from the app, read back and kept after an unplug). GAIN: not offered, because the unit's physical Eco / Boost switch sets the gain mode and wins after every replug. MIC GAIN: offered for vendor parity (the devicePEQ extras for this profile list micGain; owner 10.11.2026). The unit exposes no audio input, so the setting has no audible path on this DAC; it is written as 01 02 02 lsb msb (-15..+15 whole dB) followed by the WalkPlay web tool's flash save 01 01 00 (200 ms later) and read back (80 02 02 lsb msb, mic 0 on the unit). Encoding source: devicePEQ master's setMicGain / readMicGain (a signed 16-bit little-endian value, t = round(dB x 32767 / 15), read value x 15 / 32767 rounded to the nearest dB). devicePEQ's own +-15 dB encoding (32767 / 32769) wraps on this unit (+15 sent ff 7f read back 00 82 = -15, -15 sent 01 80 read 00 7e = +15; the unit stores the value in steps of 0x80 and rounds, -14..+14 read back right), so Contour clamps t to +-0x7F00 and sends 0x7F00 (00 7f) for +15 and 0x8100 (00 81) for -15, which read back 15 and -15 (Mac sweep, run:2026-11-10-crinear-protocol-max-22-phone raw/mic-sweep-mac.txt), whose header confirms the mic gain on SchemeNo16 (Protocol Max); the WalkPlay-capture encoding of the TRN (01 02 02 80 e) stored wrong values on this unit (phone, perf f18f8fee: 10 read back, -1 read 0, 2 read 3, -11 came back as a 32-bit sign extension). The save is needed: written alone, mic -7 was lost after a replug (read 0); with 01 01 00 it read -7, was kept over an unplug and replug, and the EQ was unaffected (a PK 1000 Hz -12 Q2 marker identical before and after the save and after the replug, within 0.002 dB; run:2026-11-11-crinear-protocol-max-23-mac-mic-save). The Max guard lets 01 01 00 through only as that save. Verified (WalkPlaySettings.MAX_MIC_VERIFIED true), offered in a release. All four software settings are verified; GAIN is a physical switch, not a software setting, so the result is pass. Run 2026-12-24: every row again with the frames of that day (five filters, both work modes, BALANCE -20, -10, 10 and 20, MIC -15, -8, 8 and 15): written, read back, no loud moment, and an EQ send leaves all four as they are. From a phone with music playing, FILTER and OUTPUT need 800 ms before the first read: 22 of 22 changes confirmed with it, 1 of 8 without, and without it the unit hung twice until an unplug. BALANCE reaches 20 steps like the slider of Device PEQ, whose boost to one side now reads as a balance too." },
+    "beyondVendor": "Contour adds LOW_PASS and HIGH_PASS, gains from -24 to +12 dB, high-shelf boosts and shelves up to Q 8 at their measured Q convention, the filter and balance settings, and what the maker's tool does not say or do: the preamp on the screen includes the 5 dB the unit cuts by itself, and boosts above +5 dB get room in front of the filters, so they do not clip.",
     "runs": [
       "run:2026-11-10-crinear-protocol-max-02-mac",
       "run:2026-11-10-crinear-protocol-max-07-mac",
@@ -131,7 +133,8 @@
       "run:2026-11-10-crinear-protocol-max-22-phone",
       "run:2026-11-11-crinear-protocol-max-23-mac-mic-save",
       "run:2026-12-14-max-215943-mac-desk-shelf-32436",
-      "run:2026-12-14-max-220149-mac-desk-scaled-17636"
+      "run:2026-12-14-max-220149-mac-desk-scaled-17636",
+      "run:2026-12-24-crinear-protocol-max"
     ]
   },
   "presentation": {
@@ -149,9 +152,9 @@
   ],
   "persistence": {"writeMode": "explicit_save"},
   "ab": {
-    "ramWrite": "unknown",
+    "ramWrite": "disproven",
     "mode": "none",
-    "evidence": "Max tested.persistence verifies a full flash send only. No isolated TEMP_WRITE power cycle."
+    "evidence": "run:2026-12-24-crinear-protocol-max. Bands sent without any frame that saves (no 01 0A, no 01 01) were still on the DAC after a power cut (ab.json): band writes save themselves."
   },
   "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
   "peqModel": {
@@ -167,9 +170,9 @@
         "evidence": "2026-11-10-crinear-protocol-max-07-mac T06 PK endpoints. See also 2026-11-10-crinear-protocol-max-22-phone for LP, HP and the wide gain profile."
       },
       "gainDb": {
-        "value": {"min": -12, "max": 12},
+        "value": {"min": -24, "max": 12},
         "origin": "readback",
-        "evidence": "2026-11-10-crinear-protocol-max-22-phone PK endpoints verified. Other filter types have separate encoding constraints."
+        "evidence": "run:2026-12-24-crinear-protocol-max headroom-wide.json and trigger.json: PEAK, LS and HS at -24 dB kept and played within 0.38 dB of RBJ at 48 kHz. +12 dB: 2026-11-10-crinear-protocol-max-22-phone."
       },
       "q": {
         "value": {"min": 0.1, "max": 10},
@@ -183,8 +186,8 @@
       },
       "preamp": {
         "value": {"min": -30, "max": 0, "step": 1},
-        "origin": "readback",
-        "evidence": "2026-11-10-crinear-protocol-max-03-mac T08 whole dB preamp readback from -30 to 0 dB."
+        "origin": "measured",
+        "evidence": "run:2026-12-24-crinear-protocol-max eqcheck-file-preamp-48000.json. The level at 0, -10, -20 and -30 dB, flat and with boosts, is the preamp on the row; whole dB."
       },
       "preampWholeDb": {
         "value": true,
@@ -212,6 +215,21 @@
         "value": "Q",
         "origin": "measured",
         "evidence": "2026-11-10-crinear-protocol-max-16-mac-eqtest-shelf and 2026-12-14-max-220149-mac-desk-scaled-17636 fit register Q divided by sqrt(2) for shelves at the stream rate."
+      },
+      "curveRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "run:2026-12-24-crinear-protocol-max. The DSP computes at the rate of the stream; Android plays 48 kHz. Drawn at 96 kHz a 12 kHz peak was up to 3.4 dB off."
+      },
+      "preampInFront": {
+        "value": 0,
+        "origin": "measured",
+        "evidence": "run:2026-12-24-crinear-protocol-max headroom-clip.json. The preamp register stands behind the filters: a +12 dB peak clips above -7 dBFS with register 0, -7 and -12 alike."
+      },
+      "ownCut": {
+        "value": {"db": 5, "aboveDb": 1.0},
+        "origin": "measured",
+        "evidence": "run:2026-12-24-crinear-protocol-max trigger.json and owncut-*.json. The DAC plays 5 dB lower once one gain register is above 256 (257/256 does, 256/256 does not), PEAK, low shelf and high shelf alike."
       }
     },
     "wireEncoding": {
@@ -226,10 +244,20 @@
         "origin": "measured",
         "evidence": "2026-12-14-max-220149-mac-desk-scaled-17636 Q 8 returned 2896 for LS and HS."
       },
-      "qHighShelfFallback": {
+      "qShelfFallback": {
         "value": true,
         "origin": "measured",
-        "evidence": "2026-12-14-max-215943-mac-desk-shelf-32436 HS -12 dB Q 6 passed. LS missed by 2.615 dB, so LS still requires finite slope coefficients."
+        "evidence": "run:2026-12-24-crinear-protocol-max eqcheck-file-steep-a-48000.json. LS 320 Hz -12 dB Q 6, LS 300 Hz -12 and +12 dB Q 8 and HS 3000 Hz +12 dB Q 8 within 0.11 dB, level included, so Q-form bytes stand in where the slope formula has no real value. HS -12 dB Q 6: run 2026-12-14-max-215943-mac-desk-shelf-32436."
+      },
+      "preampScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "run:2026-12-24-crinear-protocol-max headroom-room.json. The register is the preamp: +5 plays at the expected level."
+      },
+      "preampRegisterMax": {
+        "value": 5,
+        "origin": "measured",
+        "evidence": "run:2026-12-24-crinear-protocol-max headroom-room.json. Register +5 is flat within 0.07 dB, and with a cut band of -5 or -11 dB within 0.18 dB, at the expected level."
       }
     },
     "appPolicy": [],
@@ -263,7 +291,7 @@
       "storedWritable": {
         "value": true,
         "origin": "readback",
-        "evidence": "2026-11-10-crinear-protocol-max-14-mac-settings and 2026-11-10-crinear-protocol-max-22-phone. Channel 1 right, 1 dB per step."
+        "evidence": "2026-11-10-crinear-protocol-max-14-mac-settings and 2026-11-10-crinear-protocol-max-22-phone. Channel 1 right, 1 dB per step. run:2026-12-24-crinear-protocol-max balance.json: 1 dB a step at -15, -18, -20 and -30 on channel 0 and -20 on channel 1; a positive register plays up to +6 dB."
       },
       "acousticVerified": true,
       "quietAudioRequired": false,
@@ -280,5 +308,10 @@
       "quietAudioRequired": false,
       "reconnectsAfterWrite": false
     }
-  ]
+  ],
+  "badges": {
+    "community": [
+      { "name": "u/Amdfanto", "url": "https://www.reddit.com/user/Amdfanto/" }
+    ]
+  }
 }

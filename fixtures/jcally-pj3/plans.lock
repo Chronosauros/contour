@@ -1,5 +1,5 @@
-jcally-pj3 channel=BETA status=WRITABLE readOnly=false eqReadOnly=false
-plans channel=BETA | TX hex +delayAfterMs
+jcally-pj3 channel=RELEASE status=WRITABLE readOnly=false eqReadOnly=false
+plans channel=RELEASE | TX hex +delayAfterMs
 [flat] READY issues=[]
 00: 4b3500000057000000e803 +0
 01: 4b360000005700e8030000 +0

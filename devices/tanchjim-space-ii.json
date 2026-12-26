@@ -28,7 +28,7 @@
     "reportId": 75,
     "schemeNo": 16,
     "bandLen": 24,
-    "writeSequence": "devicepeq",
+    "writeSequence": "devicepeq-v022",
     "strictParse": true,
     "importMode": "strict",
     "ab": false,
@@ -83,14 +83,16 @@
       "needsAudioStream": false,
       "probeGapMs": null,
       "sequence": [
-        "every band write, 20 ms after it (120 ms after the last band)",
-        "preamp write 01 03 02 00 g, 50 ms",
-        "commit 01 05, 20 ms; 01 17, 20 ms; TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, 0 ms, then 200 ms",
-        "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
+        "preamp write 01 03 02 00 g with g = -80 (silence), 50 ms, read back before the next step",
+        "stand-in writes for band 1, then band 10: PEAK 0 dB Q 1 at 1000 Hz (2000 Hz where the real band has 1000 Hz), 20 ms after each",
+        "all ten band writes in ascending order, 20 ms after each (120 ms after the last band)",
+        "preamp write 01 03 02 00 g with the register of the EQ, 50 ms",
+        "commit TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, 0 ms, then 200 ms; no 01 05 and no 01 17",
+        "then a full strict read-back of every band, the preamp and the slot byte; after a mismatch the whole sequence once more, a second one is a failure, not ON DAC"
       ]
     },
-    "origin": "unverified_template",
-    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/tanchjim-space-ii.json#pacing. No new measurements."
+    "origin": "measured",
+    "evidence": "run:2026-12-24-tanchjim-space-ii. 20 of 20 raw sends of this kind at the right level (owncut-mute-48000.json); a lost band 1 or 10 shows in the read-back (lost-frame-plain.json); 24 sends with the short commit left seven settings alone and the EQ survived three unplugs."
   },
   "referenceMetadata": {
     "origin": "unverified_template",
@@ -285,8 +287,8 @@
       },
       "shelfQ": {
         "value": {"min": 0.07071067811865475, "max": 7.071067811865475},
-        "origin": "unverified_template",
-        "evidence": "2026-12-15-space-2-005512-mac-desk-shelf-9420 Both shelves passed Q 6. Keep the 1.9.9 register range divided by sqrt(2). 2026-12-15-space-2-005659-mac-desk-scaled-16481 was inconclusive after a volume change, so Q 8 is not certified."
+        "origin": "measured",
+        "evidence": "run:2026-12-24-tanchjim-space-ii eqcheck-file-shelf-ends-48000.json. Both ends of the range on both shelves, -12 and +12 dB, within 0.21 dB of the graph at 48 kHz."
       }
     },
     "acoustic": {
@@ -304,6 +306,24 @@
         "value": "Q",
         "origin": "measured",
         "evidence": "2026-12-15-space-2-005512-mac-desk-shelf-9420 Register / sqrt(2) fits both shelves, max 0.103 dB across five shapes. Two profiles also had a -4.99 dB level offset."
+      },
+      "curveRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "run:2026-12-24-tanchjim-space-ii eqcheck std. The DSP computes at the rate of the stream; Android plays 48 kHz. Drawn at 96 kHz a 16 kHz peak was 3.7 dB off and a low pass 14 dB at 20 kHz."
+      },
+      "preampInFront": {
+        "value": 0,
+        "origin": "measured",
+        "evidence": "run:2026-12-24-tanchjim-space-ii headroom-clip.json. The preamp register stands behind the filters: a +12 dB peak clips above -7 dBFS with register 0, -7 and -12 alike. It plays 1:1 down to -30 dB, and a register above 0 plays 0 dB (positive.json)."
+      },
+      "ownCut": {
+        "value": {
+          "db": 5,
+          "aboveDb": 1.0
+        },
+        "origin": "measured",
+        "evidence": "run:2026-12-24-tanchjim-space-ii trigger.json and owncut-mute-48000.json. The DAC plays 4.99 dB lower once one gain register is above 256 (257/256 does, 256/256 does not), PEAK, low shelf and high shelf alike. It is real room in front of the filters: +5 dB is clean at full scale."
       }
     },
     "wireEncoding": {
@@ -322,10 +342,15 @@
         "value": true,
         "origin": "measured",
         "evidence": "2026-12-15-space-2-005512-mac-desk-shelf-9420 LS and HS passed within 0.056 dB using Q for undefined slope."
+      },
+      "preampScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "run:2026-12-24-tanchjim-space-ii positive.json and headroom-level.json. The register is the preamp: -1, -5, -12, -20 and -30 play as written, within 0.06 dB."
       }
     },
     "appPolicy": [],
-    "unknown": ["stored.shelfQ"]
+    "unknown": []
   },
   "settingsModel": [
     {

@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.Dsp
-import io.github.chronosauros.contour.core.ShelfForm
+import io.github.chronosauros.contour.core.DacDsp
 import io.github.chronosauros.contour.model.AppSession
 import kotlin.math.PI
 import kotlin.math.abs
@@ -107,8 +107,8 @@ private val EASE = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 private val SPRINGY = CubicBezierEasing(0.34f, 1.6f, 0.64f, 1f)
 
 /** The response of [bands] as offsets in dp: 3 dB or more fills the height, so an ordinary EQ still has a shape this small. */
-internal fun slotShape(bands: List<Band>, form: ShelfForm): FloatArray? = try {
-    val db = Dsp.responseDb(bands, form, GRID)
+internal fun slotShape(bands: List<Band>, dsp: DacDsp): FloatArray? = try {
+    val db = Dsp.responseDb(bands, dsp, GRID)
     val top = maxOf(3.0, db.maxOf { abs(it) })
     FloatArray(POINTS) { (db[it] / top * HEIGHT).toFloat() }
 } catch (_: IllegalArgumentException) { null }

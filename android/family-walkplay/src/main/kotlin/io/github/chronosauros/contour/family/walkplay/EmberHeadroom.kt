@@ -43,17 +43,17 @@ object EmberHeadroom {
     /** What AUTO sends: the bands in slot order and the level, in dB (0 or less), the EQ plays below the DAC's own headroom of the plain EQ. [excessDb] above [SPILL_DB] = it does not fit. */
     class Sent(val bands: List<Band>, val levelDb: Double, val excessDb: Double)
 
-    /** What goes out for a profile: the bands in slot order and the preamp register, whole dB. */
-    class Out(val bands: List<Band>, val register: Int)
+    /** What goes out for a profile: the bands in slot order, the preamp register, whole dB, and the preamp the EQ then plays at, a part of a dB below the one asked for where a turned shelf takes off that part. */
+    class Out(val bands: List<Band>, val register: Int, val levelDb: Double)
 
     fun guard(cutDb: Double) = Band("guard", FilterType.LOW_SHELF, GUARD_HZ, -cutDb, GUARD_Q)
 
-    private val GRID by lazy { Dsp.FreqGrid(Dsp.logFreqs(512)) }
+    internal val GRID by lazy { Dsp.FreqGrid(Dsp.logFreqs(512)) }
 
-    private fun peak(bands: List<Band>, form: ShelfForm): Double {
+    internal fun peak(bands: List<Band>, dsp: DacDsp): Double {
         if (bands.isEmpty()) return 0.0
         val centres = Dsp.FreqGrid(DoubleArray(bands.size) { bands[it].freqHz })
-        return maxOf(Dsp.responseDb(bands, form, GRID).max(), Dsp.responseDb(bands, form, centres).max())
+        return maxOf(Dsp.responseDb(bands, dsp, GRID).max(), Dsp.responseDb(bands, dsp, centres).max())
     }
 
     /** The headroom the DAC keeps by itself for [bands]: one boosted register switches it on, in which a shelf holds half of what it plays; the boost of a pass filter's Q does not (LP 5000 Hz Q 3: 0.0 dB, run -32). */
@@ -61,17 +61,17 @@ object EmberHeadroom {
         if (bands.any { !it.type.isPass && it.gainDb * caps.gainScale(it.type) > TRIGGER_DB }) DAC_DB.toDouble() else 0.0
 
     /** How far the loudest frequency of a full-scale recording lies above what the output can play (0 or less: it fits). */
-    private fun excess(bands: List<Band>, caps: WalkPlayLimits): Double = peak(bands, caps.shelfForm) - own(bands, caps)
+    private fun excess(bands: List<Band>, caps: WalkPlayLimits): Double = peak(bands, caps.dsp) - own(bands, caps)
 
     /** The shelf that plays [b]'s shape, [b]'s gain lower. The gain is the one the register holds, so the two registers are exactly opposite. */
-    private fun turned(b: Band, held: Band) = b.copy(type = if (b.type == FilterType.LOW_SHELF) FilterType.HIGH_SHELF else FilterType.LOW_SHELF, gainDb = -held.gainDb)
+    internal fun turned(b: Band, held: Band) = b.copy(type = if (b.type == FilterType.LOW_SHELF) FilterType.HIGH_SHELF else FilterType.LOW_SHELF, gainDb = -held.gainDb)
 
     /** [b] with the values its registers hold, the ones a read gives back (a type the DAC does not have, refused by the planner, stays as it is: the PREAMP row still has a number). */
-    private fun held(b: Band, caps: WalkPlayLimits): Band = if (b.type !in caps.types) b else WalkPlayWire.bandWrite(0, b, caps).registers().let { r ->
+    internal fun held(b: Band, caps: WalkPlayLimits): Band = if (b.type !in caps.types) b else WalkPlayWire.bandWrite(0, b, caps).registers().let { r ->
         b.copy(freqHz = r.freq.toDouble(), gainDb = WalkPlayWire.intendedGain(r.gain256, b.type, caps), q = if (r.q256 == 0) b.q else WalkPlayWire.intendedQ(r.q256, b.type, caps))
     }
 
-    private const val EPS = 1e-6
+    internal const val EPS = 1e-6
     /** The two largest boosted shelves (the bass and the treble one) are tried alone and together: every try is a scan of the response, and the editor asks on every step of a drag. */
     private const val MAX_TURNED = 2
 
@@ -93,9 +93,7 @@ object EmberHeadroom {
         val fits = ArrayList<Sent>()
         val spills = arrayListOf(Sent(enabled, 0.0, plain))
         // a combination of boosted shelves turned round: the EQ plays the sum of their gains lower
-        val shelves = held.indices.filter { held[it].type.isShelf && held[it].gainDb > 0 }.sortedByDescending { held[it].gainDb }.take(MAX_TURNED)
-        for (mask in 1 until (1 shl shelves.size)) {
-            val set = shelves.filterIndexed { k, _ -> mask and (1 shl k) != 0 }.toSet()
+        for (set in turnSets(held)) {
             val bands = enabled.mapIndexed { i, b -> if (i in set) turned(b, held[i]) else b }
             val heldBands = held.mapIndexed { i, b -> if (i in set) turned(b, b) else b }
             val over = excess(heldBands, caps)
@@ -114,20 +112,38 @@ object EmberHeadroom {
         return fits.maxByOrNull { it.levelDb } ?: spills.filter { it.excessDb <= SPILL_DB }.maxByOrNull { it.levelDb } ?: spills.first()
     }
 
+    /** The boosted shelves to turn round, each choice of them: the two largest alone and together. */
+    internal fun turnSets(held: List<Band>): List<Set<Int>> {
+        val shelves = held.indices.filter { held[it].type.isShelf && held[it].gainDb > 0 }.sortedByDescending { held[it].gainDb }.take(MAX_TURNED)
+        return (1 until (1 shl shelves.size)).map { mask -> shelves.filterIndexed { k, _ -> mask and (1 shl k) != 0 }.toSet() }
+    }
+
     /** Why AUTO cannot send [enabled] (null when it can): more than one cut band takes off, or no band is left for it. */
     fun refusal(enabled: List<Band>, caps: WalkPlayLimits): String? = auto(enabled, caps).let {
         if (it.excessDb <= SPILL_DB) null
-        else if (enabled.size < caps.bands) SendBlocked.auto(Preamp.auto(enabled, caps.shelfForm), FLOOR_DB)
+        else if (enabled.size < caps.bands) SendBlocked.auto(Preamp.auto(enabled, caps.dsp), FLOOR_DB)
         else SendBlocked.autoNoBand(caps.bands)
     }
 
     /** What goes out for [enabled] with the preamp [preampDb] (null = AUTO, which has passed [refusal]). */
     fun send(enabled: List<Band>, preampDb: Double?, caps: WalkPlayLimits): Out {
-        if (preampDb == null) return Out(auto(enabled, caps).bands, 0)
+        if (preampDb == null) return auto(enabled, caps).let { Out(it.bands, 0, it.levelDb) }
         val set = floor(preampDb + EPS).toInt()
         // no real response: the band itself is refused later, with its own reason
         val a = runCatching { auto(enabled, caps) }.getOrNull()
-        return if (a != null && a.excessDb <= SPILL_DB && set <= a.levelDb + EPS) Out(a.bands, floor(set - a.levelDb + EPS).toInt()) else Out(enabled, set)
+        if (a == null || a.excessDb > SPILL_DB || set > a.levelDb + EPS) return Out(enabled, set, set.toDouble())
+        val register = floor(set - a.levelDb + EPS).toInt()
+        return Out(a.bands, register, register + a.levelDb)
+    }
+
+    /** [held] with each shelf, and each pair of shelves, that reads as a boost turned round put back, the pairs first. */
+    internal fun turnedBack(held: List<Band>): List<List<Band>> {
+        val out = ArrayList<List<Band>>()
+        val cuts = held.indices.filter { i -> held[i].let { it.type.isShelf && it.gainDb < 0 && (if (it.type == FilterType.HIGH_SHELF) it.freqHz < TURNED_SPLIT_HZ else it.freqHz > TURNED_SPLIT_HZ) } }
+        fun back(vararg set: Int) { out += held.mapIndexed { i, b -> if (i in set) turned(b, b) else b } }
+        for (i in cuts) for (j in cuts) if (j > i) back(i, j)
+        for (i in cuts) back(i)
+        return out
     }
 
     /**
@@ -139,10 +155,7 @@ object EmberHeadroom {
         val out = ArrayList<List<Band>>()
         val g = held.first()
         if (held.size > 1 && (1..GUARD_MAX_DB).any { held(guard(it.toDouble()), caps).copy(id = g.id) == g }) out += held.drop(1)
-        val cuts = held.indices.filter { i -> held[i].let { it.type.isShelf && it.gainDb < 0 && (if (it.type == FilterType.HIGH_SHELF) it.freqHz < TURNED_SPLIT_HZ else it.freqHz > TURNED_SPLIT_HZ) } }
-        fun back(vararg set: Int) { out += held.mapIndexed { i, b -> if (i in set) turned(b, b) else b } }
-        for (i in cuts) for (j in cuts) if (j > i) back(i, j)
-        for (i in cuts) back(i)
+        out += turnedBack(held)
         out += held
         // by hand: the number the person set is the register and what the bands take off, on the whole-dB grid
         return out.mapNotNull { b -> runCatching { b to if (register == 0) null else ceil(register + auto(b, caps).levelDb - EPS) }.getOrNull() }

@@ -165,6 +165,7 @@ class FiioSuspendSession(
     internal suspend fun readFiio(c: FiioCodec): FiioReadback {
         // KA15: names first, as the official app does on connect. SnowSky: names last, so no name traffic sits
         // before the slot query whose reply goes stale ([FiioConfig.nameBySlotId]).
+        if (c.config.eqSwitch && !c.parseEqSwitch(fiioReply(c, c.queryEqSwitch()))) return FiioReadback(c, c.eqOffSnapshot())
         val early = c.config.userSlotNames && !c.config.nameBySlotId
         val slot = (if (early) readNames(c) else emptyMap()).let { names -> readFiioBody(c, fiioReply(c, c.querySlot()), names) }
         return if (c.config.userSlotNames && !early) withNames(c, slot) else slot
@@ -252,7 +253,17 @@ class FiioSuspendSession(
         if (c.config.consumeWriteEchoes) writeAndConsumeEcho(select, requireEcho = melody) else send(select.reportId, select.payload())
         preampUnsettled = true
         pause(SELECT_SETTLE_MS)
+        turnOnEq(c)
         return retryTimeouts { fiioReply(c, c.querySlot()) }
+    }
+    /** A USER slot was chosen, so it has to play ([FiioConfig.eqSwitch]). Nothing goes out when the EQ is on already. */
+    private suspend fun turnOnEq(c: FiioCodec) {
+        if (!c.config.eqSwitch) return
+        suspend fun on() = c.parseEqSwitch(retryTimeouts { fiioReply(c, c.queryEqSwitch()) })
+        if (on()) return
+        c.turnOnEq().let { send(it.reportId, it.payload()) }
+        pause(SELECT_SETTLE_MS)
+        check(on()) { "The DAC did not turn its EQ on" }
     }
     /** [readSlot] for the background: always one select, its check and the EQ, no names. The caller returns to the slot that played.
      * [stop] is asked between complete exchanges and ends the read with [VisitStopped]. */
@@ -281,6 +292,7 @@ class FiioSuspendSession(
             if (c.config.consumeWriteEchoes) writeAndConsumeEcho(select, requireEcho = melody) else send(select.reportId, select.payload())
             preampUnsettled = true
             pause(SELECT_SETTLE_MS)
+            turnOnEq(c)
         }
         val selected = retryTimeouts { fiioReply(c, c.querySlot()) }
         val selectedSlot = c.parseSlot(selected)
@@ -304,17 +316,17 @@ class FiioSuspendSession(
         val readFrames = 3 + codec().padToDeviceCount(profile.bands).size + (if (melody) 0 else 1) + (if (fiio.userSlotNames) fiio.userSlots.size else 0)
         progress = onProgress
         stepsDone = 0
-        stepsTotal = readFrames + (2 + readFrames) + (2 + codec().padToDeviceCount(profile.bands).size) + 1 + (if (leavesOnSave) 0 else readFrames + (if (fiio.userSlotNames) 2 else 0))
+        stepsTotal = readFrames + (2 + readFrames) + (2 + codec().padToDeviceCount(profile.bands).size) + (if (fiio.mutedSend) 1 else 0) + 1 + (if (leavesOnSave) 0 else readFrames + (if (fiio.userSlotNames) 2 else 0))
         onProgress?.invoke(0, stepsTotal)
         return try {
             val before = read()
             val c = before.codec
-            val fitted = profile.copy(bands = c.padToDeviceCount(profile.bands), preampDb = profile.effectivePreampDb(c.config.shelfForm))
+            val fitted = profile.copy(bands = c.padToDeviceCount(profile.bands), preampDb = profile.effectivePreampDb(c.config.dsp))
             // The Air Link ([FiioConfig.writesActiveUserSlot]): with no slot chosen in the app, the USER slot the DAC is on is the destination, with no preset switch (devicePEQ writes the
             // active preset). 09.12.2026: on firmware 2.3.0 a send to slot 8 failed twice while the tester's unit sat on Custom2, so the slot it reports, not a number from devicePEQ, decides.
             val onUserSlot = before.raw.activeSlot.takeIf { targetSlot == null && !melody && c.config.writesActiveUserSlot && it in c.config.userSlots }
             if (onUserSlot != null) note("FiiO send: to USER slot $onUserSlot, the slot the DAC is on (no preset switch)")
-            var p = c.planOnExplicitSend(fitted, targetSlot ?: onUserSlot ?: config.userSlots.min(), true)
+            val p = c.planOnExplicitSend(fitted, targetSlot ?: onUserSlot ?: config.userSlots.min(), true)
             // The official app never switches presets to save the active one. On the Pixel a KA15 preset
             // switch silenced every later HID reply (hardware, 03.10.2026), so only switch when needed.
             // The SnowSky DACs must always select: their initial USER slot reply may already be stale.
@@ -326,21 +338,14 @@ class FiioSuspendSession(
                 pause(plan.delayAfterSelectMs.toLong())
             }
             if (!alreadyActive) select(p)
-            var selected = confirmSlot(c, p.selectionVerification, p.targetSlot)
-            // The Air Link ([FiioConfig.fallbackDestination]): a switch to the fixed destination that the DAC does not confirm is asked once more for the same USER slot in FiiO's newer numbering.
-            val fallback = c.config.fallbackDestination
-            if (!melody && !alreadyActive && targetSlot == null && onUserSlot == null && fallback != null && fallback != p.targetSlot && c.parseSlot(selected) != p.targetSlot) {
-                note("FiiO send: the DAC reports slot ${c.parseSlot(selected)} after the switch to slot ${p.targetSlot}; asking for USER slot $fallback instead")
-                p = c.planOnExplicitSend(fitted, fallback, true)
-                select(p)
-                selected = confirmSlot(c, p.selectionVerification, p.targetSlot)
-            }
+            val selected = confirmSlot(c, p.selectionVerification, p.targetSlot)
             val selectedSlot = c.parseSlot(selected)
             if (selectedSlot != p.targetSlot) {
                 if (melody) throw SlotMismatchException(selectedSlot, p.targetSlot, melodySlotMismatch(c, p.targetSlot, selectedSlot))
                 // Only a preset switch and slot queries went out, no preamp, band or save frame: the DAC holds the EQ it held, so the app reports a refused send, not an interrupted one.
                 throw FiioSelectionRefused(selectedSlot, p.targetSlot, "FiiO destination selection failed: asked for slot ${p.targetSlot}, the DAC reports slot $selectedSlot (it was on slot ${before.raw.activeSlot}); nothing was written")
             }
+            if (!alreadyActive) turnOnEq(c)
             val backup = if (melody) retryTimeouts { readFiioBody(c, selected) }
                 else if (alreadyActive) before else retryTimeouts { readFiio(c) }
             val writes = c.writesAfterSelection(p, selected, backup.raw)

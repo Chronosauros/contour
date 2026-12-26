@@ -276,7 +276,7 @@ class NativeFiioTest {
             val bands = List(c.config.maxFilters) { peak(it) }
             val p = plan(c, bands, c.config.preampMinDb)
             assertEquals(c.config.maxFilters, p.expected.count)
-            assertEquals(c.config.maxFilters + 2, p.writes.size)
+            assertEquals(c.config.maxFilters + (if (c.config.mutedSend) 3 else 2), p.writes.size)
             assertEquals(c.config.saveCommand, p.save.bytes[4])
             assertEquals(c.config.maxFilters - 1, p.expected.bands.last().index)
             assertEquals(p.expected, snapshot(c, p.expected))
@@ -406,7 +406,7 @@ class NativeFiioTest {
         val shelfScaled = setOf("FIIO KA15", "SNOWSKY Melody", "SNOWSKY TINY A", "JadeAudio JIEZI") // the JIEZI: the Tiny A's scale as a starting assumption, to be measured at step 2; the RETRO NANO measured Q = register (13.11.2026)
         assertTrue(FiioFixtures.rules.all { (it.shelfQScale == kotlin.math.sqrt(2.0)) == (it.productName in shelfScaled) && (it.shelfQScale == 1.0) == (it.productName !in shelfScaled) })
         assertTrue(FiioFixtures.rules.all { (it.peakQScale == kotlin.math.sqrt(2.0)) == (it.productName == "FIIO K13 R2R") && (it.peakQScale == 1.0) == (it.productName != "FIIO K13 R2R") })
-        assertTrue(FiioFixtures.rules.filter { it.productName != "FIIO KA15" && it.productName != "JadeAudio JA11" && it.productName != "SNOWSKY Melody" }.all { it.preampOffsetDb == 0.0 })
+        assertTrue(FiioFixtures.rules.filter { it.productName != "FIIO KA15" && it.productName != "JadeAudio JA11" && it.productName != "SNOWSKY Melody" && it.productName != "FIIO Air Link" }.all { it.preampOffsetDb == 0.0 })
         assertEquals(12.0, FiioFixtures.rules.single { it.productName == "JadeAudio JA11" }.preampOffsetDb) // the JA11 plays USER presets 12 dB below Close EQ like the KA15 (13.11.2026)
         assertEquals(12.0, FiioFixtures.rules.single { it.productName == "SNOWSKY Melody" }.preampOffsetDb) // the Melody plays USER presets 12 dB below Close EQ like the KA15 and the JA11 (13.11.2026)
         val neutral = FiioCodec(c.config.copy(shelfQScale = 1.0, preampOffsetDb = 0.0))

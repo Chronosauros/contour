@@ -163,6 +163,40 @@ class BackgroundReadsTest {
         assertTrue(link.onlySelected())
     }
 
+    @Test fun aSendOfWhatTheLastReadHoldsReadsAgainAndStopsOnAnotherSlot() = runTest {
+        val f = HubFixture(this)
+        val link = f.fiio()
+        f.attach(f.usb(ka15), link)
+        val same = curve.copy(bands = f.read.bands, preampDb = f.read.preampDb)
+        link.events.clear()
+        assertIs<SendResult.SkippedIdentical>(f.send.send(same, user(7), f.epoch, true))
+        assertTrue(link.events.isNotEmpty() && link.events.none { it.startsWith("set") }, "${link.events}")
+        // Another app moved the DAC to USER2: nobody asked for a write there.
+        link.active = 8
+        val refused = assertFailsWith<WriteRefusedException> { f.send.send(same, user(7), f.epoch, true) }
+        assertEquals(WriteRefusalCode.SLOT_MISMATCH, refused.code)
+        assertTrue(link.writes.isEmpty())
+        assertEquals(user(8), f.slot)
+        assertNull(f.store.read())
+    }
+
+    @Test fun aTapOnTheSettingTheDacHoldsReadsTheSettingsAndKeepsTheSlot() = runTest {
+        val f = HubFixture(this)
+        val link = f.fiio(melody).apply { active = 161 }
+        f.attach(f.usb(melody), link)
+        val row = f.hub.uiState.value.capabilities!!.settings.first {
+            it.writable && !it.quietAudioRequired && !it.spec.reconnectsAfterWrite && f.read.settings[it.spec.id] != null
+        }.spec.id
+        val shown = f.read.settings.getValue(row)
+        // A SnowSky may answer 7 to 9 for a USER bank: a new read of its EQ would lose the number, and with it every setting.
+        link.active = 9
+        link.events.clear()
+        assertIs<SendResult.SkippedIdentical>(f.hub.settings.write(row, shown, f.epoch, true))
+        assertTrue(link.events.isNotEmpty() && link.events.none { it.startsWith("set") || it == "get 21" }, "${link.events}")
+        assertTrue(link.writes.isEmpty())
+        assertEquals(user(161), f.slot)
+    }
+
     @Test fun aTapDuringAVisitWins() = runTest {
         val f = HubFixture(this, quiet = MutableStateFlow(true))
         val link = f.fiio(melody)

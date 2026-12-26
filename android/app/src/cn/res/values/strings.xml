@@ -88,6 +88,8 @@
     <string name="dac_import_not_exact">DAC 中的这组 EQ 使用了 Contour 无法精确编辑的滤波器，仅供查看。</string>
 
     <!-- What a failed USB operation says in a release (a review build shows the technical reason instead) -->
+    <!-- Only the FiiO Air Link on firmware 1.x: FiiO added the EQ in 2.2.0 -->
+    <string name="failure_old_firmware">此固件没有 EQ。请将 DAC 更新到 2.2.0 或更高版本。</string>
     <string name="failure_no_answer">DAC 没有响应。请重新插拔 DAC 后再试。</string>
     <string name="failure_mismatch">DAC 回读的内容与写入的不一致。请重新写入。</string>
     <string name="failure_gone">DAC 已被拔下或更换。请插上 DAC 后再试。</string>
@@ -397,9 +399,10 @@
     <string name="on_dac_simplified">已简化</string>
     <!-- On the EQ graph while ON DAC is held (preview of EQ simplified): the largest difference between the profile's curve and the curve the DAC plays. %1$s = dB with one decimal ("0.6") -->
     <string name="simplified_preview_max">最大偏差 %1$s dB</string>
-    <!-- Two settings rows at the foot of the Library (the label, OFF | ON beside it; HAPTIC FEEDBACK has four levels under it) -->
+    <!-- Three settings rows at the foot of the Library (the label, OFF | ON beside it; HAPTIC FEEDBACK has four levels under it) -->
     <string name="usb_attach_label">插上 DAC 时打开 Contour</string>
     <string name="haptics_label">触感反馈</string>
+    <string name="bypass_notice_label">停用频段时显示提示</string>
     <string name="switch_on">开</string>
     <string name="switch_off">关</string>
     <!-- The strength of HAPTIC FEEDBACK: OFF | LOW | MEDIUM | HIGH -->
@@ -469,7 +472,7 @@
     <!-- The same on a phone that has no alarm volume to set (a FiiO JM21 music player): FILTER is written with the music paused and the stream closed, so only a player that keeps playing stops it -->
     <string name="dac_not_set_not_quiet_no_alarm">设置失败：请关闭其他播放器，然后再更改 %1$s</string>
     <string name="dac_max_volume_send_first">设置失败：请先向 %1$s 发送一个配置</string>
-    <!-- The line under MAX VOLUME on the Protocol Micro's DAC page (a fixed cut under every profile, kept in the DAC) -->
+    <!-- The line under MAX VOLUME on the DAC page (a fixed cut under every profile, kept in the DAC) -->
     <string name="dac_max_volume_note">作用于所有配置 · 保存在 DAC 中</string>
     <!-- The factory reset row of the page -->
     <string name="dac_factory_reset">恢复出厂设置</string>
@@ -570,6 +573,10 @@
     <string name="value_range_preamp_whole">%1$s 至 %2$s dB，仅限整数 dB</string>
     <!-- %3$s = the step (1 or 0.1) -->
     <string name="value_range_preamp_step">%1$s 至 +%2$s dB，步进 %3$s</string>
+    <!-- A DAC that takes steps of more than 1 dB. %1$s = the lowest preamp (-30), %2$s = the highest (0), %3$s = the step (2) -->
+    <string name="value_range_preamp_steps">%1$s 至 %2$s dB，步长 %3$s dB</string>
+    <!-- Under the preamp field of such a DAC, when the typed value is saved rounded down. %1$s = the saved value with its unit, e.g. -8 dB, %2$s = the step (2) -->
+    <string name="value_saved_as_preamp_step">已保存为 %1$s：此 DAC 以 %2$s dB 为步长，因此 Contour 会向下取整（只会更小声，不会更响）。</string>
     <string name="value_enter_valid_number">请输入有效数字</string>
     <!-- Under the preamp field of a DAC that keeps whole dB, when the typed fraction is saved rounded down. %1$s = the saved value with its unit, e.g. -4 dB -->
     <string name="value_saved_as_whole_db">已保存为 %1$s：此 DAC 只保存整数 dB，因此 Contour 会向下取整（只会更小声，不会更响）。</string>
@@ -577,11 +584,11 @@
     <string name="value_sign">+/-</string>
     <string name="action_done">完成</string>
 
-    <!-- Sheet of a band (long press on its number) -->
-    <string name="band_title">频段 %1$d</string>
+    <!-- Holding a band's number: what a screen reader says it does, and the short line on the graph afterwards -->
     <string name="band_bypass">停用</string>
     <string name="band_enable">启用</string>
-    <string name="band_delete">删除</string>
+    <string name="band_bypassed_notice">频段 %1$d 已停用</string>
+    <string name="band_enabled_notice">频段 %1$d 已启用</string>
 
     <!-- Details of FAILED - HOLD TO RETRY (the reason follows as its own text) -->
     <string name="send_failed_title">写入失败</string>
@@ -803,6 +810,7 @@
     <string name="core_setting_on">开</string>
     <string name="core_setting_high">高</string>
     <string name="core_setting_low">低</string>
+    <string name="core_setting_medium">中</string>
     <!-- keep as is unless a Chinese term is standard -->
     <string name="core_setting_class_ab">AB 类</string>
     <!-- keep as is unless a Chinese term is standard -->
@@ -849,6 +857,13 @@
     <string name="core_setting_t_30min">30 分钟</string>
     <string name="core_setting_chinese">中文</string>
     <string name="core_setting_english">English</string>
+    <string name="core_setting_ldac">LDAC</string>
+    <string name="core_setting_aptx_adaptive">APTX ADAPTIVE</string>
+    <string name="core_setting_quality">音质优先</string>
+    <string name="core_setting_standard">标准</string>
+    <string name="core_setting_connection">连接优先</string>
+    <string name="core_setting_low_latency">低延迟</string>
+    <string name="core_setting_high_quality">高音质</string>
     <string name="core_setting_no_reply">无响应</string>
     <!-- Firmware line of the page header. %1$s = the version (1.2.0, or 2.20 on a DAC with a two-part version) -->
     <string name="core_setting_firmware">固件 %1$s</string>

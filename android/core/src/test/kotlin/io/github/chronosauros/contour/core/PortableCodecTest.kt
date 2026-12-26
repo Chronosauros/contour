@@ -17,7 +17,7 @@ class PortableCodecTest {
         assertEquals("0.00000012", Decimal.plain(1.2e-7, 0))
         assertEquals("-1.01", Decimal.fixed(-1.005, 2))
         assertEquals("10.00", Decimal.fixed(9.995, 2))
-        assertEquals(text, ApoText.fileText(profile, ShelfForm.Q))
+        assertEquals(text, ApoText.fileText(profile, DacDsp(ShelfForm.Q)))
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", hash("abc"))
         assertEquals("8a1dfad054e63ece4f20d5248bbdf4386a54fc20a36a9228a87b2283c93bda12", DeviceFit.contentKey(profile))
     }
@@ -33,10 +33,10 @@ class PortableCodecTest {
     }
 
     @Test fun response() {
-        assertEquals(-3, Preamp.auto(profile.bands, ShelfForm.Q))
+        assertEquals(-3, Preamp.auto(profile.bands, DacDsp(ShelfForm.Q)))
         val bands = profile.bands + profile.bands.single().copy(id = "s", type = FilterType.HIGH_SHELF, freqHz = 4000.0)
         for (form in ShelfForm.entries) {
-            val curve = Dsp.responseDb(bands, form)
+            val curve = Dsp.responseDb(bands, DacDsp(form))
             assertEquals(512, curve.size)
             val signature = hash(curve.joinToString(",") { (it * 100000).roundToInt().toString() })
             assertEquals(when (form) {

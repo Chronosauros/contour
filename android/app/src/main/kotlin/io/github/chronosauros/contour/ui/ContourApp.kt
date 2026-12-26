@@ -98,6 +98,7 @@ import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.model.create
 import io.github.chronosauros.contour.model.setArchived
+import io.github.chronosauros.contour.model.toggleBypass
 import io.github.chronosauros.contour.model.undo
 import io.github.chronosauros.contour.model.DacEditor
 import io.github.chronosauros.contour.model.ImportFile
@@ -116,7 +117,6 @@ import io.github.chronosauros.contour.ui.dac.DacScreen
 import io.github.chronosauros.contour.ui.dac.DacEdits
 import io.github.chronosauros.contour.ui.library.LibraryActions
 import io.github.chronosauros.contour.ui.library.LibraryScreen
-import io.github.chronosauros.contour.ui.sheets.BandSheet
 import io.github.chronosauros.contour.ui.sheets.EditSheet
 import io.github.chronosauros.contour.ui.sheets.FactoryResetSheet
 import io.github.chronosauros.contour.ui.sheets.NewProfileSheet
@@ -394,7 +394,14 @@ fun ContourApp(
             object : TuneActions {
                 override fun edit(id: String) { sender.leaveAb { sheet = Sheet.Edit(id) } }
                 override fun value(param: Param) { sender.leaveAb { sheet = Sheet.Value(param) } }
-                override fun band(index: Int) { sender.leaveAb { sheet = Sheet.BandActions(index) } }
+                override fun bypass(index: Int) {
+                    val p = model.current ?: return
+                    val b = p.bands.getOrNull(index) ?: return
+                    sender.leaveAb {
+                        val enabled = model.toggleBypass(p.id, index, b.id) ?: return@leaveAb
+                        if (BypassNotice.isOn(context)) model.showOnGraph(UiText.res(if (enabled) R.string.band_enabled_notice else R.string.band_bypassed_notice, index + 1))
+                    }
+                }
                 override fun sendDetails() { sheet = Sheet.SendFailure(sender.failure) }
                 override fun service() { if (Proven.channel == BuildChannel.PERF) sender.leaveAb { service = true } } // the service screen is a review tool: a release has no long-press
             }
@@ -576,7 +583,6 @@ fun ContourApp(
                 pickedFile = pickedFile, onFileRead = { pickedFile = null },
                 onPickFile = { picker.launch(arrayOf("text/plain", "application/octet-stream", "*/*")) })
             is Sheet.Value -> ValueSheet(model, s.param, close)
-            is Sheet.BandActions -> BandSheet(model, s.index, close)
             is Sheet.SendFailure -> SendFailureSheet(s.reason, close)
             is Sheet.Report -> {
                 val dac = s.dac

@@ -90,8 +90,8 @@ class Kt0231hTest {
     }
 
     @Test fun exactLayoutAndRead() = exercise {
-        assertEquals(Stage.BETA, model.record.stage)
-        assertTrue(model.requiresTesterWatch && model.record.tested.hardwareProofs.isEmpty())
+        assertEquals(Stage.STABLE, model.record.stage)
+        assertTrue(!model.requiresTesterWatch && model.record.tested.hardwareProofs.isNotEmpty())
         assertEquals("KT0231H HIFI Audio", model.productName)
         assertEquals("KT0231H", model.registers.name)
         assertEquals(0x4f, model.registers.writeAck)

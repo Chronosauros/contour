@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.DeviceCapabilities
 import io.github.chronosauros.contour.core.Dsp
-import io.github.chronosauros.contour.core.ShelfForm
+import io.github.chronosauros.contour.core.DacDsp
 import io.github.chronosauros.contour.ui.Palette
 import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.kit.GRID_F
@@ -74,7 +74,7 @@ internal fun animatedRange(target: PlotRange, dragging: Boolean = false): State<
 }
 
 // Only numbered nodes need an exact centre grid. Dots follow the sampled line.
-internal class NodeLevels(bands: List<Band>, form: ShelfForm, private val selected: Int, private val curve: DoubleArray?) {
+internal class NodeLevels(bands: List<Band>, dsp: DacDsp, private val selected: Int, private val curve: DoubleArray?) {
     private val dots = bands.size > NUMBERED_BANDS
     val db = DoubleArray(bands.size)
 
@@ -84,13 +84,13 @@ internal class NodeLevels(bands: List<Band>, form: ShelfForm, private val select
         } else {
             val centres = if (dots) doubleArrayOf(bands.getOrNull(selected)?.freqHz ?: Dsp.FMIN)
                 else DoubleArray(bands.size) { bands[it].freqHz }
-            val exact = runCatching { Dsp.responseDb(bands, form, Dsp.FreqGrid(centres)) }.getOrNull()
+            val exact = runCatching { Dsp.responseDb(bands, dsp, Dsp.FreqGrid(centres)) }.getOrNull()
             for (i in bands.indices) {
                 if (dots && i != selected) continue // The curve already covers every dot in the range.
                 val band = bands[i]
                 db[i] = exact?.get(if (dots) 0 else i) ?: interpolate(band) { it }
                 if (!band.enabled) {
-                    val own = runCatching { Dsp.bandDb(band, form, Dsp.FreqGrid(doubleArrayOf(band.freqHz)))[0] }.getOrNull()
+                    val own = runCatching { Dsp.bandDb(band, dsp, Dsp.FreqGrid(doubleArrayOf(band.freqHz)))[0] }.getOrNull()
                     db[i] += own?.takeIf { it.isFinite() } ?: band.gainDb
                 }
             }

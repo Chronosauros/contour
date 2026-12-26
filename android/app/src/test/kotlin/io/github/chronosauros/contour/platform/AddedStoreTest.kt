@@ -37,7 +37,8 @@ class AddedStoreTest {
         val prior = AddedDacs.list()
         try {
             val file = folder.newFile()
-            val catalog = realCatalog()
+            // The PJ3 is put back in the Beta, so the two channels prune different rows.
+            val catalog = betaCatalog()
             val usb = catalog.record("jcally-pj3").transports.first().usb!!
             val a = AddedDac(AddedDac.Kind.KT_MICRO, 1, 2, "A/B", 8)
             val b = a.copy(vid = usb.vid, pid = usb.pid, name = usb.productName!!, designRateHz = 24000)

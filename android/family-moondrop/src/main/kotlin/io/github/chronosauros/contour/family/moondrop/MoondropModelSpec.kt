@@ -1,5 +1,7 @@
 package io.github.chronosauros.contour.family.moondrop
 
+import io.github.chronosauros.contour.core.DacDsp
+import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.ShelfForm
 
@@ -16,6 +18,9 @@ interface MoondropModelSpec {
     val maxQ: Double
     val shelfQScale: Double
     val shelfForm: ShelfForm
+    /** The rate the DAC computes its filters at while a phone plays ([DacDsp]), for the graph and AUTO only. */
+    val curveRateHz: Double get() = Dsp.FS
+    val dsp: DacDsp get() = DacDsp(shelfForm, curveRateHz)
     val minFrequencyHz: Double
     val maxFrequencyHz: Double
     val preGainMinDb: Double

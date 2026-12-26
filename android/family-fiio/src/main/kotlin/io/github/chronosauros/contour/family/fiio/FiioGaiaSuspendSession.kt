@@ -283,7 +283,7 @@ class FiioGaiaSuspendSession(
         val ss = slotByte(slot)
         val presetId = requireNotNull(bt.presetIds[slot])
         // the plan uses GAIA limits and the common register codec; its frames are USB frames and are not used, its registers are
-        val plan = codec.planOnExplicitSend(profile.copy(bands = codec.padToDeviceCount(profile.bands), preampDb = profile.effectivePreampDb(config.shelfForm)), slot, true)
+        val plan = codec.planOnExplicitSend(profile.copy(bands = codec.padToDeviceCount(profile.bands), preampDb = profile.effectivePreampDb(config.dsp)), slot, true)
         val expected = plan.expected
         require(expected.count == GaiaCodec.BANDS) { "Planned ${expected.count} bands; the unit holds ${GaiaCodec.BANDS} per slot" }
         val bands = expected.bands.sortedBy { it.index }.map { GaiaBand(ss, it.index, it.gainTenths, it.frequencyHz, it.qHundredths, btType(it.typeCode)) }

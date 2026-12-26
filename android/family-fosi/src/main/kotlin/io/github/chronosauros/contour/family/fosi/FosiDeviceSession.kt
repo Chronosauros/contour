@@ -106,7 +106,7 @@ internal class FosiDeviceSession(private val device: FosiBoundDevice, link: Repo
         // Match the editor's tolerance for the single measured shelf Q (0.70, 0.707, 0.71, 0.72).
         if (active.bands.any { it.type.isShelf && kotlin.math.abs(it.q - device.shelfWantedQ) > 0.011 })
             return WritePlan.Rejected(listOf("DS3 shelves require Q ${device.shelfWantedQ}"))
-        val db = active.effectivePreampDb(ShelfForm.Q)
+        val db = active.effectivePreampDb(device.record.peq.acoustic.dsp(ShelfForm.Q))
         val gain = FosiCodec.gainRegister(db)
         if (!db.isFinite() || gain !in FosiCodec.gainFloor(device)..device.preampMaxDb)
             return WritePlan.Rejected(listOf("DS3 overall gain outside range"))

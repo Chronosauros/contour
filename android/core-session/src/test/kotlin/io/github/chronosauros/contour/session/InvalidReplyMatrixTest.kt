@@ -53,9 +53,13 @@ class InvalidReplyMatrixTest {
         for (input in listOf(Input.INVALID, Input.DIFFERENT)) {
             val actual = trial(field, input, cut)
             assertEquals(normal.take(cut + 1).map { it.frame }, actual.take(cut + 1).map { it.frame })
-            assertTrue(actual.drop(cut + 1).none { it.mutation }, "Mutation after bad readback")
+            // the Max sends a readback that differs whole once more (a measured difference); never after an unusable reply
+            val after = if (resends(field, input)) normal.count { it.mutation } else 0
+            assertEquals(after, actual.drop(cut + 1).count { it.mutation }, "Mutation after bad readback")
         }
     }
+
+    private fun resends(field: Field, input: Input) = field == Field.MAX_TYPE && input == Input.DIFFERENT
 
     private suspend fun TestScope.trial(field: Field, input: Input, cut: Int = -1): List<Transfer> {
         val route = InterruptionRoute(field.id)
@@ -118,7 +122,8 @@ class InvalidReplyMatrixTest {
             }
             assertTrue(injected.isNotEmpty())
             val rejectedByMatcher = field == Field.DAWN_TYPE && input == Input.INVALID
-            assertEquals(if (field == Field.ENABLE && input == Input.DIFFERENT) 2 else 1, injected.size)
+            // the Max's resend reads band 0 twice more: the slot request and the band share their bytes
+            assertEquals(if (field == Field.ENABLE && input == Input.DIFFERENT) 2 else if (resends(field, input)) 3 else 1, injected.size)
             assertTrue(injected.all { it.replied != rejectedByMatcher })
             assertFalse(f.hub.uiState.value.verification is VerificationResult.Verified)
             if (input == Input.DIFFERENT) {

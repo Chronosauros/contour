@@ -16,7 +16,8 @@ DUSK-SP and MAY use gen 1.
   Its shelf Q register carries intended Q times sqrt(2). Only Dawn has
   evidence for Q30 wrapping and the fallback for an undefined slope.
 - MiniSession reads slot 7 from band replies. No slot or global gain
-  command. Design from rounded registers, reject signed Q30 overflow.
+  command. Design from rounded registers, never send signed Q30 overflow:
+  a boosted high shelf goes out as the low shelf of the same curve.
   The wire slope is known, acoustic execution is unknown.
 - On Mini lower pre-gain first. Raise it only after checking bytes 7..35
   of all bands. Compare before saving and verify again after both saves.

@@ -2,6 +2,8 @@ package io.github.chronosauros.contour.device
 
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.Dsp
+import io.github.chronosauros.contour.core.FilterType
+import io.github.chronosauros.contour.core.isPass
 import io.github.chronosauros.contour.core.Profile
 
 interface BoundDevice {
@@ -12,6 +14,8 @@ interface BoundDevice {
     val selectableStockSlots: Set<Int> get() = emptySet()
     /** The vendor app that sets UAC 2.0, when this USB identity takes no EQ because of its UAC mode. */
     val uac2Control: String? get() = null
+    /** A/B's B writes a LOW or HIGH PASS as a PEAK at 0 dB. Without it an EQ with a pass filter has no A/B. */
+    val abFlattensPass: Boolean get() = false
 }
 
 /** Resolve the concrete enumeration before classifying a frame or opening a session. */
@@ -109,7 +113,8 @@ sealed interface VerificationResult {
     data object UnverifiedTempRam : VerificationResult
 }
 
-data class TempResult(val framesSent: Int)
+/** [readBack]: the DAC was asked for every band that left and answered with it. */
+data class TempResult(val framesSent: Int, val readBack: Boolean = false)
 data class ProbeResult(val family: FamilyId, val summary: String, val frames: List<LogEntry>)
 
 data class RestoreSetting(val id: String, val label: String, val value: Int)
@@ -155,6 +160,11 @@ fun Profile.forDeviceWrite(): Profile? {
 /** A/B changes only active gains from the last read. A full RAM curve is a separate operation. */
 interface RamComparisonWriter {
     @GuardedWrite suspend fun writeComparison(target: List<Band>): TempResult
+}
+
+/** The B of RAM A/B: every gain of [this] at 0 dB. A pass filter has no gain that would flatten it, so it becomes a PEAK. */
+fun List<Band>.flattened(): List<Band> = map {
+    if (it.enabled) it.copy(type = if (it.type.isPass) FilterType.PEAK else it.type, gainDb = 0.0) else it
 }
 
 interface SlotNameWriter {

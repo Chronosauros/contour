@@ -42,6 +42,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -74,7 +77,8 @@ import io.github.chronosauros.contour.model.Link
 interface TuneActions {
     fun edit(id: String)
     fun value(param: Param)
-    fun band(index: Int)
+    /** A band was held: switch its bypass. */
+    fun bypass(index: Int)
     fun sendDetails()
     fun service()
 }
@@ -234,11 +238,14 @@ private fun TuneControls(
                 // never skipped (all three rows were recomposed on each step of a drag instead of the one being dragged).
                 val caps = model.protocol.caps
                 val scales = remember(caps, b.type) { BAND_PARAMS.map { it.scaleFor(caps, b.type)!! } }
+                // On a DAC whose Q range follows the frequency (the Air Link) only the Q row gets a new scale while FREQ is dragged; everywhere else the range never changes.
+                val qRange = caps.qRange(b.type, b.freqHz)
+                val qScale = remember(caps, b.type, qRange) { Param.Q.scaleFor(caps, b.type, b.freqHz)!! }
                 // ids, not this pass's profile and band objects: a callback that holds those is a new one on every step of a drag, and its row is never skipped
                 val profileId = p.id
                 val bandId = b.id
                 BAND_PARAMS.forEachIndexed { k, param ->
-                    ParamRow(param, param.of(b), enabled = bandsEnabled, scale = scales[k], onTap = { actions.value(param) },
+                    ParamRow(param, param.of(b), enabled = bandsEnabled, scale = if (param == Param.Q) qScale else scales[k], onTap = { actions.value(param) },
                         gainStep = if (param == Param.GAIN && b.type == FilterType.HIGH_SHELF) model.protocol.highShelfStepDb else null,
                         locked = b.type.isPass && param == Param.GAIN, bandId = bandId) { v ->
                         if (!sender.bypassed && !sender.abBusy)
@@ -255,7 +262,7 @@ private fun TuneControls(
         }
         p.preampDb?.let { db ->
             if (!model.protocol.preampFits(p.bands, db)) {
-                Text(stringResource(R.string.tune_preamp_outside_range, UiText.Core(model.protocol.preampLabel).asString(), Param.PREAMP.number(db, model.protocol.preampStep == 1.0)), color = pal.textDim, style = Type.small)
+                Text(stringResource(R.string.tune_preamp_outside_range, UiText.Core(model.protocol.preampLabel).asString(), Param.PREAMP.number(db, model.protocol.preampStep >= 1.0)), color = pal.textDim, style = Type.small)
             }
         }
         // Keep the blocked-send reason and DAC notices above the fixed slot row and send button.
@@ -330,6 +337,7 @@ private fun GraphNotice(model: AppModel, modifier: Modifier) {
             .clip(RoundedCornerShape(Radii.L))
             .background(pal.surface2.copy(alpha = 0.85f))
             .padding(horizontal = 12.dp, vertical = 6.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite } // a screen reader reads it when it appears
             .testTag("graph_notice"),
     )
 }

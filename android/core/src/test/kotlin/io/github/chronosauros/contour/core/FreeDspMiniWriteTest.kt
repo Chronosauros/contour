@@ -372,7 +372,11 @@ class FreeDspMiniWriteTest {
         assertEquals("Moondrop FreeDSP Mini band 1 cannot be represented safely. Reduce the boost, raise the shelf frequency or adjust Q.", blocked)
         val hs = Band("e", FilterType.HIGH_SHELF, 5000.0, 6.0, 0.7)
         assertEquals(listOf(blocked), FreeDspMiniCodec.issues(mini, listOf(hs)))
-        assertEquals(listOf(blocked), TestDac.FREEDSP_MINI.issues(profile(listOf(hs)).copy(preampDb = -6.0)))
+        // the app sends the same curve as a low shelf cut and the pre-gain raised by the boost, where the pre-gain has that room
+        assertEquals(emptyList(), TestDac.FREEDSP_MINI.issues(profile(listOf(hs)).copy(preampDb = -6.0)))
+        assertEquals(listOf("Preamp -5 dB needs device preamp 1 dB (HIGH SHELF adjustment +6 dB), outside -30..0 dB range"), TestDac.FREEDSP_MINI.issues(profile(listOf(hs)).copy(preampDb = -5.0)))
+        val out = FreeDspMiniCodec.outgoing(listOf(hs, hs.copy(id = "off", enabled = false), hs.copy(id = "cut", gainDb = -6.0)))
+        assertEquals(listOf(FilterType.LOW_SHELF, FilterType.HIGH_SHELF, FilterType.HIGH_SHELF), out.bands.map { it.type }); assertEquals(-6.0, out.bands[0].gainDb); assertEquals(6.0, out.levelDb)
         val unit = MiniUnit()
         assertFailsWith<IllegalArgumentException> { session(unit).writeMini(listOf(hs), explicitHold = true, preGainDb = -6.0) }
         assertEquals(emptyList(), unit.sent.map { hx(it) }, "zero I/O"); assertEquals(0, unit.guards)

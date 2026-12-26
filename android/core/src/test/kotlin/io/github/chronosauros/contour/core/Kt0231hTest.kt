@@ -239,22 +239,22 @@ class Kt0231hTest {
         assertNull(AddedDacs.templateFor(textRead, plan(), name, 0x1132, ktRateTester = true))
     }
 
-    @Test fun `release leaves the PJ3 report only, and the other product ids of the group keep their refusal`() {
-        // the switch off: read as text, no band, no register above 0x2F asked (the text read off too), TEST EQ and ADD refused, an entry stored before is no target
+    @Test fun `a foreign name on the PJ3's number gets no test and no ADD in the release, and the other product ids of the group keep their refusal`() {
+        // the PJ3's map goes with its number, so it is read, but TEST EQ and ADD need the exact USB name and an entry stored under another one is no target
         Proven.releaseChannel = ReleaseChannel.RELEASE
-        val off = plan(textRead = false); val unit = pj3()
-        val read = UnknownRead.read(off, unit)
-        assertTrue(read.answered); assertTrue(read.bands.isEmpty()); assertFalse(read.complete); assertNull(read.bandCount)
-        assertTrue(unit.frames.indices.none { unit.reg(it) in 0x34..0x40 }, "no register of 0x34-0x40 is asked")
-        assertTrue(read.notes.any { it.contains("hold text") }, read.notes.toString())
-        assertEquals(UnknownTest.KT_OTHER_LAYOUT, UnknownTest.offer(read, off, name, 0x1132))
-        assertNull(AddedDacs.templateFor(read, off, name, 0x1132, ktRateTester = true))
-        val out = UnknownTest.run(tap, off, unit, MemoryStore(), name, 0x1132)
-        assertEquals(UnknownTest.Status.SKIPPED, out.status); assertTrue(unit.written.isEmpty())
-        for (probe in listOf(false, true)) assertNull(TestDac.forAdded(added(), ktRateTester = probe, kt3016Tester = true), "never a target: probe $probe")
-        assertNull(KtDesignRates.rateFor(0x31B2, 0x1132, name, emptyList(), ktRateTester = true, kt3016Tester = true))
-        assertNull(TestDac.ofRecord("jcally-pj3"))
-        assertNull(KtFixtures.find(0x31B2, 0x1132, name))
+        val foreign = "Kiwi Ears Chorus"
+        val plan = plan(textRead = false); val unit = pj3()
+        val read = UnknownRead.read(plan, unit)
+        assertEquals(UnknownTest.KT_OTHER_LAYOUT, UnknownTest.offer(read, plan, foreign, 0x1132))
+        assertNull(AddedDacs.templateFor(read, plan, foreign, 0x1132, ktRateTester = true))
+        val out = UnknownTest.run(tap, plan, unit, MemoryStore(), foreign, 0x1132)
+        assertEquals(UnknownTest.Status.SKIPPED, out.status); assertTrue(unit.written.isEmpty() && unit.saves == 0)
+        for (probe in listOf(false, true)) assertNull(TestDac.forAdded(added().copy(name = foreign), ktRateTester = probe, kt3016Tester = true), "never a target: probe $probe")
+        assertNull(KtDesignRates.rateFor(0x31B2, 0x1132, foreign, emptyList(), ktRateTester = true, kt3016Tester = true))
+        // The record itself is stable: the DAC is in the release, writable and without tester watch.
+        val released = assertNotNull(TestDac.ofRecord("jcally-pj3"))
+        assertTrue(!released.underTest && !released.readOnly)
+        assertNotNull(KtFixtures.find(0x31B2, 0x1132, name))
         Proven.releaseChannel = ReleaseChannel.BETA
         // 31B2:3006 and the others of the group, with the PJ3's switch on: as today, even with the text read on 0x40 is never asked
         for (pid in listOf(0x3006, 0x3001, 0x3030)) {
@@ -271,29 +271,25 @@ class Kt0231hTest {
         assertEquals(KtRegisterMap.kt0231h, plan().ktMap); assertNull(plan(pid = 0x0111).ktMap)
     }
 
-    @Test fun knownRecordWinsAndChannelsReevaluateVisibility() {
+    @Test fun knownRecordWinsInEveryChannel() {
         val usb = added()
-        for (channel in listOf(ReleaseChannel.BETA, ReleaseChannel.REVIEW)) Proven.asReleaseChannel(channel) {
+        for (channel in ReleaseChannel.entries) Proven.asReleaseChannel(channel) {
             val t = assertNotNull(TestDac.findDevice(usb.vid, usb.pid, name))
             assertEquals("jcally-pj3", TestDac.recordIdOf(t))
-            assertTrue(t.underTest && !t.isTest && !t.readOnly && !t.hasPreamp)
+            assertTrue(!t.underTest && !t.isTest && !t.readOnly && !t.hasPreamp)
             val model = requireNotNull(t.ktMicro)
-            assertFalse(model.hardwareVerified)
+            assertTrue(model.hardwareVerified)
             assertEquals(model, KtFixtures.find(usb.vid, usb.pid, name))
             assertNull(model.globalGainUserSteps)
             assertTrue(model.saveOnSend && model.testerWrite)
             assertEquals(0x34, t.settings.single().writeCommand)
+            // Nobody has tried the EQ switch alone: only a review build offers the tap.
+            assertEquals(channel == ReleaseChannel.REVIEW, t.settings.single().writeEnabled)
             assertNull(TestDac.findDevice(usb.vid, usb.pid, "Kiwi Ears Chorus"))
             val read = UnknownRead.read(plan(), pj3())
             assertNull(AddedDacs.templateFor(read, plan(), name, usb.pid))
             assertEquals(UnknownTest.KT_OTHER_LAYOUT, UnknownTest.offer(read, plan(), "Kiwi Ears Chorus", usb.pid))
             assertNull(TestDac.forAdded(usb.copy(name = "Kiwi Ears Chorus")))
-            Proven.asReleaseChannel(ReleaseChannel.RELEASE) {
-                assertNull(editorsFor().find("jcally-pj3"))
-                assertFalse(model.testerWrite)
-                assertNull(TestDac.findDevice(usb.vid, usb.pid, name))
-                assertNull(TestDac.recordIdOf(t))
-            }
         }
     }
 

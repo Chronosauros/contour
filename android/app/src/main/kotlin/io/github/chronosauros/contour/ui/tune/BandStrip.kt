@@ -69,9 +69,9 @@ internal data class BandFlags(val enabled: List<Boolean>) {
 /**
  * The bands 1..N and then "+" and "-" in one well like PEAK / USER: the chosen band on the orange pill, 20 sp numbers,
  * 36 dp cells that scroll when they do not fit, "+" and "-" pinned at the well's right end so they stay in reach
- * whatever the band count. Tap = select; tap on the selected band, or a long press on any, = BYPASS / ENABLE / DELETE
- * sheet; "-" = delete the selected band (UNDO brings it back). A bypassed band is an outline (accent when chosen) -
- * like its ring on the graph.
+ * whatever the band count. Tap = select; a long press on any band selects it and switches its bypass on or off;
+ * "-" = delete the selected band (UNDO brings it back). A bypassed band is an outline (accent when chosen) - like its
+ * ring on the graph.
  */
 @Composable
 internal fun BandStrip(model: AppModel, bands: BandFlags, actions: TuneActions, enabled: Boolean) {
@@ -119,6 +119,8 @@ private fun BandNumbers(model: AppModel, bands: BandFlags, actions: TuneActions,
     val atState = animateFloatAsState(model.selectedBand.toFloat(), label = "band")
     val at by atState
     SegmentTravel(atState, model.selectedBand)
+    val bypassAction = stringResource(R.string.band_bypass)
+    val enableAction = stringResource(R.string.band_enable)
     val selEnabled = bands.enabled.getOrNull(model.selectedBand) == true
     Box(
         modifier
@@ -147,9 +149,11 @@ private fun BandNumbers(model: AppModel, bands: BandFlags, actions: TuneActions,
                         .pressStart(enabled) { if (!sel) haptics.segPress(atState, i) }
                         .combinedClickable(
                             enabled = enabled,
-                            // a first tap selects (the pair starts at the press, [pressStart]); a tap on the band that is already selected opens its sheet
-                            onClick = { if (sel) { haptics.tap(); actions.band(i) } else { haptics.segCommit(atState, i); model.selectBand(i) } },
-                            onLongClick = { haptics.longPress(); if (!sel) haptics.segCommit(atState, i); model.selectBand(i); actions.band(i) },
+                            // a first tap selects (the pair starts at the press, [pressStart]); a tap on the band that is already selected does nothing
+                            onClick = { if (!sel) { haptics.segCommit(atState, i); model.selectBand(i) } },
+                            // what a screen reader says holding does
+                            onLongClickLabel = if (on) bypassAction else enableAction,
+                            onLongClick = { haptics.longPress(); if (!sel) haptics.segCommit(atState, i); model.selectBand(i); actions.bypass(i) },
                         )
                         .testTag("chip_${i + 1}"),
                     contentAlignment = Alignment.Center,

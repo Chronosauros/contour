@@ -62,11 +62,11 @@ enum class Param(@StringRes val labelRes: Int, val unit: String, val scale: Scal
     }
 
     /** Slider scale adjusted to the connected DAC's ranges. */
-    fun scaleFor(caps: DeviceCapabilities, type: FilterType? = null): Scale? = when (this) {
+    fun scaleFor(caps: DeviceCapabilities, type: FilterType? = null, freqHz: Double? = null): Scale? = when (this) {
         FREQ -> Scale.FREQ.bounded(caps.freqMinHz, caps.freqMaxHz)
         // a shelf of a DAC that was measured narrower (caps.shelfLimits) gets its own range; every other band and DAC keeps the device range
         GAIN -> if (type != null && type.isShelf && caps.shelfLimits != null) caps.gainRange(type).let { Scale.GAIN.bounded(it.start, it.endInclusive) } else Scale.GAIN.bounded(caps.gainMinDb, caps.gainMaxDb)
-        Q -> if (type != null) caps.qRange(type).let { Scale.Q.bounded(it.start, it.endInclusive) } else Scale.Q.bounded(caps.qMin, caps.qMax)
+        Q -> if (type != null) caps.qRange(type, freqHz).let { Scale.Q.bounded(it.start, it.endInclusive) } else Scale.Q.bounded(caps.qMin, caps.qMax)
         PREAMP -> null
     }
 
@@ -74,12 +74,12 @@ enum class Param(@StringRes val labelRes: Int, val unit: String, val scale: Scal
      * Typed text -> the stored value, null if not a number. FREQ and GAIN are clamped and quantized to the device range; a typed Q is only clamped:
      * it keeps the precision the user typed (0.707 stays 0.707) until the family codec builds the register value.
      */
-    fun parse(text: String, caps: DeviceCapabilities? = null, type: FilterType? = null): Double? {
+    fun parse(text: String, caps: DeviceCapabilities? = null, type: FilterType? = null, freqHz: Double? = null): Double? {
         val v = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
         return when (this) {
             PREAMP -> io.github.chronosauros.contour.core.Preamp.floorTo(v) // range-checked by AppModel.setPreamp (device range minus HS gains), never clamped
             else -> {
-                val s = if (caps == null) scale!! else scaleFor(caps, type)!!
+                val s = if (caps == null) scale!! else scaleFor(caps, type, freqHz)!!
                 if (this == Q) v.coerceIn(s.min, s.max) else s.quantize(v.coerceIn(s.min, s.max))
             }
         }

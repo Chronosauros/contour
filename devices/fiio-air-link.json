@@ -4,26 +4,24 @@
   "shortName": null,
   "vendor": "FiiO",
   "usbMetadata": {
-    "hidInterface": "unknown",
+    "hidInterface": 0,
     "recognisedBy": "findDevice",
     "listOrder": 33,
     "altIds": [
-      { "listOrder": 36, "note": "the Air Link on firmware 2.3.0 (issue 56): another PID, the same exact USB name, a different HID layout - Output 7 AND Input 7 of 64 bytes in one collection, no Input 8 or 9; the reply rule of FiioConfig.replyOnCollectionInputs reads the descriptor and takes the replies on Input 7 there" }
+      {
+        "listOrder": 36,
+        "writes": false,
+        "note": "firmware 1.x (issue 17 and the owner's unit on 1.4.0): the same exact USB name, no EQ. FiiO's own tool shows none for this PID. Contour says so and sends no frame."
+      }
     ],
     "notes": [
-      "identity from two web reports (contoureq.app/add) of https://github.com/Chronosauros/contour/issues/17, identical: VID 0x2972, PID 0x0158, USB product name exactly \"FIIO Air Link\", firmware 1.4.0; the reporter says the PEQ works in FiiO's own app. Found by VID, PID and that exact name (findDevice); no other FiiO record has this PID",
-      "HID layout of both reports of 0x0158 (vendor page 0xFF00; the web probe's byte counts are data bytes, reportSize x reportCount / 8, so the report ID is not in them): collection A, usage 0x0001: Input 2 and Input 6 of 62 bytes, Output 1 and Output 5 of 254 bytes, Feature 3 and Feature 4 of 62 bytes; collection B, usage 0x0003: Input 8 and Input 9 of 446 bytes and Output 7 of 446 bytes. There is NO Input 7 (under 0x0158)",
-      "firmware 2.3.0, USB 2972:4033 (usb.altIds; two reports of https://github.com/Chronosauros/contour/issues/56 from one tester, one from the web page, one from Contour 1.9.2 on a Samsung SM-S731W, Android 17; the USB name is the same exact \"FIIO Air Link\", the maker string \"Qualcomm\", bcdDevice 31.55). HID interface 0 (interrupt IN 0x81 and OUT 0x01, 64 bytes each) declares, on vendor page 0xFF00: collection usage 0x0001: Output 1 (62 data bytes), Output 5 (254), Input 2 (16), Input 6 (12), Feature 3 and 4 (62); collection usage 0x0003: Output 7 AND Input 7, 64 data bytes each (65 with the ID); a third collection: Feature 0x20 (255). Interface 1 is a consumer-control HID (reports 0x11-0x16, no vendor page). So under 0x4033 the FiiO frame channel is the standard one: report 7 both ways in one collection, and the replies of replyOnCollectionInputs come on Input 7 (the descriptor decides; Input 8 and 9 do not exist there). FiiO says the Air Link has PEQ from firmware 2.2.0 (https://fiio.com/newsinfo/1144499.html). devicePEQ (checked at f4630d2e, 2026-11-27, v0.22) has the same entry \"FIIO Air Link\" as at the pin (no reportId, so its default report 7; no PID and no firmware anywhere, it picks the entry by the USB name) and its input handler takes any input report. No frame of this unit was ever exchanged: probe.frames is empty in both reports of issue 56",
-      "transport: the FiiO frame protocol is sent on Output 7 (devicePEQ's default report 7, research/protocol/devicepeq-ref/usbDeviceConfig.js entry \"FIIO Air Link\", fiioUsbHidHandler.js). Every other FiiO record needs Input and Output 7 in one collection; this one has Output 7 only, so Contour opens it by Output 7 with the Input reports of Output 7's own collection (Input 8 and 9) and takes a reply on either (FiioConfig.replyOnCollectionInputs, set in FiioAirLink.CONFIG). devicePEQ's input handler also takes any input report. Which of Input 8 and 9 answers is NOT known: the reports carry no frames",
-      "hidInterface: the interface number is not in the reports. HidTransport scans every HID interface by its report descriptor and uses the one that qualifies, so the number is read nowhere; it stays \"unknown\"",
-      "OUT path not known: the frame goes out padded to the descriptor's Output 7 size (447 bytes with the ID) through an interrupt OUT endpoint when one is big enough, else HID SET_REPORT (the code's usual choice); not seen on a unit",
-      "no protocol frame was ever exchanged with this unit: issue 17 has none (probe.frames empty). The frames are the FiiO ones devicePEQ sends to the KA15 and K13 R2R; nothing of this unit is measured",
-      "ranges: devicePEQ gives peq10Band12dBWideAllFilters (10 bands, -24..+12 dB, Q 0.1-10, all FiiO filter types). Contour offers a subset: PEAK, LOW SHELF and HIGH SHELF at -12..+12 dB, Q written as it is (devicePEQ's handler writes Q x 100 with no compensation for this entry; shelfQScale and peakQScale 1.0); BAND PASS, LOW PASS, HIGH PASS and ALL PASS are held. None of the KA15's, JIEZI's or K13 R2R's measured values (register offsets, Q scales) is assumed here",
-      "preamp: devicePEQ writes the global gain in tenths of a dB; whole dB only here, because a fractional preamp reset the KA15 during a send. The register offset is not known (the KA15 measured 12 dB, the K13 R2R 0): 0 is taken, which the generator ties to the preamp range: -12..+12 dB equals the band gain range (a +12 dB preamp is offered; AUTO and a profile never need it)",
-      "slots: devicePEQ contradicts itself: firstWritableEQSlot 7 with maxWritableEQSlots 3 (slots 7, 8, 9: the KA15's hardware-confirmed user slots) while its availableSlots label 4 as USER1 and 7 as Hip-hop (the pattern of its KA17, Q7 and BT11 entries). On firmware 1.4.0 (this numbering) Contour writes only 8 and 9, which are user slots under both readings, and never 4 or 7 (firmware 2.3.0 numbers its user slots 160-162: the next note); the labels are devicePEQ's availableSlots, 11 is its disabledPresetId (Close EQ). A read that finds the unit on slot 4 or 7 reads it as a stock preset and writes nothing there",
-      "pacing: write gap 300 ms (the K13 R2R's, the same devicePEQ constraint group; no write echoes are assumed), 2000 ms after the flash save (the KA15's, the quieter choice), a silent output track kept on the DAC while the HID session runs (the KA15 stops answering without a stream; silence does no harm), probe gap 200 ms",
-      "never sent to this device: any frame before a unit has answered in a beta; the factory reset (command 0x21), the settings commands, rename (names \"none\"), USB AUDIO",
-      "slots on firmware 2.3.0 (2972:4033), 09.12.2026: the send of the Beta 1.9.6-test4 to slot 8 (devicePEQ's USER2) stopped twice at the slot check while FiiO Control showed the unit on Custom2 (Discord, the tester of issue 56); the Beta 1.9.6-test6 wrote the slot the unit was on and its unplug check read slot 161 after the replug. So this firmware numbers its user slots as the K13 R2R and JIEZI do: Custom1-3 = 160-162 (161 seen, 160 and 162 by that numbering). FiioAirLink.CONFIG writes the USER slot the DAC is on (8, 9 or 160-162) with no preset switch, and from a factory preset switches to 8, then 161; the record keeps devicePEQ's 8 and 9 for firmware 1.4.0, which nothing has confirmed"
+      "Found by VID, PID and the exact USB name \"FIIO Air Link\" (findDevice). 2972:4033 is firmware 2.x: issue 56 (2.3.0) and the owner's unit (2.2.0, then 2.3.0), bcdDevice 31.55 on all.",
+      "HID on 4033: interface 0, vendor page 0xFF00, Output 7 and Input 7 of 64 data bytes in one collection. On 0158: interface 1, Output 7 of 446 data bytes, Input 8 of 446 and Input 9 of 11, Input 6 of 12.",
+      "EQ switch 0x1A: while it reads 0 the unit stores an EQ and plays none of it. Contour turns it on with a send and a slot tap. FiiO's web tool shows no such row for the Air Link.",
+      "Slots: 0-6 presets, 160-162 USER1-3 (FiiO's web tool, script index-m5zBo1oj.js, read 2026-12-23). devicePEQ's numbers 7-9 do not apply. Bypass 11 is devicePEQ's Close EQ, never sent; Contour uses it to show that the EQ is off.",
+      "BAND PASS (type 3) is stored as type 255. A slot that holds a 255 is read with that band flat.",
+      "DAC page (FiiO's web tool, firmware 2.x): LED brightness 0x06 (0 to 10), LDAC mode 0x46 (1 quality, 2 standard, 3 connection), aptX Adaptive mode 0x45 (1 low latency, 2 high quality). Read on the owner's unit: 0x46 = 2, 0x45 = 2.",
+      "Never sent: the factory reset (0x21), rename, the other Bluetooth and codec settings."
     ]
   },
   "family": "fiio",
@@ -49,14 +47,12 @@
       "types": {
         "PEAK": 0,
         "LOW_SHELF": 1,
-        "HIGH_SHELF": 2
-      },
-      "heldTypes": {
-        "BAND_PASS": 3,
+        "HIGH_SHELF": 2,
         "LOW_PASS": 4,
         "HIGH_PASS": 5,
         "ALL_PASS": 6
       },
+      "heldTypes": {},
       "shelfQScale": 1.0,
       "shelfForm": "q",
       "peakQScale": 1.0,
@@ -70,19 +66,21 @@
       "present": true,
       "editable": true,
       "step": 0.1,
-      "registerOffsetDb": 0
+      "registerOffsetDb": 6
     },
     "origin": "unverified_template",
     "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/fiio-air-link.json#preamp. No new measurements."
   },
   "slots": {
     "user": [
-      8,
-      9
+      160,
+      161,
+      162
     ],
     "declaredWritable": [
-      8,
-      9
+      160,
+      161,
+      162
     ],
     "stock": [
       0,
@@ -91,8 +89,7 @@
       3,
       4,
       5,
-      6,
-      7
+      6
     ],
     "bypass": 11,
     "labels": {
@@ -100,12 +97,12 @@
       "1": "Pop",
       "2": "Rock",
       "3": "Dance",
-      "4": "USER1",
-      "5": "R&B",
-      "6": "Classic",
-      "7": "Hip-hop",
-      "8": "USER2",
-      "9": "USER3",
+      "4": "R&B",
+      "5": "Classic",
+      "6": "Hip-hop",
+      "160": "USER1",
+      "161": "USER2",
+      "162": "USER3",
       "11": "Close EQ"
     },
     "namesMode": "none"
@@ -155,33 +152,53 @@
     "bestGuessProductName": false,
     "codecBlockers": [],
     "evidenceCaveats": [
-      "The values are devicePEQ's entry for this name or a quieter choice; on firmware 2.3.0 (2972:4033) one owner's unit took a 10-band send from the Beta 1.9.6-test6, kept it over an unplug and played a PEAK at 1000 Hz by ear (issue 56, 09.12.2026). Nothing of 0158 (firmware 1.4.0) was ever written"
+      "devicePEQ's slots (7-9, 4 = USER1) and BAND PASS do not hold on firmware 2.2.0. Its range -24..+12 dB does."
     ]
   },
   "tested": {
-    "hardwareProofs": ["Issue #56, 2026-12-09, 1.9.6-test6, PID 4033: ten PEAK bands on USER 161 matched after replug."],
-    "date": "2026-12-09",
-    "firmware": "2.3.0 (USB 2972:4033, bcdDevice 31.55; as the tester of issue 56 gives it, not read by Contour). Firmware 1.4.0 (2972:0158, issue 17): nothing written",
-    "contour": "Contour Beta 1.9.6-test6 on the tester's Samsung SM-S731W (Android 17): an EQ send to Custom2 (slot 161), the unplug check with REPORT (issue 56, 09.12.2026 17:42 UTC) and a tone check by ear (Discord, 09.12.2026); the earlier Betas 1.9.4-test1 to 1.9.6-test4 stopped at the slot check",
-    "by": "community",
+    "hardwareProofs": [
+      "Issue #56, 2026-12-09, 1.9.6-test6, PID 4033: ten PEAK bands on USER 161 matched after replug.",
+      "2026-12-23-fiio-air-link-03-mac-fw2, PID 4033: ten bands on USER 160, all range edges read back equal."
+    ],
+    "date": "2026-12-25",
+    "firmware": "2.2.0 and 2.3.0 (USB 2972:4033, bcdDevice 31.55, read with 0x0B) on the owner's unit, each measured in full; 2.3.0 on the community tester's unit (issue 56)",
+    "contour": "wip/air-link: the bench tool with Contour's session code on the Mac, the app on a Nothing Phone A065. Community: Contour Beta 1.9.6-test6 (issue 56)",
     "rangesAccepted": {
-      "result": "partial",
-      "note": "One profile, not an edge test: 10 PEAK bands from 20 Hz to 14 kHz, gains from -12 dB (the lower edge) to +8.1 dB, Q 0.5 to 2, preamp -7 dB, written and read back equal before and after the unplug (issue 56). +12 dB, Q 0.1 and 10, the shelves and the preamp edges were not written on an Air Link"
+      "result": "pass",
+      "note": "Mac run 2026-12-23-fiio-air-link-03-mac-fw2: 20 and 20000 Hz, gain -24, -18.3, -12.1 and +12 dB, Q 0.1, 0.25, 3.33 and 10, preamp registers -24, -12, -7.5, 0 and +12 dB, PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS and ALL PASS read back equal. BAND PASS came back as type 255."
     },
     "acoustic": {
-      "result": "partial",
-      "note": "By ear only, on the tester's TWS earbuds over the Air Link: with one PEAK of 1000 Hz -12 dB Q 3 sent from the Beta, 1000 Hz was \"much quieter\" than 500 and 2000 Hz (Discord, 09.12.2026 19:18). Nothing measured; the Q of a band and the shelves are not compared with the drawn curve"
+      "result": "pass",
+      "note": "Runs 2026-12-25-fiio-air-link-14-mac-driver-fw220 (firmware 2.2.0) and -16-mac-fw230 (2.3.0), 48 kHz stream, both channels, 20 Hz to 20 kHz, heard through a RETRO NANO over LDAC: the registers Contour writes against the curve it draws, 20 standard EQs with every filter type, every range edge and the preamp from -30 to +6 dB, level included. Worst 0.12 dB on 2.2.0 and 0.25 dB on 2.3.0 (at the -30 dB preamp). Single takes at 19.0 to 19.4 kHz scatter up to 0.6 dB over LDAC with any EQ or none. The law behind the registers is the same on both: run -13-mac-law, 75 curves on 2.3.0 within 0.055 dB of it. SBC and aptX play the same EQ within 0.05 dB rms (run -15-mac-settings); the RETRO NANO takes no AAC and no aptX Adaptive, so those are not measured. The unit filters at the rate of the stream: at 44.1 kHz peaks and shelves stay within 0.4 dB and an 8 kHz LOW PASS is 8.7 dB steeper at 20 kHz, at 96 kHz a 16 kHz peak is 0.9 dB off and the LOW PASS 14 dB shallower at 20 kHz. Android plays 48 kHz. ALL PASS: flat within 0.01 dB, phase not measured. Distortion heard once on 23 Dec comes only in the first second after the Bluetooth link starts. Sent and played by a Nothing Phone (A065), firmware 2.3.0: run 2026-12-25-fiio-air-link, 18 standard EQs, worst 0.19 dB on both channels, and run 2026-12-26-fiio-air-link-17-phone-shelf-q, the shelves at the ends of the Q range, 0.05 dB. LDAC in CONNECTION mode cuts from about 18.8 kHz, QUALITY and STANDARD play flat to 20 kHz. The full series of 19 standard EQs on the Mac (run 2026-12-25-fiio-air-link, 26 Dec, in three parts), firmware 2.3.0: worst 0.19 dB on both channels, no clipping, no louder moment than +0.6 dB while one EQ replaces another."
     },
     "persistence": {
       "result": "pass",
-      "note": "Contour's unplug check on the tester's unit (Beta 1.9.6-test6, issue 56, 09.12.2026): the 10 bands and the -7 dB preamp sent were read back the same after the unplug, on slot 161 (replug.kept true)"
+      "note": "Nothing Phone (A065, wip/air-link), 2026-12-23, firmware 2.2.0: ten bands with all six types and a -13.5 dB preamp sent to USER3. After the unplug the Mac read the same bands, preamp, slot 162 and the EQ switch on. Issue 56, 2026-12-09, firmware 2.3.0: ten bands and the preamp read back the same after an unplug. Nothing Phone, 2026-12-26, firmware 2.3.0: the EQ, preamp, slot and settings the Mac wrote read the same after the move to the phone, and ten bands, a -13.5 dB preamp and the LED brightness sent by the phone read the same after 15 seconds without power. An unplug in the middle of a send (Mac, 2026-12-26, Contour's own frames, after 6 of 14 writes): the unit keeps every write at once, so it came back with bands of both EQs and the preamp muted to -80 dB, quiet and not loud. The app reads that as preamp -30 dB, and the next HOLD TO SEND put it right: the EQ heard within 0.24 dB of the graph."
     },
     "settings": {
-      "result": "not-run",
-      "note": "The record has no settings rows; Contour sends no settings frame to this unit."
+      "result": "pass",
+      "note": "Runs 2026-12-25-fiio-air-link-15-mac-settings (firmware 2.2.0) and -16-mac-fw230 (2.3.0): every value of LED brightness (0 to 10), LDAC mode (1 to 3) and aptX Adaptive mode (1, 2) written while a tone played, read back equal, no gap in the sound, the found values put back. Brightness, LDAC and aptX mode also written from a Nothing Phone under a tone. Left to FiiO's tool: Bluetooth name, codec list, pairing, LE Audio and work mode."
     },
-    "beyondVendor": "FiiO Control does the PEQ on this unit. Contour offers PEAK and both shelves with ten bands, -12 to +12 dB, Q 0.1-10 and the USER slot the unit is on; only the PEAK send above was confirmed on a unit",
-    "runs": []
+    "beyondVendor": "Contour cuts down to -24 dB where FiiO's tool stops at -12 dB, plays a PEAK at the frequency and width it draws, changes the EQ in silence, writes the cuts before the boosts because the filters have no headroom between them, and turns the unit's EQ on when it is off.",
+    "runs": [
+      "2026-12-23-fiio-air-link-01-mac",
+      "2026-12-23-fiio-air-link-02-phone-fw140",
+      "2026-12-23-fiio-air-link-03-mac-fw2",
+      "2026-12-23-fiio-air-link-05-mac-eqtest",
+      "2026-12-23-fiio-air-link-06-mac-switch",
+      "2026-12-23-fiio-air-link-07-mac-eqtest",
+      "2026-12-23-fiio-air-link-08-mac-eqtest",
+      "2026-12-23-fiio-air-link-09-mac-driver",
+      "2026-12-23-fiio-air-link-10-phone-nothing",
+      "2026-12-23-fiio-air-link-11-mac-after-phone",
+      "2026-12-23-fiio-air-link-12-mac-hf",
+      "2026-12-25-fiio-air-link-13-mac-law",
+      "2026-12-25-fiio-air-link-14-mac-driver-fw220",
+      "2026-12-25-fiio-air-link-15-mac-settings",
+      "2026-12-25-fiio-air-link-16-mac-fw230",
+    "2026-12-25-fiio-air-link",
+    "2026-12-26-fiio-air-link-17-phone-shelf-q"
+    ]
   },
   "badges": {
     "community": [
@@ -192,9 +209,13 @@
   },
   "presentation": {
     "soundbloomsSlug": "fiio-air-link",
-    "placements": [],
-    "info": [],
-    "preview": {}
+    "placements": [
+      { "id": "led-brightness", "section": null, "group": 0 },
+      { "id": "ldac-mode", "section": null, "group": 1 },
+      { "id": "aptx-mode", "section": null, "group": 1 }
+    ],
+    "info": ["fw"],
+    "preview": { "led-brightness": 5, "ldac-mode": 1, "aptx-mode": 1, "fw": 20200 }
   },
   "stage": "stable",
   "addedAt": "2026-12-09",
@@ -203,13 +224,13 @@
       "kind": "usb-hid",
       "stage": "stable",
       "readOnly": false,
-      "usb": {"vid": 10610, "pid": 344, "productName": "FIIO Air Link", "matchByName": true, "readOnly": false},
-      "altIds": [{"vid": 10610, "pid": 16435, "productName": "FIIO Air Link", "matchByName": true, "readOnly": false}]
+      "usb": {"vid": 10610, "pid": 16435, "productName": "FIIO Air Link", "matchByName": true, "readOnly": false},
+      "altIds": [{"vid": 10610, "pid": 344, "productName": "FIIO Air Link", "matchByName": true, "readOnly": true}]
     }
   ],
   "persistence": {"writeMode": "explicit_save"},
   "ab": {"ramWrite": "unknown", "mode": "none"},
-  "timing": {"minWriteGapMs": 300, "afterSaveMs": 2000, "returnWithinMs": 0},
+  "timing": {"minWriteGapMs": 40, "afterSaveMs": 2000, "returnWithinMs": 0},
   "peqModel": {
     "stored": {
       "bands": {
@@ -219,58 +240,99 @@
       },
       "freqHz": {
         "value": {"min": 20, "max": 20000},
-        "origin": "unverified_template",
-        "evidence": "Air Link v1 template, issue #56 (PID 4033): 20 to 14000 Hz only. No edge sweep."
+        "origin": "readback",
+        "evidence": "Run 2026-12-23-fiio-air-link-03-mac-fw2 (firmware 2.2.0, PID 4033, USER1): 20 and 20000 Hz read back equal."
       },
       "gainDb": {
-        "value": {"min": -12, "max": 12},
-        "origin": "unverified_template",
-        "evidence": "Air Link v1 template, issue #56 (PID 4033): -12 to +8.1 dB only. No edge sweep."
+        "value": {"min": -24, "max": 12},
+        "origin": "readback",
+        "evidence": "Run 2026-12-23-fiio-air-link-03-mac-fw2 (firmware 2.2.0, PID 4033, USER1): +12, -12, -18.3 and -24 dB read back equal. FiiO's web tool stops at -12."
       },
       "q": {
-        "value": {"min": 0.1, "max": 10},
-        "origin": "unverified_template",
-        "evidence": "Air Link v1 template, issue #56 (PID 4033): Q 0.5 to 2 in the replug test. No edge sweep."
+        "value": {"min": 0.25, "max": 15.99},
+        "origin": "measured",
+        "evidence": "Run 2026-12-23-fiio-air-link-06-mac-switch, q-limits.txt: every filter type plays Q 0.25 for a lower register. Run 2026-12-25-fiio-air-link-13-mac-law: the register holds and plays up to 15.99, 16.00 is stored as 0. A PEAK plays wider than its register towards the top, so its highest Q falls with the frequency: 13.0 at 8 kHz, 10.2 at 12 kHz, 7.2 at 16 kHz, 3.0 at 20 kHz."
       },
       "types": {
-        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
-        "origin": "unverified_template",
-        "evidence": "Air Link v1 template, issue #56 (PID 4033): only PEAK confirmed. No edge sweep."
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS", "ALL_PASS"],
+        "origin": "readback",
+        "evidence": "Run 2026-12-23-fiio-air-link-03-mac-fw2 (firmware 2.2.0, PID 4033, USER1): PEAK, both shelves, LOW PASS, HIGH PASS and ALL PASS read back equal. BAND PASS came back as type 255."
       },
       "preamp": {
-        "value": {"min": -12, "max": 12, "step": 1},
-        "origin": "unverified_template",
-        "evidence": "Air Link v1 template, issue #56 (PID 4033): only -7 dB confirmed. No edge sweep."
+        "value": {"min": -30, "max": 6, "step": 0.1},
+        "origin": "readback",
+        "evidence": "Runs 2026-12-23-fiio-air-link-03-mac-fw2 and -06-mac-switch (firmware 2.2.0, PID 4033): registers -24, -12, -7.5, 0 and +12 dB read back equal. Register +6 dB plays at the level of EQ off, so the preamp is the register minus 6 dB."
       },
       "preampWholeDb": {
-        "value": true,
-        "origin": "unverified_template",
-        "evidence": "Air Link v1 template, issue #56 (PID 4033): fractional preamp not tested. No edge sweep."
+        "value": false,
+        "origin": "readback",
+        "evidence": "Run 2026-12-23-fiio-air-link-03-mac-fw2 (firmware 2.2.0, PID 4033, USER1): -7.5 dB read back equal."
       }
     },
     "acoustic": {
       "dspExecution": {
-        "value": "UNKNOWN",
-        "origin": "unverified_template",
-        "evidence": "Air Link issue #56: listening check only on 2026-12-09. No measured response."
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "Run 2026-12-23-fiio-air-link-07-mac-eqtest (firmware 2.2.0, 48 kHz stream, heard through a RETRO NANO over LDAC): PEAK, both shelves, LOW PASS and HIGH PASS fit the registers."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "Run 2026-12-23-fiio-air-link-07-mac-eqtest (firmware 2.2.0, 48 kHz stream, heard through a RETRO NANO over LDAC): shelves and pass filters play the register Q. Run 2026-12-25-fiio-air-link-13-mac-law: a PEAK plays wider towards the top (register 2 plays 1.70 at 8 kHz, 1.36 at 12 kHz, 1.04 at 16 kHz) and every filter up to 0.7 % off its frequency register. Contour writes the registers that play the band (AirLinkLaw.kt)."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "Run 2026-12-23-fiio-air-link-07-mac-eqtest (firmware 2.2.0, 48 kHz stream, heard through a RETRO NANO over LDAC): shelf mix within 0.04 dB."
+      },
+      "designRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "Run 2026-12-23-fiio-air-link-07-mac-eqtest (firmware 2.2.0, 48 kHz stream, heard through a RETRO NANO over LDAC): LOW PASS 8000 Hz fits 48 kHz within 0.07 dB (44.1 kHz: 2.7 dB, 96 kHz: 6.9 dB)."
+      },
+      "preampInFront": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "Run 2026-12-25-fiio-air-link-16-mac-fw230 (infront.txt, order.txt): 1 kHz at -1 dBFS under +24 dB of boost with a -24 dB preamp is as clean as flat (-78 dB harmonics), so all of the preamp stands in front of the filters. Between the filters there is no headroom: a boost in front of a cut clips from +4 dB on, the cut in front is clean. Contour writes the cuts first."
+      },
+      "curveRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "Run 2026-12-25-fiio-air-link-13-mac-law (firmware 2.2.0, 48 kHz stream, both channels): 172 curves of every filter type, 1 to 20 kHz, fit RBJ at 48 kHz within 0.05 dB once the unit's own tangent is allowed for (AirLinkLaw.kt). Android plays 48 kHz."
       }
     },
-    "wireEncoding": {"format": "FiiO HID report 7, integer Hz, gain and preamp x10, Q x100"},
+    "wireEncoding": {
+      "format": "FiiO HID report 7, integer Hz, gain and preamp x10, Q x100",
+      "shelfQScale": {"value": 1, "origin": "measured", "evidence": "Run 2026-12-25-fiio-air-link-13-mac-law: shelves play the register Q, 0.25 to 3, 2 to 20 kHz."},
+      "preampScale": {"value": 1, "origin": "measured", "evidence": "Run 2026-12-25-fiio-air-link-14-mac-driver-fw220: one register dB is one dB from -30 to +6 dB; the register is the preamp plus 6 dB."}
+    },
     "appPolicy": [],
     "unknown": [
-      "acoustic.designRateHz",
-      "acoustic.shelfForm",
-      "acoustic.qScale",
-      "USB 0158 PEQ support",
-      "USB 4033 slot map beyond USER 161",
-      "stored.freqHz",
-      "stored.gainDb",
-      "stored.q",
-      "stored.types",
-      "stored.preamp",
-      "stored.preampWholeDb",
-      "acoustic.dspExecution"
+      "ALL_PASS phase",
+      "AAC and aptX Adaptive"
     ]
   },
-  "settingsModel": []
+  "settingsModel": [
+    {
+      "id": "led-brightness",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "Run 2026-12-25-fiio-air-link-15-mac-settings (firmware 2.2.0): written, read back equal and restored."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "ldac-mode",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "Run 2026-12-25-fiio-air-link-15-mac-settings (firmware 2.2.0): written, read back equal and restored."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "aptx-mode",
+      "storedWritable": {"value": true, "origin": "readback", "evidence": "Run 2026-12-25-fiio-air-link-15-mac-settings (firmware 2.2.0): written, read back equal and restored."},
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

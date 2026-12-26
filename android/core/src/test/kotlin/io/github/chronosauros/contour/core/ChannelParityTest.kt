@@ -26,7 +26,7 @@ class ChannelParityTest {
     private fun devices(): Map<String, String> = buildMap {
         val visible = usbCases.filter { it.visible(Proven.releaseChannel) }
         val records = usbCases.groupBy { it.recordId }
-        assertEquals(30, records.size)
+        assertEquals(Discovery.catalog.entries.map { it.id }.toSet(), records.keys)
         for ((id, rows) in records.toSortedMap()) {
             val record = editorsFor().find(id)?.let { CatalogCase.get(id) }
             put(id, record?.state() ?: "absent")
@@ -97,22 +97,23 @@ class ChannelParityTest {
         )
     }
 
-    @Test fun releaseMatches199() = Proven.asReleaseChannel(ReleaseChannel.RELEASE) {
-        val file = File(System.getProperty("contour.repoRoot"), "fixtures/channel-parity-199.lock")
+    /** CONTOUR_UPDATE_FIXTURES=1 rewrites the lock, as it does for identity.lock and plans.lock. */
+    private fun matchesLock(path: String) {
+        val file = File(System.getProperty("contour.repoRoot"), path)
         val actual = buildString {
             devices().forEach { (key, value) -> appendLine("device $key $value") }
             features().forEach { (key, value) -> appendLine("feature $key $value") }
         }
+        if (System.getenv("CONTOUR_UPDATE_FIXTURES") == "1") file.writeText(actual)
         assertEquals(file.readText(), actual)
     }
 
+    @Test fun releaseMatches199() = Proven.asReleaseChannel(ReleaseChannel.RELEASE) {
+        matchesLock("fixtures/channel-parity-199.lock")
+    }
+
     @Test fun betaMatchesPublishedBetas() = Proven.asReleaseChannel(ReleaseChannel.BETA) {
-        val file = File(System.getProperty("contour.repoRoot"), "fixtures/channel-parity-beta.lock")
-        val actual = buildString {
-            devices().forEach { (key, value) -> appendLine("device $key $value") }
-            features().forEach { (key, value) -> appendLine("feature $key $value") }
-        }
-        assertEquals(file.readText(), actual)
+        matchesLock("fixtures/channel-parity-beta.lock")
     }
 
     @Test fun compiledCataloguesMatchSource() {
@@ -165,9 +166,6 @@ class ChannelParityTest {
         }
         val may = "moondrop-may"
         val policies = Discovery.catalog.entries.associateBy { it.id }
-        assertEquals(30, policies.size)
-        assertEquals(setOf("jcally-pj3"), policies.filterValues { it.stage != Stage.STABLE }.keys)
-        assertEquals(Stage.BETA, policies.getValue("jcally-pj3").stage)
         assertFalse(policies.getValue(may).transports.single().readOnly)
         fun checkMay() {
             val target = CatalogCase.get(may)
@@ -198,7 +196,10 @@ class ChannelParityTest {
             val discovered = devices()
             assertEquals(release.keys, discovered.keys)
             // Include every alternate USB identity and the independent Bluetooth route.
-            assertEquals(setOf("nicehck-octave", "nicehck-octave/3302:39c3", "jcally-pj3", "jcally-pj3/31b2:1132"),
+            // The Octave is a feature gate. Records that the Beta adds differ on every USB identity.
+            val betaOnly = usbCases.filter { it.visible(ReleaseChannel.BETA) && !it.visible(ReleaseChannel.RELEASE) }
+                .flatMap { listOf(it.recordId, "${it.recordId}/${it.vendorId.toString(16)}:${it.productId.toString(16)}") }
+            assertEquals(setOf("nicehck-octave", "nicehck-octave/3302:39c3") + betaOnly,
                 release.keys.filter { release[it] != discovered[it] }.toSet())
         }
         Proven.asReleaseChannel(ReleaseChannel.REVIEW) {

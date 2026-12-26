@@ -22,14 +22,16 @@
 <li>Kiwi Ears Allegro Mini、AD1、AD1 Pro</li>
 <li>Fosi Audio DS3</li>
 <li>TRN Black Pearl</li>
-<li>Tanchjim Space 2 (Space II)</li>
+<li>Tanchjim Space 2 (Space II)、SPACE PRO</li>
 <li>EPZ TP65</li>
 <li>AFUL EMBER-01</li>
-<li>JCally JM12</li>
+<li>JCally JM12、PJ3</li>
 <li>NiceHCK Octave</li>
 <li>TTGK Technology Hi-MAX</li>
 <li>Truthear KEYX</li>
 <li>LETSHUOER LC01</li>
+<li>Audiocular Aura PRO</li>
+<li>Kinera Celest Ruyi Pro</li>
 </ul>
 <p><b>EQ プロファイルを使う</b></p>
 <ul>
@@ -57,4 +59,4 @@
 <li>TRN Black Pearl：先にイヤホンかヘッドホンを挿してください。挿していないと USB 機器として認識されません。</li>
 </ul>
 <p>Contour は無料のオープンソースアプリ（Apache-2.0）で、Chronosaur による小さなオーディオレーベル Soundblooms の一部です。</p>
-<p>非公式アプリです。CrinEar、FiiO、JadeAudio、SnowSky、TRN、Moondrop、Kiwi Ears、Tanchjim、JCally、EPZ、AFUL、NiceHCK、TTGK Technology、Truthear、LETSHUOER、Fosi Audio とは提携しておらず、承認も受けていません。AutoEQ、squig.link、Equalizer APO は、Contour が読み込めるプロファイル形式として名前を挙げているだけです。</p>
+<p>非公式アプリです。CrinEar、FiiO、JadeAudio、SnowSky、TRN、Moondrop、Kiwi Ears、Tanchjim、JCally、EPZ、AFUL、NiceHCK、TTGK Technology、Truthear、LETSHUOER、Fosi Audio、Audiocular、Kinera Celest とは提携しておらず、承認も受けていません。AutoEQ、squig.link、Equalizer APO は、Contour が読み込めるプロファイル形式として名前を挙げているだけです。</p>

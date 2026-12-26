@@ -107,7 +107,7 @@ object AddedDacs {
             UnknownProbe.Family.WALKPLAY -> when {
                 plan.vid != 0x3302 -> null
                 (scheme11 && read.bands.size == Discovery.bands("crinear-protocol-micro")) || standIn(11, pid, read.bands.size) -> AddedDac(AddedDac.Kind.WALKPLAY_ECHO, plan.vid, pid, name, read.bands.size)
-                scheme15 && pid in AddableDacs.SCHEME_15 && read.bands.size == 8 -> AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, plan.vid, pid, name, read.bands.size)
+                scheme15 && (pid in AddableDacs.SCHEME_15 || (inferred && pid in InferredAddableDacs.SCHEME_15)) && read.bands.size == 8 -> AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, plan.vid, pid, name, read.bands.size)
                 (maxPath && read.bands.size == Discovery.bands("crinear-protocol-max")) || standIn(16, pid, read.bands.size) -> AddedDac(AddedDac.Kind.WALKPLAY_MAX, plan.vid, pid, name, read.bands.size)
                 else -> null
             }

@@ -70,6 +70,7 @@ fun FailureCode.text(): UiText.Res = UiText.Res(when (this) {
     FailureCode.READ_ONLY_TRANSPORT, FailureCode.SETTING_NOT_WRITABLE -> R.string.dac_read_only
     FailureCode.RAM_AB_NOT_PROVEN, FailureCode.PERSISTENT_FRAME_IN_TEMP_RAM -> R.string.ab_blocked
     FailureCode.TIMEOUT -> R.string.failure_no_answer
+    FailureCode.FIRMWARE_WITHOUT_EQ -> R.string.failure_old_firmware
     FailureCode.AMBIGUOUS, FailureCode.NOT_CONFIRMED, FailureCode.UNVERIFIABLE_PLATFORM -> R.string.reason_dac_state_unknown
     FailureCode.PERMISSION_REQUIRED -> R.string.reason_no_permission
     FailureCode.INVALID_PROFILE -> R.string.core_label_invalid_eq_edit_band

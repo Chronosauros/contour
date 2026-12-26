@@ -28,14 +28,14 @@ internal class CatalogSendTest : AppSessionFixture() {
     private val profiles = listOf(cuts to null, cuts to -3.0, boosts to null, boosts to -6.0, boosts to 0.0,
         shelves to null, shelves to -6.0)
 
-    /** The TP65's preamp is never written, so 1.9.12 asked for 0 dB there. */
+    /** The TP65's preamp is never written, so 1.9.12 asked for 0 dB there. The shelves with AUTO go out since 24.12.2026: the bass boost as a high shelf cut, which needs no preamp. */
     private fun blockedIn1912(id: String, bands: List<Band>, preamp: Double?) =
-        id == "epz-tp65" && (preamp ?: if (bands === cuts) 0.0 else -1.0) != 0.0
+        id == "epz-tp65" && (preamp ?: if (bands === boosts) -1.0 else 0.0) != 0.0
 
     private fun button(p: Profile) = tuneButton(tunePlayback(p, device, device.sender),
         sendStatus(p, device, device.sender), device.sendIssues(p))
 
-    /** The channel people get. The PJ3 is in the Beta only. */
+    /** The channel people get. A record still in the Beta is sent to there. */
     private fun TestScope.plugIn(name: String) {
         channel = if (catalog.record(name.removeSuffix("-alt")).stage == Stage.STABLE) ReleaseChannel.RELEASE else ReleaseChannel.BETA
         Proven.releaseChannel = channel
@@ -74,7 +74,6 @@ internal class CatalogSendTest : AppSessionFixture() {
         val ids = catalog.entries.map { it.id }
         val failed = ids.flatMap { check(it, it) }
         println("${ids.size} DACs, ${ids.size * profiles.size} sends, ${failed.size} failed")
-        assertEquals(30, ids.size)
         assertEquals(emptyList(), failed)
     }
 
@@ -84,7 +83,7 @@ internal class CatalogSendTest : AppSessionFixture() {
         }
         // Read only in UAC 1.0 until its writes are confirmed there. The only model 1.9.12 sent to and 2.0 does not.
         val held = "snowsky-melody"
-        assertEquals(setOf("fiio-air-link", "fiio-ka15", "fosi-audio-ds3", "snowsky-tiny-a", held), alternates.toSet())
+        assertEquals(setOf("fiio-ka15", "fosi-audio-ds3", "snowsky-tiny-a", held), alternates.toSet())
         assertEquals(emptyList(), (alternates - held).flatMap { check(it, "$it-alt") })
         plugIn("$held-alt")
         assertIs<TuneButton.ReadOnly>(button(model.create(cuts, null)))

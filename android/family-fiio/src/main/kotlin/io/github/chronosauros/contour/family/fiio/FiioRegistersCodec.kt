@@ -72,7 +72,8 @@ internal class FiioRegistersCodec(private val config: FiioConfig) {
         if (!band.enabled && (band.type.isPass || band.type !in config.typeCodes ||
                 band.freqHz !in config.minFrequencyHz.toDouble()..config.maxFrequencyHz.toDouble() ||
                 band.gainDb !in config.minGainDb..config.maxGainDb ||
-                nativeQ(band.type, band.q, 0.0) !in config.minQ..maxQ)) {
+                (if (config.airLinkLaw && band.type == FilterType.PEAK) band.q !in AirLinkLaw.range(band.freqHz)
+                else nativeQ(band.type, band.q, 0.0) !in config.minQ..maxQ))) {
             return compileBand(paddingBand(index), index)
         }
         val code = config.typeCodes[band.type] ?: throw IllegalArgumentException("Unsupported filter type ${band.type}")
@@ -84,6 +85,12 @@ internal class FiioRegistersCodec(private val config: FiioConfig) {
         // Source splitUnsignedValue and fiioGainBytesFromValue use JS bitwise truncation;
         // Gains and pregain round DOWN here (tenthsDown), never toward zero or nearest; only Q uses nearest rounding. Compensation uses the realised native gain.
         val gain = if (band.enabled && !band.type.isPass) tenthsDown(band.gainDb) else 0 // was JS truncation toward zero: a cut got shallower
+        val hz = if (config.airLinkLaw) AirLinkLaw.registerHz(band.freqHz) else band.freqHz.toInt()
+        if (config.airLinkLaw && band.type == FilterType.PEAK) {
+            val limit = AirLinkLaw.range(band.freqHz)
+            require(band.q in limit) { "Peak Q outside ${fixed(limit.start)}..${fixed(limit.endInclusive)} at ${band.freqHz.toInt()} Hz: ${fixed(band.q)}" }
+            return FiioRegisters(index, hz, gain, AirLinkLaw.peakRegister(hz, band.q), code).also { validateRegisters(it) }
+        }
         val q = nativeQ(band.type, band.q, gain / 10.0)
         // Only an ULP-scale inverse-transform allowance, never clamp an unrepresentable Q.
         // This lets exact native boundary registers survive floating-point inverse/import.
@@ -95,6 +102,6 @@ internal class FiioRegistersCodec(private val config: FiioConfig) {
                 "Peak Q outside ${fixed(config.peakQMin)}..${fixed(config.peakQMax)}: ${fixed(band.q)}"
             else "Compensated native Q out of range: $q"
         }
-        return FiioRegisters(index, band.freqHz.toInt(), gain, quantize(q, 100), code).also { validateRegisters(it) }
+        return FiioRegisters(index, hz, gain, quantize(q, 100), code).also { validateRegisters(it) }
     }
 }

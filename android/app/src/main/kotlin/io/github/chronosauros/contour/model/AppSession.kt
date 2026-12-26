@@ -281,8 +281,10 @@ class AppSession internal constructor(
         val trim = trims.of(protocol)
         val before = snapshot
         val banks = profiles.remember(next.slotMemory, protocol, trim)
-        if (raw != before?.raw || raw != null && (before?.trim != trim || newConnection)) {
-            snapshot = raw?.let { DacRead(it, protocol, trim) }
+        // The collector can show a send's read-back before the send has noted it, so a changed note is a new read too.
+        val underCut = raw != null && profiles.underCut(raw, protocol, trim)
+        if (raw != before?.raw || raw != null && (before?.trim != trim || before?.underCut != underCut || newConnection)) {
+            snapshot = raw?.let { DacRead(it, protocol, trim, underCut) }
             val s = snapshot
             if (s != null) {
                 if (before != null && !newConnection) profiles.carry(before, s)

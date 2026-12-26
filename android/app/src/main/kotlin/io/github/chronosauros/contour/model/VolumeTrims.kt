@@ -14,15 +14,16 @@ class VolumeTrims(context: Context? = null) {
     private val prefs = context?.getSharedPreferences("volume_trim", Context.MODE_PRIVATE)
     private val values = mutableStateMapOf<String, Int>().apply { prefs?.all?.forEach { (k, v) -> if (v is Int) put(k, v) } }
 
-    /** The cut for [target] in whole dB, up to 0. */
+    /** The cut for [target] in whole dB, up to 0, on the DAC's own steps (a value off them goes down to the next one, quieter). */
     fun of(target: DeviceEditorSpec): Int {
         if (!target.takesVolumeTrim) return 0
-        return values[target.recordId]?.coerceIn(target.preampMin.toInt(), 0) ?: 0
+        val kept = values[target.recordId]?.coerceIn(target.preampMin.toInt(), 0) ?: return 0
+        return kept.floorDiv(target.trimStep) * target.trimStep
     }
 
     /** [db] is what the DAC holds now under [target]'s sends. */
     fun set(target: DeviceEditorSpec, db: Int) {
-        require(target.takesVolumeTrim && db in target.preampMin.toInt()..0) { "MAX VOLUME $db dB for ${target.caps.name}" }
+        require(target.takesVolumeTrim && target.takesCut(db)) { "MAX VOLUME $db dB for ${target.caps.name}" }
         val id = target.recordId
         values[id] = db
         prefs?.edit()?.putInt(id, db)?.apply()

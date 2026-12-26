@@ -38,6 +38,7 @@ import io.github.chronosauros.contour.core.DeviceFit
 import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.Profile
+import io.github.chronosauros.contour.core.DacDsp
 import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.core.isShelf
 import io.github.chronosauros.contour.ui.DarkPalette
@@ -88,19 +89,19 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
     val prof = rememberUpdatedState(profile)
     val protocol = model.protocol
     val caps = protocol.caps
-    val shelfForm = protocol.shelfForm
+    val dsp = protocol.dsp
     val bands = profile.bands
     val selected = model.selectedBand
     val selection = bands.getOrNull(selected)
-    val response = remember(bands, shelfForm) { runCatching { Dsp.responseDb(bands, shelfForm) } }
+    val response = remember(bands, dsp) { runCatching { Dsp.responseDb(bands, dsp) } }
     val curve = response.getOrNull()
-    val dacCurve = remember(dac, shelfForm) { dac?.let { runCatching { Dsp.responseDb(it, shelfForm) }.getOrNull() } }
-    val levels = remember(bands, selected, shelfForm) { NodeLevels(bands, shelfForm, selected, curve) }
+    val dacCurve = remember(dac, dsp) { dac?.let { runCatching { Dsp.responseDb(it, dsp) }.getOrNull() } }
+    val levels = remember(bands, selected, dsp) { NodeLevels(bands, dsp, selected, curve) }
     val liveLevels = rememberUpdatedState(levels)
     // The second boundary is the rest when enabled, or the hypothetical sum when disabled.
-    val boundary = remember(curve, selection, shelfForm, dac) {
+    val boundary = remember(curve, selection, dsp, dac) {
         if (curve == null || selection == null || dac != null) null else runCatching {
-            val own = Dsp.bandDb(selection, shelfForm)
+            val own = Dsp.bandDb(selection, dsp)
             for (i in own.indices) own[i] = if (selection.enabled) curve[i] - own[i] else curve[i] + own[i]
             own.takeIf { it.all(Double::isFinite) }
         }.getOrNull()
@@ -212,7 +213,7 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                             else {
                                 haptics.longPress()
                                 val f = Math.round(map.f(down.position.x)).toDouble().coerceIn(caps.freqMinHz, caps.freqMaxHz)
-                                val sum = runCatching { Dsp.responseDb(p.bands, shelfForm, Dsp.FreqGrid(doubleArrayOf(f)))[0] }.getOrDefault(0.0)
+                                val sum = runCatching { Dsp.responseDb(p.bands, dsp, Dsp.FreqGrid(doubleArrayOf(f)))[0] }.getOrDefault(0.0)
                                 model.addBand(f, (map.g(down.position.y) - sum).coerceIn(caps.gainMinDb, caps.gainMaxDb))
                             }
                             continue
@@ -255,7 +256,7 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                                 mode = 2
                                 pinching = true
                                 pinchD0 = d.coerceAtLeast(1f)
-                                qScale = Param.Q.scaleFor(caps, pinchBand.type)!!
+                                qScale = Param.Q.scaleFor(caps, pinchBand.type, pinchBand.freqHz)!!
                                 pinchQ0 = pinchBand.q.coerceIn(qScale.min, qScale.max)
                                 qFeel = QFeel(haptics, qScale)
                                 qFeel.start(pinchQ0)
@@ -328,7 +329,9 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
             it >= map.range.lo && it < map.range.hi && (it > 0 || exceeds)
         }?.let(map::y)
         if (ceilingY != null) {
-            drawRect(c.sunken, size = Size(size.width, ceilingY), alpha = if (c == DarkPalette) 0.72f else 0.9f)
+            // On the light page sunken is almost the page colour and the card looked cut off at the limit: a shade of the card instead.
+            if (c == DarkPalette) drawRect(c.sunken, size = Size(size.width, ceilingY), alpha = 0.72f)
+            else drawRect(c.text, size = Size(size.width, ceilingY), alpha = 0.12f)
         }
         drawAxes(map, c, measurer)
         if (ceilingY != null) {
@@ -418,7 +421,7 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
 fun DacCurve(bands: List<Band>, modifier: Modifier = Modifier) {
     val c = pal
     val measurer = rememberTextMeasurer(cacheSize = TEXT_CACHE)
-    val curve = remember(bands) { runCatching { Dsp.responseDb(bands, ShelfForm.SLOPE) }.getOrNull() }
+    val curve = remember(bands) { runCatching { Dsp.responseDb(bands, DacDsp(ShelfForm.SLOPE)) }.getOrNull() }
     val path = remember { Path() }
     val range = animatedRange(PlotRange(-12.0, 12.0).fit(curve))
     Canvas(modifier.testTag("add_curve")) {

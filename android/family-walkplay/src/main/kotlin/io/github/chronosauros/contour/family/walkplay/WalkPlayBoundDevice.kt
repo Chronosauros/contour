@@ -12,6 +12,9 @@ class WalkPlayBoundDevice internal constructor(
     val unit: UnitIdentity = UnitIdentity(record.id, "usb-hid"),
     override val requiresTesterWatch: Boolean = false,
 ) : BoundDevice {
+    // The KEYX was measured to lose band frames and plays every type from its registers: its B flattens a pass filter too.
+    override val abFlattensPass get() = model.protocol == WalkPlayVariant.KEYX
+
     fun forUsb(vid: Int, pid: Int, productName: String?, serial: String? = null): WalkPlayBoundDevice {
         val usb = requireNotNull(record.transports.single().usb)
         require(vid == usb.vid && pid == usb.pid)
@@ -38,7 +41,7 @@ private fun identity(id: String) = when (id) {
     "hi-max" -> Identity(id, "TTGK Technology Hi-MAX", 0x12ca, "Hi-MAX", true, MICRO, 11, template = true)
     "letshuoer-lc01" -> Identity(id, "LETSHUOER LC01", 0x43ef, "LC01", true, SCHEME_16, 16, 101, true)
     "nicehck-octave" -> Identity(id, "NiceHCK Octave", 0x39c3, "Octave", true, SCHEME_16, 18, template = true)
-    "truthear-keyx" -> Identity(id, "Truthear KEYX", 0x4362, "Truthear KEYX", true, SCHEME_15, 15, 23, true)
+    "truthear-keyx" -> Identity("keyx", "Truthear KEYX", 0x4362, "Truthear KEYX", true, KEYX, 15, 23)
     else -> null
 }
 
@@ -51,22 +54,23 @@ internal fun bindWalkPlay(record: DeviceRecord, octaveShelves: Boolean = false):
     require(name == part.product && variant == null && route.kind == TransportKind.USB_HID && route.altIds.isEmpty())
     require(usb.copy(readOnly = false) == UsbIdSpec(0x3302, part.pid, part.usbName, matchByName = part.byName))
     require(slots.user == setOf(part.user) && slots.stock.isEmpty() && slots.bypass.isEmpty())
-    val ram = part.key == "micro"
+    val ram = ab.mode == AbMode.RAM
     val echo = part.key == "echo-a"
     val auto = v in setOf(EPZ_TP65, SPACE_2, EMBER_01)
     require(persistence.writeMode == if (auto) WriteMode.AUTO_COMMIT else WriteMode.EXPLICIT_SAVE)
-    require(ab.mode == if (ram) AbMode.RAM else AbMode.NONE)
-    require(ab.ramWrite == when {
-        ram -> RamWriteStatus.PROVEN
-        auto -> RamWriteStatus.DISPROVEN
-        else -> RamWriteStatus.UNKNOWN
+    // A/B is the record's word: proven RAM writes and whether they need the latch. A DAC that stores a band frame by itself (auto) has none.
+    require(ab.mode in setOf(AbMode.RAM, AbMode.NONE) && !(ram && auto))
+    require(ab.ramWrite in when {
+        ram -> setOf(RamWriteStatus.PROVEN)
+        auto -> setOf(RamWriteStatus.DISPROVEN)
+        else -> setOf(RamWriteStatus.UNKNOWN, RamWriteStatus.DISPROVEN)
     })
     require(timing == TimingSpec(if (v == TRN) 25 else 20, if (v == EPZ_TP65) 250 else 200, 0))
     val unknown = JsonPrimitive("unknown")
     require(driver["reportId"] == JsonPrimitive(75) && driver["schemeNo"] == JsonPrimitive(part.scheme))
     require(driver["bandLen"] == if (echo) unknown else JsonPrimitive(if (v == TRN) 33 else 24))
     require(driver["designRateHz"] == if (echo) unknown else JsonPrimitive(96000))
-    require(driver["ab"] == if (echo) unknown else JsonPrimitive(ram))
+    require(driver["ab"] == if (echo && !ram) unknown else JsonPrimitive(ram))
     require(driver["strictParse"] == if (echo) unknown else JsonPrimitive(v != MICRO))
     require(driver["importMode"] == if (echo) unknown else JsonPrimitive(when (v) {
         MICRO -> "micro"
@@ -76,7 +80,8 @@ internal fun bindWalkPlay(record: DeviceRecord, octaveShelves: Boolean = false):
     require(driver["writeSequence"] == JsonPrimitive(when {
         echo -> "unknown"
         v == TRN -> "trn"
-        part.template || v == EMBER_01 -> "devicepeq-v022"
+        v == KEYX -> "keyx"
+        part.template || v == EMBER_01 || v == MAX || v == SPACE_2 -> "devicepeq-v022"
         else -> "devicepeq"
     }))
     val rows = WalkPlaySettingsCodec.rows(part.key).filter { it.writeCommand != null }
@@ -93,17 +98,20 @@ internal fun bindWalkPlay(record: DeviceRecord, octaveShelves: Boolean = false):
     val flat = factoryFlat(v)
     val pre = peq.stored.preamp?.value
     WalkPlayBoundDevice(this, WalkPlayModelSpec(part.key, name, v, limits, pre?.min?.toInt() ?: 0,
-        pre?.max?.toInt() ?: 0, flat, part.template, route.readOnly || usb.readOnly, ram),
+        pre?.max?.toInt() ?: 0, flat, part.template, route.readOnly || usb.readOnly, ram, ramLatch = ab.latch == true,
+        preampStep = pre?.step?.toInt() ?: 1, preampScale = peq.wireEncoding.preampScale?.value ?: 1.0,
+        preampInFront = peq.acoustic.preampInFront?.value ?: 1.0, ownCut = peq.acoustic.ownCut?.value,
+        preampRegisterMax = peq.wireEncoding.preampRegisterMax?.value),
         requiresTesterWatch = testingShelves)
 }
 
 private fun factoryFlat(v: WalkPlayVariant) = when (v) {
-        SCHEME_15 -> List(8) { 100 }
+        SCHEME_15, KEYX -> List(8) { 100 } // the KEYX: the spare bands as Contour 2.0.1 wrote them, so an EQ it sent still counts as ON DAC
         MICRO -> listOf(31, 62, 125, 250, 500, 1000, 2000, 4000)
         EMBER_01 -> listOf(32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
         else -> listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
     }.mapIndexed { i, hz ->
-        val q = when (v) { MICRO -> 0.75; SCHEME_15 -> 1.0; else -> 182.0 / 256 }
+        val q = when (v) { MICRO -> 0.75; SCHEME_15, KEYX -> 1.0; else -> 182.0 / 256 }
         WalkPlayWire.BandWrite(i, hz.toDouble(), 0.0, q, WalkPlayWire.TYPE_PK)
     }
 
@@ -111,7 +119,7 @@ private fun Identity.limits(record: DeviceRecord, testingShelves: Boolean): Walk
     val s = record.peq.stored
     val w = record.peq.wireEncoding
     val a = record.peq.acoustic
-    val scaled = variant in setOf(MAX, TRN, SPACE_2)
+    val scaled = variant in setOf(MAX, TRN, SPACE_2, KEYX)
     val wraps = w.wrapQ30?.value == true
     val unknown = template || variant == EPZ_TP65
     val unverified = LimitOrigin.UNVERIFIED_TEMPLATE
@@ -119,23 +127,32 @@ private fun Identity.limits(record: DeviceRecord, testingShelves: Boolean): Walk
     val echo = key == "echo-a"
     require(s.freqHz.origin == if (unknown || echo) unverified else readback)
     require(s.q.origin == s.gainDb.origin && s.q.origin == if (unknown) unverified else readback)
-    s.preamp?.let { require(it.origin == if (template || echo) unverified else readback) }
+    s.preamp?.let { require(it.origin in when {
+        variant == KEYX || variant == MAX || key == "micro" -> setOf(LimitOrigin.MEASURED)
+        else -> setOf(if (template || echo) unverified else readback)
+    }) }
     s.preampWholeDb?.let { require(it.origin == if (template) unverified else readback) }
-    s.shelfQ?.let { require(it.origin == if (variant == TRN || variant == MAX) LimitOrigin.MEASURED else unverified) }
+    s.shelfQ?.let { require(it.origin == if (variant in setOf(TRN, MAX, KEYX, SPACE_2)) LimitOrigin.MEASURED else unverified) }
     require(listOfNotNull(a.dspExecution, a.designRateHz, a.shelfForm, a.qScale)
         .all { it.origin == if (unknown) unverified else LimitOrigin.MEASURED })
     require(s.bands.value == if (scheme == 11 || scheme == 15) 8 else 10)
     require(s.bands.origin == LimitOrigin.READBACK && s.shelfGainDb == null)
     require(s.freqHz.value == RangeBounds(20.0, 20000.0) && s.q.value == RangeBounds(0.1, 10.0))
     require(s.gainDb.value == when (variant) {
-        MAX, SPACE_2, EMBER_01 -> RangeBounds(-12.0, 12.0)
+        MAX -> RangeBounds(-24.0, 12.0)
+        SPACE_2, EMBER_01 -> RangeBounds(-12.0, 12.0)
         TRN -> RangeBounds(-12.0, 10.0)
+        KEYX -> RangeBounds(-18.0, 12.0)
         else -> RangeBounds(-10.0, 10.0)
     })
     val base = setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF)
     require(s.types.value == if (unknown || variant == TRN) base else base + FilterType.LOW_PASS + FilterType.HIGH_PASS)
     require(s.types.origin == if (template) LimitOrigin.UNVERIFIED_TEMPLATE else LimitOrigin.READBACK)
-    require(s.preamp?.value == if (variant == EPZ_TP65) null else RangeBounds(-30.0, if (key == "micro") 6.0 else 0.0, 1.0))
+    require(s.preamp?.value == if (variant == EPZ_TP65) null else RangeBounds(-30.0, if (key == "micro") 6.0 else 0.0, if (variant == KEYX) 2.0 else 1.0))
+    require(w.preampScale?.value == when (variant) { KEYX -> 0.5; MAX, SPACE_2 -> 1.0; else -> null })
+    require(a.preampInFront?.value == when (variant) { KEYX -> 0.5; MAX, SPACE_2 -> 0.0; else -> null } && a.preampInFront?.origin.let { it == null || it == LimitOrigin.MEASURED })
+    require(a.ownCut?.value == OwnCutSpec(5, 1.0).takeIf { variant == MAX || variant == SPACE_2 } && a.ownCut?.origin.let { it == null || it == LimitOrigin.MEASURED })
+    require(w.preampRegisterMax?.value == 5.takeIf { variant == MAX } && w.preampRegisterMax?.origin.let { it == null || it == LimitOrigin.MEASURED })
     require(s.preampWholeDb?.value == if (variant == EPZ_TP65) null else true)
     require(a.dspExecution.value == when {
         unknown -> DspExecution.UNKNOWN
@@ -152,9 +169,9 @@ private fun Identity.limits(record: DeviceRecord, testingShelves: Boolean): Walk
     require(!wraps || a.dspExecution.value == DspExecution.REGISTERS)
     require(w.shelfGainScale?.value == 0.5.takeIf { variant == EMBER_01 })
     require(w.shelfQScale?.value == when { scaled -> sqrt(2.0); variant == EMBER_01 -> 1.0; else -> null })
-    require(w.qShelfFallback?.value == true.takeIf { variant == TRN || variant == SPACE_2 })
-    require(w.qHighShelfFallback?.value == true.takeIf { variant == MAX })
-    require(listOfNotNull(w.wrapQ30, w.shelfGainScale, w.shelfQScale, w.qShelfFallback, w.qHighShelfFallback)
+    require(w.qShelfFallback?.value == true.takeIf { scaled })
+    require(w.qHighShelfFallback == null)
+    require(listOfNotNull(w.wrapQ30, w.shelfGainScale, w.shelfQScale, w.qShelfFallback, w.qHighShelfFallback, w.preampScale)
         .all { it.origin == LimitOrigin.MEASURED })
     val shelfScale = w.shelfQScale?.value ?: if (variant == SCHEME_15 || variant == SCHEME_16) sqrt(2.0) else 1.0
     require(s.shelfQ?.value == when {
@@ -168,7 +185,7 @@ private fun Identity.limits(record: DeviceRecord, testingShelves: Boolean): Walk
         a.shelfForm?.value ?: if (scheme == 11) ShelfForm.SLOPE else ShelfForm.Q,
         shelfScale, 1.0, a.designRateHz?.value ?: if (scheme == 11) 93750.0 else 96000.0,
         wraps, if (testingShelves) 0.5 else w.shelfGainScale?.value ?: 1.0, w.qShelfFallback?.value == true,
-        w.qHighShelfFallback?.value == true, s.shelfQ?.value?.max)
+        w.qHighShelfFallback?.value == true, s.shelfQ?.value?.max, curveRateHz = a.curveRateHz?.value ?: Dsp.FS)
 }
 
 /** Track A has no per-model settings, reset or RAM commands. Never infer them from the scheme. */
@@ -183,7 +200,8 @@ private fun DeviceRecord.bindTemplate(): WalkPlayBoundDevice {
 
     require(driver["reportId"] == JsonPrimitive(WalkPlayWire.REPORT_ID))
     val userAdded = id.startsWith("user-added:")
-    val rate = if (userAdded && driver["schemeNo"] == JsonPrimitive(11)) 93750 else 96000
+    val addTemplate = userAdded || driver["afterTestTemplate"] == JsonPrimitive(true)
+    val rate = if (addTemplate && driver["schemeNo"] == JsonPrimitive(11)) 93750 else 96000
     require(driver["designRateHz"] == JsonPrimitive(rate) && driver["ab"] == JsonPrimitive(false))
     val scheme = requireNotNull(listOf(11, 15, 16, 18).singleOrNull { driver["schemeNo"] == JsonPrimitive(it) })
     val protocol = when (driver["importMode"]) {
@@ -223,7 +241,8 @@ private fun DeviceRecord.bindTemplate(): WalkPlayBoundDevice {
         coefficientRateHz = a.designRateHz?.value ?: rate.toDouble(), wrapQ30 = wraps,
         shelfGainScale = w.shelfGainScale?.value ?: 1.0,
         qShelfFallback = w.qShelfFallback?.value == true, qHighShelfFallback = w.qHighShelfFallback?.value == true,
-        shelfQMaxOverride = s.shelfQ?.value?.max, shelfQMinOverride = s.shelfQ?.value?.min)
+        shelfQMaxOverride = s.shelfQ?.value?.max, shelfQMinOverride = s.shelfQ?.value?.min,
+        curveRateHz = a.curveRateHz?.value ?: Dsp.FS)
     require(caps.shelfQScale > 0 && caps.peakQScale > 0 && caps.shelfGainScale > 0)
     require(caps.coefficientRateHz > 2 * freq.max)
     for (type in caps.types) {
@@ -232,7 +251,7 @@ private fun DeviceRecord.bindTemplate(): WalkPlayBoundDevice {
         require(!range.isEmpty() && range.start * scale >= 1.0 / 256 && range.endInclusive * scale <= 65535.0 / 256)
         require(gain.min * caps.gainScale(type) >= -128 && gain.max * caps.gainScale(type) <= 32767.0 / 256)
     }
-    val flat = if (userAdded) factoryFlat(protocol).also { require(it.size == caps.bands) } else List(caps.bands) { index ->
+    val flat = if (addTemplate) factoryFlat(protocol).also { require(it.size == caps.bands) } else List(caps.bands) { index ->
         val hz = (31 shl index).toDouble().coerceIn(freq.min, freq.max)
         val band = Band("flat$index", FilterType.PEAK, hz, 0.0, 1.0.coerceIn(caps.qRange(FilterType.PEAK)))
         WalkPlayWire.bandWrite(index, band, caps)

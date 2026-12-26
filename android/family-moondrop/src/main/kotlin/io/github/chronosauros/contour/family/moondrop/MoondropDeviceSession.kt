@@ -104,8 +104,11 @@ internal class MoondropDeviceSession(
             !device.isWritable(slot.index)) return WritePlan.Rejected(listOf("Read the active user bank first"))
         val active = profile.forDeviceWrite() ?: return WritePlan.Rejected(listOf("Non-finite EQ values"))
         return try {
-            val source = active.bands
-            val gain = active.effectivePreampDb(device.shelfForm)
+            val out = if (mini) FreeDspMiniCodec.outgoing(active.bands) else TurnedShelves(active.bands, 0.0)
+            val source = out.bands
+            val preGain = active.effectivePreampDb(device.dsp)
+            if (mini) FreeDspMiniCodec.issues(device, out, preGain).takeIf { it.isNotEmpty() }?.let { return WritePlan.Rejected(it) }
+            val gain = preGain + out.levelDb
             require(gain in Preamp.FLOOR_DB..device.preGainMaxDb) { "Pre-gain outside app range" }
             val writes = if (mini) {
                 FreeDspMiniCodec.plan(device, source, requireNotNull(miniRead).bands)

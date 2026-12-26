@@ -87,6 +87,8 @@
     <string name="dac_import_not_exact">This EQ on the DAC uses filters Contour can\'t edit exactly, so it is only shown.</string>
 
     <!-- What a failed USB operation says in a release (a review build shows the technical reason instead) -->
+    <!-- Only the FiiO Air Link on firmware 1.x: FiiO added the EQ in 2.2.0 -->
+    <string name="failure_old_firmware">This firmware has no EQ. Update the DAC to 2.2.0 or newer.</string>
     <string name="failure_no_answer">The DAC didn\'t answer. Unplug it, plug it back in and try again.</string>
     <string name="failure_mismatch">The DAC reads back something different from what was sent. Send again.</string>
     <string name="failure_gone">The DAC was unplugged or changed. Plug it in and try again.</string>
@@ -396,9 +398,10 @@
     <string name="on_dac_simplified">SIMPLIFIED</string>
     <!-- On the EQ graph while ON DAC is held (preview of EQ simplified): the largest difference between the profile's curve and the curve the DAC plays. %1$s = dB with one decimal ("0.6") -->
     <string name="simplified_preview_max">MAX DIFFERENCE %1$s dB</string>
-    <!-- Two settings rows at the foot of the Library (the label, OFF | ON beside it; HAPTIC FEEDBACK has four levels under it) -->
+    <!-- Three settings rows at the foot of the Library (the label, OFF | ON beside it; HAPTIC FEEDBACK has four levels under it) -->
     <string name="usb_attach_label">OPEN CONTOUR WHEN A DAC IS PLUGGED IN</string>
     <string name="haptics_label">HAPTIC FEEDBACK</string>
+    <string name="bypass_notice_label">SHOW BAND BYPASS NOTICE</string>
     <string name="switch_on">ON</string>
     <string name="switch_off">OFF</string>
     <!-- The strength of HAPTIC FEEDBACK: OFF | LOW | MEDIUM | HIGH -->
@@ -468,7 +471,7 @@
     <!-- The same on a phone that has no alarm volume to set (a FiiO JM21 music player): FILTER is written with the music paused and the stream closed, so only a player that keeps playing stops it -->
     <string name="dac_not_set_not_quiet_no_alarm">Not set - close other players, then change %1$s</string>
     <string name="dac_max_volume_send_first">Not set - send a profile to %1$s first</string>
-    <!-- The line under MAX VOLUME on the Protocol Micro's DAC page (a fixed cut under every profile, kept in the DAC) -->
+    <!-- The line under MAX VOLUME on the DAC page (a fixed cut under every profile, kept in the DAC) -->
     <string name="dac_max_volume_note">UNDER EVERY PROFILE · STORED IN THE DAC</string>
     <!-- The factory reset row of the page -->
     <string name="dac_factory_reset">FACTORY RESET</string>
@@ -569,6 +572,10 @@
     <string name="value_range_preamp_whole">%1$s - %2$s dB, whole dB</string>
     <!-- %3$s = the step (1 or 0.1) -->
     <string name="value_range_preamp_step">%1$s - +%2$s dB, step %3$s</string>
+    <!-- A DAC that takes steps of more than 1 dB. %1$s = the lowest preamp (-30), %2$s = the highest (0), %3$s = the step (2) -->
+    <string name="value_range_preamp_steps">%1$s - %2$s dB, in steps of %3$s dB</string>
+    <!-- Under the preamp field of such a DAC, when the typed value is saved rounded down. %1$s = the saved value with its unit, e.g. -8 dB, %2$s = the step (2) -->
+    <string name="value_saved_as_preamp_step">Saved as %1$s - this DAC takes steps of %2$s dB, so Contour rounds down (never louder).</string>
     <string name="value_enter_valid_number">Enter a valid number</string>
     <!-- Under the preamp field of a DAC that keeps whole dB, when the typed fraction is saved rounded down. %1$s = the saved value with its unit, e.g. -4 dB -->
     <string name="value_saved_as_whole_db">Saved as %1$s - this DAC keeps whole dB, so Contour rounds down (never louder).</string>
@@ -576,11 +583,11 @@
     <string name="value_sign">+/-</string>
     <string name="action_done">DONE</string>
 
-    <!-- Sheet of a band (long press on its number) -->
-    <string name="band_title">BAND %1$d</string>
+    <!-- Holding a band's number: what a screen reader says it does, and the short line on the graph afterwards -->
     <string name="band_bypass">BYPASS</string>
     <string name="band_enable">ENABLE</string>
-    <string name="band_delete">DELETE</string>
+    <string name="band_bypassed_notice">BAND %1$d BYPASSED</string>
+    <string name="band_enabled_notice">BAND %1$d ENABLED</string>
 
     <!-- Details of FAILED - HOLD TO RETRY (the reason follows as its own text) -->
     <string name="send_failed_title">SEND FAILED</string>
@@ -802,6 +809,7 @@
     <string name="core_setting_on">ON</string>
     <string name="core_setting_high">HIGH</string>
     <string name="core_setting_low">LOW</string>
+    <string name="core_setting_medium">MEDIUM</string>
     <!-- keep as is unless a Chinese term is standard -->
     <string name="core_setting_class_ab">CLASS AB</string>
     <!-- keep as is unless a Chinese term is standard -->
@@ -848,6 +856,13 @@
     <string name="core_setting_t_30min">30 MIN</string>
     <string name="core_setting_chinese">CHINESE</string>
     <string name="core_setting_english">ENGLISH</string>
+    <string name="core_setting_ldac">LDAC</string>
+    <string name="core_setting_aptx_adaptive">APTX ADAPTIVE</string>
+    <string name="core_setting_quality">QUALITY</string>
+    <string name="core_setting_standard">STANDARD</string>
+    <string name="core_setting_connection">CONNECTION</string>
+    <string name="core_setting_low_latency">LOW LATENCY</string>
+    <string name="core_setting_high_quality">HIGH QUALITY</string>
     <string name="core_setting_no_reply">no reply</string>
     <!-- Firmware line of the page header. %1$s = the version (1.2.0, or 2.20 on a DAC with a two-part version) -->
     <string name="core_setting_firmware">FW %1$s</string>

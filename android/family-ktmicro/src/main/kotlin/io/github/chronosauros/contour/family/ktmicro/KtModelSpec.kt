@@ -1,5 +1,7 @@
 package io.github.chronosauros.contour.family.ktmicro
 
+import io.github.chronosauros.contour.core.DacDsp
+import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.ShelfForm
 
@@ -59,6 +61,9 @@ interface KtModelSpec {
     val maxQ: Double
     val shelfQScale: Double
     val shelfForm: ShelfForm
+    /** The rate the DAC computes its filters at while a phone plays ([DacDsp]), for the graph and AUTO only. */
+    val curveRateHz: Double get() = Dsp.FS
+    val dsp: DacDsp get() = DacDsp(shelfForm, curveRateHz)
     val hasShelfLimits: Boolean
     val designRateHz: Double
     val assumedStreamHz: Double

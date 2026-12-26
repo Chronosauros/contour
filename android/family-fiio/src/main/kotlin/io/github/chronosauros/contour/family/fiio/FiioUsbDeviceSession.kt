@@ -54,9 +54,8 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
         return wire.readSettings(stop)?.let { withSettings(settingValues(it)) }
     }
 
-    // Slot numbers of an Air Link depend on its firmware and nobody here has one: a tap reads it, nothing else does.
     override val backgroundSlots get() = config.userSlots.takeIf {
-        !readOnly && it.size > 1 && config.fallbackDestination == null && !device.requiresTesterWatch
+        !readOnly && it.size > 1 && !device.requiresTesterWatch
     }.orEmpty()
     override val switchesSlot get() = true
 
@@ -102,6 +101,7 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
 
     private suspend fun readDevice(beforeSetting: FiioSnapshot?, readSettings: suspend () -> Map<String, Int>): DacState {
         check(!departed) { "A new USB session is required" }
+        if (device.withoutEq) throw FirmwareWithoutEqException("FiiO Air Link firmware 1.x has no EQ")
         val history = coldHistory
         coldHistory = emptyMap()
         val read = wire.read()

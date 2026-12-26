@@ -30,9 +30,10 @@ val usbCases = catalog.entries.flatMap { entry ->
     }
 }
 
-class CatalogCase private constructor(val id: String, channel: ReleaseChannel, val routeId: String, val readOnly: Boolean) {
-    val bound = catalog.bind(id, channel)
-    val editor = editorsFor(channel)[id, routeId]
+class CatalogCase private constructor(val id: String, channel: ReleaseChannel, val routeId: String, val readOnly: Boolean, record: DeviceRecord? = null) {
+    private val overlay = record?.let { RuntimeDeviceOverlay(catalog, channel, listOf(it)) }
+    val bound = overlay?.bind(id, readOnly) ?: catalog.bind(id, channel)
+    val editor = overlay?.let { added -> requireNotNull(DeviceEditors(catalog, channel) { added }.find(id, routeId)) } ?: editorsFor(channel)[id, routeId]
     val caps get() = editor.caps
     val fiio = (bound as? FiioBoundDevice)?.config?.let { if (routeId == "bt-rfcomm") it.forBluetooth() else it }
     val ktMicro = bound as? KtBoundDevice
@@ -49,6 +50,11 @@ class CatalogCase private constructor(val id: String, channel: ReleaseChannel, v
 
     companion object {
         private val cases = mutableMapOf<List<Any>, CatalogCase>()
+        private val templates = mutableMapOf<String, CatalogCase>()
+        /** A case on a user-added [record], what ADD TO CONTOUR binds: for the fixtures of a template no record is left on. */
+        fun added(record: DeviceRecord) = templates.getOrPut(record.id) {
+            CatalogCase(record.id, Proven.releaseChannel, "usb-hid", false, record)
+        }
         fun get(id: String, channel: ReleaseChannel = Proven.releaseChannel, routeId: String = "usb-hid",
                 readOnly: Boolean = false) = cases.getOrPut(listOf(id, channel, routeId, readOnly)) {
             val kind = if (routeId == "bt-rfcomm") TransportKind.BT_RFCOMM else TransportKind.USB_HID

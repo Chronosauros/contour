@@ -4,7 +4,12 @@ import io.github.chronosauros.contour.core.native.KtFixtures
 import io.github.chronosauros.contour.core.native.FiioAirLink
 import io.github.chronosauros.contour.core.native.FiioFixtures
 import io.github.chronosauros.contour.core.native.NativeHidReports
+import io.github.chronosauros.contour.core.oracle.records
+import io.github.chronosauros.contour.device.ReleaseChannel
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,7 +47,7 @@ class DeviceRecognitionTest {
                 0x31B2 to 0x0111, 0x152A to 0x88DB, 0x152A to 0x889B, 0x0A12 to 0x4005, 0x0233 to 0x0F2C, 0x7229 to 0x0401).filter { it != k13 && it != melody && it != tinyA })
             assertNull(TestDac.find(vid, pid), "%04X:%04X".format(vid, pid))
         // Structure behind "exactly": three WalkPlay entries and four native FiiO rules.
-        assertEquals(listOf(WalkCase.MICRO, WalkCase.MAX, WalkCase.TRN, WalkCase.SPACE_2, WalkCase.EPZ_TP65, WalkCase.EMBER_01, WalkCase.SCHEME_15, WalkCase.SCHEME_16, WalkCase.SCHEME_18_SHELVES), WalkCase.entries.toList()) // the Space II, the TP65 and the EMBER-01 are found by findDevice only; SCHEME_15 and SCHEME_16 are templates of added DACs, found by nothing
+        assertEquals(listOf(WalkCase.MICRO, WalkCase.MAX, WalkCase.TRN, WalkCase.SPACE_2, WalkCase.EPZ_TP65, WalkCase.EMBER_01, WalkCase.KEYX, WalkCase.SCHEME_15, WalkCase.SCHEME_16, WalkCase.SCHEME_18_SHELVES), WalkCase.entries.toList()) // the Space II, the TP65 and the EMBER-01 are found by findDevice only; SCHEME_15 and SCHEME_16 are templates of added DACs (the KEYX has a record of its own)
         assertEquals(listOf("FIIO KA15", "FIIO K13 R2R", "SNOWSKY Melody", "SNOWSKY TINY A", "JadeAudio JA11", "RETRO NANO", "JadeAudio JIEZI") + if (FiioAirLink.enabled) listOf("FIIO Air Link") else emptyList(), FiioFixtures.rules.map { it.productName })
         assertEquals(10610 to 260, FiioFixtures.KA15.capture!!.let { it.vendorId to it.productId })
         assertNull(FiioFixtures.JA11.capture); assertNull(TestDac.find(0x2972, 0x0102)) // the JA11 is found by findDevice only: the 1.5 list stays
@@ -122,21 +127,26 @@ class DeviceRecognitionTest {
 
     /**
      * The USB attach prompt (the generated device_filter.xml) lists the seven 1.5 identities in their old order, then the three 1.6 ones, in decimal;
-     * the list is the same as `usbCases`, and every one of those identities is a TestDac.
+     * the list is the same as `usbCases`, and every one of those identities is a TestDac. Records without a `listOrder` follow these.
      */
     @Test fun `device filter lists exactly the recognised identities`() {
         val xml = java.io.File(requireNotNull(System.getProperty("contour.usbFilterXml")))
         val rows = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml).getElementsByTagName("usb-device")
-        val named = mutableMapOf<Pair<Int, Int>, String>()
+        val named = mutableSetOf<Pair<Pair<Int, Int>, String>>()
         val listed = List(rows.length) { i ->
             val attrs = rows.item(i).attributes
             val id = attrs.getNamedItem("vendor-id").nodeValue.toInt() to attrs.getNamedItem("product-id").nodeValue.toInt()
-            attrs.getNamedItem("product-name")?.let { named[id] = it.nodeValue }
+            attrs.getNamedItem("product-name")?.let { named += id to it.nodeValue }
             id
         }
-        assertEquals(mapOf((0x152A to 0x889B) to "Fosi Audio DS3", (0x20B1 to 0x80D5) to "Fosi Audio DS3"), named)
-        val added = listOf(0x35D8 to 0x011D, 0x31B2 to 0x0111, 0x3302 to 0x12C5, 0x2972 to 0x0102, 0x35D8 to 0x1499, 0x0A12 to 0x4007, 0x2972 to 0x0151, 0x3302 to 0x20E3, 0x3302 to 0x4381, 0x3302 to 0x4325, 0x31B2 to 0x0113, 0x35D8 to 0x98D4, 0x2972 to 0x0103, 0x2972 to 0x0150, 0x2972 to 0x0101, 0x35D8 to 0x1497, 0x3302 to 0x44D9, 0x2972 to 0x0127, 0x2972 to 0x0158, 0x3302 to 0x39C3, 0x3302 to 0x12CA, 0x2972 to 0x4033, 0x3302 to 0x4362, 0x3302 to 0x43EF, 0x152A to 0x889B, 0x2972 to 0x0146, 0x20B1 to 0x80D5) // Dawn Pro 2, Allegro Mini, Echo-A, FiiO JA11, Moondrop DUSK-SP, SnowSky RETRO NANO, FiiO JIEZI, Kiwi Ears AD1, Tanchjim Space II, EPZ TP65 (experimental tester entry), Moondrop CHU II DSP, Moondrop FreeDSP Mini (tested entry, PEAK to Custom EQ), FiiO KA15, JIEZI and JA11 in UAC 1.0 mode, the Moondrop MAY, the AFUL EMBER-01, the SnowSky Melody in UAC 1.0 mode, the FiiO Air Link (a beta record: its attach line is generated whatever FiioAirLink.enabled says), the NiceHCK Octave and the Hi-MAX (1.9.4, records that run on an ADD template), the FiiO Air Link on firmware 2.3.0 (same beta record), KEYX and LC01, the Fosi Audio DS3 (found by VID, PID and its exact USB name: the Fosi ZH3 shares the PID), the SnowSky Tiny A in UAC 1.0 mode, the Fosi Audio DS3 in UAC 1.0 mode (XMOS VID 20B1, also found by its exact USB name)
-        assertEquals(expected.keys.toList() + added, listed)
+        // A row carries the USB name exactly where the record asks for it (usbMetadata.filterByProductName).
+        val byName = records.filterValues {
+            it["usbMetadata"]?.jsonObject?.get("filterByProductName")?.jsonPrimitive?.boolean == true
+        }.keys
+        assertEquals(usbCases.filter { it.recordId in byName && it.visible(ReleaseChannel.RELEASE) }
+            .map { (it.vendorId to it.productId) to requireNotNull(it.productName) }.toSet(), named.toSet())
+        val added = listOf(0x35D8 to 0x011D, 0x31B2 to 0x0111, 0x3302 to 0x12C5, 0x2972 to 0x0102, 0x35D8 to 0x1499, 0x0A12 to 0x4007, 0x2972 to 0x0151, 0x3302 to 0x20E3, 0x3302 to 0x4381, 0x3302 to 0x4325, 0x31B2 to 0x0113, 0x35D8 to 0x98D4, 0x2972 to 0x0103, 0x2972 to 0x0150, 0x2972 to 0x0101, 0x35D8 to 0x1497, 0x3302 to 0x44D9, 0x2972 to 0x0127, 0x2972 to 0x4033, 0x3302 to 0x39C3, 0x3302 to 0x12CA, 0x2972 to 0x0158, 0x3302 to 0x4362, 0x3302 to 0x43EF, 0x152A to 0x889B, 0x2972 to 0x0146, 0x20B1 to 0x80D5) // Dawn Pro 2, Allegro Mini, Echo-A, FiiO JA11, Moondrop DUSK-SP, SnowSky RETRO NANO, FiiO JIEZI, Kiwi Ears AD1, Tanchjim Space II, EPZ TP65 (experimental tester entry), Moondrop CHU II DSP, Moondrop FreeDSP Mini (tested entry, PEAK to Custom EQ), FiiO KA15, JIEZI and JA11 in UAC 1.0 mode, the Moondrop MAY, the AFUL EMBER-01, the SnowSky Melody in UAC 1.0 mode, the FiiO Air Link (a beta record: its attach line is generated whatever FiioAirLink.enabled says), the NiceHCK Octave and the Hi-MAX (1.9.4, records that run on an ADD template), the FiiO Air Link on firmware 2.3.0 (same beta record), KEYX and LC01, the Fosi Audio DS3 (found by VID, PID and its exact USB name: the Fosi ZH3 shares the PID), the SnowSky Tiny A in UAC 1.0 mode, the Fosi Audio DS3 in UAC 1.0 mode (XMOS VID 20B1, also found by its exact USB name)
+        assertEquals(expected.keys.toList() + added, listed.take(expected.size + added.size))
         assertEquals(TestDac.usbRows().map { it.vendorId to it.productId }.toSet(), listed.toSet()) // one line per VID:PID: the JM12 shares the Allegro Mini's
         for ((vid, pid) in added) assertNull(TestDac.find(vid, pid), "%04X:%04X is not in the 1.5 list".format(vid, pid))
     }

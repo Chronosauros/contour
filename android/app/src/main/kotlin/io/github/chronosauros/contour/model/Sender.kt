@@ -63,13 +63,15 @@ class Sender internal constructor(private val model: AppModel, private val devic
     fun simplifiedOnDac(p: Profile): OnDacSimplified? {
         val s = device.snapshot ?: return null
         val fit = profiles.fitted(s, p) ?: return null
-        return DeviceFit.simplification(p, fit, s.target.shelfForm)?.let {
+        return DeviceFit.simplification(p, fit, s.target.dsp)?.let {
             OnDacSimplified(fit.bands.filter { row -> row.enabled }, it)
         }
     }
 
     /** At the register floor two different preamps can both match. Prefer the verified link. */
     internal fun trimSource(s: DacRead): Profile? {
+        // After B the read can be B or a mix of A and B: only an EQ the person sends may be saved then.
+        if (device.hub.unsavedRam) return null
         val linked = profiles.link(s)?.let(model::byId)
         if (linked != null) return listOf(linked, model.savedProfile(linked)).firstOrNull { profiles.holds(s, it) }
         return model.profiles.singleOrNull { profiles.holds(s, it) } ?: s.importProfile?.takeIf { profiles.holds(s, it) }
@@ -213,7 +215,10 @@ class Sender internal constructor(private val model: AppModel, private val devic
             if (sent !is SendResult.SkippedIdentical)
                 timer?.let { profiles.rememberSendTime(s, it.elapsedMs - beforeWrite) }
             val back = verdict.state
-            if (s.target.takesVolumeTrim && cut != s.trim) device.trims.set(s.target, cut)
+            if (s.target.takesVolumeTrim) {
+                if (cut != 0) profiles.rememberCut(back, s.target, cut)
+                if (cut != s.trim) device.trims.set(s.target, cut)
+            }
             device.present()
             val read = device.snapshot?.takeIf { it.raw.sameEq(back) } ?: return verdict
             if (p.id != "dac") {

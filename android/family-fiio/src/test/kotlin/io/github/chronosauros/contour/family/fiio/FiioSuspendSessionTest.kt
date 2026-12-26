@@ -50,7 +50,7 @@ class FiioSuspendSessionTest {
 
     @Test fun activeAirLinkFirmwareSlotsAndGuard() = runSteps {
         val d = bound("fiio-air-link")
-        for (slot in listOf(8, 9, 160, 161, 162)) {
+        for (slot in 160..162) {
             val hid = FiioTestLink(d).apply { active = slot }
             val result = FiioSuspendSession(d.config, hid).write(profile, true)
             assertTrue(result.verified)
@@ -58,32 +58,68 @@ class FiioSuspendSessionTest {
             assertFalse(hid.writes.any { it.first == 22 })
             assertEquals(25 to slot, hid.writes.last())
         }
-        val alt = d.usb.altIds.single()
-        val h = FiioTestLink(d.forUsb(alt.vid, alt.pid, alt.productName)).apply { active = 162 }
+        val h = FiioTestLink(d).apply { active = 162 }
         val g = h.guard()
         val state = g.session.readState()
         val p = assertIs<WritePlan.Ready>(g.session.planWrite(profile, requireNotNull(state.activeSlot), state))
-        assertTrue(g.session.asPlayed(p, 48000).isEmpty())
+        assertTrue(g.session.asPlayed(p, 48000).isNotEmpty())
         val result = g.applyWrite(h.token(p.fingerprint), 1, d.unit, d.usb, "android", p, state, g.session)
         assertIs<VerificationResult.Verified>(assertIs<GuardedWriteOutcome.Completed>(result).verification)
     }
 
-    @Test fun sixQueriesBeforeFallbackOnlyForAutomaticDestination() = runSteps {
+    @Test fun airLinkOnFactoryPresetGoesToUser1OrWritesNothing() = runSteps {
         val d = bound("fiio-air-link")
-        for (explicit in listOf(false, true)) {
-            val hid = FiioTestLink(d).apply { active = 0; refuse = 8 }
-            val wire = FiioSuspendSession(d.config, hid)
-            if (explicit) {
-                assertFailsWith<FiioSelectionRefused> { wire.write(profile, true, 8) }
-                assertEquals(listOf(22 to 8), hid.writes)
-            } else {
-                assertTrue(wire.write(profile, true).verified)
-                assertEquals(listOf(22 to 8, 22 to 161), hid.writes.take(2))
-                assertEquals(25 to 161, hid.writes.last())
-            }
-            assertEquals(5, hid.pauses.count { it == 400 })
-            assertEquals(6, hid.events.dropWhile { it != "set 22" }.drop(1).takeWhile { it == "get 22" }.size)
+        val sent = FiioTestLink(d).apply { active = 0 }
+        assertEquals(160, FiioSuspendSession(d.config, sent).write(profile, true).readback?.slot)
+        assertEquals(22 to 160, sent.writes.first())
+        val stuck = FiioTestLink(d).apply { active = 0; refuse = 160 }
+        assertFailsWith<FiioSelectionRefused> { FiioSuspendSession(d.config, stuck).write(profile, true) }
+        assertEquals(listOf(22 to 160), stuck.writes)
+        assertEquals(6, stuck.events.dropWhile { it != "set 22" }.drop(1).takeWhile { it == "get 22" }.size)
+    }
+
+    @Test fun airLinkWithItsEqOffReadsAsBypassAndASendTurnsItOn() = runSteps {
+        val d = bound("fiio-air-link")
+        val h = FiioTestLink(d).apply { active = 161; eqOn = false }
+        val g = h.guard()
+        val off = g.session.readState()
+        assertEquals(SlotRef(11, SlotKind.BYPASS), off.activeSlot)
+        assertEquals(listOf("get 26", "get 6", "get 70", "get 69", "get 11"), h.events) // no band is asked for; the settings rows and the firmware are
+        val p = assertIs<WritePlan.Ready>(g.session.planWrite(profile, SlotRef(161, SlotKind.USER), off))
+        val result = g.applyWrite(h.token(p.fingerprint, 161), 1, d.unit, d.usb, "android", p, off, g.session)
+        assertIs<VerificationResult.Verified>(assertIs<GuardedWriteOutcome.Completed>(result).verification)
+        assertTrue(h.eqOn)
+        assertEquals(listOf(22 to 161, 26 to 1), h.writes.take(2))
+        assertEquals(1, h.writes.count { it.first == 26 })
+        // a tap on a slot has to be heard too
+        h.eqOn = false
+        g.session.readState()
+        h.writes.clear()
+        assertEquals(162, FiioSuspendSession(d.config, h).selectSlot(162, true))
+        assertEquals(listOf(22 to 162, 26 to 1), h.writes)
+    }
+
+    @Test fun airLinkBandOfAnUnknownTypeReadsFlatAndTheSlotTakesASend() = runSteps {
+        val d = bound("fiio-air-link")
+        val h = FiioTestLink(d)
+        h.send(7, ReportKind.OUTPUT, FiioCodec(d.config).rawBandWrite(6, -30, 1000, 140, 255).payload())
+        val wire = FiioSuspendSession(d.config, h)
+        val band = wire.read().raw.bands.single { it.index == 6 }
+        assertEquals(FiioRegisters(6, 1000, 0, 140, 0), band)
+        assertTrue(wire.write(profile, true).verified)
+        val other = FiioTestLink(bound("fiio-k13-r2r"))
+        other.send(7, ReportKind.OUTPUT, FiioCodec(other.d.config).rawBandWrite(6, 0, 1000, 140, 255).payload())
+        assertFailsWith<IllegalArgumentException> { FiioSuspendSession(other.d.config, other).read() }
+    }
+
+    @Test fun airLinkFirmwareBeforeTheEqIsRefusedWithoutAFrame() = runSteps {
+        val d = bound("fiio-air-link")
+        val old = d.usb.altIds.single()
+        val h = FiioTestLink(d.forUsb(old.vid, old.pid, old.productName))
+        assertFailsWith<FirmwareWithoutEqException> {
+            WriteGuard(FiioFamilyDriver, d, DeviceLink.UsbHid(h), 1, d.unit, d.usb, "android", old).session.readState()
         }
+        assertTrue(h.events.isEmpty())
     }
 
     @Test fun usbSelectionChecksTheSlotAndReadOnlyIsEnforcedInsideTheGuard() = runSteps {

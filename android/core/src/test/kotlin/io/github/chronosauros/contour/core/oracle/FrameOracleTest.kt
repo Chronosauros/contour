@@ -2,6 +2,10 @@ package io.github.chronosauros.contour.core.oracle
 
 import io.github.chronosauros.contour.core.*
 import io.github.chronosauros.contour.core.native.GaiaCodec
+import io.github.chronosauros.contour.device.*
+import io.github.chronosauros.contour.session.*
+import io.github.chronosauros.contour.family.walkplay.*
+import io.github.chronosauros.contour.family.walkplay.WalkPlayWire as Wire
 import kotlin.test.*
 
 class FrameOracleTest {
@@ -19,7 +23,7 @@ class FrameOracleTest {
     }
 
     @Test fun `identity lock matches current catalog and filter`() {
-        assertTrue(ids.size == 30, "Incomplete catalogue: $ids")
+        assertEquals(ids, catalog.entries.map { it.id }.toSet(), "Incomplete catalogue")
         val diffs = verify("identity", "identity.lock", identityLock())
         assertTrue(diffs.isEmpty(), diffs.joinToString("\n"))
     }
@@ -27,7 +31,10 @@ class FrameOracleTest {
     @Test fun `every device plans lock matches byte for byte`() {
         val failures = mutableListOf<String>()
         val plans = ids.mapNotNull { id ->
-            runCatching { id to planLock(id, update) }.getOrElse {
+            runCatching {
+                if (catalog.record(id).driver["afterTestTemplate"] != null) compareAddition(id)
+                id to planLock(id, update)
+            }.getOrElse {
                 failures += "FAIL $id planning: $it"
                 null
             }
@@ -45,6 +52,51 @@ class FrameOracleTest {
         if (extras.isNotEmpty()) failures += "FAIL orphan plans: $extras"
         failures.forEach(::println)
         assertTrue(failures.isEmpty(), failures.joinToString("\n"))
+    }
+
+    private fun compareAddition(id: String) {
+        val r = catalog.record(id)
+        val usb = requireNotNull(r.transports.single().usb)
+        val kind = when (r.driver["schemeNo"].toString()) {
+            "11" -> AddedDac.Kind.WALKPLAY_ECHO
+            "15" -> AddedDac.Kind.WALKPLAY_SCHEME15
+            else -> AddedDac.Kind.WALKPLAY_MAX
+        }
+        val a = AddedDac(kind, usb.vid, usb.pid, requireNotNull(usb.productName), r.peq.stored.bands.value)
+        for (ch in listOf(ReleaseChannel.RELEASE, ReleaseChannel.BETA)) {
+            val saved = requireNotNull(a.runtimeRecord(catalog.enabledFeatures(ch), id))
+            val local = RuntimeDeviceOverlay(catalog, ch, listOf(saved))
+            val stock = RuntimeDeviceOverlay(catalog, ch)
+            val ep = AttachedEndpoint(PhysicalEndpointId(id), TransportKind.USB_HID, true, a.vid, a.pid, a.name, uac2Audio = true)
+            // The record replaces the entry its owner added, and writes in UAC 2.0 only, as the test did.
+            for (overlay in listOf(local, stock)) {
+                check((overlay.resolveUsb(ep) as UsbResolution.Matched).run { entry.id == id && !readOnly })
+                val denied = overlay.resolveUsb(ep.copy(uac2Audio = false)) as UsbResolution.Matched
+                check(denied.entry.id == id && denied.readOnly && (overlay.bind(id, true) as WalkPlayBoundDevice).model.readOnly)
+            }
+            val manual = (local.bind(saved.id, false) as WalkPlayBoundDevice).model
+            val target = CatalogCase.get(id, ch)
+            val built = requireNotNull(target.model)
+            check(manual.added && built.added && !built.readOnly && !manual.readOnly && !built.ram && !built.canReset)
+            check(manual.caps == built.caps.copy(name = manual.caps.name) && manual.flat == built.flat)
+            fun read(m: WalkPlayModelSpec) = buildList {
+                add(Tx(Wire.versionRequest())); add(Tx(Wire.slotRequest()))
+                repeat(m.bands) { add(Tx(Wire.bandRequest(it))) }; add(Tx(m.preampRequest()))
+            }
+            val reads = read(manual)
+            check(reads == read(built))
+            val ops = operations(id, target)
+            val editor = DeviceEditors(catalog, ch) { local }[saved.id]
+            for (p in profiles(target) + edgeBounds(target)) {
+                val op = ops.single { it.name == p.id }
+                check(editor.issues(p) == op.issues)
+                if (op.issues.isNotEmpty()) continue
+                val plan = WalkPlayPlanner(manual).plan(p.bands, p.preampDb) as WalkPlayPlan.Ready
+                check(manual.writeSequence(plan, 0).map { Tx(it.report, it.delayAfterMs) } == op.frames)
+            }
+            val probe = Wire.bandWriteReport(Wire.BandWrite(0, 1000.0, -1.0, 1.0, Wire.TYPE_PK), 0)
+            println("ADD_EQ $id $ch ${reads.size} ${ops.sumOf { it.frames.size }} ${probe.copyOfRange(1,38).toHexString()}")
+        }
     }
 
     @Test fun `hardware recording coverage report PASS FAIL MISSING STALE`() = hardwareCoverage()

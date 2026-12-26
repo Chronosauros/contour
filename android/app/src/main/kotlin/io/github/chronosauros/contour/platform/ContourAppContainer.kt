@@ -91,7 +91,8 @@ internal class ContourAppContainer(
     }
     private val silence = physical?.let { PlaybackSilence(it, scope) }
     val hub: DeviceHub = DeviceHub(catalog, channel, "android", links, clock, stores.journal, scope,
-        stores.ledger, stores.backups, stores.optIn, TestWatch::reviewArmed, silence?.state ?: quiet)
+        stores.ledger, stores.backups, stores.optIn, TestWatch::reviewArmed, silence?.state ?: quiet,
+        stores.ramNotes)
     val send = SendFlow(hub)
     private var consumer: Job? = null
     private val activities = physical?.let { Foreground { on -> bt?.setForeground(on) } }
@@ -102,8 +103,8 @@ internal class ContourAppContainer(
         activities?.let { physical?.registerActivityLifecycleCallbacks(it) }
     }
 
-    /** Complete migration before exposing the first endpoint snapshot. */
-    suspend fun start() = lifecycle.withLock {
+    /** Complete migration before exposing the first endpoint snapshot. A simulated host reports in [plugged] what is attached before the app starts, as the physical ones do here. */
+    suspend fun start(plugged: () -> Unit = {}) = lifecycle.withLock {
         if (consumer != null) return@withLock
         if (physical != null) withContext(Dispatchers.IO) {
             DataMigration(physical.filesDir, catalog, channel, stores.ledger).run(physical)
@@ -115,6 +116,7 @@ internal class ContourAppContainer(
                 usb?.start()
                 bt?.start()
             }
+            plugged()
             snapshots.ready()
             consumer = scope.launch {
                 for ((all, devices) in queue) hub.onEndpointsChanged(all, devices)

@@ -42,6 +42,9 @@ data class ClassRequest(
 const val CLASS_REQUEST_UNSUPPORTED: Int = -1
 
 class LinkClosedException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
+/** The attached unit runs a firmware from before the maker added the EQ. No frame was sent. */
+class FirmwareWithoutEqException(message: String) : RuntimeException(message)
+
 class LinkTimeoutException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
 
 /**

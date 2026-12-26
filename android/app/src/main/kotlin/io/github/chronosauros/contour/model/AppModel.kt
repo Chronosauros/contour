@@ -231,8 +231,8 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
     fun newId(): String = UUID.randomUUID().toString().substring(0, 13)
     fun bandId(): String = "b" + UUID.randomUUID().toString().substring(0, 8)
 
-    /** The band a fresh profile starts with: PEAK 1 kHz, 0 dB, Q 0.71 (flat, ready to drag). */
-    fun flatBand() = Band(bandId(), FilterType.PEAK, 1000.0, 0.0, 0.71)
+    /** The band a fresh profile starts with: PEAK 1 kHz, 0 dB, Q 0.70 (flat, ready to drag; the highest two-decimal Q at which a shelf has no bump). */
+    fun flatBand() = Band(bandId(), FilterType.PEAK, 1000.0, 0.0, 0.7)
 
     // ---- persistence ----------------------------------------------------------------------------------
 

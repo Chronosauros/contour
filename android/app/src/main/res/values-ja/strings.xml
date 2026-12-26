@@ -56,6 +56,7 @@
     </plurals>
     <string name="from_dac_rejected">DAC から取得：%1$s</string>
     <string name="dac_import_not_exact">DAC 上のこの EQ には Contour で正確に編集できないフィルターがあるため、表示のみになります。</string>
+    <string name="failure_old_firmware">このファームウェアには EQ がありません。DAC を 2.2.0 以降に更新してください。</string>
     <string name="failure_no_answer">DAC が応答しませんでした。いったん抜いて挿し直し、もう一度お試しください。</string>
     <string name="failure_mismatch">DAC から読み戻した内容が書き込んだ内容と違います。もう一度書き込んでください。</string>
     <string name="failure_gone">DAC が取り外されたか、別の DAC に変わりました。接続してもう一度お試しください。</string>
@@ -276,6 +277,7 @@
     <string name="simplified_preview_max">最大差 %1$s dB</string>
     <string name="usb_attach_label">DAC を挿したら Contour を開く</string>
     <string name="haptics_label">触覚フィードバック</string>
+    <string name="bypass_notice_label">バンドのバイパス時に通知を表示</string>
     <string name="switch_on">オン</string>
     <string name="switch_off">オフ</string>
     <string name="haptics_low">弱</string>
@@ -401,14 +403,16 @@
     <string name="value_range_q_shelf">%1$s〜%2$s</string>
     <string name="value_range_preamp_whole">%1$s〜%2$s dB、1 dB 単位</string>
     <string name="value_range_preamp_step">%1$s〜+%2$s dB、%3$s 刻み</string>
+    <string name="value_range_preamp_steps">%1$s〜%2$s dB、%3$s dB 単位</string>
+    <string name="value_saved_as_preamp_step">%1$s として保存しました。この DAC は %2$s dB 単位なので、Contour は小さい方へ切り下げます（音が大きくなることはありません）。</string>
     <string name="value_enter_valid_number">有効な数値を入力してください</string>
     <string name="value_saved_as_whole_db">%1$s として保存しました。この DAC は 1 dB 単位なので、Contour は小さい方へ切り下げます（音が大きくなることはありません）。</string>
     <string name="value_sign">+/-</string>
     <string name="action_done">完了</string>
-    <string name="band_title">バンド %1$d</string>
     <string name="band_bypass">バイパス</string>
     <string name="band_enable">バイパス解除</string>
-    <string name="band_delete">削除</string>
+    <string name="band_bypassed_notice">バンド %1$d をバイパスしました</string>
+    <string name="band_enabled_notice">バンド %1$d のバイパスを解除しました</string>
     <string name="send_failed_title">書き込み失敗</string>
     <string name="reset_erase_note_walkplay">初期化すると EQ はメーカー出荷時のフラットなバンドと 0 dB に戻り、ほかの設定も消える場合があります。Contour は先にすべてのバンド、プリアンプ、読み込めるすべての設定のコピーを保存し、初期化後に書き戻せるようにします。</string>
     <string name="reset_erase_note_fiio">初期化すると USER スロットとその名前、DAC の設定が消える場合があります。Contour は先にそれらすべてのコピーを保存し、初期化後に書き戻せるようにします。</string>
@@ -569,6 +573,7 @@
     <string name="core_setting_on">オン</string>
     <string name="core_setting_high">ハイ</string>
     <string name="core_setting_low">ロー</string>
+    <string name="core_setting_medium">中</string>
     <string name="core_setting_class_ab">AB級</string>
     <string name="core_setting_class_h">H級</string>
     <string name="core_setting_mode_a">モード A</string>
@@ -599,6 +604,13 @@
     <string name="core_setting_t_30min">30 分</string>
     <string name="core_setting_chinese">中国語</string>
     <string name="core_setting_english">英語</string>
+    <string name="core_setting_ldac">LDAC</string>
+    <string name="core_setting_aptx_adaptive">APTX ADAPTIVE</string>
+    <string name="core_setting_quality">音質優先</string>
+    <string name="core_setting_standard">標準</string>
+    <string name="core_setting_connection">接続優先</string>
+    <string name="core_setting_low_latency">低遅延</string>
+    <string name="core_setting_high_quality">高音質</string>
     <string name="core_setting_no_reply">応答なし</string>
     <string name="core_setting_firmware">FW %1$s</string>
     <string name="core_setting_upsampling">アップサンプリング</string>

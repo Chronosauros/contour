@@ -38,7 +38,7 @@ class SettingRowsTest {
                         record.family == FamilyId.FOSI -> "1.6.10"
                         id == "moondrop-freedsp-mini" -> "0.7"
                         id == "fiio-ja11" -> "1.00"
-                        id in setOf("fiio-ka15", "snowsky-melody", "snowsky-tiny-a") -> "1.0.0"
+                        id in setOf("fiio-air-link", "fiio-ka15", "snowsky-melody", "snowsky-tiny-a") -> "1.0.0"
                         else -> null
                     }
                     assertEquals(firmware, state.settingNotes[FIRMWARE_NOTE], id)

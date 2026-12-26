@@ -79,7 +79,7 @@ class SessionSettings internal constructor(private val d: AppSession, private va
             for (row in statusSettings) {
                 notes[row.id]?.let { put(row.id, SettingReading(row.id, null, it)) }
             }
-            if (s.target.takesVolumeTrim) put(EditorSetting.TRIM, SettingReading(EditorSetting.TRIM, s.trim, null))
+            if (s.target.takesVolumeTrim) put(EditorSetting.TRIM, SettingReading(EditorSetting.TRIM, s.shownTrim, null))
         }
         passes++
     }

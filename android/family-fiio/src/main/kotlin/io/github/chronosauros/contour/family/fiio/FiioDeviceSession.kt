@@ -120,7 +120,7 @@ internal abstract class FiioDeviceSession(
 
     private fun expected(source: Profile, slot: Int): FiioSnapshot =
         codec.planOnExplicitSend(codec.padToDeviceCount(source.bands),
-            source.effectivePreampDb(config.shelfForm), slot, true).expected
+            source.effectivePreampDb(config.dsp), slot, true).expected
 
     /** The first part of a staged read: [read] is complete apart from its settings. */
     protected suspend fun playing(read: suspend () -> DacState): DacState {

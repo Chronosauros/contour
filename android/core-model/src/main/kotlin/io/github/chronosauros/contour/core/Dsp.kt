@@ -17,11 +17,17 @@ import kotlin.math.sqrt
 enum class ShelfForm { SLOPE, Q }
 
 /**
+ * How one DAC plays a band, for everything that evaluates its response (graph, AUTO preamp, the fits): the shelf it builds ([ShelfForm]) and [curveRateHz], the rate its filters are computed at while a phone plays
+ * (record `peqModel.acoustic.curveRateHz`, measured; [Dsp.FS] where the record has none). A profile shown without a DAC keeps [Dsp.FS]. Coefficient bytes never follow it.
+ */
+data class DacDsp(val shelfForm: ShelfForm, val curveRateHz: Double = Dsp.FS)
+
+/**
  * Display DSP: RBJ Audio EQ Cookbook biquads (Q for peaks, pass and stop filters, the shelf in the [ShelfForm] the DAC plays: slope S = band Q, or the Q form)
- * evaluated at [FS] with the user's own values, i.e. the intended curve.
+ * evaluated with the user's own values at the rate the DAC computes its filters at ([DacDsp.curveRateHz], [FS] unless measured otherwise), i.e. the intended curve.
  *
- * Cheap enough for every drag frame: a [FreqGrid] precomputes cos(w) and cos(2w) once, so one band
- * costs a handful of multiplications per point and no trigonometry.
+ * Cheap enough for every drag frame: a [FreqGrid] computes cos(w) and cos(2w) once per rate, so one band
+ * costs a handful of multiplications per point and no trigonometry per point.
  */
 object Dsp {
     const val FS: Double = 96_000.0
@@ -29,11 +35,28 @@ object Dsp {
     const val FMAX: Double = 20_000.0
     const val DISPLAY_POINTS: Int = 512
 
-    /** Log-spaced frequencies with their cos(w), cos(2w) at [FS]. */
+    /** The highest frequency evaluated below [FS]: under Nyquist, so a band or a point above it cannot fold back down. At [FS] and above nothing is held. */
+    internal fun topHz(rateHz: Double): Double = if (rateHz < FS) 0.49 * rateHz else Double.POSITIVE_INFINITY
+
+    /** Log-spaced frequencies with their cos(w), cos(2w) per rate. */
     class FreqGrid(val freqs: DoubleArray) {
         val size: Int get() = freqs.size
-        internal val cosW = DoubleArray(freqs.size) { cos(2.0 * kotlin.math.PI * freqs[it] / FS) }
-        internal val cos2W = DoubleArray(freqs.size) { cos(4.0 * kotlin.math.PI * freqs[it] / FS) }
+
+        internal class Table(val rateHz: Double, val cosW: DoubleArray, val cos2W: DoubleArray)
+
+        /** A grid meets one or two rates. The list is replaced whole, so the UI thread and the DAC thread can both ask (a lost update only computes a table again). */
+        @kotlin.concurrent.Volatile private var tables: List<Table> = emptyList()
+
+        internal fun at(rateHz: Double): Table {
+            val known = tables
+            for (i in known.indices) if (known[i].rateHz == rateHz) return known[i]
+            val top = topHz(rateHz)
+            val table = Table(rateHz,
+                DoubleArray(freqs.size) { cos(2.0 * kotlin.math.PI * minOf(freqs[it], top) / rateHz) },
+                DoubleArray(freqs.size) { cos(4.0 * kotlin.math.PI * minOf(freqs[it], top) / rateHz) })
+            tables = known + table
+            return table
+        }
     }
 
     fun logFreqs(n: Int, fMin: Double = FMIN, fMax: Double = FMAX): DoubleArray {
@@ -117,16 +140,25 @@ object Dsp {
         return result
     }
 
+    /** [band] as a DAC computing at [rateHz] can place it: a frequency above [topHz] sits at it. */
+    internal fun placed(band: Band, rateHz: Double): Band {
+        val top = topHz(rateHz)
+        return if (band.freqHz.isFinite() && band.freqHz > top) band.copy(freqHz = top) else band
+    }
+
     /** Adds one band's response in dB to [out] (same size as [grid]). */
-    fun addBandDb(band: Band, form: ShelfForm, grid: FreqGrid, out: DoubleArray) {
-        val q = biquad(band, form)
+    fun addBandDb(band: Band, dsp: DacDsp, grid: FreqGrid, out: DoubleArray) {
+        val rate = dsp.curveRateHz
+        val played = placed(band, rate)
+        val q = biquad(played, dsp.shelfForm, rate)
+        val at = grid.at(rate)
         if (band.type == FilterType.NOTCH || band.type == FilterType.BAND_STOP) {
             // Factor out the unit delay before squaring. Near the zero, the expanded polynomial below loses
             // the entire numerator to cancellation. AUTO samples the exact zero too, so floor it at -300 dB.
-            val centre = cos(2.0 * kotlin.math.PI * band.freqHz / FS)
+            val centre = cos(2.0 * kotlin.math.PI * played.freqHz / rate)
             val alpha = (1.0 - q.a2) / (2.0 * q.b0)
             for (i in out.indices) {
-                val c = grid.cosW[i]
+                val c = at.cosW[i]
                 val num = (c - centre) * (c - centre)
                 val den = num + alpha * alpha * (1.0 - c * c)
                 out[i] += 10.0 * log10((num / den).coerceAtLeast(1e-30))
@@ -139,8 +171,8 @@ object Dsp {
         val dk = 1 + q.a1 * q.a1 + q.a2 * q.a2
         val d1 = 2 * (q.a1 + q.a1 * q.a2)
         val d2 = 2 * q.a2
-        val cw = grid.cosW
-        val c2w = grid.cos2W
+        val cw = at.cosW
+        val c2w = at.cos2W
         for (i in out.indices) {
             val num = nk + n1 * cw[i] + n2 * c2w[i]
             val den = dk + d1 * cw[i] + d2 * c2w[i]
@@ -149,19 +181,19 @@ object Dsp {
     }
 
     /** Total response in dB of the enabled bands over [grid], written into [out] (allocation-free). */
-    fun responseDb(bands: List<Band>, form: ShelfForm, grid: FreqGrid, out: DoubleArray) {
+    fun responseDb(bands: List<Band>, dsp: DacDsp, grid: FreqGrid, out: DoubleArray) {
         require(out.size == grid.size)
         out.fill(0.0)
-        for (b in bands) if (b.enabled) addBandDb(b, form, grid, out)
+        for (b in bands) if (b.enabled) addBandDb(b, dsp, grid, out)
         require(out.all { it.isFinite() }) { "Profile has no finite response" }
     }
 
-    fun responseDb(bands: List<Band>, form: ShelfForm, grid: FreqGrid = DISPLAY_GRID): DoubleArray =
-        DoubleArray(grid.size).also { responseDb(bands, form, grid, it) }
+    fun responseDb(bands: List<Band>, dsp: DacDsp, grid: FreqGrid = DISPLAY_GRID): DoubleArray =
+        DoubleArray(grid.size).also { responseDb(bands, dsp, grid, it) }
 
     /** One band's own curve in dB (disabled bands included - the editor may still show them). */
-    fun bandDb(band: Band, form: ShelfForm, grid: FreqGrid = DISPLAY_GRID): DoubleArray =
-        DoubleArray(grid.size).also { addBandDb(band, form, grid, it) }
+    fun bandDb(band: Band, dsp: DacDsp, grid: FreqGrid = DISPLAY_GRID): DoubleArray =
+        DoubleArray(grid.size).also { addBandDb(band, dsp, grid, it) }
 }
 
 /** Auto preamp: whole dB, never positive. */
@@ -188,20 +220,21 @@ object Preamp {
     private val SCAN_GRID: Dsp.FreqGrid by lazy { Dsp.FreqGrid(Dsp.logFreqs(SCAN_POINTS)) }
 
     /** Keep the extra precision local to AUTO. Changing the fitter's evaluation can change its chosen bands. */
-    private fun peakDb(active: List<Band>, form: ShelfForm, grid: Dsp.FreqGrid): Double {
+    private fun peakDb(active: List<Band>, dsp: DacDsp, grid: Dsp.FreqGrid): Double {
         val out = DoubleArray(grid.size)
+        val cosW = grid.at(dsp.curveRateHz).cosW
         for (band in active) {
             if (band.type != FilterType.PEAK || band.freqHz >= 100.0 || band.q <= 1.0) {
-                Dsp.addBandDb(band, form, grid, out)
+                Dsp.addBandDb(band, dsp, grid, out)
                 continue
             }
             // Narrow bass peaks lose precision when the squared magnitude is expanded near DC.
             // Remove the unit delay first. A PEAK has b1 = a1 and b0 + b2 = 1 + a2, so the real parts agree.
-            val q = Dsp.biquad(band, form)
+            val q = Dsp.biquad(Dsp.placed(band, dsp.curveRateHz), dsp.shelfForm, dsp.curveRateHz)
             val b = q.b0 - q.b2
             val a = 1.0 - q.a2
             for (i in out.indices) {
-                val c = grid.cosW[i]
+                val c = cosW[i]
                 val real = q.a1 + (1.0 + q.a2) * c
                 val sin2 = 1.0 - c * c
                 out[i] += 10.0 * log10((real * real + b * b * sin2) / (real * real + a * a * sin2))
@@ -214,21 +247,21 @@ object Preamp {
     /**
      * Max of the total response over 1 024 log points plus every enabled band's centre frequency;
      * `-ceil(max - tolerance)` whole dB when max > 0, else 0. The Protocol Micro stores whole dB only, and
-     * rounding up leaves a little extra headroom (owner's preference). The shelves are those of [form], the one the DAC plays ([ShelfForm]); the answer cache is keyed by the bands and the form.
+     * rounding up leaves a little extra headroom (owner's preference). The response is the one the DAC plays ([dsp]); the answer cache is keyed by the bands and [dsp].
      */
-    fun auto(bands: List<Band>, form: ShelfForm): Int {
+    fun auto(bands: List<Band>, dsp: DacDsp): Int {
         val active = bands.filter { it.enabled }
         if (active.isEmpty()) return 0
-        answers.firstOrNull { it.form == form && it.bands == active }?.let { return it.db }
+        answers.firstOrNull { it.dsp == dsp && it.bands == active }?.let { return it.db }
         val centres = Dsp.FreqGrid(DoubleArray(active.size) { active[it].freqHz })
-        val max = maxOf(peakDb(active, form, SCAN_GRID), peakDb(active, form, centres))
+        val max = maxOf(peakDb(active, dsp, SCAN_GRID), peakDb(active, dsp, centres))
         require(max.isFinite()) { "AUTO preamp needs a finite response" }
         // The DS3 offers Q 0.71 but plays 0.7071. At +30 dB the rounded Q adds a 0.00027 dB ripple.
-        val tolerance = if (form == ShelfForm.Q && active.any {
+        val tolerance = if (dsp.shelfForm == ShelfForm.Q && active.any {
             it.type.isShelf && it.q == 0.71 && it.gainDb > 0.0 && it.gainDb % 1.0 == 0.0
         }) 0.0005 else 1e-6
         val db = if (max > 0) -kotlin.math.ceil(max - tolerance).toInt() else 0
-        answers = (listOf(Answer(active, form, db)) + answers).take(KEPT)
+        answers = (listOf(Answer(active, dsp, db)) + answers).take(KEPT)
         return db
     }
 
@@ -237,7 +270,7 @@ object Preamp {
      * the DAC holds, once more per USER slot - and each answer is a scan of 1 024 points per band. Only answers are kept: an EQ with no finite response throws
      * every time. The list is replaced whole, so the UI thread and the DAC thread can both ask (a lost update only costs one scan).
      */
-    private class Answer(val bands: List<Band>, val form: ShelfForm, val db: Int)
+    private class Answer(val bands: List<Band>, val dsp: DacDsp, val db: Int)
     private const val KEPT = 4
     @kotlin.concurrent.Volatile private var answers: List<Answer> = emptyList()
 }

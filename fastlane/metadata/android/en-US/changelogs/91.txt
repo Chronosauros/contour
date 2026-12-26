@@ -1,0 +1,9 @@
+Lower the volume on KEYX, Protocol Max and SPACE II. Your EQ may be louder. Send your EQ again on all three and Air Link.
+
+Truthear KEYX and FiiO Air Link now have full support.
+
+I've added Audiocular Aura PRO, TANCHJIM SPACE PRO, Kinera Celest Ruyi Pro and JCally PJ3.
+
+Hold a band to turn it on or off. Thanks to freestyler on Discord!
+
+I've fixed the preamp on KEYX and Protocol Max. Changing FILTER no longer silences the Max or SPACE II. Air Link EQ now turns on when you send it.

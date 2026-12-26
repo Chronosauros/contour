@@ -37,10 +37,19 @@ class SendFlow(private val hub: DeviceHub) {
     internal suspend fun send(
         connection: Connection, source: Profile, slot: SlotRef, explicitUserAction: Boolean,
     ): SendResult {
-        val current = connection.current ?: return SendResult.Rejected(listOf("Fresh read required"))
+        var current = connection.current ?: return SendResult.Rejected(listOf("Fresh read required"))
         val guard = connection.guard
         if (connection.unit.recordId.startsWith("user-added:")) guard.requireWritableTransport()
-        val plan = guard.session.planWrite(source, slot, current)
+        var plan = guard.session.planWrite(source, slot, current)
+        // Another app can write to the DAC without any USB event here, so the last read may be old. Only a read made
+        // for this send may answer that the DAC already holds the EQ. Another EQ there is written over, as asked.
+        if (plan is WritePlan.Ready && plan.fingerprint == current.fingerprint && current.activeSlot == slot) {
+            current = ReadFlow(hub).read(connection, cold = false)
+            // A SnowSky DAC may not say its USER slot after a read. That is no proof of another one, nor of this one: write.
+            if (current.activeSlot != null && current.activeSlot != slot)
+                throw WriteRefusedException(WriteRefusalCode.SLOT_MISMATCH, "Active slot changed since the last read")
+            plan = guard.session.planWrite(source, slot, current)
+        }
         if (plan is WritePlan.Rejected) return SendResult.Rejected(plan.issues)
         check(plan is WritePlan.Ready && plan.slot == slot)
         val expected = ExpectedState(slot.index, plan.fingerprint)
@@ -49,7 +58,7 @@ class SendFlow(private val hub: DeviceHub) {
         hub.journal.begin(connection, expected, plan.plannedDeparture)
         return persist(connection, plan) {
             guard.applyWrite(token, connection.epoch, connection.unit, connection.candidate.route,
-                hub.platform, plan, current, guard.session)
+                hub.platform, plan, current, guard.session, mustWrite = hub.ram.preampUnsure(connection, current))
         }
     }
 
@@ -139,6 +148,7 @@ class SendFlow(private val hub: DeviceHub) {
     private fun complete(connection: Connection, plan: WritePlan.Ready?, result: VerificationResult): SendResult.Completed {
         if (connection.receipt != null) hub.failedWrite(connection) else {
             hub.journal.finish()
+            if (result is VerificationResult.Verified && plan != null) hub.ram.sent(connection, result.state)
             hub.publish(connection, result.readBack())
             hub.ui.verdict(result, if (plan == null) BusyKind.SETTING else BusyKind.SEND, plan?.slot?.index)
             if (result is VerificationResult.Verified) {

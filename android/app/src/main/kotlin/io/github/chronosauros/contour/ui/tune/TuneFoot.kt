@@ -162,7 +162,7 @@ private fun SlotRow(device: AppSession, p: Profile, sender: Sender, editor: DacE
                 }
                 // Another slot holds the profile on screen: a short orange line under its name.
                 val line = rememberSlotLine(epoch, slot == loading, !sel && device.holds(slot, p)) {
-                    device.slotBands(slot)?.let { slotShape(it, device.protocol.shelfForm) }
+                    device.slotBands(slot)?.let { slotShape(it, device.protocol.dsp) }
                 }
                 val ripple = line.ripple()
                 val lineColor = if (sel) ink else c.textDim

@@ -30,9 +30,16 @@ internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, li
 
     private fun state(read: WalkPlaySnapshot, settings: Map<String, Int> = emptyMap()): DacState {
         raw = read
-        return DacState(device.unit, slot, read.bands.map { band(it.registers, it.enabled) },
-            read.preampDb.toDouble(), settings, fingerprint(read.slot, read.preampDb, read.bands.map { it.registers }),
+        val held = read.bands.map { band(it.registers, it.enabled) }
+        // the Max: the EQ the person set, not the bands its headroom is made of; the fingerprint stays on the registers
+        val (bands, preamp) = if (model.ownCut == null) held to read.preampDb
+            else OwnCutHeadroom.originals(held, read.bands.map { it.registers }, read.preampDb, model)
+        return DacState(device.unit, slot, bands,
+            preamp.toDouble(), settings, fingerprint(read.slot, read.preampDb, read.bands.map { it.registers }),
             model.readOnly, settingNotes = firmwareNote(read.firmware),
+            // The mute of a send that did not finish is no preamp of anyone's EQ.
+            importIssues = if (model.muteRegister < model.preampMin * model.preampScale && read.preampDb <= model.muteRegister / model.preampScale)
+                listOf("The DAC is still muted by a send that did not finish") else emptyList(),
             // 1.9 used the echo tag in the preference key, not the logical Custom slot.
             legacyProfileLink = LegacyProfileLink(read.slot,
                 read.bands.joinToString(";") { it.registers.toString() } + "|${read.preampDb}"))
@@ -110,27 +117,49 @@ internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, li
         fun blocked(): Nothing = throw WriteRefusedException(WriteRefusalCode.RAM_AB_NOT_PROVEN, "Invalid RAM comparison")
         val read = raw ?: blocked()
         val a = read.bands.map { band(it.registers, it.enabled) }
-        if (latest?.bands != a || a.any { it.type.isPass }) blocked()
+        val flattensPass = device.abFlattensPass
+        if (latest?.bands != a || !flattensPass && a.any { it.type.isPass }) blocked()
         val bypass = target != a
-        if (bypass && target != a.map { if (it.enabled) it.copy(gainDb = 0.0) else it }) blocked()
-        val indices = read.bands.indices.filter { read.bands[it].enabled && read.bands[it].registers.gain256 != 0 }
+        if (bypass && target != a.flattened()) blocked()
+        val indices = read.bands.indices.filter {
+            read.bands[it].enabled && (read.bands[it].registers.gain256 != 0 || a[it].type.isPass)
+        }
         if (indices.isEmpty()) blocked()
+        // A DAC that plays its registers plays every type as read. The Micro's high shelf is emulated, so it reads only these two.
+        val restorable = if (model.protocol == WalkPlayVariant.KEYX) model.caps.types.map(Wire::typeCode)
+            else listOf(Wire.TYPE_PK, Wire.TYPE_LSQ)
 
         // A is already in physical filters. An emulated high shelf reads back as a low shelf.
         if (WalkPlayPlanner(model).microBandIssues(indices.map { a[it] }).isNotEmpty()) blocked()
         val restore = indices.map { i ->
             val row = read.bands[i]
-            if (row.registers.typeCode != Wire.TYPE_PK && row.registers.typeCode != Wire.TYPE_LSQ) blocked()
-            if (a[i].exceedsShelfCeiling(ShelfForm.SLOPE)) blocked()
+            if (row.registers.typeCode !in restorable) blocked()
+            if (a[i].exceedsShelfCeiling(model.caps.shelfForm)) blocked()
             val write = Wire.bandWrite(i, a[i], model.caps)
             if (write.registers() != row.registers || row.slotByte != read.slot) blocked()
             write
         }
-        val flat = restore.map { it.copy(gainDb = 0.0) }
+        val flat = restore.map {
+            if (!a[it.index].type.isPass) it.copy(gainDb = 0.0)
+            else Wire.bandWrite(it.index, listOf(a[it.index]).flattened().single(), model.caps)
+        }
+        // Without the latch each band plays as it lands: boosts leave first and come back last, so the curve
+        // between two frames stays under the louder of A and B (but for a resonant filter's own dip or peak).
+        fun boost(write: Wire.BandWrite) = !a[write.index].type.isPass && a[write.index].gainDb > 0
+        val toB = if (model.ramLatch) flat else flat.sortedByDescending(::boost)
+        val toA = if (model.ramLatch) restore else restore.sortedBy(::boost)
         // writeTemporary encodes the entire outgoing sequence before TX. Check the inverse first.
-        runCatching { Wire.temporaryBandSequence(if (bypass) restore else flat, read.slot) }
+        runCatching { Wire.temporaryBandSequence(if (bypass) toA else toB, read.slot, model.ramLatch) }
             .getOrElse { blocked() }
-        return sendRam(if (bypass) flat else restore)
+        val start = session.mutations
+        val lost = sendRam(if (bypass) toB else toA)
+        if (lost.isNotEmpty()) {
+            // Half of B is no comparison: leave the DAC on A as far as it takes it.
+            if (bypass) try { sendRam(toA) } catch (_: LinkTimeoutException) { }
+            throw WriteRefusedException(WriteRefusalCode.FINGERPRINT_MISMATCH, "A/B: band ${lost.joinToString()} did not read back")
+        }
+        // The KEYX alone is asked for its bands (WalkPlaySuspendSession.writeTemporary).
+        return TempResult(session.mutations - start, readBack = model.protocol == WalkPlayVariant.KEYX)
     }
 
     @GuardedWrite
@@ -140,17 +169,20 @@ internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, li
         // Validate the bands against a neutral register here. RAM never sends that register.
         val eq = WalkPlayPlanner(model).plan(bands, -WalkPlayPlanner.highShelfGainSum(bands))
         require(eq is WalkPlayPlan.Ready) { "Invalid temporary EQ" }
-        return sendRam(eq.bands)
+        val start = session.mutations
+        val lost = sendRam(eq.bands)
+        if (lost.isNotEmpty())
+            throw WriteRefusedException(WriteRefusalCode.FINGERPRINT_MISMATCH, "Temporary EQ: band ${lost.joinToString()} did not read back")
+        return TempResult(session.mutations - start)
     }
 
-    private suspend fun sendRam(writes: List<Wire.BandWrite>): TempResult {
+    /** The bands the DAC did not take (only a DAC that is asked, see [WalkPlaySuspendSession.writeTemporary]). */
+    private suspend fun sendRam(writes: List<Wire.BandWrite>): List<Int> {
         require(model.ram && record.ab.ramWrite == RamWriteStatus.PROVEN && record.ab.mode == AbMode.RAM)
         require(latest?.activeSlot == slot && slot != null && !model.readOnly)
         planned = null
         applied = null
-        val start = session.mutations
-        session.writeTemporary(writes, requireNotNull(raw).slot, true)
-        return TempResult(session.mutations - start)
+        return session.writeTemporary(writes, requireNotNull(raw).slot, true)
     }
 
     @GuardedWrite

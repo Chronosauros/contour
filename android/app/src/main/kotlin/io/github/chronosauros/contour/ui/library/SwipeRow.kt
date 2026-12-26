@@ -53,7 +53,7 @@ import androidx.compose.ui.unit.dp
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.ProfileHit
-import io.github.chronosauros.contour.core.ShelfForm
+import io.github.chronosauros.contour.core.DacDsp
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.kit.SwipeFeel
@@ -95,8 +95,8 @@ internal fun SwipeRow(
     under: Color = pal.surface,
     nudge: Int = 0,
     onSwipe: () -> Unit = {},
-    /** The shelf form of the attached DAC ([ShelfForm]): the curve of the row is drawn in it. */
-    shelfForm: ShelfForm,
+    /** How the attached DAC plays a band ([DacDsp]): the curve of the row is drawn with it. */
+    dsp: DacDsp,
     /** An active row's motion in REORDER ([Reorder]); null for the archive and the empty slot. */
     fx: RowFx? = null,
     /** The first row of the block (its top corners are the block's). */
@@ -398,7 +398,7 @@ internal fun SwipeRow(
             dim = dim,
             onDac = onDac,
             onDacNote = onDacNote,
-            shelfForm = shelfForm,
+            dsp = dsp,
             surface = surface,
             hairline = hairline,
             fx = fx,

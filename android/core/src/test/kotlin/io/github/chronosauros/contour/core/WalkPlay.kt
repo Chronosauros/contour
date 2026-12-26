@@ -110,7 +110,7 @@ object WalkPlay {
     class Step(val report: ByteArray, val delayAfterMs: Long)
     private inline fun steps(make: () -> List<Wire.Step>) = convertOverflow { make().map { Step(it.report, it.delayAfterMs) } }
 
-    fun temporaryBandSequence(bands: List<BandWrite>, slot: Int) = steps { Wire.temporaryBandSequence(bands.map { it.wire() }, slot) }
+    fun temporaryBandSequence(bands: List<BandWrite>, slot: Int) = steps { Wire.temporaryBandSequence(bands.map { it.wire() }, slot, latch = true) }
     fun writeSequence(bands: List<BandWrite>, preampDb: Double, slot: Int, commit: Boolean) =
         steps { Wire.writeSequence(bands.map { it.wire() }, preampDb, slot, commit) }
     fun addedWriteSequence(bands: List<BandWrite>, preampDb: Double, slot: Int) =

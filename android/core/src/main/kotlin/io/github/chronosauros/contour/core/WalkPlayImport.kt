@@ -14,8 +14,7 @@ private class RegisterImport(private val model: WalkPlayModelSpec, private val e
     private val planner = WalkPlayPlanner(model) { bands, db ->
         if (model.preampMaxDb == editor.preampMax.toInt()) editor.preampRefusal(bands, db)
         else {
-            val offset = if (model.experimental) 0.0 else WalkPlayPlanner.highShelfGainSum(bands)
-            if (kotlin.math.floor(db + offset + 1e-6).toInt() in model.preampMin..model.preampMaxDb) null
+            if (kotlin.math.floor(db + model.outgoing(bands, db).levelDb + 1e-6).toInt() in model.preampMin..model.preampMaxDb) null
             else "DAC preamp outside supported policy"
         }
     }
@@ -76,7 +75,8 @@ private class RegisterImport(private val model: WalkPlayModelSpec, private val e
         // TRN 0.5 and 0.6 can hold +1. Firmware 0.6 failed the initial write. Preserve the value
         // for FROM DAC only, never for a rig backup that must be directly restorable.
         val readOnlyPreamp = model.protocol == WalkPlayVariant.TRN && !asHeld && preampDb == 1
-        if (!readOnlyPreamp && preampDb !in model.preampMin..model.preampMaxDb) return DacImport.Rejected(listOf("DAC preamp outside supported policy"))
+        // The Max plays what another tool or an older Contour left there, its own cut included, also below the range: it loads, a send of it is refused.
+        if (!readOnlyPreamp && model.ownCut == null && preampDb !in model.preampMin..model.preampMaxDb) return DacImport.Rejected(listOf("DAC preamp outside supported policy"))
         val held = bands.filter { it.enabled }
         val skipped = bands.size - held.size
         if (held.isEmpty()) return DacImport.Rejected(listOf("DAC holds no enabled band"))
@@ -93,17 +93,22 @@ private class RegisterImport(private val model: WalkPlayModelSpec, private val e
         }
         val eq = ImportedEq(reconstructed, preampDb.toDouble())
         val note = if (skipped == 0) "" else " $skipped disabled DAC slot${if (skipped == 1) "" else "s"} left out."
+        if (model.ownCut != null && !asHeld) return ownCut(held, nativeCodes, preampDb, note)
         // the EMBER-01: the EQ the person set, not the bands its headroom is made of
         if (model.autoInsideEq && !asHeld) for ((b, pre) in EmberHeadroom.originals(reconstructed, preampDb, caps)) {
             val sent = planner.plan(b, pre)
             if (sent is DevicePlan.Ready && matches(sent, held10, preampDb)) return DacImport.Ready(ImportedEq(b, pre), note.trim().ifEmpty { null })
         }
         val candidate = planner.plan(eq.bands, eq.preampDb, asSet = model.autoInsideEq)
-        if (candidate is DevicePlan.Ready)
-            return if (matches(candidate, held10, preampDb)) DacImport.Ready(eq, note.trim().ifEmpty { null })
+        // A boosted high shelf another tool wrote as such: Contour sends that curve as a low shelf, so its registers differ.
+        val straight = model.outgoing(eq.bands, eq.preampDb).levelDb != 0.0
+        if (candidate is DevicePlan.Ready) {
+            val held = if (straight) candidate.copy(bands = List(caps.bands) { i -> if (i < reconstructed.size) WalkPlay.bandWrite(i, reconstructed[i], caps) else model.flat[i] }, preampDb = preampDb) else candidate
+            return if (matches(held, held10, preampDb)) DacImport.Ready(eq, note.trim().ifEmpty { null })
                 else DacImport.Rejected(listOf("DAC state cannot be re-encoded exactly"))
+        }
         val refused = (candidate as DevicePlan.Rejected).issues
-        val importOnly = if (readOnlyPreamp) editor.preampRefusal(eq.bands, preampDb.toDouble()) else null
+        val importOnly = if (readOnlyPreamp || straight) editor.preampRefusal(eq.bands, preampDb.toDouble()) else null
         if (refused.all { it == importOnly || SendBlocked.isBandRefusal(it) || it.endsWith(": outside ${caps.name} supported types/ranges") }) {
             val writes = List(caps.bands) { i -> if (i < reconstructed.size) WalkPlay.bandWrite(i, reconstructed[i], caps) else model.flat[i] }
             if (matches(DevicePlan.Ready(writes, preampDb), held10, preampDb)) {
@@ -117,5 +122,26 @@ private class RegisterImport(private val model: WalkPlayModelSpec, private val e
             }
         }
         return DacImport.Rejected(listOf("DAC state cannot be re-encoded exactly"))
+    }
+
+    /**
+     * The Max: the EQ the person set ([OwnCutHeadroom.originals], the same rule as the app's read) with the preamp it plays. Registers another tool left need not come back the same: a send adds the headroom they
+     * lack and sounds as they do.
+     */
+    private fun ownCut(held: List<WalkPlay.DeviceBand>, nativeCodes: Set<Int>, preampDb: Int, note: String): DacImport {
+        held.firstOrNull { it.registers.typeCode !in nativeCodes }?.let { return DacImport.Rejected(listOf("DAC band ${it.registers.index + 1}: unsupported type")) }
+        val decoded = held.map { b ->
+            val r = b.registers
+            Band("dac${r.index}", b.type, r.freq.toDouble(), WalkPlay.intendedGain(r.gain256, b.type, caps), WalkPlay.intendedQ(r.q256, b.type, caps))
+        }
+        val rows = held.map { it.registers }
+        val (set, p) = OwnCutHeadroom.originals(decoded, rows, preampDb, model)
+        // the trailing factory flat spares are not the person's; with shelves turned back all bands are in use
+        val cut = decoded.size - set.size
+        val used = if (set != decoded.drop(cut)) set.lastIndex else set.indices.indexOfLast { rows[it + cut] != model.flat[rows[it + cut].index].registers() }
+        val eq = ImportedEq(set.take(maxOf(0, used) + 1), p.toDouble())
+        val refused = (planner.plan(eq.bands, eq.preampDb) as? DevicePlan.Rejected)?.issues
+        val warning = if (refused == null) note.trim() else refused.joinToString(" ") { if (it.endsWith(".")) it else "$it." } + " Sending it back stays blocked until you change it.$note"
+        return DacImport.Ready(eq, warning.ifEmpty { null })
     }
 }

@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.family.moondrop
 
+import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.device.*
@@ -43,6 +44,7 @@ class MoondropBoundDevice internal constructor(
     override val shelfQScale = wire.shelfQScale?.value ?: 1.0
     // Mini's slope is the vendor wire convention. Its acoustic response remains unknown.
     override val shelfForm = if (freedspMini) ShelfForm.SLOPE else ShelfForm.Q
+    override val curveRateHz = acoustic.curveRateHz?.value ?: Dsp.FS
 
     init {
         require(record.family == FamilyId.MOONDROP && record.variant == null && record.vendor == "Moondrop")

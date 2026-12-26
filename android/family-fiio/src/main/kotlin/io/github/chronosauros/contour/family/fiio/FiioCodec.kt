@@ -8,16 +8,20 @@ import io.github.chronosauros.contour.core.isPass
 import io.github.chronosauros.contour.core.isShelf
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 class FiioCodec(val config: FiioConfig) {
     private val math = FiioRegistersCodec(config)
     companion object {
         const val BAND = 0x15
         const val SLOT = 0x16
+        const val EQ_SWITCH = 0x1A
         const val PREAMP = 0x17
         const val COUNT = 0x18
         const val NAME = 0x30
         const val NAME_LENGTH = 7
+        /** The preamp register of a muted send ([FiioConfig.mutedSend]): -80 dB, below any preamp Contour offers. */
+        const val MUTE_TENTHS = -800
         private const val NAME_REPLY_LEN = 8
         private const val NAME_REPLY_DATA = 10
         /** A USER slot name the DAC is known to take: A-Z and 0-9 only (all the KA15 capture shows, all the FiiO web app
@@ -109,6 +113,16 @@ class FiioCodec(val config: FiioConfig) {
         return payload.copyOf(len + 8)
     }
     fun querySlot() = frame(SLOT, emptyList(), FiioEffect.READ_ONLY)
+    fun queryEqSwitch(): FiioFrame { require(config.eqSwitch); return frame(EQ_SWITCH, emptyList(), FiioEffect.READ_ONLY) }
+    fun turnOnEq(): FiioFrame { require(config.eqSwitch); return frame(EQ_SWITCH, listOf(1), FiioEffect.SELECT_ACTIVE_USER_BANK) }
+    fun parseEqSwitch(payload: ByteArray): Boolean {
+        reply(payload, EQ_SWITCH, 1)
+        return u(payload[6]).also { require(it in 0..1) { "Unknown EQ switch value $it" } } == 1
+    }
+    /** What a read shows while [FiioConfig.eqSwitch] reads off: nothing plays, whatever the slots hold. */
+    fun eqOffSnapshot() = FiioSnapshot(config.productName, requireNotNull(config.bypassSlot), config.maxFilters,
+        (config.preampOffsetDb * 10).roundToInt(),
+        List(config.maxFilters) { FiioRegisters(it, 0, 0, 0, 0) })
     fun queryCount() = frame(COUNT, emptyList(), FiioEffect.READ_ONLY)
     fun queryPreamp() = frame(PREAMP, emptyList(), FiioEffect.READ_ONLY)
     fun queryBand(index: Int): FiioFrame {
@@ -186,7 +200,7 @@ class FiioCodec(val config: FiioConfig) {
     fun logicalReply(reportId: Int, payload: ByteArray, actualPayloadSize: Int): ByteArray {
         require(reportId == config.reportId && payload.size == actualPayloadSize && actualPayloadSize >= 8)
         val cmd = u(payload[4])
-        val n = when (cmd) { SLOT, COUNT -> 1; PREAMP -> 2; BAND -> 8; NAME -> NAME_REPLY_DATA; config.saveCommand -> 1; else -> throw IllegalArgumentException("Unsupported reply command: $cmd") }
+        val n = when (cmd) { SLOT, COUNT, EQ_SWITCH -> 1; PREAMP -> 2; BAND -> 8; NAME -> NAME_REPLY_DATA; config.saveCommand -> 1; else -> throw IllegalArgumentException("Unsupported reply command: $cmd") }
         require(payload.size >= n + 8) { "Short transport payload" }
         val logical = payload.copyOf(n + 8)
         reply(logical, cmd, n, if (cmd == NAME) nameReplyLen else n)
@@ -216,14 +230,20 @@ class FiioCodec(val config: FiioConfig) {
     }
     fun parsePreamp(payload: ByteArray): Int {
         reply(payload, PREAMP, 2)
-        return signed(payload, 6).also { range(it / 10.0, config.registerPreampMinDb, config.registerPreampMaxDb, "Pregain") }
+        // A send that was cut off leaves the mute. It reads as the lowest preamp, so the slot can be read and sent again.
+        val register = signed(payload, 6).let { if (config.mutedSend) maxOf(it, quantize(config.registerPreampMinDb, 10)) else it }
+        return register.also { range(it / 10.0, config.registerPreampMinDb, config.registerPreampMaxDb, "Pregain") }
     }
     fun parseBand(payload: ByteArray, expectedIndex: Int, activeCount: Int): FiioRegisters {
         validateCount(activeCount)
         require(expectedIndex in 0 until activeCount)
         reply(payload, BAND, 8)
         require(u(payload[6]) == expectedIndex) { "Uncorrelated band index" }
-        return FiioRegisters(expectedIndex, word(payload, 9), signed(payload, 7), word(payload, 11), u(payload[13])).also { math.validateRegisters(it, readback = true) }
+        val type = u(payload[13])
+        val dropped = type == config.droppedTypeCode
+        return FiioRegisters(expectedIndex, word(payload, 9), if (dropped) 0 else signed(payload, 7), word(payload, 11),
+            if (dropped) config.typeCodes.getValue(FilterType.PEAK) else type)
+            .let { if (config.airLinkLaw) AirLinkLaw.asPlayed(it) else it }.also { math.validateRegisters(it, readback = true) }
     }
     /** A save response only echoes the slot: not evidence of flash persistence. */
     fun parseSaveSlot(payload: ByteArray, expectedSlot: Int): Int {
@@ -307,14 +327,21 @@ class FiioCodec(val config: FiioConfig) {
         range(preamp, config.preampMinDb, config.preampMaxDb, "Pregain")
         // importExact also recompiles native bands. Restrict explicit writes only.
         config.writeTypes?.let { types -> require(bands.all { it.type in types }) { "Unsupported filter type" } }
-        val registers = bands.mapIndexed { index, band -> math.compileBand(band, index) }
+        val registers = inWriteOrder(bands).mapIndexed { index, band -> math.compileBand(band, index) }
         val expected = FiioSnapshot(config.productName, targetSlot, bands.size, preampTenths(preamp) + offsetTenths, registers)
-        val writes = listOf(frame(PREAMP, pair(expected.preampTenths), FiioEffect.WRITE_ACTIVE_BANK),
-            frame(COUNT, listOf(expected.count), FiioEffect.WRITE_ACTIVE_BANK)) + registers.map { writeBand(it) }
+        // Frames are built in the order they go out: a [FiioConfig.checksumFrames] DAC numbers them.
+        fun preampFrame(tenths: Int) = frame(PREAMP, pair(tenths), FiioEffect.WRITE_ACTIVE_BANK)
+        fun countFrame(count: Int) = frame(COUNT, listOf(count), FiioEffect.WRITE_ACTIVE_BANK)
+        val writes = if (config.mutedSend) listOf(countFrame(expected.count), preampFrame(MUTE_TENTHS)) + registers.map { writeBand(it) } + preampFrame(expected.preampTenths)
+            else listOf(preampFrame(expected.preampTenths), countFrame(expected.count)) + registers.map { writeBand(it) }
         return FiioWritePlan(config.productName, targetSlot, expected, selectUserSlot(targetSlot), querySlot(),
             activeReadHeaderQueries(), writes, frame(config.saveCommand, listOf(targetSlot), FiioEffect.SAVE_USER_BANK),
             activeReadQueries(expected.count), if (config.disconnectOnSave) FiioSaveVerification.RECONNECT_AND_READ_REQUIRED else FiioSaveVerification.POST_SAVE_READ_REQUIRED,
             delayAfterSaveMs = config.afterSaveMs)
+    }
+    /** The bands in the order the DAC gets them ([FiioConfig.cutsFirst]): cuts, then what neither cuts nor boosts, then boosts, each in the profile's own order. */
+    private fun inWriteOrder(bands: List<Band>): List<Band> = if (!config.cutsFirst) bands else bands.sortedBy {
+        if (!it.enabled || it.type.isPass || it.gainDb == 0.0) 1 else if (it.gainDb < 0) 0 else 2
     }
     /** Integration barrier: hold parameter writes until both the explicit selection query and a
      * complete destination backup prove this user bank is active. Data acquisition stays in the
@@ -371,8 +398,8 @@ class FiioCodec(val config: FiioConfig) {
                 "Band ${r.index + 1}: ${type.name.replace('_', ' ')} has gain ${(if (r.gainTenths > 0) "+" else "") + r.gainTenths / 10.0} dB on the DAC; Contour keeps pass filters at 0 dB"
             }
             val nativeQ = if (config.qReadbackSlack) r.qHundredths.coerceIn(math.minQHundredths, math.maxQHundredths(type)) else r.qHundredths
-            Band("fiio-${r.index}", type, r.frequencyHz.toDouble(), r.gainTenths / 10.0,
-                math.intendedQ(type, nativeQ / 100.0, r.gainTenths / 10.0), enabled = true)
+            Band("fiio-${r.index}", type, if (config.airLinkLaw) AirLinkLaw.hz(r.frequencyHz) else r.frequencyHz.toDouble(), r.gainTenths / 10.0,
+                if (config.airLinkLaw && type == FilterType.PEAK) AirLinkLaw.shownPeakQ(r.frequencyHz, nativeQ) else math.intendedQ(type, nativeQ / 100.0, r.gainTenths / 10.0), enabled = true)
         }
         val registers = snapshot.bands.sortedBy { it.index }
         val compiled = bands.mapIndexed { i, b -> math.compileBand(b, i) }

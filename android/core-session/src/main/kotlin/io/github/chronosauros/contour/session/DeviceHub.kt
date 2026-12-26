@@ -5,6 +5,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+private val SAVING = setOf(BusyKind.SEND, BusyKind.SETTING, BusyKind.RENAME, BusyKind.SELECT, BusyKind.RESET)
+
 /** One application hub. Ordered bus snapshots never wait for transport pauses. */
 class DeviceHub(
     private val catalog: DeviceCatalog,
@@ -20,6 +22,7 @@ class DeviceHub(
     private val additionalWatch: (AttachedEndpoint) -> Boolean = { false },
     /** True while nothing plays on the host. Without it the first read is complete and nothing is read in the background. */
     quiet: StateFlow<Boolean>? = null,
+    ramNotes: RamNoteStore = MemoryRamNoteStore(),
 ) {
     internal val runner = SessionRunner(scope)
     private val selection = EndpointSelection(catalog, channel)
@@ -36,6 +39,9 @@ class DeviceHub(
     val testerWatch = TesterWatchFlow(this)
     internal val journal = PendingWriteJournal(store, clock)
     private var endpoints = emptyList<AttachedEndpoint>()
+    internal val ram = RamNotes(ramNotes)
+    /** The connected DAC's RAM may hold B or a part of it, so what was read from it must not be sent to be saved. */
+    val unsavedRam get() = session.connected?.guard?.unsavedRam != null
 
     internal val connection get() = session.connected
     internal fun attached(endpoint: AttachedEndpoint) = endpoint in endpoints
@@ -44,7 +50,7 @@ class DeviceHub(
         val read = (next as? HubState.Connected)?.dacState
         val caps = read?.let {
             val c = checkNotNull(session.connected)
-            val effective = EffectiveCapabilities.of(c, it, channel, platform, reset)
+            val effective = EffectiveCapabilities.of(c, it, channel, platform, reset, ram.preampUnsure(c, it))
             if (additionalWatch(c.candidate.endpoint)) effective.copy(requiresTesterWatch = true) else effective
         }
         val code = when (next) {
@@ -70,6 +76,7 @@ class DeviceHub(
                 require(devices.catalog === catalog && devices.channel == channel)
                 selection.overlay.value = devices
             }
+            ram.observe(this.endpoints, snapshot)
             this.endpoints = snapshot
             session.observe(snapshot)
             val next = selection.choose(snapshot)
@@ -81,6 +88,7 @@ class DeviceHub(
 
     suspend fun close() = runner.observe {
         endpoints = emptyList()
+        ram.close()
         probe.observe(emptyList(), Selection.None)
         testerWatch.invalidate()
         abandon("Session closed")
@@ -96,6 +104,11 @@ class DeviceHub(
             val active = session.connected ?: stale()
             if (session.pending != null || state.value !is HubState.Connected) stale()
             ui.during(kind) {
+                // A DAC saves all of its RAM with one frame, so nothing that may save leaves while B is in it.
+                val ab = ui.value.ab
+                if (ab is AbState.Active && ab.mode == AbMode.RAM && ab.playingB && kind in SAVING) {
+                    refuse(WriteRefusalCode.FINGERPRINT_MISMATCH)
+                }
                 if (kind == BusyKind.RESET && active.guard.session.reset != null &&
                     !Families.resetPolicy(active.binding.device, channel).offered) {
                     refuse(WriteRefusalCode.PLATFORM_BLOCKED)
@@ -140,6 +153,7 @@ class DeviceHub(
         if (connection !== session.connected) stale()
         runner.checkEpoch(connection.epoch)
         check(state == null || state.unit == connection.unit)
+        if (state != null) ram.read(connection, state)
         reset.changed(connection, state)
         ab.changed(connection, state)
         connection.current = state
@@ -226,9 +240,13 @@ class DeviceHub(
         val wait = session.pending
         val saved = if (wait?.reset != null && wait.confirmed == next.endpoint.id && wait.sawMissing)
             ({ reset.savedCopy(next) }) else null
-        val guard = WriteGuard(Families[next.entry.family], binding.device, link, epoch, binding.unit,
+        val unit = binding.unit
+        val record = binding.device.record
+        val guard = WriteGuard(Families[next.entry.family], binding.device, link, epoch, unit,
             next.route, platform, next.usb, savedReset = saved,
-            registerDeparture = { expectReturn(epoch, it) })
+            registerDeparture = { expectReturn(epoch, it) }, carriedRam = ram.owed(record, unit, next.endpoint),
+            owing = { a, b -> ram.owing(unit, next.endpoint, a, b) },
+            writing = { ram.writing(record, unit, next.endpoint) })
         return Connection(epoch, next, binding, guard)
     }
 

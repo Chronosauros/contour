@@ -133,6 +133,7 @@ object CoreText {
         "ON" to R.string.core_setting_on,
         "HIGH" to R.string.core_setting_high,
         "LOW" to R.string.core_setting_low,
+        "MEDIUM" to R.string.core_setting_medium,
         "CLASS AB" to R.string.core_setting_class_ab,
         "CLASS H" to R.string.core_setting_class_h,
         "MODE A" to R.string.core_setting_mode_a,
@@ -168,6 +169,13 @@ object CoreText {
         "30 MIN" to R.string.core_setting_t_30min,
         "CHINESE" to R.string.core_setting_chinese,
         "ENGLISH" to R.string.core_setting_english,
+        "LDAC" to R.string.core_setting_ldac,
+        "APTX ADAPTIVE" to R.string.core_setting_aptx_adaptive,
+        "QUALITY" to R.string.core_setting_quality,
+        "STANDARD" to R.string.core_setting_standard,
+        "CONNECTION" to R.string.core_setting_connection,
+        "LOW LATENCY" to R.string.core_setting_low_latency,
+        "HIGH QUALITY" to R.string.core_setting_high_quality,
         "no reply" to R.string.core_setting_no_reply,
     )
 

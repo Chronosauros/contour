@@ -62,7 +62,7 @@
     }
   ],
   "persistence": {"writeMode": "explicit_save"},
-  "ab": {"ramWrite": "proven", "mode": "ram", "evidence": "sample power cycle"},
+  "ab": {"ramWrite": "proven", "mode": "ram", "latch": true, "evidence": "sample power cycle"},
   "timing": {"minWriteGapMs": 10, "afterSaveMs": 200, "returnWithinMs": 3000},
   "tested": {"hardwareProofs": ["example bench log"]},
   "driver": {"dialect": "example", "options": [0, 1]}

@@ -106,6 +106,21 @@ fun UsbAttachRow(optionW: Dp, modifier: Modifier = Modifier) {
     }
 }
 
+/** SHOW BAND BYPASS NOTICE ([BypassNotice]): a row like [UsbAttachRow]. Off = holding a band shows no line on the graph; the outline and the vibration stay. */
+@Composable
+fun BypassNoticeRow(optionW: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(BypassNotice.isOn(context)) }
+    SettingRow(stringResource(R.string.bypass_notice_label), wellWidth(optionW, 2), modifier.testTag("bypass_notice")) {
+        OptionWell(
+            listOf(stringResource(R.string.switch_off), stringResource(R.string.switch_on)), if (on) 1 else 0, "bypass_notice",
+        ) { i ->
+            on = i == 1
+            BypassNotice.set(context, on)
+        }
+    }
+}
+
 /**
  * HAPTIC FEEDBACK ([Haptics.level]): the label on the left, a menu like the DAC page's FILTER on the right (the level in a well with the menu sign, as wide as OFF | ON);
  * a tap opens the ChoiceSheet with OFF / LOW / MEDIUM / HIGH (MEDIUM = the strength of 14.11.2026, which was ON). A new level plays its own press at once, so the finger

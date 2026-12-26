@@ -1,0 +1,9 @@
+Kecilkan volume di KEYX, Protocol Max, dan SPACE II. EQ bisa lebih keras. Kirim ulang EQ di ketiganya dan di Air Link.
+
+Truthear KEYX dan FiiO Air Link kini didukung penuh.
+
+DAC baru: Audiocular Aura PRO, TANCHJIM SPACE PRO, Kinera Celest Ruyi Pro, JCally PJ3.
+
+Tahan sebuah band untuk mematikan atau menyalakannya. Terima kasih, freestyler di Discord!
+
+Preamp KEYX dan Protocol Max sudah diperbaiki. Mengubah FILTER tidak lagi membuat Max atau SPACE II bisu. EQ Air Link menyala saat dikirim.

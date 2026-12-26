@@ -211,7 +211,7 @@
       labels: [[20, "20"], [100, "100"], [1000, "1K"], [10000, "10K"], [20000, "20K"]], ticks: ISO_THIRDS }),
     GAIN: new Scale({ min: -10, max: 10, log: false, quantum: 0.1, reset: 0, fineMax: null,
       labels: [[-10, "-10"], [-5, "-5"], [0, "0"], [5, "+5"], [10, "+10"]] }),
-    Q: new Scale({ min: 0.1, max: 10, log: true, quantum: 0.01, reset: 0.71, fineMax: null,
+    Q: new Scale({ min: 0.1, max: 10, log: true, quantum: 0.01, reset: 0.7, fineMax: null,
       labels: [[0.1, "0.1"], [0.3, "0.3"], [1, "1"], [3, "3"], [10, "10"]] }),
   };
 
@@ -256,8 +256,8 @@
   var bandSeq = 0;
   function bandId() { bandSeq++; return "b" + Date.now().toString(36).slice(-4) + bandSeq; }
   function band(type, f, g, q) { return { id: bandId(), type: type, freqHz: f, gainDb: g, q: q, enabled: true }; }
-  /** PEAK 1 kHz, 0 dB, Q 0.71 (AppModel.flatBand). */
-  function flatBand() { return band("PEAK", 1000, 0, 0.71); }
+  /** PEAK 1 kHz, 0 dB, Q 0.70 (AppModel.flatBand). */
+  function flatBand() { return band("PEAK", 1000, 0, 0.7); }
 
   /** Widest log gap between band frequencies in 20 Hz - 20 kHz, its geometric middle (AppModel.widestGapMiddle). */
   function widestGapMiddle(freqs) {
@@ -271,10 +271,10 @@
     return mid;
   }
 
-  /** A new PEAK band as AppModel.addBand makes it (Q 0.71, whole Hz, 0.1 dB). */
+  /** A new PEAK band as AppModel.addBand makes it (Q 0.70, whole Hz, 0.1 dB). */
   function newBand(freq, gain, existing) {
     var f = freq == null ? widestGapMiddle((existing || []).map(function (b) { return b.freqHz; })) : freq;
-    return band("PEAK", Math.round(clamp(f, 20, 20000)), round1(clamp(gain || 0, -10, 10)), 0.71);
+    return band("PEAK", Math.round(clamp(f, 20, 20000)), round1(clamp(gain || 0, -10, 10)), 0.7);
   }
 
   /* Seed profiles, exactly as AppModel.load() creates them on first launch (nightfallBands, duskBands). */

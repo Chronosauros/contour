@@ -45,6 +45,15 @@ class WriteGuard(
     val log: WireRingLog = WireRingLog(),
     private val savedReset: (() -> ByteArray?)? = null,
     private val registerDeparture: ((Departure.Planned) -> Unit)? = null,
+    /** [unsavedRam] left by an earlier connection or an earlier run of the app: the DAC may have kept its power since. */
+    carriedRam: String? = null,
+    /**
+     * Before the first frame after which the RAM must not be saved as it stands (B, or a muted send): the EQ it leaves, and what goes out
+     * ([tempFingerprint] of B, or the plan's). The caller keeps them past this guard.
+     */
+    private val owing: (a: String, b: String) -> Unit = { _, _ -> },
+    /** Before the first frame of an EQ that will be saved. */
+    private val writing: () -> Unit = {},
 ) {
     private val record = device.record
     private val endpoint = (device as? EndpointBinding)?.onEndpoint(unit, route, usbId) ?: device
@@ -53,7 +62,13 @@ class WriteGuard(
     /** Immutable metadata for the read bound to a backup gesture. */
     val lastReadTarget: ExpectedState? get() = lastRead?.let { ExpectedState(it.activeSlot?.index, it.fingerprint) }
     // A RAM read can match an unsaved curve. Never skip its subsequent explicit save.
-    private var temporaryActive = false
+    private var temporaryActive = carriedRam != null
+    // The EQ the DAC had, while its RAM may hold something else (B, a way back that failed, or a muted send that did not verify).
+    // A setting's or a name's save would store that too, so only reads and a whole verified EQ pass until the DAC is A again.
+    var unsavedRam: String? = carriedRam
+        private set
+    // The bands of that A, known where this guard wrote B itself.
+    private var unsavedBands: List<Band>? = null
     private val delegate: DeviceSession
     val hasReturnVerifier: Boolean get() = delegate is ReturnVerifier
     private var awaiting: WritePlan.Ready? = null
@@ -80,7 +95,10 @@ class WriteGuard(
         session = object : DeviceSession by delegate {
             override suspend fun readState(): DacState {
                 lastRead = null
-                return delegate.readState().also { lastRead = it }
+                return delegate.readState().also {
+                    lastRead = it
+                    if (it.fingerprint == unsavedRam) unsavedRam = null
+                }
             }
         }
     }
@@ -207,6 +225,8 @@ class WriteGuard(
         plan: WritePlan.Ready,
         currentState: DacState,
         session: DeviceSession,
+        /** Equal registers do not prove that the DAC plays them as it would after this write. */
+        mustWrite: Boolean = false,
     ): GuardedWriteOutcome {
         authorize(token, currentEpoch, currentUnit, transport, platform, session, plan.slot,
             plan.fingerprint, "write", currentState)
@@ -215,16 +235,25 @@ class WriteGuard(
         }
         val expected = ExpectedState(plan.slot.index, plan.fingerprint)
         validatePolicy(plan.verification, plan.plannedDeparture, expected)
-        if (!temporaryActive && plan.fingerprint == currentState.fingerprint && currentState.activeSlot == plan.slot) {
+        // SendFlow reads the DAC again before it brings a plan that equals [currentState].
+        if (!temporaryActive && !mustWrite && plan.fingerprint == currentState.fingerprint && currentState.activeSlot == plan.slot) {
             return GuardedWriteOutcome.SkippedIdentical
+        }
+        writing()
+        // Cut off anywhere, such a send leaves the DAC muted or short of a band.
+        if (record.takesPreampIn) {
+            temporaryActive = true
+            owe(currentState.fingerprint, plan.fingerprint, null)
         }
         val outcome = persistent(plan.plannedDeparture, { session.applyWrite(plan) }) { readBack ->
             if (readBack.activeSlot != plan.slot || readBack.fingerprint != plan.fingerprint) {
                 VerificationResult.Mismatch("Slot or profile differs", readBack)
             } else session.verifyWrite(plan, readBack)
         }
-        if (outcome is GuardedWriteOutcome.Completed && outcome.verification is VerificationResult.Verified)
+        if (outcome is GuardedWriteOutcome.Completed && outcome.verification is VerificationResult.Verified) {
             temporaryActive = false
+            unsavedRam = null
+        }
         if (outcome is GuardedWriteOutcome.AwaitingReturn && delegate is ReturnVerifier) awaiting = plan
         return outcome
     }
@@ -274,9 +303,18 @@ class WriteGuard(
             tempFingerprint(snapshot), "temp-ram", state)
         discardPendingReset()
         temporaryActive = true
+        owe(state.fingerprint, token.approvedFingerprint, state.bands)
         return gate.during(WireMode.TEMP_RAM) {
             writer?.writeComparison(snapshot) ?: session.writeTempRam(snapshot)
-        }
+        }.also { if (snapshot == unsavedBands) unsavedRam = null }
+    }
+
+    /** The first A stays: what a later, unfinished step leaves on the DAC is no A to come back to. */
+    private fun owe(a: String, b: String, bands: List<Band>?) {
+        if (unsavedRam != null) return
+        owing(a, b)
+        unsavedRam = a
+        unsavedBands = bands
     }
 
     private data class PendingSetting(val id: String, val value: Int, val leave: Departure.Planned)
@@ -323,6 +361,7 @@ class WriteGuard(
         quietAudioConfirmed: Boolean = false,
     ): GuardedWriteOutcome {
         val fingerprint = settingFingerprint(id, value)
+        requireSavedRam()
         authorize(token, currentEpoch, currentUnit, transport, platform, session, currentState.activeSlot,
             fingerprint, id, currentState, forSetting = true)
         val setting = record.settings.singleOrNull { it.id == id } ?: refuse(SETTING_NOT_WRITABLE)
@@ -352,6 +391,8 @@ class WriteGuard(
         token: ActionToken, currentEpoch: Long, currentUnit: UnitIdentity,
         onUnconfirmed: (ByteArray) -> Unit = {},
     ): ByteArray {
+        // The backup is restored later: it must not take B for the person's EQ.
+        requireSavedRam()
         val state = lastRead ?: refuse(SLOT_MISMATCH)
         authorize(token, currentEpoch, currentUnit, route, platform, session, state.activeSlot,
             backupFingerprint(state), "reset", state)
@@ -430,6 +471,7 @@ class WriteGuard(
 
     suspend fun renameSlot(token: ActionToken, currentEpoch: Long, currentUnit: UnitIdentity,
                            slot: SlotRef, name: String, current: DacState): VerificationResult {
+        requireSavedRam()
         val writer = delegate as? SlotNameWriter ?: refuse(SETTING_NOT_WRITABLE)
         if (lastRead !== current) refuse(FINGERPRINT_MISMATCH)
         if (record.slots.namesMode != NamesMode.DEVICE || name.isBlank()) refuse(SETTING_NOT_WRITABLE)
@@ -452,6 +494,7 @@ class WriteGuard(
         currentState: DacState,
         session: DeviceSession,
     ): VerificationResult {
+        requireSavedRam()
         authorize(token, currentEpoch, currentUnit, transport, platform, session, slot,
             slotFingerprint(slot), "select-slot", currentState)
         lastRead = null
@@ -500,6 +543,9 @@ class WriteGuard(
             else -> compared
         }
         return GuardedWriteOutcome.Completed(applied, confirmation(result, settingId = settingId))
+    }
+    private fun requireSavedRam() {
+        if (unsavedRam != null) refuse(FINGERPRINT_MISMATCH)
     }
     private fun refuse(code: WriteRefusalCode): Nothing = throw WriteRefusedException(code, "Write refused: $code")
 

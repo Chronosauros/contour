@@ -15,20 +15,13 @@ class DeviceCatalogTest {
         val ids = catalog.entries.map { it.id }
         val lockedIds = resourceText("identity.lock").lineSequence().drop(1).takeWhile { !it.startsWith("#") }
             .map { it.substringBefore('\t') }.distinct().sorted().toList()
-        assertEquals(30, ids.size)
         val resolver = DeviceResolver(catalog)
         for (channel in ReleaseChannel.entries) {
-            val count = catalog.entries.count { ChannelPolicy.allows(it.stage, channel) }
-            assertEquals(if (channel == ReleaseChannel.RELEASE) 29 else 30, count)
             fun resolve(name: String?) = resolver.resolveUsb(0x31B2, 0x1132, name, channel)
             assertIs<UsbResolution.NotFound>(resolve("Kiwi Ears Chorus"))
             assertIs<UsbResolution.NotFound>(resolve(null))
-            val pj3 = resolve("KT0231H HIFI Audio")
-            if (channel == ReleaseChannel.RELEASE) assertIs<UsbResolution.NotFound>(pj3)
-            else {
-                assertEquals("jcally-pj3", assertIs<UsbResolution.Matched>(pj3).entry.id)
-                assertTrue(catalog.bind("jcally-pj3", channel).requiresTesterWatch)
-            }
+            assertEquals("jcally-pj3", assertIs<UsbResolution.Matched>(resolve("KT0231H HIFI Audio")).entry.id)
+            assertFalse(catalog.bind("jcally-pj3", channel).requiresTesterWatch)
         }
         assertEquals(lockedIds, ids)
         assertEquals(FeatureRegistry.parse(resourceText("features.json")).features.sortedBy { it.id },

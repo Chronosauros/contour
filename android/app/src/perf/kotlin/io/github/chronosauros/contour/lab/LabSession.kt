@@ -7,21 +7,39 @@ import io.github.chronosauros.contour.session.*
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
+/** play and stop need no DAC target. The other actions fail in [target] without one. */
 @Serializable
 internal data class LabRequest(
     val action: String,
-    val recordId: String,
-    val labSlot: JsonPrimitive,
-    val simulated: Boolean,
+    val recordId: String = "",
+    val labSlot: JsonPrimitive = JsonPrimitive(-1),
+    val simulated: Boolean = false,
     val backup: JsonObject? = null,
+    /** send */
+    val eq: LabSendEq? = null,
+    /** setting */
+    val id: String? = null,
+    val value: Int? = null,
+    val confirmed: Boolean = false,
+    /** play */
+    val rate: Int? = null,
+    val n: Int? = null,
+    val k: List<Int>? = null,
+    val peakDbfs: Double? = null,
+    /** play: the tones one after another, each this long, instead of all together. */
+    val stepMs: Int? = null,
 ) {
+    /** The DAC and slot this request is about, without what one action adds. */
+    fun base() = LabRequest("read", recordId, labSlot, simulated)
+
     fun target(record: DeviceRecord): SlotRef {
-        require(action in setOf("read", "preflight", "write", "restore"))
-        require((action == "read") == (backup == null))
+        require(action in setOf("read", "preflight", "write", "restore") || action in LIVE_ACTIONS)
+        require((action in setOf("preflight", "write", "restore")) == (backup != null))
         require(recordId == record.id)
         // RecordV2Loader.projectSlots rejects any disagreement between declaredWritable
         // and user, and projects the single named Custom bank to logical index zero.
@@ -45,10 +63,12 @@ private data class LabEq(
     fun profile() = Profile("lab", "", bands = bands, preampDb = preampDb ?: 0.0, createdAt = 0, updatedAt = 0)
 }
 
+internal fun DacState.eqJson() = Json.encodeToJsonElement(eq())
+
 private fun DacState.eq() = LabEq(bands, preampDb, fingerprint, settings.toSortedMap())
 
 /** Freeze the exact profile, including the driver's comparison key. No raw unit identifiers. */
-private fun LabRequest.snapshot(key: String, state: DacState): JsonObject {
+internal fun LabRequest.snapshot(key: String, state: DacState): JsonObject {
     val body = buildJsonObject {
         put("recordId", recordId)
         put("labSlot", labSlot)
@@ -66,18 +86,39 @@ private fun LabRequest.snapshot(key: String, state: DacState): JsonObject {
 
 /** One host transaction, serialized by the perf activity. A lost session cannot resume a write. */
 internal class LabSession(
-    private val app: ContourAppContainer,
-    private val first: LabRequest,
+    internal val app: ContourAppContainer,
+    first: LabRequest,
     private val digest: (String) -> String,
+    /** The app's quiet write around one setting. Null = the phone could not be made quiet, nothing was sent. */
+    internal val quietly: suspend (suspend () -> Sent) -> Sent? = { it() },
+    /** The container's own flow: true lets the app read the USER banks it has not seen, see [find]. */
+    internal val quiet: MutableStateFlow<Boolean>? = null,
 ) {
-    private val hub = app.hub
+    private val first = first.base()
+    internal val hub = app.hub
     private val slot = first.target(app.catalog.record(first.recordId))
+    /** The USER slot a live action last proved to play. A SnowSky DAC forgets to say it after any read of its bands. */
+    internal var playing: Playing? = null
+    // A serialless DAC gets only a session alias, never a guess based on VID/PID.
+    private val alias = UUID.randomUUID().toString()
     private var epoch: Long? = null
     private var unit: UnitIdentity? = null
     private lateinit var key: String
     private var original: JsonObject? = null
     private var written: JsonObject? = null
     private var restored = false
+
+    internal fun unitKey(unit: UnitIdentity) = when {
+        first.simulated -> digest("sim:${first.recordId}")
+        unit.serial != null -> digest("usb:${unit.serial}")
+        else -> alias
+    }
+
+    fun targets(request: LabRequest) = request.base() == first
+
+    /** Whether this session can take a live action for [request], on any slot of the DAC. A hub in error needs a new one. */
+    fun serves(request: LabRequest) = request.recordId == first.recordId && request.simulated == first.simulated &&
+        hub.state.value !is HubState.Error
 
     private fun connected() = hub.state.value as HubState.Connected
 
@@ -103,7 +144,17 @@ internal class LabSession(
     }
 
     suspend fun execute(request: LabRequest): JsonObject {
-        require(first.action == "read" && request.copy(action = "read", backup = null) == first)
+        if (request.action in LIVE_ACTIONS) {
+            require(serves(request))
+            request.target(app.catalog.record(request.recordId))
+            // A live action may change the DAC or reconnect it: no earlier backup stays good for a write.
+            epoch = null
+            original = null
+            written = null
+            restored = false
+            return live(request)
+        }
+        require(request.copy(action = "read", backup = null) == first)
         require(request.target(app.catalog.record(request.recordId)) == slot)
         if (epoch == null) {
             require(request.action == "read")
@@ -112,12 +163,7 @@ internal class LabSession(
             } as HubState.Connected
             require(initial.unit.recordId == request.recordId)
             unit = initial.unit
-            // A serialless DAC gets only a session alias, never a guess based on VID/PID.
-            key = when {
-                request.simulated -> digest("sim:${request.recordId}")
-                initial.unit.serial != null -> digest("usb:${initial.unit.serial}")
-                else -> UUID.randomUUID().toString()
-            }
+            key = unitKey(initial.unit)
             epoch = initial.epoch
         }
         // Preflight must not even issue a GET. Write independently re-reads the live slot.

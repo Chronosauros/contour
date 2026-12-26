@@ -135,7 +135,8 @@ internal class AndroidHidLink private constructor(
     }
 
     private fun drain() {
-        repeat(16) { if (receive(5) == null) return }
+        // The FiiO Air Link sends 8 Bluetooth status reports each time a stream opens or ends, and they wait here for the next operation.
+        repeat(128) { if (receive(5) == null) return }
         if (!layout.fixed) throw LinkClosedException("HID queue did not drain")
     }
 
@@ -167,7 +168,15 @@ internal class AndroidHidLink private constructor(
             } else {
                 val left = deadline - SystemClock.elapsedRealtime()
                 if (left <= 0) break
-                val raw = receive(left.toInt()) ?: break
+                val raw = receive(left.toInt())
+                if (raw == null) {
+                    // A failed transfer returns at once: a DAC that sets its codec up again sends packets longer than its endpoint declares. That is not silence, and to
+                    // give up here sends the caller's next question within a millisecond. The answer may still come, so the rest of the time is waited out.
+                    if (SystemClock.elapsedRealtime() >= deadline) break
+                    Thread.sleep(FAILED_TRANSFER_MS)
+                    lease.check()
+                    continue
+                }
                 val got = raw[0].toInt() and 255
                 if (got !in layout.inputs) continue
                 raw.copyOfRange(1, raw.size)
@@ -186,6 +195,9 @@ internal class AndroidHidLink private constructor(
     }
 
     companion object {
+        /** Between a transfer that failed before its time was up and the next one. */
+        private const val FAILED_TRANSFER_MS = 5L
+
         suspend fun open(
             executor: Executor, context: Context, manager: UsbManager, device: UsbDevice,
             bound: BoundDevice?, alternate: Boolean, current: () -> Boolean,

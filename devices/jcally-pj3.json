@@ -1,11 +1,11 @@
 {
   "id": "jcally-pj3",
-  "name": "JCALLY PJ3",
+  "name": "JCally PJ3",
   "shortName": "PJ3",
-  "vendor": "JCALLY",
+  "vendor": "JCally",
   "family": "ktmicro",
   "variant": "kt0231h",
-  "stage": "beta",
+  "stage": "stable",
   "addedAt": "2026-12-14",
   "usbMetadata": {
     "hidInterface": 3,
@@ -16,7 +16,7 @@
   "transports": [
     {
       "kind": "usb-hid",
-      "stage": "beta",
+      "stage": "stable",
       "readOnly": false,
       "usb": {"vid": 12722, "pid": 4402, "productName": "KT0231H HIFI Audio", "matchByName": true, "readOnly": false}
     }
@@ -73,7 +73,27 @@
       "reset": {"offered": false}
     }
   },
-  "tested": {"hardwareProofs": []},
+  "tested": {
+    "by": "community",
+    "date": "2026-12-22",
+    "firmware": null,
+    "contour": "Contour Beta 1.9.9-test1 and 2.0.0-test3 on the owner's phone, registers read back with KTLAB on a laptop",
+    "hardwareProofs": [
+      "https://github.com/Chronosauros/contour/issues/96#issuecomment-7801273325 (Contour Beta 1.9.9-test1). Six bands read, TEST EQ passed with the EQ put back, one PEAK band stayed after an unplug. With 500 in the frequency register the 500 Hz tone was clearly quieter than 1000 and 2000 Hz, after SAVE and an unplug: the register is the frequency that plays.",
+      "https://github.com/Chronosauros/contour/issues/96 (comments of 2026-12-22, Contour Beta 2.0.0-test3). PEAK 1000 Hz, -12 dB, Q 3 was stored as 0x35 = 0x03E8FF88 and 0x36 = 0x00000BB8 and stayed after an unplug, six bands compared. The tester could not judge the tones by ear that time. Nothing was measured by Contour."
+    ],
+    "rangesAccepted": {"result": "not-run", "note": "The edges of the ranges come from the other KT Micro records and were never written on a PJ3."},
+    "acoustic": {"result": "not-run", "note": "One listening check by the owner (500 against 1000 and 2000 Hz); no measurement."},
+    "persistence": {"result": "not-run", "note": "Not run by Contour. The owner's two reports and the KTLAB reads say the EQ stayed after an unplug."},
+    "settings": {"result": "not-run", "note": "The EQ switch alone was never tried; its row is read only in a release."},
+    "runs": []
+  },
+  "badges": {
+    "community": [
+      {"name": "NeejaStha10", "url": "https://github.com/NeejaStha10"}
+    ]
+  },
+  "presentation": {"soundbloomsSlug": "jcally-pj3"},
   "persistence": {"writeMode": "save_disconnects"},
   "ab": {"ramWrite": "unknown", "mode": "none"},
   "timing": {"minWriteGapMs": 0, "afterSaveMs": 1000, "returnWithinMs": 45000},
@@ -117,7 +137,7 @@
     },
     "acoustic": {
       "dspExecution": {"value": "REGISTERS", "origin": "unverified_template", "evidence": "Issue #96 shows the register format only. Playback has not been measured."},
-      "designRateHz": {"value": 48000, "origin": "unverified_template", "evidence": "Issue #96, comment 7801344885. A 1000 Hz cut in 1.9.9-test1-beta stored 500 register Hz. The listener heard a quieter tone at 500 Hz than at 1000 or 2000 Hz. Beta 3 assumes 1:1 mapping pending measurement."},
+      "designRateHz": {"value": 48000, "origin": "unverified_template", "evidence": "Issue #96, comments 7801273325 and 7801344885. After SAVE and an unplug, 500 in the register made the 500 Hz tone quieter than 1000 and 2000 Hz. One listener, no measurement."},
       "shelfForm": {"value": "Q", "origin": "unverified_template", "evidence": "Beta 8723a10a assumes direct shelf Q. No PJ3 acoustic check."}
     },
     "wireEncoding": {"format": "KT0231H HID 0x4B, gain x10, Q x1000, integer register Hz"},

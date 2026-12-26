@@ -224,10 +224,12 @@ internal class AddedDacMigrationAndSessionTest : AppSessionFixture() {
         val release = channel == ReleaseChannel.RELEASE
         val kept = AddedStore.load(file).entries
         assertFalse(entry("Truthear KEYX") in kept)
-        assertEquals(release, entry("KT0231H HIFI Audio") in kept)
-        if (release) assertFails { catalog.bind("jcally-pj3", channel) }
+        // The stable PJ3 record replaces the entry its owner added.
+        assertFalse(entry("KT0231H HIFI Audio") in kept)
+        assertEquals("jcally-pj3", assertIs<UsbResolution.Matched>(
+            app.hub.overlay.resolveUsb(endpoint(entry("KT0231H HIFI Audio")))).entry.id)
         for (name in listOf("No rate", "Bad rate", "CM991") +
-            if (release) listOf("KT0231H HIFI Audio", "S-Link", "KiwiEars Allegro BAL") else emptyList()) {
+            if (release) listOf("S-Link", "KiwiEars Allegro BAL") else emptyList()) {
             assertTrue(entry(name) in kept)
             attach(endpoint(entry(name)))
             assertEquals(Link.NO_DAC, device.link)
@@ -238,7 +240,6 @@ internal class AddedDacMigrationAndSessionTest : AppSessionFixture() {
         app.replaceAdded(entries)
         flush()
         assertEquals("truthear-keyx", assertIs<UsbResolution.Matched>(app.hub.overlay.resolveUsb(e)).entry.id)
-        assertEquals(30, catalog.entries.size)
     }
 
     @Test fun verifiedSendReplugReportAndRemove() = channels {

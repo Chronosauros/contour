@@ -213,6 +213,9 @@ object WalkPlayWire {
         return q
     }
 
+    /** Whether the slope formula has an answer for a shelf of [gainDb] with [q] (the root in [shelfQCeiling]). */
+    fun shelfQDefined(gainDb: Double, q: Double): Boolean = sqrt(10.0.pow(gainDb / 20)).let { a -> (a + 1 / a) * (1 / q - 1) + 2 >= 0 }
+
     /** [q30Violation] for the values the registers of [w] would hold, i.e. what a read-back decodes (the Q back in the intended domain, see [BandWrite.qScale]). */
     fun q30ViolationQuantized(w: BandWrite): String? {
         val r = w.registers()
@@ -252,13 +255,63 @@ object WalkPlayWire {
     )
     private val COMMIT_DELAYS_MS = longArrayOf(20, 20, 50, 0)
 
-    /** One report and the pause after it. */
-    class Step(val report: ByteArray, val delayAfterMs: Long)
+    /** One report and the pause after it. [preampReads] and [bandReads]: what the preamp or that band must read back before the next step; the session sends the report again until it does. */
+    class Step(val report: ByteArray, val delayAfterMs: Long, val preampReads: Int? = null, val bandReads: Registers? = null)
 
-    /** Changed bands only, then TEMP_WRITE: RAM-only, no preamp, ramp or flash commit. */
-    fun temporaryBandSequence(bands: List<BandWrite>, slot: Int): List<Step> =
-        bands.map { Step(bandWriteReport(it, slot), 20) } +
-            Step(report(WRITE, 0x0A, 0x04, 0x00, 0x00, 0xFF, 0xFF, END), 0)
+    /** The preamp register the KEYX is muted with while a send moves its bands: it plays -80 dB. */
+    const val KEYX_MUTE_REGISTER_DB = -40
+
+    /**
+     * The register the Protocol Max is muted with during a send: silence, and it reads back (-50 plays -49.8 dB, from -60 on nothing above the noise 56 dB down, dac-lab run 2026-12-24-crinear-protocol-max, `mute-depth.json`).
+     * At -30 bands that moved from high to low frequencies popped 12.0 dB above the loudest moment of the signal, at -80 0.4 dB (`moved/moved-mute30.json`, `moved/moved-mute80.json`, 25.12.2026).
+     */
+    const val MAX_MUTE_REGISTER_DB = -80
+
+    /**
+     * The register the Space II is muted with during a send: silence, and it reads back (-60 plays -59.8 dB, -80 nothing above the noise at -73 dB, dac-lab run 2026-12-24-tanchjim-space-ii, `mute-depth.json`).
+     * At -30 bands that moved from high to low frequencies popped 12 dB above the loudest moment of the signal: the filters let out about 30 dB more than they get for a moment (`eqcheck` moved, `switch.json`).
+     */
+    const val SPACE_2_MUTE_REGISTER_DB = -80
+
+    /**
+     * The Truthear KEYX's write. The unit takes the preamp register into its filters when it writes band 0, which it also does by itself at every plug-in, and applies the register again as the global gain:
+     * it plays 2 x its register ([playedDb] is what a read reports, [scale] the register over it). A band that moves to another frequency clicks above the signal, so the whole send runs muted:
+     * the register to [KEYX_MUTE_REGISTER_DB], a stand-in on band 0 (takes the mute into the filters), bands 1-7, the wanted register (the filters still hold the mute), and the real band 0, which takes
+     * it in and is the first frame that lets sound through. Every value is read back before the next frame. [standing] is what band 0 holds now: the stand-in has another frequency than that and than
+     * the real band, so that a lost frame of either shows.
+     */
+    fun keyxWriteSequence(bands: List<BandWrite>, playedDb: Int, scale: Double, slot: Int, standing: Registers? = null): List<Step> {
+        fun checked(write: BandWrite) = Step(bandWriteReport(write, slot), 20, bandReads = write.registers())
+        fun preamp(registerDb: Double, reads: Int) = Step(preampWriteReport(registerDb), 50, preampReads = reads)
+        val taken = setOf(bands[0].registers().freq, standing?.freq)
+        val standIn = BandWrite(0, listOf(1000.0, 2000.0, 3000.0).first { it.toInt() !in taken }, 0.0, 1.0, TYPE_PK)
+        val muted = preamp(KEYX_MUTE_REGISTER_DB.toDouble(), (KEYX_MUTE_REGISTER_DB / scale).toInt())
+        return listOf(muted, checked(standIn)) + bands.drop(1).map(::checked) + preamp(playedDb * scale, playedDb) +
+            listOf(checked(bands[0]), Step(ADDED_COMMIT[0], 50), Step(ADDED_COMMIT[1], 200))
+    }
+
+    /** What holds a band's slot until its [real] write: PEAK, 0 dB, at another frequency than the real band, so that a lost real write shows in the read-back. */
+    private fun standInFor(real: BandWrite) = BandWrite(real.index, if (real.registers().freq == 1000) 2000.0 else 1000.0, 0.0, 1.0, TYPE_PK)
+
+    /**
+     * The Protocol Max's write ([OwnCutHeadroom], dac-lab run 2026-12-24-crinear-protocol-max) and the Space II's (run 2026-12-24-tanchjim-space-ii: the same cut, 6 of 8 forced losses invisible without the stand-ins and none with them, 20 of 20 sends at the right level). The unit drops its own cut when band 1 is written and decides about it again at band 10, so in between a boost plays
+     * without it: the register goes to [mute] first and is read back. It loses a frame now and then, and a lost band 1 or 10 that had not changed (a flat spare) would read back right while the cut is wrong: both get a
+     * stand-in first, so the loss shows and the send goes out again (`lost-frame.json`). Then [addedWriteSequence]: all the bands in ascending order, the [register] of the new EQ, `01 0A` and `01 01 01`. Always whole,
+     * also when only the preamp changes: a band written last or alone is sometimes evaluated one write late. Without `01 05` and `01 17`: a send with them once left the unit as after a factory restore
+     * (`reset-0446.md`: register 0, filter, work mode and balance at their defaults; the likely cause, not proven, a lost frame).
+     */
+    fun ownCutWriteSequence(bands: List<BandWrite>, register: Int, mute: Int, slot: Int): List<Step> =
+        listOf(Step(preampWriteReport(mute.toDouble()), 50, preampReads = mute)) +
+            listOf(bands.first(), bands.last()).map { Step(bandWriteReport(standInFor(it), slot), 20) } +
+            addedWriteSequence(bands, register.toDouble(), slot)
+
+    /**
+     * Changed bands only, then TEMP_WRITE where the DAC needs the [latch]: RAM-only, no preamp, ramp or flash commit.
+     * With [confirm] every band has to read back before the next one.
+     */
+    fun temporaryBandSequence(bands: List<BandWrite>, slot: Int, latch: Boolean, confirm: Boolean = false): List<Step> =
+        bands.map { Step(bandWriteReport(it, slot), 20, bandReads = it.registers().takeIf { confirm }) } +
+            if (latch) listOf(Step(report(WRITE, 0x0A, 0x04, 0x00, 0x00, 0xFF, 0xFF, END), 0)) else emptyList()
 
     /**
      * `write_state(...)` in research/protocol/write_test.py: every band with 20 ms after it, 100 ms more,
@@ -284,7 +337,8 @@ object WalkPlayWire {
     /**
      * The write of an added WalkPlay DAC (TEST; SchemeNo11, 15, 16 and 18): devicePEQ's push as it is since v0.22 (commit f4630d2, walkplayHidHandler.js L176-210) - every band with 20 ms after it, 100 ms more, the preamp
      * and 50 ms, TEMP_WRITE and 50 ms, FLASH_EQ; 200 ms at the end. It is [writeSequence] without `01 05` and `01 17`: v0.22 dropped the two because WalkPlay's own Android app names them ERASE_FLASH and RESTORE_FACTORY and they
-     * reset the DAC filter, the work mode and the gain mode of a CS43198-SGM8262-TFT-BLE on every push (not on every DAC: a Space II kept its filter); WalkPlay's web page sends them in `resetDevice()` only. The DACs proven with the four-frame commit (Micro, Echo-A, Max, Space II) keep it.
+     * reset the DAC filter, the work mode and the gain mode of a CS43198-SGM8262-TFT-BLE on every push (not on every DAC: a Space II kept its filter); WalkPlay's web page sends them in `resetDevice()` only. The Micro and the Echo-A keep the four-frame commit they were proven with. The Protocol Max sends this sequence too, behind its own front ([ownCutWriteSequence]), and so does the Space II: after a send with
+     * the two frames its preamp register once read 0 with -6 held and -6 written (dac-lab run 2026-12-15-space-2-005659-mac-desk-scaled-16481, `hid/08-plan-slotactive.log`), so the preamp was reset and not lost on the way.
      */
     fun addedWriteSequence(bands: List<BandWrite>, preampDb: Double, slot: Int): List<Step> =
         bands.mapIndexed { i, b -> Step(bandWriteReport(b, slot), if (i == bands.lastIndex) 120 else 20) } + listOf(

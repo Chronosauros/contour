@@ -24,8 +24,8 @@ class ContainerSessionIntegrationTest {
     private var closes = 0
     private var finishes = 0
 
-    private fun TestScope.container(channel: ReleaseChannel) = ContourAppContainer(
-        catalog, channel, SessionStores(folder.root), Clock { testScheduler.currentTime },
+    private fun TestScope.container(channel: ReleaseChannel, devices: DeviceCatalog = catalog) = ContourAppContainer(
+        devices, channel,SessionStores(folder.root), Clock { testScheduler.currentTime },
         LinkOpener { e ->
             check(e.transport == TransportKind.USB_HID)
             object : OpenedLink {
@@ -37,13 +37,16 @@ class ContainerSessionIntegrationTest {
     )
 
     @Test fun compiledCatalogKeepsBetaOutOfRelease() = runTest {
-        val stable = container(ReleaseChannel.RELEASE)
-        val beta = container(ReleaseChannel.BETA)
+        // The PJ3 is put back in the Beta, so the gate has a record to hold whatever the catalogue ships.
+        val staged = betaCatalog()
+        val stable = container(ReleaseChannel.RELEASE, staged)
+        val beta = container(ReleaseChannel.BETA, staged)
         val releaseIds = stable.visibleEntries.map { it.id }
         val betaIds = beta.visibleEntries.map { it.id }
-        assertEquals(29, releaseIds.size)
-        assertEquals(30, betaIds.size)
-        assertEquals(listOf("jcally-pj3"), betaIds - releaseIds)
+        fun ids(vararg stages: Stage) = staged.entries.filter { it.stage in stages }.map { it.id }.sorted()
+        assertEquals(ids(Stage.STABLE), releaseIds.sorted())
+        assertEquals(ids(Stage.STABLE, Stage.BETA), betaIds.sorted())
+        assertTrue("jcally-pj3" in betaIds)
         assertFalse("jcally-pj3" in releaseIds)
         assertEquals(0, micro.reads)
         stable.dispose()

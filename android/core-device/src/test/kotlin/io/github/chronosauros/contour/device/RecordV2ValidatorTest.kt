@@ -78,6 +78,10 @@ class RecordV2ValidatorTest {
         }
     }
 
+    @Test fun ramStatesWhetherItsBandsNeedTheLatch() {
+        invalid(record.copy(ab = record.ab.copy(latch = null)), "ab.latch is required for mode ram")
+    }
+
     private val stableCases = listOf(
         record.copy(stage = Stage.STABLE),
         record.copy(transports = record.transports + TransportSpec(TransportKind.BLE_GATT, Stage.STABLE, true)),

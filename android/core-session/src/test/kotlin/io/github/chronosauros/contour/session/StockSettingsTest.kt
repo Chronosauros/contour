@@ -12,7 +12,7 @@ import kotlinx.coroutines.test.runTest
 class StockSettingsTest {
     // legacy/1.9 DAC controls. MAY's Custom write did not establish the separate PRESET command.
     private val controls = mapOf(
-        "fiio-air-link" to emptySet(),
+        "fiio-air-link" to setOf("led-brightness", "ldac-mode", "aptx-mode"),
         "fiio-ja11" to setOf("volume", "mic"),
         "fiio-jiezi" to setOf("volume", "balance", "mic"),
         "fiio-k13-r2r" to emptySet(),
@@ -36,7 +36,8 @@ class StockSettingsTest {
         val failures = mutableListOf<String>()
         for (r in records) {
             val usb = r.transports.single { it.kind == TransportKind.USB_HID }
-            for (endpoint in listOfNotNull(usb.usb) + usb.altIds) {
+            // The Air Link as 0158 (firmware 1.x) has no EQ and refuses the read: FiioSuspendSessionTest.
+            for (endpoint in listOfNotNull(usb.usb) + usb.altIds.filter { r.id != "fiio-air-link" }) {
                 val alternate = endpoint != usb.usb
                 val expected = when {
                     alternate && r.id in setOf("fiio-ja11", "fiio-jiezi", "snowsky-melody") -> emptySet()

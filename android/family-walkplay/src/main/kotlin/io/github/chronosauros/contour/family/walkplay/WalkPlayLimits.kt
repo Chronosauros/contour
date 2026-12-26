@@ -22,8 +22,11 @@ data class WalkPlayLimits(
     val qHighShelfFallback: Boolean = false,
     val shelfQMaxOverride: Double? = null,
     val shelfQMinOverride: Double? = null,
+    /** The rate the DAC computes its filters at while a phone plays (record `peqModel.acoustic.curveRateHz`), for AUTO only; [coefficientRateHz] is the one for the bytes. */
+    val curveRateHz: Double = Dsp.FS,
 ) {
 
+    val dsp: DacDsp = DacDsp(shelfForm, curveRateHz)
     fun gainScale(type: FilterType): Double = if (type.isShelf) shelfGainScale else 1.0
     fun qScale(type: FilterType) = when {
         type.isShelf -> shelfQScale

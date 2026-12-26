@@ -25,6 +25,8 @@ class SimFiio(
     private val startSlot: Int? = null,
     /** The slots a preset switch reaches (null = any); a select of another number is ignored and the DAC stays where it is. */
     private val reachable: Set<Int>? = null,
+    /** As the SnowSky units answer: on a USER slot the slot register is right only straight after a select or a SAVE, else it holds 9 (a cold plug) or the last band asked for. */
+    private val staleSlot: Boolean = false,
 ) : NativePort {
     private val c = target.simulationCodec()
     private val config = c.config
@@ -35,6 +37,8 @@ class SimFiio(
     private class Slot(var name: String, var snap: FiioSnapshot)
     private val slots = LinkedHashMap<Int, Slot>()
     private var active = config.userSlots.min()
+    private var stale: Int? = if (staleSlot) 9 else null
+    private var eqOn = true
     private val settings = LinkedHashMap<Int, List<Int>>()
 
     init {
@@ -72,7 +76,7 @@ class SimFiio(
             val cmd = (s.read as? io.github.chronosauros.contour.core.native.SettingRead.FiioGet)?.command ?: continue
             val v = values[s.id] ?: 0
             // the balance reads as (left, right) attenuation steps; every other row is one byte
-            settings[cmd] = if (s.id == "balance") (if (v < 0) listOf(0, -v) else listOf(v, 0)) else listOf(v)
+            settings[cmd] = if (s.id == "balance") (if (v < 0) listOf(0, -v) else listOf(v, 0)) else listOf(v + s.wireBase)
         }
         for (i in config.info) settings[i.command] = when (i.id) {
             "fw" -> listOf(1, 1, 6)
@@ -100,8 +104,10 @@ class SimFiio(
     }
 
     private fun read(cmd: Int, p: ByteArray): ByteArray {
+        if (staleSlot && cmd == 0x15) stale = u(p, 6)
         val data: List<Int> = when (cmd) {
-            0x16 -> listOf(active)
+            0x16 -> listOf(stale?.takeIf { active in config.userSlots } ?: active)
+            0x1A -> if (config.eqSwitch) listOf(if (eqOn) 1 else 0) else throw IOException("Native request timed out or returned invalid state")
             0x18 -> listOf(cur().snap.count)
             0x17 -> word(cur().snap.preampTenths and 0xFFFF)
             0x15 -> cur().snap.bands[u(p, 6)].let { listOf(it.index) + word(it.gainTenths and 0xFFFF) + word(it.frequencyHz) + word(it.qHundredths) + it.typeCode }
@@ -116,8 +122,10 @@ class SimFiio(
     /** One write frame (`aa 0a ...`): applies it and returns its echo, the bare `00 ee` answer for SAVE. */
     private fun mutate(cmd: Int, p: ByteArray): ByteArray {
         val echo = p.copyOf(63)
+        if (staleSlot) stale = if (cmd == 0x16 || cmd == config.saveCommand) null else if (cmd == 0x15) u(p, 6) else stale
         fun v(i: Int) = (u(p, i) shl 8) or u(p, i + 1)
         when (cmd) {
+            0x1A -> eqOn = u(p, 6) == 1
             0x16 -> if (reachable?.contains(u(p, 6)) != false && u(p, 6) in slots) active = u(p, 6)
             0x17 -> cur().snap = cur().snap.copy(preampTenths = v(6).toShort().toInt())
             0x18 -> cur().snap = cur().snap.copy(count = u(p, 6), bands = List(u(p, 6)) { cur().snap.bands.getOrNull(it) ?: FiioRegisters(it, 1000, 0, 100, 0) })

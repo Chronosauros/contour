@@ -1,6 +1,9 @@
 package io.github.chronosauros.contour.family.fiio
 
+import io.github.chronosauros.contour.core.DacDsp
+import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.FilterType
+import io.github.chronosauros.contour.core.PeakQLimit
 import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.core.isShelf
 
@@ -121,9 +124,19 @@ data class FiioConfig(
     // The FiiO Air Link only: after a preset switch the slot is queried up to this many times, [NativeSession.SLOT_CONFIRM_GAP_MS] apart, until the DAC names the slot asked for (a slow switch or a
     // stale first reply; read-only queries). 1 = every other DAC: the one reply decides.
     val slotConfirmQueries: Int = 1,
-    // The FiiO Air Link only: when the switch to the fixed destination is not confirmed, the send asks once for this USER slot instead (the same USER2 in the numbering of FiiO's newer firmware,
-    // 160-162 as on the K13 R2R and JIEZI). null = every other DAC: one destination.
-    val fallbackDestination: Int? = null,
+    // The Air Link (run 2026-12-23-fiio-air-link-06-mac-switch, firmware 2.2.0): command 0x1A is the EQ switch. While it reads 0 the unit stores an EQ and plays none of it.
+    // A read then shows [bypassSlot]. A slot selection and a send turn the EQ on and check it. false = every other DAC: 0x1A is never sent.
+    val eqSwitch: Boolean = false,
+    // The Air Link stores a band whose type it does not have (BAND PASS, which other EQ tools offer) as this type byte. It reads as a flat peak, so the slot can be read and written again. null = every other DAC: an unknown type stops the read.
+    val droppedTypeCode: Int? = null,
+    // The Air Link plays a frequency register up to 0.7 % off and a PEAK wider than its Q register towards the top (see [AirLinkLaw]), so a band is sent as the registers that play it. false = every other DAC.
+    val airLinkLaw: Boolean = false,
+    // The Air Link: a send turns the preamp down to [FiioCodec.MUTE_TENTHS], writes the bands and sets the preamp last, about 0.5 s of silence. In the usual order (preamp, then the bands) an old boost
+    // plays without its cut and bands that move pass through both EQs: up to 6.7 dB above the louder of the two, 0.1 dB this way (run 2026-12-25-fiio-air-link-15-mac-settings). false = every other DAC.
+    val mutedSend: Boolean = false,
+    // The Air Link's filters have no headroom between them: a +4 dB band in front of a -4 dB one at the same frequency clips a full-scale tone (-20 dB harmonics), the other order is clean (-78 dB;
+    // run 2026-12-25-fiio-air-link-16-mac-fw230, order.txt). Written cuts first, then pass filters, then boosts, no step is louder than the whole EQ, which AUTO makes room for. false = every other DAC.
+    val cutsFirst: Boolean = false,
     // The optional `bluetooth` block of the record (the RETRO NANO): how the unit is reached over Bluetooth Classic (GAIA over RFCOMM). null = USB only. Whether a build offers it is [RetroNanoBluetooth.enabled].
     val bluetooth: FiioBluetooth? = null,
     // Catalog records specify the acoustic preamp range independently of the filter gain range.
@@ -132,7 +145,11 @@ data class FiioConfig(
     val shelfQMaxOverride: Double? = null,
     // A user-added unit can report types that its TEST EQ did not qualify for writing.
     val writeTypes: Set<FilterType>? = null,
+    // The rate the DAC computes its filters at while a phone plays (record `peqModel.acoustic.curveRateHz`), for the graph and AUTO only.
+    val curveRateHz: Double = Dsp.FS,
 ) {
+    val dsp: DacDsp = DacDsp(shelfForm, curveRateHz)
+    val peakQLimit: PeakQLimit? get() = if (airLinkLaw) AirLinkLaw else null
     val registerPreampMinDb: Double get() = preampMinDb + preampOffsetDb
     val registerPreampMaxDb: Double get() = preampMaxDb + preampOffsetDb
     /** Intended (acoustic) shelf Q range: the register Q range divided by [shelfQScale]. */
@@ -180,18 +197,8 @@ fun FiioConfig.addedTiny(vid: Int, pid: Int, name: String, bands: Int): FiioConf
         settingsPreview = emptyMap(), hardwareVerified = true, maxFilters = bands)
 }
 
-/** 0158 and 4033 report different USER numbering. Never fall back for an explicit target. */
-val AIR_LINK_NEWER_SLOTS = mapOf(160 to "USER1", 161 to "USER2", 162 to "USER3")
-
+/** The reply report follows the descriptor. A send goes to the USER slot the unit is on, from a factory preset to USER1. */
 fun FiioConfig.forAirLink(): FiioConfig {
-    require(productName == "FIIO Air Link" && stockSlots.intersect(AIR_LINK_NEWER_SLOTS.keys).isEmpty())
-    return copy(
-        replyOnCollectionInputs = true,
-        userSlots = userSlots + AIR_LINK_NEWER_SLOTS.keys,
-        declaredWritableSlots = declaredWritableSlots + AIR_LINK_NEWER_SLOTS.keys,
-        slotLabels = slotLabels + AIR_LINK_NEWER_SLOTS,
-        writesActiveUserSlot = true,
-        slotConfirmQueries = 6,
-        fallbackDestination = 161,
-    )
+    require(productName == "FIIO Air Link")
+    return copy(replyOnCollectionInputs = true, writesActiveUserSlot = true, slotConfirmQueries = 6, eqSwitch = true, droppedTypeCode = 255, airLinkLaw = true, mutedSend = true, cutsFirst = true)
 }

@@ -101,18 +101,30 @@ class WalkPlaySuspendSession(
         val slot = profile.parseSlot(request(WalkPlay.slotRequest(), "slot") { profile.isSlotReply(it) }, profile.caps)
         val bands = (0 until profile.bands).map { i -> profile.parseBand(bandReply(i), i, profile.caps) }
         val preamp = profile.parsePreamp(request(profile.preampRequest(), "preamp") { profile.isReply(it, WalkPlay.CMD_GLOBAL_GAIN) })
-        WalkPlaySnapshot(version, slot, bands, preamp)
+        // the snapshot holds what the DAC plays with these bands; the Max's register stands above it ([OwnCutHeadroom.lift])
+        WalkPlaySnapshot(version, slot, bands, preamp - profile.lift(bands.map { it.registers }))
     }
 
-    suspend fun writeTemporary(bands: List<WalkPlay.BandWrite>, slot: Int, explicitHold: Boolean) = guarded {
+    /**
+     * RAM only. The KEYX loses band frames (1-3 %), so each of its bands is read back and sent again, as in its send, at most
+     * [RESENDS] times; every band gets its turn. Returns the numbers of the bands that still differ. The other DACs are not asked.
+     */
+    suspend fun writeTemporary(bands: List<WalkPlay.BandWrite>, slot: Int, explicitHold: Boolean): List<Int> = guarded {
         require(explicitHold) { "HOLD TO SEND required" }
-        require(profile.ram && !profile.readOnly && profile.id == "micro") { "A/B unavailable on the ${profile.name.removePrefix("CrinEar ")}: RAM-only writes are not verified" }
+        require(profile.ram && !profile.readOnly) { "A/B unavailable on the ${profile.name.removePrefix("CrinEar ")}: RAM-only writes are not verified" }
         require(bands.all { it.index in 0 until profile.bands })
-        val steps = WalkPlay.temporaryBandSequence(bands, slot)
+        val steps = WalkPlay.temporaryBandSequence(bands, slot, profile.ramLatch, confirm = p == DeviceProtocol.KEYX)
+        val lost = ArrayList<Int>()
         for (step in steps) {
-            send(step.report)
-            pause(step.delayAfterMs)
+            val taken = try {
+                transmit(listOf(step)) == null
+            } catch (e: LinkTimeoutException) {
+                if (step.bandReads == null) throw e
+                false
+            }
+            if (!taken) lost += requireNotNull(step.bandReads).index + 1
         }
+        lost
     }
 
     suspend fun probeRequest(report: ByteArray, command: Int): ByteArray? = try {
@@ -136,8 +148,8 @@ class WalkPlaySuspendSession(
             if (p == DeviceProtocol.EPZ_TP65) {
                 // No preamp frame leaves for a TP65, so the DAC keeps the preamp it holds: a plan that asks for another one is refused here, before the first write frame.
                 if (plan.preampDb != before.preampDb) throw LinkClosedException("the ${profile.name} holds a preamp of ${before.preampDb} dB and Contour does not write it yet; this EQ asks for ${plan.preampDb} dB: nothing was sent")
-                current = before.bands.map { it.registers }
             }
+            if (p == DeviceProtocol.EPZ_TP65 || p == DeviceProtocol.KEYX) current = before.bands.map { it.registers }
             before.slot
         } else {
             request(WalkPlay.versionRequest(), "version") { WalkPlay.isReply(it, WalkPlay.CMD_VERSION) }
@@ -147,26 +159,47 @@ class WalkPlaySuspendSession(
         val slot = slotByte ?: found
         lastPlan = plan
         lastSlot = slot
-        for (step in profile.writeSequence(plan, slot, current)) {
-            send(step.report)
-            pause(step.delayAfterMs)
-        }
+        var stopped = transmit(profile.writeSequence(plan, slot, current))
         var back = read()
-        var problems = mismatches(plan, back, slot)
-        // The EMBER-01 loses an output frame now and then (dac-lab run 2026-12-04-aful-ember-01-12-mac-full-volume: about one in two hundred, sometimes two in twenty), so a send that did not read back is sent whole
-        // once more and read again; what it reads then is the verdict. Only the EMBER-01: the other DACs' proven frames stay as they are.
+        var problems = stopped?.let { listOf(it) } ?: mismatches(plan, back, slot)
+        // The EMBER-01 loses an output frame now and then (dac-lab run 2026-12-04-aful-ember-01-12-mac-full-volume: about one in two hundred, sometimes two in twenty) and the KEYX 1-3 % of its band writes
+        // (run 2026-12-23-truthear-keyx-02-mac-law) and the Max 2 of 700 writes (run 2026-12-24-crinear-protocol-max) and the Space II one in 2 of 24 sends (run 2026-12-24-tanchjim-space-ii, `send-phone.log`), so a send that did not read back is sent whole once more and read again; what it reads then is the verdict.
+        // Only these four: the other DACs' proven frames stay as they are.
         // Retry only after a measured band or preamp difference with the same slot byte, never after silence,
         // an invalid reply or a changed slot byte (owner rule 18.12.2026).
-        if (problems.isNotEmpty() && p == DeviceProtocol.EMBER_01 && back.slot == slot) {
+        if (stopped == null && problems.isNotEmpty() && (p == DeviceProtocol.EMBER_01 || p == DeviceProtocol.KEYX || p == DeviceProtocol.MAX || p == DeviceProtocol.SPACE_2) && back.slot == slot) {
             note("${profile.name}: ${problems.joinToString("; ")}: sent once more")
-            for (step in profile.writeSequence(plan, slot, current)) {
+            if (p == DeviceProtocol.KEYX) current = back.bands.map { it.registers }
+            stopped = transmit(profile.writeSequence(plan, slot, current))
+            back = read()
+            problems = stopped?.let { listOf(it) } ?: mismatches(plan, back, slot)
+        }
+        WalkPlayOutcome(problems.isEmpty(), false, problems.joinToString("; ").ifEmpty { null }, back)
+    }
+
+    /** Sends [steps] in order. Null when all of them left, else why the rest, the save included, was not sent: a value that did not read what the next step depends on. */
+    private suspend fun transmit(steps: List<WalkPlay.Step>): String? {
+        for (step in steps) {
+            send(step.report)
+            pause(step.delayAfterMs)
+            var resends = 0
+            while (!taken(step)) {
+                if (resends++ == RESENDS) return (step.bandReads?.let { "band ${it.index + 1} did not read back" }
+                    ?: "the preamp did not read ${step.preampReads} dB") + ", so nothing was saved"
                 send(step.report)
                 pause(step.delayAfterMs)
             }
-            back = read()
-            problems = mismatches(plan, back, slot)
         }
-        WalkPlayOutcome(problems.isEmpty(), false, problems.joinToString("; ").ifEmpty { null }, back)
+        return null
+    }
+
+    /** True when the DAC reads what [step] waits for, or it waits for nothing. */
+    private suspend fun taken(step: WalkPlay.Step): Boolean {
+        step.preampReads?.let { want ->
+            return profile.parsePreamp(request(profile.preampRequest(), "preamp") { profile.isReply(it, WalkPlay.CMD_GLOBAL_GAIN) }) == want
+        }
+        val want = step.bandReads ?: return true
+        return profile.parseBand(bandReply(want.index), want.index, profile.caps).registers == want
     }
 
     fun mismatches(plan: WalkPlayPlan.Ready, back: WalkPlaySnapshot, slot: Int): List<String> {
@@ -243,6 +276,17 @@ class WalkPlaySuspendSession(
         rows.filter { it.read != null }.map { WalkPlayReading(it.id, readReply(it, page = true)?.value) }
     }
 
+    /**
+     * The Protocol Max and the Space II set their codec up again on these rows and do not answer meanwhile. Asked after 100 ms with music playing, a phone got 1 of 8 FILTER and OUTPUT changes of the Max confirmed and 0 of 3 of
+     * the Space II, and both DACs went silent until an unplug, the Space II also on its first GAIN change. After [CODEC_SETTLE_MS] every change came back: 22 of 22 and 21 of 21, GAIN and DRE 10 of 10 (dac-lab runs
+     * 2026-12-24-crinear-protocol-max and 2026-12-24-tanchjim-space-ii, `phone-rows*.log`, `hang-*.txt`). BALANCE, MIC and VOLUME are fine at 100 ms, and so is every row of the KEYX.
+     */
+    private fun settleAfter(id: String): Long = when (p) {
+        DeviceProtocol.MAX -> if (id in CODEC_ROWS_MAX) CODEC_SETTLE_MS else SETTING_GAP_MS
+        DeviceProtocol.SPACE_2 -> if (id in CODEC_ROWS_SPACE_2) CODEC_SETTLE_MS else SETTING_GAP_MS
+        else -> SETTING_GAP_MS
+    }
+
     suspend fun writeSetting(id: String, value: Int, explicitHold: Boolean, save: Boolean = false): WalkPlayOutcome<Int> = guarded {
         require(explicitHold) { "HOLD TO SEND required" }
         require(!profile.readOnly) { "${profile.name} is read only" }
@@ -261,7 +305,7 @@ class WalkPlaySuspendSession(
                 pause(SETTING_GAP_MS)
                 return
             }
-            for (f in frames) { send(f); pause(SETTING_GAP_MS) }
+            for (f in frames) { send(f); pause(settleAfter(id)) }
             if (id == WalkPlaySettings.VOLUME) {
                 // the Space II's volume is always followed by the vendor's flash save `01 04` (not the mic's `01 01 00`); the guard lets it through in this context only
                 val before = context
@@ -279,9 +323,9 @@ class WalkPlaySuspendSession(
         write()
         var reply = readReply(s, value)
         // A different value is evidence of a dropped OUT (SPACE II, 3 of 16 A/B
-        // switches, 16.11.2026). Neither silence nor an invalid HID value can
+        // switches, 16.11.2026; the Max, 1 of 17 filter, balance and mic writes, run 2026-12-24-crinear-protocol-max). Neither silence nor an invalid HID value can
         // justify repeating SET or its flash save.
-        if (reply?.differsFrom(value) == true && (p == DeviceProtocol.SPACE_2 || p == DeviceProtocol.EMBER_01)) {
+        if (reply?.differsFrom(value) == true && (p == DeviceProtocol.SPACE_2 || p == DeviceProtocol.EMBER_01 || p == DeviceProtocol.KEYX || p == DeviceProtocol.MAX)) {
             note("setting ${s.id}: the DAC reads ${reply.value ?: "off scale"}, wrote $value: sent once more")
             write()
             reply = readReply(s, value)
@@ -374,8 +418,12 @@ class WalkPlaySuspendSession(
         val UAC_CHANNELS = 1..2
 
         const val SETTING_GAP_MS = 100L
+        const val CODEC_SETTLE_MS = 800L
+        val CODEC_ROWS_MAX = setOf(WalkPlaySettings.DAC_FILTER, WalkPlaySettings.WORK_MODE)
+        val CODEC_ROWS_SPACE_2 = CODEC_ROWS_MAX + WalkPlaySettings.GAIN_MODE + WalkPlaySettings.DRE
         const val SAVE_GAP_MS = 200L
 
         const val ATTEMPTS = 3
+        const val RESENDS = 3
     }
 }

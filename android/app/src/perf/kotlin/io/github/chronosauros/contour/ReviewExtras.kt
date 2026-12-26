@@ -101,11 +101,10 @@ internal fun MainActivity.applyReviewExtras(i: Intent?, first: Boolean) {
         "edit" -> model.currentId?.let { Sheet.Edit(it) }
         "new" -> Sheet.New
         "value" -> Sheet.Value(Param.FREQ)
-        "band" -> Sheet.BandActions(model.selectedBand)
         else -> null
     }
     val sheetPage = when (sheet) {
-        is Sheet.Value, is Sheet.BandActions -> Page.TUNE
+        is Sheet.Value -> Page.TUNE
         Sheet.New -> Page.LIBRARY
         else -> null
     }

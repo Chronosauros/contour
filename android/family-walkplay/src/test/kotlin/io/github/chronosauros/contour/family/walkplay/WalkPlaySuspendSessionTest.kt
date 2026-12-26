@@ -157,6 +157,95 @@ class WalkPlaySuspendSessionTest {
         assertEquals(1, ember.sent.count { it.contentEquals(flashEq) })
     }
 
+    /** A frame the app sent: a band by its index, a preamp by its register, the two commit frames by their command. */
+    private fun names(frames: List<ByteArray>) = frames.joinToString(" ") {
+        when (it[1].toInt()) { 9 -> "b${it[4]}"; 3 -> "p${it[4]}"; else -> "c${it[1]}" }
+    }
+
+    @Test fun keyxMutesEverySendAndReadsEachFrameBack() = run {
+        val keyx = WalkPlayTestLink(bind("truthear-keyx"))
+        val session = WalkPlaySuspendSession(keyx.d, keyx)
+        val plan = assertIs<WalkPlayPlan.Ready>(session.plan(profile(-7.0)))
+        assertEquals(-8, plan.preampDb) // even dB only, down
+        keyx.drop = 3 // the mute is lost once: it is read back and sent again
+        assertTrue(session.writePlan(plan, true).verified) // from 0 dB: the preamp goes down
+        assertEquals("p-40 p-40 b0 b1 b2 b3 b4 b5 b6 b7 p-4 b0 c10 c1", names(keyx.sent))
+        keyx.sent.clear()
+        keyx.gain = -6 // the register: it plays -12 dB, so -8 goes up, in the same order
+        assertTrue(session.writePlan(plan, true).verified)
+        assertEquals("p-40 b0 b1 b2 b3 b4 b5 b6 b7 p-4 b0 c10 c1", names(keyx.sent))
+        // a value that never reads back stops the send without a band after it and without the save
+        val other = profile(-7.0).copy(bands = listOf(Band("a", FilterType.PEAK, 120.0, -2.0, 1.0), Band("b", FilterType.PEAK, 900.0, -1.0, 1.0)))
+        for ((lost, gain, sent) in listOf(Triple(3, 0, "p-40 p-40 p-40 p-40"), Triple(9, -6, "p-40 b0 b0 b0 b0"))) {
+            keyx.sent.clear()
+            keyx.gain = gain
+            val stuck = object : ReportLink by keyx {
+                override suspend fun send(reportId: Int, kind: ReportKind, payload: ByteArray) {
+                    if (payload[1].toInt() == lost) keyx.sent.add(payload) else keyx.send(reportId, kind, payload)
+                }
+            }
+            val wanted = assertIs<WalkPlayPlan.Ready>(session.plan(if (lost == 9) other else profile(-7.0)))
+            assertFalse(WalkPlaySuspendSession(keyx.d, stuck).writePlan(wanted, true).verified)
+            assertEquals(sent, names(keyx.sent))
+        }
+    }
+
+    /**
+     * The KEYX as measured (run 2026-12-23-truthear-keyx): a write of band 1 takes the preamp register into the filters, replacing what was there, and so does a write of band 8 while the EQ has a boost;
+     * a positive register plays 0 dB. What plays is the register, what was taken in and the bands.
+     */
+    private class PlayingKeyx(val unit: WalkPlayTestLink) : ReportLink by unit {
+        private val grid = Dsp.FreqGrid(Dsp.logFreqs(160))
+        private val bands = arrayOfNulls<Wire.DeviceBand>(8)
+        private var taken = unit.gain
+        var sample: (DoubleArray) -> Unit = {}
+        var lose = -1 // the band whose next write never arrives
+        override suspend fun send(reportId: Int, kind: ReportKind, payload: ByteArray) {
+            if (payload[1].toInt() == 9 && payload[4].toInt() == lose) { lose = -1; unit.sent.add(payload); return }
+            unit.send(reportId, kind, payload)
+            if (payload[1].toInt() == 9) {
+                val i = payload[4].toInt()
+                bands[i] = Wire.parseBand(byteArrayOf(75) + payload)
+                if (i == 0 || i == 7 && bands.any { it != null && it.gainDb > 0 }) taken = unit.gain
+            }
+            sample(level())
+        }
+
+        fun level(): DoubleArray {
+            val out = DoubleArray(grid.size) { (minOf(unit.gain, 0) + minOf(taken, 0)).toDouble() }
+            for (b in bands.filterNotNull()) {
+                val q = if (b.type.isShelf) b.q / kotlin.math.sqrt(2.0) else b.q
+                val db = Dsp.bandDb(Band("x", b.type, b.freqHz, b.gainDb, q), DacDsp(ShelfForm.Q, 48000.0), grid)
+                for (k in out.indices) out[k] += db[k]
+            }
+            return out
+        }
+    }
+
+    @Test fun keyxNeverPlaysAboveTheLouderOfTheOldAndTheNewEqWhileASendGoesOut() = run {
+        fun peak(hz: Double, db: Double) = Band("p$hz$db", FilterType.PEAK, hz, db, 1.0)
+        fun eq(preamp: Double?, vararg bands: Band) = Profile("e", "e", bands = bands.toList(), preampDb = preamp, createdAt = 0, updatedAt = 0)
+        val autoEq = eq(-6.0, Band("ls", FilterType.LOW_SHELF, 105.0, 5.5, 0.7), peak(2000.0, -2.3), peak(500.0, 2.0),
+            Band("hs", FilterType.HIGH_SHELF, 10000.0, -1.2, 0.7))
+        val boosted = listOf(eq(null, peak(100.0, 0.0), peak(1000.0, 12.0)), eq(-30.0, peak(1000.0, 12.0), peak(1000.0, 12.0)), autoEq,
+            eq(null, peak(1000.0, 12.0)))
+        for ((old, new) in boosted.flatMap { listOf(it to eq(0.0), eq(0.0) to it) }) for (lost in listOf(-1, 0)) { // 0: the stand-in on band 1 is lost once
+            val playing = PlayingKeyx(WalkPlayTestLink(bind("truthear-keyx")))
+            val session = WalkPlaySuspendSession(playing.unit.d, playing)
+            assertTrue(session.writePlan(assertIs<WalkPlayPlan.Ready>(session.plan(old)), true).verified)
+            val before = playing.level()
+            val steps = ArrayList<DoubleArray>()
+            playing.sample = { steps.add(it) }
+            playing.lose = lost
+            assertTrue(session.writePlan(assertIs<WalkPlayPlan.Ready>(session.plan(new)), true).verified)
+            val after = playing.level()
+            steps.forEachIndexed { n, level ->
+                val over = level.indices.maxOf { level[it] - maxOf(before[it], after[it]) }
+                assertTrue(over <= 1.0, "frame $n of ${old.preampDb} to ${new.preampDb} dB, lost band $lost: plays $over dB above both")
+            }
+        }
+    }
+
     @Test fun coefficientsAtDesignRateAndRegistersAtStreamRate() = run {
         for (id in listOf("crinear-protocol-micro", "crinear-protocol-max")) {
             val g = WalkPlayTestLink(bind(id)).guard()

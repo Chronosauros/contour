@@ -23,14 +23,16 @@
 <li>Kiwi Ears Allegro Mini, AD1 and AD1 Pro</li>
 <li>Fosi Audio DS3</li>
 <li>TRN Black Pearl</li>
-<li>Tanchjim Space 2 (Space II)</li>
+<li>Tanchjim Space 2 (Space II) and SPACE PRO</li>
 <li>EPZ TP65</li>
 <li>AFUL EMBER-01</li>
-<li>JCally JM12</li>
+<li>JCally JM12 and PJ3</li>
 <li>NiceHCK Octave</li>
 <li>TTGK Technology Hi-MAX</li>
 <li>Truthear KEYX</li>
 <li>LETSHUOER LC01</li>
+<li>Audiocular Aura PRO</li>
+<li>Kinera Celest Ruyi Pro</li>
 </ul>
 <p><b>Use your EQ profiles</b></p>
 <ul>
@@ -57,4 +59,4 @@
 <li>TRN Black Pearl: plug your headphones in first. Without headphones, it does not show up on USB.</li>
 </ul>
 <p>Contour is free and open source under the Apache-2.0 license. It is part of Soundblooms, a small audio label by Chronosaur.</p>
-<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, JadeAudio, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER or Fosi Audio. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>
+<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, JadeAudio, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER, Fosi Audio, Audiocular or Kinera Celest. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>

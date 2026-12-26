@@ -56,6 +56,7 @@
     </plurals>
     <string name="from_dac_rejected">DARI DAC: %1$s</string>
     <string name="dac_import_not_exact">EQ yang ada di DAC menggunakan filter yang tidak dapat diedit secara persis oleh Contour, sehingga hanya ditampilkan.</string>
+    <string name="failure_old_firmware">Firmware ini tidak memiliki EQ. Perbarui DAC ke 2.2.0 atau yang lebih baru.</string>
     <string name="failure_no_answer">DAC tidak merespons. Cabut lalu colokkan lagi, kemudian coba lagi.</string>
     <string name="failure_mismatch">Hasil baca ulang dari DAC berbeda dengan yang dikirim. Kirim lagi.</string>
     <string name="failure_gone">DAC dicabut atau diganti. Colokkan DAC, lalu coba lagi.</string>
@@ -276,6 +277,7 @@
     <string name="simplified_preview_max">SELISIH MAKS %1$s dB</string>
     <string name="usb_attach_label">BUKA CONTOUR SAAT DAC DICOLOKKAN</string>
     <string name="haptics_label">RESPONS HAPTIK</string>
+    <string name="bypass_notice_label">TAMPILKAN INFO BYPASS BAND</string>
     <string name="switch_on">AKTIF</string>
     <string name="switch_off">NONAKTIF</string>
     <string name="haptics_low">RENDAH</string>
@@ -401,14 +403,16 @@
     <string name="value_range_q_shelf">%1$s - %2$s</string>
     <string name="value_range_preamp_whole">%1$s - %2$s dB, dB bulat</string>
     <string name="value_range_preamp_step">%1$s - +%2$s dB, kelipatan %3$s</string>
+    <string name="value_range_preamp_steps">%1$s - %2$s dB, langkah %3$s dB</string>
+    <string name="value_saved_as_preamp_step">Disimpan sebagai %1$s: DAC ini memakai langkah %2$s dB, jadi Contour membulatkan ke bawah (tidak pernah lebih keras).</string>
     <string name="value_enter_valid_number">Masukkan angka yang valid</string>
     <string name="value_saved_as_whole_db">Disimpan sebagai %1$s: DAC ini menyimpan dB bulat, jadi Contour membulatkan ke bawah (tidak pernah lebih keras).</string>
     <string name="value_sign">+/-</string>
     <string name="action_done">SELESAI</string>
-    <string name="band_title">BAND %1$d</string>
     <string name="band_bypass">BYPASS</string>
     <string name="band_enable">AKTIFKAN</string>
-    <string name="band_delete">HAPUS</string>
+    <string name="band_bypassed_notice">BAND %1$d DI-BYPASS</string>
+    <string name="band_enabled_notice">BAND %1$d DIAKTIFKAN</string>
     <string name="send_failed_title">GAGAL KIRIM</string>
     <string name="reset_erase_note_walkplay">Reset ke setelan pabrik mengembalikan EQ ke band flat bawaan produsen dan 0 dB, serta mungkin menghapus lebih dari itu. Contour lebih dulu menyimpan salinan semua band, preamp, dan setiap setelan yang dapat dibacanya, lalu menawarkan untuk mengirimnya kembali sesudahnya.</string>
     <string name="reset_erase_note_fiio">Reset ke setelan pabrik mungkin menghapus slot USER beserta namanya dan setelan DAC. Contour lebih dulu menyimpan salinan semuanya, lalu menawarkan untuk mengirimnya kembali sesudahnya.</string>
@@ -569,6 +573,7 @@
     <string name="core_setting_on">NYALA</string>
     <string name="core_setting_high">HIGH</string>
     <string name="core_setting_low">LOW</string>
+    <string name="core_setting_medium">SEDANG</string>
     <string name="core_setting_class_ab">CLASS AB</string>
     <string name="core_setting_class_h">CLASS H</string>
     <string name="core_setting_mode_a">MODE A</string>
@@ -599,6 +604,13 @@
     <string name="core_setting_t_30min">30 MNT</string>
     <string name="core_setting_chinese">MANDARIN</string>
     <string name="core_setting_english">INGGRIS</string>
+    <string name="core_setting_ldac">LDAC</string>
+    <string name="core_setting_aptx_adaptive">APTX ADAPTIVE</string>
+    <string name="core_setting_quality">KUALITAS</string>
+    <string name="core_setting_standard">STANDAR</string>
+    <string name="core_setting_connection">KONEKSI</string>
+    <string name="core_setting_low_latency">LATENSI RENDAH</string>
+    <string name="core_setting_high_quality">KUALITAS TINGGI</string>
     <string name="core_setting_no_reply">tidak ada respons</string>
     <string name="core_setting_firmware">FW %1$s</string>
     <string name="core_setting_upsampling">UPSAMPLING</string>

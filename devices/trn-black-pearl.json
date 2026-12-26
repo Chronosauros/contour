@@ -260,5 +260,10 @@
       "quietAudioRequired": false,
       "reconnectsAfterWrite": false
     }
-  ]
+  ],
+  "badges": {
+    "community": [
+      { "name": "u/Master_Cartoonist_16", "url": "https://www.reddit.com/user/Master_Cartoonist_16/" }
+    ]
+  }
 }

@@ -64,11 +64,21 @@ object RecordV2Validator {
             checkLimit("peq.acoustic.qScale", acoustic.qScale)
             checkLimit("peq.acoustic.shelfForm", acoustic.shelfForm)
             checkLimit("peq.acoustic.designRateHz", acoustic.designRateHz)
+            checkLimit("peq.acoustic.curveRateHz", acoustic.curveRateHz)
+            checkLimit("peq.acoustic.preampInFront", acoustic.preampInFront)
+            if (acoustic.preampInFront?.value?.let { it in 0.0..1.0 } == false) errors += "peq.acoustic.preampInFront.value must be between 0 and 1"
+            checkLimit("peq.acoustic.ownCut", acoustic.ownCut)
+            if (acoustic.ownCut?.value?.let { it.db > 0 && it.aboveDb >= 0.0 && it.aboveDb.isFinite() } == false)
+                errors += "peq.acoustic.ownCut.value needs db above 0 and aboveDb of 0 or more"
+            // Below 44 100 Hz no phone plays, and the graph's 20 kHz would pass Nyquist.
+            if ((acoustic.curveRateHz?.value ?: 44_100.0) < 44_100.0) errors += "peq.acoustic.curveRateHz.value must be at least 44100"
             checkLimit("peq.wireEncoding.wrapQ30", wireEncoding.wrapQ30)
             checkLimit("peq.wireEncoding.shelfQScale", wireEncoding.shelfQScale)
             checkLimit("peq.wireEncoding.shelfGainScale", wireEncoding.shelfGainScale)
             checkLimit("peq.wireEncoding.qShelfFallback", wireEncoding.qShelfFallback)
             checkLimit("peq.wireEncoding.qHighShelfFallback", wireEncoding.qHighShelfFallback)
+            checkLimit("peq.wireEncoding.preampScale", wireEncoding.preampScale)
+            checkLimit("peq.wireEncoding.preampRegisterMax", wireEncoding.preampRegisterMax)
         }
         record.settings.forEachIndexed { index, setting ->
             checkLimit("settings[$index].storedWritable", setting.storedWritable)
@@ -80,6 +90,9 @@ object RecordV2Validator {
             }
             if (mode == AbMode.RAM && ramWrite != RamWriteStatus.PROVEN) {
                 errors += "ab.mode ram requires ab.ramWrite proven"
+            }
+            if (mode == AbMode.RAM && latch == null) {
+                errors += "ab.latch is required for mode ram"
             }
         }
         with(record.slots) {

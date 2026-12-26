@@ -59,6 +59,14 @@ class AddedDacTest {
     private fun peaks(preamp: Double? = -3.0) = Profile("id", "t", bands = listOf(
         Band("a", FilterType.PEAK, 105.0, 4.0, 0.9), Band("b", FilterType.PEAK, 1000.0, -3.0, 2.0), Band("c", FilterType.PEAK, 8000.0, 2.5, 1.2)), preampDb = preamp, createdAt = 0, updatedAt = 0)
     /** What goes to an added WalkPlay DAC, with the pauses, for a profile its relative is sent as [relative]: the relative's frames without `01 05` and `01 17` (and the 20 ms after each). */
+    /** What a SchemeNo16 or 18 DAC that nobody measured gets for [eq], write frames and pauses: devicePEQ's push since v0.22. The measured relatives, the Max and the Space II, send more in front of it. */
+    private fun assertShortSend(p: WalkPlayProfile, dac: WalkPlaySessionTest.FakeDac, eq: Profile) {
+        val plan = WalkPlaySession(p, dac).plan(eq) as DevicePlan.Ready
+        val want = WalkPlay.addedWriteSequence(plan.bands, plan.preampDb.toDouble(), 0).flatMap { s -> listOf("tx:" + s.report.joinToString(" ") { "%02x".format(it) }, "pause:${s.delayAfterMs}") }
+        val from = dac.events.indexOf(want.first())
+        assertTrue(from >= 0, "${eq.name}: the first band frame"); assertEquals(want, dac.events.drop(from).take(want.size), eq.name)
+    }
+
     private fun withoutDroppedFrames(relative: List<String>): List<String> {
         val out = ArrayList<String>(); var i = 0; var dropped = 0
         while (i < relative.size) {
@@ -67,6 +75,9 @@ class AddedDacTest {
         assertEquals(2, dropped)
         return out
     }
+    /** What 1.9.1 sent an added SchemeNo16: the Max's limits of that time, no headroom of its own. */
+    private fun sentBy191(eq: Profile) = WalkCase.SCHEME_16.plan(eq.bands, eq.preampDb,
+        ProtocolMax.CAPABILITIES.copy(qShelfFallback = false, qHighShelfFallback = false, shelfQMaxOverride = null))
     private fun withLowPass() = peaks().copy(bands = peaks().bands + Band("s", FilterType.LOW_PASS, 5000.0, 0.0, 0.7))
 
     @Test fun `a FiiO model of the table works through the Tiny A's config - same frames, VERIFIED, PEAK and both shelves, no pass filter`() {
@@ -112,10 +123,10 @@ class AddedDacTest {
         assertTrue(t.settings.isEmpty(), "no settings rows")
         val p = requireNotNull(t.walkplayProfile)
         assertEquals(WalkCase.SCHEME_16, p.protocol)
-        val a = WalkPlaySessionTest.FakeDac(p, 0); val b = WalkPlaySessionTest.FakeDac(WalkPlayProfiles.max, 0)
-        val ra = WalkPlaySession(p, a).write(peaks(), explicitHold = true); val rb = WalkPlaySession(WalkPlayProfiles.max, b).write(peaks(), explicitHold = true)
-        assertTrue(ra.verified, ra.reason); assertTrue(rb.verified, rb.reason)
-        assertEquals(withoutDroppedFrames(b.events), a.events, "the frames of the supported relative, for the same profile")
+        val a = WalkPlaySessionTest.FakeDac(p, 0)
+        val ra = WalkPlaySession(p, a).write(peaks(), explicitHold = true)
+        assertTrue(ra.verified, ra.reason)
+        assertShortSend(p, a, peaks())
         assertTrue(t.issues(peaks()).isEmpty())
         assertTrue(t.issues(withLowPass()).single().contains("type unsupported"))
     }
@@ -156,15 +167,19 @@ class AddedDacTest {
     @Test fun `BASS BOOST and a TREBLE BOOST that fits go to an added Max-path WalkPlay with the Protocol Max's frames, VERIFIED`() {
         val t = assertNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4321, "Test Max Path", 10)))
         val p0 = requireNotNull(t.walkplayProfile)
-        // +4 dB at 7000 Hz overflows signed Q30: the Max, measured to play the registers, is sent it wrapped, an added DAC is not
-        assertEquals(listOf(SendBlocked.band("Test Max Path", 1, FilterType.HIGH_SHELF)), t.issues(trebleBoost()))
+        // +4 dB at 7000 Hz overflows signed Q30: the Max, measured to play the registers, is sent it wrapped, an added DAC gets the same curve as a low shelf cut and no preamp
         assertTrue(TestDac.MAX.issues(trebleBoost()).isEmpty())
+        assertTrue(t.issues(trebleBoost()).isEmpty(), "${t.issues(trebleBoost())}")
+        val turned = assertNotNull(t.walkplay!!.plan(trebleBoost()) as? DevicePlan.Ready)
+        assertEquals(WalkPlay.Registers(0, 7000, turned.bands[0].registers().q256, -4 * 256, WalkPlay.TYPE_LSQ), turned.bands[0].registers())
+        assertEquals(0, turned.preampDb); assertEquals(-4.0, t.shownPreamp(trebleBoost()))
+        assertTrue(WalkPlaySession(p0, WalkPlaySessionTest.FakeDac(p0, 0)).write(trebleBoost(), explicitHold = true).verified)
         for (p in listOf(bassBoost(), trebleBoost().copy(bands = trebleBoost().bands.map { it.copy(gainDb = 3.9) }))) {
             assertTrue(t.issues(p).isEmpty(), "${p.name}: ${t.issues(p)}")
-            val a = WalkPlaySessionTest.FakeDac(p0, 0); val b = WalkPlaySessionTest.FakeDac(WalkPlayProfiles.max, 0)
-            val ra = WalkPlaySession(p0, a).write(p, explicitHold = true); val rb = WalkPlaySession(WalkPlayProfiles.max, b).write(p, explicitHold = true)
-            assertTrue(ra.verified, "${p.name}: ${ra.reason}"); assertTrue(rb.verified, "${p.name} on the Max: ${rb.reason}")
-            assertEquals(withoutDroppedFrames(b.events), a.events, "${p.name}: the frames of the Protocol Max, for the same profile")
+            val a = WalkPlaySessionTest.FakeDac(p0, 0)
+            val ra = WalkPlaySession(p0, a).write(p, explicitHold = true)
+            assertTrue(ra.verified, "${p.name}: ${ra.reason}")
+            assertShortSend(p0, a, p)
         }
         assertTrue(t.issues(withLowPass()).single().contains("type unsupported"), "LOW PASS stays refused")
     }
@@ -207,12 +222,17 @@ class AddedDacTest {
             }
         }
         assertTrue(WalkPlayProfiles.all.none { it.added }, "no record is an added DAC")
-        // the proven DACs: the four-frame commit, as before
+        // the proven DACs: the four-frame commit, as before; the Max and the Space II the short one, and never 01 05 or 01 17
         for (p in listOf(WalkPlayProfiles.micro, WalkPlayProfiles.echoA, WalkPlayProfiles.max, WalkPlayProfiles.space2)) {
             assertFalse(p.added, p.name)
             val plan = p.protocol.flatPlan()
-            assertEquals(WalkPlay.writeSequence(plan.bands, plan.preampDb.toDouble(), 0, commit = true).map { it.report.toList() to it.delayAfterMs }, p.writeSequence(plan, 0).map { it.report.toList() to it.delayAfterMs }, p.name)
-            for (f in listOf("01 05", "01 17")) assertNull(WalkPlayGuard.refusal(frame(f), p, WalkPlayGuard.Context.NORMAL), "${p.name}: $f")
+            // the Max and the Space II take their register to -80 and write stand-ins for bands 1 and 10 first
+            val short = p == WalkPlayProfiles.max || p == WalkPlayProfiles.space2
+            val mute = if (!short) emptyList() else listOf(WalkPlay.preampWriteReport(-80.0).toList() to 50L) +
+                listOf(0, 9).map { WalkPlay.bandWriteReport(WalkPlay.BandWrite(it, 1000.0, 0.0, 1.0, WalkPlay.TYPE_PK), 0).toList() to 20L }
+            val commit = if (short) WalkPlay.addedWriteSequence(plan.bands, plan.preampDb.toDouble(), 0) else WalkPlay.writeSequence(plan.bands, plan.preampDb.toDouble(), 0, commit = true)
+            assertEquals(mute + commit.map { it.report.toList() to it.delayAfterMs }, p.writeSequence(plan, 0).map { it.report.toList() to it.delayAfterMs }, p.name)
+            for (f in listOf("01 05", "01 17")) assertEquals(short, WalkPlayGuard.refusal(frame(f), p, WalkPlayGuard.Context.NORMAL) != null, "${p.name}: $f")
         }
         // no added DAC takes a positive preamp, not even in a review build, where the Micro's and the Echo-A's planner would
         Proven.asChannel(BuildChannel.PERF) { for (p in addedWalkPlay()) assertEquals(0, p.preampMaxDb, p.name) }
@@ -223,13 +243,15 @@ class AddedDacTest {
         val template = requireNotNull(t.walkplay)
         for (bands in listOf(listOf(Band("a", FilterType.PEAK, 1000.0, 11.0, 1.0)), trebleBoost().bands, withLowPass().bands)) {
             val eq = peaks(-12.0).copy(bands = bands)
-            // the registers as 1.9.1 left them: the Max's plan
-            val held = assertNotNull(WalkCase.MAX.plan(eq) as? DevicePlan.Ready)
+            // the registers as 1.9.1 left them: the Max's plan of that time
+            val held = assertNotNull(sentBy191(eq) as? DevicePlan.Ready)
             val regs = held.bands.map { it.registers() }
             assertTrue(template.matches(eq, regs, held.preampDb), "still the EQ the DAC holds (the card after an unplug asks this)")
             val replies = held.bands.map { template.parseBand(WalkPlay.bandWriteReport(it, 0).also { r -> r[1] = WalkPlay.READ.toByte(); r[3] = 0 }, it.index) }
             val read = assertNotNull(template.importExact(replies, held.preampDb) as? DacImport.Ready, "FROM DAC loads it")
-            assertEquals(bands.map { it.type }, read.eq.bands.map { it.type }); assertTrue(assertNotNull(read.warning).contains("Sending it back stays blocked"))
+            assertEquals(bands.map { it.type }, read.eq.bands.map { it.type })
+            // the template could send the treble boost back, as the low shelf of the same curve
+            if (bands == trebleBoost().bands) assertNull(read.warning) else assertTrue(assertNotNull(read.warning).contains("Sending it back stays blocked"))
             assertEquals(1, t.issues(eq).size)
         }
         assertEquals(listOf("Band 1: outside Octave supported types/ranges"), t.issues(peaks().copy(bands = listOf(Band("a", FilterType.PEAK, 1000.0, 11.0, 1.0)))))
@@ -249,7 +271,7 @@ class AddedDacTest {
         }
         // what 1.9.1 sent it: a shelf on the DAC is read as a shelf and is still the EQ it holds
         val template = requireNotNull(TestDac.forAdded(AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x39C4, "Octave", 10))!!.walkplay)
-        val held = assertNotNull(WalkCase.MAX.plan(bassBoost()) as? DevicePlan.Ready)
+        val held = assertNotNull(sentBy191(bassBoost()) as? DevicePlan.Ready)
         assertTrue(template.matches(bassBoost(), held.bands.map { it.registers() }, held.preampDb))
         val replies = held.bands.map { template.parseBand(WalkPlay.bandWriteReport(it, 0).also { r -> r[1] = WalkPlay.READ.toByte(); r[3] = 0 }, it.index) }
         assertEquals(listOf(FilterType.LOW_SHELF), assertNotNull(template.importExact(replies, held.preampDb) as? DacImport.Ready).eq.bands.map { it.type })

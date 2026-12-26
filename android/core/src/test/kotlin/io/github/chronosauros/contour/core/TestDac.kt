@@ -144,7 +144,7 @@ data class TestDac(
         private fun fixture(c: CatalogCase): TestDac = fixtures.getOrPut(c) {
             if (c.id == "moondrop-echo-a") return@getOrPut TestDac(c, echo = WalkPlayProfiles.echoA)
             if (c.model?.added != true) return@getOrPut TestDac(c)
-            val usb = Discovery.usb(c.id)
+            val usb = requireNotNull(c.bound.record.transports.single().usb)
             val kind = when (c.model.protocol.name) {
                 "MICRO" -> AddedDac.Kind.WALKPLAY_ECHO
                 "SCHEME_15" -> AddedDac.Kind.WALKPLAY_SCHEME15

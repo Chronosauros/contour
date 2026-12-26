@@ -15,7 +15,7 @@ import kotlin.math.roundToLong
  * "EQ simplified": the closest curve on fewer bands. A profile may have more enabled bands than the DAC has (10 on an 8-band Hi-MAX); [simplify] computes the bands the DAC can take, a pure function
  * with no side effects, so the caller keeps the library profile as it is and sends the result.
  *
- * The target is the response in dB of all enabled input bands on a 128-point log grid, always 20 Hz - 20 kHz ([Dsp] in [ShelfForm] `form`, the formula the editor graph draws). Bands are removed one at a time, greedily:
+ * The target is the response in dB of all enabled input bands on a 128-point log grid, always 20 Hz - 20 kHz ([Dsp] in the DAC's [DacDsp], the formula the editor graph draws). Bands are removed one at a time, greedily:
  * each step tries to remove every reducible band and to merge every two neighbours of the same type, fits all the remaining reducible bands to the target (Levenberg-Marquardt on ln f, gain and ln Q,
  * projected onto the DAC's limits), and keeps the candidate with the least squared error. Pass filters are never touched. Deterministic: fixed candidate order, fixed iteration counts, ties go to the
  * lower candidate, no randomness.
@@ -36,14 +36,14 @@ object EqSimplify {
      * RMS on the fit's 128-point grid. For the maximum also sample the graph grid and both curves' band
      * centres in the displayed range, where a narrow peak can fall between samples. Null for an invalid curve.
      */
-    fun curveError(original: List<Band>, simplified: List<Band>, form: ShelfForm): Pair<Double, Double>? {
+    fun curveError(original: List<Band>, simplified: List<Band>, dsp: DacDsp): Pair<Double, Double>? {
         val centres = (original + simplified).filter { it.enabled && it.freqHz in Dsp.FMIN..Dsp.FMAX }.map { it.freqHz }
         val grid = Dsp.FreqGrid(errorFrequencies + centres)
         val a = DoubleArray(grid.size)
         val b = DoubleArray(grid.size)
         try {
-            for (x in original) if (x.enabled) Dsp.addBandDb(x, form, grid, a)
-            for (x in simplified) if (x.enabled) Dsp.addBandDb(x, form, grid, b)
+            for (x in original) if (x.enabled) Dsp.addBandDb(x, dsp, grid, a)
+            for (x in simplified) if (x.enabled) Dsp.addBandDb(x, dsp, grid, b)
         } catch (e: IllegalArgumentException) {
             return null
         }
@@ -79,8 +79,8 @@ object EqSimplify {
      * The enabled [bands] on at most [maxBands] bands within [caps], or null when there is nothing to do (at most [maxBands] enabled, every type offered, every frequency inside the DAC's range) or it cannot be done (an enabled band with a type, gain or Q outside [caps], or the pass filters
      * alone fill [maxBands]); such a profile stays as it is and the ordinary checks speak for it. A shelf the DAC does not offer, on a DAC that offers PEAK, is fitted as a PEAK (the target is still the shelf), and a band whose frequency is outside what the DAC takes is moved into it, also when the band count already fits (gain and Q outside the limits stay a refusal). Disabled bands are not in the result. Band order follows the input; a merged band takes the place and id of the first of the two.
      */
-    fun simplify(bands: List<Band>, maxBands: Int, caps: DeviceCapabilities, form: ShelfForm = caps.shelfForm, limits: Map<String, BandLimit> = emptyMap(),
-                 acceptsQ: (FilterType, Double) -> Boolean = caps::acceptsQ): Result? {
+    fun simplify(bands: List<Band>, maxBands: Int, caps: DeviceCapabilities, dsp: DacDsp = caps.dsp, limits: Map<String, BandLimit> = emptyMap(),
+                 acceptsQ: (FilterType, Double, Double?) -> Boolean = caps::acceptsQ): Result? {
         val enabled = bands.withIndex().filter { it.value.enabled }
         // A sub-20 Hz corner can still shape audible bass. Keep the error grid at 20 Hz .. 20 kHz.
         val fLo = caps.freqMinHz
@@ -90,7 +90,7 @@ object EqSimplify {
         if (enabled.size <= maxBands && adjusted == 0) return null
         val passCount = enabled.count { it.value.type.isPass }
         if (passCount >= maxBands) return null
-        if (enabled.any { !fits(it.value, caps, acceptsQ) || it.value.exceedsShelfCeiling(form) }) return null
+        if (enabled.any { !fits(it.value, caps, acceptsQ) || it.value.exceedsShelfCeiling(dsp.shelfForm) }) return null
 
         val grid = Dsp.FreqGrid(Dsp.logFreqs(GRID_POINTS, Dsp.FMIN, Dsp.FMAX))
         val n = grid.size
@@ -98,8 +98,8 @@ object EqSimplify {
         val fixed = DoubleArray(n) // the pass filters' share
         try {
             for ((_, b) in enabled) {
-                Dsp.addBandDb(b, form, grid, target)
-                if (b.type.isPass) Dsp.addBandDb(b, form, grid, fixed)
+                Dsp.addBandDb(b, dsp, grid, target)
+                if (b.type.isPass) Dsp.addBandDb(b, dsp, grid, fixed)
             }
         } catch (e: IllegalArgumentException) {
             return null
@@ -108,7 +108,7 @@ object EqSimplify {
         val residual = DoubleArray(n) { target[it] - fixed[it] } // what the reducible bands have to add up to
 
         val reducible = enabled.filter { !it.value.type.isPass }
-        val fitter = CurveFitter(caps, form, grid, residual, fLo, fHi, reducible.size, limits)
+        val fitter = CurveFitter(caps, dsp, grid, residual, fLo, fHi, reducible.size, limits)
         val wanted = maxBands - passCount
 
         var state = Slots(
@@ -134,7 +134,7 @@ object EqSimplify {
         }
 
         while (state.size > wanted) {
-            val candidates = candidatesOf(state, fitter, grid, form)
+            val candidates = candidatesOf(state, fitter, grid, dsp)
             val costs = DoubleArray(candidates.size) { Double.POSITIVE_INFINITY }
             for (c in candidates.indices) {
                 costs[c] = fitter.fit(candidates[c].types, candidates[c].ids, candidates[c].p, SHORT_ITERS, SHORT_TOL)
@@ -157,12 +157,12 @@ object EqSimplify {
         for (j in 0 until state.size) {
             val type = state.types[j]
             val gr = caps.gainRange(type)
-            val qr = caps.qRange(type)
             val lim = limits[state.ids[j]]
             val jLo = max(fLo, lim?.fLo ?: 0.0)
             val jHi = max(jLo, min(fHi, lim?.fHi ?: Double.POSITIVE_INFINITY))
-            val qHi = max(qr.start, min(qr.endInclusive, lim?.qHi ?: Double.POSITIVE_INFINITY))
             var f = roundInto(exp(state.p[3 * j]), 1.0, jLo, jHi)
+            val qr = caps.qRange(type, f)
+            val qHi = max(qr.start, min(qr.endInclusive, lim?.qHi ?: Double.POSITIVE_INFINITY))
             var g = roundInto(state.p[3 * j + 1], 10.0, gr.start, gr.endInclusive)
             var q = roundInto(exp(state.p[3 * j + 2]), 100.0, qr.start, qHi)
             val probe = DoubleArray(n)
@@ -173,8 +173,8 @@ object EqSimplify {
         }
         val out = rounded.sortedBy { it.first }.map { it.second }
 
-        if (out.any { it.exceedsShelfCeiling(form) }) return null
-        val (maxErr, rms) = curveError(bands, out, form) ?: return null
+        if (out.any { it.exceedsShelfCeiling(dsp.shelfForm) }) return null
+        val (maxErr, rms) = curveError(bands, out, dsp) ?: return null
         return Result(out, maxErr, rms, enabled.size, out.size)
     }
 
@@ -186,17 +186,17 @@ object EqSimplify {
     private fun needsAdjusting(b: Band, caps: DeviceCapabilities, fLo: Double, fHi: Double): Boolean =
         isSwapped(b, caps) || (!b.type.isPass && validFrequency(b.freqHz) && b.freqHz !in fLo..fHi)
 
-    /** The target is evaluated at [Dsp.FS]. Keep its input below Nyquist so it cannot alias into the fit. */
+    /** A reference band has to be below Nyquist at [Dsp.FS]; on a DAC that computes lower, [Dsp.addBandDb] holds a band above 0.49 x its rate there, so none can alias into the fit. */
     internal const val MAX_REFERENCE_HZ = 0.45 * Dsp.FS
     internal fun validFrequency(hz: Double): Boolean = hz > 0.0 && hz <= MAX_REFERENCE_HZ
 
     /** A non-pass band may be outside the DAC's range if the target response is still meaningful. */
-    private fun fits(b: Band, caps: DeviceCapabilities, acceptsQ: (FilterType, Double) -> Boolean): Boolean {
+    private fun fits(b: Band, caps: DeviceCapabilities, acceptsQ: (FilterType, Double, Double?) -> Boolean): Boolean {
         val swapped = isSwapped(b, caps)
         if (b.type !in caps.types && !swapped) return false
         if (!validFrequency(b.freqHz)) return false
         if (b.type.isPass && b.freqHz !in caps.freqMinHz..caps.freqMaxHz) return false
-        if (!b.q.isFinite() || (!swapped && !acceptsQ(b.type, b.q))) return false
+        if (!b.q.isFinite() || (!swapped && !acceptsQ(b.type, b.q, b.freqHz))) return false
         // the limits that count are those of the type the band is played as
         val played = if (swapped) FilterType.PEAK else b.type
         if (!played.isPass && (!b.gainDb.isFinite() || b.gainDb !in caps.gainRange(played))) return false
@@ -224,7 +224,7 @@ object EqSimplify {
     }
 
     /** Every way to lose one band: removing each, then merging each pair of same-type neighbours in frequency order; fixed order. */
-    private fun candidatesOf(s: Slots, fitter: CurveFitter, grid: Dsp.FreqGrid, form: ShelfForm): List<Slots> {
+    private fun candidatesOf(s: Slots, fitter: CurveFitter, grid: Dsp.FreqGrid, dsp: DacDsp): List<Slots> {
         val out = ArrayList<Slots>()
         for (j in 0 until s.size) out += without(s, j, null)
         for (type in FilterType.entries) {
@@ -241,7 +241,7 @@ object EqSimplify {
                 try {
                     val point = Dsp.FreqGrid(doubleArrayOf(f))
                     val sum = DoubleArray(1)
-                    for (k in intArrayOf(a, b)) Dsp.addBandDb(Band("", type, exp(s.p[3 * k]), s.p[3 * k + 1], exp(s.p[3 * k + 2]), true), form, point, sum)
+                    for (k in intArrayOf(a, b)) Dsp.addBandDb(Band("", type, exp(s.p[3 * k]), s.p[3 * k + 1], exp(s.p[3 * k + 2]), true), dsp, point, sum)
                     if (sum[0].isFinite()) gain = sum[0]
                 } catch (e: IllegalArgumentException) {
                     // the plain sum of the gains stays

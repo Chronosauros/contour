@@ -51,11 +51,11 @@ object DacWrite {
     fun check(config: FiioConfig, s: DacSetting, v: Int): Int = checkSetting(config, s).also { checkValue(s, v) }
 
     /**
-     * The data bytes: one byte, the option or the level; the balance is two, (left attenuation, right attenuation) as the decoder reads them:
-     * "L n" (value -n) = `00 n`, "R n" (value n) = `n 00`, centre `00 00`.
+     * The data bytes: one byte, the option (counted from [DacSetting.wireBase]) or the level; the balance is two, (left attenuation, right attenuation) as the
+     * decoder reads them: "L n" (value -n) = `00 n`, "R n" (value n) = `n 00`, centre `00 00`.
      */
     fun payload(s: DacSetting, v: Int): List<Int> = when (s.kind) {
         SettingKind.BALANCE -> if (v < 0) listOf(0, -v) else listOf(v, 0)
-        else -> listOf(v)
+        else -> listOf(v + s.wireBase)
     }
 }

@@ -1,6 +1,6 @@
 package io.github.chronosauros.contour.session
 
-import io.github.chronosauros.contour.core.FilterType
+import io.github.chronosauros.contour.core.isPass
 import io.github.chronosauros.contour.device.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -14,7 +14,7 @@ enum class FailureCode {
     READ_ONLY_TRANSPORT, PLATFORM_BLOCKED, RAM_AB_NOT_PROVEN, FRAME_FORBIDDEN,
     PERSISTENT_FRAME_IN_TEMP_RAM, UNVERIFIABLE_PLATFORM, TOKEN_USED, SETTING_NOT_WRITABLE,
     TIMEOUT, LINK_CLOSED, MISMATCH, NOT_CONFIRMED, AMBIGUOUS, PERMISSION_REQUIRED,
-    INVALID_PROFILE, CANCELLED, IO;
+    INVALID_PROFILE, FIRMWARE_WITHOUT_EQ, CANCELLED, IO;
 
     companion object {
         fun from(code: WriteRefusalCode) = valueOf(code.name)
@@ -38,6 +38,7 @@ data class SessionFailure(
         private fun codeOf(error: Throwable) = when (error) {
             is WriteRefusedException -> FailureCode.from(error.code)
             is TimeoutCancellationException, is LinkTimeoutException -> FailureCode.TIMEOUT
+            is FirmwareWithoutEqException -> FailureCode.FIRMWARE_WITHOUT_EQ
             is LinkClosedException -> FailureCode.LINK_CLOSED
             is CancellationException -> FailureCode.CANCELLED
             else -> FailureCode.IO
@@ -71,7 +72,7 @@ data class EffectiveCapabilities(
 ) {
     companion object {
         internal fun of(c: Connection, state: DacState, channel: ReleaseChannel, platform: String,
-                        resetFlow: ResetFlow): EffectiveCapabilities {
+                        resetFlow: ResetFlow, preampUnsure: Boolean): EffectiveCapabilities {
             val device = c.binding.device
             val record = device.record
             val route = c.candidate.route
@@ -91,9 +92,10 @@ data class EffectiveCapabilities(
             val mode = when {
                 !write -> AbMode.NONE
                 record.ab.mode == AbMode.RAM && record.ab.ramWrite == RamWriteStatus.PROVEN &&
-                    !record.ab.evidence.isNullOrBlank() && !blocked("temp-ram") &&
-                    state.bands.any { it.enabled && it.gainDb != 0.0 } &&
-                    state.bands.none { it.type == FilterType.LOW_PASS || it.type == FilterType.HIGH_PASS } -> AbMode.RAM
+                    !record.ab.evidence.isNullOrBlank() && !blocked("temp-ram") && !preampUnsure &&
+                    // Something B would change: a gain, or a pass filter on a DAC whose B replaces it.
+                    state.bands.any { it.enabled && (it.gainDb != 0.0 || it.type.isPass && device.abFlattensPass) } &&
+                    (device.abFlattensPass || state.bands.none { it.type.isPass }) -> AbMode.RAM
                 select && Families.canVisit(c) && record.ab.mode == AbMode.SLOT_OPT_IN && record.slots.user.size >= 3 -> AbMode.SLOT_OPT_IN
                 else -> AbMode.NONE
             }

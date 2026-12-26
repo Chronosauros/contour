@@ -100,6 +100,7 @@ internal object DacSimulation {
             "may" -> "moondrop-may"
             "echo" -> "moondrop-echo-a"
             "octave" -> "nicehck-octave"
+            "melody-cold", "tinya-cold", "jiezi-cold" -> mapOf("melody" to "snowsky-melody", "tinya" to "snowsky-tiny-a", "jiezi" to "fiio-jiezi").getValue(name.removeSuffix("-cold"))
             "ember" -> "aful-ember-01"
             else -> name.removeSuffix("-alt").takeIf { catalog.entry(it) != null } ?: return null
         }
@@ -111,7 +112,7 @@ internal object DacSimulation {
                     // the Air Link on firmware 2.3.0 as the two readings of 09.12.2026 have it: on Pop, its user slots at 160-162 (slot 8 ignored), or ignoring every switch
                     name == "airlink-newfw" -> SimFiio(target, preview, startSlot = 1, reachable = (0..6).toSet() + setOf(160, 161, 162))
                     name == "airlink-stuck" -> SimFiio(target, preview, startSlot = 1, reachable = emptySet())
-                    target.record.family == FamilyId.FIIO -> SimFiio(target, preview)
+                    target.record.family == FamilyId.FIIO -> SimFiio(target, preview, staleSlot = name.endsWith("-cold"))
                     id == "moondrop-freedsp-mini" -> SimFreeDspMini(line = UsbLog::line, tx = UsbLog::tx, rx = UsbLog::rx, slot = if (name == "freedsp-bass") 1 else 7, variant = name.removePrefix("freedsp-").takeIf { it in setOf("odd", "loud", "shelf", "drop") }.orEmpty())
                     id == "moondrop-dawn-pro-2" -> SimMoondrop(staysOnIndex = name == id)
                     target.record.family == FamilyId.KTMICRO -> SimKtMicro(target)

@@ -161,8 +161,8 @@ class HubSafetyTest {
         assertEquals(retroNano.id, f.closes.last())
     }
 
-    @Test fun releaseDoesNotOpenPj3() = runTest {
-        val f = HubFixture(this, channel = ReleaseChannel.RELEASE)
+    @Test fun releaseDoesNotOpenABetaRecord() = runTest {
+        val f = HubFixture(this, catalog = betaCatalog(), channel = ReleaseChannel.RELEASE)
         f.show(f.usb("jcally-pj3"))
         assertIs<HubState.Disconnected>(f.state)
         assertTrue(f.opens.isEmpty())

@@ -265,10 +265,10 @@ class TrnReadbackTest {
             assertEquals(emptyList(), mismatches(plan, after, before.slot))
         }
 
-        // still no preamp reply: a write-direction report, another command's reply; the Max keeps its strict header
+        // still no preamp reply: a write-direction report, another command's reply. No other WalkPlay DAC is held to the header either
         assertFailsWith<IllegalArgumentException> { trn.parsePreamp(report("4b 01 03 02 00 fc")) }
         assertFailsWith<IllegalArgumentException> { trn.parsePreamp(report("4b 80 19 02 00 01")) }
-        assertEquals("Invalid preamp header", assertFailsWith<IllegalArgumentException> { WalkCase.MAX.parsePreamp(fw05) }.message)
+        assertEquals(1, WalkCase.MAX.parsePreamp(fw05))
     }
 
     @Test
