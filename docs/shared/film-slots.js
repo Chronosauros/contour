@@ -1,7 +1,7 @@
 /* Layer "slots" of the film stage: one DAC, several stored profiles, a tap switches between them.
-   D.slots {names [[t,name]]: the profile the DAC uses from second t; on [t]: the app says ON DAC, the DAC lights up; apps: second when music, film and game appear over the curve}. Everything is a function of S.t. */
+   D.slots {names [[t,name]]: the profile the DAC uses from second t; on [t]: the app says ON DAC, the DAC lights up; apps: second when a phone, a laptop and a tablet appear over the curve}. Everything is a function of S.t. */
 {
-const SIGN=[[.36,'M9 18V5l10-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0'],[.56,'M4 4h16v16H4zM10 8.5v7l6-3.5z'],[.76,'M7 7h10a5 5 0 0 1 5 5v2.5a3 3 0 0 1-5.4 1.8L15.5 15h-7l-1.1 1.3A3 3 0 0 1 2 14.5V12a5 5 0 0 1 5-5M7 10v3M5.5 11.5h3M16 10.5v0M18 12.5v0']];
+const SIGN=[[.36,'M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3M11 18h2'],[.56,'M5.5 5.5h13v9.5h-13zM2.5 18.5h19'],[.76,'M4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.500 0 0 1 4.500 5M18 11v2']];
 window.ContourLayers={...window.ContourLayers,slots:{
  under(S){// the DAC glows with the profile it uses, brighter each time the app confirms one
   const{cx,ax,ay}=S,C=S.D.slots,p=C.on.reduce((m,t)=>S.t>=t?Math.max(m,Math.exp(-(S.t-t)*2)):m,0),r=S.gear.w*(.26+.07*p),a=.5+.4*p,g=cx.createRadialGradient(ax,ay,r*.1,ax,ay,r);g.addColorStop(0,`rgba(240,122,58,${a})`);g.addColorStop(.45,`rgba(240,122,58,${a*.4})`);g.addColorStop(1,'rgba(240,122,58,0)');cx.fillStyle=g;cx.beginPath();cx.arc(ax,ay,r,0,7);cx.fill()},
