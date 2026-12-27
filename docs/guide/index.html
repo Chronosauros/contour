@@ -64,62 +64,126 @@
 #recording{color:var(--dim);font-size:14px;margin-top:16px;text-wrap:pretty}
 #recording a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:3px}
 #recording a:hover{text-decoration-color:var(--accent)}
-.quick .back-to-film{display:block;width:fit-content;padding:9px 0;font-size:15px}
 .chapters .t{flex:none}
-/* Current release */
-.quick{padding-block:clamp(40px,5vw,76px)}
-.quick h2{font-size:clamp(30px,3.2vw,44px);margin:12px 0 26px}
-.quick h3{font-size:22px;letter-spacing:-.025em;line-height:1.2;margin-bottom:12px}
-.quick p:not(.overline){color:var(--dim);line-height:1.55;text-wrap:pretty}
-.quick strong,.quick a{color:var(--ink);font-weight:620}
-.quick a{text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:3px}
-.quick a:hover{ text-decoration-color:var(--accent) }
-.quick [id]{scroll-margin-top:22px}
-.quick :target{outline:2px solid var(--accent);outline-offset:6px;border-radius:var(--r-tag)}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;gap:16px;margin:0;padding:0;counter-reset:step}
-.steps li{counter-increment:step;background:var(--hero);padding:clamp(18px,2vw,28px);border-radius:var(--r-card)}
-.steps h3{display:flex;align-items:center;gap:12px}
-.steps h3::before{content:counter(step);display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;font-size:16px;background:var(--button);color:var(--cta)}
-.shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,60px);margin-block:clamp(36px,4vw,60px)}
-.shortcuts h3{margin-bottom:20px}
-.shortcuts p+p{margin-top:14px}
-.models{border-block:1px solid var(--line)}
-.models summary{justify-content:space-between;padding:18px 0;font-weight:620;font-size:18px}
-.models summary::after{content:"+";font-size:24px;line-height:1}
-.models[open] summary::after{content:"−"}
-.models ul{list-style:none;padding:0 0 18px;columns:4;column-gap:24px}
-.models li{break-inside:avoid}
-.models a{display:block;padding:9px 0;font-weight:500;font-size:15px}
+/* The film and its chapters on narrow screens */
 @media(max-width:950px){
   .film{grid-template-columns:1fr;gap:20px}
   .chapter-panel{position:static}
   .chapters ol{display:flex;flex-wrap:wrap;max-height:232px;column-gap:10px}
   .chapters li{flex:0 0 calc(50% - 5px)}
   .chapters a{min-height:44px;height:100%}
-  .models ul{columns:3}
-  .steps,.shortcuts{gap:12px}
-  .steps h3{font-size:19px;gap:8px}
-  .shortcuts{column-gap:22px}
-}
-@media(max-width:760px){
-  .steps,.shortcuts{grid-template-columns:1fr}
-  .shortcuts{gap:28px}
-  .shortcuts h3{margin-bottom:12px}
-  .shortcuts p+p{margin-top:10px}
-  .models ul{columns:2}
 }
 @media(max-width:680px){
   .chapters ol{display:block;max-height:250px}
   .chapters a{height:auto}
   .film{margin-top:20px}
+}
+
+/* Sections under the film. The scale is that of the device pages (docs/devices/device.css, .view). */
+.quick{--note:15px}
+.quick :is(h2,h3){text-wrap:balance}
+.g-major{padding:clamp(56px,6.2vw,92px) 0}
+.g-minor{padding:clamp(40px,4.2vw,60px) 0}
+.g-major+.g-major,.g-minor{border-top:1px solid var(--line)}
+.g-h2{font-size:clamp(30px,3.3vw,46px);max-width:22ch}
+.g-h3{font-size:clamp(24px,2.2vw,30px);line-height:1.12;letter-spacing:-.03em}
+.quick h3{font-size:21px;font-weight:620;line-height:1.28;letter-spacing:-.018em}
+.quick p{font-size:17px;line-height:1.55;color:var(--dim)}
+.quick p b{color:var(--ink);font-weight:600}
+.quick p.g-note{font-size:var(--note);line-height:1.5}
+.quick p a{color:var(--ink);font-weight:550;text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:3px}
+.quick a:hover{text-decoration-color:var(--accent)}
+.quick [id]{scroll-margin-top:22px}
+.quick :target:not(h2){outline:2px solid var(--accent);outline-offset:8px;border-radius:var(--r-tag)}
+/* From the first screen to the section with the answer */
+.g-jump{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:10px;font-size:17px;font-weight:600}
+.g-jump a{padding:6px 0;text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:4px}
+.g-jump a:hover{text-decoration-color:var(--accent)}
+/* The moment of the film that shows this. */
+.at{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin-top:6px;font-size:var(--note);font-weight:600;color:var(--ink)}
+.at span{text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:3px;font-variant-numeric:tabular-nums}
+.at:hover span{text-decoration-color:var(--accent)}
+
+.g-steps{list-style:none;margin:38px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.42fr);gap:0 36px}
+.g-steps li{display:grid;grid-row:span 4;grid-template-rows:subgrid;align-content:start}
+.g-steps h3{margin-bottom:6px}
+.g-steps .g-note{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.g-steps .at{justify-self:start}
+
+/* An app screen beside what you can do on it: the usual things in the open, the rest folded. */
+.g-app{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8%;align-items:start}
+.g-app.left{grid-template-columns:auto minmax(0,1fr)}
+.g-app>.g-h2{grid-column:1/-1;margin-bottom:36px;max-width:none}
+.g-screen{width:clamp(236px,22vw,300px);overflow:hidden;border:8px solid #121110;border-radius:34px;background:#121110;box-shadow:0 28px 40px -17px #1f12085c,0 6px 12px #29180a20,0 0 0 1px #8f8984}
+.g-screen img{display:block;width:100%;height:auto}
+.g-foot{display:none}
+.g-tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 44px}
+.g-tasks h3{margin-bottom:6px}
+.g-tasks .g-note{margin-top:8px}
+.g-rows{margin-top:36px;border-top:1px solid var(--line)}
+.g-rows details+details{border-top:1px solid var(--line)}
+.g-rows summary{justify-content:space-between;gap:22px;padding:16px 0}
+.g-rows summary::after,.models summary::after{content:"+";flex:none;font-size:26px;line-height:1;font-weight:400}
+.g-rows [open]>summary::after,.models[open] summary::after{content:"−";color:var(--accent)}
+.g-rows h3{font-size:19px}
+.g-rows details>div{padding:0 0 22px;max-width:66ch}
+.g-rows p+p{margin-top:12px}
+.g-minor>p{margin-top:14px;max-width:76ch}
+.g-help .g-rows{margin-top:22px}
+/* One case per column, as on the install page. */
+.g-help .g-rows details>div{max-width:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 44px}
+.g-help .g-rows p{margin:0;max-width:76ch}
+.models{border-top:1px solid var(--line)}
+.models summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 22px;padding:26px 0}
+.models summary::after{grid-area:1/2/3/3;align-self:center}
+.models summary p{font-size:var(--note)}
+.models ul{list-style:none;padding:0 0 26px;margin:0;columns:4;column-gap:24px}
+.models li{break-inside:avoid}
+.models a{display:block;padding:9px 0;font-weight:500;font-size:15px}
+.models a:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--accent)}
+
+@media(max-width:1000px){
+  .g-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g-steps li{margin-bottom:34px}
+  .g-tasks{grid-template-columns:minmax(0,1fr);gap:28px}
+  .g-app{column-gap:6%}
+  .models ul{columns:3}
+}
+@media(max-width:760px){
+  .models ul{columns:2}
+}
+@media(max-width:680px){
+  .quick{--note:14px}
+  .quick h3{font-size:19px}
+  .quick .g-rows h3{font-size:18px}
+  .quick p{font-size:16px;line-height:1.5}
+  .g-steps{grid-template-columns:minmax(0,1fr);margin-top:26px}
+  .g-steps li{display:block;margin-bottom:28px}
+  .g-steps li:last-child{margin-bottom:0}
+  .g-steps .g-note{padding-top:0;border-top:0;margin-top:8px}
+  .g-app,.g-app.left{grid-template-columns:minmax(0,1fr)}
+  .g-app>.g-h2{margin-bottom:22px}
+  /* Phone: only the part of the screen the text is about. */
+  .g-app>div:not(.g-screen){order:1}
+  .g-screen{width:100%;max-width:420px;margin-bottom:30px;border-width:5px 5px 0;border-radius:24px 24px 0 0}
+  .g-screen img{aspect-ratio:var(--crop);object-fit:cover;object-position:top}
+  /* The steps end at the lower part of the screen: slots, HOLD TO SEND, tabs. */
+  .g-foot{display:block;margin:16px 0 0;border-width:0 5px 5px;border-radius:0 0 24px 24px}
+  .g-foot img{aspect-ratio:720/338;object-position:bottom}
+  .g-jump{display:grid;grid-template-columns:auto auto;justify-content:start;font-size:16px;gap:0 24px;margin-top:6px}
+  .g-jump a{padding:9px 0}
+  .at{min-height:44px;margin-top:0}
+  .g-rows{margin-top:28px}
   .models ul{column-gap:14px}
 }
+@media(max-width:350px){.g-jump{font-size:14px;gap:0 14px}}
 @media(max-width:380px){.models ul{columns:1}}
 @media print{
-  .film,.models{display:none}
-  .steps,.shortcuts{display:block}
-  .steps li,.shortcuts section{break-inside:avoid;margin-bottom:18px;padding:0}
+  .film,.models,.g-screen,.at{display:none}
+  .g-steps,.g-tasks,.g-app{display:block}
 }
+html:is(:lang(ja),:lang(zh)) .quick :is(p,.g-note){line-height:1.75}
+html:is(:lang(ja),:lang(zh)) .quick :is(h2,h3){letter-spacing:-.01em;line-height:1.35}
 </style>
 <script type="application/ld+json">
 {
@@ -244,7 +308,8 @@
 <div class="hero">
   <div class="wrap">
     <h1>Contour guide</h1>
-    <p class="lead" id="what-contour-does">Try an edit, build a profile and find it again. You can follow along without a DAC. <a href="#quick">Quick steps</a></p>
+    <p class="lead" id="what-contour-does">Want a little more bass? Try BASS BOOST with a song you know well.</p>
+    <p class="g-jump"><a href="#quick">Your first EQ</a> <a href="#edit-title">Adjust the sound</a> <a href="#library-title">Import and back up</a> <a href="#help-title">Fix a problem</a></p>
     <div class="film" id="short-video">
       <video id="guide-video" controls playsinline preload="none" poster="/media/guide-2-poster.jpg" aria-label="Contour 2.0 video guide in English" aria-describedby="recording" data-duration="402.133">
         <source src="/media/guide-2.mp4" type="video/mp4">
@@ -274,58 +339,176 @@
         </div>
       </nav>
     </div>
-    <p id="recording">Recorded on a Pixel 9 Pro and a Nothing Phone (2) with a SnowSky Melody, Contour 2.0. English narration and captions. Using a Fosi Audio DS3? Watch the <a href="/devices/fosi-audio-ds3/#video">DS3 video</a> (40&nbsp;sec).</p>
+    <p id="recording">I recorded the video in Contour 2.0 with a SnowSky Melody. The narration and captions are in English. The Fosi Audio DS3 has <a href="/devices/fosi-audio-ds3/#video">its own video</a> (40&nbsp;sec).</p>
   </div>
 </div>
 
 <section class="wrap quick" id="quick" aria-labelledby="quick-title">
-  <p class="overline"><span class="signal" aria-hidden="true"></span>Contour 2.0</p>
-  <h2 id="quick-title">Save EQ to your DAC</h2>
-  <ol class="steps">
+<div class="g-major">
+  <h2 class="g-h2" id="quick-title">How to set your first EQ</h2>
+  <ol class="g-steps">
     <li id="connecting">
-      <h3>Connect</h3>
-      <p>Plug your DAC into your Android phone. Allow USB access. Look for <strong>CONNECTED</strong> in the Library.</p>
+      <h3>First, connect your DAC</h3>
+      <p>Plug your DAC into your phone and open Contour. When Android asks for permission, allow Contour to use your DAC.</p>
+      <p class="g-note">If you don’t see <b>CONNECTED</b> in the <b>LIBRARY</b> tab, <a href="/install/#troubleshooting">check your USB connection</a>.</p>
     </li>
     <li id="slots">
-      <h3>Pick a slot</h3>
-      <p>If slots appear, tap the one you want to replace. This switches to its EQ. On DS3, choose Custom1, Custom2 or Custom3.</p>
+      <h3>If you see slots, pick one</h3>
+      <p>In the <b>EQ</b> tab, each named tile just above <b>HOLD TO SEND</b> is a slot. Tap the one whose EQ you want to replace. No tiles? Skip this step.</p>
+      <p class="g-note">On the Fosi Audio DS3, choose Custom1, Custom2 or Custom3. Turn off <b>UPSAMPLING</b> in the <b>DAC</b> tab before sending.</p>
+      <div class="g-screen g-foot"><img src="/media/melody-edit-2-devices.webp" width="720" height="1464" loading="lazy" alt="The bottom of the EQ tab: three slots, the button HOLD TO SEND and the tabs DAC, EQ and LIBRARY"></div>
+    </li>
+    <li id="choose">
+      <h3>Then choose a profile</h3>
+      <p>In the <b>LIBRARY</b> tab at the bottom, tap <b>BASS BOOST</b> or another profile. In the <b>EQ</b> tab you can drag a point on the curve up or down.</p>
+      <p class="g-note">A profile is an EQ you keep in your phone’s library. Contour saves each edit there right away. You’ll hear the changes when you send the profile.</p>
     </li>
     <li id="sending">
-      <h3>Send a profile</h3>
-      <p>Now tap a Library profile to edit it without sending. Press <strong>HOLD&nbsp;TO&nbsp;SEND</strong> until it fills. Wait for <strong>ON DAC</strong> after Contour reads back the EQ.</p>
+      <h3>Finally, send the profile</h3>
+      <p>Sending replaces the old EQ on your DAC. If you want to keep it, <a href="#from-dac">save a copy first</a>. In the <b>EQ</b> tab, hold down the button marked <b>HOLD TO SEND</b>. You’re done when you see <b>ON DAC · SAFE TO UNPLUG</b>.</p>
+      <p class="g-note">Without a copy, you can’t get the old EQ back afterwards.</p>
+      <a class="at" href="?t=336.55#guide-video" data-t="336.55"><span>Watch 5:36</span></a>
     </li>
   </ol>
+</div>
 
-  <div class="shortcuts">
-    <section aria-labelledby="edit-title">
-      <h3 id="edit-title">Shape the sound</h3>
-      <p id="new-profile">Start with <strong>+ → FLAT</strong> in the Library. Long-press the graph to add a band.</p>
-      <p id="bands">Drag sideways for frequency, vertically for gain. Pinch to adjust peak width. In 2.0.2, hold a band to turn it off. Hold it again to turn it back on. Tap the minus button to delete it. The video shows the older menu.</p>
-      <p id="filters">Choose a filter below the graph. <span id="exact-values">Tap a number for exact values. <strong>PREAMP → AUTO</strong> leaves room for boosts.</span></p>
-      <p id="compare-undo">Use the arrows to undo or redo. Switch Custom slots to compare profiles on DS3. Tap <strong>A/B</strong> to compare your EQ with a flat one (Protocol Micro and Truthear KEYX).</p>
-    </section>
-    <section aria-labelledby="library-title">
-      <h3 id="library-title">Manage your Library</h3>
-      <p id="import">Use <strong>+ → OPEN FILE</strong> or <strong>PASTE</strong> for <a href="/autoeq-to-dongle/">AutoEQ or squig.link filters</a>. Check the curve before sending.</p>
-      <p id="name-and-icon">Long-press a card to rename it, change its icon or share it. With 30 or more active profiles, you can search by name or subtitle.</p>
-      <p id="saved">Each card shows your current EQ. To keep the original, long-press the card and choose <strong>DUPLICATE</strong> before editing. Use <strong>HOLD&nbsp;TO&nbsp;SEND</strong> to write your changes to the DAC.</p>
-      <p id="organise"><strong>In 2.0, swiping right no longer saves a profile.</strong> Swipe an active card partway left or right and tap <strong>DELETE</strong>. A full swipe either way moves it straight to <strong>DELETED</strong>.</p>
-      <p>Tap <strong>UNDO</strong> right away, or expand <strong>DELETED</strong> later and tap the profile to restore it. Confirming <strong>ERASE ALL</strong> permanently removes every profile in that section.</p>
-      <p id="library-more"><span id="backup">Before uninstalling, tap <strong>BACKUP</strong> below your profiles. The file includes profiles in <strong>DELETED</strong>.</span> Use <strong>+ → RESTORE FROM BACKUP</strong> to add missing profiles without replacing existing ones or writing to the DAC.</p>
-    </section>
-    <section aria-labelledby="help-title">
-      <h3 id="help-title">Settings and help</h3>
-      <p id="dac-page">Open <strong>DAC</strong> for device settings. On DS3, disable upsampling before sending. <span id="service">Check your version beside <strong>ABOUT · PRIVACY · LICENCES</strong> in the Library.</span></p>
-      <p id="limits">Send blocked? Read the warning. <a href="/install/#dacs">Compare bands and filters</a> or check your model below for gain limits.</p>
-      <p><strong>NO DAC?</strong> Reconnect directly. See <a href="/install/#troubleshooting">USB&nbsp;troubleshooting</a>.</p>
-      <p id="next"><span id="add-a-dac"><strong>NEW DAC?</strong> Tap <strong>ADD</strong> in the Library. Test at low volume. <a href="/add/">Check on desktop</a>.</span></p>
-      <p>Still stuck? <a href="https://github.com/Chronosauros/contour/issues">Ask on GitHub Issues</a>.</p>
-    </section>
+<div class="g-major g-app">
+  <h2 class="g-h2" id="edit-title">Adjust the sound to your liking</h2>
+  <div>
+    <div class="g-tasks">
+      <section id="new-profile">
+        <h3>Make your own profile</h3>
+        <p>In the <b>LIBRARY</b> tab, tap + below your last profile and choose <b>FLAT</b>. You’ll start with a straight line and one point at 1 kHz. Each point controls a band, a range of frequencies.</p>
+        <a class="at" href="?t=39.317#guide-video" data-t="39.317"><span>Watch 0:39</span></a>
+      </section>
+      <section id="bands">
+        <h3>Move a point or add another band</h3>
+        <p>Drag a point up to make that part of the sound louder or down to make it quieter. Move it left for bass or right for treble. Pinch the graph to widen or narrow the selected band. Hold an empty spot to add another band.</p>
+        <a class="at" href="?t=0.0#guide-video" data-t="0.0"><span>Watch 0:00</span></a>
+      </section>
+      <section id="filters">
+        <h3>Which filter gives me more bass?</h3>
+        <p>Choose <b>LOW SHELF</b> below the band numbers and drag the point up to lift all the bass. <b>HIGH SHELF</b> does the same for treble. If vocals sound sharp, use <b>PEAK</b> to turn down just that part. The available filters depend on your DAC.</p>
+        <a class="at" href="?t=68.567#guide-video" data-t="68.567"><span>Watch 1:08</span></a>
+      </section>
+      <section id="band-off">
+        <h3>Turn a band off or delete it</h3>
+        <p>Hold the band’s number below the graph to turn it off. Hold it again to bring it back with the same settings. To delete the selected band, tap the minus sign.</p>
+        <p class="g-note">This changed in 2.0.2. The video shows the older menu at 1:30.</p>
+      </section>
+    </div>
+    <div class="g-rows">
+      <details id="compare-undo">
+        <summary><h3>Undo an edit, even CLEAR EQ</h3></summary>
+        <div><p>If you tapped <b>CLEAR EQ</b> by mistake, one tap on the left arrow brings the whole curve back.</p><p>The right arrow lets you redo an edit.</p><a class="at" href="?t=141.5#guide-video" data-t="141.5"><span>Watch 2:21</span></a></div>
+      </details>
+      <details id="exact-values">
+        <summary><h3>Enter an exact value or adjust Q</h3></summary>
+        <div><p>Tap the number beside <b>FREQ</b>, <b>GAIN</b>, Q or <b>PREAMP</b> to type a value.</p><p>Q controls the width of the band. A higher Q makes a dip narrower without making it deeper.</p><p>Double tap a point to bring it back to 0 dB.</p><a class="at" href="?t=117.333#guide-video" data-t="117.333"><span>Watch 1:57</span></a></div>
+      </details>
+      <details id="compare">
+        <summary><h3>Compare with and without your EQ using A/B</h3></summary>
+        <div><p>Only the CrinEar Protocol Micro and Truthear KEYX have <b>A/B</b>. It works with the profile on your DAC, so send the profile first. Tap <b>A/B</b> on the graph to switch your EQ off and on.</p><p>On DACs with slots, you can compare two different EQs by switching between slots.</p></div>
+      </details>
+    </div>
   </div>
+    <div class="g-screen" style="--crop:720/690"><img src="/media/melody-edit-2-devices.webp" width="720" height="1464" loading="lazy" alt="The WARM profile in the EQ tab has three bands. Band 1 is selected and LOW SHELF lifts the bass."></div>
+</div>
 
-  <details class="models">
-    <summary>Device guides and EQ limits (33)</summary>
-    <ul>
+<div class="g-major g-app left">
+  <h2 class="g-h2" id="library-title">Import, recover and back up your profiles</h2>
+    <div class="g-screen" style="--crop:720/520"><img src="/images/screen-library.webp" width="720" height="1465" loading="lazy" alt="The LIBRARY tab shows WARM on a connected FiiO KA15. Each profile has an icon, a description and a small EQ curve."></div>
+  <div>
+    <div class="g-tasks">
+      <section id="import">
+        <h3>Import an EQ from AutoEQ or squig.link</h3>
+        <p>Tap + in the <b>LIBRARY</b> tab. Choose <b>OPEN FILE</b> for a <a href="/autoeq-to-dongle/">.txt file from AutoEQ or squig.link</a> or <b>PASTE</b> for copied text. If your DAC holds fewer bands, Contour fits the curve to the available bands when you send the profile.</p>
+        <a class="at" href="?t=216.583#guide-video" data-t="216.583"><span>Watch 3:36</span></a>
+      </section>
+      <section id="saved">
+        <h3>Edit a copy and keep the original</h3>
+        <p>Want to try a little less bass with another pair of headphones? Hold the profile’s card and choose <b>DUPLICATE</b>. The original stays selected, so open the copy below it before you make any changes.</p>
+        <a class="at" href="?t=168.4#guide-video" data-t="168.4"><span>Watch 2:48</span></a>
+      </section>
+      <section id="organise">
+        <h3>Delete a profile or get it back</h3>
+        <p>Swiped a profile away by mistake? Tap <b>UNDO</b> while it’s still there. Later, open <b>DELETED</b> below your profiles and tap the one you want back. To delete a profile, swipe its card a little either way and tap <b>DELETE</b>, or swipe all the way. <b>ERASE ALL</b> permanently removes everything in <b>DELETED</b>.</p>
+        <a class="at" href="?t=188.133#guide-video" data-t="188.133"><span>Watch 3:08</span></a>
+      </section>
+      <section id="backup">
+        <h3>Back up your profiles or switch phones</h3>
+        <p>On your old phone, tap <b>BACKUP</b> below your profiles and choose where to save the file. It includes profiles in <b>DELETED</b>. Copy the file to your new phone. In the <b>LIBRARY</b> tab there, tap +, choose <b>RESTORE FROM BACKUP</b> and open the file. Back up before uninstalling Contour, too. Uninstalling removes your profiles. Updates keep them.</p>
+        <a class="at" href="?t=263.6#guide-video" data-t="263.6"><span>Watch 4:23</span></a>
+      </section>
+    </div>
+    <div class="g-rows">
+      <details id="from-dac">
+        <summary><h3>Keep the EQ that’s on your DAC now</h3></summary>
+        <div><p>If your DAC has slots, select the one whose EQ you want to keep.</p><p>With your DAC connected, tap + in the <b>LIBRARY</b> tab and choose <b>FROM DAC</b>. You’ll get a new profile on your phone. Some values may be rounded slightly.</p><p>Contour opens the copy. When you’re ready to send another profile, go back to the <b>LIBRARY</b> tab and tap it first.</p></div>
+      </details>
+      <details id="library-more">
+        <summary><h3>What happens when I restore a backup?</h3></summary>
+        <div><p>If you edited a profile after making the backup, Contour keeps your edited profile and adds the earlier version when you restore.</p><p>Profiles you deleted after the backup can reappear in your library. Those already in <b>DELETED</b> go back there.</p><a class="at" href="?t=280.25#guide-video" data-t="280.25"><span>Watch 4:40</span></a></div>
+      </details>
+      <details id="name-and-icon">
+        <summary><h3>Give a profile a name and an icon</h3></summary>
+        <div><p>Hold the profile’s card in the <b>LIBRARY</b> tab or tap its name in the <b>EQ</b> tab. You can rename it and choose an icon.</p><p>Under <b>HEADPHONES</b>, add a description such as “Live jazz”.</p></div>
+      </details>
+      <details id="search">
+        <summary><h3>Search by name or description</h3></summary>
+        <div><p>With 30 or more profiles, you’ll see a search box at the top of the <b>LIBRARY</b> tab. Type “jazz” to find profiles with that word in their name or description.</p><a class="at" href="?t=315.767#guide-video" data-t="315.767"><span>Watch 5:15</span></a></div>
+      </details>
+      <details id="share">
+        <summary><h3>Share one profile or save a .txt file</h3></summary>
+        <div><p>Hold the profile’s card and choose <b>SHARE</b> to share it as text with another app. To save it as a file, choose <b>SAVE .TXT</b>.</p><a class="at" href="?t=247.467#guide-video" data-t="247.467"><span>Watch 4:07</span></a></div>
+      </details>
+      <details id="reorder">
+        <summary><h3>Change the order of your profiles</h3></summary>
+        <div><p>Tap <b>REORDER PROFILES</b> below the cards, then drag each profile where you want it.</p></div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<div class="g-minor" id="dac-page">
+  <h2 class="g-h3">Your DAC’s volume, balance, gain and digital filter</h2>
+  <p>The <b>DAC</b> tab controls settings on the DAC itself. Which ones you can change depends on your model. If one side sounds louder, try adjusting the balance. <a href="#models">See which settings your DAC has</a>.</p>
+</div>
+
+<div class="g-minor g-help">
+  <h2 class="g-h3" id="help-title">When something doesn’t work</h2>
+  <div class="g-rows">
+      <details id="usb">
+        <summary><h3>Contour says NO DAC or TAP TO CONNECT</h3></summary>
+        <div><p>If you see <b>NO DAC</b>, unplug your DAC and plug it directly into your phone. If you see <b>TAP TO CONNECT</b>, tap it and allow USB access.</p><p>Still no connection? <a href="/install/#no-dac">See what else to try</a>.</p></div>
+      </details>
+      <details id="no-change">
+        <summary><h3>I sent a profile and nothing sounds different</h3></summary>
+        <div><p>Check that the button says <b>ON DAC · SAFE TO UNPLUG</b>. If your DAC has slots, make sure the slot you sent the profile to is selected.</p><p>Some DACs have an EQ switch in the <b>DAC</b> tab. Check that it’s on.</p><p>The Moondrop Dawn Pro 2 and Moondrop DUSK-SP need one more step every time you plug them in. <a href="/install/#no-change">See what to do</a>.</p></div>
+      </details>
+      <details id="preamp">
+        <summary><h3>I turned up the bass. Why is everything quieter?</h3></summary>
+        <div><p>With <b>PREAMP</b> set to <b>AUTO</b>, Contour lowers the volume of the whole profile to make room for the extra bass.</p><p>You can turn the volume back up on your phone.</p></div>
+      </details>
+      <details id="limits">
+        <summary><h3>Contour says SEND BLOCKED</h3></summary>
+        <div><p>Under the controls, <b>SEND BLOCKED</b> tells you which value your DAC can’t use. <a href="#models">Check the limits for your model</a> and adjust that value before you try again.</p></div>
+      </details>
+      <details id="next">
+        <summary><h3>Contour says NEW DAC</h3></summary>
+        <div><span id="add-a-dac"></span><p>Contour doesn’t recognise your model yet. Tap <b>ADD</b> in the <b>LIBRARY</b> tab. I haven’t tested your DAC, so turn the volume down before you tap <b>TEST EQ</b>.</p><p>You can also <a href="/add/">check your DAC from a computer</a>.</p></div>
+      </details>
+      <details id="service">
+        <summary><h3>Which version of Contour do I have?</h3></summary>
+        <div><p>You’ll find the version at the bottom of the <b>LIBRARY</b> tab beside <b>ABOUT · PRIVACY · LICENCES</b>.</p></div>
+      </details>
+  </div>
+  <p>Still stuck? Ask me on <a href="https://discord.gg/msgvnUG7js">Discord</a> or <a href="https://github.com/Chronosauros/contour/issues">GitHub Issues</a>.</p>
+</div>
+
+<details class="models" id="models">
+  <summary><h2 class="g-h3">Find the guide for your DAC</h2><p>Choose from 33 models to check your DAC’s EQ limits, filters and settings.</p></summary>
+  <ul>
       <li><a href="/devices/aful-ember-01/">AFUL <span class="nb">EMBER-01</span></a></li>
       <li><a href="/devices/audiocular-aura-pro/">Audiocular Aura PRO</a></li>
       <li><a href="/devices/crinear-protocol-max/">CrinEar Protocol Max</a></li>
@@ -360,7 +543,7 @@
       <li><a href="/devices/truthear-keyx/">Truthear KEYX</a></li>
       <li><a href="/devices/hi-max/">TTGK Technology <span class="nb">Hi-MAX</span></a></li>
     </ul>
-  </details>
+</details>
 </section>
 </main>
 <footer><div class="wrap">
@@ -411,18 +594,14 @@
     film.currentTime = time;
     update();
   }
-  const back = document.createElement("a");
-  back.href = "#guide-video";
-  back.className = "back-to-film";
   function fromHash() {
-    back.remove();
     const link = chapters.find(item => item.hash === location.hash);
-    if (!link) return;
-    cue(Number(link.dataset.t));
-    const tip = document.getElementById(location.hash.slice(1));
-    if (tip && tip.closest(".quick")) {
-      back.textContent = "Back to video · " + link.querySelector(".t").textContent;
-      tip.append(back);
+    if (link) cue(Number(link.dataset.t));
+    const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    const fold = target && target.closest("details:not([open])");
+    if (fold) {
+      fold.open = true;
+      target.scrollIntoView();
     }
   }
   window.addEventListener("hashchange", fromHash);
@@ -439,7 +618,7 @@
   film.addEventListener("timeupdate", update);
   film.addEventListener("ended", update);
   film.addEventListener("seeked", update);
-  chapters.forEach(link => link.addEventListener("click", event => {
+  document.querySelectorAll(".film a[data-t], .at").forEach(link => link.addEventListener("click", event => {
     if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || film.error) return;
     event.preventDefault();
     cue(Number(link.dataset.t));

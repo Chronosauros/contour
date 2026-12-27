@@ -40,93 +40,151 @@
 <script defer src="/shared/soundblooms.js"></script>
 <script defer src="/shared/site.js"></script>
 <style>
-/* Guide, JA / ZH */
-.film{padding-top:clamp(28px,3.8vw,56px)}
-.film video{
-  display:block;
-  width:min(100%,calc((100svh - 48px)*16/9)); /* the whole player fits a laptop screen */
-  height:auto;
-  aspect-ratio:16/9;
-  margin-inline:auto;
-  object-fit:contain;
-  border-radius:var(--r-row);
-  background:var(--alt);
-  box-shadow:0 0 0 1px var(--line);
-  scroll-margin-top:12px;
+/* Guide · player and chapter list */
+.guide .hero>.wrap{padding-block:clamp(28px,3vw,46px) clamp(32px,4vw,60px)}
+.guide h1{margin-top:0}
+.guide .lead{max-width:76ch;font-size:clamp(17px,1.45vw,19px);margin-top:12px}
+.film{display:grid;grid-template-columns:minmax(0,1fr) clamp(292px,27%,340px);gap:clamp(20px,2.4vw,36px);margin-top:26px}
+#guide-video{width:100%;height:auto;aspect-ratio:16/9;display:block;background:#171615;border-radius:var(--r-row);box-shadow:var(--lift-hero);scroll-margin-top:12px}
+.chapters{position:relative;min-width:0}
+.chapter-panel{position:absolute;inset:0;display:flex;flex-direction:column}
+.chapter-title{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 6px 12px}
+.chapter-title h2{font-size:21px;letter-spacing:-.02em}
+.chapter-title span,.chapters .t{font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim)}
+.chapters ol{margin:0;padding:0 4px 0 0;list-style:none;overflow-y:auto;scrollbar-color:var(--wave) transparent;scrollbar-width:thin}
+/* While chapters are left below, the list fades out at its lower edge. The last one lies over the fade. */
+.chapters ol::after{content:"";display:block;position:sticky;bottom:0;flex:0 0 100%;height:24px;margin-top:-24px;background:linear-gradient(to top,var(--hero),transparent);pointer-events:none}
+.chapters li:last-child{position:relative;z-index:1;background:var(--hero)}
+.chapters a{display:flex;align-items:center;gap:11px;min-height:32px;padding:3px 9px;border-radius:var(--r-option);font-size:15px;line-height:1.28;font-weight:520}
+.chapters a:focus-visible{outline-offset:-3px}
+.chapters .t{min-width:3.4em;background:var(--surface);text-align:center;border-radius:var(--r-tag);padding:4px 6px}
+.chapters a:is(:hover,:focus-visible){background:var(--alt)}
+.chapters [aria-current]{background:var(--surface);font-weight:650}
+.chapters [aria-current] .t{background:var(--accent);color:var(--on-accent);font-weight:650}
+
+#recording{color:var(--dim);font-size:14px;margin-top:16px;text-wrap:pretty}
+#recording a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:3px}
+#recording a:hover{text-decoration-color:var(--accent)}
+.chapters .t{flex:none}
+/* The film and its chapters on narrow screens */
+@media(max-width:950px){
+  .film{grid-template-columns:1fr;gap:20px}
+  .chapter-panel{position:static}
+  .chapters ol{display:flex;flex-wrap:wrap;max-height:232px;column-gap:10px}
+  .chapters li{flex:0 0 calc(50% - 5px)}
+  .chapters a{min-height:44px;height:100%}
+}
+@media(max-width:680px){
+  .chapters ol{display:block;max-height:250px}
+  .chapters a{height:auto}
+  .film{margin-top:20px}
 }
 
-/* Keep navigation scrollable on short screens and time labels aligned. */
-.read-nav.chapters h2{
-  margin:0 0 12px;
-  font-size:17px;
-  line-height:1.35;
-  letter-spacing:-.01em;
-}
-.read-nav.chapters ol+h2{margin-top:24px}
-.chapters a{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  min-height:44px;
-  padding:7px 10px;
-}
-.chapters .t,.plain a.t{
-  display:inline-flex;
-  flex:none;
-  align-items:center;
-  justify-content:center;
-  min-width:3.75em;
-  padding:5px 7px;
-  background:var(--alt);
-  color:var(--ink);
-  border-radius:var(--r-tag);
-  font-size:13px;
-  font-weight:600;
-  font-variant-numeric:tabular-nums;
-  letter-spacing:0;
-  line-height:1.35;
-  white-space:nowrap;
-  text-decoration:none;
-}
-.chapters a[aria-current="true"] .t,.plain a.t:is(:hover,:focus-visible){
-  color:var(--on-accent);
-  background:var(--accent);
-}
-.plain{scroll-margin-top:16px}
-.plain+.plain{margin-top:clamp(36px,4vw,60px);padding-top:clamp(30px,3vw,44px);border-top:1px solid var(--line)}
-.prose .plain>h2{display:flex;align-items:center;gap:14px;margin-top:0}
-.plain a.t{min-height:40px;font-size:15px;border-radius:var(--r-option)}
-.plain .muted{color:var(--dim);font-size:.92em}
-.plain .body>:last-child{margin-bottom:0}
-.plain .tw{max-width:100%;overflow-x:auto;margin:1.25em 0}
-.plain .tw table{
-  display:table;
-  width:100%;
-  min-width:40em;
-  margin:0;
-  font-size:15px;
-  line-height:1.45;
-  overflow-wrap:normal;
-}
-.plain .tw :is(td,th){padding:11px 9px}
-.plain .tw td:first-child{font-weight:600}
+/* Sections under the film. The scale is that of the device pages (docs/devices/device.css, .view). */
+.quick{--note:15px}
+.quick :is(h2,h3){text-wrap:balance}
+.g-major{padding:clamp(56px,6.2vw,92px) 0}
+.g-minor{padding:clamp(40px,4.2vw,60px) 0}
+.g-major+.g-major,.g-minor{border-top:1px solid var(--line)}
+.g-h2{font-size:clamp(30px,3.3vw,46px);max-width:22ch}
+.g-h3{font-size:clamp(24px,2.2vw,30px);line-height:1.12;letter-spacing:-.03em}
+.quick h3{font-size:21px;font-weight:620;line-height:1.28;letter-spacing:-.018em}
+.quick p{font-size:17px;line-height:1.55;color:var(--dim)}
+.quick p b{color:var(--ink);font-weight:600}
+.quick p.g-note{font-size:var(--note);line-height:1.5}
+.quick p a{color:var(--ink);font-weight:550;text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:3px}
+.quick a:hover{text-decoration-color:var(--accent)}
+.quick [id]{scroll-margin-top:22px}
+.quick :target:not(h2){outline:2px solid var(--accent);outline-offset:8px;border-radius:var(--r-tag)}
+/* From the first screen to the section with the answer */
+.g-jump{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:10px;font-size:17px;font-weight:600}
+.g-jump a{padding:6px 0;text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:4px}
+.g-jump a:hover{text-decoration-color:var(--accent)}
+/* The moment of the film that shows this. */
+.at{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin-top:6px;font-size:var(--note);font-weight:600;color:var(--ink)}
+.at span{text-decoration:underline;text-decoration-color:var(--wave);text-underline-offset:3px;font-variant-numeric:tabular-nums}
+.at:hover span{text-decoration-color:var(--accent)}
 
-@media (max-width:950px){
-  .chapters ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
-  .chapters a{height:100%}
+.g-steps{list-style:none;margin:38px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.42fr);gap:0 36px}
+.g-steps li{display:grid;grid-row:span 4;grid-template-rows:subgrid;align-content:start}
+.g-steps h3{margin-bottom:6px}
+.g-steps .g-note{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.g-steps .at{justify-self:start}
+
+/* An app screen beside what you can do on it: the usual things in the open, the rest folded. */
+.g-app{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8%;align-items:start}
+.g-app.left{grid-template-columns:auto minmax(0,1fr)}
+.g-app>.g-h2{grid-column:1/-1;margin-bottom:36px;max-width:none}
+.g-screen{width:clamp(236px,22vw,300px);overflow:hidden;border:8px solid #121110;border-radius:34px;background:#121110;box-shadow:0 28px 40px -17px #1f12085c,0 6px 12px #29180a20,0 0 0 1px #8f8984}
+.g-screen img{display:block;width:100%;height:auto}
+.g-foot{display:none}
+.g-tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 44px}
+.g-tasks h3{margin-bottom:6px}
+.g-tasks .g-note{margin-top:8px}
+.g-rows{margin-top:36px;border-top:1px solid var(--line)}
+.g-rows details+details{border-top:1px solid var(--line)}
+.g-rows summary{justify-content:space-between;gap:22px;padding:16px 0}
+.g-rows summary::after,.models summary::after{content:"+";flex:none;font-size:26px;line-height:1;font-weight:400}
+.g-rows [open]>summary::after,.models[open] summary::after{content:"−";color:var(--accent)}
+.g-rows h3{font-size:19px}
+.g-rows details>div{padding:0 0 22px;max-width:66ch}
+.g-rows p+p{margin-top:12px}
+.g-minor>p{margin-top:14px;max-width:76ch}
+.g-help .g-rows{margin-top:22px}
+/* One case per column, as on the install page. */
+.g-help .g-rows details>div{max-width:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 44px}
+.g-help .g-rows p{margin:0;max-width:76ch}
+.models{border-top:1px solid var(--line)}
+.models summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 22px;padding:26px 0}
+.models summary::after{grid-area:1/2/3/3;align-self:center}
+.models summary p{font-size:var(--note)}
+.models ul{list-style:none;padding:0 0 26px;margin:0;columns:4;column-gap:24px}
+.models li{break-inside:avoid}
+.models a{display:block;padding:9px 0;font-weight:500;font-size:15px}
+.models a:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--accent)}
+
+@media(max-width:1000px){
+  .g-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g-steps li{margin-bottom:34px}
+  .g-tasks{grid-template-columns:minmax(0,1fr);gap:28px}
+  .g-app{column-gap:6%}
+  .models ul{columns:3}
 }
-@media (max-width:620px){
-  .chapters ol{grid-template-columns:1fr}
-  .prose .plain>h2{gap:10px}
-  .plain .tw table{font-size:14px}
+@media(max-width:760px){
+  .models ul{columns:2}
 }
+@media(max-width:680px){
+  .quick{--note:14px}
+  .quick h3{font-size:19px}
+  .quick .g-rows h3{font-size:18px}
+  .quick p{font-size:16px;line-height:1.5}
+  .g-steps{grid-template-columns:minmax(0,1fr);margin-top:26px}
+  .g-steps li{display:block;margin-bottom:28px}
+  .g-steps li:last-child{margin-bottom:0}
+  .g-steps .g-note{padding-top:0;border-top:0;margin-top:8px}
+  .g-app,.g-app.left{grid-template-columns:minmax(0,1fr)}
+  .g-app>.g-h2{margin-bottom:22px}
+  /* Phone: only the part of the screen the text is about. */
+  .g-app>div:not(.g-screen){order:1}
+  .g-screen{width:100%;max-width:420px;margin-bottom:30px;border-width:5px 5px 0;border-radius:24px 24px 0 0}
+  .g-screen img{aspect-ratio:var(--crop);object-fit:cover;object-position:top}
+  /* The steps end at the lower part of the screen: slots, HOLD TO SEND, tabs. */
+  .g-foot{display:block;margin:16px 0 0;border-width:0 5px 5px;border-radius:0 0 24px 24px}
+  .g-foot img{aspect-ratio:720/338;object-position:bottom}
+  .g-jump{display:grid;grid-template-columns:auto auto;justify-content:start;font-size:16px;gap:0 24px;margin-top:6px}
+  .g-jump a{padding:9px 0}
+  .at{min-height:44px;margin-top:0}
+  .g-rows{margin-top:28px}
+  .models ul{column-gap:14px}
+}
+@media(max-width:350px){.g-jump{font-size:14px;gap:0 14px}}
+@media(max-width:380px){.models ul{columns:1}}
 @media print{
-  .film,.chapters{display:none}
-  .plain .tw{overflow:visible}
-  .plain .tw table{min-width:0;font-size:9pt}
-  .plain .tw tr{break-inside:avoid}
+  .film,.models,.g-screen,.at{display:none}
+  .g-steps,.g-tasks,.g-app{display:block}
 }
-html:lang(zh) .prose #limits th{white-space:nowrap;letter-spacing:normal}
+html:is(:lang(ja),:lang(zh)) .quick :is(p,.g-note){line-height:1.75}
+html:is(:lang(ja),:lang(zh)) .quick :is(h2,h3){letter-spacing:-.01em;line-height:1.35}
 </style>
 <script type="application/ld+json">
 {
@@ -247,267 +305,247 @@ html:lang(zh) .prose #limits th{white-space:nowrap;letter-spacing:normal}
 <nav aria-label="主导航"><a href="/zh/devices/">设备 <span class="device-number">33</span></a><a aria-current="page" href="/zh/guide/">使用指南</a><a href="/zh/#testing">测试方法</a><a class="brandLink" href="/zh/devices/#brands">品牌合作</a></nav>
 <div class="tools"><details class="lang"><summary>中文 <svg class="ico"><use href="#chev"/></svg></summary><div><a href="/guide/" hreflang="en" lang="en">English</a><a href="/ja/guide/" hreflang="ja" lang="ja">日本語</a></div></details><button id="theme" hidden data-dark="切换到深色模式" data-light="切换到浅色模式" aria-label="切换到深色模式"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
-<main class="reading">
+<main class="reading guide">
 <div class="hero">
   <div class="wrap">
-    <p class="overline"><span class="signal" aria-hidden="true"></span>基于 2.0 版拍摄，时长 6&nbsp;分 42&nbsp;秒</p>
     <h1>Contour 使用指南</h1>
-    <p class="lead">按章节演示如何试着编辑 EQ、新建配置，以及之后如何找到它（视频为英文，界面为英文版）。没有连接 DAC 也可以跟着操作。</p>
+    <p class="lead" id="what-contour-does">想让低音再多一点？找一首熟悉的歌，试试“低频增强”（BASS BOOST）。</p>
+    <p class="g-jump"><a href="#quick">第一份 EQ</a> <a href="#edit-title">调整声音</a> <a href="#library-title">导入与备份</a> <a href="#help-title">解决问题</a></p>
+    <div class="film" id="short-video">
+      <video id="guide-video" controls playsinline preload="none" poster="/media/guide-2-poster.jpg" aria-label="Contour 2.0 使用指南视频（英文）" aria-describedby="recording" data-duration="402.133">
+        <source src="/media/guide-2.mp4" type="video/mp4">
+        <track kind="captions" label="English" srclang="en" src="/media/guide-2.vtt">
+      </video>
+      <nav class="chapters" aria-labelledby="chapter-label">
+        <div class="chapter-panel">
+          <div class="chapter-title">
+            <h2 id="chapter-label">13 个章节</h2>
+            <span><span id="elapsed">0:00</span> / 6:42</span>
+          </div>
+          <ol>
+            <li><a href="#what-contour-does" data-t="0.0" data-end="39.317"><span class="t">0:00</span><span>先试着编辑，不写入</span></a></li>
+            <li><a href="#new-profile" data-t="39.317" data-end="68.567"><span class="t">0:39</span><span>新建一个配置</span></a></li>
+            <li><a href="#filters" data-t="68.567" data-end="90.067"><span class="t">1:08</span><span>峰值与低架</span></a></li>
+            <li><a href="#bands" data-t="90.067" data-end="117.333"><span class="t">1:30</span><span>暂时停用一个频段</span></a></li>
+            <li><a href="#exact-values" data-t="117.333" data-end="141.5"><span class="t">1:57</span><span>用 Q 值调整宽度</span></a></li>
+            <li><a href="#compare-undo" data-t="141.5" data-end="168.4"><span class="t">2:21</span><span>撤销与重做</span></a></li>
+            <li><a href="#saved" data-t="168.4" data-end="188.133"><span class="t">2:48</span><span>复制一份，保留原来的 EQ</span></a></li>
+            <li><a href="#organise" data-t="188.133" data-end="216.583"><span class="t">3:08</span><span>找回已删除的配置</span></a></li>
+            <li><a href="#import" data-t="216.583" data-end="247.467"><span class="t">3:36</span><span>从文件导入</span></a></li>
+            <li><a href="#backup" data-t="247.467" data-end="280.25"><span class="t">4:07</span><span>分享与备份</span></a></li>
+            <li><a href="#library-more" data-t="280.25" data-end="315.767"><span class="t">4:40</span><span>从备份恢复</span></a></li>
+            <li><a href="#name-and-icon" data-t="315.767" data-end="336.55"><span class="t">5:15</span><span>按描述搜索</span></a></li>
+            <li><a href="#sending" data-t="336.55" data-end="402.133"><span class="t">5:36</span><span>写入前先确认</span></a></li>
+          </ol>
+        </div>
+      </nav>
+    </div>
+    <p id="recording">视频用 Contour 2.0 和雪漫天（SnowSky）Melody 录制，旁白、字幕和界面均为英文。Fosi Audio DS3 有<a href="/devices/fosi-audio-ds3/#video">单独的视频</a>（40&nbsp;秒，英文）。</p>
   </div>
 </div>
 
-<div class="wrap">
-<div class="film">
-  <video id="guide-video" controls playsinline preload="none" data-duration="402.133" poster="/media/guide-2-poster.jpg" aria-label="Contour 使用指南视频，6 分 42 秒，英文旁白和字幕"><source src="/media/guide-2.mp4" type="video/mp4"><track kind="captions" label="English" srclang="en" src="/media/guide-2.vtt"></video>
-</div>
-</div>
-
-<div class="wrap read-body with-nav">
-<nav class="read-nav chapters" aria-label="章节">
-  <h2>章节</h2>
-  <ol>
-    <li><a href="#what-contour-does" data-t="0.0"><span class="t">0:00</span><span>先试着编辑，不写入</span></a></li>
-    <li><a href="#new-profile" data-t="39.317"><span class="t">0:39</span><span>新建一个配置</span></a></li>
-    <li><a href="#filters" data-t="68.567"><span class="t">1:08</span><span>峰值与低架</span></a></li>
-    <li><a href="#bands" data-t="90.067"><span class="t">1:30</span><span>暂时停用一个频段</span></a></li>
-    <li><a href="#exact-values" data-t="117.333"><span class="t">1:57</span><span>用 Q 值调整宽度</span></a></li>
-    <li><a href="#compare-undo" data-t="141.5"><span class="t">2:21</span><span>撤销与重做</span></a></li>
-    <li><a href="#organise" data-t="168.4"><span class="t">2:48</span><span>复制一份，保留原来的 EQ</span></a></li>
-    <li><a href="#organise" data-t="188.133"><span class="t">3:08</span><span>找回已删除的配置</span></a></li>
-    <li><a href="#library-more" data-t="216.583"><span class="t">3:36</span><span>从文件导入</span></a></li>
-    <li><a href="#library-more" data-t="247.467"><span class="t">4:07</span><span>分享与备份</span></a></li>
-    <li><a href="#library-more" data-t="280.25"><span class="t">4:40</span><span>从备份恢复</span></a></li>
-    <li><a href="#name-and-icon" data-t="315.767"><span class="t">5:15</span><span>按描述搜索</span></a></li>
-    <li><a href="#sending" data-t="336.55"><span class="t">5:36</span><span>写入前先确认</span></a></li>
+<section class="wrap quick" id="quick" aria-labelledby="quick-title">
+<div class="g-major">
+  <h2 class="g-h2" id="quick-title">如何设置第一份 EQ</h2>
+  <ol class="g-steps">
+    <li id="connecting">
+      <h3>首先，连接解码器</h3>
+      <p>把 USB 解码耳放（小尾巴）插到手机上，打开 Contour。Android 询问时，允许 Contour 访问这款解码器。</p>
+      <p class="g-note">如果配置库（LIBRARY）页面没有显示“已连接”（CONNECTED），请<a href="/zh/install/#troubleshooting">检查 USB 连接</a>。</p>
+    </li>
+    <li id="slots">
+      <h3>有存储位的话，选一个</h3>
+      <p>在 EQ 页面，“按住写入”（HOLD TO SEND）正上方带名称的方块就是存储位。点按你想替换的那一个。没有方块？跳过这一步。</p>
+      <p class="g-note">Fosi Audio DS3 请选 Custom1、Custom2 或 Custom3，写入前先在 DAC 页关闭升频（UPSAMPLING）。</p>
+      <div class="g-screen g-foot"><img src="/media/melody-edit-2-devices.webp" width="720" height="1464" loading="lazy" alt="EQ 页面底部：三个存储位、HOLD TO SEND 按钮，以及 DAC、EQ、LIBRARY 三个标签（英文界面）"></div>
+    </li>
+    <li id="choose">
+      <h3>接着，选择一个配置</h3>
+      <p>在底部的配置库页面，点按“低频增强”或其他配置。在 EQ 页面，可以上下拖动曲线上的点。</p>
+      <p class="g-note">配置就是保存在手机配置库里的一份 EQ。每次修改都会立即保存。写入之后，才能听到变化。</p>
+    </li>
+    <li id="sending">
+      <h3>最后，写入配置</h3>
+      <p>写入会替换解码器里原来的 EQ。想保留它，请<a href="#from-dac">先保存一份副本</a>。在 EQ 页面，长按“按住写入”按钮。看到“已写入 DAC · 可安全拔出”（ON DAC · SAFE TO UNPLUG）就完成了。</p>
+      <p class="g-note">没有副本的话，之后就找不回原来的 EQ 了。</p>
+      <a class="at" href="?t=336.55#guide-video" data-t="336.55"><span>视频 5:36</span></a>
+    </li>
   </ol>
-  <h2>新增功能（文字说明）</h2>
-  <ol>
-    <li><a href="#library-more"><span class="t">文字</span><span>配置库中的更多功能（导入、备份、排序、触感）</span></a></li>
-    <li><a href="#dac-page"><span class="t">文字</span><span>DAC 页与恢复出厂设置</span></a></li>
-  </ol>
-</nav>
-
-<article class="prose">
-<section class="plain" id="what-contour-does">
-  <h2><a class="t" href="#what-contour-does" data-t="0.0">0:00</a><span>Contour 能做什么</span></h2>
-  <div class="body">
-    <p>Contour 是一款 EQ（均衡器）管理应用，适用于 <a href="/devices/crinear-protocol-micro/" hreflang="en">CrinEar Protocol Micro</a> 和 <a href="/devices/crinear-protocol-max/" hreflang="en">Max</a>、飞傲（FiiO）<a href="/devices/fiio-ka15/" hreflang="en">KA15</a>、<a href="/devices/fiio-k13-r2r/" hreflang="en">K13 R2R</a>、<a href="/devices/fiio-ja11/" hreflang="en">JadeAudio JA11</a>、<a href="/devices/fiio-jiezi/" hreflang="en">JIEZI</a> 和 <a href="/devices/fiio-air-link/" hreflang="en">Air Link</a>、雪漫天（SnowSky）<a href="/devices/snowsky-melody/" hreflang="en">Melody</a>、<a href="/devices/snowsky-tiny-a/" hreflang="en">Tiny A</a> 和 <a href="/devices/snowsky-retro-nano/" hreflang="en">RETRO NANO</a>、<a href="/devices/trn-black-pearl/" hreflang="en">TRN Black Pearl</a>、水月雨（Moondrop）<a href="/devices/moondrop-dawn-pro-2/" hreflang="en">Dawn Pro 2</a>、<a href="/devices/moondrop-echo-a/" hreflang="en"><span class="nb">Echo-A</span></a>、<a href="/devices/moondrop-dusk/" hreflang="en"><span class="nb">DUSK-SP</span></a>、<a href="/devices/moondrop-may/" hreflang="en">MAY</a>、<a href="/devices/moondrop-freedsp-mini/" hreflang="en">FreeDSP&nbsp;Mini</a> 和 <a href="/devices/moondrop-chu-ii-dsp/" hreflang="en">CHU II DSP</a>、<a href="/devices/kiwi-ears-allegro-mini/" hreflang="en">Kiwi Ears Allegro Mini</a>、<a href="/devices/kiwi-ears-ad1/" hreflang="en">AD1</a> 和 <a href="/devices/kiwi-ears-ad1-pro/" hreflang="en">AD1 Pro</a>、<a href="/devices/jcally-jm12/" hreflang="en">JCally JM12</a> 和 <a href="/devices/jcally-pj3/" hreflang="en">PJ3</a>、天使吉米（Tanchjim）<a href="/devices/tanchjim-space-ii/" hreflang="en">SPACE II</a> 和 <a href="/devices/tanchjim-space-pro/" hreflang="en">SPACE PRO</a>、<a href="/devices/epz-tp65/" hreflang="en">EPZ TP65</a>、<a href="/devices/aful-ember-01/" hreflang="en">AFUL <span class="nb">EMBER-01</span></a>、<a href="/devices/nicehck-octave/" hreflang="en">NiceHCK Octave</a>、<a href="/devices/truthear-keyx/" hreflang="en">Truthear KEYX</a>、<a href="/devices/letshuoer-lc01/" hreflang="en">LETSHUOER LC01</a>、<a href="/devices/audiocular-aura-pro/" hreflang="en">Audiocular Aura PRO</a>、<a href="/devices/kinera-celest-ruyi-pro/" hreflang="en">Kinera Celest Ruyi Pro</a>、<a href="/devices/fosi-audio-ds3/" hreflang="en">Fosi Audio DS3</a> 和 <a href="/devices/hi-max/" hreflang="en">TTGK Technology <span class="nb">Hi-MAX</span></a>。EQ 保存在解码器内部，所以无论插到哪台设备上、用哪个应用播放，这份 EQ 都会生效。</p>
-    <p>视频中使用的手机是 Pixel 9 Pro 和 Nothing Phone (2)，DAC 是 SnowSky Melody；各款解码器的频段和滤波器见下方<a href="#limits">参数范围与故障排查</a>。</p>
-    <p>Contour 在 Android 手机上修改这份 EQ，无需账号，也无需联网。首次安装自带三个 EQ 配置，可以作为起点：低频增强（BASS BOOST）、柔和人声（SOFTER VOCALS）和高频增强（TREBLE BOOST）。</p>
-  </div>
-</section>
-
-<section class="plain" id="connecting">
-  <h2>连接</h2>
-  <p class="muted">视频中暂未介绍。</p>
-  <div class="body">
-    <p>插上解码器。TRN Black Pearl 需要先插好耳机。配置库（LIBRARY）右上角的状态标签会显示连接状态：</p>
-    <ul>
-      <li><strong>未检测到 DAC</strong>（NO DAC）：没有插入解码器。点按它可以重新检测。</li>
-      <li><strong>点击连接</strong>（TAP&nbsp;TO&nbsp;CONNECT）：已检测到解码器，但 Android 还没有允许访问。点按它，然后选择允许。</li>
-      <li><strong>已连接</strong>（CONNECTED），带绿点：可以开始使用了。</li>
-    </ul>
-    <p>提示：Android 询问是否打开 Contour 时，勾选“始终”，下次插上就会自动连接。</p>
-    <p>如果你不希望 Android 弹出这个询问，可以关闭配置库底部的“插上 DAC 时打开 Contour”（OPEN CONTOUR WHEN A DAC IS PLUGGED IN）开关，它默认是开启的。关闭后，插上解码器时请自己打开 Contour，再点按“点击连接”。</p>
-  </div>
-</section>
-
-<section class="plain" id="sending">
-  <h2><a class="t" href="#sending" data-t="336.55">5:36</a><span>写入配置</span></h2>
-  <div class="body">
-    <p>点按一个配置，在 EQ 页面打开它。“按住写入”（HOLD&nbsp;TO&nbsp;SEND）是唯一会写入解码器的按钮。按住它直到按钮填满；轻点不会有任何反应。Contour 会写入每个频段和前置增益，逐项回读校验，全部一致才让解码器保存下来。</p>
-    <p>“已写入 DAC”（ON DAC）表示这个配置现在保存在解码器内部。拔下解码器，到哪里都能用。配置库里也会给它标上“已写入 DAC”，所以你随时知道解码器里存的是哪个配置。</p>
-    <p><strong>飞傲 KA15。</strong>KA15 有三个用户存储位。在“按住写入”上方那一行选择 USER1、USER2 或 USER3；这一行会显示每个存储位当前的名称。Contour 把配置写入所选存储位，并用配置名为存储位命名（最多 7 个字符，可以是字母或数字）。长按存储位可以重命名，不会改动其中的 EQ。读取或写入期间，Contour 会向 KA15 播放一段无声音频流，因为 KA15 只在有音频流输入时才会响应；你的音乐会照常播放。</p>
-    <p><strong>飞傲 K13 R2R。</strong>K13 R2R 有十个用户存储位。在“按住写入”上方那一行选择 1 至 10 号存储位（选中的存储位会在编号下方显示 USER）；Contour 把配置写入该存储位，并将其设为当前生效的存储位。存储位保留各自的 USER 名称。K13 始终使用十个频段，频段较少的配置会用平直频段补满。一次写入大约需要五秒，因为 K13 每次写入后都需要短暂停顿，设置才能在关机后保留。K13 自身的 BYPASS（旁路）模式或自带预设，请在 K13 本机上切换。</p>
-    <p><strong>飞傲 JadeAudio JA11。</strong>它有 5 个频段，滤波器有峰值（PEAK）、低架（LOW&nbsp;SHELF）、高架（HIGH&nbsp;SHELF）、低通（LOW&nbsp;PASS）和高通（HIGH&nbsp;PASS），前置增益范围为 -24 至 0&nbsp;dB，0&nbsp;dB 即 JA11 关闭 EQ 时的音量。Contour 总是把配置写入它唯一的用户存储位 USER1，并将其设为当前生效的存储位，所以无需选择存储位；JA11 自带的预设保持不变。每次写入后，JA11 会从 USB 断开大约两秒，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。</p>
-    <p><strong>飞傲 JadeAudio JIEZI。</strong>它有三个用户存储位，始终使用十个频段。在“按住写入”上方那一行选择 USER1、USER2 或 USER3；Contour 把配置写入该存储位，回读校验后将其设为当前生效的存储位，频段较少的配置会用平直频段补满。存储位名称从 JIEZI 读取，你在 Contour 里为存储位起的名称也会写入解码器。</p>
-    <p><strong>飞傲 Air Link。</strong>它有 10 个频段，滤波器有峰值、低架、高架、低通、高通和全通，前置增益范围为 -30 至 +6&nbsp;dB。自 2.0.2 起，三个用户存储位都可以使用：在“按住写入”上方那一行选择 USER1、USER2 或 USER3（即飞傲 FiiO&nbsp;Control 应用中的 Custom1、Custom2 和 Custom3）。写入时音乐会静音约半秒。看到“已写入 DAC · 可安全拔出”之前，请不要拔下 Air Link。如果中途拔下，它的声音会变得很小，直到重新写入为止；这时请重新插上，再写入一次配置。峰值滤波器的 Q 值上限在高频处会降低：8&nbsp;kHz 处为 13，16&nbsp;kHz 处为 7.2，20&nbsp;kHz 处为 3。用 2.0.1 或更早版本写入过的 EQ，请在更新后重新写入一次。使用 EQ 需要固件 2.2.0 或更高版本。开发者在实机和测试台上测试过（固件 2.2.0 和 2.3.0）：19 组 EQ 在 48&nbsp;kHz 下与曲线的差距都在 0.5&nbsp;dB 以内。最早测试它的是一位 Air Link 用户。</p>
-    <p><strong>雪漫天 Melody 和 Tiny A。</strong>两者都有三个用户存储位。在“按住写入”上方那一行选择 USER1、USER2 或 USER3；Contour 把配置写入该存储位，校验后将其设为当前生效的存储位。它们始终使用十个频段，频段较少的配置会用平直频段补满。自 1.9.8 起，Tiny A 在 UAC&nbsp;1.0 模式下也这样工作，此时它的 USB ID 为 2972:0146；它的 USB 音频（USB&nbsp;AUDIO）设置请在 FiiO&nbsp;Control 应用中切换，因为 Contour 只显示这一项。</p>
-    <p><strong>雪漫天 RETRO NANO。</strong>用法相同：USER1、USER2 或 USER3，十个频段；不过 Q 值范围是 0.25 至 8，存储位名称保存在 Contour 应用里。通过 USB 使用时，请让它处于任一 USB 模式。自 1.9.9 起，Contour 也可以通过蓝牙更改它的 EQ：在 Android 蓝牙设置中把它与手机配对，点按“点击连接”（TAP&nbsp;TO&nbsp;CONNECT）并允许“附近的设备”权限（Android&nbsp;12 及以上）。通过蓝牙时，前置增益以 0.1&nbsp;dB 为步进，不提供全通（ALL&nbsp;PASS）；通过 USB 时，前置增益只能取整数 dB。如果 Contour 提示它不接受蓝牙控制，可能是 FiiO&nbsp;Control 正连接着它：将其关机一分钟后再开机。如果插上时它处于 Close EQ（关闭 EQ），Contour 会显示当前没有生效的 EQ，第一次写入会把它切换到你选择的存储位。</p>
-    <p><strong>天使吉米 SPACE II。</strong>它有 10 个频段，滤波器有峰值、低架、高架、低通和高通，前置增益范围为 -30 至 0&nbsp;dB，只能取整数 dB。每次写入后，Contour 会回读校验每个频段和前置增益，全部一致才显示“已写入 DAC”。拔下后，EQ 依然保存在 SPACE II 里。只要有频段提升超过 1&nbsp;dB，SPACE II 就会自行把整体音量降低 5&nbsp;dB。自 2.0.2 起，前置增益一栏会把这部分算进去，显示 -5&nbsp;dB 或更低。更新后第一次写入时声音可能会变大，请先调低音量。</p>
-    <p><strong>天使吉米 SPACE PRO。</strong>它有 10 个频段，滤波器有峰值、低架和高架，增益范围为 -10 至 +10&nbsp;dB，前置增益范围为 -30 至 0&nbsp;dB，只能取整数 dB。解码器保存一份 EQ，无需选择存储位。这款解码器由用户测试，并非由开发者测试，也没有做过任何测量；在那台设备上，拔下后峰值频段和前置增益依然保留。目前还没有人试过搁架滤波器。</p>
-    <p><strong>EPZ TP65。</strong>它有 10 个频段，滤波器有峰值、低架和高架。每次写入后，Contour 会回读校验每个频段，全部一致才显示“已写入 DAC”。TP65 的前置增益只读，始终为 0&nbsp;dB。自 2.0.2 起，只要前置增益设为“自动”（AUTO），低音提升、高音提升等搁架提升也可以写入：Contour 会改为衰减另一侧，得到同样的曲线，因此其余频段的声音会变小。峰值提升仍然需要前置增益，可能无法写入，这时请降低该峰值。也可以关闭“自动”，手动将前置增益设为 0&nbsp;dB，但这时提升频段可能会导致削波。这款解码器由一位 TP65 用户用 Contour 测试版在自己的设备上测试，并非由开发者测试，也没有做过任何测量；目前还没有人在实机上试过搁架提升。在那台设备上，拔下后 EQ 依然保留。</p>
-    <p><strong>AFUL <span class="nb">EMBER-01</span>。</strong>它有 10 个频段，滤波器有峰值、低架、高架、低通和高通，前置增益范围为 -30 至 0&nbsp;dB，只能取整数 dB。每次写入后，Contour 会回读校验每个频段和前置增益，全部一致才显示“已写入 DAC”。当某个频段的提升超过约 1&nbsp;dB 时，<span class="nb">EMBER-01</span> 会自动把整体音量降低 5&nbsp;dB；如果 EQ 需要更多余量，“自动”（AUTO）会再降低一些，避免提升造成失真。前置增益处显示的数值，是 Contour 在这 5&nbsp;dB 之外增加的衰减。10 个频段全部用上时，同一个 EQ 可能比用 9 个频段时最多低 5&nbsp;dB。手动设置的前置增益，只有不高于“自动”的数值时才能防止失真。拔下后，EQ 依然保存在 <span class="nb">EMBER-01</span> 里。</p>
-    <p><strong>Truthear KEYX。</strong>最多可用 8 个频段，滤波器有峰值、低架、高架、低通和高通，频段增益范围为 -18 至 +12&nbsp;dB，前置增益范围为 -30 至 0&nbsp;dB，以 2&nbsp;dB 为步进。解码器保存一份 EQ，无需选择存储位。“自动”（AUTO）会把前置增益降低到提升量的两倍：提升 +6&nbsp;dB，前置增益就是 -12&nbsp;dB。KEYX 需要这么多余量才不会削波。写入时音乐会静音约半秒。如果你用 2.0.1 或更早版本写入过 EQ，更新后请先调低音量，再重新写入一次。开发者在实机和测试台上测试过（固件 0.8）：18 组 EQ 在 48&nbsp;kHz 下与曲线的差距都在 0.5&nbsp;dB 以内，拔下后 EQ 和设置依然保留。最早测试它的是一位 KEYX 用户。</p>
-    <p><strong>LETSHUOER LC01。</strong>最多可用 10 个频段，滤波器有峰值、低架和高架，前置增益范围为 -30 至 0&nbsp;dB，只能取整数 dB。解码器保存一份 EQ，无需选择存储位。Contour 按 LC01 返回的存储位编号写入各个频段，再写入前置增益。回读校验每个频段、前置增益和存储位编号，全部一致才显示“已写入 DAC”。机主拔下解码器再插上后，EQ 依然保留。</p>
-    <p><strong>Audiocular Aura PRO。</strong>它有 10 个频段，滤波器有峰值、低架和高架，增益范围为 -10 至 +10&nbsp;dB，前置增益范围为 -30 至 0&nbsp;dB，只能取整数 dB。解码器保存一份 EQ，无需选择存储位。这款解码器由用户测试，并非由开发者测试，也没有做过任何测量；在那台设备上，拔下后 10 个峰值频段依然保留。目前还没有人试过搁架滤波器。</p>
-    <p><strong>Kinera Celest Ruyi Pro。</strong>这款入耳式耳机（IEM）的线材有 8 个频段，滤波器有峰值、低架和高架，增益范围为 -10 至 +10&nbsp;dB，前置增益范围为 -30 至 0&nbsp;dB，只能取整数 dB。它保存一份 EQ，无需选择存储位。这款线材由用户测试，并非由开发者测试，也没有做过任何测量；在那台设备上，拔下后低架提升和前置增益依然保留。目前还没有人试过高架滤波器。</p>
-    <p><strong>Fosi Audio DS3。</strong>它有三个用户存储位：Custom1、Custom2 和 Custom3，每个都有 32 个频段，前置增益范围为 -30 至 0&nbsp;dB，只能取整数 dB；另有七个出厂预设：JAZZ、POP、ROCK、CLASSIC、R&amp;B、3A GAME 和 FPS。“按住写入”上方那一行列出全部十个；点按其中一个，DS3 就会切换到它，并显示它的曲线。写入的配置会存入你选择的 Custom 存储位，Contour 会将其设为当前生效的存储位并打开 EQ，出厂预设永远不会被改动。之后，这个存储位会显示你写入的配置名称，这个名称保存在你的手机上。写入需要 1.4.15 或更高版本的固件，并且要关闭升频（UPSAMPLING），因为 DS3 无法同时使用 EQ 和升频。它有九种滤波类型：峰值、低架、高架、低通、高通、陷波（NOTCH）、带阻（BAND&nbsp;STOP）、带通和全通。Contour 会校正峰值滤波器的 Q 值和搁架滤波器的转折频率，让 DS3 实际播放的效果与图上的曲线一致；写入前会标出 DS3 无法保存的频段，写入后会回读校验每个频段、前置增益、当前存储位和 EQ 开关。UAC&nbsp;1.0 模式可在 DAC 页的 USB 模式（USB&nbsp;MODE）中选择；在这一模式下，每个 Custom 存储位都有一份独立的 8 频段 EQ，与 UAC&nbsp;2.0 下的 EQ 分开保存。两种模式下，拔下后 EQ 都依然保留。</p>
-    <p><strong>水月雨 Dawn Pro 2。</strong>它有 8 个频段和一个自定义 EQ，也就是水月雨应用（Moondrop Hub）使用的那个；Contour 把配置写入解码器当前启用的参数均衡（PEQ）组，回读校验，并且从不覆盖解码器自带的预设。自定义 EQ 需要在解码器上打开：据水月雨介绍，每次插上后它都处于关闭状态，同时按住两个音量键 2&nbsp;秒即可开关。</p>
-    <p><strong>水月雨 <span class="nb">Echo-A</span>。</strong>它有 8 个频段，滤波器有峰值（PEAK）、低架（LOW&nbsp;SHELF）、低通（LOW&nbsp;PASS）和高通（HIGH&nbsp;PASS）。高架（HIGH&nbsp;SHELF）由一个低架滤波器加前置增益组合而成，所以它的增益只能取整数 dB，Contour 也可能为此降低前置增益（例如从 -6 降到 -9&nbsp;dB）。</p>
-    <p><strong>水月雨 <span class="nb">DUSK-SP</span>。</strong>这根 DSP 线材有 9 个频段，滤波器有峰值、低架和高架，没有前置增益。Contour 把配置写入它的 CUSTOM EQ（自定义 EQ），从不覆盖水月雨的五个预设。每次写入后，线材会重启，大约需要一秒，Android 可能会再次询问是否允许 USB 访问：请允许。每次插上后，线材播放的是 DUSK-DEFAULT 预设，你的 CUSTOM EQ 仍然保存在线材里。这时，在你选择或修改配置之前，EQ 页面底部的按钮会显示正在播放的预设；点按它打开 DAC 页，再点按 CUSTOM EQ 即可。写入配置后，线材也会切回 CUSTOM EQ。</p>
-    <p><strong>水月雨 MAY。</strong>这款入耳式耳机的 DSP 在 USB-C 线材里，使用与 <span class="nb">DUSK-SP</span> 相同的协议：9 个频段，滤波器有峰值、低架和高架，没有前置增益。Contour 把配置写入它的 CUSTOM EQ（自定义 EQ），把线材切换到它并回读校验，从不改动五个预设。如果写入后线材从 USB 断开，Android 可能会再次询问是否允许 USB 访问：请允许。如果 MAY 正在播放某个预设，EQ 页面底部的按钮会显示它的名称；写入配置后，线材会切回 CUSTOM EQ。它由一位 MAY 用户在自己的设备上用测试版 Contour 测试过，而不是开发者本人：一个峰值和一个低架在拔下后仍然保留，没有做过任何测量。</p>
-    <p><strong>水月雨 FreeDSP&nbsp;Mini。</strong>它有 8 个频段，Contour 写入峰值、低架（LOW&nbsp;SHELF）、高架（HIGH&nbsp;SHELF）和前置增益（PRE&nbsp;GAIN），而且只写入 Custom EQ（自定义 EQ，存储位 7）；搁架滤波器和前置增益自 1.9.3 起支持。Contour 从不覆盖水月雨的五个预设；Mini 处于其中某个预设时，Contour 不会写入任何内容，所以请先在水月雨的应用中把它切换到 Custom EQ。每次写入后，Contour 会回读校验所有频段和前置增益，全部一致才把它们保存到解码器内部；否则不保存任何内容，拔下后解码器会恢复原来的 EQ。这款解码器由两位 Mini 用户用 Contour 测试版在自己的设备上测试，并非由开发者测试，也没有做过任何测量；在接受过 Contour 写入的那台设备上，峰值频段、一个低架、一个高架衰减和前置增益在拔下后依然保留。自 2.0.2 起，只要前置增益设为“自动”（AUTO），高音提升这类较大的高架提升也可以写入，不过还没有人在实机上试过。</p>
-    <p><strong>水月雨 CHU II DSP。</strong>这款入耳式耳机（IEM）的线材内置 DSP，有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6&nbsp;dB，Q 值为 0.7 至 1.0，频段最低可到 10&nbsp;Hz。写入时如果 EQ 处于关闭状态，会自动把它打开。每次写入后，CHU II DSP 会从 USB 断开大约 1.5&nbsp;秒，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。和 Allegro Mini、AD1、JM12 不同，它按实际播放的 48&nbsp;kHz 音频流来计算滤波器，因此 Contour 按显示的频率写入每个频段。</p>
-    <p><strong>Kiwi Ears Allegro Mini。</strong>它有 5 个频段，只支持峰值，没有前置增益。Contour 会在配置库中保留前置增益设置，只将各频段写入设备。如果原配置依靠前置增益衰减来避免削波，请减小各频段的提升幅度。对于超过 5 个频段或使用搁架滤波器的配置，Contour 可以用 5 个峰值滤波器来近似原曲线。其他不支持的滤波器类型可能会阻止写入。每次写入后，Allegro Mini 会从 USB 断开大约一秒，然后自动重新连接。这款解码器按 24&nbsp;kHz 的音频流来计算滤波器，因此 Contour 假定使用常见的 48&nbsp;kHz 音频流，写入按此换算后的频率。</p>
-    <p><strong>Kiwi Ears AD1。</strong>它有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6&nbsp;dB，Q 值为 0.7 至 1.0。新的 AD1 出厂时 EQ 处于关闭状态，第一次写入时会把它打开。每次写入后，AD1 会从 USB 断开大约一秒，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。它按 24&nbsp;kHz 的音频流来计算滤波器，因此 Contour 写入按常见的 48&nbsp;kHz 音频流换算后的频率。</p>
-    <p><strong>Kiwi Ears AD1 Pro。</strong>它和 AD1 是两款不同的解码器，芯片与水月雨 CHU II DSP 相同。它有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6&nbsp;dB，Q 值为 0.7 至 1.0，频段最低可到 10&nbsp;Hz。写入时如果 EQ 处于关闭状态，会自动把它打开。每次写入后，AD1 Pro 会从 USB 断开，然后自动重新连接，Android 可能会再次询问是否允许 USB 访问：请允许。Contour 按 48&nbsp;kHz 音频流写入每个频段，这个采样率是在 CHU II DSP 上测得的，尚未在 AD1 Pro 上验证。这款解码器由一位 AD1 Pro 用户用 Contour 测试版在自己的设备上测试，并非由开发者测试，也没有做过任何测量；在那台设备上，拔下后 EQ 依然保留。</p>
-    <p><strong>JCally JM12。</strong>它有 5 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6&nbsp;dB，Q 值为 0.7 至 1.0。新的 JM12 出厂时 EQ 处于关闭状态，第一次写入时会把它打开。每次写入后，JM12 会从 USB 断开大约一秒，然后自动重新连接；如果没有重新连接，Contour 会提示你拔下再重新插上。和 Allegro Mini 一样，它按 24&nbsp;kHz 的音频流来计算滤波器，因此 Contour 写入按常见的 48&nbsp;kHz 音频流换算后的频率。</p>
-    <p><strong>JCally PJ3。</strong>它有 6 个频段，滤波器有峰值、低架和高架，没有前置增益。搁架滤波器的增益范围为 -6 至 +6&nbsp;dB，Q 值为 0.7 至 1.0。提升频段之前请先调低音量。写入时如果 EQ 处于关闭状态，会自动把它打开。每次写入后，PJ3 会从 USB 断开，然后自动重新连接，这期间请不要拔下。这款解码器由 NeejaStha10 测试，并非由开发者测试：拔下后峰值衰减依然保留。没有做过任何测量，也还没有人试过搁架滤波器。</p>
-    <p><strong>USER 存储位。</strong>当界面上出现一排 USER 存储位时，点按其中一个，解码器就会切换到它，并显示其中的 EQ。如果这份 EQ 已经在你的配置库里，Contour 会打开对应的配置；如果没有，就把它添加为新配置。插上解码器后，Contour 会先读取当前生效的 USER 存储位，读完就可以开始使用。对于 FiiO 和 SnowSky 解码器，在没有播放音乐时，它还会接着读取其他存储位：解码器会短暂切换过去，然后回到原来的存储位。在你按住“按住写入”之前，解码器上的任何内容都不会改变。</p>
-  </div>
-</section>
-
-<section class="plain" id="new-profile">
-  <h2><a class="t" href="#new-profile" data-t="39.317">0:39</a><span>新建配置</span></h2>
-  <div class="body">
-    <p>要新建配置，点按带加号的空白卡片。“平直”（FLAT）会给你一个位于 1&nbsp;kHz 的平直频段。</p>
-    <p>白色曲线表示 EQ 对声音的作用。每个带编号的圆点就是一个频段：左右拖动调整频率，上下拖动调整增益。长按空白处，就会在那个位置添加一个频段。</p>
-  </div>
-</section>
-
-<section class="plain" id="filters">
-  <h2><a class="t" href="#filters" data-t="68.567">1:08</a><span>滤波类型和滑块</span></h2>
-  <div class="body">
-    <p>在曲线图下方选择滤波类型：峰值作用于所设频率附近，低架作用于该频率以下，高架作用于该频率以上。部分解码器还有高通（切除该频率以下）和低通（切除该频率以上），飞傲 KA15、K13 R2R、雪漫天的解码器和 Fosi Audio DS3 另有带通（BAND&nbsp;PASS）和全通（ALL&nbsp;PASS）。DS3 还有陷波（NOTCH）和带阻（BAND&nbsp;STOP），两者都切除该频率附近的声音。Contour 只显示你的解码器支持的类型。</p>
-    <p>频率（FREQ）、增益（GAIN）和 Q 三个滑块从当前位置开始移动，所以手指一碰，数值不会跳变。慢慢拖动可以微调，抬起手指后数值保持不变。</p>
-    <p>前置增益（PREAMP）设为“自动”（AUTO）时，Contour 会把前置增益降低到刚好让提升的频段不削波。所有改动都会随时保存。</p>
-  </div>
-</section>
-
-<section class="plain" id="name-and-icon">
-  <h2><a class="t" href="#name-and-icon" data-t="315.767">5:15</a><span>名称和图标</span></h2>
-  <div class="body">
-    <p>长按卡片可以编辑名称和说明，也可以选择图标。一个好习惯：每副耳机或入耳式耳机（IEM）各建一个配置，并以耳机的名字命名。然后打开配置，用“按住写入”写入解码器。</p>
-  </div>
-</section>
-
-<section class="plain" id="bands">
-  <h2><a class="t" href="#bands" data-t="90.067">1:30</a><span>频段详解</span></h2>
-  <div class="body">
-    <p>在 EQ 和配置库之间也可以直接滑动切换。</p>
-    <p>点按圆点或频段标签即可选中该频段。双击圆点，增益归零（0&nbsp;dB）。双指捏合可以让选中的频段变窄或变宽，这就是它的 Q 值。</p>
-    <p>+ 标签用于添加频段，无论插着哪款解码器，最多都可加到 64 个。配置的频段可以多于解码器：配置库会全部保留，Contour 只在写入时才把配置适配到解码器的频段，之后“已写入 DAC”旁会显示“已简化”（SIMPLIFIED）。自 2.0.2 起，长按频段即可停用它，再长按一次即可重新启用，曲线图上会显示“频段 4 已停用”这样的提示。如果不想看到提示，可以在配置库底部关闭“停用频段时显示提示”。视频是用 2.0 录制的，里面还是旧菜单。被停用的频段显示为空心标签。在飞傲和雪漫天的解码器上，被停用的频段会作为平直频段写入，无论它的类型和数值如何，都不会再让“按住写入”被锁定。+ 旁边的减号（-）标签会删除选中的频段。撤销即可找回。</p>
-  </div>
-</section>
-
-<section class="plain" id="exact-values">
-  <h2><a class="t" href="#exact-values" data-t="117.333">1:57</a><span>精确数值和前置增益</span></h2>
-  <div class="body">
-    <p>在频率滑块上快速一划，就能扫过整个频率范围。需要精确数值时，点按数字直接输入。</p>
-    <p>前置增益和频率、增益、Q 一样是一个滑块，旁边有一个“自动”按钮，点按即可打开或关闭自动模式。打开自动时，滑块以较暗的颜色显示 Contour 算出的数值。关闭自动时，可以拖动滑块，或点按数值直接输入，范围是解码器的前置增益范围（见<a href="#limits">参数范围与故障排查</a>）；在只支持整数 dB 的解码器上，它按整数 dB 调整，显示为 -4 而不是 -4.0，所以你看到的数值就是解码器里保存的数值。写入后声音变小，是前置增益在为提升的频段留出余量。</p>
-    <p>写入解码器的每个数值都会向音量更小的方向取整，绝不会变得更响。如果自动模式需要的前置增益低于解码器的最低值，或者某个频段无法按你的设置精确保存，“按住写入”会被锁定，并用一行红色提示说明原因。减小提升幅度后再写入即可。</p>
-  </div>
-</section>
-
-<section class="plain" id="compare-undo">
-  <h2><a class="t" href="#compare-undo" data-t="141.5">2:21</a><span>对比、撤销、回退</span></h2>
-  <div class="body">
-    <p><strong>对比。</strong>配置处于“已写入 DAC”状态时可以使用 A/B。点按它，EQ 曲线关闭但前置增益保留，这样你能在相同音量下听出差别。再点一次 A/B，EQ 就恢复了。A/B 不会向解码器保存任何内容。A/B 可用于 Protocol Micro，自 2.0.2 起也可用于 Truthear KEYX。在 KEYX 上，写入一次 EQ 或重新插上后，就会出现 A/B。</p>
-    <p><strong>撤销。</strong>配置名称旁的两个箭头就像电脑上的 Ctrl+Z：撤销会退回你上一次的改动，无论改的是什么；重做则再前进一步。一次触摸算一步，不管拖动了多远。每个配置最多保留 100 步，关闭应用后依然保留。</p>
-    <p><strong>清空。</strong>“清空 EQ”（CLEAR EQ）只留下一个平直频段。这和其他改动一样，撤销即可立刻恢复。</p>
-    <p>配置库中的卡片显示的是当前的 EQ 编辑内容。编辑不会把这些更改写入解码器，要写入请使用“按住写入”。请注意：在 2.0 中，向右滑动卡片不会保存。</p>
-  </div>
-</section>
-
-<section class="plain" id="organise">
-  <h2><a class="t" href="#organise" data-t="188.133">3:08</a><span>整理、分享、导入</span></h2>
-  <div class="body">
-    <p>做实验之前，先复制一份会很方便：长按卡片，点按“创建副本”（DUPLICATE）。</p>
-    <p>在活动列表中，向左或向右短滑卡片，然后点按“删除”（DELETE）；也可以向任一方向完全滑到底，把配置直接移到“已删除”（DELETED）。删除后可以立即点按“撤销”（UNDO）。</p>
-  </div>
-</section>
-
-<section class="plain" id="library-more">
-  <h2><a class="t" href="#library-more" data-t="216.583">3:36</a><span>配置库中的更多功能</span></h2>
-  <div class="body">
-    <p>展开“已删除”，点按配置即可恢复。“全部清空”（ERASE ALL）经确认后，会永久删除该分区中的所有配置。</p>
-    <p>长按卡片，点按“分享”（SHARE），配置会以 Equalizer APO 格式的纯文本发送出去。旁边的“保存为 .txt”（SAVE .TXT）会把同样的文本保存为文件，squig.link 和 graph.hangout.audio 都可以导入。也有用户把它导入了拓品（Topping）DX1ii 的网页界面，包括峰值滤波器、搁架滤波器和前置增益。记得在别处留一份备份：配置只保存在你的手机上。</p>
-    <p>点按 + 卡片，选择“粘贴”（PASTE），可以读取同样的格式，内容可以来自 AutoEQ、Squiglink 或 EQ by Ear 的导出。旁边的“打开文件”（OPEN FILE）读取 .txt 文件；在 .txt 文件的“打开方式”和“分享”菜单里也能找到 Contour。仅用于占位的空滤波器会被跳过；在部分解码器上，其他 0&nbsp;dB 滤波器会在解码器频段不足或不支持该滤波类型时被省略。其余内容按文件原样导入，最多 64 个滤波器：自 1.9.9 起，导入不再按你上次使用的解码器裁剪。如果当前插着的解码器无法按原样接收这个配置，导入时会说明，“按住写入”也会显示原因；多出的频段只在写入时才适配到解码器。写入前请先检查曲线。</p>
-    <p>点按 + 卡片，选择“从 DAC 导入”（FROM DAC），会把解码器当前保存的内容存为一个新配置。</p>
-    <p>活动列表中有 30 个或更多配置时（已删除的配置不计入），可以按名称或副标题搜索配置。</p>
-    <p>配置库底部的“调整配置顺序”（REORDER PROFILES）会把配置变成卡片，拖动即可排成你想要的顺序；点按“完成”（DONE）或返回即可结束。它下方的“备份配置库”（BACKUP）会把全部配置，连同它们的顺序、已删除的配置和每个配置的已保存版本，保存到你在 Android 文件对话框中选择的一个文件里。点按 + 卡片，“打开文件”下方的“从备份恢复”（RESTORE FROM BACKUP）会读取你选择的备份文件，把其中的配置添加到配置库：配置库里已有的配置会跳过，不会删除任何内容，也不会向解码器写入任何内容。在“编辑配置”（EDIT PROFILE，长按配置打开）中，“图标”（ICON）提供 40 个图标供配置选用。最底部的“触感反馈”（HAPTIC FEEDBACK）设置 Contour 振动的强度：关、低、中或高（OFF、LOW、MEDIUM、HIGH）。</p>
-  </div>
-</section>
-
-<section class="plain" id="service">
-  <h2>关于</h2>
-  <p class="muted">视频中暂未介绍。</p>
-  <div class="body">
-    <p>配置库底部的“关于 · 隐私 · 开源许可”（ABOUT &amp; LICENCES）显示版本号和开源许可。</p>
-  </div>
-</section>
-
-<section class="plain" id="dac-page">
-  <h2>DAC 页与恢复出厂设置</h2>
-  <p class="muted">视频中暂未介绍。</p>
-  <div class="body">
-    <p>自带设置项的解码器，会在 EQ 和配置库旁边多出第三个页面：DAC 页。它只显示你的解码器具备的选项，顶部显示采样率和固件版本：飞傲 KA15 有音量（VOLUME）、音量档位（VOLUME&nbsp;STEPS）、声道平衡（BALANCE）、数字滤波器（FILTER）、输出模式（OUTPUT）、DRE、亮度（BRIGHTNESS）、息屏时间（SCREEN OFF）、屏幕旋转（ROTATION）和语言（LANGUAGE）；雪漫天 Melody 有音量、音量档位、声道平衡、数字滤波器、增益、输出模式、DRE、线控麦克风（<span class="nb">IN-LINE MIC</span>）、指示灯（LIGHT）和按键（BUTTONS）；雪漫天 Tiny A 有音量、音量档位、声道平衡、线控麦克风和指示灯；飞傲 JadeAudio JA11 有音量（0 至 60）和线控麦克风；飞傲 JadeAudio JIEZI 有音量、声道平衡和线控麦克风，音量档位仅供查看。这些解码器上会显示 USB 音频（USB&nbsp;AUDIO，即 UAC）；自 1.8.4 起，KA15 可以在 UAC&nbsp;1.0 和 UAC&nbsp;2.0 之间切换，切换时 KA15 会从 USB 断开片刻，再以另一种模式重新连接，因此 Android 可能会再次询问是否允许 USB 访问。在 JA11 上更改线控麦克风后，它会像写入后一样从 USB 短暂断开。</p>
-    <p>TRN Black Pearl 的 DAC 页有数字滤波器（<span class="nb">FAST-LL</span>、<span class="nb">FAST-PC</span>、<span class="nb">SLOW-LL</span>、<span class="nb">SLOW-PC</span> 或 <span class="nb">NON-OS</span>）、输出模式（H 类或 AB 类，即 CLASS H 或 CLASS AB）、增益（低或高，即 LOW 或 HIGH）和声道平衡（左右各最多 15 级），也就是 WalkPlay 网页工具为它提供的设置项。每项更改都会从解码器回读校验，拔下后依然保留。WalkPlay 网页工具每次连接时都会把前置增益设为 0&nbsp;dB，所以如果你用过它，之后请再从 Contour 写入一次配置。</p>
-    <p>CrinEar Protocol Max 的 DAC 页有数字滤波器（与 Black Pearl 相同的五种）、输出模式（H 类或 AB 类）、声道平衡（左右各最多 20 级）和麦克风增益（MIC&nbsp;GAIN，-15 至 +15&nbsp;dB），自 2.0.2 起还有最大音量（MAX&nbsp;VOLUME，-30 至 0&nbsp;dB，整数&nbsp;dB）。每项更改都会从解码器回读校验，拔下后依然保留。这里没有增益设置：增益由 Max 机身上的 Eco / Boost 开关决定，每次插上时都以开关为准。</p>
-    <p>Truthear KEYX 自 2.0.2 起有 DAC 页：数字滤波器（与 Black Pearl 相同的五种）、输出模式（H 类或 AB 类）、增益（低、中或高）、声道平衡（左右各最多 18 级）、麦克风增益（-15 至 +15&nbsp;dB）和最大音量（MAX&nbsp;VOLUME，-30 至 0&nbsp;dB，步进 2&nbsp;dB）。更改在拔下后依然保留。</p>
-    <p>飞傲 Air Link 自 2.0.2 起也有 DAC 页：指示灯亮度（0 至 10）、LDAC（音质优先、标准或连接优先）和 APTX&nbsp;ADAPTIVE（低延迟或高音质）。后两项只在耳机使用相应编码时起作用。蓝牙配对和编码列表请在飞傲 FiiO&nbsp;Control 应用中设置。</p>
-    <p>天使吉米 SPACE II 的 DAC 页有数字滤波器、增益和声道平衡（与 Black Pearl 相同），输出模式（AB 类或 H 类，名称与天使吉米官方应用一致），麦克风增益（-15 至 +15&nbsp;dB），DRE（关或开），以及音量（VOLUME）：解码器自身的音量，0 至 60，不随手机音量键变化。每项更改都会从解码器回读校验，拔下后依然保留，增益和音量也一样：SPACE II 机身上没有增益开关。麦克风增益用于 3.5&nbsp;mm 接口上耳机的线控麦克风（CTIA）。</p>
-    <p>AFUL <span class="nb">EMBER-01</span> 的 DAC 页有数字滤波器（自 1.9.5 起采用 AKM AK4493SEQ 的六种官方名称：SHORT DELAY SHARP ROLL-OFF、SHORT DELAY SLOW ROLL-OFF、SHARP ROLL-OFF、SLOW ROLL-OFF、SUPER SLOW ROLL-OFF 和 LOW DISPERSION SHORT DELAY）、声道平衡（左右各最多 15 级）、音量（VOLUME，-80 至 0&nbsp;dB，每级 0.5&nbsp;dB）和麦克风增益（MIC&nbsp;GAIN，-15 至 +15&nbsp;dB）。每项更改都会在解码器上校验；数字滤波器、声道平衡和麦克风增益拔下后依然保留。如果你在 Contour 里用 VOLUME 把音量调低，每次拔下解码器后它都会回到最大音量。如果你用解码器上的按键把音量调低，它会保持在你设定的位置。这里没有增益设置：增益由机身上的开关决定，每次插上时都以开关为准。更改滤波器后，<span class="nb">EMBER-01</span> 会有一瞬间以满音量播放，所以 Contour 会让音乐静音约 3&nbsp;秒，在静音中完成更改。如果有其他播放器独占了解码器（例如 USB Audio Player PRO），或者手机闹钟无法发声（闹钟音量已关闭，或勿扰模式让闹钟静音），Contour 不会做任何更改，并提示你该怎么做。用其他工具更改滤波器之前，请先拔下耳机。</p>
-    <p>CrinEar Protocol Micro 的 DAC 页有最大音量（MAX&nbsp;VOLUME），范围 -30 至 0&nbsp;dB，按整 dB 调节：它在每个配置的前置增益之下统一降低音量，适合手机音量调得很低时 Micro 仍然太响的情况。前置增益与这一衰减合计最低为 -30&nbsp;dB。更改后，Contour 会把当前已写入 DAC 的配置连同这一衰减重新写入，所以请先写入一个配置。Micro 拔下后依然保留这一衰减，但 Contour 只在设置它的那部手机上记住数值：换一部手机或重装应用后，这里会显示 0&nbsp;dB，而 Micro 仍会以较低的音量播放。</p>
-    <p>Fosi Audio DS3 的 DAC 页有 EQ（关或开）、数字滤波器（八种可选）、指示灯（关或开）、增益（低或高）、音量（DS3 自身的音量，0 至 60）、升频和 USB 模式，另有指示灯颜色（LED COLOUR）和采样格式（SAMPLE FORMAT），仅供查看。每项更改都会回读校验。EQ 关闭时，所有频段和前置增益都会停用。DS3 无法同时使用 EQ 和升频：打开其中一个会关闭另一个，Contour 会先请你确认。在开发者的设备上，开启升频后声音还出现了失真。USB 模式用于在 UAC&nbsp;2.0 和 UAC&nbsp;1.0 之间切换，UAC&nbsp;1.0 是供游戏机使用的模式。切换后 DS3 会以另一种 USB 设备的身份重新启动，因此 Android 可能会再次询问是否允许 USB 访问；拔下再重新插上，它就会回到 UAC&nbsp;2.0。在 UAC&nbsp;1.0 模式下，DAC 页有游戏音效（GAME&nbsp;EFFECT，可选无、FPS 或虚拟 7.1），并且只有 EQ、USB 模式和游戏音效可以更改；更改游戏音效后，DS3 可能会从 USB 短暂断开。</p>
-    <p>水月雨 Dawn Pro 2 的 DAC 页显示 EQ 序号（EQ INDEX）和全局增益（GLOBAL&nbsp;GAIN），仅供查看（解码器会忽略对全局增益的更改）；还显示前置增益（PRE&nbsp;GAIN），自 1.9.9 起，当前启用第 7 或第 9 组 PEQ 时，可以在 -30 至 0&nbsp;dB 之间以 0.1&nbsp;dB 为步进更改，下次写入时它会重新设为配置的前置增益。水月雨 FreeDSP&nbsp;Mini 的 DAC 页显示 EQ 序号和前置增益，仅供查看，同时显示固件版本和解码器中保存的 8 个频段。Kiwi Ears Allegro Mini 的 DAC 页有 EQ 开关（关或开，即 OFF 或 ON）和全局增益（-18 至 +3&nbsp;dB，分级调节）；“按住写入”不会改变这个开关的状态。JCally JM12、Kiwi Ears AD1 和 AD1 Pro 也有这两项，全局增益分 15 级，每级 1.5&nbsp;dB，范围 -18 至 +3&nbsp;dB；在这三款解码器上，写入时如果 EQ 处于关闭状态，会自动把它打开。水月雨 CHU II DSP 也有这两项，自 1.9.9 起可以更改；写入时同样会自动打开 EQ。</p>
-    <p>水月雨 <span class="nb">DUSK-SP</span> 的 DAC 页以按钮列出线材的六个预设：CUSTOM EQ（保存 Contour 写入的内容），以及 DUSK-DEFAULT、DUSK-V、DUSK-HARMAN、DUSK-BASS+ 和 DUSK-DIFFUSE-TILTED。点按后线材会立即切换；下次插上后，它又会播放 DUSK-DEFAULT。水月雨 MAY 的这一行列出 CUSTOM EQ 和五个预设，名称沿用 FreeDSP-Studio 的叫法：STANDARD、BASS HEAD、REFERENCE、NO BASS 和 HARMAN STYLE。在 MAY 上这一行仅供查看，无法在 Contour 中切换到这些预设；由于没有人公开过这些预设的频段，EQ 页面不会为它们显示曲线。</p>
-    <p>飞傲 KA15 和雪漫天 Melody 的 DAC 页底部有“恢复出厂设置”（FACTORY RESET）。“备份并恢复出厂”（SAVE A COPY AND RESET）会先读取你的 USER 存储位、它们的名称和各项设置，保存在手机上，然后重置解码器，并显示有哪些变化。“写回备份”（WRITE THE SAVED COPY BACK）会把存储位和设置恢复回去。重置后，请拔下解码器再重新插上；在 Melody 上，Contour 会一直等你重新插上，没有时间限制，点按“停止等待”（STOP WAITING）即可结束。Tiny A 没有重置按钮，因为它会忽略这条命令。</p>
-  </div>
-</section>
-
-<section class="plain" id="limits">
-  <h2 id="limits-title">参数范围与故障排查</h2>
-  <p class="muted">视频中暂未介绍。</p>
-  <div class="body">
-    <p>Contour 不会让你超出解码器的参数限制，所以你看到的就是它实际播放的效果。除非表中另有说明，所有解码器的 Q 值范围都是 0.1 至 10，频率范围都是 20&nbsp;Hz 至 20&nbsp;kHz。</p>
-    <div class="tw" tabindex="0" role="region" aria-labelledby="limits-title"><table>
-<thead><tr><th>解码器</th><th>频段</th><th>滤波器</th><th>增益（dB）</th><th>前置增益（dB）</th></tr></thead><tbody>
-<tr><td>CrinEar Protocol Micro</td><td>8</td><td>PK、LS、HS（镜像）、LP、HP</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;+6，整数&nbsp;dB</td></tr>
-<tr><td>CrinEar Protocol Max</td><td>10</td><td>PK、LS、HS、LP、HP；搁架滤波器 Q 值最高 8</td><td>-24&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>飞傲 KA15</td><td>10</td><td>PK、LS、HS、LP、HP、BP、AP；搁架滤波器 Q 值最高 7.07</td><td>-12&nbsp;至&nbsp;+12</td><td>-24&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>飞傲 K13 R2R</td><td>10</td><td>PK、LS、HS、LP、HP、BP、AP；峰值滤波器 Q 值最高 7.07</td><td>-24&nbsp;至&nbsp;+12</td><td>-24&nbsp;至&nbsp;+12</td></tr>
-<tr><td>飞傲 JadeAudio JA11</td><td>5</td><td>PK、LS、HS、LP、HP</td><td>-12&nbsp;至&nbsp;+12</td><td>-24&nbsp;至&nbsp;0</td></tr>
-<tr><td>飞傲 JadeAudio JIEZI</td><td>10</td><td>PK、LS、HS、LP、HP、BP、AP；搁架滤波器 Q 值最高 7.07</td><td>-12&nbsp;至&nbsp;+12</td><td>-12&nbsp;至&nbsp;+12，整数&nbsp;dB</td></tr>
-<tr><td>飞傲 Air Link</td><td>10</td><td>PK、LS、HS、LP、HP、AP；Q 值 0.25 至 15.99，峰值滤波器的上限在高频处降低</td><td>-24&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;+6</td></tr>
-<tr><td>雪漫天 Melody</td><td>10</td><td>PK、LS、HS、LP、HP、BP、AP；搁架滤波器 Q 值最高 8</td><td>-24&nbsp;至&nbsp;+12</td><td>-24&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>雪漫天 Tiny A</td><td>10</td><td>PK、LS、HS、LP、HP、BP、AP；搁架滤波器 Q 值最高 7.07</td><td>-12&nbsp;至&nbsp;+12</td><td>-12&nbsp;至&nbsp;+12，整数&nbsp;dB</td></tr>
-<tr><td>雪漫天 RETRO NANO</td><td>10</td><td>PK、LS、HS、LP、HP、AP（AP 仅限 USB）；Q 值 0.25 至 8</td><td>-12&nbsp;至&nbsp;+12</td><td>-12&nbsp;至&nbsp;+12，USB 下为整数&nbsp;dB，蓝牙下步进 0.1&nbsp;dB</td></tr>
-<tr><td>TRN Black Pearl</td><td>10</td><td>PK、LS、HS；搁架滤波器 Q 值最高 8</td><td>-12&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>天使吉米 SPACE II</td><td>10</td><td>PK、LS、HS、LP、HP；搁架滤波器 Q 值最高 7.07</td><td>-12&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>天使吉米 SPACE PRO</td><td>10</td><td>PK、LS、HS；搁架滤波器 Q 值最高 7.07</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>EPZ TP65</td><td>10</td><td>PK、LS、HS</td><td>-10&nbsp;至&nbsp;+10</td><td>只读（0&nbsp;dB）</td></tr>
-<tr><td>AFUL <span class="nb">EMBER-01</span></td><td>10</td><td>PK、LS、HS、LP、HP</td><td>-12&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>NiceHCK Octave</td><td>10</td><td>仅 PK</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>TTGK Technology <span class="nb">Hi-MAX</span></td><td>8</td><td>PK、LS、HS（镜像）</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>Truthear KEYX</td><td>8</td><td>PK、LS、HS、LP、HP（搁架滤波器 Q 值最高 7.07）</td><td>-18&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;0，步进&nbsp;2&nbsp;dB</td></tr>
-<tr><td>LETSHUOER LC01</td><td>10</td><td>PK、LS、HS（搁架滤波器 Q 值最高 7.07）</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>Audiocular Aura PRO</td><td>10</td><td>PK、LS、HS（搁架滤波器 Q 值最高 7.07）</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>Kinera Celest Ruyi Pro</td><td>8</td><td>PK、LS、HS（镜像）</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>Fosi Audio DS3</td><td>32（UAC&nbsp;1.0 下为 8）</td><td>PK、LS、HS、LP、HP、BP、AP、NO、BS（Q 值为 0.1 至 20，峰值滤波器的 Q 值上限取决于增益，搁架滤波器的 Q 值固定为 0.71）</td><td>-30&nbsp;至&nbsp;+30</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>水月雨 Dawn Pro 2</td><td>8</td><td>PK、LS、HS、LP、HP；搁架滤波器 Q 值最高 7.07</td><td>-18&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;0</td></tr>
-<tr><td>水月雨 <span class="nb">Echo-A</span></td><td>8</td><td>PK、LS、HS（镜像）、LP、HP</td><td>-10&nbsp;至&nbsp;+10</td><td>-30&nbsp;至&nbsp;0，整数&nbsp;dB</td></tr>
-<tr><td>水月雨 <span class="nb">DUSK-SP</span></td><td>9</td><td>PK、LS、HS；Q 值 0.2 至 10</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
-<tr><td>水月雨 MAY</td><td>9</td><td>PK、LS、HS；Q 值 0.2 至 10</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
-<tr><td>水月雨 FreeDSP&nbsp;Mini</td><td>8</td><td>PK、LS、HS；增益 12&nbsp;dB 时搁架滤波器 Q 值最高 5.02</td><td>-12&nbsp;至&nbsp;+12</td><td>-30&nbsp;至&nbsp;0（前置增益）</td></tr>
-<tr><td>水月雨 CHU II DSP</td><td>5</td><td>PK、LS、HS；10&nbsp;Hz 至 20&nbsp;kHz；搁架滤波器 -6 至 +6&nbsp;dB，Q 值 0.7 至 1.0</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
-<tr><td>Kiwi Ears Allegro Mini</td><td>5</td><td>仅 PK；40&nbsp;Hz 至 20&nbsp;kHz</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
-<tr><td>Kiwi Ears AD1</td><td>5</td><td>PK、LS、HS；Q 值 0.2 至 10；搁架滤波器 -6 至 +6&nbsp;dB，Q 值 0.7 至 1.0</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
-<tr><td>Kiwi Ears AD1 Pro</td><td>5</td><td>PK、LS、HS；10&nbsp;Hz 至 20&nbsp;kHz；搁架滤波器 -6 至 +6&nbsp;dB，Q 值 0.7 至 1.0</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
-<tr><td>JCally JM12</td><td>5</td><td>PK、LS、HS；Q 值 0.2 至 10；搁架滤波器 -6 至 +6&nbsp;dB，Q 值 0.7 至 1.0</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
-<tr><td>JCally PJ3</td><td>6</td><td>PK、LS、HS；Q 值 0.2 至 10；搁架滤波器 -6 至 +6&nbsp;dB，Q 值 0.7 至 1.0</td><td>-12&nbsp;至&nbsp;+12</td><td>无</td></tr>
-</tbody></table></div>
-    <p class="muted">PK 峰值，LS / HS 低架 / 高架，LP / HP 低通 / 高通，BP 带通，AP 全通，NO 陷波，BS 带阻。</p>
-    <p>Micro、<span class="nb">Echo-A</span>、<span class="nb">Hi-MAX</span> 和 Ruyi Pro 没有真正的高架滤波器，所以 Contour 会写入镜像的低架滤波器加前置增益，得到同样的曲线。Max、KA15、K13 R2R、JA11、JIEZI、Air Link、Melody、Tiny A、RETRO NANO、Black Pearl、SPACE II、TP65、<span class="nb">EMBER-01</span>、Dawn Pro 2、<span class="nb">DUSK-SP</span>、MAY、FreeDSP&nbsp;Mini、CHU II DSP、AD1、AD1 Pro 和 JM12 原生支持搁架滤波器，无需镜像。如果 KA15 在保存后不再响应，请拔下再重新插上。</p>
-    <ul>
-      <li><strong>一直显示“未检测到 DAC”？</strong>不要用转接头或扩展坞，直接重新插上解码器。TRN Black Pearl 只有插着耳机时才会被识别。</li>
-      <li><strong>写入失败？</strong>再按住一次按钮。通常是解码器松动了。</li>
-      <li><strong>“粘贴”是灰色的？</strong>剪贴板里没有 Contour 能识别的 EQ。请重新复制文本。</li>
-    </ul>
-    <p>安装方法和常见问题，请见<a href="/zh/install/">安装页面</a>。</p>
-  </div>
-</section>
-
-<section class="plain" id="next">
-  <h2>接下来</h2>
-  <p class="muted">视频中暂未介绍。</p>
-  <div class="body">
-    <p>其他解码器可能会陆续加入，前提是有人在实际设备上测试确认。Contour 是开源项目：代码在 <a href="https://github.com/Chronosauros/contour">GitHub</a> 上，问题和错误报告请提交到 <a href="https://github.com/Chronosauros/contour/issues">GitHub Issues</a>。</p>
-  </div>
-</section>
-</article>
 </div>
+
+<div class="g-major g-app">
+  <h2 class="g-h2" id="edit-title">把声音调成你喜欢的样子</h2>
+  <div>
+    <div class="g-tasks">
+      <section id="new-profile">
+        <h3>新建自己的配置</h3>
+        <p>在配置库页面，点按最后一个配置下方的 +，选择“平直”（FLAT）。一开始是一条直线，1&nbsp;kHz 处有一个点。每个点控制一个频段，也就是一段频率范围。</p>
+        <a class="at" href="?t=39.317#guide-video" data-t="39.317"><span>视频 0:39</span></a>
+      </section>
+      <section id="bands">
+        <h3>移动点，添加频段</h3>
+        <p>把点往上拖，这部分声音变大；往下拖，声音变小。往左是低音，往右是高音。在图上双指张开或捏合，可以调整所选频段的宽窄。长按空白处，可以再添加一个频段。</p>
+        <a class="at" href="?t=0.0#guide-video" data-t="0.0"><span>视频 0:00</span></a>
+      </section>
+      <section id="filters">
+        <h3>想加低音，用哪种滤波器？</h3>
+        <p>在频段编号下方选择低架（LOW SHELF），把点往上拖，整个低音都会提升。高架（HIGH SHELF）对高音的作用相同。如果人声刺耳，用峰值（PEAK）只压低那一小段。可用的滤波器取决于你的解码器。</p>
+        <a class="at" href="?t=68.567#guide-video" data-t="68.567"><span>视频 1:08</span></a>
+      </section>
+      <section id="band-off">
+        <h3>停用或删除频段</h3>
+        <p>长按图下方的频段编号，可以停用这个频段。再长按一次，它会带着原来的设置恢复。要删除所选频段，点按减号。</p>
+        <p class="g-note">这是 2.0.2 版的新操作。视频 1:30 处显示的是旧菜单。</p>
+      </section>
+    </div>
+    <div class="g-rows">
+      <details id="compare-undo">
+        <summary><h3>撤销修改，包括“清空 EQ”</h3></summary>
+        <div><p>如果误点了“清空 EQ”（CLEAR EQ），点一下左箭头，整条曲线就会回来。</p><p>右箭头可以重做刚才撤销的修改。</p><a class="at" href="?t=141.5#guide-video" data-t="141.5"><span>视频 2:21</span></a></div>
+      </details>
+      <details id="exact-values">
+        <summary><h3>输入精确数值，调整 Q 值</h3></summary>
+        <div><p>点按频率（FREQ）、增益（GAIN）、Q 或前置增益（PREAMP）旁边的数字，就可以直接输入。</p><p>Q 值决定频段的宽窄。Q 值越大，频段越窄，提升或衰减的幅度不变。</p><p>双击一个点，可以让它回到 0&nbsp;dB。</p><a class="at" href="?t=117.333#guide-video" data-t="117.333"><span>视频 1:57</span></a></div>
+      </details>
+      <details id="compare">
+        <summary><h3>用 A/B 对比有无 EQ 的声音</h3></summary>
+        <div><p>只有 CrinEar Protocol Micro 和 Truthear KEYX 有 A/B。它对解码器里当前的配置生效，所以请先写入配置。点按图上的 A/B，就能关闭或打开 EQ。</p><p>有存储位的解码器，可以切换存储位来对比两份 EQ。</p></div>
+      </details>
+    </div>
+  </div>
+    <div class="g-screen" style="--crop:720/690"><img src="/media/melody-edit-2-devices.webp" width="720" height="1464" loading="lazy" alt="EQ 页面上的 WARM 配置：三个频段，选中了频段 1，低架提升了低音（英文界面）"></div>
+</div>
+
+<div class="g-major g-app left">
+  <h2 class="g-h2" id="library-title">导入、找回和备份配置</h2>
+    <div class="g-screen" style="--crop:720/520"><img src="/images/screen-library.webp" width="720" height="1465" loading="lazy" alt="配置库页面：每个配置都有图标、描述和一条小小的 EQ 曲线（英文界面）"></div>
+  <div>
+    <div class="g-tasks">
+      <section id="import">
+        <h3>从 AutoEQ 或 squig.link 导入 EQ</h3>
+        <p>在配置库页面点按 +。AutoEQ 或 squig.link 的 .txt 文件（<a href="/autoeq-to-dongle/" hreflang="en">获取方法，英文</a>）选“打开文件”（OPEN FILE），复制的文本选“粘贴”（PASTE）。如果解码器支持的频段更少，写入时 Contour 会让曲线适应可用的频段数。</p>
+        <a class="at" href="?t=216.583#guide-video" data-t="216.583"><span>视频 3:36</span></a>
+      </section>
+      <section id="saved">
+        <h3>编辑副本，保留原来的配置</h3>
+        <p>想给另一副耳机把低音调小一点？长按配置卡片，选择“创建副本”（DUPLICATE）。选中的仍然是原来的配置，所以修改之前，请先打开它下面的副本。</p>
+        <a class="at" href="?t=168.4#guide-video" data-t="168.4"><span>视频 2:48</span></a>
+      </section>
+      <section id="organise">
+        <h3>删除配置，或把它找回来</h3>
+        <p>不小心滑掉了一个配置？趁提示还在，点按“撤销”（UNDO）。之后也可以打开配置下方的“已删除”（DELETED），点按想找回的配置。要删除配置，把卡片向左或向右轻轻滑动，再点按“删除”（DELETE），或者一直滑到底。“全部清空”（ERASE ALL）会永久删除“已删除”里的所有配置。</p>
+        <a class="at" href="?t=188.133#guide-video" data-t="188.133"><span>视频 3:08</span></a>
+      </section>
+      <section id="backup">
+        <h3>备份配置，或换新手机</h3>
+        <p>在旧手机上，点按配置下方的“备份配置库”（BACKUP），选择文件的保存位置。“已删除”里的配置也包含在内。把文件复制到新手机，在新手机的配置库页面点按 +，选择“从备份恢复”（RESTORE FROM BACKUP），打开这个文件。卸载 Contour 会删除你的配置，所以卸载前也请先备份。更新不会影响配置。</p>
+        <a class="at" href="?t=263.6#guide-video" data-t="263.6"><span>视频 4:23</span></a>
+      </section>
+    </div>
+    <div class="g-rows">
+      <details id="from-dac">
+        <summary><h3>保留解码器里现在的 EQ</h3></summary>
+        <div><p>如果解码器有存储位，先选中 EQ 要保留的那个存储位。</p><p>保持解码器连接，在配置库页面点按 +，选择“从 DAC 导入”（FROM DAC）。手机上会多出一个新配置。部分数值可能会略有取整。</p><p>Contour 会打开这份副本。准备写入另一个配置时，请回到配置库页面，先点按那个配置。</p></div>
+      </details>
+      <details id="library-more">
+        <summary><h3>从备份恢复时会发生什么？</h3></summary>
+        <div><p>如果备份之后修改过某个配置，恢复时 Contour 会保留修改后的配置，并把之前的版本另外添加进来。</p><p>备份之后删除的配置，可能会重新出现在配置库里。备份时就在“已删除”里的配置，会回到“已删除”。</p><a class="at" href="?t=280.25#guide-video" data-t="280.25"><span>视频 4:40</span></a></div>
+      </details>
+      <details id="name-and-icon">
+        <summary><h3>给配置起名字、选图标</h3></summary>
+        <div><p>在配置库页面长按配置卡片，或在 EQ 页面点按配置名称，就可以改名和选择图标。</p><p>在“耳机”（HEADPHONES）一栏，可以加一句描述，例如“现场爵士”。</p></div>
+      </details>
+      <details id="search">
+        <summary><h3>按名称或描述搜索</h3></summary>
+        <div><p>配置达到 30 个后，配置库页面顶部会出现搜索框。输入“爵士”，就能找到名称或描述中有这个词的配置。</p><a class="at" href="?t=315.767#guide-video" data-t="315.767"><span>视频 5:15</span></a></div>
+      </details>
+      <details id="share">
+        <summary><h3>分享一个配置，或保存为 .txt 文件</h3></summary>
+        <div><p>长按配置卡片，选择“分享”（SHARE），把它以文本形式发送到其他应用。要保存为文件，选择“保存为 .txt”（SAVE .TXT）。</p><a class="at" href="?t=247.467#guide-video" data-t="247.467"><span>视频 4:07</span></a></div>
+      </details>
+      <details id="reorder">
+        <summary><h3>调整配置的顺序</h3></summary>
+        <div><p>点按卡片下方的“调整配置顺序”（REORDER PROFILES），把配置拖到想要的位置。</p></div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<div class="g-minor" id="dac-page">
+  <h2 class="g-h3">解码器自身的音量、声道平衡、增益和数字滤波器</h2>
+  <p>DAC 页控制的是解码器自身的设置，能调整哪些取决于型号。如果觉得一边的声音更大，可以试着调整声道平衡。<a href="#models">查看你的解码器有哪些设置</a>。</p>
+</div>
+
+<div class="g-minor g-help">
+  <h2 class="g-h3" id="help-title">遇到问题时</h2>
+  <div class="g-rows">
+      <details id="usb">
+        <summary><h3>显示“未检测到 DAC”（NO DAC）或“点击连接”（TAP TO CONNECT）</h3></summary>
+        <div><p>显示“未检测到 DAC”时，拔下解码器，再直接插到手机上。显示“点击连接”时，点按它并允许 USB 访问。</p><p>还是连不上？<a href="/zh/install/#no-dac">看看其他解决办法</a>。</p></div>
+      </details>
+      <details id="no-change">
+        <summary><h3>写入了配置，声音却没有变化</h3></summary>
+        <div><p>确认按钮上显示“已写入 DAC · 可安全拔出”。如果解码器有存储位，还要确认当前选中的就是刚才写入的那一个。</p><p>有些解码器的 DAC 页里有 EQ 开关，请确认它已打开。</p><p>水月雨（Moondrop）Dawn Pro 2 和 DUSK-SP 每次插上后还需要多做一步。<a href="/zh/install/#no-change">查看方法</a>。</p></div>
+      </details>
+      <details id="preamp">
+        <summary><h3>加了低音，为什么整体声音变小了？</h3></summary>
+        <div><p>前置增益设为“自动”（AUTO）时，Contour 会降低整个配置的音量，给增加的低音留出空间。</p><p>把手机音量调高就可以了。</p></div>
+      </details>
+      <details id="limits">
+        <summary><h3>显示“无法写入”（SEND BLOCKED）</h3></summary>
+        <div><span id="limits-title"></span><p>控件下方的提示会告诉你，哪个数值超出了解码器的支持范围。<a href="#models">查看你的型号的参数范围</a>，修改后再写入。</p></div>
+      </details>
+      <details id="next">
+        <summary><h3>显示“NEW DAC”（新解码器）</h3></summary>
+        <div><span id="add-a-dac"></span><p>Contour 还不认识你的型号。在配置库页面点按“ADD”（添加）。我没有测试过你的解码器，所以点按“TEST EQ”（测试 EQ）之前，请先调低音量。</p><p>也可以<a href="/add/" hreflang="en">在电脑上检查解码器</a>（英文）。</p></div>
+      </details>
+      <details id="service">
+        <summary><h3>我用的是哪个版本的 Contour？</h3></summary>
+        <div><p>版本号在配置库页面最底部，“关于 · 隐私 · 开源许可”（ABOUT · PRIVACY · LICENCES）旁边。</p></div>
+      </details>
+  </div>
+  <p>问题还没解决？可以在 <a href="https://discord.gg/msgvnUG7js">Discord</a> 或 <a href="https://github.com/Chronosauros/contour/issues">GitHub Issues</a> 上问我。</p>
+</div>
+
+<details class="models" id="models">
+  <summary><h2 class="g-h3">查找你的解码器</h2><p>共 33 款，可以查看 EQ 参数范围、滤波器和设置（英文）。</p></summary>
+  <ul>
+      <li><a href="/devices/aful-ember-01/">AFUL <span class="nb">EMBER-01</span></a></li>
+      <li><a href="/devices/audiocular-aura-pro/">Audiocular Aura PRO</a></li>
+      <li><a href="/devices/crinear-protocol-max/">CrinEar Protocol Max</a></li>
+      <li><a href="/devices/crinear-protocol-micro/">CrinEar Protocol Micro</a></li>
+      <li><a href="/devices/epz-tp65/">EPZ TP65</a></li>
+      <li><a href="/devices/fiio-air-link/">飞傲&nbsp;Air&nbsp;Link</a></li>
+      <li><a href="/devices/fiio-ja11/">飞傲 JadeAudio JA11</a></li>
+      <li><a href="/devices/fiio-jiezi/">飞傲 JadeAudio JIEZI</a></li>
+      <li><a href="/devices/fiio-k13-r2r/">飞傲 K13 R2R</a></li>
+      <li><a href="/devices/fiio-ka15/">飞傲 KA15</a></li>
+      <li><a href="/devices/fosi-audio-ds3/">Fosi Audio DS3</a></li>
+      <li><a href="/devices/jcally-jm12/">JCally JM12</a></li>
+      <li><a href="/devices/jcally-pj3/">JCally PJ3</a></li>
+      <li><a href="/devices/kinera-celest-ruyi-pro/">Kinera Celest Ruyi Pro</a></li>
+      <li><a href="/devices/kiwi-ears-ad1/">Kiwi Ears AD1</a></li>
+      <li><a href="/devices/kiwi-ears-ad1-pro/">Kiwi Ears AD1 Pro</a></li>
+      <li><a href="/devices/kiwi-ears-allegro-mini/">Kiwi Ears Allegro Mini</a></li>
+      <li><a href="/devices/letshuoer-lc01/">LETSHUOER LC01</a></li>
+      <li><a href="/devices/moondrop-chu-ii-dsp/">水月雨 CHU II DSP</a></li>
+      <li><a href="/devices/moondrop-dawn-pro-2/">水月雨 Dawn Pro 2</a></li>
+      <li><a href="/devices/moondrop-dusk/">水月雨 <span class="nb">DUSK-SP</span></a></li>
+      <li><a href="/devices/moondrop-echo-a/">水月雨 <span class="nb">Echo-A</span></a></li>
+      <li><a href="/devices/moondrop-freedsp-mini/">水月雨 FreeDSP&nbsp;Mini</a></li>
+      <li><a href="/devices/moondrop-may/">水月雨 MAY</a></li>
+      <li><a href="/devices/nicehck-octave/">NiceHCK Octave</a></li>
+      <li><a href="/devices/snowsky-melody/">雪漫天 Melody</a></li>
+      <li><a href="/devices/snowsky-retro-nano/">雪漫天 RETRO NANO</a></li>
+      <li><a href="/devices/snowsky-tiny-a/">雪漫天 Tiny A</a></li>
+      <li><a href="/devices/tanchjim-space-ii/">天使吉米 SPACE II</a></li>
+      <li><a href="/devices/tanchjim-space-pro/">天使吉米 SPACE PRO</a></li>
+      <li><a href="/devices/trn-black-pearl/">TRN Black Pearl</a></li>
+      <li><a href="/devices/truthear-keyx/">Truthear KEYX</a></li>
+      <li><a href="/devices/hi-max/">TTGK Technology <span class="nb">Hi-MAX</span></a></li>
+    </ul>
+</details>
+</section>
 </main>
 <footer><div class="wrap">
 <a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · 查看更多： www.soundblooms.com">
@@ -524,60 +562,82 @@ html:lang(zh) .prose #limits th{white-space:nowrap;letter-spacing:normal}
 <small>Contour EQ · Apache 2.0 <a href="/zh/privacy/">隐私</a><a href="https://github.com/Chronosauros/contour/blob/main/THIRD_PARTY_NOTICES.md">致谢</a></small>
 </div></footer>
 <script>
-(function(){
-  "use strict";
-  var video = document.getElementById("guide-video");
-  if (!video) return;
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  /* ---- chapter starts, from the chapter list ---- */
-  var links = Array.prototype.slice.call(document.querySelectorAll("nav.chapters a[data-t]"));
-  var starts = links.map(function(a){ return Number(a.getAttribute("data-t")); });
-
-  /* ---- seek, play, scroll to the film ---- */
-  function seek(t){
-    var go = function(){
-      try { video.currentTime = t; } catch(e){}
-      try { var p = video.play(); if (p && p.catch) p.catch(function(){}); } catch(e){}
-    };
-    if (video.readyState >= 1) go();
-    else {
-      video.addEventListener("loadedmetadata", go, { once: true });
-      video.preload = "metadata"; /* the page itself loads nothing of the video */
-      try { video.load(); } catch(e){}
+(() => {
+  const film = document.getElementById("guide-video");
+  const elapsed = document.getElementById("elapsed");
+  const list = document.querySelector(".chapters ol");
+  const chapters = Array.from(list.querySelectorAll("a[data-t]"));
+  const starts = chapters.map(link => Number(link.dataset.t));
+  let current;
+  function update() {
+    const now = film.ended ? Number(film.dataset.duration) : film.currentTime;
+    const seconds = Math.floor(now);
+    const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    if (elapsed.textContent !== clock) elapsed.textContent = clock;
+    let index = starts.length - 1;
+    while (index >= 0 && starts[index] > now) index--;
+    const active = chapters[index];
+    if (active === current) return;
+    if (current) current.removeAttribute("aria-current");
+    current = active;
+    if (!current) return;
+    current.setAttribute("aria-current", "true");
+    // Follow playback inside the chapter list, without moving the page or keyboard focus.
+    if (list.contains(document.activeElement) && document.activeElement.matches(":focus-visible") && document.activeElement !== active) return;
+    const panel = list.getBoundingClientRect();
+    const row = active.getBoundingClientRect();
+    if (row.top < panel.top || row.bottom > panel.bottom) {
+      list.scrollTop += row.top - panel.top - (panel.height - row.height) / 2;
     }
-    video.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
   }
-  document.addEventListener("click", function(e){
-    if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var a = e.target.closest && e.target.closest("a[data-t]");
-    if (!a) return;
-    e.preventDefault();
-    seek(Number(a.getAttribute("data-t")));
-  });
-
-  /* ---- mark the chapter that is playing ---- */
-  var current = -1;
-  function mark(){
-    var t = video.currentTime, idx = 0, i;
-    for (i = 0; i < starts.length; i++) { if (starts[i] <= t + 0.05) idx = i; }
-    if (idx === current) return;
-    current = idx;
-    links.forEach(function(a, n){
-      if (n === idx) a.setAttribute("aria-current", "true");
-      else a.removeAttribute("aria-current");
-    });
+  function cue(time) {
+    // Before metadata arrives, currentTime sets the default playback start position.
+    film.currentTime = time;
+    update();
   }
-  video.addEventListener("timeupdate", function(){ if (!video.paused || video.currentTime > 0) mark(); });
-  video.addEventListener("seeked", function(){ if (video.currentTime > 0) mark(); });
-
-  /* ---- links to a moment of the video: ?t=seconds ---- */
-  var start = Number(new URLSearchParams(location.search).get("t"));
-  if (start > 0 && start < Number(video.getAttribute("data-duration"))) {
-    /* Before the metadata arrives this sets where playback starts. */
-    try { video.currentTime = start; } catch(e){}
-    mark();
+  function fromHash() {
+    const link = chapters.find(item => item.hash === location.hash);
+    if (link) cue(Number(link.dataset.t));
+    const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    const fold = target && target.closest("details:not([open])");
+    if (fold) {
+      fold.open = true;
+      target.scrollIntoView();
+    }
   }
+  window.addEventListener("hashchange", fromHash);
+  // timeupdate alone can lag a fractional cut by several frames.
+  if (film.requestVideoFrameCallback) {
+    let pending;
+    function follow() {
+      update();
+      pending = film.requestVideoFrameCallback(follow);
+    }
+    film.addEventListener("play", follow);
+    film.addEventListener("pause", () => film.cancelVideoFrameCallback(pending));
+  }
+  film.addEventListener("timeupdate", update);
+  film.addEventListener("ended", update);
+  film.addEventListener("seeked", update);
+  document.querySelectorAll(".film a[data-t], .at").forEach(link => link.addEventListener("click", event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || film.error) return;
+    event.preventDefault();
+    cue(Number(link.dataset.t));
+    film.play().catch(() => { /* Native controls remain available. */ });
+    const bounds = film.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      film.scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+    }
+  }));
+  // Clip URLs point at the player. Older fragment links still open their text tips.
+  const start = new URLSearchParams(location.search).get("t");
+  if (start && (!location.hash || location.hash === "#guide-video") &&
+      Number(start) >= 0 && Number(start) < Number(film.dataset.duration)) {
+    cue(Number(start));
+  } else {
+    fromHash();
+  }
+  update();
 })();
 </script>
 </body>
