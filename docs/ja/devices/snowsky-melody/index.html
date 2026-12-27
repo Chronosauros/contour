@@ -38,7 +38,9 @@
 <script defer src="/shared/dac-badges.js"></script>
 <script defer src="/shared/site.js"></script>
 <script defer src="/install/contact.js"></script>
-<script defer src="/devices/demo.js"></script>
+<link rel="stylesheet" href="/shared/film-stage.css">
+<script id="film-data" type="application/json">{"melody":{"legend":true,"length":38.0,"wave":[{"t":0,"phone":"warm","dac":"flat"}],"edit":[{"t0":2.7,"t1":3.24,"f0":105,"f1":105,"g0":4.5,"g1":10},{"undo":true,"t0":10.7,"t1":10.7,"f0":105,"f1":105,"g0":10,"g1":4.5},{"t0":16.4,"t1":16.72,"f0":105,"f1":105,"g0":4.5,"g1":6.9}],"focus":[{"t0":9.8,"t1":11.75,"on":"undo"},{"t0":15.0,"t1":20.4,"on":"preamp"},{"t0":21.3,"t1":24.45,"on":"middleSlot"},{"t0":24.75,"t1":27.05,"on":"send"},{"t0":30.6,"t1":33.6,"on":"middleSlot"}],"read":[30.35,31.65],"apps":34.2,"send":[[27.27,0.052],[27.47,0.066],[27.67,0.107],[27.87,0.141],[28.07,0.19],[28.27,0.224],[28.47,0.266],[28.67,0.307],[28.87,0.348],[29.07,0.39],[29.27,0.424],[29.47,0.466],[29.67,0.507],[29.87,0.548],[30.07,0.59],[30.27,0.624],[30.47,0.666],[30.67,0.707],[30.87,0.741],[31.07,0.783],[31.27,0.824],[31.47,0.866],[31.67,0.907],[31.72,1]],"title":"低音を少し足す","subtitle":"SnowSky Melody に書き込む前に、変更を試せます。","description":"低音を上げるとプリアンプが下がる理由と、編集した EQ がスマホのすべてのアプリに効くまでの流れ。","chapters":[{"t":0.0,"label":"低音を上げる"},{"t":8.5,"label":"直前の変更を元に戻す"},{"t":13.1,"label":"低音のために余裕をつくる"},{"t":21.0,"label":"FLAT を WARM に置き換え"},{"t":31.75,"label":"すべてのアプリに同じ EQ"}],"src":"/media/film-melody-2.mp4","poster":"/media/film-melody-2.webp","vtt":"/media/film-melody-2-ja.vtt","lang":"ja","note":"音声と画面は英語、日本語字幕付き","text":{"chapters":"動画のチャプター","play":"再生","pause":"一時停止","again":"もう一度再生","close":"閉じる","sound":"音声","captions":"字幕","onPhone":"スマホ","fromLibrary":"ライブラリの WARM","bass":"低音","voice":"声","treble":"高音","ds3":"DS3","melody":"Melody","note":"音声と画面は英語、日本語字幕付き","pearl":"Black Pearl","micro":"Micro","clock":"実測時間|長押しから書き込み完了まで","pairPhone":"自分の EQ：10 バンド","pairDac":"Micro：8 バンド","gap":"最大差"},"gear":[{"t":0,"src":"/media/home-melody.webp","alt":"SnowSky Melody","tag":"Melody","aim":[0.345,0.259]}]}}</script>
+<script defer src="/shared/film-stage.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -232,17 +234,14 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">SnowSky Melody で録画（英語画面）</div><div class="phone" id="switch">
-<img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="Contour の WARM 編集画面（英語）。変更を元に戻すと、ローシェルフは 105 Hz、+4.5 dB に戻ります。SnowSky Melody では ORIGIN が選択されたままです。" width="720" height="1464">
-<video hidden muted playsinline preload="none" aria-label="SnowSky Melody を接続した Pixel 9 Pro での Contour の画面録画（英語）。WARM を開き、点 1 を上にドラッグすると、AUTO でプリアンプが下がります。最後に変更を元に戻します。Melody では ORIGIN が選択されたままです。" src="/media/melody-edit-2-devices.mp4"></video>
+<div class="phone" id="switch">
+<img id="app" src="/media/film-melody-2.webp" fetchpriority="high" alt="Contour で SnowSky Melody を使っている画面" width="720" height="1480">
 </div>
-<div class="demo"><noscript><a class="link" href="/media/melody-edit-2-devices.mp4">EQ の編集を見る</a></noscript>
-<span class="step" hidden aria-live="polite" data-pick="ライブラリで WARM を選ぶ" data-edit="点 1 を上にドラッグ" data-auto="AUTO でプリアンプが −11 dB に" data-undo="変更を元に戻す"></span>
-<button id="play" hidden data-start="EQ の編集を見る" data-stop="デモを停止"><svg viewBox="0 0 16 16" fill="currentColor" width="13" height="13"><path d="M3 1 15 8 3 15Z"/></svg><span>EQ の編集を見る</span></button><span class="time">9 秒</span>
-<a id="clip-fallback" hidden href="/ja/guide/">動画ガイドを見る（英語）</a>
-</div>
+<div class="demo" id="video"><noscript><a class="link" href="/media/film-melody-2.mp4">低音の上げ方を見る</a></noscript>
+<button id="play" type="button" data-film="melody" aria-controls="film-melody" aria-expanded="false" data-hide="録画を閉じる"><i><svg viewBox="0 0 12 14" width="12" height="14" fill="currentColor" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg></i><span>低音の上げ方を見る</span></button><span class="time">38 秒</span></div>
 </div>
   </div>
+<div class="wrap film-place"><div id="film-melody" hidden></div></div>
 </header>
 <div class="wrap">
 <section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">

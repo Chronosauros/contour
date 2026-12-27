@@ -121,8 +121,8 @@ const classic=(root,D)=>{
  const idle=()=>root.classList.toggle('waits',v.paused&&v.currentTime<.05);for(const e of ['play','pause','seeked','loadeddata'])v.addEventListener(e,idle);
  const wake=pulse(root,()=>v,draw,calm.matches?0:30);
  const tr=v.textTracks[0];tr.mode='hidden';const cue=()=>{cap.textContent=[...(tr.activeCues??[])].map(c=>c.text).join(' ')};tr.addEventListener('cuechange',cue);
- const play=()=>{if(v.error)v.load();if(v.ended)v.currentTime=0;return v.play().catch(()=>{pp.textContent=T.play;idle()})};
- v.addEventListener('play',()=>{pp.textContent=T.pause;wake()});v.addEventListener('pause',()=>{pp.textContent=v.ended?T.again:T.play});v.addEventListener('seeked',draw);
+ const play=()=>{if(v.error)v.load();if(v.ended)v.currentTime=0;return v.play().catch(()=>{pp.textContent=T.play;pp.classList.remove('on');idle()})};
+ v.addEventListener('play',()=>{pp.textContent=T.pause;pp.classList.add('on');wake()});v.addEventListener('pause',()=>{pp.textContent=v.ended?T.again:T.play;pp.classList.remove('on')});v.addEventListener('seeked',draw);
  pp.onclick=phone.onclick=()=>v.paused?play():v.pause();
  q('.cf-snd').onclick=e=>{v.muted=!v.muted;e.currentTarget.setAttribute('aria-pressed',!v.muted)};q('.cf-cc').onclick=e=>{const off=root.classList.toggle('nocap');e.currentTarget.setAttribute('aria-pressed',!off)};
  steps.forEach((b,i)=>b.onclick=()=>{v.currentTime=D.chapters[i].t+.01;play()});

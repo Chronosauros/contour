@@ -37,7 +37,9 @@
 <script defer src="/shared/dac-badges.js"></script>
 <script defer src="/shared/site.js"></script>
 <script defer src="/install/contact.js"></script>
-<script defer src="/devices/demo.js"></script>
+<link rel="stylesheet" href="/shared/film-stage.css">
+<script id="film-data" type="application/json">{"melody":{"legend":true,"length":38.0,"wave":[{"t":0,"phone":"warm","dac":"flat"}],"edit":[{"t0":2.7,"t1":3.24,"f0":105,"f1":105,"g0":4.5,"g1":10},{"undo":true,"t0":10.7,"t1":10.7,"f0":105,"f1":105,"g0":10,"g1":4.5},{"t0":16.4,"t1":16.72,"f0":105,"f1":105,"g0":4.5,"g1":6.9}],"focus":[{"t0":9.8,"t1":11.75,"on":"undo"},{"t0":15.0,"t1":20.4,"on":"preamp"},{"t0":21.3,"t1":24.45,"on":"middleSlot"},{"t0":24.75,"t1":27.05,"on":"send"},{"t0":30.6,"t1":33.6,"on":"middleSlot"}],"read":[30.35,31.65],"apps":34.2,"send":[[27.27,0.052],[27.47,0.066],[27.67,0.107],[27.87,0.141],[28.07,0.19],[28.27,0.224],[28.47,0.266],[28.67,0.307],[28.87,0.348],[29.07,0.39],[29.27,0.424],[29.47,0.466],[29.67,0.507],[29.87,0.548],[30.07,0.59],[30.27,0.624],[30.47,0.666],[30.67,0.707],[30.87,0.741],[31.07,0.783],[31.27,0.824],[31.47,0.866],[31.67,0.907],[31.72,1]],"title":"How I add a little bass","subtitle":"Try a change before you send it to the SnowSky Melody.","description":"See why the preamp drops as the bass rises and how one edit reaches every app.","chapters":[{"t":0.0,"label":"Boost the bass"},{"t":8.5,"label":"Undo the last change"},{"t":13.1,"label":"Make room for extra bass"},{"t":21.0,"label":"Replace FLAT with WARM"},{"t":31.75,"label":"One EQ for every app"}],"src":"/media/film-melody-2.mp4","poster":"/media/film-melody-2.webp","vtt":"/media/film-melody-2.vtt","lang":"en","note":"Recorded on a Pixel 9 Pro","text":{"chapters":"Chapters","play":"Play","pause":"Pause","again":"Play again","close":"Close","sound":"Sound","captions":"Captions","onPhone":"On the phone","fromLibrary":"WARM, from your Library","bass":"Bass","voice":"Voices","treble":"Treble","ds3":"On the DS3","melody":"On the Melody","note":"Recorded on a Pixel 9 Pro","pearl":"On the Black Pearl","micro":"On the Micro","clock":"Real time|from hold to ON DAC","pairPhone":"My EQ, 10 bands","pairDac":"On the Micro, 8 bands","gap":"max difference"},"gear":[{"t":0,"src":"/media/home-melody.webp","alt":"SnowSky Melody","tag":"On the Melody","aim":[0.345,0.259]}]}}</script>
+<script defer src="/shared/film-stage.js"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -231,17 +233,14 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
 </g>
 <g fill="var(--accent)"><circle cx="209" cy="102" r="10"/><circle cx="765" cy="169" r="10"/></g>
 </svg>
-<div class="example">Recorded with a SnowSky Melody</div><div class="phone" id="switch">
-<img id="app" src="/media/melody-edit-2-devices.webp" fetchpriority="high" alt="WARM in the Contour editor after Undo. The low shelf is back at 105 Hz and +4.5 dB. ORIGIN remains active on the SnowSky Melody." width="720" height="1464">
-<video hidden muted playsinline preload="none" aria-label="Contour on a Pixel 9 Pro with a SnowSky Melody. Open WARM, drag the first point up, watch AUTO lower the preamp and undo the change. ORIGIN stays active on the Melody." src="/media/melody-edit-2-devices.mp4"></video>
+<div class="phone" id="switch">
+<img id="app" src="/media/film-melody-2.webp" fetchpriority="high" alt="SnowSky Melody in Contour" width="720" height="1480">
 </div>
-<div class="demo"><noscript><a class="link" href="/media/melody-edit-2-devices.mp4">Watch an EQ edit</a></noscript>
-<span class="step" hidden aria-live="polite" data-pick="Pick WARM from Library" data-edit="Drag point 1 up" data-auto="AUTO lowers the preamp to −11 dB" data-undo="Undo the change"></span>
-<button id="play" hidden data-start="Watch an EQ edit" data-stop="Stop demo"><svg viewBox="0 0 16 16" fill="currentColor" width="13" height="13"><path d="M3 1 15 8 3 15Z"/></svg><span>Watch an EQ edit</span></button><span class="time">9 sec</span>
-<a id="clip-fallback" hidden href="/guide/">See the video guide</a>
-</div>
+<div class="demo" id="video"><noscript><a class="link" href="/media/film-melody-2.mp4">See how I boost the bass</a></noscript>
+<button id="play" type="button" data-film="melody" aria-controls="film-melody" aria-expanded="false" data-hide="Hide the recording"><i><svg viewBox="0 0 12 14" width="12" height="14" fill="currentColor" aria-hidden="true"><path d="M1 1L11 7 1 13Z"/></svg></i><span>See how I boost the bass</span></button><span class="time">38 sec</span></div>
 </div>
   </div>
+<div class="wrap film-place"><div id="film-melody" hidden></div></div>
 </header>
 <div class="wrap">
 <section id="ranges" class="v-minor v-first" aria-labelledby="ranges-h">
