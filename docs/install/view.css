@@ -1,0 +1,142 @@
+/* Body of the English install page. Loads after install.css; the scale is that of the device pages (docs/devices/device.css, .view). */
+.iv{--note:15px}
+.iv h1{font-size:clamp(38px,3.95vw,58px);margin:0 0 18px;line-height:1.04}
+.iv-h2{font-size:clamp(30px,3.3vw,46px);max-width:22ch}
+.iv :is(.iv-h3,#dv-help-h,#community-title,#support-title){font-size:clamp(24px,2.2vw,30px);line-height:1.12;letter-spacing:-.03em}
+.iv h3{font-size:21px;font-weight:620;line-height:1.28;letter-spacing:-.018em}
+.iv h4{margin:24px 0 6px;font-size:17px;font-weight:650;line-height:1.35}
+.iv :is(.iv-note,.iv-peek,.iv-more,.iv-ver,.iv-after){font-size:var(--note);line-height:1.5;color:var(--dim)}
+.iv .link{font-weight:600;color:var(--ink)}
+
+/* First screen: one paragraph, the button and the way to help. */
+.iv-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:5%;padding:clamp(40px,4.4vw,68px) 0}
+.iv .purpose{max-width:44ch}
+.iv .actions{margin:26px 0 0}
+.iv .waves{top:42%}
+
+.iv .iv-list{padding:clamp(32px,3.6vw,52px) 0 clamp(34px,3.6vw,52px)}
+.iv .section-title{align-items:end}
+.iv-list .iv-h2{max-width:none}
+.iv .section-title>div:first-child{flex:1 1 420px;min-width:0}
+.iv .section-title>div:first-child>p{font-size:17px;line-height:1.5;max-width:none}
+.iv .table-tools{margin:26px 0 0}
+.iv .mark-key{margin:20px 0 14px}
+.iv .empty-state .link{margin-left:14px}
+.iv .dv-table tr{grid-template-columns:minmax(0,1fr) 160px 354px 96px minmax(0,.86fr);column-gap:22px}
+.iv .dv-leg{align-items:end;font-size:12px;font-weight:600;line-height:1.2;gap:4px;white-space:nowrap;overflow-wrap:normal}
+.iv .dv-leg span{min-width:0;display:grid;justify-content:center}
+.iv .dv-row .dv-filt{gap:4px}
+.iv .dv-table .dv-mn{text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:var(--wave);text-underline-offset:4px}
+.iv .dv-row:hover .dv-mn{text-decoration-color:currentColor}
+/* Only the bands a DAC has, as on the device pages: five of ten read like a poor score. */
+.iv .dv-bars i:not(.on){visibility:hidden}
+.iv .dv-row .dv-g:not(.on){opacity:.62}
+.iv-words{display:none}
+.iv-after{display:flex;align-items:center;gap:20px 44px;margin-top:26px}
+.iv-after .btn{flex:none}
+.iv-after p+p{margin-top:6px}
+.iv .dv-soon{margin:0;font-size:inherit}
+.iv .dv-soon span{margin-right:14px}
+
+.iv-major,.iv-minor{border-top:1px solid var(--line)}
+.iv-major{padding:clamp(56px,6.2vw,92px) 0}
+.iv-minor,.iv .dv-help{padding:clamp(40px,4.2vw,60px) 0}
+/* The steps beside the screen they talk about. */
+.iv-first{display:grid;grid-template:auto 1fr/minmax(0,1fr) minmax(0,.72fr);gap:34px 7%;align-items:start;margin-top:34px}
+.iv-steps{list-style:none;margin:0;padding:0;display:grid;gap:30px;max-width:60ch}
+.iv-app{grid-area:1/2/3/3;justify-self:center;width:clamp(211px,18vw,252px);overflow:hidden;border:7px solid #121110;border-radius:29px;background:#121110;box-shadow:0 28px 40px -17px #1f12085c,0 6px 12px #29180a20,0 0 0 1px #8f8984}
+.iv-steps h3{margin-bottom:6px}
+.iv-steps p:not(.iv-note){font-size:17px;line-height:1.55;color:var(--dim)}
+.iv-steps .iv-note{margin-top:8px}
+.iv-app img{display:block;width:100%;height:auto}
+.iv-more{max-width:60ch}
+.iv-more a{display:inline-block;margin:10px 20px 0 0}
+
+.iv-split{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:6%;align-items:start}
+.iv-split>div:first-child>p{margin-top:16px;max-width:34ch}
+#troubleshooting{grid-template-rows:auto 1fr;row-gap:16px}
+#troubleshooting .groups{grid-area:1/2/3/3}
+.iv-stuck{font-size:17px;line-height:1.55;color:var(--dim)}
+.iv-minor.iv-split>div:first-child>p:not(.iv-ver){font-size:17px;line-height:1.55;color:var(--dim)}
+.iv .iv-ver{display:flex;flex-wrap:wrap;gap:0 12px}
+.iv .grp summary{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:18px 0;gap:3px 22px}
+.iv .grp:first-child summary{padding-top:4px}
+.iv .grp summary::after{content:"+";grid-area:1/2;font-size:26px;line-height:1;align-self:center}
+.iv .grp:has(.iv-peek) summary::after{grid-row:1/3}
+.iv .grp[open] summary::after{content:"−";color:var(--accent)}
+.iv .grp h3{font-size:19px}
+.iv .grp-body{padding:0 0 26px;max-width:66ch;font-size:17px;line-height:1.55;color:var(--dim)}
+.iv .grp-body :is(h4,b,strong,.val,.lbl,.btn-primary){color:var(--ink)}
+.iv .grp-body .btn{color:var(--cta);margin:18px 0 14px}
+.iv .grp-body a:not(.btn){color:var(--ink);font-weight:550}
+.iv .legal{margin:0 0 44px;max-width:none}
+
+@media(max-width:1200px){
+  .iv .dv-table tr{grid-template-columns:minmax(0,1fr) 139px 320px 92px minmax(0,.8fr);column-gap:16px}
+  .iv .dv-leg{font-size:11px}
+}
+@media(max-width:1080px){
+  .iv .dv-table tr{grid-template-columns:minmax(0,1fr) 141px 320px 92px;column-gap:16px}
+  .iv .dv-table .dv-h-set{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .iv .dv-table .dv-set{grid-column:1/-1;font-size:14px}
+  .iv .dv-table .dv-set.empty{display:none}
+  .iv .dv-pre{display:inline}
+}
+/* Phone and small tablet: the name, the bands with the space for EQs, the filter types in words. */
+@media(max-width:940px){
+  .iv .dv-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .iv .dv-well{border-radius:19px;padding:4px 9px}
+  .iv .dv-table .dv-row{grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;padding:6px 8px 12px;min-height:0}
+  .iv .dv-table .dv-name{grid-column:1/-1;margin-right:-6px}
+  .iv .dv-link{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
+  .iv .dv-brand{display:inline;font-size:15px;margin:0}
+  .iv .dv-model{font-size:19px}
+  .iv .dv-table .dv-bands{gap:4px;font-size:15px;align-self:center}
+  .iv .dv-n{min-width:auto;font-size:15px}
+  .iv .dv-bars{margin-right:6px;grid-auto-columns:5px;column-gap:5px;width:95px}
+  .iv .dv-bars.dense{grid-auto-columns:2px;column-gap:1px}
+  .iv .dv-bars i{height:12px}
+  .iv .dv-table .dv-w{display:inline}
+  .iv .dv-table .dv-mem{text-align:right;font-size:15px}
+  .iv .dv-table .dv-row .dv-filt{display:block;grid-column:1/-1;grid-row:3;max-width:none;text-align:left}
+  .iv .dv-filt .dv-g{display:none}
+  .iv-words{display:block;font-size:14px;line-height:1.45;color:var(--dim)}
+  .iv .dv-table .dv-set{display:none}
+  .iv-split{grid-template-columns:minmax(0,1fr);gap:26px}
+  #troubleshooting{grid-template-rows:none;row-gap:22px}
+  #troubleshooting .groups{grid-area:auto}
+  .iv-split>div:first-child>p{max-width:none}
+}
+@media(max-width:760px){
+  .iv-top{display:block}
+}
+@media(max-width:680px){
+  .iv{--note:14px}
+  .iv-first{grid-template:none/minmax(0,1fr);gap:26px;margin-top:24px}
+  .iv-steps{gap:24px}
+  /* Phone: the lower part of the screen, with the slots, the button and the tabs. */
+  .iv-app{grid-area:auto;width:100%;max-width:420px;border-width:0 5px 5px;border-radius:0 0 24px 24px}
+  .iv-app img{aspect-ratio:720/338;object-fit:cover;object-position:bottom}
+  .iv h1{font-size:clamp(38px,10.5vw,47px);margin:0 0 14px}
+  .iv h2{letter-spacing:-.035em}
+  .iv h3,.iv .grp h3{font-size:19px}
+  .iv-top{padding:26px 0 30px;border-top:1px solid var(--line)}
+  .iv .purpose{font-size:17px;line-height:1.45}
+  .iv .actions{display:flex;gap:8px;margin-top:20px}
+  .iv .actions .btn{flex:none;font-size:15px;padding-inline:14px;gap:9px;min-height:50px;border-radius:16px}
+  .iv .iv-list{padding:30px 0 36px}
+  .iv .section-title{gap:16px}
+  .iv .section-title>div:first-child>p{font-size:16px}
+  .iv .table-tools{margin-top:12px}
+  .iv .mark-key{margin:16px 0 12px;gap:8px 10px}
+  .iv :is(.iv-steps p:not(.iv-note),.grp-body,.iv-stuck,.iv-minor.iv-split>div:first-child>p:not(.iv-ver)){font-size:16px;line-height:1.5}
+  .iv-after{display:block;margin-top:20px}
+  .iv-after .btn{width:100%;margin-bottom:20px}
+  .iv-after p+p{margin-top:10px}
+  .iv .dv-soon-l{display:block}
+  .iv-more a{display:block;width:fit-content;margin:10px 0 0}
+}
+@media(max-width:365px){
+  .iv .actions .btn{font-size:14px;padding-inline:10px;gap:6px}
+}
+@media print{.iv-top,.iv-split,.iv-steps{display:block}}
