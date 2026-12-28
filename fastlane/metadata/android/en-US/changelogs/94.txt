@@ -1,0 +1,1 @@
+I changed the FREQ slider on the EQ page. The bar used to have a square block on the left even at 20 Hz. Now it's empty at 20 Hz and full at 20 kHz. Each octave takes up about 22% more room on the bar. The scale is still logarithmic and you move your finger the same distance as before. I haven't changed the other sliders.

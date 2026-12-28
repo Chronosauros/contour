@@ -25,6 +25,7 @@ import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.ui.asString
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.kit.LiftGuard
+import io.github.chronosauros.contour.ui.kit.edgeFill
 import io.github.chronosauros.contour.ui.kit.placeFill
 import io.github.chronosauros.contour.ui.kit.sliderFill
 import io.github.chronosauros.contour.ui.kit.sliderSign
@@ -111,7 +112,7 @@ internal class BandDrag(private val param: Param, initial: Double, private val s
 /**
  * A tall horizontal slider with RELATIVE drag: touch-down never moves the value, the drag moves it by the
  * distance moved, scaled by finger speed ([BandDrag]). The value is the light fill in a pressed-in track;
- * at the minimum the fill is a square nub. Quantized; haptics: GAIN by [GainFeel], FREQ by [FreqFeel], Q by [QFeel] (owner 14.11.2026, haptics design).
+ * at the minimum the fill is a square nub, on FREQ nothing ([edgeFill]: its scale has the whole track). Quantized; haptics: GAIN by [GainFeel], FREQ by [FreqFeel], Q by [QFeel] (owner 14.11.2026, haptics design).
  * Lifting the finger off a value keeps that value ([LiftGuard]). Horizontal drags inside it never reach the pager.
  *
  * [scale] is the connected DAC's range: the drag stops at its ends and ticks at its marks (1.6.5 dragged on the default scale whatever the DAC, so GAIN
@@ -184,10 +185,13 @@ fun RelSlider(param: Param, value: Double, onChange: (Double) -> Unit, modifier:
             Modifier
                 .layout { m, c ->
                     val h = c.maxHeight
-                    val w = sliderFill(h, c.maxWidth, scale.toPos(v.value))
+                    val pos = scale.toPos(v.value)
+                    val shown = if (param == Param.FREQ) edgeFill(c.maxWidth, pos) else sliderFill(h, c.maxWidth, pos)
+                    // never narrower than a nub, so its corners keep their shape: the part that does not show lies past the low end, where the track clips it
+                    val w = maxOf(shown, minOf(h, c.maxWidth))
                     val pl = m.measure(Constraints.fixed(w, h))
                     // the fill starts at the slider's low end whatever the layout direction ([placeFill])
-                    layout(c.maxWidth, h) { placeFill(pl) }
+                    layout(c.maxWidth, h) { placeFill(pl, shown - w) }
                 }
                 .lift(shape, Lift.RAISED)
                 .background(p.fill, shape),

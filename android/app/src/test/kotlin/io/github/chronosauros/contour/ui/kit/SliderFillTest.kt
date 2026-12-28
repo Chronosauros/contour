@@ -15,4 +15,11 @@ class SliderFillTest {
         assertEquals(24, sliderFill(96, 24, 1f))
         assertEquals(0, sliderFill(96, 0, 0f))
     }
+
+    @Test fun theFreqFillGoesFromNothingToTheWholeTrack() {
+        assertEquals(0, edgeFill(604, Scale.FREQ.toPos(20.0)))
+        assertEquals(302, edgeFill(604, 0.5f))
+        assertEquals(604, edgeFill(604, Scale.FREQ.toPos(20_000.0)))
+        assertEquals(0, edgeFill(0, 0.5f))
+    }
 }
