@@ -12,7 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The two tester switches of the ADD offer for WalkPlay DACs (Contour 1.9.3): the inferred product ids of issues #41, #42, #51, #53 and #83 ([InferredAddableDacs]) and SchemeNo15
+ * The two tester switches of the ADD offer for WalkPlay DACs (Contour 1.9.3): the inferred product ids of issues #41, #42, #51, #53, #83 and #159 ([InferredAddableDacs]) and SchemeNo15
  * ([AddedDacs.scheme15Enabled]). On: added with the template of their scheme and its band count only. Off: report only, as in 1.9.2.
  */
 class InferredAddableDacsTest {
@@ -28,7 +28,7 @@ class InferredAddableDacsTest {
         List(bands) { UnknownRead.Band(it, "PEAK", 100L * (it + 1), 0.0, 1.0, true) }, true, null, emptyList(), emptyList())
 
     @Test fun `the inferred ids are added with their scheme's template and band count while the switch is on, and are report only when it is off`() {
-        assertEquals(setOf(0x129E, 0xC200, 0xC233), InferredAddableDacs.SCHEME_11)
+        assertEquals(setOf(0x129E, 0xC200, 0xC233, 0xC20C), InferredAddableDacs.SCHEME_11)
         val uac1 = assertNotNull(UnknownProbe.plan(vid, listOf(UnknownProbe.Hid(3, descriptor)), false, audioProtocols = listOf(0)))
         assertNull(AddedDacs.templateFor(read(8), uac1, "KEYSION HiFi Turbo S2", 0xC233, inferred = true))
         for (pid in InferredAddableDacs.SCHEME_11) {

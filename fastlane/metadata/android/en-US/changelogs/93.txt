@@ -1,0 +1,1 @@
+You can now add the TANCHJIM OLA II DSP. It passed TEST EQ in 2.0.2, but Contour wouldn't let you add it. I'm least sure about the shelves, so I'd start with one PEAK band at low volume. Sending a profile replaces your current EQ. Please let me know if you hear a difference and if the EQ stays after you unplug it and plug it back in.

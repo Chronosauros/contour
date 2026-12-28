@@ -1,0 +1,3 @@
+TANCHJIM OLA II DSP sekarang bisa ditambahkan. Di 2.0.2 perangkat ini sudah lolos TEST EQ, tetapi Contour belum mengizinkan Anda menambahkannya.
+
+Saya paling belum yakin soal shelf, jadi mulailah dengan satu band PEAK pada volume rendah. Mengirim profil akan mengganti EQ yang ada sekarang. Beri tahu saya apakah suaranya berubah dan apakah EQ tetap ada setelah dicabut dan dipasang lagi.
