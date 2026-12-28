@@ -5,10 +5,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
@@ -20,11 +29,13 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.ui.asString
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.kit.LiftGuard
+import io.github.chronosauros.contour.ui.kit.MIRROR_VALUE_SLIDERS
 import io.github.chronosauros.contour.ui.kit.edgeFill
 import io.github.chronosauros.contour.ui.kit.placeFill
 import io.github.chronosauros.contour.ui.kit.sliderFill
@@ -130,6 +141,9 @@ fun RelSlider(param: Param, value: Double, onChange: (Double) -> Unit, modifier:
     val description = stringResource(R.string.slider_description, param.label.asString())
     // -1 on a right-to-left phone: the slider is mirrored there, a finger moving left raises the value ([io.github.chronosauros.contour.ui.kit.MIRROR_VALUE_SLIDERS])
     val sign = sliderSign()
+    // FREQ: a line at each label between the ends, 100, 1K and 10K (owner 28.12.2026)
+    val marks = remember(param, scale) { if (param == Param.FREQ) scale.innerLabels() else emptyList() }
+    val fillEnd = remember { Path() }
     Box(
         modifier
             .testTag("slider_${param.name.lowercase()}")
@@ -179,7 +193,8 @@ fun RelSlider(param: Param, value: Double, onChange: (Double) -> Unit, modifier:
             }
             .clip(shape)
             .background(p.track)
-            .sink(shape),
+            .sink(shape)
+            .drawBehind { marks.forEach { drawMark(it, p.textDim, 0.28f) } },
     ) {
         Box(
             Modifier
@@ -196,5 +211,26 @@ fun RelSlider(param: Param, value: Double, onChange: (Double) -> Unit, modifier:
                 .lift(shape, Lift.RAISED)
                 .background(p.fill, shape),
         )
+        // the same lines where the fill covers them, in a colour that shows on it, cut to the fill's rounded end
+        if (marks.isNotEmpty()) Box(
+            Modifier.matchParentSize().drawBehind {
+                val shown = edgeFill(size.width.toInt(), scale.toPos(v.value)).toFloat()
+                val from = shown - maxOf(shown, minOf(size.height, size.width))
+                val mirrored = MIRROR_VALUE_SLIDERS && layoutDirection == LayoutDirection.Rtl
+                val r = CornerRadius(Radii.M.toPx())
+                fillEnd.reset()
+                fillEnd.addRoundRect(
+                    if (mirrored) RoundRect(size.width - shown, 0f, size.width - from, size.height, r)
+                    else RoundRect(from, 0f, shown, size.height, r),
+                )
+                clipPath(fillEnd) { marks.forEach { drawMark(it, p.surface, 0.24f) } }
+            },
+        )
     }
+}
+
+/** One faint line down the whole slider at [pos] of its scale, on the side the scale starts from. */
+private fun DrawScope.drawMark(pos: Float, color: Color, alpha: Float) {
+    val x = size.width * if (MIRROR_VALUE_SLIDERS && layoutDirection == LayoutDirection.Rtl) 1f - pos else pos
+    drawLine(color, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx(), alpha = alpha)
 }

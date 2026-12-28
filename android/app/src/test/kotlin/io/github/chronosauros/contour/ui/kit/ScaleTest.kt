@@ -13,4 +13,12 @@ class ScaleTest {
             assertEquals(0.71, scale.quantize(1.0))
         }
     }
+
+    @Test
+    fun freqMarksStandAt100And1KAnd10K() {
+        val at = { hz: Double -> Scale.FREQ.toPos(hz) }
+        assertEquals(listOf(at(100.0), at(1000.0), at(10_000.0)), Scale.FREQ.innerLabels())
+        val narrow = Scale.FREQ.bounded(100.0, 16_000.0)
+        assertEquals(listOf(narrow.toPos(1000.0), narrow.toPos(10_000.0)), narrow.innerLabels())
+    }
 }

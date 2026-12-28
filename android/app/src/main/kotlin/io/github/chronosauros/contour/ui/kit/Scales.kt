@@ -7,7 +7,7 @@ import kotlin.math.exp
 import kotlin.math.roundToLong
 
 /**
- * A slider scale: value <-> position 0..1, quantization, the tick marks and labels drawn above the slot,
+ * A slider scale: value <-> position 0..1, quantization, the tick marks and labels (FREQ draws a line at its [innerLabels]),
  * and the haptic marks (a light tick when the value crosses a [stepMarks] value, a strong one at [strongMarks]).
  * [fineMax]: the most a slow finger moves the value per dp, where the scale is coarser than that (FREQ's top
  * decade), or null.
@@ -50,6 +50,9 @@ class Scale(
         val c = v.coerceIn(min, max)
         return (if (log) ln(c / min) / ln(max / min) else (c - min) / (max - min)).toFloat()
     }
+
+    /** The positions of the labels between the ends of the scale. */
+    fun innerLabels(): List<Float> = labels.map { it.first }.filter { it > min && it < max }.map(::toPos)
 
     fun fromPos(p: Float): Double {
         if (min == max) return min

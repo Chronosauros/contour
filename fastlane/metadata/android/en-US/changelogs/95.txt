@@ -1,0 +1,1 @@
+I've added faint vertical lines to the FREQ slider at 100 Hz, 1 kHz and 10 kHz. You can still see them as the bar fills up. The bar is now empty at 20 Hz and full at 20 kHz, so each octave takes up about 22% more room. You move your finger the same distance as before.

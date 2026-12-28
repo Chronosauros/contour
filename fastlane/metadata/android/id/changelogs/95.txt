@@ -1,0 +1,3 @@
+Slider FREQ kini punya garis vertikal tipis di 100 Hz, 1 kHz, dan 10 kHz. Garisnya tetap terlihat saat bilah terisi.
+
+Bilah sekarang kosong pada 20 Hz dan penuh pada 20 kHz, jadi setiap oktaf mendapat ruang sekitar 22% lebih lebar. Jarak geser jari tetap sama.
