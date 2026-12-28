@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.core.native
 
 import io.github.chronosauros.contour.core.native.UnknownTest.Saved
 import io.github.chronosauros.contour.family.ktmicro.KtRegisterMap
+import io.github.chronosauros.contour.family.walkplay.CayinRu3
 import kotlinx.serialization.json.*
 
 internal object ProbeBackupCodec {
@@ -32,6 +33,10 @@ internal object ProbeBackupCodec {
                 put("registers", buildJsonArray { b.registers.forEach { (reg, v) -> add(buildJsonObject { put("reg", reg); put("value", ints(v)) }) } })
             }
             is UnknownRead.FiioBackup -> fiioBank(b)
+            is UnknownRead.Ru3Backup -> buildJsonObject {
+                put("mode", b.mode); put("firmware", nullable(b.firmware))
+                put("bands", buildJsonArray { b.bands.forEach { body -> add(ints(body.map { it.toInt() and 255 })) } })
+            }
             is UnknownRead.Gen1Backup -> buildJsonObject { put("slot", nullable(b.slot)) }
         })
     }.toString()
@@ -57,7 +62,10 @@ internal object ProbeBackupCodec {
         val b = o.getValue("backup")
         val backup: UnknownRead.Backup? = if (b is JsonNull) null else b.jsonObject.let { j ->
             when (family) {
-                UnknownProbe.Family.WALKPLAY -> UnknownRead.WalkPlayBackup(vid, j.getValue("slot").intOrNullNN(), j.getValue("firmware").strOrNull(),
+                // the RU3 carries the WalkPlay label and a backup of its own, told apart by its vendor id
+                UnknownProbe.Family.WALKPLAY -> if (vid == CayinRu3.VID) UnknownRead.Ru3Backup(vid, j.getValue("mode").jsonPrimitive.int, j.getValue("firmware").strOrNull(),
+                    j.getValue("bands").jsonArray.map { e -> e.jsonArray.map { it.byteValue().toByte() }.toByteArray() })
+                else UnknownRead.WalkPlayBackup(vid, j.getValue("slot").intOrNullNN(), j.getValue("firmware").strOrNull(),
                     j.getValue("preampDb").let { if (it is JsonNull) null else it.jsonPrimitive.contentOrNull?.toDouble() },
                     j.getValue("bands").jsonArray.map { e -> e.jsonObject.getValue("i").jsonPrimitive.int to e.jsonObject.getValue("raw").jsonArray.map { it.byteValue().toByte() }.toByteArray() })
                 UnknownProbe.Family.KT_MICRO -> UnknownRead.KtBackup(vid, j.getValue("firmware").strOrNull(),
@@ -76,6 +84,12 @@ internal object ProbeBackupCodec {
             backup.bands.forEachIndexed { index, (i, raw) ->
                 require(i == index && raw.size in 36..37)
                 if (i == 0 || vid == UnknownProbe.VID_MOONDROP) require(UnknownRead.u(raw[35]) == backup.slot)
+            }
+        }
+        if (backup is UnknownRead.Ru3Backup) {
+            require(backup.mode == CayinRu3.CUSTOM_PEQ && backup.bands.size == CayinRu3.BANDS)
+            backup.bands.forEachIndexed { i, body ->
+                require(body.size == CayinRu3.BODY_BYTES && body[0].toInt() == CayinRu3.CUSTOM_PEQ && body[1].toInt() == i)
             }
         }
         if (backup is UnknownRead.KtBackup) {

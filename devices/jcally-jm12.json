@@ -218,5 +218,10 @@
       "quietAudioRequired": false,
       "reconnectsAfterWrite": true
     }
-  ]
+  ],
+  "badges": {
+    "community": [
+      { "name": "Iwakura9", "url": "https://github.com/Iwakura9" }
+    ]
+  }
 }

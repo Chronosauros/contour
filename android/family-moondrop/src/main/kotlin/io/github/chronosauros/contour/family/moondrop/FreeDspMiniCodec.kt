@@ -1,8 +1,11 @@
 package io.github.chronosauros.contour.family.moondrop
 
 import io.github.chronosauros.contour.core.Band as ProfileBand
+import io.github.chronosauros.contour.core.Decimal
 import io.github.chronosauros.contour.core.FilterType
+import io.github.chronosauros.contour.core.Preamp
 import io.github.chronosauros.contour.core.Q30Biquad
+import io.github.chronosauros.contour.core.TurnedShelves
 
 /**
  * The Moondrop FreeDSP Mini (USB 35D8:98D4). Its READ half (the Query frames and the parsers; test 1): FreeDSP-Studio's Mini frames byte for byte and nothing else: version `80 0C 01 00`, one band query per band `80 09 03 00 i 00` (LEN 3, payload
@@ -185,6 +188,20 @@ object FreeDspMiniCodec {
         require(type == TYPE_LOW_SHELF || type == TYPE_PEAK || type == TYPE_HIGH_SHELF) { "type code $type is not written to the FreeDSP Mini" }
         return MoondropCodec.BandWrite(index, freqHz, qQ8, gainQ8, type, Q30Biquad.computeIir(freqHz.toDouble(), gainQ8 / 256.0, qQ8 / 256.0, type))
     }
+
+    /** What goes out for [bands]: a boosted HIGH SHELF whose biquad overflows Q30 as the LOW SHELF of the same curve. The profile's pre-gain rises by [TurnedShelves.levelDb]. */
+    fun outgoing(bands: List<ProfileBand>): TurnedShelves = TurnedShelves.of(bands) { b ->
+        b.type == FilterType.HIGH_SHELF && b.enabled && b.gainDb > 0 && runCatching { bandWrite(0, b) }.exceptionOrNull() is Q30Biquad.Q30Overflow
+    }
+
+    /** [issues] of what goes out for a profile whose pre-gain is [preGainDb], with the pre-gain [out] needs on the unit. */
+    fun issues(model: MoondropModelSpec, out: TurnedShelves, preGainDb: Double?): List<String> = issues(model, out.bands).ifEmpty {
+        if (preGainDb == null || out.levelDb == 0.0 || preGainDb + out.levelDb <= model.preGainMaxDb) emptyList()
+        else listOf("Preamp ${text(preGainDb)} dB needs device preamp ${text(preGainDb + out.levelDb)} dB " +
+            "(HIGH SHELF adjustment +${text(out.levelDb)} dB), outside ${text(Preamp.FLOOR_DB)}..${text(model.preGainMaxDb)} dB range")
+    }
+
+    private fun text(db: Double) = Decimal.plain(db, 0, 2)
 
     /**
      * Why the enabled bands of [bands] cannot be written to the Mini (empty = they can): at most its eight, the offered types ([OFFERED_TYPES]), 20-20000 Hz, -12..+12 dB, Q 0.1-10 (a shelf's Q unscaled),

@@ -289,17 +289,18 @@ object ApoText {
     /**
      * The text of a profile as the user means it (stored bands, stored or auto preamp) for SHARE and SAVE .TXT.
      * Never the device domain: the FiiO KA15 correction (shelf Q scaled, register preamp offset) is applied only
-     * when sending, inside the codec, and is not part of the [Profile]. An AUTO preamp is computed with the shelves of [form], the one the attached DAC plays ([ShelfForm]), so the
-     * exported "Preamp:" is the number the PREAMP row shows.
+     * when sending, inside the codec, and is not part of the [Profile]. An AUTO preamp is computed for [dsp], how the attached DAC plays a band: the room the
+     * filters need where the whole preamp stands in front of them, as in every program and on every other DAC that reads the file. The PREAMP row shows another number on two DACs:
+     * the Truthear KEYX, where AUTO cuts twice as much because only half of its preamp is in front (-12 in the row, -6 in the file), and the AFUL EMBER-01, which takes 5 dB off by itself.
      */
-    fun formatProfile(p: Profile, form: ShelfForm): String = format(p.bands, p.effectivePreampDb(form))
+    fun formatProfile(p: Profile, dsp: DacDsp): String = format(p.bands, p.effectivePreampDb(dsp))
 
     /** AUTO on an emulated high shelf uses the device's whole-dB register minus the shelf offset.
      * A shelf from another DAC may be off the importer's gain grid. Apply its rounding before computing that offset. */
     fun formatProfile(p: Profile, target: EqFitTarget): String {
         val step = target.highShelfStepDb
         if (p.preampDb != null || step == null || p.bands.none { it.enabled && it.type == FilterType.HIGH_SHELF })
-            return formatProfile(p, target.shelfForm)
+            return formatProfile(p, target.dsp)
         val bands = p.bands.map { b ->
             if (b.enabled && b.type == FilterType.HIGH_SHELF) b.copy(gainDb = Preamp.floorTo(b.gainDb, step)) else b
         }
@@ -307,7 +308,7 @@ object ApoText {
     }
 
     /** The text of a `.txt` file: CRLF like squig.link's export (every reader here also takes plain LF). */
-    fun fileText(p: Profile, form: ShelfForm): String = formatProfile(p, form).replace("\n", "\r\n")
+    fun fileText(p: Profile, dsp: DacDsp): String = formatProfile(p, dsp).replace("\n", "\r\n")
 
     fun fileText(p: Profile, target: EqFitTarget): String = formatProfile(p, target).replace("\n", "\r\n")
 

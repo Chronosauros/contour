@@ -114,8 +114,8 @@ object DeviceFit {
         val gr = caps.gainRange(played)
         if (!b.gainDb.isFinite() || (!played.isPass && b.gainDb !in gr))
             found += "Band $n: gain ${DeviceFit.num(b.gainDb)} dB outside ${DeviceFit.num(gr.start)}..${DeviceFit.num(gr.endInclusive)} dB"
-        val qr = caps.qRange(b.type)
-        if (!swapped && !target.acceptsQ(b.type, b.q))
+        val qr = caps.qRange(b.type, b.freqHz)
+        if (!swapped && !target.acceptsQ(b.type, b.q, b.freqHz))
             found += "Band $n: ${if (caps.qScale(b.type) != 1.0) (if (b.type.isShelf) "shelf " else "peak ") else ""}Q ${Decimal.fixed(b.q, 2)} outside ${Decimal.fixed(qr.start, 2)}-${Decimal.fixed(qr.endInclusive, 2)}"
         else if (b.exceedsShelfCeiling(caps.shelfForm)) found += SendBlocked.band(caps.name, n, b.type)
         return found
@@ -166,7 +166,7 @@ object DeviceFit {
         val limits = HashMap<String, EqSimplify.BandLimit>()
         var tries = 0
         while (budget >= 1 && tries++ < MAX_TRIES) {
-            val s = EqSimplify.simplify(profile.bands, budget, caps, caps.shelfForm, limits, target::acceptsQ) ?: return Out.Refused(profile, r.all)
+            val s = EqSimplify.simplify(profile.bands, budget, caps, caps.dsp, limits, target::acceptsQ) ?: return Out.Refused(profile, r.all)
             val simplified = profile.copy(bands = s.bands)
             val issues = target.issues(simplified)
             if (issues.isEmpty()) return Out.Simplified(simplified, s.fromBands, s.toBands, s.maxErrorDb, s.rmsErrorDb)
@@ -243,11 +243,11 @@ object DeviceFit {
 
     /**
      * [Simplification] of [original] by [onDac], the version a send stored ([contentKey] of the original). Null when the two send the same bands: a send of the enabled bands only
-     * ([Out.EnabledOnly]) also leaves a record, and that is not a simplified curve. Pure; [form] is the DAC's shelf form, as the fit used it.
+     * ([Out.EnabledOnly]) also leaves a record, and that is not a simplified curve. Pure; [dsp] is how the DAC plays a band, as the fit used it.
      */
-    fun simplification(original: Profile, onDac: Profile, form: ShelfForm): Simplification? {
+    fun simplification(original: Profile, onDac: Profile, dsp: DacDsp): Simplification? {
         if (contentKey(onDac) == contentKey(original)) return null
-        val (max, rms) = EqSimplify.curveError(original.bands, onDac.bands, form) ?: return null
+        val (max, rms) = EqSimplify.curveError(original.bands, onDac.bands, dsp) ?: return null
         return Simplification(original.bands.count { it.enabled }, onDac.bands.count { it.enabled }, max, rms)
     }
 

@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.family.fiio
 
+import io.github.chronosauros.contour.core.native.SettingRead
 import io.github.chronosauros.contour.device.*
 import io.github.chronosauros.contour.device.FrameClass.*
 
@@ -42,8 +43,11 @@ internal fun classifyUsb(device: FiioBoundDevice, frame: WireFrame): FrameClass 
             FiioCodec.BAND -> data.size == 1 && data.first() < c.maxFilters
             FiioCodec.COUNT, FiioCodec.SLOT, FiioCodec.PREAMP -> data.isEmpty()
             FiioCodec.NAME -> nameIndex && data.size == 1
+            FiioCodec.EQ_SWITCH -> c.eqSwitch && data.isEmpty()
+            // beyond the probe's GETs, a model reads the commands of its own settings rows (the Air Link's codec modes 0x45 and 0x46)
             else -> data.isEmpty() && cmd !in DacWrite.NEVER_SEND &&
-                (cmd in setOf(9, 11) || cmd in FiioProbe.FIIO_COMMANDS && c.probeGapMs != null)
+                (cmd in setOf(9, 11) || cmd in FiioProbe.FIIO_COMMANDS && c.probeGapMs != null ||
+                    c.settings.any { (it.read as? SettingRead.FiioGet)?.command == cmd })
         }
         return if (valid) READ else FORBIDDEN
     }
@@ -59,9 +63,10 @@ internal fun classifyUsb(device: FiioBoundDevice, frame: WireFrame): FrameClass 
         } catch (_: IllegalArgumentException) { false }
         FiioCodec.SLOT -> data.size == 1 && (data[0] in c.userSlots || data[0] == c.bypassSlot)
         FiioCodec.PREAMP -> data.size == 2 && word(0).toShort().toInt().let {
-            it / 10.0 in c.registerPreampMinDb..c.registerPreampMaxDb && (!c.preampWholeDb || it % 10 == 0)
+            it / 10.0 in c.registerPreampMinDb..c.registerPreampMaxDb && (!c.preampWholeDb || it % 10 == 0) || c.mutedSend && it == FiioCodec.MUTE_TENTHS
         }
         FiioCodec.COUNT -> data.size == 1 && data[0] == c.maxFilters
+        FiioCodec.EQ_SWITCH -> c.eqSwitch && data == listOf(1)
         0x19 -> data.size == 1 && data.first() in c.userSlots
         FiioCodec.NAME -> nameIndex && data.size == 1 + c.nameLength && data[1] != 0 &&
             data.drop(1).takeWhile { it != 0 }.all { it in 65..90 || it in 48..57 } &&
@@ -77,7 +82,7 @@ internal fun FiioBoundDevice.settingAllowed(cmd: Int, data: List<Int>): Boolean 
     val row = config.settings.singleOrNull { it.writeCommand == cmd } ?: return false
     if (!row.writeVerified || (cmd == 0x20 && (record.id != "fiio-ka15" ||
             !row.reconnectsAfterWrite || usb.altIds.isEmpty()))) return false
-    val value = if (row.kind == SettingKind.BALANCE && data.size == 2) data[0] - data[1] else data[0]
+    val value = if (row.kind == SettingKind.BALANCE && data.size == 2) data[0] - data[1] else data[0] - row.wireBase
     return try {
         DacWrite.check(config, row, value) == cmd && DacWrite.payload(row, value) == data
     } catch (_: IllegalArgumentException) { false }

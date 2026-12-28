@@ -48,8 +48,22 @@ Provide atomic BackupStore, LedgerStore and per-model AbOptInStore adapters
 for persistence. Defaults are process-local. Never persist endpoint IDs.
 SettingsQueue coalesces pending taps before taking the next I/O turn.
 Scan reads the active slot unless the user approves safe USER visits.
+A host that reports playback gets BackgroundReads: after the first EQ the
+unknown USER banks, then the settings. On USB these play while they are read, so wait
+for silence, stop between two exchanges for any gesture and release the I/O
+mutex only with the DAC back on its bank. WireMode.BACKUP allows nothing but
+reads and USER selections there. Never report these reads as user actions.
 Stored ledger entries never grant permission to overwrite a slot.
-RAM A/B excludes LP/HP. Slot A/B requires model support, opt-in and a
+RAM A/B excludes LP/HP unless the driver flattens them
+(`BoundDevice.abFlattensPass`). While B is in RAM the hub refuses every
+operation that may save. Until a read gives A again or an EQ is verified,
+what was read is never sent for the person (settings, names, MAX VOLUME,
+reset backup). A is kept by unit across connections and app starts
+(`RamNotes`, written before the first B frame, cleared by a read of A, a way
+back read band by band or a verified send). A DAC with `takesPreampIn` owes A
+the same way from the first frame of a send until it verifies, is offered RAM
+A/B only on the EQ of a verified send or of a plug-in the running app saw, and
+is otherwise written an identical send. Slot A/B requires model support, opt-in and a
 confirmed unused, freshly inspected neutral bank. Never reuse consent.
 A reset comparison or tester check needs an observed physical absence.
 Do not infer a replug from permission changes or a SAVE reboot.

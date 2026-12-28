@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.family.ktmicro
 
+import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.core.isShelf
@@ -29,6 +30,7 @@ class KtBoundDevice internal constructor(
     override val designRateHz = requireNotNull(acoustic.designRateHz).value
     override val assumedStreamHz = 48000.0
     override val shelfForm = acoustic.shelfForm?.value ?: ShelfForm.SLOPE
+    override val curveRateHz = acoustic.curveRateHz?.value ?: Dsp.FS
     override val shelfQScale = record.peq.wireEncoding.shelfQScale?.value ?: 1.0
     override val hasShelfLimits = stored.shelfGainDb != null || stored.shelfQ != null
     override val added = record.id.startsWith("user-added:")

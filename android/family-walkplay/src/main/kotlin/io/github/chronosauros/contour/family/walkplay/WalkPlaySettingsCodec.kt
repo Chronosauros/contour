@@ -69,6 +69,7 @@ object WalkPlaySettingsCodec {
     private val emberFilterDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 5)) (u(buf[4]) - 1).takeIf { it in 0..5 } else null }
     private val workDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 5)) u(buf[4]).takeIf { it in 0..1 } else null }
     private val gainDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 5)) u(buf[4]).takeIf { it in 0..1 } else null }
+    private val keyxGainDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 5)) u(buf[4]).takeIf { it in 0..2 } else null }
 
     private val dreDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 5)) u(buf[4]).takeIf { it in 0..1 }?.let { 1 - it } else null }
 
@@ -76,9 +77,19 @@ object WalkPlaySettingsCodec {
 
     const val VOLUME_MAX = 60
 
-    private val balanceDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 7)) u(buf[6]).let { r -> if (r == 0) 0 else 256 - r }.takeIf { it in 0..BALANCE_STEPS } else null }
+    /** One channel's attenuation: the register holds the negative of the steps as a signed byte. */
+    private fun attenuation(buf: ByteArray, steps: Int) = if (reply(buf, 7)) u(buf[6]).let { r -> if (r == 0) 0 else 256 - r }.takeIf { it in 0..steps } else null
+
+    private val balanceDecode: (ByteArray) -> Int? = { buf -> attenuation(buf, BALANCE_STEPS) }
+    private val keyxBalanceDecode: (ByteArray) -> Int? = { buf -> attenuation(buf, KEYX_BALANCE_STEPS) }
+    // The Protocol Max's register is signed and Device PEQ writes a boost to one side: +5 plays +5 dB there, more than +6 plays +6 (dac-lab run 2026-12-24-crinear-protocol-max). Read as the attenuation below 0.
+    private val maxBalanceDecode: (ByteArray) -> Int? = { buf -> if (reply(buf, 7)) -minOf(i8(buf[6]), MAX_BALANCE_BOOST) else null }
 
     const val BALANCE_STEPS = 15
+    const val KEYX_BALANCE_STEPS = 18
+    /** The Protocol Max: as the slider of the maker's tool. */
+    const val MAX_BALANCE_STEPS = 20
+    private const val MAX_BALANCE_BOOST = 6
     private const val LEFT = 0
     private const val RIGHT = 1
 
@@ -123,7 +134,8 @@ object WalkPlaySettingsCodec {
 
     const val MAX_WORK_MODE_VERIFIED = true
 
-    private val maxRows = listOf(dacFilter, workMode.copy(writeVerified = MAX_WORK_MODE_VERIFIED), balance, maxMic.copy(writeVerified = MAX_MIC_VERIFIED))
+    private val maxBalance = balance.copy(max = MAX_BALANCE_STEPS, read = RowRead.WalkPlayGet(CMD_BALANCE, maxBalanceDecode))
+    private val maxRows = listOf(dacFilter, workMode.copy(writeVerified = MAX_WORK_MODE_VERIFIED), maxBalance, maxMic.copy(writeVerified = MAX_MIC_VERIFIED))
 
     const val MAX_MIC_VERIFIED = true
 
@@ -156,6 +168,11 @@ object WalkPlaySettingsCodec {
     )
     private val emberRows = listOf(emberFilter, swappedBalance.copy(writeVerified = EMBER_VERIFIED), emberVolume, maxMic.copy(writeVerified = EMBER_VERIFIED))
 
+    // Truthear KEYX: every value of these rows written and read back on the unit (run 2026-12-23-truthear-keyx-01-mac). Three gain modes, 18 balance steps each side.
+    private val keyxGain = gainMode.copy(options = listOf("LOW", "MEDIUM", "HIGH"), read = RowRead.WalkPlayGet(CMD_GAIN_MODE, keyxGainDecode))
+    private val keyxBalance = balance.copy(max = KEYX_BALANCE_STEPS, read = RowRead.WalkPlayGet(CMD_BALANCE, keyxBalanceDecode))
+    private val keyxRows = listOf(dacFilter, workMode, keyxGain, keyxBalance, maxMic).map { it.copy(writeVerified = true) }
+
     fun of(profile: WalkPlayModelSpec): List<WalkPlayRow> = rows(profile.id)
 
     fun rows(id: String): List<WalkPlayRow> = when (id) {
@@ -163,6 +180,7 @@ object WalkPlaySettingsCodec {
         "max" -> maxRows
         "space-2" -> space2Rows
         "ember-01" -> emberRows
+        "keyx" -> keyxRows
         "micro", "echo-a" -> listOf(readOnlyMic)
         else -> emptyList()
     }
@@ -181,13 +199,20 @@ object WalkPlaySettingsCodec {
 
     fun decode(s: WalkPlayRow, buf: ByteArray): Int? = (s.read as? RowRead.WalkPlayGet)?.decode?.invoke(buf)
 
-    fun balanceValue(s: WalkPlayRow, channel0: ByteArray, channel1: ByteArray): Int? = if (isSwappedBalance(s)) balanceValue(channel1, channel0) else balanceValue(channel0, channel1)
+    /** The row's own decoder, so that its range applies; the swapped row reads its channels the other way round. */
+    fun balanceValue(s: WalkPlayRow, channel0: ByteArray, channel1: ByteArray): Int? =
+        if (isSwappedBalance(s)) balanceValue(channel1, channel0) else within(s, difference(channel0, channel1) { decode(s, it) })
 
-    fun balanceValue(channel0: ByteArray, channel1: ByteArray): Int? {
-        val left = balanceDecode(channel0) ?: return null
-        val right = balanceDecode(channel1) ?: return null
+    fun balanceValue(channel0: ByteArray, channel1: ByteArray): Int? = difference(channel0, channel1, balanceDecode)
+
+    private fun difference(channel0: ByteArray, channel1: ByteArray, steps: (ByteArray) -> Int?): Int? {
+        val left = steps(channel0) ?: return null
+        val right = steps(channel1) ?: return null
         return left - right
     }
+
+    /** A balance another tool left can reach past the row's ends; only the Max reads one so (its two sides are signed). */
+    private fun within(s: WalkPlayRow, balance: Int?) = balance?.coerceIn(-s.max, s.max)
 
     private fun balanceFrame(c: Int, steps: Int) = WalkPlay.report(WalkPlay.WRITE, CMD_BALANCE, 0x04, c, 0x00, if (steps == 0) 0 else 256 - steps, 0x00)
 

@@ -187,7 +187,25 @@
             {"type": "null"}
           ]
         },
-        "designRateHz": {"$ref": "#/$defs/optionalNumber"}
+        "designRateHz": {"$ref": "#/$defs/optionalNumber"},
+        "preampInFront": {
+          "anyOf": [
+            {"type": "object", "$ref": "#/$defs/limit", "properties": {"value": {"type": "number", "minimum": 0, "maximum": 1}}},
+            {"type": "null"}
+          ]
+        },
+        "ownCut": {
+          "anyOf": [
+            {"type": "object", "$ref": "#/$defs/limit", "properties": {"value": {"type": "object", "additionalProperties": false, "required": ["db", "aboveDb"], "properties": {"db": {"type": "integer", "minimum": 1}, "aboveDb": {"type": "number", "minimum": 0}}}}},
+            {"type": "null"}
+          ]
+        },
+        "curveRateHz": {
+          "anyOf": [
+            {"type": "object", "$ref": "#/$defs/limit", "properties": {"value": {"type": "number", "minimum": 44100}}},
+            {"type": "null"}
+          ]
+        }
       }
     },
     "policy": {
@@ -219,7 +237,9 @@
             "shelfQScale": {"$ref": "#/$defs/optionalNumber"},
             "shelfGainScale": {"$ref": "#/$defs/optionalNumber"},
             "qShelfFallback": {"$ref": "#/$defs/optionalBoolean"},
-            "qHighShelfFallback": {"$ref": "#/$defs/optionalBoolean"}
+            "qHighShelfFallback": {"$ref": "#/$defs/optionalBoolean"},
+            "preampScale": {"$ref": "#/$defs/optionalNumber"},
+            "preampRegisterMax": {"anyOf": [{"type": "object", "$ref": "#/$defs/limit", "properties": {"value": {"$ref": "#/$defs/int"}}}, {"type": "null"}]}
           }
         },
         "appPolicy": {"type": "array", "items": {"$ref": "#/$defs/policy"}},
@@ -289,7 +309,8 @@
       "properties": {
         "ramWrite": {"enum": ["unknown", "candidate", "proven", "disproven"]},
         "mode": {"enum": ["none", "ram", "slot_opt_in"]},
-        "evidence": {"type": ["string", "null"]}
+        "evidence": {"type": ["string", "null"]},
+        "latch": {"type": "boolean"}
       },
       "allOf": [
         {
@@ -298,7 +319,7 @@
         },
         {
           "if": {"properties": {"mode": {"const": "ram"}}},
-          "then": {"properties": {"ramWrite": {"const": "proven"}}}
+          "then": {"required": ["latch"], "properties": {"ramWrite": {"const": "proven"}}}
         }
       ]
     }

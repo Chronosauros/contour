@@ -7,7 +7,7 @@ import io.github.chronosauros.contour.core.EqSimplify.BandLimit
  * Levenberg-Marquardt over the reducible bands (ln f, gain, ln Q each), all work arrays allocated once. The Jacobian is numeric and per band (a band's parameters move only its own curve), parameters
  * are projected onto the DAC's limits after every step and a parameter that sits on a limit with the gradient pushing outward is held for that iteration.
  */
-internal class CurveFitter(val caps: DeviceCapabilities, val form: ShelfForm, val grid: Dsp.FreqGrid, val target: DoubleArray, fLo: Double, fHi: Double, maxK: Int, val limits: Map<String, BandLimit>) {
+internal class CurveFitter(val caps: DeviceCapabilities, val dsp: DacDsp, val grid: Dsp.FreqGrid, val target: DoubleArray, fLo: Double, fHi: Double, maxK: Int, val limits: Map<String, BandLimit>) {
     private val n = grid.size
     private val lnFLo = ln(fLo)
     private val lnFHi = ln(fHi)
@@ -33,13 +33,13 @@ internal class CurveFitter(val caps: DeviceCapabilities, val form: ShelfForm, va
     fun curveInto(type: FilterType, f: Double, gain: Double, q: Double, out: DoubleArray): Boolean {
         out.fill(0.0)
         if (!(f > 0.0) || !(q > 0.0) || !f.isFinite() || !q.isFinite() || !gain.isFinite()) return false
-        if (type.isShelf && form == ShelfForm.SLOPE) {
+        if (type.isShelf && dsp.shelfForm == ShelfForm.SLOPE) {
             val a = 10.0.pow(gain / 40.0)
             val radicand = (a + 1.0 / a) * (1.0 / q - 1.0) + 2.0
             if (!(radicand >= 0.0) || !radicand.isFinite()) return false
         }
         try {
-            Dsp.addBandDb(Band("", type, f, gain, q, true), form, grid, out)
+            Dsp.addBandDb(Band("", type, f, gain, q, true), dsp, grid, out)
         } catch (e: IllegalArgumentException) {
             return false
         }
@@ -49,6 +49,13 @@ internal class CurveFitter(val caps: DeviceCapabilities, val form: ShelfForm, va
 
     private fun curveOf(types: Array<FilterType>, p: DoubleArray, j: Int, out: DoubleArray): Boolean =
         curveInto(types[j], exp(p[3 * j]), p[3 * j + 1], exp(p[3 * j + 2]), out)
+
+    /** On a DAC whose Q range of a PEAK depends on its frequency ([DeviceCapabilities.peakQLimit]): the Q of band [j] into the range at the frequency it has now. */
+    private fun holdPeakQ(type: FilterType, p: DoubleArray, j: Int) {
+        if (type != FilterType.PEAK || caps.peakQLimit == null) return
+        val r = caps.qRange(type, exp(p[3 * j]))
+        p[3 * j + 2] = p[3 * j + 2].coerceIn(ln(r.start), ln(r.endInclusive))
+    }
 
     /** Fits the bands (params [p], changed in place) to the target for at most [iters] iterations (fewer when a step gains less than [tol] of the error); returns the sum of squared errors (infinity when a start is not a real filter). */
     fun fit(types: Array<FilterType>, ids: Array<String>, p: DoubleArray, iters: Int, tol: Double): Double {
@@ -65,6 +72,7 @@ internal class CurveFitter(val caps: DeviceCapabilities, val form: ShelfForm, va
             hi[3 * j + 2] = max(lo[3 * j + 2], if (lim != null && lim.qHi.isFinite()) min(ln(qr.endInclusive), ln(lim.qHi)) else ln(qr.endInclusive))
         }
         for (a in 0 until m) p[a] = p[a].coerceIn(lo[a], hi[a])
+        for (j in 0 until k) holdPeakQ(types[j], p, j)
         for (i in 0 until n) res[i] = -target[i]
         for (j in 0 until k) {
             if (!curveOf(types, p, j, curves[j])) return Double.POSITIVE_INFINITY
@@ -118,6 +126,7 @@ internal class CurveFitter(val caps: DeviceCapabilities, val form: ShelfForm, va
                     for (d in 0..2) {
                         val a = 3 * j + d
                         newP[a] = (p[a] + step[a]).coerceIn(lo[a], hi[a])
+                        if (d == 2) holdPeakQ(types[j], newP, j)
                         if (newP[a] != p[a]) any = true
                     }
                     changed[j] = any

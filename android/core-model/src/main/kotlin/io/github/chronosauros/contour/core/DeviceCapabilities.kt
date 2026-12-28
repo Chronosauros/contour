@@ -4,11 +4,21 @@ package io.github.chronosauros.contour.core
 interface EqFitTarget {
     val caps: DeviceCapabilities
     val shelfForm: ShelfForm get() = caps.shelfForm
+    /** How this DAC plays a band: what every curve, AUTO preamp and fit for it takes. */
+    val dsp: DacDsp get() = caps.dsp
     val highShelfStepDb: Double?
     fun shownPreamp(profile: Profile): Double
-    /** A bound codec may also accept a minimum Q rounded to its native register. */
-    fun acceptsQ(type: FilterType, q: Double): Boolean = caps.acceptsQ(type, q)
+    /** A bound codec may also accept a minimum Q rounded to its native register. [freqHz]: the band's, for a DAC with a [PeakQLimit]. */
+    fun acceptsQ(type: FilterType, q: Double, freqHz: Double? = null): Boolean = caps.acceptsQ(type, q, freqHz)
     fun issues(profile: Profile): List<String>
+}
+
+/** The Q a PEAK can have at a frequency, on a DAC where the two are tied: the FiiO Air Link plays a PEAK wider the higher it sits, so its Q register runs out sooner there. */
+interface PeakQLimit {
+    fun range(freqHz: Double): ClosedFloatingPointRange<Double>
+
+    /** [range] as rows of hz, lowest and highest Q, close enough to draw a straight line between them (Contour Web and the bench). */
+    fun points(): List<List<Double>> = (listOf(20.0) + (1..80).map { it * 250.0 }).map { hz -> range(hz).let { listOf(hz, it.start, it.endInclusive) } }
 }
 
 /** What a DAC accepts. The editor greys out values outside the supported ranges. */
@@ -60,7 +70,14 @@ data class DeviceCapabilities(
     val qHighShelfFallback: Boolean = false,
     /** Intended Q on scaled shelves only. All other types keep the base register limits. */
     val shelfQMaxOverride: Double? = null,
+    /** The rate the DAC's filters are computed at while a phone plays (record `peqModel.acoustic.curveRateHz`, see [DacDsp]). The graph, AUTO and the fits follow it; the bytes never do. */
+    val curveRateHz: Double = Dsp.FS,
+    /** Set where the Q range of a PEAK depends on its frequency; null = [qMin]..[qMax] everywhere. */
+    val peakQLimit: PeakQLimit? = null,
 ) {
+    /** [shelfForm] and [curveRateHz] together; held, so a drag frame makes no new one. */
+    val dsp: DacDsp = DacDsp(shelfForm, curveRateHz)
+
     /** The register-over-intended gain factor for a band of [type]. */
     fun gainScale(type: FilterType): Double = if (type.isShelf) shelfGainScale else 1.0
 
@@ -75,8 +92,9 @@ data class DeviceCapabilities(
         else -> 1.0
     }
 
-    /** The base register range divided by the scale, with any independent intended shelf ceiling. */
-    fun qRange(type: FilterType): ClosedFloatingPointRange<Double> {
+    /** The base register range divided by the scale, with any independent intended shelf ceiling. Without [freqHz] a PEAK under a [peakQLimit] gets the range it has where that is widest. */
+    fun qRange(type: FilterType, freqHz: Double? = null): ClosedFloatingPointRange<Double> {
+        if (type == FilterType.PEAK && freqHz != null) peakQLimit?.let { return it.range(freqHz) }
         val scale = qScale(type)
         val top = if (type.isShelf && shelfQMaxOverride != null) shelfQMaxOverride else qMax / scale
         val r = qMin / scale..top
@@ -91,8 +109,8 @@ data class DeviceCapabilities(
      * Whether a band of [type] with [q] can be sent: [q] inside [qRange], or a shelf within [FIXED_SHELF_Q_SLACK] of a [fixedShelfQ] - the 0.70 the built-in and most imported
      * profiles give a Butterworth shelf is the DS3's 0.71, sent as that Q (owner 12.12.2026: "niech Contour sam przestawia Q 0,70 na 0,71"). A shelf further off is still refused.
      */
-    fun acceptsQ(type: FilterType, q: Double): Boolean =
-        q.isFinite() && (q in qRange(type) || fixedShelfQ(type)?.let { kotlin.math.abs(q - it) <= FIXED_SHELF_Q_SLACK } == true)
+    fun acceptsQ(type: FilterType, q: Double, freqHz: Double? = null): Boolean =
+        q.isFinite() && (q in qRange(type, freqHz) || fixedShelfQ(type)?.let { kotlin.math.abs(q - it) <= FIXED_SHELF_Q_SLACK } == true)
 
     companion object {
         /** How far a shelf's Q may be from a DAC's single shelf Q and still be that Q: 0.70, 0.707 and 0.72 are 0.71. */

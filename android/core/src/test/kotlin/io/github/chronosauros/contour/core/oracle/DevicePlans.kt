@@ -14,7 +14,7 @@ import io.github.chronosauros.contour.device.Stage
 
 private val review = setOf("moondrop-echo-a", "kiwi-ears-ad1-pro", "fiio-air-link", "moondrop-freedsp-mini")
 
-private fun profiles(target: CatalogCase): List<Profile> {
+internal fun profiles(target: CatalogCase): List<Profile> {
     val caps = target.caps
     val peak = Band("pk", FilterType.PEAK, 1000.0, 3.0, 1.0)
     val mixed = buildList {
@@ -91,7 +91,7 @@ private fun List<Wire.Step>.tx() = map { Tx(it.report, it.delayAfterMs) }
 private fun fiio(config: FiioConfig, profile: Profile, slot: Int): List<Tx> {
     val codec = FiioCodec(config)
     val plan = codec.planOnExplicitSend(codec.padToDeviceCount(profile.bands),
-        profile.effectivePreampDb(config.shelfForm), slot, explicitUserAction = true)
+        profile.effectivePreampDb(config.dsp), slot, explicitUserAction = true)
     fun FiioFrame.tx(delay: Int = 0) = Tx(reportId, payload(), delay.toLong())
     return buildList {
         add(plan.selection.tx(plan.delayAfterSelectMs))
@@ -130,7 +130,7 @@ private fun frames(target: CatalogCase, profile: Profile): List<Tx> {
     }
     target.moondrop?.let { model ->
         if (model.freedspMini) return miniFrames(model, profile)
-        val plan = MoondropCodec.planFor(model, profile.bands, profile.effectivePreampDb(model.shelfForm))
+        val plan = MoondropCodec.planFor(model, profile.bands, profile.effectivePreampDb(model.dsp))
         return MoondropCodec.writeSteps(model, plan.bands, plan.preGainDb).map { Tx(model.reportId, it.payload, it.delayAfterMs) }
     }
     return fosiFrames(requireNotNull(target.fosi), profile)
@@ -145,7 +145,7 @@ internal fun operations(id: String, target: CatalogCase): List<Operation> = buil
     }
     if (id == "crinear-protocol-micro") {
         val plan = walkPlan(target, input.single { it.id == "mixed-shelves" })
-        add(Operation("ab-temp-ram", Wire.temporaryBandSequence(plan.bands, slot = 0).tx()))
+        add(Operation("ab-temp-ram", Wire.temporaryBandSequence(plan.bands, slot = 0, latch = true).tx()))
     }
     if (id == RETRO) {
         firmwares.forEach { add(recordedRead(it)) }

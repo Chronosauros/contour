@@ -6,7 +6,7 @@
    --by-word = the word "by", --by-ink = the wordmark. Sizes inside the face are in em. */
 @font-face{
   font-family:"Geom";
-  src:url("fonts/geom-500.woff") format("woff");
+  src:url("fonts/geom-500.woff2") format("woff2"),url("fonts/geom-500.woff") format("woff");
   font-weight:500; font-style:normal; font-display:block;
 }
 .by{position:relative;display:inline-flex;align-items:baseline;gap:.4em;font-size:var(--by-fs,16px);white-space:nowrap;text-decoration:none;color:var(--by-ink,currentColor);flex:none}

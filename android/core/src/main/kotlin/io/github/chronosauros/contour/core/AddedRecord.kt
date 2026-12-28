@@ -13,6 +13,7 @@ private fun <T> template(value: T) =
 /** Translate a saved 1.9.9 choice. The saved design rate and today's right to write are independent. */
 fun AddedDac.runtimeRecord(features: Set<String>, nameDigest: String): DeviceRecord? {
     if (vid !in 0..65535 || pid !in 0..65535 || name.isBlank()) return null
+    if (kind == CAYIN_RU3) return ru3Record(features, nameDigest)
     val kt = kind == KT_MICRO
     val tiny = kind == FIIO_TINY
     val echo = kind == WALKPLAY_ECHO

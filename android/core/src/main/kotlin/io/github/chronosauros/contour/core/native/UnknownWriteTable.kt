@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.core.native
 
 import io.github.chronosauros.contour.family.fiio.FiioCodec
 import io.github.chronosauros.contour.family.ktmicro.KtCodec as KtMicroCodec
+import io.github.chronosauros.contour.family.walkplay.CayinRu3
 import io.github.chronosauros.contour.family.walkplay.WalkPlayWire as WalkPlay
 import io.github.chronosauros.contour.core.Discovery
 
@@ -21,7 +22,9 @@ object UnknownWriteTable {
      * Where the test stands: [vid] the device's, [slot] the slot the band-0 write goes to (the backup's slot; a Moondrop and a FiiO write is refused unless it is writable), [selectable] the slots a FiiO select
      * frame may name (the model's first USER slot and the slot the DAC was on, nothing else). [slot] may be changed as the FiiO test moves to its USER slot.
      */
-    class Context(val vid: Int, var slot: Int, val selectable: Set<Int> = emptySet(), val ktBand0: Pair<Int, Int> = 0x26 to 0x27)
+    class Context(val vid: Int, var slot: Int, val selectable: Set<Int> = emptySet(), val ktBand0: Pair<Int, Int> = 0x26 to 0x27,
+        /** Cayin RU3 only: the band 0 body of the backup, the one other band frame the test may send. */
+        val ru3Band0: ByteArray? = null)
 
     private fun u(b: Byte) = b.toInt() and 255
     private fun g(d: ByteArray, i: Int): Int = if (i < d.size) u(d[i]) else 0
@@ -115,7 +118,7 @@ object UnknownWriteTable {
         require(ctx.vid in row.vids && ctx.vid != UnknownProbe.VID_SHARED_BLUETOOTH) { "VID ${hexWord(ctx.vid, 4)} is not a VID of ${row.family}" }
         val data = wire.copyOfRange(1, wire.size)
         val why = when (row.family) {
-            UnknownProbe.Family.WALKPLAY -> checkWalkPlay(data, ctx)
+            UnknownProbe.Family.WALKPLAY -> if (row === UnknownProbe.ru3) CayinRu3.checkTestWrite(data, ctx.ru3Band0) else checkWalkPlay(data, ctx)
             UnknownProbe.Family.KT_MICRO -> checkKt(data, ctx)
             UnknownProbe.Family.FIIO -> checkFiio(data, ctx)
             UnknownProbe.Family.MOONDROP_GEN1, UnknownProbe.Family.SYNAPTICS_CAPE, UnknownProbe.Family.MOONDROP_GEN2_READ -> "no write"

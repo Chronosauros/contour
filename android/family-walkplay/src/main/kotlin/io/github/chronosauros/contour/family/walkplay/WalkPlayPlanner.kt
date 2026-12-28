@@ -7,8 +7,7 @@ import kotlin.math.floor
 class WalkPlayPlanner(
     private val model: WalkPlayModelSpec,
     private val refusal: (List<Band>, Double) -> String? = { bands, db ->
-        val offset = if (model.experimental) 0.0 else highShelfGainSum(bands)
-        if (floor(db + offset + 1e-6) in model.preampMin.toDouble()..model.preampMaxDb.toDouble()) null
+        if (floor(db + model.outgoing(bands, db).levelDb + 1e-6) in model.preampMin.toDouble()..model.preampMaxDb.toDouble()) null
         else "Preamp outside the range of ${model.name}"
     },
 ) {
@@ -17,10 +16,12 @@ class WalkPlayPlanner(
     private val preampMin = model.preampMin
 
     private fun register(bands: List<Band>, db: Double?): Int {
-        val offset = if (model.experimental) 0.0 else highShelfGainSum(bands)
-        val value = if (db == null) Preamp.auto(bands, caps.shelfForm) else floor(db + offset + 1e-6).toInt()
+        val value = held(if (db == null) model.autoRegister(bands) else floor(db + model.outgoing(bands, db).levelDb + 1e-6).toInt())
         return value.coerceIn(preampMin, model.preampMaxDb)
     }
+
+    /** The next preamp down that the DAC can play ([WalkPlayModelSpec.preampStep]); [db] itself on a DAC that takes every whole dB. */
+    private fun held(db: Int) = Preamp.floorTo(db.toDouble(), model.preampStep.toDouble()).toInt()
 
     private fun fmt(x: Double) = if (x == floor(x)) x.toLong().toString() else x.toString()
 
@@ -55,7 +56,7 @@ class WalkPlayPlanner(
         if (preampDb != null && !preampDb.isFinite()) issues += "Preamp $preampDb dB is not a number"
         if (preampDb != null && preampDb.isFinite()) refusal(active, preampDb)?.let { issues += it }
         if (issues.isNotEmpty()) return WalkPlayPlan.Rejected(issues)
-        val dev = deviceBands(active)
+        val dev = model.outgoing(active).bands
         val writes = List(caps.bands) { slot ->
             if (slot < dev.size) WalkPlay.bandWrite(slot, dev[slot], caps) else model.flat[slot]
         }
@@ -74,7 +75,7 @@ class WalkPlayPlanner(
         }
         if (issues.isNotEmpty()) return WalkPlayPlan.Rejected(issues)
         val deviceGain = if (preampDb == null) {
-            val needed = runCatching { Preamp.auto(dev, ShelfForm.SLOPE) }.getOrElse {
+            val needed = runCatching { Preamp.auto(dev, DacDsp(ShelfForm.SLOPE, caps.curveRateHz)) }.getOrElse {
                 return WalkPlayPlan.Rejected(listOf("AUTO preamp: no finite response; cannot send to ${caps.name}"))
             }
             // AUTO that needs more than the device takes is refused with the number, not sent as -30.
@@ -108,36 +109,61 @@ class WalkPlayPlanner(
             // The EMBER-01's headroom is made of bands: a shelf turned round, or a cut band in front ([EmberHeadroom]).
             if (autoInsideEq && preampDb == null) EmberHeadroom.refusal(active, caps)?.let { return@runCatching WalkPlayPlan.Rejected(listOf(it)) }
             val out = if (autoInsideEq && !asSet) EmberHeadroom.send(active, preampDb, caps) else null
-            val sent = out?.bands ?: active
+            val turned = model.outgoing(active, preampDb)
+            // The Max: the person's preamp is what it plays; the room in front of its filters is made of bands ([OwnCutHeadroom]).
+            val own = if (model.ownCut != null && !asSet) OwnCutHeadroom.send(active, register(active, preampDb), model) else null
+            // [register] would clamp it, and the DAC would play the boost with less room than the profile leaves.
+            if (preampDb != null && turned.levelDb > 0 && floor(preampDb + turned.levelDb + 1e-6) > model.preampMaxDb)
+                return@runCatching WalkPlayPlan.Rejected(listOf("Preamp outside the range of ${model.name}"))
+            val sent = own?.bands ?: out?.bands ?: turned.bands
             val writes = List(caps.bands) { i -> if (i < sent.size) WalkPlay.bandWrite(i, sent[i], caps) else model.flat[i] }
             // Preflight every band. Coefficient-driven devices still reject Q30 overflow.
             val rows = bands.indices.filter { bands[it].enabled }
             val blocked = ArrayList<String>()
             writes.forEachIndexed { i, w ->
-                try { WalkPlay.bandWriteReport(w, 0) } catch (_: Q30Biquad.Q30Overflow) {
-                    blocked += SendBlocked.band(caps.name, (rows.getOrNull(i) ?: i) + 1, active.getOrNull(i)?.type ?: FilterType.PEAK)
-                }
+                val failure = runCatching { WalkPlay.bandWriteReport(w, 0) }.exceptionOrNull() ?: return@forEachIndexed
+                // the Max's slots are not the bands' order: its cut band stands first
+                val of = own?.from?.getOrNull(i) ?: i
+                val row = (rows.getOrNull(of) ?: i) + 1
+                val band = active.getOrNull(of)
+                blocked += band?.let { steepShelf(row, it) }
+                    ?: if (failure is Q30Biquad.Q30Overflow) SendBlocked.band(caps.name, row, band?.type ?: FilterType.PEAK) else throw failure
             }
             if (blocked.isNotEmpty()) return@runCatching WalkPlayPlan.Rejected(blocked)
             // AUTO that needs more than the device takes is refused with the number, not sent as -30.
             if (preampDb == null && !autoInsideEq) {
-                val needed = Preamp.auto(active, caps.shelfForm)
+                val needed = held(model.autoRegister(active))
                 if (needed < preampMin) return@runCatching WalkPlayPlan.Rejected(listOf(SendBlocked.auto(needed, preampMin)))
             }
-            val device = if (autoInsideEq && asSet) kotlin.math.floor(requireNotNull(preampDb) + 1e-6).toInt() else out?.register ?: register(active, preampDb)
+            // A preamp by hand goes out as far as it can protect; AUTO promises that nothing clips inside.
+            if (preampDb == null && own != null && OwnCutHeadroom.refuses(own)) return@runCatching WalkPlayPlan.Rejected(listOf(SendBlocked.autoNoBand(caps.bands)))
+            val device = if (autoInsideEq && asSet) kotlin.math.floor(requireNotNull(preampDb) + 1e-6).toInt() else own?.preampDb ?: out?.register ?: register(active, preampDb)
             // The TP65's preamp write was never tried on a unit, so Contour sends none ([WalkPlay.tp65WriteSequence]): a send leaves the DAC's preamp as it is (0 dB on the
             // tested unit) and is refused when the profile asks for another one, AUTO's cut for a boost included.
-            if (model.protocol == WalkPlayVariant.EPZ_TP65 && device != 0) return@runCatching WalkPlayPlan.Rejected(listOf(TP65_PREAMP_REFUSAL.replace("%d", device.toString())))
+            if (model.protocol == WalkPlayVariant.EPZ_TP65 && device != 0) return@runCatching WalkPlayPlan.Rejected(listOf(TP65_PREAMP_REFUSAL.replace("%d", fmt(device - turned.levelDb))))
             WalkPlayPlan.Ready(writes, device)
         }.getOrElse { WalkPlayPlan.Rejected(listOf("Invalid EQ: ${it.message}")) }
+    }
+
+    /**
+     * The refusal of a shelf whose slope the coefficient formula cannot express at this gain, with the Q it takes there ([WalkPlayWire.shelfQCeiling]); null for every other band.
+     * The bytes are made from the Q and from the register's rounding of it, so the highest Q named is one that passes both.
+     */
+    private fun steepShelf(row: Int, b: Band): String? {
+        if (!b.type.isShelf) return null
+        var top = WalkPlay.shelfQCeiling(b.gainDb) ?: return null
+        fun finite(q: Double) = WalkPlay.shelfQDefined(b.gainDb, q) && WalkPlay.bandWrite(0, b.copy(q = q), caps).registers().let {
+            WalkPlay.shelfQDefined(WalkPlay.intendedGain(it.gain256, b.type, caps), WalkPlay.intendedQ(it.q256, b.type, caps))
+        }
+        if (finite(b.q)) return null
+        while (top > 0.01 && !finite(top)) top -= 0.01
+        return "Band $row: shelf Q ${Decimal.fixed(b.q, 2)} outside ${Decimal.fixed(caps.qRange(b.type).start, 2)}-${Decimal.fixed(top, 2)}"
     }
 
     companion object {
         const val TP65_PREAMP_REFUSAL = "Contour does not write the EPZ TP65 preamp yet, so it stays at 0 dB; this EQ asks for %d dB. Reduce the boosts, or set the preamp to 0 dB (boosts may then clip)."
 
-        fun deviceBands(bands: List<Band>): List<Band> = bands.map {
-            if (it.type == FilterType.HIGH_SHELF) it.copy(type = FilterType.LOW_SHELF, gainDb = -it.gainDb) else it
-        }
+        fun deviceBands(bands: List<Band>): List<Band> = TurnedShelves.of(bands) { it.type == FilterType.HIGH_SHELF }.bands
 
         fun highShelfGainSum(bands: List<Band>): Double =
             bands.filter { it.enabled && it.type == FilterType.HIGH_SHELF }.sumOf { it.gainDb }

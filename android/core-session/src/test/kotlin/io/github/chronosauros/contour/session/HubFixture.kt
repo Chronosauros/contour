@@ -11,7 +11,23 @@ import kotlin.test.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.*
+
+/** The catalogue with one record put back in the Beta with no hardware proof: a DAC still under test. */
+internal fun betaCatalog(id: String = "jcally-pj3") = DeviceCatalog { path ->
+    val beta = JsonPrimitive("beta")
+    fun edit(node: JsonElement): JsonElement = when {
+        node is JsonArray -> JsonArray(node.map(::edit))
+        node !is JsonObject -> node
+        node["id"] != JsonPrimitive(id) -> JsonObject(node.mapValues { edit(it.value) })
+        else -> JsonObject(node + buildMap {
+            put("stage", beta)
+            put("transports", JsonArray(node.getValue("transports").jsonArray.map { JsonObject(it.jsonObject + ("stage" to beta)) }))
+            node["tested"]?.let { put("tested", JsonObject(it.jsonObject + ("hardwareProofs" to JsonArray(emptyList())))) }
+        })
+    }
+    edit(Json.parseToJsonElement(resourceText(path))).toString()
+}
 
 internal val curve = Profile("p", "EQ", bands = listOf(Band("peak", FilterType.PEAK, 1000.0, -3.0, 1.0)),
     preampDb = 0.0, createdAt = 0, updatedAt = 0)
@@ -42,13 +58,15 @@ internal class HubFixture(
     val backups: BackupStore = MemoryBackupStore(),
     val ledger: LedgerStore = MemoryLedgerStore(),
     journalStore: JournalStore = store,
+    /** Null as on a host without background reads. */
+    quiet: kotlinx.coroutines.flow.StateFlow<Boolean>? = null,
 ) : LinkOpener {
     private val links = mutableMapOf<PhysicalEndpointId, DeviceLink>()
     val opens = mutableListOf<PhysicalEndpointId>()
     val closes = mutableListOf<PhysicalEndpointId>()
     var beforeOpen: suspend () -> Unit = {}
     val clock = Clock { scope.testScheduler.currentTime }
-    val hub = DeviceHub(catalog, channel, "android", this, clock, journalStore, processScope, ledger, backups)
+    val hub = DeviceHub(catalog, channel, "android", this, clock, journalStore, processScope, ledger, backups, quiet = quiet)
     val send = SendFlow(hub)
     val state get() = hub.state.value
     val connected get() = assertIs<HubState.Connected>(state)

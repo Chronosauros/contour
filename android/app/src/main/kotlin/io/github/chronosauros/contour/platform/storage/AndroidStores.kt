@@ -75,6 +75,22 @@ internal class AndroidLedgerStore(private val root: File) : LedgerStore {
     }
 }
 
+internal class AndroidRamNoteStore(private val root: File) : RamNoteStore {
+    private val file get() = root.child("dac-ram-notes.json")
+    private fun all() = file.loadJson<List<RamNote>>().orEmpty()
+    private fun RamNote.of(recordId: String, routeId: String, localUnitKey: String?) =
+        this.recordId == recordId && this.routeId == routeId && this.localUnitKey == localUnitKey
+
+    @Synchronized
+    override fun read(recordId: String, routeId: String, localUnitKey: String?) =
+        all().singleOrNull { it.of(recordId, routeId, localUnitKey) }
+
+    @Synchronized
+    override fun write(note: RamNote) {
+        file.saveJson(all().filterNot { it.of(note.recordId, note.routeId, note.localUnitKey) } + note)
+    }
+}
+
 internal class AndroidBackupStore(private val root: File) : BackupStore {
     private fun file(recordId: String, unconfirmed: Boolean = false): File {
         require(recordId.matches(Regex("[a-z0-9][a-z0-9-]*")))
@@ -138,7 +154,8 @@ internal class SessionStores(
     val ledger: LedgerStore,
     val backups: BackupStore,
     val optIn: AbOptInStore,
+    val ramNotes: RamNoteStore,
 ) {
     constructor(root: File) : this(AndroidJournalStore(root), AndroidLedgerStore(root),
-        AndroidBackupStore(root), AndroidAbOptInStore(root))
+        AndroidBackupStore(root), AndroidAbOptInStore(root), AndroidRamNoteStore(root))
 }

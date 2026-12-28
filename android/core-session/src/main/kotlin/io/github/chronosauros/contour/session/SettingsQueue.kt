@@ -71,7 +71,16 @@ class SettingsQueue internal constructor(private val hub: DeviceHub) {
                         val tap = pending.values.firstOrNull()?.takeIf { it.epoch == epoch } ?: return@run
                         checkTarget(tap, hub.state.value)
                         active = pending.remove(tap.id)
-                        val result = if (c.current?.settings?.get(tap.id) == tap.value) SendResult.SkippedIdentical
+                        fun held() = c.current?.settings?.get(tap.id) == tap.value
+                        // As for the EQ ([SendFlow]): another app may have changed the setting since the last read.
+                        if (held()) {
+                            // The settings alone where they have a read of their own: a full one can lose the number of a SnowSky's slot.
+                            val settings = c.current?.takeIf { c.guard.staged }?.let { c.guard.readSettings(it) { false } }
+                            if (settings != null) hub.complete(c, settings) else ReadFlow(hub).read(c, cold = false)
+                            // The preset row of the gen 1 Moondrops is the active slot itself: another one is what the tap changes back.
+                            if (tap.id != "preset") checkTarget(tap, hub.state.value)
+                        }
+                        val result = if (held()) SendResult.SkippedIdentical
                             else SendFlow(hub).writeSetting(c, tap.id, tap.value, tap.explicit, tap.quiet)
                         tap.result.complete(result)
                         if (result is SendResult.Rejected || result is SendResult.Completed &&

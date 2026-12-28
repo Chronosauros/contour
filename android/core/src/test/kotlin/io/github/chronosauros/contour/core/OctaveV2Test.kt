@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.core
 
 import io.github.chronosauros.contour.core.native.runNative
 import io.github.chronosauros.contour.device.*
+import io.github.chronosauros.contour.family.walkplay.WalkPlayBoundDevice
 import io.github.chronosauros.contour.family.walkplay.WalkPlayFamilyDriver
 import io.github.chronosauros.contour.family.walkplay.WalkPlayTestLink
 import kotlin.test.*
@@ -20,7 +21,7 @@ class OctaveV2Test {
     @Test fun defaultAndReleaseKeepPeakOnly() = runNative {
         val driver = WalkPlayFamilyDriver
         for (device in listOf(driver.bind(record), driver.bind(record, emptySet()),
-            driver.bind(record, FeatureRegistry.enabledIds(features, ReleaseChannel.RELEASE)))) {
+            driver.bind(record, FeatureRegistry.enabledIds(features, ReleaseChannel.RELEASE))).map { it as WalkPlayBoundDevice }) {
             assertFalse(device.requiresTesterWatch)
             assertEquals(1.0, device.model.caps.shelfGainScale)
             assertEquals(setOf(FilterType.PEAK), device.model.caps.types)
@@ -38,7 +39,7 @@ class OctaveV2Test {
         val shelves = listOf(low, high).flatMap { b -> listOf(-10.0, -5.0, 3.0).map { b.copy(gainDb = it) } }
         for (enabled in listOf(setOf("octave-shelf"), FeatureRegistry.enabledIds(features, ReleaseChannel.BETA),
             FeatureRegistry.enabledIds(features, ReleaseChannel.REVIEW))) {
-            val device = WalkPlayFamilyDriver.bind(record, enabled).forUsb(0x3302, 0x39c3, "Octave")
+            val device = (WalkPlayFamilyDriver.bind(record, enabled) as WalkPlayBoundDevice).forUsb(0x3302, 0x39c3, "Octave")
             assertTrue(device.requiresTesterWatch)
             assertEquals(0.5, device.model.caps.shelfGainScale)
             assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), device.model.caps.types)

@@ -34,6 +34,7 @@ sealed interface ChipResult {
     data object Refused : ChipResult
     /** Nothing could be read at all (the device is gone, it could not be opened). */
     data object Failed : ChipResult
+    data object CheckMicAccess : ChipResult
     /** [restoreOwed]: an earlier test left a backup that could not be put back now; nothing else is done to the DAC until it is. */
     data class Done(val outcome: UnknownProbe.Outcome, val restoreOwed: Boolean = false) : ChipResult {
         internal var readPath: String? = null
@@ -65,6 +66,7 @@ class ChipCheck(private val context: Context) {
     private sealed interface Access<out T> {
         data object Refused : Access<Nothing>
         data object Failed : Access<Nothing>
+        data object CheckMicAccess : Access<Nothing>
         data class Ok<T>(val value: T) : Access<T>
     }
 
@@ -88,8 +90,12 @@ class ChipCheck(private val context: Context) {
                 log("hid lock taken")
                 runCatching {
                     val live = findDevice(dac, true)
-                    if (live == null || live.deviceId != device.deviceId || !DeviceIdentity.unknown(context, live) ||
-                        !manager.hasPermission(live)) Access.Failed else open(live, work)
+                    when {
+                        live == null || live.deviceId != device.deviceId || !DeviceIdentity.unknown(context, live) -> Access.Failed
+                        manager.hasPermission(live) -> open(live, work)
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hasAudioInput(live) -> Access.CheckMicAccess
+                        else -> Access.Failed
+                    }
                 }.getOrElse { log("failed: ${it.message}"); Access.Failed }
             }
         } finally { if (lock.holdsLock(owner)) lock.unlock(owner) }
@@ -106,9 +112,11 @@ class ChipCheck(private val context: Context) {
         if (dac.key.startsWith("simulated:")) return UnknownDacSimulation.probe(dac)?.let { ChipResult.Done(it, restoreOwed = dac.key.endsWith("-owed")) } ?: ChipResult.Failed
         return when (val a = access(dac) { o -> readOn(o, dac, store) }) {
             Access.Refused -> ChipResult.Refused
-            Access.Failed -> if (store != null && hasBackup(dac, store)) {
-                ChipResult.Done(UnknownProbe.Outcome(emptyList(), null, null), restoreOwed = true)
-            } else ChipResult.Failed
+            Access.Failed, Access.CheckMicAccess -> when {
+                store != null && hasBackup(dac, store) -> ChipResult.Done(UnknownProbe.Outcome(emptyList(), null, null), restoreOwed = true)
+                a == Access.CheckMicAccess -> ChipResult.CheckMicAccess
+                else -> ChipResult.Failed
+            }
             is Access.Ok -> a.value
         }
     }
@@ -150,13 +158,21 @@ class ChipCheck(private val context: Context) {
             else {
                 val port = TestPort(HidProbePort(o.connection, intf, plan))
                 val result = withStream(plan, o.device) { UnknownTest.run(consent, plan, port, store, dac.name, o.device.productId, onStep) }
+                if (result.comparison.isNotEmpty()) {
+                    val nonce = java.util.UUID.randomUUID().toString().replace("-", "")
+                    val host = (context.applicationContext as? io.github.chronosauros.contour.ContourApplication)?.container?.usb
+                    result.attempt = nonce
+                    val key = host?.unitKey(o.device)
+                    result.unitTag = DeviceReport.tag(nonce, key)
+                    result.noSerial = key == ""
+                }
                 val snow = plan.family == UnknownProbe.Family.FIIO && FiioUserSlots.find(dac.name)?.snowsky == true
                 val read = runCatching { port.initialRead(plan, snow) }.getOrNull()?.takeIf { !result.passed || it.complete }
                 TestRun.Done(result, UnknownProbe.Outcome(o.hids, plan, read))
             }
         }) {
             Access.Refused -> TestRun.Refused
-            Access.Failed -> TestRun.Failed
+            Access.Failed, Access.CheckMicAccess -> TestRun.Failed
             is Access.Ok -> a.value ?: TestRun.Failed
         }
     }
@@ -192,6 +208,15 @@ class ChipCheck(private val context: Context) {
 
     /** The review build logs every step under ContourUsb; a release logs nothing of the check but what [UsbLog] always keeps. */
     private fun log(text: String) { if (Proven.channel == BuildChannel.PERF) UsbLog.line("chip check: $text") }
+
+    // Android can deny access even after Allow. Exclude playback interfaces with an IN feedback endpoint.
+    private fun hasAudioInput(device: UsbDevice): Boolean = DeviceIdentity.interfacesOf(device).any { intf ->
+        intf.interfaceClass == UsbConstants.USB_CLASS_AUDIO && intf.interfaceSubclass == AUDIO_STREAMING &&
+            intf.endpointCount > 0 && (0 until intf.endpointCount).all { i ->
+                val ep = intf.getEndpoint(i)
+                ep.type == UsbConstants.USB_ENDPOINT_XFER_ISOC && ep.direction == UsbConstants.USB_DIR_IN
+            }
+    }
 
     /** The system permission dialog of this device; true when granted. */
     private suspend fun askPermission(device: UsbDevice): Boolean = suspendCancellableCoroutine { cont ->
@@ -354,6 +379,7 @@ class ChipCheck(private val context: Context) {
 
     private companion object {
         const val ACTION_PERMISSION = "io.github.chronosauros.contour.USB_CHIP_CHECK_PERMISSION"
+        const val AUDIO_STREAMING = 2
         const val CONTROL_TIMEOUT_MS = 1000
         const val GEN1_FIRST_WAIT_MS = 20L
         /** Maximum wait for a competing probe. */

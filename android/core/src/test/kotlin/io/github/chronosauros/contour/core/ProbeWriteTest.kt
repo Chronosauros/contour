@@ -377,4 +377,82 @@ class ProbeWriteTest {
         assertTrue(o5.backupKept)
         assertEquals(1, store3.files.size)
     }
+
+    // ---- the compared bytes of the report -------------------------------------------------------------------------------------------------------------------
+
+    /** A KT Micro register store. [silentAfterRestore]: the reads after the restore get no answer. */
+    private class FakeKt(first: Int, second: Int, enable: Int, private val silentAfterRestore: Boolean = false) : ProbePort {
+        private val regs = HashMap<Int, ByteArray>()
+        private var writes = 0
+        init {
+            for (r in 0x24..0x40) regs[r] = byteArrayOf(0, 0, 0xE8.toByte(), 3)
+            for (r in listOf(0x27, 0x29, 0x2B, 0x2D, 0x2F, 0x36, 0x38, 0x3A, 0x3C, 0x3F)) regs[r] = byteArrayOf(0xC6.toByte(), 2, 0, 0)
+            regs[first] = byteArrayOf(0x14, 0, 0x2C, 1)
+            regs[second] = byteArrayOf(0xC6.toByte(), 2, 0, 0)
+            regs[enable] = byteArrayOf(3, 0, 0, 0)
+            regs[4] = "V01.".encodeToByteArray()
+            regs[0x66] = ByteArray(4)
+            regs[1] = ByteArray(4)
+        }
+        override fun exchange(wire: ByteArray, timeoutMs: Int, match: (ByteArray) -> Boolean): ByteArray? {
+            val d = wire.copyOfRange(1, 11)
+            val reg = d[0].toInt()
+            if (d[4] == 0x57.toByte()) {
+                writes++
+                regs[reg] = d.copyOfRange(6, 10)
+                byteArrayOf(3, 0, 0, 0).copyInto(d, 6)
+            } else {
+                if (silentAfterRestore && writes > 2) return null
+                regs.getValue(reg).copyInto(d, 6)
+            }
+            // Bytes after the ten documented ones must not reach the report.
+            return d.copyOf(63).also { it[40] = 0x55 }.takeIf(match)
+        }
+        override fun pause(ms: Long) {}
+    }
+
+    @Test fun `the test keeps the compared band frames of KT Micro and FiiO, and those of WalkPlay stay as they were`() {
+        for ((pid, name, layout) in listOf(
+            Triple(0x0117, "Allegro Nano", Triple(0x26, 0x27, 0x24)),
+            Triple(0x3016, "Kiwi Ears S-Link", Triple(0x37, 0x38, 0x34)),
+        )) {
+            val (a, b, enable) = layout
+            val plan = assertNotNull(UnknownProbe.plan(0x31B2, listOf(UnknownProbe.Hid(3, ktDescriptor)), false, pid, kt3016Tester = true, productName = name))
+            val out = UnknownTest.run(tap, plan, FakeKt(a, b, enable), MemoryStore(), name, pid)
+            assertEquals(UnknownTest.Status.PASSED, out.status, "$name ${out.reason}")
+            fun step(op: Int, first: String, second: String) = "%02x000000%02x00%s%02x000000%02x00%s".format(a, op, first, b, op, second)
+            val original = step(0x52, "14002c01", "c6020000")
+            assertEquals(mapOf(
+                "before" to original, "test" to step(0x57, "f6ffe803", "e8030000"), "back" to step(0x52, "f6ffe803", "e8030000"),
+                "restore" to step(0x57, "14002c01", "c6020000"), "restored" to original,
+            ), out.comparison, name)
+            // a read without an answer is left out, never filled in
+            val silent = UnknownTest.run(tap, plan, FakeKt(a, b, enable, silentAfterRestore = true), MemoryStore(), name, pid)
+            assertFalse(silent.passed)
+            assertEquals(setOf("before", "test", "back", "restore"), silent.comparison.keys, name)
+        }
+
+        val tiny = FakeFiio(slot = 161)
+        val fiio = UnknownTest.run(tap, fiioPlan(), tiny, MemoryStore(), "SNOWSKY TINY B", 0x0120)
+        assertTrue(fiio.passed)
+        val writes = tiny.sent.filter { it[0] == 0xAA.toByte() && it[4] == 0x15.toByte() }.map { it.copyOf(16).toHexString() }
+        assertEquals(writes, listOf(fiio.comparison["test"], fiio.comparison["restore"]))
+        fun registers(key: String) = fiio.comparison.getValue(key).also { assertEquals(32, it.length) }.substring(12, 28)
+        // band 0 of USER1, where the test ran: 0.0 dB, 260 Hz, Q 1.00, PEAK
+        assertEquals("0000000104006400", registers("before"))
+        assertEquals("00fff603e8006400", registers("test"))
+        assertEquals(registers("test"), registers("back"))
+        assertEquals(registers("before"), registers("restore"))
+        assertEquals(registers("before"), registers("restored"))
+
+        val wp = FakeWalkPlay()
+        val old = UnknownTest.run(tap, walkPlayPlan(), wp, MemoryStore(), "Test WalkPlay", 0x4362)
+        val sent = wp.sent.filter { it[0] == 1.toByte() && it[1] == 9.toByte() }.map { it.copyOf(37).toHexString() }
+        val before = wp.original[0].copyOf(36).toHexString()
+        assertEquals(listOf("before", "test", "back", "restore", "restored"), old.comparison.keys.toList())
+        assertEquals(listOf(before, sent[0], before.take(14) + sent[0].substring(14, 72), sent[1], before), old.comparison.values.toList())
+
+        // nothing written, nothing compared
+        assertTrue(UnknownTest.run(tap, fiioPlan(), FakeFiio(slot = 3), MemoryStore(), "FIIO NEW MODEL", 0x0121).comparison.isEmpty())
+    }
 }

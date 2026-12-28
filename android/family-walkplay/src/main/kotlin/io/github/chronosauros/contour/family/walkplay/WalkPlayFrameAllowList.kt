@@ -17,13 +17,17 @@ import io.github.chronosauros.contour.family.walkplay.WalkPlayVariant as DeviceP
  *
  * Refused outside a ticketed factory reset ([Context.RESET], see [WalkPlayResetCodec]):
  *  - `01 05 01` .. `01 05 04` (meaning unknown; the vendor sends them only inside its reset). `01 05 xx` with any other `xx` is refused too;
- *  - `01 05 00` and `01 17 00` on the TRN (its write never sends them). On the Micro, the Max and the Echo-A they are steps of [WalkPlay.COMMIT_SEQUENCE]
+ *  - `01 05 00` and `01 17 00` on the TRN (its write never sends them). On the Micro and the Echo-A they are steps of [WalkPlay.COMMIT_SEQUENCE]
  *    (devicePEQ's commit, hardware-proven on the Micro): they stay allowed there, as part of that commit, and nowhere else is one built;
- *  - a POSITIVE preamp (`01 03 02 00 g`, g above 0) unless the profile's [WalkPlayModelSpec.preampMaxDb] is above 0 (model-specific limits, including independent Micro and Echo-A gates).
+ *  - a POSITIVE preamp (`01 03 02 00 g`, g above 0) unless the profile's [WalkPlayModelSpec.registerMax] is above 0 (model-specific limits, including independent Micro and Echo-A gates; the Max's register goes to +5 to give back its own cut, [OwnCutHeadroom]).
+ *
+ * Refused in every context on the Protocol Max and the Space II: `01 05 xx` and `01 17 00`. A send with them once left a Max at factory settings (dac-lab run 2026-12-24-crinear-protocol-max) and once reset the preamp of a Space II
+ * (run 2026-12-15-space-2-005659-mac-desk-scaled-16481).
  *
  * Settings writes follow the tabs WalkPlay shows for the scheme: `01 11`, `01 16` and `01 1D` on the TRN and the Protocol Max (SchemeNo16, the DAC Filter tab, see
  * [WalkPlaySettings]), `01 19` (gain mode) on the TRN and the Tanchjim Space II only (the Max has a physical Eco / Boost switch that wins after every replug; the Space II kept LOW over a replug); `01 02` (mic) on Max, SPACE II and EMBER-01 (the Max
  * exposes no audio input, its row is vendor parity); `01 32` (DRE) and `01 85` (the DAC's own volume) on the Tanchjim Space II only; nothing else. `01 01 00` (the flash save after a mic write) goes to the Max only in [Context.MIC_SAVE]: there `01 01 x` is also the EQ enable / flash frame.
+ * The Truthear KEYX has an allow-list of writes of its own ([keyxWriteRefusal]).
  * An added WalkPlay DAC (TEST) gets an allow-list of writes in every context ([addedWriteRefusal]): its band frames, the preamp up to 0 dB and its two commit frames.
  * `01 04` (the flash save after a Space II volume write) goes to the Space II only in [Context.VOLUME_SAVE]; the Micro, the Max and the Echo-A never get it. The TRN's own write sequence ends with a `01 04 00` of its
  * own (offset and preamp flash, [WalkPlay.trnWriteSequence], proven on its unit): that one stays allowed on the TRN, which has no volume row.
@@ -111,6 +115,25 @@ object WalkPlayFrameAllowList {
         return if (ok) null else "${hex(p.take(7).map { it.toInt() and 255 })} is not a frame of the ${profile.name} settings: never sent"
     }
 
+    /**
+     * The Truthear KEYX: the writes of an added DAC ([addedWriteRefusal]: bands, the preamp up to 0 dB, `01 0A` and `01 01 01`) and its settings rows - the filter `01 11 01 t` (t 1-5), the work mode `01 1D 01 t`
+     * (0, 1), the gain mode `01 19 01 m` (0-2), the balance `01 16 04 c 00 a 00` (18 steps), the mic gain `01 02 02 lsb msb` and the flash save `01 01 00` right after a mic write ([Context.MIC_SAVE]).
+     * `01 05`, `01 17`, `01 04`, DRE, the volume, the LED and everything else never leave for it.
+     */
+    private fun keyxWriteRefusal(p: ByteArray, profile: WalkPlayModelSpec, context: Context): String? {
+        val one = u(p, 2) == 1 && zerosFrom(p, 4)
+        val ok = when (u(p, 1)) {
+            WalkPlaySettings.CMD_DAC_FILTER -> one && u(p, 3) in 1..5
+            WalkPlaySettings.CMD_WORK_MODE -> one && u(p, 3) in 0..1
+            WalkPlaySettings.CMD_GAIN_MODE -> one && u(p, 3) in 0..2
+            WalkPlaySettings.CMD_BALANCE -> u(p, 2) == 4 && u(p, 3) in 0..1 && u(p, 4) == 0 && (u(p, 5) == 0 || u(p, 5) >= 256 - WalkPlaySettings.KEYX_BALANCE_STEPS) && zerosFrom(p, 6)
+            WalkPlaySettings.CMD_MIC -> u(p, 2) == 2 && zerosFrom(p, 5)
+            WalkPlaySettings.CMD_SAVE -> if (u(p, 2) == 0) context == Context.MIC_SAVE && zerosFrom(p, 2) else return addedWriteRefusal(p, profile)
+            else -> return addedWriteRefusal(p, profile)
+        }
+        return if (ok) null else "${hex(p.take(7).map { it.toInt() and 255 })} is not a frame of the ${profile.name} settings: never sent"
+    }
+
     /** Why [payload] (the bytes after the report id, `d[0]` first) must not leave in [context] for [profile], or null. */
     fun refusal(payload: ByteArray, profile: WalkPlayModelSpec, context: Context): String? {
         if (payload.size != 63) return "Invalid WalkPlay report length"
@@ -120,6 +143,7 @@ object WalkPlayFrameAllowList {
         val cmd = u(payload, 1)
         if (profile.added && op == WalkPlay.WRITE) return addedWriteRefusal(payload, profile)
         if (profile.protocol == DeviceProtocol.EMBER_01 && op == WalkPlay.WRITE) return emberWriteRefusal(payload, profile, context)
+        if (profile.protocol == DeviceProtocol.KEYX && op == WalkPlay.WRITE) return keyxWriteRefusal(payload, profile, context)
         for (c in CANDIDATES) if (c.indices.all { u(payload, it) == c[it] }) return "reset/probe candidate of another WalkPlay class (${hex(c)}): never sent"
         if (op == WalkPlay.WRITE) {
             if (cmd in CB1300D_WRITES) return "0x${hexByte(cmd)} is a CB1300D frame: never sent"
@@ -129,6 +153,8 @@ object WalkPlayFrameAllowList {
             // the Tanchjim Space II is held to the Max's rules (the stricter of the two SchemeNo16 DACs) for 01 01 00 (only as a mic save); its gain mode is a real setting (it kept LOW over a replug, 13.11.2026)
             val maxLike = profile.protocol == DeviceProtocol.MAX || profile.protocol == DeviceProtocol.SPACE_2
             val schemeNo16 = trn || maxLike
+            // after a send with them a Protocol Max once read register 0 and factory filter, work mode and balance, and a Space II register 0 with -6 held and written (cause not proven)
+            if (maxLike && (cmd == 0x05 || cmd == 0x17)) return "01 ${hexByte(cmd)} is not a step of ${profile.name}'s write"
             when (cmd) {
                 0x05 -> {
                     val sub = u(payload, 2)
@@ -138,7 +164,7 @@ object WalkPlayFrameAllowList {
                 0x17 -> if (u(payload, 2) != 0 || (trn && context != Context.RESET)) return "01 17 is not a step of ${profile.name}'s write"
                 WalkPlay.CMD_GLOBAL_GAIN -> {
                     val g = payload.getOrNull(4)?.toInt() ?: 0
-                    if (g > profile.preampMaxDb) return "a positive preamp ($g dB) is not verified on a unit: never sent"
+                    if (g > profile.registerMax) return "a positive preamp ($g dB) is not verified on a unit: never sent"
                 }
                 WalkPlaySettings.CMD_GAIN_MODE ->
                     if (!trn && profile.protocol != DeviceProtocol.SPACE_2) return "0x${hexByte(cmd)} (gain mode) is not a setting of ${profile.name}: " + if (profile.protocol == DeviceProtocol.MAX) "its physical Eco / Boost switch sets it and wins after every replug" else "WalkPlay shows it for SchemeNo16 only"
@@ -199,7 +225,7 @@ object WalkPlayFrameAllowList {
             return if (ok) READ else FORBIDDEN
         }
         if (op != WalkPlay.WRITE) return FORBIDDEN
-        val ram = profile.ram && profile.id == "micro" && !profile.added
+        val ram = profile.ram && !profile.added
         val bandClass = if (ram) TEMP_RAM else WRITE_PERSISTENT
         return when (cmd) {
             9 -> when {
@@ -209,9 +235,15 @@ object WalkPlayFrameAllowList {
                 sub == (if (trn) WalkPlay.TRN_BAND_LEN else WalkPlay.BAND_LEN) -> bandClass
                 else -> FORBIDDEN
             }
-            0x0a -> if (matches(WalkPlay.TP65_APPLY)) bandClass else FORBIDDEN
-            3 -> if (sub == 2 && u(b, 3) == 0 && b[4].toInt() in profile.preampMin..profile.preampMaxDb &&
-                zerosFrom(b, 5)) WRITE_PERSISTENT else FORBIDDEN
+            // The latch is a RAM frame only where the record says the DAC needs it. Elsewhere it belongs to the saving write alone.
+            0x0a -> when {
+                !matches(WalkPlay.TP65_APPLY) -> FORBIDDEN
+                ram && !profile.ramLatch -> WRITE_PERSISTENT
+                else -> bandClass
+            }
+            // Below the preamp's floor only the mute of a send (WalkPlayModelSpec.muteRegister).
+            3 -> if (sub == 2 && u(b, 3) == 0 && zerosFrom(b, 5) && (b[4].toInt() in profile.preampMin..profile.registerMax ||
+                    b[4].toInt() == profile.muteRegister)) WRITE_PERSISTENT else FORBIDDEN
             5, 0x17 -> when {
                 !zerosFrom(b, 3) -> FORBIDDEN
                 sub in 1..4 || trn -> if (profile.canReset) RESET_FACTORY else FORBIDDEN

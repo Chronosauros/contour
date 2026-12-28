@@ -1,0 +1,5 @@
+Updating from 1.9.12 keeps your profiles.
+
+A full swipe right used to save a profile. Now it deletes it! Tap UNDO or open DELETED and tap the card to bring it back. ARCHIVE is now DELETED, so check your old profiles there before using ERASE ALL.
+
+Each profile now has one EQ. Your phone keeps your edits as you make them. Use HOLD TO SEND to change the EQ on your DAC. You can search once you have 30 active profiles. Tap a band to see how it changes the whole curve.

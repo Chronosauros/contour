@@ -1,0 +1,5 @@
+Usapan penuh ke kanan sebelumnya menyimpan profil, kini menghapusnya! Ketuk URUNGKAN atau pulihkan dari DIHAPUS.
+
+Slot FiiO dan SnowSky dimuat otomatis saat tidak ada audio yang diputar, kecuali di Air Link.
+
+Slot K13 R2R menampilkan preamp yang benar. URUNGKAN memulihkan EQ TERSIMPAN dari cadangan 1.9.12. Aplikasi tidak lagi berhenti mendadak di jendela sempit. Halaman DAC kembali menampilkan sample rate dan firmware di beberapa model. Ada pesan jika EQ slot cocok dengan profil di DIHAPUS.

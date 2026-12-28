@@ -37,6 +37,8 @@ class RecordTemplateTest {
         Case("truthear-keyx", TestDac.TRUTHEAR_KEYX, editorsFor(ReleaseChannel.RELEASE)["truthear-keyx"], AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, 0x3302, 0x4362, "Truthear KEYX", 8), 23, usbCases.first { it.recordId == "truthear-keyx" }),
         Case("letshuoer-lc01", TestDac.LETSHUOER_LC01, editorsFor(ReleaseChannel.RELEASE)["letshuoer-lc01"], AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x43EF, "LC01", 10), 101, usbCases.first { it.recordId == "letshuoer-lc01" }),
     )
+    /** The records that still run on an ADD template. The KEYX has a driver of its own now; it stays in [cases] for the upgrade from an added entry. */
+    private val templates = cases.filter { it.id != "truthear-keyx" }
 
     private fun profile(name: String, vararg bands: Band, preamp: Double? = null) = Profile(name, name, bands = bands.toList(), preampDb = preamp, createdAt = 0, updatedAt = 0)
     private fun peaks(n: Int, preamp: Double? = -3.0) = profile("peaks", *Array(n) { Band("p$it", FilterType.PEAK, 60.0 * (it + 1) * (it + 1), if (it % 2 == 0) 3.5 - it * 0.25 else -2.0 + it * 0.1, 0.8 + it * 0.2) }, preamp = preamp)
@@ -52,7 +54,7 @@ class RecordTemplateTest {
     )
 
     @Test fun `each record is found by its VID, PID and exact USB name - supported, not TEST, written in a release, no DAC page rows`() {
-        for (c in cases) {
+        for (c in templates) {
             val t = c.recordTarget
             assertSame(t, TestDac.findDevice(c.added.vid, c.added.pid, c.added.name), c.id)
             assertNull(TestDac.findDevice(c.added.vid, c.added.pid, null), c.id)
@@ -71,7 +73,7 @@ class RecordTemplateTest {
     }
 
     @Test fun `the record says what the template offers - bands, ranges, types, preamp, conventions, for both values of the Octave switch`() {
-        for (c in cases) {
+        for (c in templates) {
             // the target as shipped follows the switch as shipped
             assertEquals(c.record(AddedDacs.octaveShelfEnabled), c.recordTarget, c.id)
             for (sw in switches) {
@@ -99,7 +101,7 @@ class RecordTemplateTest {
     }
 
     @Test fun `the frames of a record are the frames of the added DAC, byte for byte, for every profile - issues, plan, sends, read-back and the read`() {
-        for (c in cases) for (sw in switches) {
+        for (c in templates) for (sw in switches) {
             val rec = c.record(sw); val add = c.add(sw)
             val pr = requireNotNull(rec.walkplayProfile); val pa = requireNotNull(add.walkplayProfile)
             assertEquals(pa, pr, "the same profile of the session: ${c.id} switch $sw")

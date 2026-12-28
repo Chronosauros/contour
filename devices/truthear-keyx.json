@@ -9,10 +9,10 @@
     "listOrder": 37,
     "notes": [
       "Issue #23, 2026-12-09. USB maker \"Truthear Co.\", product \"Truthear KEYX\", bcdDevice 0.01. Match the exact name and VID:PID. HID interface 3 has report 0x4B with 63 data bytes each way.",
-      "Contour uses the same SchemeNo15 template as the tester's added DAC. The write echoes the slot byte read from the unit (23 in the report). There is no slot selector.",
-      "The EQ captured at ADD had 8 PEAK bands and a preamp of -6 dB. The four active peaks were at 1360, 2900, 4000 and 5500 Hz with gains of -1.3, +4.8, +2.6 and -3.2 dB and Q of 1, 1.25, 1.95 and 4.9.",
-      "The remaining four bands were flat at 100 Hz with Q 1.",
-      "The Beta report retained the EQ from ADD. The tester separately checked the written profile with eq.hangout.audio."
+      "The slot byte at the end of a band reply is 0 on a factory unit and 23 on a unit the maker's tool (https://eqtool.com) wrote. Contour leaves it as it is. The logical user slot is 23 and there is no slot selector.",
+      "A factory unit holds eight PEAK bands at 31, 62, 125, 250, 500, 1000, 2000 and 4000 Hz, 0 dB, Q 0.75, preamp 0.",
+      "The unit takes the preamp register into its filters when it writes band 1 (replacing what was there), when it writes band 8 with a boost and at every plug-in, and applies the register again as the global gain: it plays 2 x the register. Contour therefore writes half of the preamp (even dB only) and a read shows 2 x the register. Bands that move to other frequencies click above the signal, so a send runs muted: register -40, a band 1 stand-in that takes the mute in, bands 2-8, the wanted register, then the real band 1, which takes it in and lets sound through. The maker's tool plays a preamp twice.",
+      "A band write is lost now and then (1-3 % on a Mac, at most one resend in 64 sends from a phone), so a send that does not read back is sent whole once more."
     ]
   },
   "family": "walkplay",
@@ -20,10 +20,10 @@
     "reportId": 75,
     "schemeNo": 15,
     "bandLen": 24,
-    "writeSequence": "devicepeq-v022",
+    "writeSequence": "keyx",
     "strictParse": true,
     "importMode": "strict",
-    "ab": false,
+    "ab": true,
     "designRateHz": 96000
   },
   "peqMetadata": {
@@ -32,7 +32,9 @@
       "types": {
         "PEAK": 2,
         "LOW_SHELF": 1,
-        "HIGH_SHELF": 3
+        "HIGH_SHELF": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5
       },
       "heldTypes": {},
       "shelfQScale": "sqrt2",
@@ -40,18 +42,18 @@
       "coefficientRateHz": 96000,
       "emulation": null
     },
-    "origin": "unverified_template",
-    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/truthear-keyx.json#peq. No new measurements."
+    "origin": "measured",
+    "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. All five types play from the registers; shelves at register Q / sqrt2."
   },
   "preampMetadata": {
     "value": {
       "present": true,
       "editable": true,
-      "step": 0.1,
+      "step": 2,
       "registerOffsetDb": 0
     },
-    "origin": "unverified_template",
-    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/truthear-keyx.json#preamp. No new measurements."
+    "origin": "measured",
+    "evidence": "run:2026-12-23-truthear-keyx-04-phone and run:2026-12-23-truthear-keyx. The unit plays 2 x the register after a plug-in, seen at two power-ups (register -6 flat, register -4 with an EQ), so the register holds half of the preamp. run:2026-12-23-truthear-keyx-02-mac-law: a positive preamp is stored and read back but plays 0 dB."
   },
   "slots": {
     "user": [23],
@@ -70,18 +72,19 @@
       "needsAudioStream": false,
       "probeGapMs": null,
       "sequence": [
-        "every band write, 20 ms after it (120 ms after the last band)",
-        "preamp write 01 03 02 00 g, 50 ms",
+        "20 ms after each band write, 50 ms after each preamp and commit frame",
+        "muted send: register -40 (01 03 02 00 D8), band 1 as a PEAK 0 dB stand-in at another frequency, bands 2 to 8, register = half of the preamp, then band 1; every frame read back before the next",
+        "a read that does not give the value written: the frame again, at most 3 times, else the send fails without the save and the DAC stays muted until the next send or plug-in",
         "commit TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, then 200 ms; no 01 05 and no 01 17",
-        "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
+        "then a full strict read-back of every band, the preamp and the slot byte; a send with a measured difference and the same slot byte is sent whole once more"
       ]
     },
-    "origin": "unverified_template",
-    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/truthear-keyx.json#pacing. No new measurements."
+    "origin": "measured",
+    "evidence": "run:2026-12-23-truthear-keyx-02-mac-law, run:2026-12-23-truthear-keyx-04-phone and run:2026-12-23-truthear-keyx. Preamp take-in by band writes and at plug-in, lost band writes, and the clicks of moving bands (send-moments.json, send-muted.json), measured on the unit."
   },
   "referenceMetadata": {
-    "origin": "unverified_template",
-    "evidence": "Archived from 3f7771f3:devices/truthear-keyx.json (Contour 1.9.12, build 85). No new measurement.",
+    "origin": "readback",
+    "evidence": "run:2026-12-23-truthear-keyx-01-mac. The spare bands Contour writes are PEAK 100 Hz, 0 dB, Q 1, as Contour 2.0.1 did; a factory unit holds 31 to 4000 Hz, Q 0.75.",
     "value": {
       "slots": {
         "picker": false,
@@ -108,7 +111,7 @@
       },
       "hwVolume": {
         "inScope": "unknown",
-        "src": "The report does not establish a hardware volume control."
+        "src": "DRE 0x32 and volume 0x85 did not answer."
       }
     }
   },
@@ -123,37 +126,51 @@
     "bestGuessProductName": false,
     "codecBlockers": [],
     "evidenceCaveats": [
-      "devicePEQ and FreeDSP-Studio list PID 0x4362 under SchemeNo15. The supported ranges, shelves and coefficient rate follow the added template. Issue #23 confirms persistence on one unit."
+      "devicePEQ and FreeDSP-Studio list PID 0x4362 under SchemeNo15 with +-10 dB, PEAK and shelves. Contour's limits, pass filters, write order and settings were measured on one unit, firmware 0.8."
     ],
     "schemeCatalogUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L710",
     "schemeConstraintsRef": "walkplayPeq8Band10dBFullShelves"
   },
   "tested": {
     "hardwareProofs": [
-      "Issue #23, 2026-12-09. FW 0.8. Eight PEAK bands, -6 dB preamp, slot byte 23. PK -1 dB test matched, original restored and a send survived unplug."
+      "Issue #23, 2026-12-09. FW 0.8. Eight PEAK bands, -6 dB preamp, slot byte 23. PK -1 dB test matched, original restored and a send survived unplug.",
+      "run:2026-12-23-truthear-keyx-01-mac Identity, backup and repeated read of the eight bands.",
+      "run:2026-12-23-truthear-keyx-02-mac-law Filter law, ranges, preamp, write order and settings measured.",
+      "run:2026-12-23-truthear-keyx-03-mac-app The driver of Contour 2.0.1 measured: 8 of 9 profiles wrong, the reason for the new write.",
+      "run:2026-12-23-truthear-keyx-04-phone The level after an unplug: 2 x the preamp register.",
+      "run:2026-12-23-truthear-keyx-05-phone-app Contour's send from the phone measured.",
+      "run:2026-12-23-truthear-keyx-06-phone-cold The DAC written by the phone for the unplug.",
+      "run:2026-12-23-truthear-keyx After the unplug, the final frames, every setting value and the phone."
     ],
-    "date": "2026-12-09",
+    "date": "2026-12-24",
     "firmware": "0.8",
-    "contour": "Contour Beta 1.9.6, issue #23. A community tester ran TEST EQ, sent a profile and checked it after unplugging their unit. No bench run.",
-    "by": "community",
+    "contour": "Contour 2.0.1 tree with the KEYX driver: the bench tool on the Mac and the perf build on the Nothing Phone. Community: Contour Beta 1.9.6, issue #23.",
     "rangesAccepted": {
-      "result": "not-run",
-      "note": "The report shows 8 bands, preamp -6 dB and slot 23. The 1000 Hz PEAK test at -1 dB, Q 1 matched on read-back and the original was restored. The range endpoints were not tested."
+      "result": "pass",
+      "note": "Eight bands; PEAK, LOW SHELF, HIGH SHELF, LOW PASS and HIGH PASS; gain -18 and +12 dB, Q 0.1 to 10 and 20 to 20000 Hz play as written; preamp register -40 to 0 dB, a preamp of -30 to 0 dB in steps of 2 goes out as half."
     },
     "acoustic": {
-      "result": "not-run",
-      "note": "No acoustic measurements on this unit."
+      "result": "pass",
+      "note": "The unit plays the registers and ignores the 20 coefficient bytes: RBJ biquads at the rate of the stream (48 and 96 kHz within 0.05 dB, pass filters 0.35 dB; full random EQs at 44.1 kHz rms 0.02 to 0.16 dB). Shelves play register Q / sqrt2. With the current frames 18 standard cases pass on the Mac (worst 0.33 dB, usually under 0.1) and the same 18 from the phone (worst 0.46 dB in the quietest one), AUTO stays clean under a -1 dBFS tone. A send that moves bands runs muted, and nothing plays louder than the tone while it does (send-muted.json). A positive preamp plays 0 dB. The register is taken into the filters by a write of band 1 (replacing what was there), of band 8 with a boost, and at every plug-in, and applies again as the global gain. The graph is at 48 kHz: at 44.1 and 96 kHz streams the DSP follows the stream, so it is off in the top octave (PEAK 16 kHz Q 5: 1.2 dB at 44.1, 3.7 dB at 96; LOW PASS 8 kHz near 19 kHz: 6 and 12 dB)."
     },
     "persistence": {
-      "result": "not-run",
-      "note": "The community tester reported EQ STAYED on 2026-12-09 in issue #23. The report records both the unplug check and persistence."
+      "result": "pass",
+      "note": "What the phone wrote (7 bands, LOW PASS in band 8, preamp -8, register -4, saved with 01 01 01) read back identical after an unplug and played within 0.06 dB of the graph, level +0.01 dB. All five settings were kept. What the Mac wrote with the current frames (8 bands, a boost in band 8, preamp -6, five settings) read back identical on the phone after the unplug and played within 0.07 dB."
     },
     "settings": {
-      "result": "not-run",
-      "note": "Contour offers no DAC settings for this device."
+      "result": "pass",
+      "note": "20 values in 5 rows written and read back on the Mac, five from the phone, all five kept over the unplug. FILTER 1-5 (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC, NON-OS; NON-OS -2.62 dB at 20 kHz, the others flat within 0.01 dB at 48 kHz). GAIN LOW, MEDIUM, HIGH (LOW -3.18 dB; HIGH as loud as MEDIUM without a load). OUTPUT CLASS H, CLASS AB (no level difference). BALANCE 18 steps of 1 dB each side, channel 0 left, measured 1:1 at both ends. MIC GAIN -15 to 15 (input level not measured). DRE and the volume did not answer; the LED reads 1 on a model without one and is not offered."
     },
-    "beyondVendor": "Contour uses the SchemeNo15 ranges and offers PEAK, LOW SHELF and HIGH SHELF.",
-    "runs": []
+    "beyondVendor": "MIC GAIN, a preamp down to -30 dB, and a preamp that plays as set, before and after an unplug (the maker's tool plays it twice).",
+    "runs": [
+      "run:2026-12-23-truthear-keyx-01-mac",
+      "run:2026-12-23-truthear-keyx-02-mac-law",
+      "run:2026-12-23-truthear-keyx-03-mac-app",
+      "run:2026-12-23-truthear-keyx-04-phone",
+      "run:2026-12-23-truthear-keyx-05-phone-app",
+      "run:2026-12-23-truthear-keyx-06-phone-cold",
+      "run:2026-12-23-truthear-keyx"
+    ]
   },
   "badges": {
     "community": [
@@ -174,75 +191,164 @@
     }
   ],
   "persistence": {"writeMode": "explicit_save"},
-  "ab": {"ramWrite": "unknown", "mode": "none"},
+  "ab": {
+    "ramWrite": "proven",
+    "mode": "ram",
+    "latch": false,
+    "evidence": "run:2026-12-23-truthear-keyx. A flat EQ with one marker band, sent as band frames alone (no 01 0A, no 01 01), read back, and after a power cut the DAC held the EQ saved before. ab.json: heard, and 6 switches measured, each within 0.04 dB of its EQ."
+  },
   "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
   "peqModel": {
     "stored": {
       "bands": {
         "value": 8,
         "origin": "readback",
-        "evidence": "Issue #23, 2026-12-09. FW 0.8. Eight PEAK bands, -6 dB preamp, slot byte 23. PK -1 dB test matched, original restored and a send survived unplug."
+        "evidence": "run:2026-12-23-truthear-keyx-01-mac. Eight bands read; also issue #23."
       },
       "freqHz": {
         "value": {"min": 20, "max": 20000},
-        "origin": "unverified_template",
-        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges."
+        "origin": "readback",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. Both edges written, read back and measured."
       },
       "gainDb": {
-        "value": {"min": -10, "max": 10},
-        "origin": "unverified_template",
-        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges."
+        "value": {"min": -18, "max": 12},
+        "origin": "readback",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. Both edges written, read back and measured; the maker's limits are the same."
       },
       "q": {
         "value": {"min": 0.1, "max": 10},
-        "origin": "unverified_template",
-        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges."
+        "origin": "readback",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. Q 0.1 to 10 written, read back and measured."
       },
       "types": {
-        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
-        "origin": "unverified_template",
-        "evidence": "Issue #23, 2026-12-09. PK read back. Both shelf types come from the added template and lack independent validation."
+        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF", "LOW_PASS", "HIGH_PASS"],
+        "origin": "readback",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. Type codes 2, 1, 3, 4 and 5 read back and measured."
       },
       "preamp": {
-        "value": {"min": -30, "max": 0, "step": 1},
-        "origin": "unverified_template",
-        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges. Integer preamp policy only."
+        "value": {"min": -30, "max": 0, "step": 2},
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-04-phone. The unit plays 2 x its whole-dB register, so only even values exist; run:2026-12-23-truthear-keyx-02-mac-law: above 0 it plays 0 dB. Contour's floor is -30."
       },
       "preampWholeDb": {
         "value": true,
-        "origin": "unverified_template",
-        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges. Integer preamp policy only."
+        "origin": "readback",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. One signed byte of whole dB read back."
       },
       "shelfQ": {
         "value": {"min": 0.07071067811865475, "max": 7.071067811865475},
-        "origin": "unverified_template",
-        "evidence": "Truthear KEYX SchemeNo15 template. Issue #23 did not verify range edges. Template encodes register Q as intended Q times sqrt(2)."
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. Shelves play register Q / sqrt2, so the register range 0.1 to 10 is this intended range."
       }
     },
     "acoustic": {
       "dspExecution": {
-        "value": "UNKNOWN",
-        "origin": "unverified_template",
-        "evidence": "Issue #23, 2026-12-09. No measured frequency response or comparison of registers with coefficient bytes."
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. The response follows the registers; the 20 coefficient bytes are ignored."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. PEAK, LOW PASS and HIGH PASS play Q as written."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. RBJ Q-form shelves at the rate of the stream."
+      },
+      "curveRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. The DSP computes at the rate of the stream (48 and 96 kHz streams within 0.05 dB of RBJ at that rate, pass filters 0.35 dB; 44.1 kHz full random EQs rms 0.02 to 0.16 dB); Android plays 48 kHz."
+      },
+      "preampInFront": {
+        "value": 0.5,
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law (clip.json). Only the part taken into band 0, half of the played preamp, stands in front of the filters; the register half comes after them, so AUTO puts the whole boost into the register."
       }
     },
     "wireEncoding": {
-      "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz, whole dB preamp, added sequence with echoed slot byte and explicit flash, template shelf Q x sqrt(2)"
+      "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz (ignored by the DAC), half the preamp in whole dB, KEYX write order with echoed slot byte and explicit flash, shelf Q register = intended Q x sqrt(2)",
+      "preampScale": {
+        "value": 0.5,
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-04-phone. The unit plays 2 x the preamp register after every plug-in, so the register holds half."
+      },
+      "wrapQ30": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. The coefficient bytes are ignored, so an overflowing one can go out wrapped."
+      },
+      "shelfQScale": {
+        "value": 1.4142135623730951,
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. Shelves play register Q / sqrt2."
+      },
+      "qShelfFallback": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. The coefficient bytes are ignored, so Q-form bytes stand in where the slope formula has no real value."
+      }
     },
     "appPolicy": [],
-    "unknown": [
-      "acoustic.designRateHz",
-      "acoustic.shelfForm",
-      "acoustic.qScale",
-      "stored.freqHz",
-      "stored.gainDb",
-      "stored.q",
-      "stored.types",
-      "stored.preamp",
-      "stored.preampWholeDb",
-      "stored.shelfQ",
-      "acoustic.dspExecution"
-    ]
+    "unknown": []
   },
-  "settingsModel": []
+  "settingsModel": [
+    {
+      "id": "dac-filter",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. NON-OS lowered 20 kHz by 2.62 dB. Persistence after an unplug: see tested.persistence."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "work-mode",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. 0 CLASS H, 1 CLASS AB, no level difference. Persistence after an unplug: see tested.persistence."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "gain-mode",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. 0 LOW (-3.18 dB), 1 MEDIUM, 2 HIGH (as loud as MEDIUM without a load). Persistence after an unplug: see tested.persistence."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "balance",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. Channel 0 left, 1 right; 0 to -18 dB in 1 dB steps, 1:1 at both ends. Persistence after an unplug: see tested.persistence."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "mic",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "run:2026-12-23-truthear-keyx-02-mac-law. -15 to 15 in the Max's 16 bit format, written and read back; not in the maker's tool, input level not measured. Persistence after an unplug: see tested.persistence."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

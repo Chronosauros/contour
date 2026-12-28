@@ -69,7 +69,8 @@ class AuditFindingsTest {
                     assertEquals(0.1..10.0, t.qRange(other))
             }
             for (p in listOf(WalkCase.MAX, WalkCase.TRN)) {
-                val write = (p.plan(eq) as DevicePlan.Ready).bands.first()
+                // (on the Max a cut band for the bump of the shelf's Q stands before it)
+                val write = (p.plan(eq) as DevicePlan.Ready).bands.first { it.freq == band.freqHz }
                 assertEquals(2896, write.registers().q256)
                 val regs = (p.plan(eq) as DevicePlan.Ready).bands.map { it.registers() }
                 assertTrue(!WalkCase.SCHEME_16.matches(eq, regs, -6))

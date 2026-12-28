@@ -1,0 +1,131 @@
+/* One frequency axis. The DAC, labels and legend keep their proportions as the plot stretches. */
+#testing{background:var(--hero);padding:112px 0 120px;--px:26px;--pw:clamp(220px,27.5%,330px);--x0:calc(var(--px) + var(--pw) + 9%);--r:26px}
+#testing h2{font-size:clamp(36px,3.9vw,52px);max-width:18em}
+#testing .lead{margin-top:18px;font-size:18px;line-height:1.5;color:var(--dim);max-width:36em;text-wrap:pretty}
+#testing .card{margin-top:40px;border-radius:var(--r);overflow:hidden;box-shadow:0 6px 22px #2b21181a;background:#fff;isolation:isolate;container-type:inline-size}
+#testing .stage{position:relative;background:#fff;color:#1d1b19;height:520px;--step:11px;--dot:8.6px}
+#testing .gearname{left:28px;top:16px;font-size:16px}
+#testing .unit{position:absolute;z-index:1;pointer-events:none;top:265px;transform:translateY(-54.52%);left:var(--px);width:var(--pw);fill:#2e2a27;overflow:visible}
+#testing .unit image{filter:drop-shadow(0 45px 45px #2b211824) drop-shadow(0 7px 10px #2b211826)}
+/* The upper jack is at (1097,422) in the 1166 × 774 cutout. The cable ends at the first dot. */
+#testing .cord{--jack:calc(var(--px) + var(--pw)*.94082);position:absolute;top:265px;left:var(--jack);width:calc(var(--x0) - var(--jack) + 1px);height:53.2px}
+#testing :is(.cord,.loop){overflow:visible}
+#testing :is(.cord path,.loop path,.cable){fill:none;stroke:var(--accent);stroke-linecap:round;stroke-width:4;vector-effect:non-scaling-stroke}
+#testing :is(.loop,.outline){display:none}
+#testing .art{position:absolute;top:0;left:var(--x0);right:196px;height:480px}
+#testing .art[tabindex]{touch-action:pan-y;cursor:crosshair}
+#testing .art:focus-visible{outline-offset:3px}
+#testing :is(.plot,.rig){position:absolute;inset:0;width:100%;height:100%;fill:none;overflow:visible}
+#testing :is(.plot,.rig) path{vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+#testing .rig{mask-image:linear-gradient(to right,transparent,#000 14px)}
+#testing .rig path{stroke-width:1.25;transform:translateY(calc(-1 * var(--i) * var(--step) * var(--rise,1)))}
+#testing .plot .set{stroke:#1d1b19;stroke-width:3.3}
+#testing .plot .stems{stroke:var(--accent);stroke-opacity:.42;stroke-width:calc(var(--dot)/2)}
+#testing .plot .dots{stroke:var(--accent);stroke-width:var(--dot)}
+#testing .art.inspecting:after{content:"";position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:calc(2 * var(--dot));aspect-ratio:1;border:2px solid #1d1b19;border-radius:50%;pointer-events:none}
+#testing .names{position:absolute;top:0;left:100%;width:196px;height:480px;font-size:12.5px;font-weight:560;pointer-events:none}
+#testing .names path{fill:none;stroke:#cfc7be}
+#testing .names>text{font-size:13px;font-weight:700;fill:#1d1b19}
+#testing .zones{position:absolute;top:488px;width:100%;font-size:14px;line-height:1;font-weight:580;color:#625e59}
+#testing .zones span{position:absolute;transform:translateX(-50%)}
+#testing .zones span:first-child{left:20.74%}
+#testing .zones span:nth-child(2){left:55.18%}
+#testing .zones span:last-child{left:81.99%}
+#testing .legend{position:absolute;left:var(--x0);bottom:62px;font-size:14px;font-weight:620;line-height:26px}
+#testing .legend span{display:flex;align-items:center;gap:8px}
+#testing .legend span:before{content:"";flex:none;width:10px;height:10px;background:currentColor;border-radius:50%}
+#testing .legend span:nth-child(2):before{background:var(--accent)}
+#testing .legend span:last-child:before{height:2.4px;border-radius:2px;background:#857a6f}
+#testing .switch{position:absolute;left:var(--px);bottom:22px;width:var(--pw);display:flex;gap:3px;padding:4px;background:#efece8;border-radius:14px}
+#testing .switch button{flex:1;min-width:0;min-height:44px;padding:4px 8px;border-radius:11px;font-size:14px;font-weight:600;line-height:1.2;color:#625e59}
+#testing .switch button[aria-pressed=false]:hover{color:#1d1b19}
+#testing .switch [aria-pressed=true]{background:#1d1b19;color:#fff}
+
+#testing .tag{position:absolute;z-index:2;pointer-events:none;background:#fff;color:#1d1b19;border-radius:10px;padding:7px 11px 8px;font-size:12.5px;line-height:1.45;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1px #dcd5cd,0 6px 16px #2b211826}
+#testing .tag b{display:block;font-weight:650}
+#testing .tag span{display:flex;align-items:center;gap:6px}
+#testing .tag span:before{content:"";width:7px;height:7px;border-radius:50%;background:#1d1b19}
+#testing .tag span+span:before{background:var(--accent)}
+#testing .say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Near-black floor. */
+#testing .floor{position:relative;min-height:224px;display:flex;align-items:center;gap:32px;padding:24px 40px 24px var(--x0);background:#1d1b19;color:#f3f0ec;border-radius:0 0 var(--r) var(--r)}
+[data-mode=dark] #testing .floor{box-shadow:inset 0 0 0 1px #443e39}
+@media(prefers-color-scheme:dark){:root:not([data-mode]) #testing .floor{box-shadow:inset 0 0 0 1px #443e39}}
+#testing .ghost{position:absolute;left:0;top:50%;transform:translateY(-50%);width:var(--x0);overflow:visible;pointer-events:none}
+/* Rules for a symbol drawn with <use> must not name an ancestor: inside the copy there is none. */
+#box{fill:none;stroke:#f3f0ec;stroke-opacity:.72;stroke-width:1.8;stroke-dasharray:6 6;stroke-linejoin:round;stroke-linecap:round}
+#box>*{vector-effect:non-scaling-stroke}
+#box .jack{stroke-dasharray:none;stroke-opacity:1}
+#testing .floor svg{fill:#f3f0ec}
+#testing .floor circle{fill:var(--accent)}
+#testing .ask{flex:1;min-width:0}
+#testing h3{font-size:28px;line-height:34px;font-weight:620;letter-spacing:-.025em;text-wrap:balance}
+#testing .ask p{margin-top:8px;font-size:17px;line-height:1.5;color:#b5aea7;max-width:30em;text-wrap:pretty}
+#testing .floor .btn{flex:none;background:#f3f0ec;color:#1d1b19}
+#testing .floor .btn:hover{background:#fff}
+
+/* Small print under the card. */
+#testing .small{display:grid;grid-template-columns:var(--x0) minmax(0,1fr);align-items:start;margin-top:8px;font-size:14px;color:var(--dim)}
+#testing .credit{gap:6px;min-height:44px;padding-right:16px}
+#testing .method summary{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--wave)}
+#testing .method summary:hover{text-decoration-color:currentColor}
+#testing .method p{max-width:40em;line-height:1.6;padding-bottom:6px}
+
+#testing .method .link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink)}
+#testing .samples{justify-content:space-between;gap:4px 10px;flex-wrap:wrap;margin:8px 0}
+#testing .filterspec{border-collapse:collapse;width:100%;max-width:40em;text-align:right;margin:4px 0 16px;font-variant-numeric:tabular-nums}
+#testing .filterspec :is(td,th){border-bottom:1px solid var(--line);padding:8px 0}
+#testing .filterspec :is(td,th):first-child{text-align:left}
+#testing .filterspec th{font-weight:600;color:var(--ink)}
+
+/* The names stand beside their lines where there is room, else in a list under the graph. Screen readers always get the list. */
+#testing .models{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:1180px){
+ #testing .legend{left:var(--px);bottom:98px;font-size:13px;line-height:22px}
+}
+@media(max-width:980px){
+ #testing .names{display:none}
+ #testing .art{right:28px}
+ #testing .models{position:static;width:auto;height:auto;clip-path:none;padding:2px 28px 24px var(--x0);background:#fff;color:#6f665d;font-size:13px;line-height:1.6;text-wrap:pretty}
+ #testing .models span{white-space:nowrap}
+ #testing .models:before{content:"";display:inline-block;vertical-align:.3em;width:10px;height:2.4px;margin-right:8px;border-radius:2px;background:#857a6f}
+}
+@media(min-width:681px) and (max-width:999px){
+ #testing{--px:16px}
+ #testing .stage{--dot:6.4px}
+ #testing .plot .set{stroke-width:2.8}
+ #testing .gearname{left:18px}
+ #testing .switch button{padding-inline:2px;font-size:13.5px}
+ #testing .floor{flex-direction:column;align-items:flex-start;justify-content:center;gap:18px;min-height:210px;padding-right:28px}
+ #testing .ask{flex:none}
+}
+@media(max-width:680px){
+ #testing{padding:68px 0 72px;--r:21px;--x0:16px}
+ #testing h2{font-size:clamp(30px,8.6vw,38px)}
+ #testing .lead{margin-top:12px;font-size:16px}
+ #testing .card{margin-top:26px}
+ /* Scale the plot down with the cable on narrow phones, or the top bass peak touches it. */
+ #testing .stage{--unit:min(100cqi,368px);--end:calc(42px + var(--unit)*376/350);--step:8.915px;--dot:5.4px;
+  --plot-h:min(98cqi,350px);--base:calc(var(--end) + var(--plot-h)*118/350);height:calc(var(--base) + 112px)}
+ #testing .stage:has(.switch:not([hidden])){height:calc(var(--base) + 172px)}
+ #testing .gearname{left:16px;top:8px;font-size:14px}
+ #testing .unit{top:42px;transform:none;left:calc(var(--unit)*12/350);width:calc(var(--unit)*.68)}
+ #testing :is(.cord,.ghost){display:none}
+ #testing .loop{position:absolute;display:block;top:42px;width:var(--unit)}
+ #testing :is(.loop path,.cable){stroke-width:3}
+ #testing .art{top:calc(var(--base) - var(--plot-h));height:var(--plot-h);left:calc(var(--unit)*22/350);right:12px}
+ #testing .plot .set{stroke-width:2.4}
+ #testing .zones{top:calc(100% + 8px);font-size:13px}
+ #testing .legend{left:16px;top:calc(var(--base) + 34px);bottom:auto;font-size:13px;line-height:22px}
+ #testing .switch{left:12px;right:12px;bottom:12px;width:auto}
+ #testing .models{padding:4px 16px 20px}
+ #testing .floor{display:block;min-height:0;padding:0 16px 16px}
+ #testing .outline{display:block;width:min(100cqi,368px);margin-left:-16px}
+ #testing .ask{margin-top:6px}
+ #testing .ask h3{font-size:25px;line-height:30px}
+ #testing .ask p{font-size:16px}
+ #testing .floor .btn{width:100%;height:54px;margin-top:20px;white-space:normal}
+ #testing .small{grid-template-columns:minmax(0,1fr);margin-top:12px}
+}
+@media(prefers-reduced-motion:reduce){#testing *{transition:none!important}}

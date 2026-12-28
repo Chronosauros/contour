@@ -28,6 +28,9 @@ internal abstract class AppSessionFixture {
     protected var beforeSend: suspend () -> Unit = {}
     protected var onReply: (ByteArray) -> Unit = {}
     protected var beforeRead: suspend () -> Unit = {}
+    protected var onRequest: (ByteArray) -> Unit = {}
+    /** The simulated DAC answers at once. This gives a transfer its protocol pauses, in virtual time. */
+    protected var onPause: suspend (Int) -> Unit = {}
     protected lateinit var store: ProfileStore
     protected lateinit var root: java.io.File
     protected lateinit var model: AppModel
@@ -38,11 +41,19 @@ internal abstract class AppSessionFixture {
         repeat(3) { Snapshot.sendApplyNotifications(); runCurrent() }
     }
 
+    /** Review by default, so a test reaches what is not released yet. */
+    protected var channel = ReleaseChannel.REVIEW
+
     protected fun TestScope.start(name: String?, loaded: Boolean = true, backups: BackupStore? = null,
-                                  bluetooth: AndroidBtHost? = null, cable: ReviewLink? = null) {
+                                  bluetooth: AndroidBtHost? = null, cable: ReviewLink? = null,
+                                  quiet: kotlinx.coroutines.flow.StateFlow<Boolean>? = null,
+                                  /** The storage of an earlier start: the same installed app once more. */
+                                  kept: java.io.File? = null,
+                                  /** The DAC is attached before the app starts, so the app never sees it plugged in. */
+                                  plugged: Boolean = false) {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val scope = CoroutineScope(SupervisorJob() + dispatcher)
-        root = folder.newFolder()
+        root = kept ?: folder.newFolder()
         val fake = cable ?: name?.let { assertNotNull(DacSimulation.open(it, catalog), name) }
         link = fake
         val opener = LinkOpener { ep ->
@@ -66,20 +77,28 @@ internal abstract class AppSessionFixture {
                                                  matches: (ByteArray) -> Boolean): ByteArray {
                         tx++
                         beforeRead()
+                        onRequest(payload)
                         return port.request(reportId, payload, timeoutMs, matches).also(onReply)
+                    }
+                    override suspend fun pause(ms: Int) {
+                        onPause(ms)
+                        port.pause(ms)
                     }
                 })
             }
         }
         val stores = SessionStores(root)
-        app = ContourAppContainer(catalog, ReleaseChannel.REVIEW,
-            if (backups == null) stores else SessionStores(stores.journal, stores.ledger, backups, stores.optIn),
-            Clock { testScheduler.currentTime }, bluetooth ?: opener, scope = scope, bluetooth = bluetooth)
+        app = ContourAppContainer(catalog, channel,
+            if (backups == null) stores else SessionStores(stores.journal, stores.ledger, backups, stores.optIn, stores.ramNotes),
+            Clock { testScheduler.currentTime }, bluetooth ?: opener, scope = scope, bluetooth = bluetooth, quiet = quiet)
         store = ProfileStore(root)
         model = AppModel(store, scope, ProfileNames(listOf("Low", "Mid", "Top"),
             { "Profile $it" }, "FROM DAC"), app.editors, dispatcher)
         device = AppSession(app, model, scope, isSimulated = true, planner = dispatcher)
-        scope.launch { app.start(); fake?.attach(app) }
+        scope.launch {
+            app.start { if (plugged) fake?.attach(app) }
+            if (!plugged) fake?.attach(app)
+        }
         if (loaded) model.load()
         flush()
         assertFalse(model.loadError)

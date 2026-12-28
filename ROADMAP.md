@@ -27,11 +27,12 @@ notes, and the devices and ideas for later; nothing new is enabled until it is c
 - DAC page: VOLUME, BALANCE and IN-LINE MIC, each read back; VOLUME STEPS and USB AUDIO read-only. No factory reset.
 
 ## FiiO Air Link
-- Supported since Contour 1.9.6, tested by an Air Link owner on their unit with test versions (firmware 2.3.0, USB `2972:4033`, December 2026); not on a test rig and not by the developer, who has no Air Link, so nothing was measured. The same exact name `FIIO Air Link` on firmware 1.4.0 (`2972:0158`) is recognised, but nothing has been written to it. 10 bands, PEAK, LOW SHELF and HIGH SHELF, -12..+12 dB, Q 0.1-10, preamp -12..+12 dB in whole dB (devicePEQ's entry for the name, without its pass filters). Contour writes the USER slot the unit is on (Custom1-3 in FiiO Control, slots 160-162 on firmware 2.3.0) with no preset switch; from a factory preset it switches to Custom2. On the tested unit a 10-band PEAK profile with a -7 dB preamp was read back the same after an unplug (slot 161), and a PEAK at 1000 Hz -12 dB played clearly quieter by ear on the tester's wireless earbuds.
-- Protocol: the FiiO frame protocol on report 7; firmware 1.4.0 declares Output 7 with no Input 7, so the replies are taken from the Input reports of the same collection. Details in `research/protocol/PROTOCOL.md`.
-- No slot picker, DAC page, BAND PASS, LOW PASS, HIGH PASS, ALL PASS or reset.
-- Left: the shelves and the edges of the ranges, a send on firmware 1.4.0, and a measurement on a test rig.
-- Reported in issues #17 (firmware 1.4.0) and #56 (firmware 2.3.0, tested by jtremblant).
+- Supported since Contour 1.9.6, first tested by an Air Link owner (issue #56), since 2.0.2 measured in full on the developer's own unit (firmware 2.2.0 and 2.3.0, USB `2972:4033`, December 2026): 19 EQs within 0.5 dB of the graph on both channels at 48 kHz, from a computer and from a phone, heard over LDAC. 10 bands, PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS and ALL PASS, -24..+12 dB, preamp -30..+6 dB, USER1-USER3 slot picker above HOLD TO SEND. The EQ switch of the unit is turned on by a send and by a slot tap.
+- The highest Q of a PEAK falls with its frequency (13.0 at 8 kHz, 7.2 at 16 kHz, 3.0 at 20 kHz), because the register ends there. A send writes the cuts before the boosts: the filters have no headroom between them. Every write is kept at once, so a send cut off by an unplug leaves a part of the new EQ and a muted preamp until the next send.
+- DAC page: BRIGHTNESS, LDAC and APTX ADAPTIVE. No BAND PASS (the unit does not keep it) and no reset.
+- Firmware 1.x (`2972:0158`) has no EQ, and Contour says so.
+- Protocol: the FiiO frame protocol on report 7. Details in `research/protocol/PROTOCOL.md`.
+- Left: AAC, aptX Adaptive and the phase of ALL PASS are not measured.
 
 ## SnowSky Melody and Tiny A
 - Supported since Contour 1.5.0, tested on the developer's own hardware (Pixel and PC, 13-14.10.2026): read on connect, USER1-USER3 slot picker above HOLD TO SEND, writes only to USER slots (160-162), never the stock presets or Close EQ (240); the written slot becomes the active one. Since 1.5.1 the USER slot names are read from the DAC. Both were first reported working by a community tester in advBeta 1.3.1-advbeta1.
@@ -72,9 +73,11 @@ notes, and the devices and ideas for later; nothing new is enabled until it is c
 - Not yet: a UAC 1.0 / 2.0 switch and reset.
 
 ## Truthear KEYX (WalkPlay SchemeNo15)
-- Supported since Contour 1.9.8. An owner ran TEST EQ, sent a profile and confirmed that the EQ stayed after unplugging ([issue #23](https://github.com/Chronosauros/contour/issues/23), 09.12.2026, firmware 0.8). No test rig measurements or tests at the range endpoints.
-- Contour matches USB `3302:4362` and the exact name `Truthear KEYX`. It writes 8 bands of PEAK, LOW SHELF and HIGH SHELF at 20 Hz to 20 kHz, -10 to +10 dB, Q 0.1 to 10 (shelves up to 7.07), and a preamp from -30 to 0 dB in whole dB.
-- One EQ. Contour echoes the slot byte read from the unit (23 in the report) and checks it along with every band and the preamp after the write. No slot selector, DAC page, A/B or reset.
+- Supported since Contour 1.9.8. An owner ran TEST EQ, sent a profile and confirmed that the EQ stayed after unplugging ([issue #23](https://github.com/Chronosauros/contour/issues/23), 09.12.2026, firmware 0.8).
+- Next release: measured on a test rig and a phone (23-24.12.2026, firmware 0.8). Contour matches USB `3302:4362` and the exact name `Truthear KEYX` and writes 8 bands of PEAK, LOW SHELF, HIGH SHELF, LOW PASS and HIGH PASS at 20 Hz to 20 kHz, -18 to +12 dB, Q 0.1 to 10 (shelves up to 7.07), and a preamp from -30 to 0 dB in steps of 2 dB that plays as set, before and after an unplug. A preamp with an odd value goes down to the next even one. AUTO cuts twice the boost, so that a boost cannot clip inside the DAC, and is refused above a +15 dB peak.
+- One EQ. Contour leaves the slot byte as the unit holds it (0 from the factory, 23 once the maker's tool wrote) and checks it along with every band and the preamp after the write. A send with a difference is sent once more.
+- DAC page: FILTER, OUTPUT (CLASS H, CLASS AB), GAIN (LOW, MEDIUM, HIGH), BALANCE (18 steps of 1 dB each side) and MIC GAIN. No slot selector, A/B or reset.
+- The EQ, the preamp and the five settings stayed after an unplug. At 44.1 and 96 kHz streams the graph is off in the top octave.
 
 ## LETSHUOER LC01 (WalkPlay SchemeNo16)
 - Supported since Contour 1.9.8. An owner ran TEST EQ, sent a profile and confirmed that the EQ stayed after unplugging ([issue #49](https://github.com/Chronosauros/contour/issues/49), 09.12.2026, firmware 0.5). No test rig measurements or tests at the range endpoints.
@@ -92,7 +95,8 @@ notes, and the devices and ideas for later; nothing new is enabled until it is c
 - Done in 1.7.0: LOW PASS and HIGH PASS on the CrinEar Protocol Max and the FiiO JadeAudio JA11, each measured on a test rig.
 - Done in 1.8.0: LOW PASS and HIGH PASS on the SnowSky RETRO NANO and the TANCHJIM SPACE II, and all four on the FiiO JadeAudio JIEZI, each measured on a test rig (ALL PASS as on the other DACs: flat in amplitude).
 - Contour 1.9.8 offers all nine DS3 types: PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, NOTCH, BAND STOP, BAND PASS and ALL PASS, each measured on a test rig (BAND PASS down to -12 dB, ALL PASS flat in amplitude).
-- Not offered: the TRN Black Pearl (the firmware stores LOW PASS and HIGH PASS, but they are not offered yet), the Kiwi Ears Allegro Mini (PEAK only), the JCally JM12, the Kiwi Ears AD1, the Moondrop CHU II DSP, the Moondrop DUSK-SP, the Moondrop FreeDSP Mini, the Truthear KEYX and the LETSHUOER LC01 (PEAK and shelves only), and BAND PASS and ALL PASS on the JA11 and the RETRO NANO (BAND PASS plays flat).
+- Next release: LOW PASS and HIGH PASS on the Truthear KEYX, measured on a test rig.
+- Not offered: the TRN Black Pearl (the firmware stores LOW PASS and HIGH PASS, but they are not offered yet), the Kiwi Ears Allegro Mini (PEAK only), the JCally JM12, the Kiwi Ears AD1, the Moondrop CHU II DSP, the Moondrop DUSK-SP, the Moondrop FreeDSP Mini, the LETSHUOER LC01, the TANCHJIM SPACE PRO, the Audiocular Aura PRO, the Kinera Celest Ruyi Pro and the JCally PJ3 (PEAK and shelves only), and BAND PASS and ALL PASS on the JA11 and the RETRO NANO (BAND PASS plays flat).
 - Open: a test rig measures amplitude, and ALL PASS changes only the phase, so for ALL PASS the evidence is that it leaves the amplitude alone.
 
 ## CrinEar Protocol Max (WalkPlay SchemeNo16)
@@ -145,7 +149,7 @@ notes, and the devices and ideas for later; nothing new is enabled until it is c
 ## Other brands, grouped by driver
 Source: devicePEQ `usbDeviceConfig.js` (26.09.2026). One driver unlocks the whole group, but each device still needs its own confirmation. devicePEQ marks some devices `experimental` - treat those as unconfirmed even there.
 
-- **WalkPlay (the driver Contour already has)** - only IDs and capability profiles to add: Tanchjim (Space Pro, Ola II DSP, Stargate II; the SPACE II is supported, above), NiceHCK Octave, ddHiFi DSP Cable, Moondrop Dawn Pro 2 under the WalkPlay name `DAWN PRO 2` (not the supported `DAWN PRO2`), generic CS43131 / CS43198 / ES9039 dongles. Experimental there: BGVP MX1, Letshuoer DT04, Moondrop MD-QT-042 / HiFi with PD. Band layouts vary per scheme: 5, 6, 8 or 10 bands, +-10 dB, some peaking only.
+- **WalkPlay (the driver Contour already has)** - only IDs and capability profiles to add: Tanchjim (Ola II DSP, Stargate II; the SPACE II and the SPACE PRO are supported), NiceHCK Octave, ddHiFi DSP Cable, Moondrop Dawn Pro 2 under the WalkPlay name `DAWN PRO 2` (not the supported `DAWN PRO2`), generic CS43131 / CS43198 / ES9039 dongles. Experimental there: BGVP MX1, Letshuoer DT04, Moondrop MD-QT-042 / HiFi with PD. Band layouts vary per scheme: 5, 6, 8 or 10 bands, +-10 dB, some peaking only.
 - **KT Micro (the driver above)** - besides both Allegros, the JCally JM12, the Kiwi Ears AD1 and AD1 Pro and the Moondrop CHU II DSP: Kiwi Ears Chorus and other KT_* chips (matched by PID, registers laid out differently per chip), Tanchjim One DSP / Bunny DSP / Fission, Moondrop CDSP. All 5 bands, +-12 dB, no pregain.
 - **FiiO / JadeAudio** - the largest group, framed HID protocol (`fiioUsbHidHandler.js` is already in our copy): KA15, KA17, K13 R2R, K15, K17, K19, BTR13, BTR17, BT11, QX11, QX13, FX17, Oak Nano, Air Amp, FP3, FG3, BR15 R2R, Snowsky Tiny B. 5 to 31 bands, user slots differ per model (see FiiO KA15, supported since 1.3.2, K13 R2R, JadeAudio JA11, JIEZI and Air Link, and SnowSky Melody, Tiny A and RETRO NANO above).
 - **Moondrop (own protocol)** - Rays, AG Rays, Marigold, FreeDSP Pro, Moonriver 3, Dawn Pro 2 (supported since 1.6.0) and FreeDSP Mini (supported since 1.9.0), DHA15, Deco, ddHiFi DSP IEM. Mostly 8 bands, +-12 dB. Old Fashioned uses an older, separate Moondrop protocol (5 bands, max +3 dB).

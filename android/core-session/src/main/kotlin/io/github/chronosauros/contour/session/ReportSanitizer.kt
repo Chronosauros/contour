@@ -80,6 +80,12 @@ object ReportSanitizer {
         require(obj["v"] == JsonPrimitive(2) && obj["src"] == JsonPrimitive("app"))
         numbers("v")
         text(3, "src")
+        child("trial") {
+            numbers("build", "sendBuild", "coldBuild", "slot")
+            text(32, "ver", "sendFw", "coldFw")
+            bytes("unit", "attempt", "before", "test", "back", "restore", "restored", "sendUnit", "coldUnit")
+            text(8, "unitCheck")
+        }
         child("usb") {
             text(4, "vid", "pid")
             text(64, "name", "maker", "eqControl")

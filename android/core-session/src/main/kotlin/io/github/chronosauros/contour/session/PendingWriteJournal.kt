@@ -69,6 +69,9 @@ class PendingWriteJournal(private val store: JournalStore, private val clock: Cl
         ))
     }
 
+    /** A write still to be compared with the next read, which then has to be complete. */
+    internal val open get() = store.read() != null
+
     internal fun finish() = store.clear()
 
     internal fun ambiguousReturn(): VerificationResult? {

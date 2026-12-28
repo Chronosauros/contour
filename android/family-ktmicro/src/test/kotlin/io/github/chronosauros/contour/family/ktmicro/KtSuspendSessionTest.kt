@@ -78,14 +78,31 @@ class KtSuspendSessionTest {
     }
 
     @Test fun unknownUserBankNeverBecomesWritableAndUnverifiedPlaybackIsNotPredicted() = exercise {
-        val allegro = KtFamilyDriver.openSession(KtRecords.load("kiwi-ears-allegro-mini"), DeviceLink.UsbHid(KtTestLink()))
-        val state = allegro.readState()
+        val unknown = KtFamilyDriver.bind(model.record.copy(slots = model.record.slots.copy(user = emptySet())))
+        val noBank = KtFamilyDriver.openSession(unknown, DeviceLink.UsbHid(KtTestLink()))
+        val state = noBank.readState()
         assertNull(state.activeSlot)
-        assertIs<WritePlan.Rejected>(allegro.planWrite(profile, SlotRef(0, SlotKind.USER), state))
+        assertIs<WritePlan.Rejected>(noBank.planWrite(profile, SlotRef(0, SlotKind.USER), state))
         val pro = KtFamilyDriver.openSession(KtRecords.load("kiwi-ears-ad1-pro"), DeviceLink.UsbHid(KtTestLink()))
         val read = pro.readState()
         val plan = assertIs<WritePlan.Ready>(pro.planWrite(profile, requireNotNull(read.activeSlot), read))
         assertFailsWith<IllegalArgumentException> { pro.asPlayed(plan, 48000) }
+    }
+
+    /** These DACs have no preamp. AUTO on a boost, or a preamp saved for another DAC, must plan the same frames as 0 dB. */
+    @Test fun boostsAndASavedPreampPlanLikeZeroPreamp() = exercise {
+        val boosted = profile.copy(bands = listOf(Band("a", FilterType.PEAK, 5054.0, 4.0, 3.45), Band("b", FilterType.PEAK, 60.0, 6.0, 0.7)))
+        for (id in listOf("jcally-jm12", "kiwi-ears-allegro-mini", "kiwi-ears-ad1", "kiwi-ears-ad1-pro", "moondrop-chu-ii-dsp")) {
+            val session = KtFamilyDriver.openSession(KtRecords.load(id), DeviceLink.UsbHid(KtTestLink()))
+            val state = session.readState()
+            val slot = requireNotNull(state.activeSlot)
+            val zero = assertIs<WritePlan.Ready>(session.planWrite(boosted, slot, state), id)
+            for (preamp in listOf(null, -6.0)) {
+                val plan = session.planWrite(boosted.copy(preampDb = preamp), slot, state)
+                assertEquals(zero.fingerprint, assertIs<WritePlan.Ready>(plan, "$id preamp $preamp: $plan").fingerprint)
+            }
+            assertIs<WritePlan.Rejected>(session.planWrite(boosted.copy(preampDb = Double.NaN), slot, state), id)
+        }
     }
 
     @Test fun alternateLayoutUsesOnlyItsOwnBandAndSwitchRegisters() = exercise {

@@ -71,6 +71,7 @@ class NativeIntegrationTest {
             val cmd = payload[4].toInt() and 255; events += "read:$cmd"
             if (brokenBackup && selected && cmd == FiioCodec.BAND) error("Incomplete destination backup")
             val data = when (cmd) {
+                FiioCodec.EQ_SWITCH -> listOf(1)
                 FiioCodec.SLOT -> listOf(if (lagLeft > 0) { lagLeft--; lagSlot } else state.activeSlot)
                 FiioCodec.COUNT -> listOf(state.count)
                 FiioCodec.PREAMP -> word(state.preampTenths)
@@ -244,36 +245,28 @@ class NativeIntegrationTest {
         val stale = "bb 0b 00 00 30 08 01 4e 49 47 48 54 46 41 ab ee c8 ee".split(" ").map { it.toInt(16).toByte() }.toByteArray().copyOf(63)
         assertEquals("NIGHTFA", c.parseName(c.logicalReply(7, stale, 63), 8))
     }
-    /** 09.12.2026, Beta 1.9.6-test4: the tester's Air Link on firmware 2.3.0 refused a send to slot 8 twice while it sat on Custom2. Synthetic: which number Custom2 has there is not known. */
-    @Test fun `Air Link on a USER slot of the newer numbering is written there with no preset switch`() {
+    @Test fun `Air Link on a USER slot is written there with no preset switch`() {
         val t = TestDac.FIIO_AIR_LINK ?: return
         val port = FiioPort(t); port.state = port.state.copy(activeSlot = 161); port.reachableSlots = emptySet()
         val r = NativeSession(t, port).write(profile(), true)
         assertTrue(r.verified, r.reason); assertEquals(161, port.state.activeSlot); assertEquals(161, (r.readback as NativeState.Fiio).raw.activeSlot)
         assertTrue(port.events.none { it == "write:22" }, port.events.toString())
-        // devicePEQ's USER2 (8) the same way, and a factory preset is never a destination of its own
-        val old = FiioPort(t); old.state = old.state.copy(activeSlot = 9); old.reachableSlots = emptySet()
-        assertTrue(NativeSession(t, old).write(profile(), true).verified); assertEquals(9, old.state.activeSlot)
-        assertTrue(old.events.none { it == "write:22" })
     }
-    @Test fun `Air Link on a factory preset is switched to 8, then to 161 when 8 is not confirmed, and a unit that takes neither is refused with nothing written`() {
+    @Test fun `Air Link on a factory preset is switched to USER1, and a unit that does not follow is refused with nothing written`() {
         val t = TestDac.FIIO_AIR_LINK ?: return
-        val newer = FiioPort(t); newer.state = newer.state.copy(activeSlot = 1); newer.reachableSlots = (0..6).toSet() + setOf(160, 161, 162)
-        val r = NativeSession(t, newer).write(profile(), true)
-        assertTrue(r.verified, r.reason); assertEquals(161, newer.state.activeSlot)
-        assertEquals(2, newer.events.count { it == "write:22" }, newer.events.toString())
-        val older = FiioPort(t); older.state = older.state.copy(activeSlot = 1)
-        assertTrue(NativeSession(t, older).write(profile(), true).verified); assertEquals(8, older.state.activeSlot)
-        assertEquals(1, older.events.count { it == "write:22" })
-        val neither = FiioPort(t); neither.state = neither.state.copy(activeSlot = 1); neither.reachableSlots = emptySet()
-        val refused = assertFailsWith<WriteRefused> { NativeSession(t, neither).write(profile(), true) }
-        assertTrue("asked for slot 161, the DAC reports slot 1" in refused.message!!, refused.message)
-        assertEquals(listOf("write:22", "write:22"), neither.events.filter { it.startsWith("write") }) // two preset switches, no preamp, band or save frame
+        val port = FiioPort(t); port.state = port.state.copy(activeSlot = 1); port.reachableSlots = (0..6).toSet() + setOf(160, 161, 162)
+        val r = NativeSession(t, port).write(profile(), true)
+        assertTrue(r.verified, r.reason); assertEquals(160, port.state.activeSlot)
+        assertEquals(1, port.events.count { it == "write:22" }, port.events.toString())
+        val stuck = FiioPort(t); stuck.state = stuck.state.copy(activeSlot = 1); stuck.reachableSlots = emptySet()
+        val refused = assertFailsWith<WriteRefused> { NativeSession(t, stuck).write(profile(), true) }
+        assertTrue("asked for slot 160, the DAC reports slot 1" in refused.message!!, refused.message)
+        assertEquals(listOf("write:22"), stuck.events.filter { it.startsWith("write") }) // one preset switch, no preamp, band or save frame
     }
     @Test fun `Air Link waits for a late slot reply after the switch and a KA15 still decides on the first one`() {
         val t = TestDac.FIIO_AIR_LINK ?: return
         val port = FiioPort(t); port.state = port.state.copy(activeSlot = 1); port.slotReplyLag = 3
-        assertTrue(NativeSession(t, port).write(profile(), true).verified); assertEquals(8, port.state.activeSlot)
+        assertTrue(NativeSession(t, port).write(profile(), true).verified); assertEquals(160, port.state.activeSlot)
         assertEquals(1, port.events.count { it == "write:22" }); assertEquals(3, port.events.count { it == "pause:${NativeSession.SLOT_CONFIRM_GAP_MS}" })
         val ka15 = FiioPort(fiio()); ka15.state = ka15.state.copy(activeSlot = 0); ka15.slotReplyLag = 1
         assertFailsWith<WriteRefused> { NativeSession(fiio(), ka15).write(profile(), true) }

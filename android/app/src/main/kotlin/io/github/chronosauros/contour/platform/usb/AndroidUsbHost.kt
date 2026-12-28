@@ -104,6 +104,15 @@ internal class AndroidUsbHost(
     internal val usbMode get() = opened?.usbMode
     internal val currentDevice get() = opened?.device
     internal val endpoints get() = devices.map { it.endpoint }
+    /** The local unit key, "" for a DAC without a USB serial number, null when Android does not let the app read it. */
+    internal fun unitKey(device: UsbDevice): String? {
+        if (!manager.hasPermission(device)) return null
+        val serial = runCatching { device.serialNumber.orEmpty() }.getOrNull() ?: return null
+        return if (serial.isBlank()) "" else digest("usb:$serial")
+    }
+    internal fun unitKey(vid: Int, pid: Int, name: String) = devices.singleOrNull {
+        it.endpoint.vid == vid && it.endpoint.pid == pid && it.endpoint.productName == name
+    }?.let { unitKey(it.device) }
 
     private val quiet = Mutex()
 

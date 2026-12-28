@@ -13,41 +13,37 @@
 <meta property="og:url" content="https://contoureq.app/autoeq-to-dongle/">
 <meta property="og:title" content="AutoEQ and squig.link profiles in your dongle - Contour EQ">
 <meta property="og:description" content="Make a parametric EQ on AutoEQ or squig.link, open it in Contour EQ on Android with PASTE or OPEN FILE, and send it into your USB DAC dongle.">
-<meta property="og:image" content="https://contoureq.app/images/og-card-a4.png">
+<meta property="og:image" content="https://contoureq.app/images/og-card-2.0.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Contour on Android: WARM open in the EQ editor beside the Library showing ORIGIN active on the SnowSky Melody.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://contoureq.app/images/og-card-a4.png">
+<meta name="twitter:image" content="https://contoureq.app/images/og-card-2.0.png">
 <meta name="theme-color" content="#EFECE8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#171615" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" type="image/png" href="/images/icon-512.png">
+<link rel="icon" type="image/png" href="/images/icon-128.png">
 <link rel="apple-touch-icon" href="/images/icon-512.png">
 
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script>
-try {
-  if (sessionStorage.getItem("contour-catalog-mode") === "dark") {
-    document.documentElement.dataset.mode = "dark";
-    document.addEventListener("DOMContentLoaded", () => {
-      const button = document.getElementById("theme");
-      if (document.documentElement.dataset.mode === "dark") {
-        button.querySelector("use").setAttribute("href", "#sun");
-        button.setAttribute("aria-label", button.dataset.light);
-      }
-    });
-  }
-} catch { /* Storage is optional. */ }
+<script id="download-click">
+document.addEventListener('click', function (event) {
+  var link = event.target.closest && event.target.closest('a[data-download]');
+  if (!link) return;
+  var dest = link.getAttribute('data-download');
+  if (dest !== 'play' && dest !== 'apk' && dest !== 'fdroid') return;
+  window.va && window.va('event', {name: 'contour_download_click', data: {source: 'autoeq-to-dongle', dest: dest}});
+});
 </script>
-<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff" as="font" type="font/woff" crossorigin>
+<script>try{const m=sessionStorage.getItem("contour-catalog-mode");if(m==="dark"||m==="light")document.documentElement.dataset.mode=m}catch{}</script>
+<link rel="preload" href="/shared/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shared/tokens.css">
 <link rel="stylesheet" href="/shared/soundblooms.css">
 <link rel="stylesheet" href="/shared/site.css">
 <link rel="stylesheet" href="/shared/reading.css">
 <script defer src="/shared/soundblooms.js"></script>
 <script defer src="/shared/site.js"></script>
-<script defer src="/install/theme.js"></script>
 <style>
 .prose>.plain:first-child>h2{margin-top:0}
 .prose .qa{padding-block:1.2em;border-top:1px solid var(--line)}
@@ -77,7 +73,7 @@ try {
       "name": "AutoEQ and squig.link profiles in your dongle - Contour EQ",
       "description": "Make a parametric EQ on AutoEQ or squig.link, open it in Contour EQ on Android with PASTE or OPEN FILE, and send it into your USB DAC dongle.",
       "inLanguage": "en",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       }
@@ -108,8 +104,8 @@ try {
       "description": "Free Android EQ for your USB DAC on the go. Choose a new profile in about 10 seconds after plugging in. No account or internet required.",
       "operatingSystem": "Android",
       "applicationCategory": "MultimediaApplication",
-      "softwareVersion": "1.9.12",
-      "dateModified": "2026-12-16",
+      "softwareVersion": "2.0.2",
+      "dateModified": "2026-12-26",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -155,19 +151,19 @@ try {
 </defs></svg>
 <div class="mast">
 <header class="wrap bar">
-<div class="identity"><a class="word" href="/"><img src="/images/icon-512.png" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
-<nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">29</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
+<div class="identity"><a class="word" translate="no" href="/"><img src="/images/icon-128.webp" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
+<nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">33</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
 <div class="tools"><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
 <main class="reading autoeq-to-dongle">
   <div class="hero">
     <div class="wrap">
-      <p class="overline"><span class="signal" aria-hidden="true"></span>Contour EQ · Stable 1.9.12</p>
+      <p class="overline"><span class="signal" aria-hidden="true"></span>Contour EQ · Stable 2.0.2</p>
       <h1>How to load an AutoEQ or squig.link profile into your dongle</h1>
       <p class="lead">Use AutoEQ or squig.link in your browser to create a parametric EQ profile for your headphones or IEMs. Contour EQ on Android can write it to a supported USB DAC dongle.</p>
       <p class="lead">On your phone, open LIBRARY in Contour and tap +. Choose OPEN FILE for a downloaded .txt file or PASTE for copied filters. Both add a profile to your library. You decide when to send it to the dongle.</p>
       <div class="actions">
-        <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Install Contour</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Darticle" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Install Contour</a>
         <a class="btn secondary" href="/install/">Install options</a>
       </div>
     </div>
@@ -181,6 +177,7 @@ try {
         <li><a href="#pasting-text-instead">Pasting text instead</a></li>
         <li><a href="#send-it-to-the-dongle">Send it to the dongle</a></li>
         <li><a href="#questions">Questions</a></li>
+        <li><a href="#related">Related pages</a></li>
       </ul>
     </nav>
     <article class="prose">
@@ -202,7 +199,7 @@ try {
   <h2>From squig.link</h2>
   <ol class="plain-list">
     <li>On <a href="https://squig.link/" rel="noopener" target="_blank">squig.link</a>, add your headphones and a target curve to the graph. Open Equalizer and select the model and target.</li>
-    <li>Use the gear next to Parametric Equalizer to limit the number and types of filters. Tap Auto EQ.</li>
+    <li>Use the gear next to Parametric Equalizer to limit the number and types of filters. Tap Auto EQ.</li>
     <li>Tap Export to download the file ending in Filters.txt. Export Graphic EQ (Wavelet) produces a different format that Contour cannot import.</li>
     <li>Use OPEN FILE in Contour. Both ears get the same EQ. Shared filters take priority. If the file contains only separate left and right sets, Contour uses the left set.</li>
   </ol>
@@ -213,7 +210,7 @@ try {
   <h2>Pasting text instead</h2>
   <p>Copy the Equalizer APO filter lines, including the Preamp line if present. In LIBRARY, tap + and choose PASTE. PASTE needs at least one readable filter. A link to the graph won't work.</p>
   <p>You can try PASTE with this single line.</p>
-  <p>Filter 1: ON PK Fc 105 Hz Gain -2.5 dB Q 0.70</p>
+  <p>Filter 1: ON PK Fc 105 Hz Gain -2.5 dB Q 0.70</p>
   <p>Check the filter count and any import messages. Contour skips unreadable filter lines and can omit empty rows. Without a Preamp line, it uses AUTO on devices with a preamp.</p>
 </section>
 
@@ -222,8 +219,8 @@ try {
   <ol class="plain-list">
     <li>Connect your dongle and allow USB access. If the EQ screen shows slots, tap the slot you want to overwrite. This loads its current EQ.</li>
     <li>Open LIBRARY and tap the imported profile. Check the curve on the EQ screen. On a dongle without a preamp, Contour sends the bands and leaves the preamp setting in your library. Reduce boosts if the profile relies on a preamp cut to avoid clipping.</li>
-    <li>If sending is blocked, check the message on the EQ screen. You may need to change a filter type, gain or Q. A read-only preamp can also block a send. On the EPZ TP65, Contour checks that the final EQ calls for 0 dB and that the DAC reports 0 dB.</li>
-    <li>Press HOLD TO SEND until the button fills. Keep the dongle connected while Contour checks the result. ON DAC means the dongle holds the EQ. If you see NOT CONFIRMED, follow the prompt to read the dongle again.</li>
+    <li>If sending is blocked, check the message on the EQ screen. You may need to change a filter type, gain or Q. A read-only preamp can also block a send. On the EPZ TP65, you can now send a profile with a shelf boost with PREAMP on AUTO. A PEAK boost that needs a preamp still blocks the send.</li>
+    <li>Press HOLD TO SEND until the button fills. Keep the dongle connected while Contour checks the result. ON DAC means the dongle holds the EQ. If you see NOT CONFIRMED, follow the prompt to read the dongle again.</li>
   </ol>
   <p>Too many active bands? Contour can approximate the curve with fewer bands when it sends the profile. It can also use peak filters in place of unsupported shelves. If you see EQ simplified, hold the profile name on the EQ screen to compare the curves. Your library profile stays unchanged.</p>
   <p>If you see ON DAC but hear no change, check that EQ is enabled on the dongle. Open your model in <a href="/install/#dacs">Supported devices</a> for its EQ settings and storage details.</p>
@@ -240,12 +237,19 @@ try {
     <p>Yes. Long-press the profile in LIBRARY and tap SAVE .TXT. In the squig.link Equalizer, tap Import and select the file. Check the result, since squig.link skips filter lines without a Gain field. To share the profile as text, use SHARE in Contour.</p>
   </div>
 </section>
+
+<section class="plain" id="related">
+  <h2>Related pages</h2>
+  <ul class="plain-list">
+    <li><a href="/eq-in-the-dongle/">EQ in the dongle vs EQ app on the phone</a></li>
+  </ul>
+</section>
     </article>
   </div>
 </main>
 <footer><div class="wrap">
 <a class="library-credit" href="https://soundblooms.com/" aria-label="Contour by Soundblooms · see more: www.soundblooms.com">
-<span class="identity" dir="ltr"><span class="word"><img src="/images/icon-512.png" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
+<span class="identity" translate="no" dir="ltr"><span class="word"><img src="/images/icon-128.webp" width="32" height="32" alt="">Contour</span><span class="by"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></span></span>
 <span class="site-address">see more: <span dir="ltr">www.soundblooms.com</span></span>
 </a>
 <div><strong>Get Contour</strong>

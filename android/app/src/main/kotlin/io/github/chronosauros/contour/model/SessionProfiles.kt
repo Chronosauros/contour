@@ -13,12 +13,18 @@ import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
 
 /** Immutable presentation of a read. Never pass a reconstructed read back to a driver. */
-class DacRead internal constructor(val raw: DacState, val target: DeviceEditorSpec, val trim: Int) {
+class DacRead internal constructor(val raw: DacState, val target: DeviceEditorSpec, val trim: Int, val underCut: Boolean = false) {
+    /** What the DAC page shows for MAX VOLUME. A register above the cut was not written under it (another tool, a reset): 0, while [trim] stays for the next send. */
+    val shownTrim get() = if (raw.preampDb?.let { it > trim } == true) 0 else trim
     val slot get() = raw.activeSlot?.index
     val fingerprint get() = raw.fingerprint
     val publishedPreset get() = raw.activeSlot?.kind == SlotKind.STOCK && raw.playback != null
     val bands get() = raw.playback?.bands ?: raw.bands
-    private val preamp = raw.playback?.preampDb ?: raw.preampDb?.let { it - target.shelfOffset(bands) - trim }
+    // A high shelf that this DAC reports is one it plays, so nothing of it is in the preamp. Only the SchemeNo11 DACs never hold one of Contour's.
+    private val shelfOffset = if (target.highShelfStepDb == null) 0.0 else target.shelfOffset(bands)
+    // The cut comes out of the preamp only on the read-back of a send verified under it ([underCut]). Any other register comes back as it is:
+    // one at or below the cut can as well be another tool's own preamp, and taking the cut off it would raise the level of the next send.
+    private val preamp = raw.playback?.preampDb ?: raw.preampDb?.let { it - shelfOffset - if (underCut) trim else 0 }
     private val imported = if (raw.importIssues.isNotEmpty()) DacImport.Rejected(raw.importIssues)
     else if (bands.size !in 1..LibraryFile.MAX_BANDS ||
         bands.distinctBy { it.id }.size != bands.size || bands.any {
@@ -58,11 +64,12 @@ internal class SessionProfiles(
     private val planner: CoroutineDispatcher,
 ) {
     private val memory = mutableMapOf<String, String>()
-    private fun key(read: DacRead, kind: String, slot: Int) = buildString {
+    private fun key(read: DacRead, kind: String, slot: Int) = key(read.raw, read.target, kind, slot)
+    private fun key(raw: DacState, target: DeviceEditorSpec, kind: String, slot: Int?) = buildString {
         append("$kind:")
         if (simulated) append("sim:")
-        if (read.raw.unit.routeId == "usb-hid-uac1") append("uac1:")
-        append("${read.target.caps.name}:$slot")
+        if (raw.unit.routeId == "usb-hid-uac1") append("uac1:")
+        append("${target.caps.name}:$slot")
     }
 
     private fun get(key: String) = if (prefs == null) memory[key] else prefs.getString(key, null)
@@ -70,6 +77,11 @@ internal class SessionProfiles(
         if (prefs != null) prefs.edit().putString(key, value).apply()
         else if (value == null) memory.remove(key) else memory[key] = value
     }
+
+    // MAX VOLUME: the cut and the read-back of the last send verified under it, per slot.
+    private fun cutKey(raw: DacState, target: DeviceEditorSpec) = key(raw, target, "cut", raw.activeSlot?.index)
+    fun rememberCut(back: DacState, target: DeviceEditorSpec, cut: Int) = put(cutKey(back, target), "$cut\n${back.fingerprint}")
+    fun underCut(raw: DacState, target: DeviceEditorSpec, cut: Int) = get(cutKey(raw, target)) == "$cut\n${raw.fingerprint}"
 
     // A link alone can refer to a manually imported or sent profile.
     private fun stamp(p: Profile) = p.id + ":" + nameDigest(Json.encodeToString(Profile.serializer(), p))
@@ -85,6 +97,16 @@ internal class SessionProfiles(
 
     fun rememberDestination(bank: String, slot: Int) = put("destination:$bank", slot.toString())
     fun destination(bank: String) = get("destination:$bank")?.toIntOrNull()
+
+    private fun sendTimeKey(s: DacRead) =
+        "send-ms:${if (simulated) "sim:" else ""}${s.raw.unit.recordId}:${s.raw.unit.routeId}"
+    /** The usual time of a send to this DAC model on this route, null before the first one. */
+    fun sendTime(s: DacRead): Long? = get(sendTimeKey(s))?.toLongOrNull()
+    /** One number per model and route, moved halfway to each verified send. A single slow one counts as at most double. */
+    fun rememberSendTime(s: DacRead, ms: Long) {
+        val usual = sendTime(s)
+        put(sendTimeKey(s), (if (usual == null) ms else (usual + ms.coerceAtMost(2 * usual)) / 2).coerceAtLeast(1).toString())
+    }
 
     fun link(s: DacRead): String? {
         val slot = s.raw.activeSlot?.takeIf { it.kind == SlotKind.USER }?.index ?: return null
@@ -159,7 +181,7 @@ internal class SessionProfiles(
             batch.forEachIndexed { index, pair -> if (result[index]) held.add(pair.first) }
         }
         val connected = hub.state.value as? HubState.Connected ?: return
-        if (connected.epoch != epoch || connected.dacState != s.raw) return
+        if (connected.epoch != epoch || connected.dacState?.sameEq(s.raw) != true) return
         val next = inputs.associateWith { p ->
             if (p in prior) prior[p] else candidates[p]?.firstOrNull { it in held }
         }
@@ -168,4 +190,47 @@ internal class SessionProfiles(
         matches = next.mapNotNull { (p, value) -> value?.let { p to it } }.toMap()
     }
     private var answers = emptyMap<Profile, Profile?>()
+
+    /** The settings arrived after the EQ. Every answer about the EQ still stands. */
+    fun carry(from: DacRead, to: DacRead) {
+        if (!from.raw.sameEq(to.raw) || from.trim != to.trim || from.target != to.target) return
+        confirmed = confirmed?.let { if (it.first === from) to to it.second else it }
+        if (matchedRead === from) matchedRead = to
+    }
+
+    // The other slots as last read on this DAC. They mark and open a slot at once. The DAC's own answer replaces them.
+    private var banks by mutableStateOf<Map<Int, DacRead>>(emptyMap())
+    private var bankAnswers by mutableStateOf<Map<Int, Map<Profile, Boolean>>>(emptyMap())
+    fun bank(slot: Int) = banks[slot]
+    fun bankHolds(slot: Int, p: Profile) = bankAnswers[slot]?.get(p) == true
+    fun bankCompared(slot: Int, p: Profile) = bankAnswers[slot]?.containsKey(p) == true
+
+    /** True when a bank changed and has to be compared again. */
+    fun remember(memory: Map<Int, DacState>, target: DeviceEditorSpec, trim: Int): Boolean {
+        val next = memory.mapValues { (slot, raw) ->
+            val underCut = underCut(raw, target, trim)
+            banks[slot]?.takeIf { it.raw == raw && it.target == target && it.trim == trim && it.underCut == underCut }
+                ?: DacRead(raw, target, trim, underCut)
+        }
+        if (next == banks) return false
+        bankAnswers = bankAnswers.filterKeys { next[it] === banks[it] }
+        banks = next
+        return true
+    }
+
+    suspend fun compareBanks(epoch: Long, profiles: List<Profile>) {
+        val inputs = profiles.distinct()
+        for ((slot, read) in banks) {
+            val prior = bankAnswers[slot].orEmpty()
+            val missing = inputs.filterNot { it in prior }
+            val plans = withContext(planner) { missing.mapNotNull { p -> read.forSend(p)?.let { p to it } } }
+            val held = mutableSetOf<Profile>()
+            for (batch in plans.chunked(24)) {
+                val result = hub.slots.matchesRemembered(slot, batch.map { it.second }, epoch)
+                batch.forEachIndexed { index, pair -> if (result[index]) held.add(pair.first) }
+            }
+            if (banks[slot] !== read) continue
+            bankAnswers = bankAnswers + (slot to inputs.associateWith { prior[it] ?: (it in held) })
+        }
+    }
 }

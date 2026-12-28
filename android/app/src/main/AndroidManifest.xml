@@ -6,6 +6,11 @@
         android:name="android.hardware.usb.host"
         android:required="true" />
 
+    <!-- The activity asks for portrait; that must not hide Contour in Google Play on devices without a portrait screen. -->
+    <uses-feature
+        android:name="android.hardware.screen.portrait"
+        android:required="false" />
+
     <!-- Haptics composes vibration primitives through Vibrator; without this every tick throws SecurityException. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 

@@ -38,14 +38,19 @@
       "full": true,
       "rig": true,
       "bluetooth": false,
-      "community": [],
+      "community": [
+        {
+          "name": "u/Amdfanto",
+          "url": "https://www.reddit.com/user/Amdfanto/"
+        }
+      ],
       "sent": null,
       "backed": null
     },
     "facts": {
       "bands": "10",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
-      "gain": "-12 to +12 dB",
+      "gain": "-24 to +12 dB",
       "q": "0.1 to 10 (shelves up to 8)",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-30 to 0 dB, whole dB",
@@ -54,7 +59,8 @@
         "Filter",
         "Output",
         "Balance",
-        "Mic gain"
+        "Mic gain",
+        "Max volume"
       ]
     }
   },
@@ -115,7 +121,7 @@
       "bands": "10",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS",
       "gain": "-24 to +12 dB",
-      "q": "0.1 to 10",
+      "q": "0.1 to 10 (PEAK up to 7.07)",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-24 to +12 dB",
       "kept": "10 slots",
@@ -189,7 +195,7 @@
     "since": "1.9.6",
     "dongle": true,
     "badges": {
-      "full": false,
+      "full": true,
       "rig": true,
       "bluetooth": false,
       "community": [
@@ -202,13 +208,17 @@
     },
     "facts": {
       "bands": "10",
-      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-12 to +12 dB",
-      "q": "0.1 to 10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS, ALL PASS",
+      "gain": "-24 to +12 dB",
+      "q": "0.25 to 15.99",
       "frequency": "20 Hz to 20 kHz",
-      "preamp": "-12 to +12 dB, whole dB",
-      "kept": "USER slot",
-      "dacSettings": []
+      "preamp": "-30 to +6 dB",
+      "kept": "3 slots",
+      "dacSettings": [
+        "Brightness",
+        "LDAC",
+        "aptX Adaptive"
+      ]
     }
   },
   {
@@ -222,7 +232,12 @@
       "full": true,
       "rig": true,
       "bluetooth": false,
-      "community": [],
+      "community": [
+        {
+          "name": "u/Master_Cartoonist_16",
+          "url": "https://www.reddit.com/user/Master_Cartoonist_16/"
+        }
+      ],
       "sent": null,
       "backed": null
     },
@@ -259,7 +274,12 @@
       "full": true,
       "rig": true,
       "bluetooth": false,
-      "community": [],
+      "community": [
+        {
+          "name": "u/Master_Cartoonist_16",
+          "url": "https://www.reddit.com/user/Master_Cartoonist_16/"
+        }
+      ],
       "sent": null,
       "backed": null
     },
@@ -267,7 +287,7 @@
       "bands": "10",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS",
       "gain": "-12 to +12 dB",
-      "q": "0.1 to 10",
+      "q": "0.1 to 10 (shelves up to 7.07)",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-12 to +12 dB, whole dB",
       "kept": "3 slots",
@@ -317,7 +337,12 @@
       "full": true,
       "rig": true,
       "bluetooth": false,
-      "community": [],
+      "community": [
+        {
+          "name": "u/Master_Cartoonist_16",
+          "url": "https://www.reddit.com/user/Master_Cartoonist_16/"
+        }
+      ],
       "sent": null,
       "backed": null
     },
@@ -608,7 +633,8 @@
       "kept": "1 EQ",
       "dacSettings": [
         "Preset"
-      ]
+      ],
+      "dacSettingsReadOnly": true
     }
   },
   {
@@ -622,7 +648,12 @@
       "full": true,
       "rig": true,
       "bluetooth": false,
-      "community": [],
+      "community": [
+        {
+          "name": "Iwakura9",
+          "url": "https://github.com/Iwakura9"
+        }
+      ],
       "sent": null,
       "backed": null
     },
@@ -638,6 +669,37 @@
         "EQ on/off",
         "Global gain"
       ]
+    }
+  },
+  {
+    "id": "jcally-pj3",
+    "name": "JCally PJ3",
+    "url": "https://contoureq.app/devices/jcally-pj3/",
+    "soundbloomsSlug": "jcally-pj3",
+    "since": "2.0.2",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "NeejaStha10",
+          "url": "https://github.com/NeejaStha10"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "6",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-12 to +12 dB (shelves -6 to +6 dB)",
+      "q": "0.2 to 10 (shelves 0.7 to 1.0)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "none",
+      "kept": "1 EQ",
+      "dacSettings": []
     }
   },
   {
@@ -672,6 +734,36 @@
         "DRE",
         "Volume"
       ]
+    }
+  },
+  {
+    "id": "tanchjim-space-pro",
+    "name": "TANCHJIM SPACE PRO",
+    "url": "https://contoureq.app/devices/tanchjim-space-pro/",
+    "soundbloomsSlug": "tanchjim-space-pro",
+    "since": "2.0.2",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "a Contour user"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": []
     }
   },
   {
@@ -873,8 +965,8 @@
     "since": "1.9.8",
     "dongle": true,
     "badges": {
-      "full": false,
-      "rig": false,
+      "full": true,
+      "rig": true,
       "bluetooth": false,
       "community": [
         {
@@ -887,9 +979,76 @@
     },
     "facts": {
       "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-18 to +12 dB",
+      "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, 2 dB steps",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Filter",
+        "Output",
+        "Gain",
+        "Balance",
+        "Mic gain",
+        "Max volume"
+      ]
+    }
+  },
+  {
+    "id": "audiocular-aura-pro",
+    "name": "Audiocular Aura PRO",
+    "url": "https://contoureq.app/devices/audiocular-aura-pro/",
+    "soundbloomsSlug": "audiocular-aura-pro",
+    "since": "2.0.2",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "a Contour user"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "10",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
       "gain": "-10 to +10 dB",
       "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": []
+    }
+  },
+  {
+    "id": "kinera-celest-ruyi-pro",
+    "name": "Kinera Celest Ruyi Pro",
+    "url": "https://contoureq.app/devices/kinera-celest-ruyi-pro/",
+    "soundbloomsSlug": "kinera-celest-ruyi-pro",
+    "since": "2.0.2",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "a Contour user"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-30 to 0 dB, whole dB",
       "kept": "1 EQ",

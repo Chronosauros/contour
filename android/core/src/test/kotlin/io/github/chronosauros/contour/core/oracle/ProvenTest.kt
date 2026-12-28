@@ -114,6 +114,7 @@ class ProvenTest {
     @Test fun gen1() = replay("moondrop-dusk", "moondrop-dusk/eq-hs-edge-low")
     @Test fun dawn() = replay("moondrop-dawn-pro-2", "dawn-pro-2/eq-pk")
     @Test fun walkplay() = replay("crinear-protocol-micro", "micro/eq-pk")
+    @Test fun echo() = replay("moondrop-echo-a", "echo-a/eq-pk")
     @Test fun fiio() = replay("fiio-ka15", "ka15/eq-pk")
 
     private fun replay(id: String, cell: String) = oracleRun {

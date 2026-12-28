@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.family.fiio
 
+import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.FilterType
 import io.github.chronosauros.contour.core.ShelfForm
 import io.github.chronosauros.contour.device.*
@@ -20,6 +21,10 @@ class FiioBoundDevice internal constructor(
     // Melody UAC1 writes remain unconfirmed until the record carries this restriction.
     val readOnly = usb.readOnly || usbId.readOnly ||
         (usbId in usb.altIds && record.id == "snowsky-melody")
+    // The alternate IDs that take no writes are the UAC 1.0 identities, except on the Air Link: 0158 is its firmware 1.x, which has no EQ.
+    override val uac2Control get() = "FiiO Control".takeIf { usbId in usb.altIds && readOnly && !withoutEq }
+    /** The Air Link as 0158 runs firmware 1.x. FiiO added the EQ in 2.2.0, which enumerates as 4033. */
+    val withoutEq get() = record.id == "fiio-air-link" && usbId in usb.altIds
 
     fun forUsb(vid: Int, pid: Int, productName: String?, serial: String? = null): FiioBoundDevice {
         val id = requireNotNull((listOfNotNull(usb.usb) + usb.altIds).singleOrNull {
@@ -41,8 +46,9 @@ class FiioBoundDevice internal constructor(
 
     override fun isUserSelection(frame: WireFrame): Boolean =
         frame.transport == TransportKind.USB_HID && frame.reportId == config.reportId &&
-            frame.bytes.size == 9 && frame.bytes[4].toInt() == FiioCodec.SLOT &&
-            (frame.bytes[6].toInt() and 255) in config.userSlots
+            frame.bytes.size == 9 && (frame.bytes[4].toInt() == FiioCodec.SLOT &&
+            (frame.bytes[6].toInt() and 255) in config.userSlots ||
+            config.eqSwitch && frame.bytes[4].toInt() == FiioCodec.EQ_SWITCH && frame.bytes[6].toInt() == 1)
 }
 
 private enum class Model(
@@ -61,7 +67,8 @@ private enum class Model(
     RETRO("snowsky-retro-nano", "SnowSky RETRO NANO", "RETRO NANO", 0x4007, null, 160..162, 11, 150, 100),
     JIEZI("fiio-jiezi", "FiiO JadeAudio JIEZI", "JadeAudio JIEZI", 0x151, 0x150, 160..162, 240, 0, 50,
         "volume volume-steps balance mic uac"),
-    AIR("fiio-air-link", "FiiO Air Link", "FIIO Air Link", 0x158, 0x4033, 8..9, 11, 300, 200);
+    AIR("fiio-air-link", "FiiO Air Link", "FIIO Air Link", 0x4033, 0x158, 160..162, 11, 40, 200,
+        "led-brightness ldac-mode aptx-mode");
 
     val snow get() = this in setOf(MELODY, TINY, JIEZI)
     val vid get() = if (this == RETRO) 0x0a12 else 0x2972
@@ -103,7 +110,7 @@ internal fun bindFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
     m.alternate?.let { pid ->
         val alt = route.altIds.single()
         require(alt.copy(readOnly = false) == UsbIdSpec(m.vid, pid, m.product, matchByName = true))
-        if (ja || m == Model.JIEZI) require(alt.readOnly)
+        if (ja || air || m == Model.JIEZI) require(alt.readOnly)
     }
     require(transports.size == if (retro) 2 else 1)
     require(("bluetooth" in driver) == retro)
@@ -139,9 +146,8 @@ internal fun bindFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
     val preamp = requireNotNull(stored.preamp).value
     val types = codes.filterKeys { it in stored.types.value }
     require(types.keys == when {
-        air -> codes.filterValues { it < 3 }.keys
         ja -> codes.filterValues { it != 3 && it != 6 }.keys
-        retro -> codes.filterValues { it != 3 }.keys
+        retro || air -> codes.filterValues { it != 3 }.keys
         else -> codes.keys
     } && types.keys == stored.types.value)
     require(stored.bands.value == if (ja) 5 else 10)
@@ -156,14 +162,16 @@ internal fun bindFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
         bypassSlot = m.bypass, disconnectOnSave = ja, peakingGainCompensation = false, shelfAlphaCompensation = false,
         sourceUrl = "", constraintsUrl = "", constraintsRef = "", upstreamExperimental = false,
         bestGuessProductName = false, shelfForm = peq.acoustic.shelfForm?.value ?: ShelfForm.Q,
+        curveRateHz = peq.acoustic.curveRateHz?.value ?: Dsp.FS,
         capture = null, codecBlockers = emptyList(), evidenceCaveats = emptyList(), status = stage.name.lowercase(),
         typeCodes = types, minFrequencyHz = stored.freqHz.value.min.toInt(), maxFrequencyHz = stored.freqHz.value.max.toInt(),
         fixedBandCount = true, qReadbackSlack = true, consumeWriteEchoes = ka || m.snow,
         writeGapMs = timing.minWriteGapMs, afterSaveMs = timing.afterSaveMs, checksumFrames = ka,
+        preampSettleMs = when { m == Model.K13 -> 700; ka -> 200; else -> 0 },
         needsAudioStream = ka || air, userSlotNames = slots.namesMode == NamesMode.DEVICE,
         userSlotPicker = m.snow || retro || m == Model.K13,
         shelfQScale = if (ka || m.snow) sqrt(2.0) else 1.0, peakQScale = if (m == Model.K13) sqrt(2.0) else 1.0,
-        preampOffsetDb = if (ka || ja || melody) 12.0 else 0.0, preampWholeDb = requireNotNull(stored.preampWholeDb).value,
+        preampOffsetDb = when { ka || ja || melody -> 12.0; air -> 6.0; else -> 0.0 }, preampWholeDb = requireNotNull(stored.preampWholeDb).value,
         hardwareVerified = true, snowskyExchange = m.snow, bypassPreampAnswersAsCount = retro,
         shortName = shortName, nameBySlotId = m.snow, nameLength = if (m.snow) 8 else 7,
         // Melody describes a possible re-enumeration, but UAC SET is unproven.
@@ -174,6 +182,7 @@ internal fun bindFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
         probeGapMs = m.probe, info = DacSettings.infoFor(when {
             ja -> listOf("rate", "fw2")
             m == Model.JIEZI -> listOf("rate")
+            air -> listOf("fw")
             settings.isEmpty() -> emptyList()
             else -> listOf("rate", "fw")
         }),
@@ -181,8 +190,7 @@ internal fun bindFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
         preampMinDb = preamp.min, preampMaxDb = preamp.max, shelfQMaxOverride = stored.shelfQ?.value?.max,
     ).let { if (air) it.forAirLink() else it }
     FiioCodec(spec)
-    // WriteGuard must authorize the actual USER indices seen on newer Air Link firmware.
-    FiioBoundDevice(if (air) copy(slots = slots.copy(user = spec.userSlots, labels = spec.slotLabels)) else this, spec)
+    FiioBoundDevice(this, spec)
 }
 
 private fun bindAddedFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
@@ -199,7 +207,8 @@ private fun bindAddedFiio(record: DeviceRecord): FiioBoundDevice = with(record) 
         slotLabels = slots.labels, bypassSlot = 240, disconnectOnSave = false,
         peakingGainCompensation = false, shelfAlphaCompensation = false, sourceUrl = "",
         constraintsUrl = "", constraintsRef = "", upstreamExperimental = false, bestGuessProductName = false,
-        shelfForm = ShelfForm.Q, capture = FiioCaptureIdentity(usb.vid, usb.pid, name, "added"),
+        shelfForm = ShelfForm.Q, curveRateHz = peq.acoustic.curveRateHz?.value ?: Dsp.FS,
+        capture = FiioCaptureIdentity(usb.vid, usb.pid, name, "added"),
         codecBlockers = emptyList(), evidenceCaveats = emptyList(), typeCodes = codes,
         writeTypes = stored.types.value, fixedBandCount = true, qReadbackSlack = true,
         consumeWriteEchoes = true, writeGapMs = 0, userSlotPicker = true, shelfQScale = sqrt(2.0),

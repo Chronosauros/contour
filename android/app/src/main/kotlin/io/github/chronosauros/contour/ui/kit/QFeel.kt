@@ -4,11 +4,11 @@ import kotlin.math.abs
 
 /**
  * Q's feel (design: `_Projects/contour-refs/haptics-research-2026-11-14/claude/haptics-report-and-design.md`, "Projekt: Q i szczypanie", round 4): a rubber
- * band - narrowing (Q up) tightens, widening loosens; [Scale.reset] (0.71) is home. Used by the Q slider and by the pinch on the response graph. The
+ * band - narrowing (Q up) tightens, widening loosens; [Scale.reset] (0.70) is home. Used by the Q slider and by the pinch on the response graph. The
  * trigger is the quantized Q (0.01, what the readout shows), never the finger's travel. One per gesture over [scale]. Per change from a to b, at most
  * one effect:
  * 1. wall: b at an end of the scale, or the drag pushing past it - once, until the value has left that end;
- * 2. home: b reaches 0.71 or passes through it - once, armed again only when |b - 0.71| >= [HOME_REARM]; a drag that starts at 0.71 starts disarmed;
+ * 2. home: b reaches 0.70 or passes through it - once, armed again only when |b - 0.70| >= [HOME_REARM]; a drag that starts at 0.70 starts disarmed;
  * 3. doubling: 0.5, 1, 2, 4, 8 (16) lies in (a, b] going up or [b, a) going down (a jump over it counts too) - a tooth;
  * 4. otherwise a grain, firmer the narrower the Q.
  */
@@ -74,7 +74,7 @@ class QFeel(private val haptics: Haptics, private val scale: Scale) {
         /** The tooth at a doubling (TICK). */
         fun toothScale(qp: Float, v: Float) = (0.55f + 0.30f * qp + 0.10f * v).coerceAtMost(1f)
 
-        /** The click at home, 0.71 (CLICK). */
+        /** The click at home, 0.70 (CLICK). */
         fun homeScale(v: Float) = (0.70f + 0.30f * v).coerceAtMost(1f)
     }
 }

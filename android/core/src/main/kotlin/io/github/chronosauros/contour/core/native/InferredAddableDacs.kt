@@ -22,9 +22,15 @@ internal object InferredAddableDacs {
         0xC233, // KEYSION HiFi Turbo S2, issue #83
     )
 
-    /** SchemeNo16, driven like the Protocol Max (10 bands): its neighbours 0x4316 (EPZ TP16) and 0x4318 are SchemeNo16. */
+    /** SchemeNo15, eight bands: devicePEQ's capture of this unit (tests/captures/walkplay_schemeno15_tanchjim_stargate_ii.json at f4630d2e) names the scheme and firmware 0.3, as in the report. */
+    val SCHEME_15: Set<Int> = setOf(
+        0x43D4, // TANCHJIM STARGATE II, issue #113
+    )
+
+    /** SchemeNo16, driven like the Protocol Max (10 bands): the neighbours of 0x4317, 0x4316 (EPZ TP16) and 0x4318, and those of 0x4307, 0x4304 to 0x4306, are SchemeNo16. */
     val SCHEME_16: Set<Int> = setOf(
-        0x4317, // (Concept) Kart Aura Pro, issue #51
+        0x4307, // TANCHJIM SPACE PRO AT, issue #140: the HID descriptor, ten bands and flat EQ of the SPACE PRO 0x4367 (SchemeNo16)
+        0x4317, // Audiocular Aura PRO (USB maker "Kart"), issue #51
     )
 
     /** SchemeNo18, driven like the Protocol Max (10 bands), PEAK only: its neighbours 0x39A0 (Litz, the same model name), 0x39A2 (SONICSAND S1) and 0x39A3 (JILAI ET1) are SchemeNo18. */

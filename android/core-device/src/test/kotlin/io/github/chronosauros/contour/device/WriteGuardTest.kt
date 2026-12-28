@@ -109,6 +109,26 @@ class WriteGuardTest {
         }
     }
 
+    @Test fun aDeclaredPresetCanOnlyBeSelectedNeverWritten() = runSync {
+        val preset = SlotRef(1, SlotKind.STOCK)
+        with(GuardFixture(presets = setOf(1))) {
+            refused(SLOT_NOT_USER) { apply(plan.copy(slot = preset)) }
+            // Not declared, or not named as a factory bank: still refused.
+            for (target in listOf(SlotRef(2, SlotKind.STOCK), SlotRef(1, SlotKind.USER), SlotRef(0, SlotKind.BYPASS))) {
+                refused(SLOT_NOT_USER) { select(target) }
+            }
+            readBack = before.copy(activeSlot = preset)
+            assertIs<VerificationResult.Verified>(select(preset))
+            val actual = session.readState()
+            val sent = framesSent
+            for (write in listOf<suspend () -> Unit>({ apply(plan.copy(slot = preset), current = actual) },
+                { ram(token(WriteGuard.tempFingerprint(emptyList()), 1)) })) {
+                assertEquals(SLOT_NOT_USER, assertFailsWith<WriteRefusedException> { write() }.code)
+            }
+            assertEquals(sent, framesSent)
+        }
+    }
+
     @Test fun onlyAnActualFactoryReadCanAuthorizeADeviceSettingOnAPreset() = runSync {
         with(GuardFixture()) {
             val stock = SlotRef(1, SlotKind.STOCK)

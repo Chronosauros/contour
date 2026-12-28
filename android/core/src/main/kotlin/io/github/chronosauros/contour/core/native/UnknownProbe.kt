@@ -11,6 +11,7 @@ import io.github.chronosauros.contour.core.native.ProbeReadChecks.KT_READ_REGIST
 import io.github.chronosauros.contour.family.moondropgen1.Gen1Codec as MoondropGen1Codec
 import io.github.chronosauros.contour.family.ktmicro.KtCodec as KtMicroCodec
 import io.github.chronosauros.contour.family.ktmicro.KtRegisterMap
+import io.github.chronosauros.contour.family.walkplay.CayinRu3
 import io.github.chronosauros.contour.family.walkplay.WalkPlayWire as WalkPlay
 import io.github.chronosauros.contour.core.Discovery
 import io.github.chronosauros.contour.core.FeatureGates
@@ -32,6 +33,7 @@ import io.github.chronosauros.contour.core.FeatureGates
 object UnknownProbe {
     internal const val CM991_VID = 0x2B89
     internal val cm991ReadEnabled get() = FeatureGates.isEnabled("cm991-read")
+    internal val ru3Enabled get() = FeatureGates.isEnabled("cayin-ru3")
     internal val kt3016Enabled get() = FeatureGates.isEnabled("kt3016")
     internal val ktTextReadEnabled get() = FeatureGates.isEnabled("kt-text-read")
     internal val ktType8ReadEnabled get() = FeatureGates.isEnabled("kt-type8-read")
@@ -148,11 +150,15 @@ object UnknownProbe {
         check = ::checkKt, extendedCheck = ::checkKtExtended)
     private val allegroBal = KtDesignRates.allegroBal.let { ktRow(it.vid, it.pid) }
     internal val cm991 = ktRow(CM991_VID, 0x7565)
+    private val walkPlay = Row(Family.WALKPLAY, setOf(0x3302, VID_MOONDROP), WalkPlay.REPORT_ID, setOf(63), vendorPages = setOf(0xFF01), check = ::checkWalkPlay)
+    /** The Cayin RU3 (issue #114) under the WalkPlay label, with frames of its own ([CayinRu3], [ProbeCayinRu3]): nothing of the WalkPlay row is sent to it. */
+    internal val ru3 = Row(Family.WALKPLAY, setOf(CayinRu3.VID), CayinRu3.REPORT_ID, setOf(CayinRu3.PAYLOAD_BYTES), vendorPages = setOf(0xFF01),
+        products = setOf(CayinRu3.VID to CayinRu3.PID), check = { d, _ -> CayinRu3.checkRead(d) })
 
     private val allRows = listOf(
-        Row(Family.WALKPLAY, setOf(0x3302, VID_MOONDROP), WalkPlay.REPORT_ID, setOf(63), vendorPages = setOf(0xFF01), check = ::checkWalkPlay),
+        walkPlay,
         Row(Family.KT_MICRO, setOf(0x31B2, 0x3302), KtMicroCodec.REPORT_ID, setOf(KtMicroCodec.PAYLOAD_BYTES), vendorPages = setOf(0xFF01), check = ::checkKt, extendedCheck = ::checkKtExtended),
-        allegroBal, cm991,
+        allegroBal, cm991, ru3,
         Row(Family.FIIO, setOf(0x2972), 7, setOf(63, 65), vendorPages = null, undefinedDesktop = true, check = ::checkFiio),
         Row(Family.MOONDROP_GEN1, setOf(VID_MOONDROP), MoondropGen1Codec.REPORT_ID, setOf(MoondropGen1Codec.PAYLOAD_BYTES), vendorPages = null, consumerPage = true, controlPipe = true, check = ::checkGen1),
         Row(Family.MOONDROP_GEN2_READ, setOf(VID_MOONDROP), EchoBpCodec.REPORT_ID, setOf(63), vendorPages = setOf(0xFF02), products = ECHO_BP_PRODUCTS, check = ::checkEchoBp),
@@ -160,7 +166,7 @@ object UnknownProbe {
     )
 
     private fun rows(ktRateTester: Boolean, cm991ReadTester: Boolean) = allRows.filterNot {
-        (it === allegroBal && !ktRateTester) || (it === cm991 && !cm991ReadTester)
+        (it === allegroBal && !ktRateTester) || (it === cm991 && !cm991ReadTester) || (it === ru3 && !ru3Enabled)
     }
 
     val TABLE: List<Row> get() = rows(KtDesignRates.ktRateEnabled, cm991ReadEnabled)
@@ -273,6 +279,7 @@ object UnknownProbe {
             if (vid !in row.vids || (row.products != null && (pid == null || (vid to pid) !in row.products))) continue
             if (row === allegroBal && productName !in KtDesignRates.allegroBal.names.orEmpty()) continue
             if (row === cm991 && productName != "UGREEN CM991 USB Audio") continue
+            if (row === ru3 && productName != CayinRu3.PRODUCT) continue
             for (h in hids) {
                 val plan = runCatching { match(row, h, vid, pid, kt3016Tester, ktTextReadTester, capeRead, echoBpRead, ktType8Tester, isUac2(audioProtocols)) }.getOrNull() ?: continue
                 return plan
@@ -293,7 +300,7 @@ object UnknownProbe {
      * page as the shape). The row is the WalkPlay row itself, so its frames are the WalkPlay/Moondrop reads of [checkWalkPlay] and no others; the plan carries [Plan.positionRead], which refuses every write.
      */
     private fun matchPosition(h: Hid, vid: Int, pid: Int, kt3016Tester: Boolean, ktTextReadTester: Boolean, capeRead: Boolean, echoBpRead: Boolean, ktType8Tester: Boolean): Plan? {
-        val row = TABLE.single { it.family == Family.WALKPLAY }
+        val row = walkPlay
         if (vid !in row.vids) return null
         val shape = NativeHidReports.parseGen1(h.descriptor)
         val outKey = NativeHidReports.Key(row.reportId, NativeHidReports.Kind.OUTPUT)
@@ -316,6 +323,7 @@ object UnknownProbe {
         val outRaw = shape.rawSizes[outKey] ?: return null
         val inRaw = shape.rawSizes[inKey] ?: return null
         if (outRaw - 1 !in row.outputDataBytes) return null
+        if (row === ru3 && inRaw - 1 != CayinRu3.PAYLOAD_BYTES) return null
         // Input and Output of the report in one collection, as the sessions of the families require
         if (shape.owners[outKey] != shape.owners[inKey]) return null
         if (row.consumerPage && !outputPagesOk(h.descriptor, row.reportId, setOf(CONSUMER_PAGE), consumerCollection = true)) return null

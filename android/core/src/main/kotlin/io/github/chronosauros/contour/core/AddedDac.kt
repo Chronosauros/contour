@@ -8,14 +8,15 @@ import io.github.chronosauros.contour.family.ktmicro.KtRegisterMap
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownRead
 import io.github.chronosauros.contour.core.native.UnknownTest
+import io.github.chronosauros.contour.family.walkplay.CayinRu3
 
 data class AddedDac(val kind: Kind, val vid: Int, val pid: Int, val name: String, val bands: Int, val designRateHz: Int? = null) {
     /**
      * WALKPLAY_ECHO: SchemeNo11, the Echo-A's path (the Protocol Micro's code); WALKPLAY_MAX: SchemeNo16 and SchemeNo18, the Protocol Max's path with 10 bands; WALKPLAY_SCHEME15: SchemeNo15, the same with 8 bands (eight-band template);
-     * FIIO_TINY: the Tiny A's config; KT_MICRO: register base 0x26. The three WalkPlay kinds share one write (the added-device sequence). The names are stored (`files/added-dacs.json`): a name is never changed, and a version
+     * FIIO_TINY: the Tiny A's config; KT_MICRO: register base 0x26; CAYIN_RU3: the exact Cayin RU3 of [CayinRu3]. The three WalkPlay kinds share one write (the added-device sequence). The names are stored (`files/added-dacs.json`): a name is never changed, and a version
      * that does not know one skips that entry.
      */
-    enum class Kind { WALKPLAY_ECHO, WALKPLAY_MAX, FIIO_TINY, KT_MICRO, WALKPLAY_SCHEME15 }
+    enum class Kind { WALKPLAY_ECHO, WALKPLAY_MAX, FIIO_TINY, KT_MICRO, WALKPLAY_SCHEME15, CAYIN_RU3 }
 
     /**
      * What this added DAC offers: [OFFERED_TYPES], but PEAK alone on a SchemeNo18 WalkPlay. The only unit of that scheme that was measured (AFUL EMBER-01, 3302:44D9) plays a LOW and a HIGH SHELF at twice the gain of its register, so a
@@ -28,6 +29,7 @@ data class AddedDac(val kind: Kind, val vid: Int, val pid: Int, val name: String
      * (the gain register of a shelf is half of the intended gain, as on the EMBER-01); every other SchemeNo18 stays at PEAK.
      */
     fun offeredTypes(octaveShelves: Boolean): Set<FilterType> =
+        if (kind == Kind.CAYIN_RU3) setOf(FilterType.PEAK) else
         if (kind == Kind.WALKPLAY_MAX && (pid in AddableDacs.SCHEME_18 || pid in InferredAddableDacs.SCHEME_18) && !(octaveShelves && pid == AddedDacs.OCTAVE_PID)) setOf(FilterType.PEAK) else OFFERED_TYPES
 
     companion object {
@@ -101,13 +103,16 @@ object AddedDacs {
         val name = productName?.takeIf { it.isNotBlank() } ?: return null
         if (plan.writeRefusal != null) return null
         if (supportedByRecord(plan.vid, pid, name)) return null
+        // the whole bank was read in Custom PEQ on the one firmware Contour writes
+        if (plan.row === UnknownProbe.ru3) return if (read.complete && read.slot == CayinRu3.CUSTOM_PEQ && read.firmware == CayinRu3.FIRMWARE)
+            AddedDac(AddedDac.Kind.CAYIN_RU3, plan.vid, pid, name, CayinRu3.BANDS) else null
         val scheme11 = pid in AddableDacs.SCHEME_11 || (inferred && pid in InferredAddableDacs.SCHEME_11)
         val maxPath = pid in AddableDacs.SCHEME_16 || pid in AddableDacs.SCHEME_18 || (inferred && (pid in InferredAddableDacs.SCHEME_16 || pid in InferredAddableDacs.SCHEME_18))
         return when (plan.family) {
             UnknownProbe.Family.WALKPLAY -> when {
                 plan.vid != 0x3302 -> null
                 (scheme11 && read.bands.size == Discovery.bands("crinear-protocol-micro")) || standIn(11, pid, read.bands.size) -> AddedDac(AddedDac.Kind.WALKPLAY_ECHO, plan.vid, pid, name, read.bands.size)
-                scheme15 && pid in AddableDacs.SCHEME_15 && read.bands.size == 8 -> AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, plan.vid, pid, name, read.bands.size)
+                scheme15 && (pid in AddableDacs.SCHEME_15 || (inferred && pid in InferredAddableDacs.SCHEME_15)) && read.bands.size == 8 -> AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, plan.vid, pid, name, read.bands.size)
                 (maxPath && read.bands.size == Discovery.bands("crinear-protocol-max")) || standIn(16, pid, read.bands.size) -> AddedDac(AddedDac.Kind.WALKPLAY_MAX, plan.vid, pid, name, read.bands.size)
                 else -> null
             }

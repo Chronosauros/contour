@@ -2,6 +2,7 @@ package io.github.chronosauros.contour.ui.tune
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -20,11 +21,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +44,7 @@ import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,6 +57,7 @@ import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.model.Sender
+import io.github.chronosauros.contour.model.transferFill
 import io.github.chronosauros.contour.ui.asString
 import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.rememberShadowSteps
@@ -63,11 +68,12 @@ import io.github.chronosauros.contour.ui.pal
 import io.github.chronosauros.contour.model.AppSession
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 private const val HOLD_MS = 700
 
-/** A transfer that is not a send fills to this mark on its expected time; the rest of the fill comes when it ends. */
-private const val TRANSFER_RAMP_TO = 0.85f
+/** The usual time of a transfer that is not a send: a slot switch or a read. It is not measured. */
+private const val READ_MS = 1200L
 
 private class SendConfirmation(val profile: Profile, val epoch: Long, val slot: Int, val touches: Int)
 
@@ -96,7 +102,7 @@ private fun Modifier.activateOnRelease(activate: () -> Unit): Modifier {
  * [io.github.chronosauros.contour.ui.kit.Haptics.holdStart]) and the button sinks towards the page, a click and a fall at full (the shot), then send and verify, a thud when the
  * DAC confirms it (owner 14.11.2026). The only place in the app (besides the service
  * screen) that writes to the DAC. White while it can send (orange fills it as it is held) and while it saves (the orange fill
- * follows the real write progress), orange once the profile is on the DAC; grey for FAILED / TAP TO CONNECT;
+ * runs on the time a send to this DAC usually takes and closes when the DAC confirms it), orange once the profile is on the DAC; grey for FAILED / TAP TO CONNECT;
  * flat grey (no shadow) for NO DAC.
  */
 @Composable
@@ -120,14 +126,27 @@ internal fun HoldToSend(
     val profile = rememberUpdatedState(p)
     val details = rememberUpdatedState(onDetails)
     // White while it can send and orange fills it as it is held; orange once the profile is on the DAC (as the slot pill, owner 14.10.2026).
-    val saving = button == TuneButton.Saving
+    val saving = button == TuneButton.Saving || button == TuneButton.Reading // same look, other words
     val white = button == TuneButton.Send || saving
     val orange = button is TuneButton.OnDac || (button is TuneButton.Preset && button.onDac)
-    // The fill of the saving state, never backwards within one continuous period: a send follows its real frame progress; any other
-    // transfer ramps to 85 % over its expected time (chained transfers extend it), then to 100 % when it ends.
-    val shown = remember { Animatable(0f) }
+    // The fill of the saving state, never backwards within one transfer. It is read in the layout phase: a frame of a long send
+    // must not recompose the button.
+    var shown by remember { mutableFloatStateOf(0f) }
     val sending = sender.sendingId == p.id
-    LaunchedEffect(saving) { if (!saving) shown.snapTo(0f) }
+    val confirmed = sending && sender.confirmed
+    LaunchedEffect(saving, sending, confirmed) {
+        if (saving && confirmed) {
+            animate(shown, 1f, animationSpec = tween(150)) { value, _ -> shown = value }
+            return@LaunchedEffect
+        }
+        shown = if (saving && sending) sender.sendProgress else 0f
+        if (!saving) return@LaunchedEffect
+        val start = withFrameMillis { it }
+        while (true) withFrameMillis { now ->
+            shown = if (sending) sender.sendProgress
+                else maxOf(shown, transferFill(now - start, READ_MS * device.follower.switches))
+        }
+    }
     // The end of a send this button started (owner 14.11.2026): the thud when the DAC confirmed it, the failure pattern when it did not - once per send.
     var sendAwaited by remember(p.id) { mutableStateOf(false) }
     var pending by remember { mutableStateOf<SendConfirmation?>(null) }
@@ -210,13 +229,6 @@ internal fun HoldToSend(
             sendAwaited = false
             if (sender.failedId == p.id) haptics.fail() else haptics.land()
         }
-    }
-    LaunchedEffect(saving, sending, sender.sendProgress) {
-        if (saving && sending && sender.sendProgress > shown.value) shown.animateTo(sender.sendProgress, tween(150))
-    }
-    LaunchedEffect(saving, sending) {
-        if (saving && !sending && shown.value < TRANSFER_RAMP_TO)
-            shown.animateTo(TRANSFER_RAMP_TO, tween(700, easing = LinearEasing))
     }
     val flat = button == TuneButton.NoDac
     val shape = RoundedCornerShape(Radii.L)
@@ -325,7 +337,11 @@ internal fun HoldToSend(
                 .align(Alignment.CenterStart)
                 .fillMaxHeight()
                 // while saving, the hold fill drains into the progress fill instead of dropping to nothing
-                .fillMaxWidth(if (saving) maxOf(fill.value, shown.value) else fill.value)
+                .layout { box, room ->
+                    val width = (room.maxWidth * if (saving) maxOf(fill.value, shown) else fill.value).roundToInt()
+                    val placed = box.measure(room.copy(minWidth = width, maxWidth = width))
+                    layout(width, placed.height) { placed.place(0, 0) }
+                }
                 .background(if (orange) c.onAccent.copy(alpha = 0.18f) else c.accent),
         )
         Text(

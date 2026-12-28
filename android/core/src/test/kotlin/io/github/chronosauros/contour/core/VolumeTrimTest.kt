@@ -8,8 +8,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * MAX VOLUME on the Protocol Micro (owner 25.11.2026): one fixed cut kept for the DAC and added under the preamp register of every profile at send time, so a change of
- * profile keeps the level. It moves the preamp register only, never below -30 dB, never louder than the profile alone, and a read sent back is not cut twice.
+ * MAX VOLUME (owner 25.11.2026 on the Protocol Micro, 24.12.2026 for every DAC that can have it): one fixed cut kept for the DAC and added under the preamp register of
+ * every profile at send time, so a change of profile keeps the level. It moves the preamp register only, never below -30 dB, never louder than the profile alone, and a
+ * read sent back is not cut twice. The KEYX plays multiples of 2 dB and its register holds half of that.
  */
 class VolumeTrimTest {
     private fun pk(gain: Double, f: Double = 1000.0) = Band("pk$f$gain", FilterType.PEAK, f, gain, 1.0)
@@ -116,9 +117,38 @@ class VolumeTrimTest {
         assertIs<DacImport.Ready>(WalkCase.MICRO.importExact(reads(ProtocolMicro.flatPlan()), 0, trimDb = -20))
     }
 
-    @Test fun `MAX VOLUME is the Micro's only, in whole dB from -30 to 0`() {
-        assertEquals(listOf(WalkCase.MICRO), WalkCase.entries.filter { it.takesVolumeTrim })
-        assertFailsWith<IllegalArgumentException> { WalkCase.MAX.plan(profiles[0], -1) }
+    private fun keyxPreamp(p: Profile, cut: Int): Pair<Int, Int> {
+        val plan = ready(WalkCase.KEYX.plan(p, cut))
+        // the send is muted first: the second preamp frame is the wanted register
+        val (mute, frame) = WalkCase.KEYX.writeSequence(plan, 0).map { it.report }
+            .filter { it[1].toInt() == WalkPlay.WRITE && it[2].toInt() == WalkPlay.CMD_GLOBAL_GAIN }
+        assertEquals(-40, mute[5].toInt())
+        return plan.preampDb to frame[5].toInt()
+    }
+
+    @Test fun `the KEYX takes the cut in 2 dB steps and its register holds half`() {
+        val editor = WalkCase.KEYX.case.editor
+        assertEquals(2, editor.trimStep)
+        val manual = prof("manual", "MANUAL -4", listOf(pk(3.0)), -4.0)
+        assertEquals(-4 to -2, keyxPreamp(manual, 0))
+        assertEquals(-14 to -7, keyxPreamp(manual, -10))
+        val deep = prof("deep", "AUTO -12", listOf(pk(6.0)), null) // AUTO on the KEYX is twice the peak
+        assertEquals(-12 to -6, keyxPreamp(deep, 0))
+        assertEquals(-22 to -11, keyxPreamp(deep, -10))
+        assertEquals(-30 to -15, keyxPreamp(deep, -20)) // 18 dB of the cut are left, the profile's own preamp stays
+        for (own in -30..0 step 2) for (cut in -30..0 step 2) {
+            val sent = keyxPreamp(prof("p", "p", listOf(pk(0.0)), own.toDouble()), cut).first
+            assertEquals(maxOf(-30, own + cut), sent, "own $own, cut $cut")
+        }
+        for (cut in listOf(-29, -7, -1, 1, -32)) assertEquals(null, editor.trimmed(manual, cut), "$cut")
+    }
+
+    @Test fun `MAX VOLUME is for a measured preamp without a VOLUME of its own, from -30 to 0`() {
+        val cased = WalkCase.entries.filter { it != WalkCase.SCHEME_15 }.filter { it.takesVolumeTrim }
+        assertTrue(cased.containsAll(listOf(WalkCase.MICRO, WalkCase.KEYX)), "$cased")
+        // a VOLUME of their own, no preamp written, an added DAC
+        for (never in listOf(WalkCase.SPACE_2, WalkCase.EMBER_01, WalkCase.EPZ_TP65, WalkCase.SCHEME_15)) assertFalse(never.takesVolumeTrim, never.name)
+        assertFailsWith<IllegalArgumentException> { WalkCase.SPACE_2.plan(profiles[0], -1) }
         assertFailsWith<IllegalArgumentException> { ProtocolMicro.plan(profiles[0], trimDb = -31) }
         assertFailsWith<IllegalArgumentException> { ProtocolMicro.plan(profiles[0], trimDb = 1) }
         assertEquals(-30, ProtocolMicro.TRIM_MIN_DB)

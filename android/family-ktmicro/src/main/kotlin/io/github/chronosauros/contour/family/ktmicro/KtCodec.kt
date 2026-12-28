@@ -142,7 +142,7 @@ object KtCodec {
         require(eqValueOk(model, before.eqControl)) { "Only validated KT EQ enable values (${if (model.eqSwitchBit) "0-3, bit 0 the switch" else "2 off, 3 custom"})" }
         require(profile.bands.size <= model.bandCount) { "KT supports ${model.bandCount} bands; no truncation" }
         profile.bands.forEachIndexed { i, b -> validateBand(model, b, i + 1) }
-        val requestedPregain = profile.effectivePreampDb(model.shelfForm)
+        val requestedPregain = profile.effectivePreampDb(model.dsp)
         require(requestedPregain.isFinite() && requestedPregain == 0.0) { "${model.productName} has no preamp: only 0 dB is accepted (its Global Gain is the analog DAC gain, not written)" }
         require(before.hasZeroDigitalGain || model.digitalGainAsFound) { "Nonzero device digital DAC gain is read-only; cannot realize requested 0 dB" }
         val bands = List(model.bandCount) { i ->

@@ -34,7 +34,7 @@ class SessionReplayMatrixTest {
     }
 
     @Test fun jm12() = runTest { replay("jcally-jm12", 12) }
-    @Test fun allegro() = runTest { replay("kiwi-ears-allegro-mini", 0) }
+    @Test fun allegro() = runTest { replay("kiwi-ears-allegro-mini", 11) }
     @Test fun pj3Beta() = runTest { replay("jcally-pj3", 13) }
     @Test fun ds3() = runTest { replay("fosi-audio-ds3", 35) }
     @Test fun ds3Uac1() = runTest { replay("fosi-audio-ds3", 11, alt = true) }
@@ -43,8 +43,8 @@ class SessionReplayMatrixTest {
     @Test fun dawn() = runTest { replay("moondrop-dawn-pro-2", 13) }
     @Test fun mini() = runTest { replay("moondrop-freedsp-mini", 12) }
     @Test fun micro() = runTest { replay("crinear-protocol-micro", 13) }
-    @Test fun max() = runTest { replay("crinear-protocol-max", 15) }
-    @Test fun echo() = runTest { replay("moondrop-echo-a", 0) }
+    @Test fun max() = runTest { replay("crinear-protocol-max", 16) }
+    @Test fun echo() = runTest { replay("moondrop-echo-a", 13) }
     @Test fun pearl() = runTest { replay("trn-black-pearl", 14) }
     @Test fun ka15() = runTest { replay("fiio-ka15", 13) }
     @Test fun ja11() = runTest { replay("fiio-ja11", 8) }

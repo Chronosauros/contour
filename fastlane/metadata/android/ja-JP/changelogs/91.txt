@@ -1,0 +1,9 @@
+KEYX、Protocol Max、SPACE II では音量を下げてください。EQ が前より大きく鳴ることがあります。この 3 台と Air Link では EQ をもう一度書き込んでください。
+
+Truthear KEYX と FiiO Air Link に完全対応しました。
+
+Audiocular Aura PRO、TANCHJIM SPACE PRO、Kinera Celest Ruyi Pro、JCally PJ3 に対応しました。
+
+バンドを長押しするとオン／オフを切り替えられます。Discord の freestyler さん、ありがとうございます！
+
+KEYX と Protocol Max のプリアンプを修正しました。FILTER を変えても Max と SPACE II の音が消えなくなりました。Air Link の EQ は書き込むとオンになります。

@@ -10,6 +10,7 @@ import io.github.chronosauros.contour.core.native.TesterAnswers
 import io.github.chronosauros.contour.core.native.UnknownTest
 import io.github.chronosauros.contour.session.ReportSanitizer
 import io.github.chronosauros.contour.session.TesterReport
+import kotlinx.serialization.json.*
 
 /** Build the same complete app v2 report for immediate delivery and local replug storage. */
 object DeviceReport {
@@ -62,16 +63,31 @@ object DeviceReport {
         else -> "int"
     }
 
+    internal fun tag(nonce: String, key: String?) = key?.takeIf { it.isNotEmpty() }?.let {
+        java.security.MessageDigest.getInstance("SHA-256").digest("$nonce:$it".encodeToByteArray()).toHexString()
+    }
+
+    // Pin the original trial, not the later version that opens REPORT.
+    private fun JsonObject.withTrial(test: UnknownTest.Outcome?): JsonObject {
+        val nonce = test?.attempt ?: return this
+        return JsonObject(this + ("trial" to buildJsonObject {
+            put("build", BuildConfig.VERSION_CODE); put("ver", BuildConfig.VERSION_NAME)
+            put("attempt", nonce); test.unitTag?.let { put("unit", it) }
+            for ((key, bytes) in test.comparison) put(key, bytes)
+            if (test.noSerial) put("unitCheck", "none")
+        }))
+    }
+
     fun delivery(base: String, d: UnknownDac, env: Env, chip: UnknownProbe.Outcome? = null,
                  test: UnknownTest.Outcome? = null, rateNote: String? = null, watchNote: String? = null,
                  answers: TesterAnswers? = null): TesterReport.Delivery {
         val full = UnknownReport.fullPayload(coreUsb(d), coreEnv(env), chip, test, rateNote, watchNote, answers)
-        return TesterReport.deliver(base, full, fragment = UnknownReport::fragment)
+        return TesterReport.deliver(base, full.withTrial(test), fragment = UnknownReport::fragment)
     }
 
     fun payloadJson(d: UnknownDac, env: Env, chip: UnknownProbe.Outcome?, test: UnknownTest.Outcome?,
                     rateNote: String? = null): String = ReportSanitizer.sanitize(
-        UnknownReport.fullPayload(coreUsb(d), coreEnv(env), chip, test, rateNote)
+        UnknownReport.fullPayload(coreUsb(d), coreEnv(env), chip, test, rateNote).withTrial(test)
     ).toString()
 
     /** The chip check in one line of the plain text, English: "WalkPlay, version 0.2", "KT Micro, answered", "FiiO shape, no answer", "none". */

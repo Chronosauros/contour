@@ -1,8 +1,8 @@
 # Privacy policy
 
-Last updated: 17 December 2026
+Last updated: 22 December 2026
 
-Contour is an offline Android app. It has no network access. You choose when to share a profile or report.
+Contour is an offline Android app. It has no network access. You decide when to share a profile or a report.
 
 - **No internet.** The app does not request the internet permission, so it cannot send or receive data over
   a network.
@@ -15,9 +15,9 @@ Contour is an offline Android app. It has no network access. You choose when to 
   Existing copies are not deleted by this policy. Uninstalling the app normally deletes app-specific data,
   including those local copies.
 - **USB.** Over USB, the app talks only to the DAC you plug in, and only after you allow access in Android's USB permission
-  dialog. It reads the DAC's EQ settings and changes them only when you ask. It can also show the USB Audio
-  mode reported by the DAC or listed in its USB descriptors, and the firmware version if the DAC provides it.
-  If Contour does not support your DAC yet, the app does not open it until you tap ADD or CHECK.
+  dialog. It reads the DAC's EQ settings and changes them only when you ask. The app can also show the USB Audio
+  mode (either the one the DAC reports or the one listed in its USB descriptors) and the firmware version if the DAC
+  provides it. If Contour does not support your DAC yet, the app does not open it until you tap ADD or CHECK.
 - **Bluetooth.** Contour can change the EQ of a SnowSky RETRO NANO over Bluetooth. For that it asks for Android's
   Nearby devices permission (Bluetooth connect) the first time you tap TAP TO CONNECT, not when the app starts. It
   looks for the RETRO NANO only among the devices you paired in Android's Bluetooth settings, opens a connection to it
@@ -27,9 +27,10 @@ Contour is an offline Android app. It has no network access. You choose when to 
 - **DACs you add yourself.** When you tap ADD, Contour reads the EQ that is on the DAC. When you tap TEST EQ, it first
   saves a copy of that EQ on your phone, then sends a test EQ to the DAC, checks it and puts your EQ back. After that
   the copy is deleted. When you tap ADD TO CONTOUR, the app keeps the name of the DAC, its USB ID, the number of its
-  bands, the report and the first EQ you send to it. It needs them to work with the DAC and to check if the EQ stayed
-  after unplugging. All of this is kept in the app's private storage on your phone. REMOVE FROM CONTOUR deletes it,
-  and so does uninstalling the app.
+  bands, the report and the last EQ you send to it before unplugging, with each newer send replacing the earlier one
+  until the DAC is unplugged. It needs them to work with the DAC and to check if the EQ stayed after unplugging. All
+  of this is kept in the app's private storage on your phone. REMOVE FROM CONTOUR deletes it, and so does uninstalling
+  the app.
 - **DAC factory reset.** Before a factory reset, Contour saves a copy of the DAC's USER slots, their names and its
   settings as a text file in the app's private storage, so it can write them back afterwards. Uninstalling the app
   deletes it.
@@ -60,6 +61,10 @@ Contour is an offline Android app. It has no network access. You choose when to 
     (`contour-replay-v1`), with details such as their order, timing and transport. It contains no audio.
     Contour leaves out serial number and Bluetooth address fields, slot names, local file paths, your
     profile library and contact details. Keep personal information out of your answers.
+    A report made after a TEST EQ also contains a random number made for that one test. If the DAC has a USB
+    serial number, the report also contains a one-way code that the app makes using the random number and the
+    serial number. This lets the developer tell that the checks before and after unplugging were made on the
+    same DAC. The code is different for every test, and the serial number itself is not in the report.
   - **On a computer.** Check DAC reads hardware details through your browser. If you choose the optional
     write test, the page backs up your EQ, applies a small cut to one band, reads it back and restores your
     EQ. A computer report includes browser details instead of phone details.
@@ -68,9 +73,9 @@ Contour is an offline Android app. It has no network access. You choose when to 
     in a public GitHub issue or comments in `Chronosauros/contour`. Anyone can read it.
   - **Private contact.** If you also optionally enter contact details (email address or Discord handle), that
     contact is never included in the public issue: it is stored separately in the private repository
-    `Chronosauros/contour-dev`. Each comment the developer posts on your report is e-mailed to that address
-    through the Brevo e-mail service, together with test builds for your DAC. The contact is deleted once the
-    DAC is added or whenever you ask (reply STOP, email privacy@contoureq.app or open an issue in
+    `Chronosauros/contour-dev`. Each comment the developer posts on your report, including any link to a test
+    build for your DAC, is e-mailed to that address through the Brevo e-mail service. The contact is deleted
+    once the DAC is added or whenever you ask (reply STOP, email privacy@contoureq.app or open an issue in
     `Chronosauros/contour`).
 - **Links to soundblooms.com.** The About screen and the foot of the Library link to soundblooms.com, the developer's own website
   about audio gear, and the DAC page of a supported DAC links to that DAC's page there. A tap opens the page in your browser

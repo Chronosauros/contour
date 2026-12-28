@@ -63,17 +63,19 @@ class ProtocolParityTest {
     fun `Protocol Max ten bands native shelves and complete deterministic spare slots`() {
         val max = WalkCase.MAX
         // 8 kHz: a positive native shelf below about 5.5 kHz (Q 0.71, +3 dB) does not fit signed Q30: the Max sends it wrapped to int32 (devicePEQ's bytes; the unit plays the registers, dac-lab run
-        // 2026-11-10-crinear-protocol-max-16) since ProtocolMax.CANDIDATES_VERIFIED, and without that the planner refuses it as before.
+        // 2026-11-10-crinear-protocol-max-16) since ProtocolMax.CANDIDATES_VERIFIED, and without that it goes out as the low shelf of the same curve, its boost in the preamp.
         val hs = Band("hs", FilterType.HIGH_SHELF, 8000.0, 3.0, 0.71)
         assertTrue(max.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0) is DevicePlan.Ready)
-        val refused = max.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0, ProtocolMax.capabilities(passFilters = true, wideGain = true, wrapQ30 = false)) as DevicePlan.Rejected
-        assertEquals(listOf("Max band 1 cannot be represented safely. Reduce the boost, raise the shelf frequency or adjust Q."), refused.issues)
-        // Desk run 2026-12-14-max-215943: only the high shelf passed at -12 dB Q 6.
+        // A Max that could not wrap would be refused, not turned: its headroom takes the bands as set. The turned shelf is the TRN's here.
+        assertTrue(max.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0, ProtocolMax.capabilities(passFilters = true, wideGain = true, wrapQ30 = false)) is DevicePlan.Rejected)
+        val turned = WalkCase.TRN.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0, WalkCase.TRN.caps.copy(wrapQ30 = false)) as DevicePlan.Ready
+        assertEquals(WalkPlay.TYPE_LSQ to -3 * 256, turned.bands[0].registers().let { it.typeCode to it.gain256 }); assertEquals(-1, turned.preampDb)
+        // Run 2026-12-24-crinear-protocol-max (steep): both steep shelves play as drawn, the unit plays the registers, so the low shelf goes out too.
         val steep = listOf(Band("hs", FilterType.HIGH_SHELF, 2560.0, -12.0, 6.0))
-        assertTrue(max.plan(listOf(Band("ls", FilterType.LOW_SHELF, 320.0, -12.0, 6.0)), -6.0) is DevicePlan.Rejected)
-        assertTrue(max.plan(steep, -6.0, max.caps.copy(qHighShelfFallback = false)) is DevicePlan.Rejected)
+        assertTrue(max.plan(listOf(Band("ls", FilterType.LOW_SHELF, 320.0, -12.0, 6.0)), -6.0) is DevicePlan.Ready)
+        assertTrue(max.plan(steep, -6.0, max.caps.copy(qShelfFallback = false)) is DevicePlan.Rejected)
         assertTrue(max.plan(steep, -6.0, max.caps.copy(wrapQ30 = false)) is DevicePlan.Rejected)
-        val native = (max.plan(steep, -6.0) as DevicePlan.Ready).bands.first()
+        val native = (max.plan(steep, -6.0) as DevicePlan.Ready).bands.first { it.freq == 2560.0 } // a cut band for the bump of its Q stands first
         assertEquals(WalkPlay.TYPE_HSQ, native.typeCode)
         assertEquals(2172, native.registers().q256)
         assertEquals(-3072, native.registers().gain256)

@@ -126,11 +126,18 @@ class QueueScanTest {
         assertEquals("Live", slots.scan(f.epoch, true).names[7])
         val other = SlotRef(8, SlotKind.USER)
         refused(PLATFORM_BLOCKED) { slots.selectSlot(other, f.epoch, false) }
-        refused(SLOT_NOT_USER) { slots.selectSlot(SlotRef(1, SlotKind.STOCK), f.epoch, true) }
+        refused(SLOT_NOT_USER) { slots.selectSlot(SlotRef(1, SlotKind.USER), f.epoch, true) }
+        refused(SLOT_NOT_USER) { slots.selectSlot(SlotRef(7, SlotKind.STOCK), f.epoch, true) }
         assertTrue(link.commands.none { it in setOf(0x92, 0x8c, 0x8d) })
         assertIs<VerificationResult.Verified>(slots.selectSlot(other, f.epoch, true))
         assertEquals(other, f.slot)
         assertEquals(1, link.commands.count { it == 0x92 })
+        // A factory bank can be shown: one selection, no band, gain or name frame.
+        val preset = SlotRef(1, SlotKind.STOCK)
+        assertIs<VerificationResult.Verified>(slots.selectSlot(preset, f.epoch, true))
+        assertEquals(preset, f.slot)
+        assertEquals(2, link.commands.count { it == 0x92 })
+        assertTrue(link.commands.none { it in setOf(0x8c, 0x8d) })
     }
 
     @Test fun melodyColdUserMatchesOneConfirmedBankWithoutAnyExtraTraffic() = runTest {

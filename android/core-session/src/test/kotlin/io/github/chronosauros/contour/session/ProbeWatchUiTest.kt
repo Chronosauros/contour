@@ -86,7 +86,7 @@ class ProbeWatchUiTest {
 
     @Test fun pj3SaveRebootDoesNotSubstituteForManualCheckAndReplacementCancels() = runTest {
         for (mode in listOf("match", "mismatch", "replacement", "ambiguity")) {
-            val f = HubFixture(this)
+            val f = HubFixture(this, catalog = betaCatalog())
             val e = f.usb("jcally-pj3").copy(serial = "one")
             val link = pj3()
             f.attach(e, link)

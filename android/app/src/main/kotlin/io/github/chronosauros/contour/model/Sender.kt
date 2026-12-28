@@ -23,8 +23,13 @@ class Sender internal constructor(private val model: AppModel, private val devic
                                   private val scope: CoroutineScope) {
     var sendingId by mutableStateOf<String?>(null)
         private set
-    var sendProgress by mutableFloatStateOf(0f)
+    private var timer: SendTimer? = null
+    /** The DAC confirmed the running send. Observable, unlike [sendProgress]. */
+    var confirmed by mutableStateOf(false)
         private set
+    /** Read once per frame while [sendingId] is set. Full only once the DAC has [confirmed] the send. */
+    val sendProgress get() = if (confirmed) 1f else timer?.fill ?: 0f
+    internal fun waitForPerson(waiting: Boolean) { timer?.waitForPerson(waiting) }
     var failedId by mutableStateOf<String?>(null)
         private set
     var failure by mutableStateOf<UiText?>(null)
@@ -58,13 +63,15 @@ class Sender internal constructor(private val model: AppModel, private val devic
     fun simplifiedOnDac(p: Profile): OnDacSimplified? {
         val s = device.snapshot ?: return null
         val fit = profiles.fitted(s, p) ?: return null
-        return DeviceFit.simplification(p, fit, s.target.shelfForm)?.let {
+        return DeviceFit.simplification(p, fit, s.target.dsp)?.let {
             OnDacSimplified(fit.bands.filter { row -> row.enabled }, it)
         }
     }
 
     /** At the register floor two different preamps can both match. Prefer the verified link. */
     internal fun trimSource(s: DacRead): Profile? {
+        // After B the read can be B or a mix of A and B: only an EQ the person sends may be saved then.
+        if (device.hub.unsavedRam) return null
         val linked = profiles.link(s)?.let(model::byId)
         if (linked != null) return listOf(linked, model.savedProfile(linked)).firstOrNull { profiles.holds(s, it) }
         return model.profiles.singleOrNull { profiles.holds(s, it) } ?: s.importProfile?.takeIf { profiles.holds(s, it) }
@@ -143,10 +150,12 @@ class Sender internal constructor(private val model: AppModel, private val devic
         val epoch = device.connectionEpoch
         val index = device.destinationSlot() ?: return fail(p, FailureCode.SLOT_NOT_USER.text())
         sendingId = p.id
-        sendProgress = 0f
+        confirmed = false
+        timer = SendTimer(device.app.clock, profiles.sendTime(s) ?: FIRST_SEND_MS)
         failedId = null
         leaveAb { restored ->
             if (!restored) {
+                timer = null
                 sendingId = null
                 return@leaveAb fail(p, model.abRestoreFailure ?: SessionFailure(FailureCode.RAM_AB_NOT_PROVEN).text(device.abDeviceName))
             }
@@ -154,7 +163,7 @@ class Sender internal constructor(private val model: AppModel, private val devic
                 try {
                     val result = write(s, p, index, epoch, s.trim)
                     if (result is VerificationResult.Verified) {
-                        sendProgress = 1f
+                        confirmed = true
                         dismissAbRestoreFailure()
                         presetRead()
                         model.markSent(p)
@@ -164,6 +173,7 @@ class Sender internal constructor(private val model: AppModel, private val devic
                 } catch (e: Exception) {
                     fail(p, sendError(e))
                 } finally {
+                    timer = null
                     sendingId = null
                 }
             }
@@ -175,6 +185,7 @@ class Sender internal constructor(private val model: AppModel, private val devic
         else SessionFailure.from(e).text()
 
     internal suspend fun write(s: DacRead, p: Profile, index: Int, epoch: Long, cut: Int): VerificationResult {
+        val beforeWrite = timer?.elapsedMs ?: 0 // leaving A/B is not part of the usual time
         val saved = profiles.simplified(s, p)
         val out = withContext(device.planner) {
             if (saved != null && s.target.issues(p).isNotEmpty() && s.target.issues(saved).isEmpty())
@@ -184,15 +195,15 @@ class Sender internal constructor(private val model: AppModel, private val devic
         require(out !is DeviceFit.Out.Refused)
         val wire = requireNotNull(s.forSend(out.profile, cut))
         val active = device.hub.state.value as? HubState.Connected
-        if (active?.epoch != epoch || active.dacState != s.raw || device.snapshot !== s)
-            throw LinkClosedException("Target changed during fit")
-        sendProgress = 0.1f
+        // The settings may arrive between the two. Only another EQ, slot or volume trim is another target.
+        val shown = device.snapshot
+        if (active?.epoch != epoch || active.dacState?.sameEq(s.raw) != true || shown?.raw?.sameEq(s.raw) != true ||
+            shown.trim != s.trim) throw LinkClosedException("Target changed during fit")
         val revision = device.state.readRevision
         val sent: SendResult
         val verdict = try {
             sent = device.app.send.send(wire, SlotRef(index, SlotKind.USER), expectedEpoch = epoch,
                 explicitUserAction = true)
-            sendProgress = 0.85f
             sent.verdict(s.raw)
         } catch (e: Exception) {
             if (e !is WriteRefusedException && e !is IllegalArgumentException)
@@ -201,10 +212,15 @@ class Sender internal constructor(private val model: AppModel, private val devic
         }
         if (verdict is VerificationResult.Verified) {
             device.dismissInterruptedSend()
+            if (sent !is SendResult.SkippedIdentical)
+                timer?.let { profiles.rememberSendTime(s, it.elapsedMs - beforeWrite) }
             val back = verdict.state
-            if (s.target.takesVolumeTrim && cut != s.trim) device.trims.set(s.target, cut)
+            if (s.target.takesVolumeTrim) {
+                if (cut != 0) profiles.rememberCut(back, s.target, cut)
+                if (cut != s.trim) device.trims.set(s.target, cut)
+            }
             device.present()
-            val read = device.snapshot?.takeIf { it.raw == back } ?: return verdict
+            val read = device.snapshot?.takeIf { it.raw.sameEq(back) } ?: return verdict
             if (p.id != "dac") {
                 profiles.remember(read, p, out.profile, verified = true, uncertain = false)
                 if (sent !is SendResult.SkippedIdentical) device.rememberDestination(read)

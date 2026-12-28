@@ -54,5 +54,5 @@ data class Profile(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val archived: Boolean = false,
 ) {
     /** The preamp that goes with this profile: the stored value, or the auto value when none is stored. AUTO draws the shelves in [form], the one the DAC plays ([ShelfForm]). */
-    fun effectivePreampDb(form: ShelfForm): Double = preampDb ?: Preamp.auto(bands, form).toDouble()
+    fun effectivePreampDb(dsp: DacDsp): Double = preampDb ?: Preamp.auto(bands, dsp).toDouble()
 }

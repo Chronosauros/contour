@@ -174,26 +174,28 @@ class ProvenTest {
         val hsBoost = Band("hs", FilterType.HIGH_SHELF, 10000.0, 9.0, 0.71)   // its biquad overflows signed Q30
         val pk12 = Band("pk", FilterType.PEAK, 1000.0, 12.0, 1.0)
         val lp = Band("lp", FilterType.LOW_PASS, 9000.0, 0.0, 0.71)
-        // the flag off: what a release offered before the phone run (PEAK and the shelves at +-10 dB, an overflowing shelf refused), as the narrowed caps say
+        // the flag off: what a release offered before the phone run (PEAK and the shelves at +-10 dB, an overflowing shelf never wrapped), as the narrowed caps say
         val off = ProtocolMax.capabilities(passFilters = false, wideGain = false, wrapQ30 = false)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), off.types)
         assertEquals(-10.0, off.gainMinDb); assertEquals(10.0, off.gainMaxDb); assertFalse(off.wrapQ30); assertEquals(Math.sqrt(2.0), off.shelfQScale)
-        for (b in listOf(hsBoost, pk12, lp)) assertTrue(max.plan(listOf(b), null, off) is DevicePlan.Rejected, b.type.name)
+        for (b in listOf(pk12, lp)) assertTrue(max.plan(listOf(b), null, off) is DevicePlan.Rejected, b.type.name)
+        assertTrue(max.plan(listOf(hsBoost), null, off) is DevicePlan.Rejected, "without wrapping the boost is refused: the Max's headroom takes the bands as set")
         assertTrue(ProtocolMax.CANDIDATES_VERIFIED)
         for (channel in listOf<(() -> Unit) -> Unit>({ b -> release { b() } }, { b -> review { b() } })) channel {
             assertTrue(ProtocolMax.candidatesOn)
             assertTrue(setOf(FilterType.LOW_PASS, FilterType.HIGH_PASS).all { it in max.caps.types }); assertEquals(max.caps.types, TestDac.MAX.caps.types)
-            assertEquals(-12.0, max.caps.gainMinDb); assertEquals(12.0, max.caps.gainMaxDb); assertTrue(max.caps.wrapQ30)
+            assertEquals(-24.0, max.caps.gainMinDb); assertEquals(12.0, max.caps.gainMaxDb); assertTrue(max.caps.wrapQ30)
             assertEquals(Math.sqrt(2.0), max.caps.shelfQScale)
             for (b in listOf(pk12, lp)) assertTrue(max.plan(listOf(b), null) is DevicePlan.Ready, b.type.name)
             // the boost goes out wrapped to int32 exactly as the quantizer and the byte split of devicePEQ make it, the register Q is the intended Q x sqrt2, and the read-back compares registers only
             val plan = max.plan(listOf(hsBoost), null) as DevicePlan.Ready
-            val report = WalkPlay.bandWriteReport(plan.bands[0], 0)
+            val boost = plan.bands[1] // the cut band for the +9 dB stands first
+            val report = WalkPlay.bandWriteReport(boost, 0)
             assertContentEquals(WalkPlay.computeIir(10000.0, 9.0, 0.71, WalkPlay.TYPE_HSQ, 96000.0, wrapQ30 = true), report.copyOfRange(8, 28))
-            assertEquals(Math.round(0.71 * Math.sqrt(2.0) * 256).toInt(), plan.bands[0].registers().q256)
+            assertEquals(Math.round(0.71 * Math.sqrt(2.0) * 256).toInt(), boost.registers().q256)
             assertTrue(max.matches(plan, plan.bands.map { it.registers() }, plan.preampDb))
             // the Micro plays the coefficient bytes and never wraps; the TRN plays the registers and wraps since 1.9.9 (its record's peq.wrapQ30)
-            assertFailsWith<WalkPlay.Q30Overflow> { WalkPlay.bandWriteReport(plan.bands[0].copy(wrapQ30 = false), 0) }
+            assertFailsWith<WalkPlay.Q30Overflow> { WalkPlay.bandWriteReport(boost.copy(wrapQ30 = false), 0) }
             assertTrue(WalkCase.TRN.caps.wrapQ30); assertFalse(WalkCase.MICRO.caps.wrapQ30)
         }
     }

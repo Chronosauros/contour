@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.session
 
 import io.github.chronosauros.contour.device.*
+import io.github.chronosauros.contour.family.walkplay.CayinRu3
 import kotlinx.serialization.json.JsonPrimitive
 
 /** One installation's explicit TEST EQ choices for a single catalogue and channel. */
@@ -40,7 +41,7 @@ class RuntimeDeviceOverlay(
         val pid = requireNotNull(e.pid)
         val known = resolver.resolveUsb(vid, pid, e.productName, channel)
         if (known is UsbResolution.Ambiguous || known is UsbResolution.Matched &&
-            (!ignoreRecords || known.entry.id == "moondrop-freedsp-mini")) return known
+            (!ignoreRecords || known.entry.id == "moondrop-freedsp-mini")) return restrict(known, e)
         val matches = byId.values.filter {
             val usb = it.transports.single().usb!!
             usb.vid == vid && usb.pid == pid && usb.productName == e.productName
@@ -59,13 +60,29 @@ class RuntimeDeviceOverlay(
 
     internal fun record(id: String, restrictAudio: Boolean): DeviceRecord? {
         val r = byId[id] ?: return null
-        if (!restrictAudio || r.family != FamilyId.WALKPLAY) return r
-        val route = r.transports.single()
-        return r.copy(transports = listOf(route.copy(readOnly = true, usb = route.usb!!.copy(readOnly = true))))
+        // The UAC 2.0 rule is the WalkPlay DACs' own: the Cayin RU3 only shares their family label.
+        if (!restrictAudio || r.family != FamilyId.WALKPLAY || r.variant == CayinRu3.VARIANT) return r
+        return r.asReadOnly()
     }
 
     fun bind(id: String, readOnly: Boolean): BoundDevice {
-        val r = record(id, readOnly) ?: return catalog.bind(id, channel)
+        val r = record(id, readOnly) ?: return if (readOnly && fromReport(id)) catalog.bind(catalog.record(id).asReadOnly(), channel)
+            else catalog.bind(id, channel)
         return Families[r.family].bind(r, catalog.enabledFeatures(channel))
+    }
+
+    /** A record made from an ADD report keeps the limit of that test: no write in UAC 1.0. */
+    private fun fromReport(id: String) =
+        catalog.entry(id) != null && catalog.record(id).driver["afterTestTemplate"] == JsonPrimitive(true)
+
+    private fun restrict(known: UsbResolution, e: AttachedEndpoint): UsbResolution {
+        if (known !is UsbResolution.Matched || e.uac2Audio != false || !fromReport(known.entry.id)) return known
+        val usb = known.usbId.copy(readOnly = true)
+        return known.copy(route = known.route.copy(readOnly = true, usb = usb), usbId = usb)
+    }
+
+    private fun DeviceRecord.asReadOnly(): DeviceRecord {
+        val route = transports.single()
+        return copy(transports = listOf(route.copy(readOnly = true, usb = requireNotNull(route.usb).copy(readOnly = true))))
     }
 }

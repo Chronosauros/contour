@@ -137,6 +137,7 @@
   "ab": {
     "ramWrite": "proven",
     "mode": "ram",
+    "latch": true,
     "evidence": "Micro tested.persistence and PROTOCOL.md. TEMP_WRITE alone reverted on unplug. Exclude active LP/HP. No SAVE in RAM mode."
   },
   "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
@@ -169,7 +170,7 @@
       },
       "preamp": {
         "value": {"min": -30, "max": 6, "step": 1},
-        "origin": "readback",
+        "origin": "measured",
         "evidence": "2026-10-22-crinear-protocol-micro-02 T08 returned -30, -29, 0 and +6 dB. 2026-10-25-crinear-protocol-micro-07-mac-eqtest-48k accepted +3 dB with +0.00 dB output change. 2026-11-25-crinear-protocol-micro-08-mac-max-volume measured -10, -20 and -30 dB one for one."
       },
       "preampWholeDb": {

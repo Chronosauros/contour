@@ -39,7 +39,7 @@ import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.core.ProfileHit
 import io.github.chronosauros.contour.core.SearchRange
-import io.github.chronosauros.contour.core.ShelfForm
+import io.github.chronosauros.contour.core.DacDsp
 import io.github.chronosauros.contour.ui.Grid
 import io.github.chronosauros.contour.ui.ResponseThumb
 import io.github.chronosauros.contour.ui.Type
@@ -65,7 +65,7 @@ internal fun LibraryRowFace(
     dim: Boolean,
     onDac: Boolean,
     onDacNote: String?,
-    shelfForm: ShelfForm,
+    dsp: DacDsp,
     surface: Color,
     hairline: Boolean,
     fx: RowFx?,
@@ -141,6 +141,6 @@ internal fun LibraryRowFace(
             }
         }
         Spacer(Modifier.width(10.dp))
-        ResponseThumb(p.bands, shelfForm, if (dim) c.textMute else c.textDim, Modifier.size(72.dp, 28.dp).graphicsLayer { alpha = faded })
+        ResponseThumb(p.bands, dsp, if (dim) c.textMute else c.textDim, Modifier.size(72.dp, 28.dp).graphicsLayer { alpha = faded })
     }
 }

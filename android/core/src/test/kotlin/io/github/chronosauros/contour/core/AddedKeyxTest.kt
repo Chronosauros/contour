@@ -105,21 +105,38 @@ class AddedKeyxTest {
         assertNull(AddedDacs.templateFor(read, plan(), name, pid, scheme15 = true))
         AddedDacs.set(listOf(AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, vid, pid, name, 8)))
         val t = assertNotNull(TestDac.findDevice(vid, pid, name))
-        assertFalse(t.isTest); assertFalse(t.readOnly); assertTrue(t.settings.isEmpty()); assertFalse(t.emulatesHighShelf)
-        assertEquals(name, t.caps.name); assertEquals(8, t.caps.bands); assertEquals(AddedDac.OFFERED_TYPES, t.caps.types)
-        assertEquals(-10.0..10.0, t.caps.gainRange(FilterType.PEAK)); assertEquals(-30.0, t.preampMin); assertEquals(0.0, t.preampMax)
+        assertFalse(t.isTest); assertFalse(t.readOnly); assertFalse(t.emulatesHighShelf)
+        assertEquals(listOf("dac-filter", "work-mode", "gain-mode", "balance", "mic"), t.settings.map { it.id })
+        assertEquals(name, t.caps.name); assertEquals(8, t.caps.bands); assertEquals(AddedDac.OFFERED_TYPES + setOf(FilterType.LOW_PASS, FilterType.HIGH_PASS), t.caps.types)
+        assertEquals(-18.0..12.0, t.caps.gainRange(FilterType.PEAK)); assertEquals(-30.0, t.preampMin); assertEquals(0.0, t.preampMax)
 
         val eq = profile(Band("a", FilterType.LOW_SHELF, 105.0, 5.0, 0.7), Band("b", FilterType.PEAK, 1000.0, -3.0, 2.0), Band("c", FilterType.HIGH_SHELF, 9000.0, -4.0, 0.7), preamp = -5.0)
         assertTrue(t.issues(eq).isEmpty(), t.issues(eq).toString())
         unit.writes.clear()
         val r = WalkPlaySession(requireNotNull(t.walkplayProfile), unit).write(eq, explicitHold = true)
         assertTrue(r.verified, r.reason)
-        assertEquals(listOf(
-            "01 09 18 00 00 00 00 D2 A0 1B 40 D9 CD A5 80 28 98 3F 3F AA 6B 5A 7F 8A 00 A5 C0 69 00 FD 00 00 05 01 00 17",
-            "01 09 18 00 01 00 00 1F C9 A4 3F 20 76 B5 82 09 93 EA 3D E0 89 4A 7D D9 A3 70 C2 E8 03 00 02 00 FD 02 00 17",
-            "01 09 18 00 02 00 00 4A C6 A3 2C 2A 14 63 D1 F7 23 30 0E 64 E2 72 4D 31 1F 56 E6 28 23 FD 00 00 FC 03 00 17",
-        ) + (3..7).map { "01 09 18 00 " + BANDS[4].replaceFirst("04", "%02X".format(it)) } + // the spare bands as the KEYX holds them
-            listOf("01 03 02 00 FB", "01 0A 04 00 00 FF FF", "01 01 01"), unit.writes)
+        // muted (register -40), a stand-in on band 0, bands 1 to 7, the register (-5 is -6 on this unit, so -3), the real band 0, the commit
+        assertEquals(listOf("p D8", "0", "1", "2", "3", "4", "5", "6", "7", "p FD", "0", "01 0A 04 00 00 FF FF", "01 01 01"), unit.writes.map {
+            when { it.startsWith("01 09") -> it.substring(12, 14).toInt(16).toString(); it.startsWith("01 03") -> "p" + it.removePrefix("01 03 02 00"); else -> it }
+        })
+        assertEquals(-6, r.readback?.preampDb)
+        // what the editor, the slider, a typed value, an import and AUTO hold: even dB, down
+        val editor = editorsFor(io.github.chronosauros.contour.device.ReleaseChannel.RELEASE)["truthear-keyx"]
+        assertEquals(2.0, editor.preampStep); assertEquals(-8.0, editor.heldPreamp(-7.0)); assertEquals(-6.0, editor.shownPreamp(eq))
+        for (db in listOf(editor.shownPreamp(eq.copy(preampDb = null)), requireNotNull(editor.manualForAuto(eq.bands)))) assertEquals(0.0, kotlin.math.abs(db % 2.0), "AUTO $db")
+        // AUTO cuts twice the boost (only half of the preamp is in front of the filters) and is refused below -30, with the number
+        for ((gain, auto) in listOf(6.0 to -12.0, -6.0 to 0.0, 15.0 to -30.0))
+            assertEquals(auto, editor.shownPreamp(profile(Band("a", FilterType.PEAK, 1000.0, minOf(gain, 12.0), 1.0), Band("b", FilterType.PEAK, 1000.0, gain - minOf(gain, 12.0), 1.0), preamp = null)), "AUTO of $gain")
+        assertEquals(listOf(SendBlocked.auto(-32, -30)), t.issues(profile(Band("a", FilterType.PEAK, 1000.0, 12.0, 1.0), Band("b", FilterType.PEAK, 1000.0, 4.0, 1.0), preamp = null)))
+        // an exported AUTO is the room the filters need where the whole preamp is in front of them, not this unit's -12
+        assertTrue(ApoText.formatProfile(profile(Band("a", FilterType.PEAK, 1000.0, 6.0, 1.0), preamp = null), editor).startsWith("Preamp: -6.0 dB\n"))
+        val ember = editorsFor(io.github.chronosauros.contour.device.ReleaseChannel.RELEASE)["aful-ember-01"]
+        val loud = profile(Band("a", FilterType.PEAK, 1000.0, 8.0, 1.0), preamp = null)
+        assertEquals(-3.0, ember.shownPreamp(loud)); assertTrue(ApoText.formatProfile(loud, ember).startsWith("Preamp: -8.0 dB\n"))
+        // the profile's own bands byte for byte, with slot 23
+        assertEquals("01 09 18 00 00 00 00 D2 A0 1B 40 D9 CD A5 80 28 98 3F 3F AA 6B 5A 7F 8A 00 A5 C0 69 00 FD 00 00 05 01 00 17", unit.writes[10])
+        assertEquals("01 09 18 00 01 00 00 1F C9 A4 3F 20 76 B5 82 09 93 EA 3D E0 89 4A 7D D9 A3 70 C2 E8 03 00 02 00 FD 02 00 17", unit.writes[2])
+        assertEquals("01 09 18 00 02 00 00 4A C6 A3 2C 2A 14 63 D1 F7 23 30 0E 64 E2 72 4D 31 1F 56 E6 28 23 FD 00 00 FC 03 00 17", unit.writes[3])
     }
 
     @Test fun `the report's EQ encoded by Contour is what the KEYX holds`() {
@@ -145,8 +162,10 @@ class AddedKeyxTest {
     @Test fun `what is not known of a SchemeNo15 is refused before a frame, in the DAC's own name`() {
         val t = added()
         fun issue(vararg b: Band) = t.issues(profile(*b)).single()
-        // a shelf boost past signed Q30 goes out wrapped on the Protocol Max only, which was measured to play the registers
-        assertEquals(SendBlocked.band(name, 1, FilterType.HIGH_SHELF), issue(Band("a", FilterType.HIGH_SHELF, 7000.0, 4.0, 0.7)))
+        // a shelf boost past signed Q30 goes out wrapped only where the registers were measured to play; here it is a low shelf cut, so it needs a preamp that leaves the room
+        assertTrue(t.issues(profile(Band("a", FilterType.HIGH_SHELF, 7000.0, 4.0, 0.7)).copy(preampDb = -4.0)).isEmpty())
+        assertEquals("Preamp -3 dB needs device preamp 1 dB (HIGH SHELF adjustment +4 dB), outside -30..0 dB range",
+            t.issues(profile(Band("a", FilterType.HIGH_SHELF, 7000.0, 4.0, 0.7)).copy(preampDb = -3.0)).single())
         assertTrue(t.issues(profile(Band("a", FilterType.HIGH_SHELF, 7000.0, 3.9, 0.7))).isEmpty())
         assertEquals("Band 1: outside $name supported types/ranges", issue(Band("a", FilterType.PEAK, 1000.0, 10.1, 1.0)))
         assertEquals("Band 1: type unsupported", issue(Band("a", FilterType.LOW_PASS, 5000.0, 0.0, 0.7)))
@@ -161,7 +180,7 @@ class AddedKeyxTest {
         assertNull(AddedDacs.templateFor(ten, plan(), name, pid, scheme15 = true), "ten bands on a SchemeNo15 product id")
         assertTrue((AddableDacs.SCHEME_15 intersect (AddableDacs.SCHEME_11 + AddableDacs.SCHEME_16 + AddableDacs.SCHEME_18)).isEmpty())
         // files/added-dacs.json holds the names: the four of 1.9.x stay, and AddedStore skips an entry whose name it does not know
-        assertEquals(listOf("WALKPLAY_ECHO", "WALKPLAY_MAX", "FIIO_TINY", "KT_MICRO", "WALKPLAY_SCHEME15"), AddedDac.Kind.entries.map { it.name })
+        assertEquals(listOf("WALKPLAY_ECHO", "WALKPLAY_MAX", "FIIO_TINY", "KT_MICRO", "WALKPLAY_SCHEME15", "CAYIN_RU3"), AddedDac.Kind.entries.map { it.name })
         assertFailsWith<IllegalArgumentException> { AddedDac.Kind.valueOf("A_KIND_OF_A_LATER_VERSION") }
     }
 }

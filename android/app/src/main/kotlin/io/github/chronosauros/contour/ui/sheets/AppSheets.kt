@@ -93,7 +93,6 @@ import io.github.chronosauros.contour.model.setIcon
 import io.github.chronosauros.contour.model.setPreamp
 import io.github.chronosauros.contour.model.setType
 import io.github.chronosauros.contour.model.storedPreampRefusal
-import io.github.chronosauros.contour.model.toggleBypass
 import io.github.chronosauros.contour.model.DacEditor
 import io.github.chronosauros.contour.model.ImportFile
 import io.github.chronosauros.contour.model.Importer
@@ -133,7 +132,6 @@ sealed interface Sheet {
     data class Edit(val id: String) : Sheet
     data object New : Sheet
     data class Value(val param: Param) : Sheet
-    data class BandActions(val index: Int) : Sheet
     data class SendFailure(val reason: UiText?) : Sheet
     /** REPORT THIS DAC: a USB audio device Contour does not support ([ReportSheet]). */
     data class Report(val dac: io.github.chronosauros.contour.usb.UnknownDac) : Sheet
@@ -192,7 +190,7 @@ fun EditSheet(
     // what an emptied field falls back to: the name the sheet opened with, not the last letter left on the way to empty ("Bass" cleared ended as "B")
     val openedName = remember(id) { p.name }
     var sub by remember(id) { mutableStateOf(p.subtitle) }
-    val sharePreamp = runCatching { p.effectivePreampDb(model.protocol.shelfForm) }.getOrNull()
+    val sharePreamp = runCatching { p.effectivePreampDb(model.protocol.dsp) }.getOrNull()
     val haptics = LocalHaptics.current
     val scope = rememberCoroutineScope()
     var board by remember(id) { mutableStateOf(false) }
@@ -529,7 +527,7 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
         return
     }
     // A DAC that keeps a whole-dB preamp only: the field opens as -4, not -4.0, and a typed fraction says what is saved (below).
-    val wholeDb = param == Param.PREAMP && model.protocol.preampStep == 1.0
+    val wholeDb = param == Param.PREAMP && model.protocol.preampStep >= 1.0
     val initial = param.edit(start, wholeDb) // the preamp in full when it is not on a 0.1 step (Param.edit)
     val opening = remember { Triple(p.id, if (param == Param.PREAMP) null else i to b!!.id, initial) }
     var text by remember { mutableStateOf(TextFieldValue(opening.third, TextRange(0, opening.third.length))) }
@@ -571,7 +569,7 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
             onDone()
             return@commit
         }
-        val parsed = param.parse(text.text, model.protocol.caps, band?.let { live.bands.getOrNull(it.first)?.type })
+        val parsed = param.parse(text.text, model.protocol.caps, band?.let { live.bands.getOrNull(it.first)?.type }, band?.let { live.bands.getOrNull(it.first)?.freqHz })
         if (parsed == null || band == null) {
             invalid = true
         } else {
@@ -587,8 +585,9 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
             Param.FREQ -> if (caps.freqMinHz == 20.0 && caps.freqMaxHz == 20000.0) stringResource(R.string.value_range_freq)
                 else stringResource(R.string.value_range_q_shelf, param.number(caps.freqMinHz), param.text(caps.freqMaxHz))
             Param.GAIN -> (shelfType?.let { caps.gainRange(it) } ?: (caps.gainMinDb..caps.gainMaxDb)).let { stringResource(R.string.value_range_gain, "%.1f".format(java.util.Locale.ROOT, it.start), "%.1f".format(java.util.Locale.ROOT, it.endInclusive)) }
-            Param.Q -> caps.qRange(b!!.type).let { stringResource(R.string.value_range_q_shelf, param.number(it.start), param.number(it.endInclusive)) }
-            Param.PREAMP -> if (model.roundedPreamp) stringResource(R.string.value_range_preamp_whole, "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMin), (if (model.protocol.preampMax > 0) "+" else "") + "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMax))
+            Param.Q -> caps.qRange(b!!.type, b.freqHz).let { stringResource(R.string.value_range_q_shelf, param.number(it.start), param.number(it.endInclusive)) }
+            Param.PREAMP -> if (model.protocol.preampStep > 1.0) stringResource(R.string.value_range_preamp_steps, "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMin), "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMax), "%.0f".format(java.util.Locale.ROOT, model.protocol.preampStep))
+                else if (model.roundedPreamp) stringResource(R.string.value_range_preamp_whole, "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMin), (if (model.protocol.preampMax > 0) "+" else "") + "%.0f".format(java.util.Locale.ROOT, model.protocol.preampMax))
                 else stringResource(R.string.value_range_preamp_step, "%.1f".format(java.util.Locale.ROOT, model.protocol.preampMin), "%.1f".format(java.util.Locale.ROOT, model.protocol.preampMax), if (model.protocol.preampStep == 1.0) "1" else "0.1")
         }
         // A typed fraction on a whole-dB DAC is saved rounded down (AppModel.setPreamp): say so before DONE, not after (user report 11.11.2026:
@@ -607,7 +606,8 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
                 isError = invalid,
                 supportingText = when {
                     invalid -> ({ Text(reason?.asString() ?: stringResource(if (param == Param.PREAMP) R.string.preamp_enter_in_range else R.string.value_enter_valid_number)) })
-                    savedAs != null -> ({ Text(stringResource(R.string.value_saved_as_whole_db, Param.PREAMP.text(savedAs, true))) })
+                    savedAs != null -> ({ Text(if (model.protocol.preampStep > 1.0) stringResource(R.string.value_saved_as_preamp_step, Param.PREAMP.text(savedAs, true), "%.0f".format(java.util.Locale.ROOT, model.protocol.preampStep))
+                        else stringResource(R.string.value_saved_as_whole_db, Param.PREAMP.text(savedAs, true))) })
                     else -> null
                 },
                 suffix = { if (param.unit.isNotEmpty()) Text(param.unit) },
@@ -634,27 +634,6 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-}
-
-/** Long-press on a band chip: BYPASS / ENABLE and DELETE. */
-@Composable
-fun BandSheet(model: AppModel, index: Int, onDone: () -> Unit) {
-    val p = model.current ?: return onDone()
-    val b = p.bands.getOrNull(index) ?: return onDone()
-    // The band the sheet was opened for. A DAC read can put another profile on the page while the sheet is open (ValueSheet guards the same case): then the
-    // buttons close the sheet and change nothing, instead of acting on band n of that other profile.
-    val opened = remember { p.id to b.id }
-    fun act(change: () -> Unit) {
-        val live = model.current
-        if (live?.id == opened.first && live.bands.getOrNull(index)?.id == opened.second) change()
-        onDone()
-    }
-    SheetFrame(onDone) {
-        SheetTitle(stringResource(R.string.band_title, index + 1))
-        AppButton(stringResource(if (b.enabled) R.string.band_bypass else R.string.band_enable), { act { model.toggleBypass(index) } }, Modifier.fillMaxWidth().testTag("band_bypass"))
-        // the only band stays, as with the "-" of the band row (a profile without a band has no rows to edit)
-        AppButton(stringResource(R.string.band_delete), { act { model.deleteBand(index) } }, Modifier.fillMaxWidth().testTag("band_delete"), enabled = p.bands.size > 1)
-    }
 }
 
 /** One option out of several (the DAC page's long choices): a button per option, the current one in the accent colour; picking one closes the sheet. */

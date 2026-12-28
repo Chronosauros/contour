@@ -65,7 +65,7 @@ object WalkPlayProfiles {
 
     private fun stable(id: String, protocol: WalkCase, hardwareVerified: Boolean = true) = protocol.caps.let { c ->
         val scheme = protocol.case.bound.record.driver.getValue("schemeNo").jsonPrimitive.int
-        WalkPlayProfile(id, c.name, c.vendorId, c.productId, protocol, c.types, scheme, hardwareVerified, Discovery.usb(protocol.id).productName)
+        WalkPlayProfile(id, c.name, c.vendorId, c.productId, protocol, c.types, scheme, hardwareVerified, protocol.case.bound.record.transports.single().usb!!.productName)
     }
     val micro = stable("micro", WalkCase.MICRO)
     val max = stable("max", WalkCase.MAX)
@@ -92,6 +92,7 @@ object WalkPlayProfiles {
         WalkPlayProfile("echo-a", c.name, c.vendorId, c.productId, WalkCase.MICRO, c.types, 11,
             ECHO_A_HARDWARE_VERIFIED, Discovery.usb("moondrop-echo-a").productName, c)
     }
+    val keyx = stable("keyx", WalkCase.KEYX)
     val scheme15 = stable(ADDED_ID + "scheme-15", WalkCase.SCHEME_15)
     val scheme16 = stable(ADDED_ID + "scheme-16", WalkCase.SCHEME_16)
     val scheme18Shelves = stable(ADDED_ID + "scheme-18-shelves", WalkCase.SCHEME_18_SHELVES)
@@ -107,6 +108,7 @@ object WalkPlayProfiles {
         WalkCase.SPACE_2 -> space2
         WalkCase.EPZ_TP65 -> tp65
         WalkCase.EMBER_01 -> ember01
+        WalkCase.KEYX -> keyx
         WalkCase.SCHEME_15 -> scheme15
         WalkCase.SCHEME_16 -> scheme16
         WalkCase.SCHEME_18_SHELVES -> scheme18Shelves
@@ -162,7 +164,9 @@ class WalkPlaySession(val profile: WalkPlayProfile, port: NativePort) {
     /** Frames [writePlan] puts on the wire (requests and reports), for a progress bar: the read before (the whole state on Max and TRN,
      * version and slot on Micro), every report of the write sequence, the read-back. */
     fun plannedFrames(plan: DevicePlan.Ready): Int =
-        (if (p.experimental) profile.bands + 3 else 2) + runCatching { profile.writeSequence(plan, 0).size }.getOrDefault(plan.bands.size + 8) + profile.bands + 3
+        (if (p.experimental) profile.bands + 3 else 2) + runCatching { profile.writeSequence(plan, 0).size }.getOrDefault(plan.bands.size + 8) + profile.bands + 3 +
+            // the Max's read-back of its muted register
+            (if (p == WalkCase.MAX) 1 else 0)
 
     fun writeTemporary(bands: List<WalkPlay.BandWrite>, slot: Int, explicitHold: Boolean) =
         WalkPlay.convertOverflow { runNative { session.writeTemporary(bands.map { it.wire() }, slot, explicitHold) } }

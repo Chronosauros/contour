@@ -56,6 +56,7 @@ class ProbeGoldenTest {
         put("family", family)
         put("vid", b.vid)
         when (b) {
+            is UnknownRead.Ru3Backup -> error("the page has no Cayin RU3 read")
             is UnknownRead.WalkPlayBackup -> {
                 put("slot", nullable(b.slot)); put("firmware", nullable(b.firmware)); put("preampDb", nullable(b.preampDb))
                 put("bands", buildJsonArray { b.bands.forEach { (i, raw) -> add(buildJsonObject { put("i", i); put("raw", ints(raw.map { it.toInt() and 255 })) }) } })

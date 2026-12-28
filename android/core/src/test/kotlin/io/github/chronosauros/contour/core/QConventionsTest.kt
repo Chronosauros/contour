@@ -257,6 +257,19 @@ class QConventionsTest {
         assertTrue(Dsp.responseDb(listOf(steep), ShelfForm.Q).all { it.isFinite() })
     }
 
+    @Test fun `a capability with curveRateHz 48000 draws a peak as RBJ at 48 kHz, without it at 96 kHz as before`() {
+        val pk = listOf(Band("p", FilterType.PEAK, 12000.0, -10.0, 2.0))
+        val grid = Dsp.FreqGrid(doubleArrayOf(9769.569, 14655.5))
+        for ((caps, want) in listOf(TestDac.MICRO.caps.copy(curveRateHz = 48_000.0) to doubleArrayOf(-4.1758, -3.3800), TestDac.MICRO.caps to doubleArrayOf(-5.4554, -5.3831))) {
+            val db = Dsp.responseDb(pk, caps.dsp, grid)
+            assertEquals(want[0], db[0], 1e-4); assertEquals(want[1], db[1], 1e-4)
+        }
+        // a band above 0.49 x rate sits there: it neither folds back down the graph nor turns into NaN
+        for (rate in listOf(44_100.0, 48_000.0)) assertContentEquals(
+            Dsp.responseDb(listOf(pk[0].copy(freqHz = 0.49 * rate)), DacDsp(ShelfForm.Q, rate)), Dsp.responseDb(listOf(pk[0].copy(freqHz = 30_000.0)), DacDsp(ShelfForm.Q, rate)),
+        )
+    }
+
     @Test fun `the AUTO answer cache is keyed by the form as well as the bands`() {
         val bands = listOf(ls100)
         repeat(2) {
@@ -303,7 +316,8 @@ class QConventionsTest {
         val manual = WalkCase.TRN.plan(listOf(cut), -3.0) as DevicePlan.Ready
         assertEquals(trn.bands.map { hex(WalkPlay.bandWriteReport(it, 0, WalkPlay.TRN_BAND_LEN)) }, manual.bands.map { hex(WalkPlay.bandWriteReport(it, 0, WalkPlay.TRN_BAND_LEN)) })
         val maxManual = WalkCase.MAX.plan(listOf(ls100), -3.0) as DevicePlan.Ready
-        assertEquals(max.bands.map { it.registers() }, maxManual.bands.map { it.registers() })
+        // AUTO's plan has the cut band first, this preamp leaves room enough without one; the shelf itself is the same
+        assertEquals(maxManual.bands[0].registers(), max.bands[1].registers().copy(index = 0))
     }
 
     @Test fun `a KT Micro JM12 draws a shelf inside its limits in the Q form and the Echo-A and the DUSK-SP stay on the slope form`() {

@@ -96,9 +96,11 @@ class WalkPlaySessionTest {
     private fun appEvents(p: WalkCase, plan: DevicePlan.Ready, slot: Int): List<String> {
         val out = ArrayList<String>()
         out += if (p.experimental) readFrames(p).map { "tx:$it" } else listOf(WalkPlay.versionRequest(), WalkPlay.slotRequest()).map { "tx:${hex(it)}" }
-        for (step in p.writeSequence(plan, slot)) {
+        p.writeSequence(plan, slot).forEachIndexed { i, step ->
             out += "tx:${hex(step.report)}"
             if (step.delayAfterMs > 0) out += "pause:${step.delayAfterMs}"
+            // the Max reads its muted register back before the first band
+            if (i == 0 && p == WalkCase.MAX) out += "tx:${hex(WalkPlay.preampRequest())}"
         }
         out += readFrames(p).map { "tx:$it" }
         return out
@@ -577,9 +579,11 @@ class WalkPlaySessionTest {
             val band = WalkPlay.bandWriteReport(WalkCase.EPZ_TP65.flatPlan().bands[9], 0)
             assertNull(WalkPlayGuard.refusal(band.copyOfRange(1, WalkPlay.REPORT_SIZE), tp65, ctx), "band frame in $ctx")
         }
-        // the other WalkPlay DACs keep their own rules: 01 05 00 and the preamp write are steps of the Space II's and the Max's commit
-        for (p in listOf(WalkPlayProfiles.space2, WalkPlayProfiles.max)) for (h in listOf("4b 01 05 00", "4b 01 17 00", "4b 01 03 02 00 fa"))
-            assertNull(WalkPlayGuard.refusal(payload(h), p, WalkPlayGuard.Context.NORMAL), "${p.id} $h")
+        // the other WalkPlay DACs keep their own rules: the preamp write is a step of the Space II's and the Max's send, 01 05 and 01 17 are not
+        for (p in listOf(WalkPlayProfiles.space2, WalkPlayProfiles.max)) {
+            assertNull(WalkPlayGuard.refusal(payload("4b 01 03 02 00 fa"), p, WalkPlayGuard.Context.NORMAL), p.id)
+            for (h in listOf("4b 01 05 00", "4b 01 17 00")) assertNotNull(WalkPlayGuard.refusal(payload(h), p, WalkPlayGuard.Context.NORMAL), "${p.id} $h")
+        }
     }
 
     @Test fun `Contour's 96 kHz PEAK coefficients equal the TP65's factory bytes at the Q they were designed with`() {
@@ -657,10 +661,11 @@ class WalkPlaySessionTest {
         assertEquals(hex(WalkPlay.TP65_APPLY), back.last())
     }
 
-    @Test fun `a TP65 shelf that needs a preamp, leaves signed Q30 or has no finite biquad is refused before anything is sent`() {
-        val boost = tp65Rows(preamp = null) { i -> if (i == 1) Band("ls", FilterType.LOW_SHELF, 100.0, 6.0, 0.71) else null }
+    @Test fun `a TP65 shelf that needs a preamp or has no finite biquad is refused before anything is sent, a boost past signed Q30 goes out as a low shelf`() {
+        val boost = tp65Rows(preamp = null) { i -> if (i == 5) Band("pk", FilterType.PEAK, 1000.0, 6.0, 1.0) else null }
         val tooSteep = tp65Rows { i -> if (i == 7) Band("hs", FilterType.HIGH_SHELF, 1000.0, -10.0, 9.0) else null }
-        val overflow = tp65Rows { i -> if (i == 0) Band("hs", FilterType.HIGH_SHELF, 20.0, 10.0, 0.1) else null }
+        // +10 dB as a high shelf does not fit: with a preamp by hand of 0 the low shelf cut would need +10 dB of preamp, with AUTO it needs none
+        val overflow = tp65Rows(preamp = 0.0) { i -> if (i == 0) Band("hs", FilterType.HIGH_SHELF, 1000.0, 10.0, 0.71) else null }
         assertTrue(WalkPlay.shelfQCeiling(10.0)!! < 9.0)
         val p0 = WalkCase.EPZ_TP65.plan(boost.bands, null)
         assertTrue(p0 is DevicePlan.Rejected && p0.issues.single() == WalkCase.TP65_PREAMP_REFUSAL.format(-6), p0.toString())
@@ -670,5 +675,17 @@ class WalkPlaySessionTest {
             assertFailsWith<IOException> { WalkPlaySession(WalkPlayProfiles.tp65, d).write(eq, explicitHold = true) }
             assertTrue(d.events.isEmpty(), eq.bands.toString())
         }
+        // BASS BOOST with AUTO: the high shelf cut of the same curve, again without a preamp. By hand it takes -6 and nothing between that and 0
+        val bass = listOf(Band("ls", FilterType.LOW_SHELF, 100.0, 6.0, 0.71))
+        for (preamp in listOf(null, -6.0)) (WalkCase.EPZ_TP65.plan(bass, preamp) as DevicePlan.Ready).let {
+            assertEquals(WalkPlay.TYPE_HSQ to -6 * 256, it.bands[0].registers().let { r -> r.typeCode to r.gain256 }); assertEquals(0, it.preampDb)
+        }
+        assertEquals(WalkPlay.TYPE_LSQ, (WalkCase.EPZ_TP65.plan(bass, 0.0) as DevicePlan.Ready).bands[0].registers().typeCode)
+        assertEquals(WalkCase.TP65_PREAMP_REFUSAL.format(-4), (WalkCase.EPZ_TP65.plan(bass, -4.0) as DevicePlan.Rejected).issues.single())
+        // a peak beside it that needs room of its own: refused with the preamp the whole EQ asks for
+        assertEquals(WalkCase.TP65_PREAMP_REFUSAL.format(-6), (WalkCase.EPZ_TP65.plan(bass.map { it.copy(gainDb = 2.0) } + Band("pk", FilterType.PEAK, 1000.0, 6.0, 1.0), null) as DevicePlan.Rejected).issues.single())
+        val auto = WalkCase.EPZ_TP65.plan(overflow.bands, null) as DevicePlan.Ready
+        assertEquals(WalkPlay.TYPE_LSQ to -10 * 256, auto.bands[0].registers().let { it.typeCode to it.gain256 }); assertEquals(0, auto.preampDb)
+        assertEquals("Band 8: shelf Q 9.00 outside 0.10-6.87", (WalkCase.EPZ_TP65.plan(tooSteep.bands, tooSteep.preampDb) as DevicePlan.Rejected).issues.single())
     }
 }

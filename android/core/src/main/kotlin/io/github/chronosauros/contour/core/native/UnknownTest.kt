@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.core.native
 
 import io.github.chronosauros.contour.family.ktmicro.KtRegisterMap
+import io.github.chronosauros.contour.family.walkplay.CayinRu3
 import kotlinx.serialization.json.*
 
 /**
@@ -46,6 +47,13 @@ object UnknownTest {
         /** SnowSky rows: the slot the DAC was on, found by reading the banks (the slot query is stale on a USER slot); what the compact report says as `slot`. Null = not found. */
         val foundSlot: Int? = null) {
         val passed: Boolean get() = status == Status.PASSED
+        // Only the documented band-0 registers, never a link or the install's unit key.
+        var comparison: Map<String, String> = emptyMap()
+            internal set
+        var attempt: String? = null
+        var unitTag: String? = null
+        /** The DAC was asked and has no USB serial number. False with no [unitTag] = it could not be asked. */
+        var noSerial = false
         /** Only fixed diagnostic codes go into probe.notes, never an exception message from storage or USB. */
         internal var noWriteReason: String? = if (status == Status.SKIPPED) reason ?: "refused" else null
     }
@@ -54,6 +62,8 @@ object UnknownTest {
     const val NOT_RESTORABLE = "not-restorable"
     const val INCOMPLETE_BACKUP = "incomplete-backup"
     const val FACTORY_SLOT = "factory-slot"
+    /** A Cayin RU3 on a firmware other than [CayinRu3.FIRMWARE]: the read and the report only. */
+    const val RU3_FIRMWARE = "cayin-ru3-firmware"
     const val FIIO_MODEL_UNKNOWN = "fiio-model-not-in-table"
     /** No SnowSky USER bank matches the playing bank. The move stays pending and no band is written. */
     const val FIIO_SLOT_UNKNOWN = "fiio-slot-not-found"
@@ -102,7 +112,8 @@ object UnknownTest {
     internal const val MOONDROP_BAND_WRITE_LEN = 0x21
 
     /** The write context of [plan] at [slot]: the KT registers of band 0 are the plan's ([UnknownProbe.Plan.ktBand0]). */
-    internal fun ctxOf(plan: UnknownProbe.Plan, slot: Int, selectable: Set<Int> = emptySet()) = UnknownWriteTable.Context(plan.vid, slot, selectable, plan.ktBand0)
+    internal fun ctxOf(plan: UnknownProbe.Plan, slot: Int, selectable: Set<Int> = emptySet(), backup: UnknownRead.Backup? = null) =
+        UnknownWriteTable.Context(plan.vid, slot, selectable, plan.ktBand0, (backup as? UnknownRead.Ru3Backup)?.bands?.firstOrNull())
 
     internal const val FIIO_SELECT_SETTLE_MS = 300L
     internal const val MAX_RESTORE_TRIES = 2
@@ -149,6 +160,11 @@ object UnknownTest {
         if (plan.family == UnknownProbe.Family.KT_MICRO && ktLayoutRefused(plan, pid, productName)) return KT_OTHER_LAYOUT
         if (plan.family == UnknownProbe.Family.MOONDROP_GEN1 || plan.family == UnknownProbe.Family.SYNAPTICS_CAPE || plan.family == UnknownProbe.Family.MOONDROP_GEN2_READ) return NOT_RESTORABLE
         plan.writeRefusal?.let { return it }
+        if (plan.row === UnknownProbe.ru3) {
+            // another mode plays, so the bank Contour would test is not the one that sounds
+            if (read.slot != null && read.slot != CayinRu3.CUSTOM_PEQ) return FACTORY_SLOT
+            if (read.firmware != null && read.firmware != CayinRu3.FIRMWARE) return RU3_FIRMWARE
+        }
         val backup = read.backup
         if (!(if (snowsky) bankComplete(read) else read.complete) || backup == null) return INCOMPLETE_BACKUP
         if (plan.family == UnknownProbe.Family.KT_MICRO && !ktBandsPlausible(read, plan.ktMap?.bands?.size ?: 5)) return KT_BANDS_IMPLAUSIBLE
@@ -159,7 +175,7 @@ object UnknownTest {
         // the restore frames of this backup must pass the write table, or there is no way back: no write (built on a codec of their own, so the sequence of the real link is not used up)
         return runCatching {
             val probeLink = UnknownRead.Link(plan, NullPort, strict = true)
-            val ctx = ctxOf(plan, if (snowsky) ProbeBandTest.slotOf(backup) ?: 0 else read.slot ?: 0)
+            val ctx = ctxOf(plan, if (snowsky) ProbeBandTest.slotOf(backup) ?: 0 else read.slot ?: 0, backup = backup)
             for (w in ProbeBandTest.restoreWrites(probeLink, backup)) plan.wireWrite(w.bytes, ctx)
             null
         }.getOrElse { "unrestorable-backup" }
@@ -179,6 +195,10 @@ object UnknownTest {
         }
         return decide(read, plan, pid, productName)
     }
+
+    /** What the sheet says in place of the curve when the person can do something about a refusal, or null. */
+    fun hint(read: UnknownRead.Result?, plan: UnknownProbe.Plan?): String? =
+        if (read?.answered == true && plan?.row === UnknownProbe.ru3) ProbeCayinRu3.hint(read) else null
 
     private object NullPort : ProbePort { override fun exchange(wire: ByteArray, timeoutMs: Int, match: (ByteArray) -> Boolean): ByteArray? = null }
 

@@ -7,9 +7,9 @@ import java.io.IOException
 /**
  * SIMULATED Moondrop Dawn Pro 2 for the review builds (`--es simulate dawn`): banks of eight band replies (the unit's own read log is bank 9, the one it was found on; Contour's bank
  * 7 starts as its copy; bank 3 is one of its presets), the active EQ index, Global Gain and Pre Gain; it keeps what it is sent. Based on the synthetic Dawn of the core's family tests:
- * a band lands in the bank its tag names and the index switch takes; the Pre Gain reply layout is the session's own guess (the real one is unproven). Nothing here touches USB.
+ * a band lands in the bank its tag names and the index switch takes, unless [staysOnIndex]: the recorded unit (bench/proven/dawn-pro-2/eq-pk.log) stays on 9 and holds the bands there. The Pre Gain reply layout is the session's own guess (the real one is unproven). Nothing here touches USB.
  */
-class SimMoondrop : NativePort {
+class SimMoondrop(private val staysOnIndex: Boolean = false) : NativePort {
     override val deviceKey = "simulated:Dawn Pro 2"
     private var index = 9
     private var preGainQ8 = -768
@@ -34,11 +34,11 @@ class SimMoondrop : NativePort {
         fun q8() = ((p[3].toInt() and 255) or (p[4].toInt() shl 8)).toShort().toInt()
         when {
             p[0].toInt() == 1 && p[1].toInt() == 0x09 -> {
-                val bank = p[35].toInt() and 255
-                banks.getOrPut(bank) { Array(8) { ByteArray(63) } }[p[4].toInt()] = p.copyOf().also { it[0] = 0x80.toByte(); it[2] = 0x18 }
+                val bank = if (staysOnIndex) index else p[35].toInt() and 255
+                banks.getOrPut(bank) { Array(8) { ByteArray(63) } }[p[4].toInt()] = p.copyOf().also { it[0] = 0x80.toByte(); it[2] = 0x18; it[35] = bank.toByte() }
             }
             p[0].toInt() == 1 && p[1].toInt() == 0x03 -> globalQ8 = q8()
-            p[0].toInt() == 1 && p[1].toInt() == 0x0F -> index = p[3].toInt() and 255
+            p[0].toInt() == 1 && p[1].toInt() == 0x0F -> if (!staysOnIndex) index = p[3].toInt() and 255
             p[0].toInt() == 1 && p[1].toInt() == 0x23 -> preGainQ8 = q8()
         }
     }

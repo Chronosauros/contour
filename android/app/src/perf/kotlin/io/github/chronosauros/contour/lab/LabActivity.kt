@@ -5,6 +5,7 @@ import android.content.*
 import android.database.Cursor
 import android.net.Uri
 import android.os.*
+import android.view.WindowManager
 import io.github.chronosauros.contour.ContourApplication
 import io.github.chronosauros.contour.core.Discovery
 import io.github.chronosauros.contour.device.*
@@ -17,9 +18,11 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.*
 
-private const val PACKAGE = "io.github.chronosauros.contour.perf"
+/** The perf build, also under a name of its own (-Pcontour.perfName). */
+private val PACKAGE = Regex("io\\.github\\.chronosauros\\.contour(\\.[a-z][a-z0-9]*)?\\.perf")
 private val token = Regex("[0-9a-f]{32}")
 
 /** Non-debuggable perf has no run-as. Only the shell can deposit a request or collect
@@ -29,7 +32,7 @@ class LabFiles : ContentProvider() {
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val ctx = requireNotNull(context)
-        check(ctx.packageName == PACKAGE && Binder.getCallingUid() == 2000)
+        check(PACKAGE.matches(ctx.packageName) && Binder.getCallingUid() == 2000)
         val (kind, id) = uri.pathSegments.also { require(it.size == 2) }
         require(token.matches(id))
         val root = ctx.cacheDir
@@ -65,15 +68,21 @@ class LabActivity : Activity() {
     private var usb: AndroidUsbHost? = null
     private var container: ContourAppContainer? = null
     private var session: LabSession? = null
+    private var prompts: Job? = null
+    private val tone by lazy { LabTone(this) }
     private var busy = false
     private var owner = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (packageName != PACKAGE || active || savedInstanceState != null ||
+        if (!PACKAGE.matches(packageName) || active || savedInstanceState != null ||
             (application as ContourApplication).session != null) return finish()
         active = true
         owner = true
+        // The host drives it with the screen off or locked. The activity shows nothing.
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         submit(intent)
     }
 
@@ -98,9 +107,18 @@ class LabActivity : Activity() {
                             input.delete()
                         }
                     }
-                    withTimeout(60_000) {
-                        val lab = session ?: start(request).also { session = it }
-                        withContext(Dispatchers.IO) { lab.execute(request) }
+                    when (request.action) {
+                        // Playback belongs to the activity, not to a DAC session.
+                        "play" -> tone.play(request)
+                        "stop" -> buildJsonObject {
+                            put("action", "stop")
+                            put("result", "stopped")
+                            put("wasPlaying", tone.stop())
+                        }
+                        else -> withTimeout(60_000) {
+                            val lab = lab(request)
+                            withContext(Dispatchers.IO) { lab.execute(request) }
+                        }
                     }
                 }.getOrElse { buildJsonObject { put("error", "lab action refused or unverified") } }
                 withContext(Dispatchers.IO) {
@@ -114,8 +132,33 @@ class LabActivity : Activity() {
         }
     }
 
+    /** A transaction keeps its session. A live action or a read of another DAC or slot gets a new one,
+     * which also drops any backup, and so does a live action after a hub error. */
+    private suspend fun lab(request: LabRequest): LabSession {
+        session?.let {
+            val keep = when (request.action) {
+                in LIVE_ACTIONS -> it.serves(request)
+                "read" -> it.targets(request)
+                else -> true
+            }
+            if (keep) return it
+        }
+        release()
+        return start(request).also { session = it }
+    }
+
+    private suspend fun release() {
+        session = null
+        prompts?.cancel()
+        usb?.stop()
+        container?.dispose()
+        usb?.shutdown()
+        usb = null
+        container = null
+    }
+
     private suspend fun start(request: LabRequest): LabSession {
-        require(request.action == "read" && container == null)
+        require((request.action == "read" || request.action in LIVE_ACTIONS) && container == null)
         val catalog = Discovery.catalog
         val record = catalog.record(request.recordId)
         request.target(record)
@@ -125,7 +168,11 @@ class LabActivity : Activity() {
             val name = when (record.id) {
                 "crinear-protocol-micro" -> "micro"
                 "jcally-jm12" -> "jm12"
-                else -> error("No lab simulation")
+                // They do not say which USER slot plays.
+                "snowsky-melody" -> "melody-cold"
+                "snowsky-tiny-a" -> "tinya-cold"
+                "fiio-jiezi" -> "jiezi-cold"
+                else -> record.id
             }
             requireNotNull(DacSimulation.open(name, catalog))
         } else null
@@ -146,11 +193,13 @@ class LabActivity : Activity() {
             }
             container?.simulate(TransportKind.USB_HID, selected)
         }
+        // As in the app: the settings follow the first read, the other USER banks are read only while this is true.
+        val quiet = MutableStateFlow(false)
         val app = ContourAppContainer(catalog, channel, SessionStores(root),
-            Clock { SystemClock.elapsedRealtime() }, opener = link ?: requireNotNull(usb))
+            Clock { SystemClock.elapsedRealtime() }, opener = link ?: requireNotNull(usb), quiet = quiet)
         container = app
         app.start()
-        scope.launch {
+        prompts = scope.launch {
             app.hub.state.collect { state ->
                 when (state) {
                     is HubState.NeedsPermission -> usb?.requestPermission(state.endpoint)
@@ -161,10 +210,14 @@ class LabActivity : Activity() {
         }
         usb?.start()
         link?.attach(app)
-        return LabSession(app, request, keys::digest)
+        return LabSession(app, request, keys::digest, quiet = quiet, quietly = { write ->
+            val host = usb
+            if (host == null) write() else host.quietWrite { write() }
+        })
     }
 
     override fun onDestroy() {
+        if (owner) tone.stop()
         scope.cancel()
         usb?.stop()
         container?.let { app -> app.scope.launch { app.dispose() } }

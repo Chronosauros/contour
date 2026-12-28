@@ -68,6 +68,17 @@ class Kt0231hTest {
             driver = JsonObject(r.driver + ("reconnectAfterSave" to JsonPrimitive(false)))))
     }
 
+    /** Three boosted bands. PJ3 has no preamp, so AUTO and a saved preamp plan the same frames as 0 dB. */
+    @Test fun boostsAndASavedPreampPlanLikeZeroPreamp() = exercise {
+        val session = KtFamilyDriver.openSession(model, DeviceLink.UsbHid(pj3()))
+        val state = session.readState()
+        val slot = requireNotNull(state.activeSlot)
+        val plans = listOf(0.0, null, -6.0).map {
+            assertIs<WritePlan.Ready>(session.planWrite(profile.copy(preampDb = it), slot, state), "preamp $it").fingerprint
+        }
+        assertEquals(1, plans.distinct().size)
+    }
+
     @Test fun type8ReadFollowsTheExistingChannelFeature() = exercise {
         val u = pj3().apply { regs.getValue(0x40)[2] = 8 }
         assertFailsWith<IllegalArgumentException> { KtSuspendSession(model, u).read() }
@@ -79,8 +90,8 @@ class Kt0231hTest {
     }
 
     @Test fun exactLayoutAndRead() = exercise {
-        assertEquals(Stage.BETA, model.record.stage)
-        assertTrue(model.requiresTesterWatch && model.record.tested.hardwareProofs.isEmpty())
+        assertEquals(Stage.STABLE, model.record.stage)
+        assertTrue(!model.requiresTesterWatch && model.record.tested.hardwareProofs.isNotEmpty())
         assertEquals("KT0231H HIFI Audio", model.productName)
         assertEquals("KT0231H", model.registers.name)
         assertEquals(0x4f, model.registers.writeAck)

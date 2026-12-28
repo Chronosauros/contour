@@ -57,11 +57,11 @@
     "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/moondrop-echo-a.json#preamp. No new measurements."
   },
   "slots": {
-    "user": "unknown",
-    "declaredWritable": "unknown",
-    "stock": "unknown",
-    "bypass": "unknown",
-    "labels": "unknown",
+    "user": [0],
+    "declaredWritable": [0],
+    "stock": [],
+    "bypass": null,
+    "labels": { "0": "Custom" },
     "namesMode": "none"
   },
   "timingMetadata": {

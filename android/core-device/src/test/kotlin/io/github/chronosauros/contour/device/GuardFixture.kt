@@ -24,6 +24,7 @@ internal class GuardFixture(
     readOnly: Boolean = false,
     val platform: String = "android",
     limits: Map<String, Set<String>> = emptyMap(),
+    private val presets: Set<Int> = emptySet(),
     modify: (DeviceRecord) -> DeviceRecord = { it },
 ) : FamilyDriver, ReportLink, PacketLink {
     private val source = Json.decodeFromString<DeviceRecord>(guardRecordJson())
@@ -47,7 +48,10 @@ internal class GuardFixture(
 
     override val id = record.family
     override val transports = setOf(transport.kind)
-    override fun bind(record: DeviceRecord) = object : BoundDevice { override val record = record }
+    override fun bind(record: DeviceRecord) = object : BoundDevice {
+        override val record = record
+        override val selectableStockSlots = presets
+    }
     override suspend fun probe(link: ReportLink): ProbeResult? = null
     override fun classifyFrame(device: BoundDevice, frame: WireFrame): FrameClass {
         if (frame.transport == TransportKind.USB_HID && frame.reportId == null) return when (frame.toHexString()) {

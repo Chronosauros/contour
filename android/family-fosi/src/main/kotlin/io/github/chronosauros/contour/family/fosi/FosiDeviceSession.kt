@@ -72,7 +72,14 @@ internal class FosiDeviceSession(private val device: FosiBoundDevice, link: Repo
             legacyProfileLink = if (read.onUserSlot)
                 LegacyProfileLink(slot, "${info.gainDb}|${read.rateHz}|${read.bands}") else null,
             importIssues = importIssues,
-            settingNotes = notes)
+            settingNotes = notes,
+            // Factory banks carry their names on the DAC. USER labels stay with the app.
+            slotNames = device.selectableStockSlots.mapNotNull { index ->
+                read.slots[index]?.name?.takeIf(String::isNotBlank)?.let { index to it }
+            }.toMap(),
+            // The curve of a playing factory bank, for the editor only.
+            playback = if (!read.onUserSlot && importIssues.isEmpty())
+                PlaybackEq(bands, info.gainDb.toDouble()) else null)
     }
 
     override suspend fun readState(): DacState {
@@ -99,7 +106,7 @@ internal class FosiDeviceSession(private val device: FosiBoundDevice, link: Repo
         // Match the editor's tolerance for the single measured shelf Q (0.70, 0.707, 0.71, 0.72).
         if (active.bands.any { it.type.isShelf && kotlin.math.abs(it.q - device.shelfWantedQ) > 0.011 })
             return WritePlan.Rejected(listOf("DS3 shelves require Q ${device.shelfWantedQ}"))
-        val db = active.effectivePreampDb(ShelfForm.Q)
+        val db = active.effectivePreampDb(device.record.peq.acoustic.dsp(ShelfForm.Q))
         val gain = FosiCodec.gainRegister(db)
         if (!db.isFinite() || gain !in FosiCodec.gainFloor(device)..device.preampMaxDb)
             return WritePlan.Rejected(listOf("DS3 overall gain outside range"))
@@ -112,6 +119,14 @@ internal class FosiDeviceSession(private val device: FosiBoundDevice, link: Repo
 
     override fun matchesPlayback(profile: Profile, slot: SlotRef, current: DacState): Boolean {
         val read = snapshot ?: return false
+        // A factory bank is read only: compare the shown values, without planning a write.
+        if (slot.kind == SlotKind.STOCK) {
+            val shown = current.playback ?: return false
+            val bands = profile.bands.filter { it.enabled }
+            return current === latest && current.activeSlot == slot && read.eqSwitch.on &&
+                read.settings.upsampling == 0 && profile.preampDb == shown.preampDb &&
+                bands.size == shown.bands.size && bands.zip(shown.bands).all { (b, r) -> b.copy(id = r.id) == r }
+        }
         if (current !== latest || current.activeSlot != slot || !read.eqSwitch.on ||
             read.writeBlocker != null || current.importIssues.isNotEmpty() ||
             profile.bands.count { it.enabled } != current.bands.size) return false
@@ -157,7 +172,9 @@ internal class FosiDeviceSession(private val device: FosiBoundDevice, link: Repo
 
     @GuardedWrite
     override suspend fun selectSlot(slot: SlotRef): DacState {
-        require(latest?.readOnly == false && slot.kind == SlotKind.USER && slot.index in device.userSlots)
+        require(latest?.readOnly == false &&
+            (slot.kind == SlotKind.USER && slot.index in device.userSlots ||
+                slot.kind == SlotKind.STOCK && slot.index in device.selectableStockSlots))
         invalidate()
         return state(session.selectAndRead(slot.index, true))
     }

@@ -3,6 +3,7 @@ package io.github.chronosauros.contour.core.native
 import io.github.chronosauros.contour.family.fiio.FiioCodec
 import io.github.chronosauros.contour.family.moondrop.MoondropCodec
 import io.github.chronosauros.contour.family.ktmicro.KtCodec as KtMicroCodec
+import io.github.chronosauros.contour.family.walkplay.CayinRu3
 import io.github.chronosauros.contour.family.walkplay.WalkPlayWire as WalkPlay
 import io.github.chronosauros.contour.core.Discovery
 
@@ -55,6 +56,8 @@ object UnknownRead {
      */
     sealed interface Backup { val vid: Int }
     class WalkPlayBackup(override val vid: Int, val slot: Int?, val firmware: String?, val preampDb: Double?, val bands: List<Pair<Int, ByteArray>>) : Backup
+    /** Cayin RU3: the mode that was on and the ten 33-byte band bodies of Custom PEQ, byte for byte. */
+    class Ru3Backup(override val vid: Int, val mode: Int, val firmware: String?, val bands: List<ByteArray>) : Backup
     class KtBackup(override val vid: Int, val firmware: String?, val registers: List<Pair<Int, List<Int>>>) : Backup
     class FiioBackup(override val vid: Int, val slot: Int, val count: Int, val preampTenths: Int?, val bands: List<FiioRawBand>) : Backup
     class FiioRawBand(val i: Int, val gainTenths: Int, val freq: Int, val qHundredths: Int, val type: Int)
@@ -129,6 +132,7 @@ object UnknownRead {
     /** The slot label of the index, as the page shows it (null = none): FiiO USER1.., Moondrop PEQ, WalkPlay and gen 1 Custom. */
     internal fun slotLabel(family: UnknownProbe.Family, vid: Int, slot: Int?): String? = when {
         slot == null -> null
+        vid == CayinRu3.VID -> CayinRu3.MODES[slot]
         family == UnknownProbe.Family.FIIO -> when (slot) { 7 -> "USER1"; in 160..169 -> "USER" + (slot - 159); else -> null }
         family == UnknownProbe.Family.WALKPLAY -> if (vid == UnknownProbe.VID_MOONDROP) (if (slot == 7 || slot == 9) "PEQ" else null) else (if (slot == 0) "Custom" else null)
         family == UnknownProbe.Family.MOONDROP_GEN1 -> if (slot == 0) "Custom" else null
@@ -154,6 +158,8 @@ object UnknownRead {
         val notes = ArrayList<String>()
         var stopped = false
         var silentNoted = false
+        /** A Cayin RU3 may lose about one read in ten, so it is asked more often. */
+        private val attempts = if (plan.row === UnknownProbe.ru3) CayinRu3.READ_ATTEMPTS else UnknownProbe.MAX_ATTEMPTS
         /** FiiO frame builder of this link: one codec, so the sequence byte counts 0, 1, 2 ... over every frame of the link, reads and writes alike (the JavaScript's `link.seq`). The KA15 record's config (checksum frames) with room for 20 bands. */
         val fiio: FiioCodec by lazy { FiioCodec(Discovery.fiio("fiio-ka15").copy(maxFilters = UnknownProbe.FIIO_MAX_BANDS)) }
 
@@ -175,7 +181,7 @@ object UnknownRead {
             var other: ByteArray? = null
             val safe: (ByteArray) -> Boolean = { d -> runCatching { match(d) }.getOrDefault(false).also { if (!it && keepOther) other = d } }
             var rx: ByteArray? = null
-            for (attempt in 0 until UnknownProbe.MAX_ATTEMPTS) {
+            for (attempt in 0 until attempts) {
                 val wire = try { plan.wire(data) } catch (e: IllegalArgumentException) { if (strict) throw e; stop("$op refused: ${e.message}"); return null }
                 try { rx = port.exchange(wire, UnknownProbe.REPLY_TIMEOUT_MS, safe) } catch (e: Exception) { if (strict) throw e; stop("$op: transport error"); break }
                 if (rx != null) break
@@ -331,7 +337,7 @@ object UnknownRead {
         if (plan.positionRead) link.note("MOONDROP Position 35D8:0123, read only test: Dawn Pro 2 read frames, no write")
         try {
             when (plan.family) {
-                UnknownProbe.Family.WALKPLAY -> readWalkPlay(link, acc)
+                UnknownProbe.Family.WALKPLAY -> if (plan.row === UnknownProbe.ru3) ProbeCayinRu3.read(link, acc) else readWalkPlay(link, acc)
                 UnknownProbe.Family.KT_MICRO -> ProbeReaders.readKt(link, acc)
                 UnknownProbe.Family.FIIO -> ProbeReaders.readFiio(link, acc, fiioSnowsky)
                 UnknownProbe.Family.MOONDROP_GEN1 -> ProbeReaders.readGen1(link, acc)

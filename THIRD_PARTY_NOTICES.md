@@ -133,6 +133,8 @@ Nothing was taken from BlackPearlControl-Android (GPL).
 Formulas and formats, no code copied:
 - Audio EQ Cookbook by Robert Bristow-Johnson: the biquad formulas for the response graph.
 - The Equalizer APO / AutoEQ parametric text format: Contour reads and writes it with its own parser.
+- suwardhana, https://github.com/suwardhana/peq-project, and minhdaolesoez, https://github.com/minhdaolesoez/cayin-protocol: the commands and band layout of the Cayin RU3.
+  Only facts were taken. No code or text of either repository is part of Contour.
 - squig.link: Contour shows the preamp the same way, as a reference for users who know it.
 
 ## 3. Fonts, icons and images
@@ -164,13 +166,10 @@ Formulas and formats, no code copied:
 ## 5. The website (`docs/`, not inside the app)
 
 The project website at https://contoureq.app/ ships these files made by others:
-- cube-motion 0.1.0, https://github.com/Danilaa1/cube-motion, (c) 2026 Daniel Belyi, MIT License: the page
-  motion (rise, leave, morph, reveal), merged into one script as `docs/shared/cube-motion.js`, licence text in
-  `docs/shared/cube-motion.LICENSE.txt`.
 - Google Sans Flex (latin subset), (c) Google, SIL Open Font License 1.1: the web font in `docs/shared/fonts/`
   and `docs/install/fonts/`, licence text in `OFL.txt` next to it.
 
-The live EQ panel (`docs/shared/contour-dsp.js`, `contour-tune.js`) is this project's own code, a port of the
+The EQ curves on the website (`docs/shared/contour-dsp.js`) are drawn by this project's own code, a port of the
 app's response maths, under the Apache License 2.0.
 
 ## 6. Trademarks

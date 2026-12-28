@@ -1,0 +1,3 @@
+Beta ini berisi semua isi Contour 2.0.2. Saya menambahkan Cayin RU3 untuk diuji. Belum ada yang mencobanya di RU3 asli, jadi mulailah dengan volume rendah.
+
+Di Cayin Control untuk Android, pastikan firmware RU3 adalah V1.0.3 dan nyalakan Custom PEQ. Tutup Cayin Control sebelum membuka Contour. Untuk saat ini, Anda bisa memakai hingga 10 band PEAK.

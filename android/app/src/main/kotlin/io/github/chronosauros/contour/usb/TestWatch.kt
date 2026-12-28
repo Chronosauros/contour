@@ -36,7 +36,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import io.github.chronosauros.contour.device.FamilyId
 import io.github.chronosauros.contour.device.LogEntry
 import io.github.chronosauros.contour.device.WireReplayFormat
 import io.github.chronosauros.contour.session.TesterReport
@@ -329,7 +332,7 @@ object TestWatch {
      * [deviceKey]: the USB key of this connection.
      */
     @Synchronized
-    fun onVerifiedSend(context: Context?, who: Id, deviceKey: String, back: DacRead, frames: List<LogEntry> = emptyList()) {
+    fun onVerifiedSend(context: Context?, who: Id, deviceKey: String, back: DacRead, frames: List<LogEntry> = emptyList(), unitKey: String? = null) {
         val r = find(who.vid, who.pid, who.name) ?: return
         // a verdict with its reads stays as it is (its card until REPORT or X; a tester using the DAC is not asked to unplug at every send). A verdict of a record written up to 1.9.6-test4 kept no read after the unplug: the next send
         // starts the test again, so its REPORT can carry the full result - and only once that send's read-back is taken, so a send that cannot be compared never wipes the result there is
@@ -351,9 +354,10 @@ object TestWatch {
             publish()
             return
         }
-        if (frames.isNotEmpty()) {
-            val stored = runCatching { Json.parseToJsonElement(r.payload) as JsonObject }.getOrNull()
-            if (stored != null) r.payload = JsonObject(stored + ("replay" to WireReplayFormat.encode(frames))).toString()
+        val stored = runCatching { Json.parseToJsonElement(r.payload) as JsonObject }.getOrNull()
+        if (stored != null) {
+            val replay = if (frames.isEmpty()) stored - "replay" else stored + ("replay" to WireReplayFormat.encode(frames))
+            r.payload = JsonObject(replay).stamp("send", unitKey, back).toString()
         }
         r.sendState = SAVED
         r.w.onVerifiedSend(Json.encodeToString(Profile.serializer(), Profile("sent", "sent", bands = eq.bands, preampDb = eq.preampDb, createdAt = 0, updatedAt = 0)), deviceKey)
@@ -365,9 +369,16 @@ object TestWatch {
 
     /** A later failed send invalidates the pending comparison. A completed verdict keeps its evidence. */
     @Synchronized
-    fun onSendUnverified(context: Context?, who: Id) {
+    fun onSendUnverified(context: Context?, who: Id, unitKey: String? = null) {
         val r = find(who.vid, who.pid, who.name) ?: return
         if (r.w.verdict != null) return
+        // Another unit came back, so the watch ended without a comparison. The report must not look like a DAC without a number.
+        runCatching {
+            val report = Json.parseToJsonElement(r.payload) as JsonObject
+            val trial = report["trial"] as? JsonObject
+            if (trial != null && unitCheck(trial, unitKey, cold = true) == "changed")
+                r.payload = JsonObject(report + ("trial" to JsonObject(trial + ("unitCheck" to JsonPrimitive("changed"))))).toString()
+        }
         r.w.onUnusableSend()
         if (guide == Guide(r.vid, r.pid, r.name, null)) guide = null
         r.sendState = UNVERIFIED
@@ -393,7 +404,7 @@ object TestWatch {
      * ([appOnTop]); the Library gets the card either way.
      */
     @Synchronized
-    fun onConnectRead(context: Context?, who: Id, s: DacRead, confirmed: Boolean) {
+    fun onConnectRead(context: Context?, who: Id, s: DacRead, confirmed: Boolean, unitKey: String? = null) {
         val r = find(who.vid, who.pid, who.name) ?: return
         if (r.w.reference == null) return
         // (a process that died and was started again with the DAC still plugged in saw no unplug: the key is still set, and nothing is claimed)
@@ -409,10 +420,51 @@ object TestWatch {
             },
         ) ?: return
         log("${label(r)}: compared after an unplug: kept=$kept, read kept=${r.w.after != null}")
+        if (confirmed && kept) runCatching {
+            r.payload = (Json.parseToJsonElement(r.payload) as JsonObject).stamp("cold", unitKey, s).toString()
+        }
         r.cardOpen = true
         if (guide?.let { it.vid == r.vid && it.pid == r.pid && it.name == r.name } == true || appOnTop) guide = Guide(r.vid, r.pid, r.name, kept)
         save(context)
         publish()
+    }
+
+    private fun JsonObject.stamp(stage: String, key: String?, read: DacRead): JsonObject {
+        val trial = this["trial"] as? JsonObject ?: return this
+        val nonce = (trial["attempt"] as? JsonPrimitive)?.content ?: return this
+        val copy = trial.toMutableMap()
+        if (stage == "send") listOf("sendUnit", "coldUnit", "coldBuild", "slot", "sendFw", "coldFw").forEach { copy.remove(it) }
+        copy[stage + "Build"] = JsonPrimitive(io.github.chronosauros.contour.BuildConfig.VERSION_CODE)
+        DeviceReport.tag(nonce, key)?.let { copy[stage + "Unit"] = JsonPrimitive(it) }
+        // KT has no slot to read (slot 0 comes from its template), and an inferred slot is not a reading either.
+        if (stage == "send" && read.target.record.family != FamilyId.KTMICRO && !read.raw.slotInferred)
+            read.slot?.let { copy["slot"] = JsonPrimitive(it) }
+        read.raw.settingNotes["firmware"]?.takeIf { Regex("[0-9]+[.][0-9]+").matches(it) }?.let {
+            copy[stage + "Fw"] = JsonPrimitive(it)
+        }
+        val check = unitCheck(copy, key, stage == "cold")
+        if (check == null) copy.remove("unitCheck") else copy["unitCheck"] = JsonPrimitive(check)
+        return JsonObject(this + ("trial" to JsonObject(copy)))
+    }
+
+    /**
+     * Whether one unit went through the trial, by its USB serial number ([key] as `AndroidUsbHost.unitKey` gives it). "same": one number at TEST EQ, send and replug. "none": the DAC had no number
+     * each time it was asked. "changed": the number differed, appeared or went away. Null: not known, because the trial is not finished or a number could not be read. Never the number itself.
+     */
+    private fun unitCheck(trial: Map<String, JsonElement>, key: String?, cold: Boolean): String? {
+        fun text(name: String) = (trial[name] as? JsonPrimitive)?.content
+        val tested = text("unit")
+        val sent = text("sendUnit")
+        val tag = DeviceReport.tag(text("attempt") ?: return null, key)
+        val known = tested ?: sent.takeIf { cold }
+        return when {
+            // a new send can repeat the check against TEST EQ only when that had a number
+            text("unitCheck") == "changed" && (cold || tested == null) -> "changed"
+            key == null -> null
+            known != null -> if (tag != known) "changed" else "same".takeIf { cold && sent == tested }
+            text("unitCheck") == "none" -> if (tag == null) "none" else "changed"
+            else -> null
+        }
     }
 
     /** The sheet was closed (STOP WAITING, a swipe, or REPORT): the card of a verdict stays in the Library until its own X or REPORT. */

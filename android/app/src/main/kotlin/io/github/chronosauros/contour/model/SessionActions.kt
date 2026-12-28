@@ -61,7 +61,7 @@ internal class SessionActions(private val d: AppSession, private val context: Co
         val usb = d.app.usb?.currentDevice
         val watch = next.testerWatch
         if (watch == TesterWatchState.Cancelled && observed != watch)
-            who?.let { TestWatch.onSendUnverified(ctx, it) }
+            who?.let { TestWatch.onSendUnverified(ctx, it, d.app.unitKey(it.vid, it.pid, it.name)) }
         val added = d.addedDac
         if (d.requiresWatch && added != null && d.connected != null) {
             val id = TestWatch.Id(added.vid, added.pid, added.name)
@@ -95,6 +95,7 @@ internal class SessionActions(private val d: AppSession, private val context: Co
         }
         if (d.connected != null && !d.requiresWatch) who = null
         val id = who ?: return
+        fun unitKey() = d.app.unitKey(id.vid, id.pid, id.name)
         fun detached() = TestWatch.onDetached(ctx, id.vid, id.pid, id.name)
         when (watch) {
             is TesterWatchState.AwaitingReplugCheck -> if (watch.detached) {
@@ -103,7 +104,7 @@ internal class SessionActions(private val d: AppSession, private val context: Co
                 val s = d.snapshot ?: return
                 if (observed != watch || baseline !== s &&
                     (next.verification as? VerificationResult.Verified)?.state == s.raw) {
-                    TestWatch.onVerifiedSend(ctx, id, "session-${d.connectionEpoch}", s, next.testerFrames)
+                    TestWatch.onVerifiedSend(ctx, id, "session-${d.connectionEpoch}", s, next.testerFrames, unitKey())
                     baseline = s
                 }
             }
@@ -111,7 +112,7 @@ internal class SessionActions(private val d: AppSession, private val context: Co
                 if (watch == observed) return
                 val s = d.snapshot ?: return
                 detached()
-                TestWatch.onConnectRead(ctx, id, s, watch == TesterWatchState.ConfirmedAfterReplug)
+                TestWatch.onConnectRead(ctx, id, s, watch == TesterWatchState.ConfirmedAfterReplug, unitKey())
             }
             TesterWatchState.Cancelled, TesterWatchState.Idle -> Unit
         }

@@ -15,6 +15,9 @@ internal fun tunePlayback(p: Profile, device: AppSession, sender: Sender): TuneP
         playingSlot = device.playingSlot,
         chosenSlot = device.chosenSlot,
         destinationSlot = device.destinationSlot(),
+        playingPreset = device.playingPreset,
+        needsUac2 = device.caps?.uac2Control != null,
+        following = device.follower.wanted != null,
     )
     return TunePlayback(
         target = target,
@@ -28,6 +31,7 @@ internal fun sendStatus(p: Profile, device: AppSession, sender: Sender) = SendSt
     verifyingSave = device.verifyingSave,
     sending = sender.sendingId == p.id,
     transferring = device.transferring,
+    reading = device.reading,
     scanning = device.scanning,
     hasRead = device.snapshot != null,
     failed = sender.failedFor(p),
@@ -38,6 +42,7 @@ internal fun sendStatus(p: Profile, device: AppSession, sender: Sender) = SendSt
 internal fun TuneButton.label(device: AppSession): UiText = when (this) {
     TuneButton.TapToConnect -> UiText.res(R.string.hold_tap_to_connect)
     TuneButton.Saving -> UiText.res(R.string.hold_saving)
+    TuneButton.Reading -> UiText.res(R.string.dac_footer_reading)
     TuneButton.NoDac -> UiText.res(R.string.hold_no_dac)
     is TuneButton.ReadOnly -> UiText.res(R.string.dac_read_only)
     TuneButton.ChooseSlot -> UiText.res(R.string.hold_choose_slot)
@@ -46,6 +51,6 @@ internal fun TuneButton.label(device: AppSession): UiText = when (this) {
     is TuneButton.Blocked -> device.blockLabel(issues)
     TuneButton.Failed -> UiText.res(R.string.hold_failed)
     // No cable to pull over Bluetooth.
-    is TuneButton.OnDac -> UiText.res(if (viaBluetooth) R.string.tune_on_dac_marker else R.string.hold_on_dac)
+    is TuneButton.OnDac -> UiText.res(if (viaBluetooth || away) R.string.tune_on_dac_marker else R.string.hold_on_dac)
     TuneButton.Send -> UiText.res(R.string.hold_send)
 }

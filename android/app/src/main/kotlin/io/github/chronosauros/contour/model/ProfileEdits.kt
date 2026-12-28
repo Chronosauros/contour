@@ -142,7 +142,7 @@ fun AppModel.addBand(freq: Double? = null, gain: Double = 0.0): Boolean {
     if (p.bands.size >= maxBands) return false
     val caps = protocol.caps
     val f = freq ?: widestGapMiddle(p.bands.map { it.freqHz }, caps.freqMinHz, caps.freqMaxHz)
-    val band = Band(bandId(), FilterType.PEAK, Math.round(f).toDouble().coerceIn(caps.freqMinHz, caps.freqMaxHz), round1(gain.coerceIn(caps.gainMinDb, caps.gainMaxDb)), 0.71)
+    val band = Band(bandId(), FilterType.PEAK, Math.round(f).toDouble().coerceIn(caps.freqMinHz, caps.freqMaxHz), round1(gain.coerceIn(caps.gainMinDb, caps.gainMaxDb)), 0.7)
     update { it.copy(bands = it.bands + band) }
     selectBand(p.bands.size)
     return true
@@ -168,8 +168,15 @@ fun AppModel.clearEq(id: String) {
 fun AppModel.isClear(p: Profile): Boolean = p.preampDb == null && p.bands.size == 1 &&
     p.bands[0].let { it.enabled && it.gainDb == 0.0 && it.type == FilterType.PEAK }
 
-fun AppModel.toggleBypass(index: Int) = update { p ->
-    p.copy(bands = p.bands.mapIndexed { i, b -> if (i == index) b.copy(enabled = !b.enabled) else b })
+/**
+ * Switches the bypass of band [index] of the profile on screen; its frequency, gain and Q stay. The caller may have waited for A/B to end, and a DAC read can have put another profile
+ * on the page meanwhile: unless [profileId] is still shown with [bandId] at that place, nothing changes and the result is null. Otherwise the result is whether the band is enabled now.
+ */
+fun AppModel.toggleBypass(profileId: String, index: Int, bandId: String): Boolean? {
+    val band = current?.takeIf { it.id == profileId }?.bands?.getOrNull(index)?.takeIf { it.id == bandId } ?: return null
+    val enabled = !band.enabled
+    update(profileId) { p -> p.copy(bands = p.bands.mapIndexed { i, b -> if (i == index) b.copy(enabled = enabled) else b }) }
+    return enabled
 }
 
 fun AppModel.setType(type: FilterType) {

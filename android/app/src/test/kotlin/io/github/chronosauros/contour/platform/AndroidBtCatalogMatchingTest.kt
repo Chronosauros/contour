@@ -8,13 +8,29 @@ import io.github.chronosauros.contour.session.*
 import java.util.UUID
 import kotlin.test.*
 import kotlinx.coroutines.test.*
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.*
 
 internal fun asset(path: String) = requireNotNull(DeviceCatalog::class.java.classLoader?.getResourceAsStream(path)) {
     "Missing compiled $path"
 }.bufferedReader().use { it.readText() }
 
 internal fun realCatalog() = DeviceCatalog(::asset)
+
+/** The catalogue with one record put back in the Beta with no hardware proof: a DAC still under test. */
+internal fun betaCatalog(id: String = "jcally-pj3") = DeviceCatalog { path ->
+    val beta = JsonPrimitive("beta")
+    fun edit(node: JsonElement): JsonElement = when {
+        node is JsonArray -> JsonArray(node.map(::edit))
+        node !is JsonObject -> node
+        node["id"] != JsonPrimitive(id) -> JsonObject(node.mapValues { edit(it.value) })
+        else -> JsonObject(node + buildMap {
+            put("stage", beta)
+            put("transports", JsonArray(node.getValue("transports").jsonArray.map { JsonObject(it.jsonObject + ("stage" to beta)) }))
+            node["tested"]?.let { put("tested", JsonObject(it.jsonObject + ("hardwareProofs" to JsonArray(emptyList())))) }
+        })
+    }
+    edit(Json.parseToJsonElement(asset(path))).toString()
+}
 
 class AndroidBtCatalogMatchingTest {
     private val nano = requireNotNull(realCatalog().entry("snowsky-retro-nano"))

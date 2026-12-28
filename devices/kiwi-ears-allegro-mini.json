@@ -90,11 +90,8 @@
     "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/kiwi-ears-allegro-mini.json#preamp. No new measurements."
   },
   "slots": {
-    "user": "unknown",
-    "declaredWritable": "unknown",
-    "stock": "unknown",
+    "user": ["Custom"],
     "bypass": "EQ enable register 0x24 (2 = off)",
-    "labels": "unknown",
     "namesMode": "none"
   },
   "timingMetadata": {

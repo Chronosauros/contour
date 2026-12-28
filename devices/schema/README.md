@@ -32,6 +32,16 @@ Keep the six parts of `peq` separate.
 - `vendorSpec` describes what the vendor exposes. Omit it if unknown.
 - `stored` describes what the DAC keeps and returns, including shelf limits.
 - `acoustic` describes how filters play. Establish `dspExecution` independently.
+  `curveRateHz` (optional) is the rate the filters are computed at while a phone
+  plays, measured on the model; Contour draws and computes AUTO at it, and at
+  96 000 Hz without it. `designRateHz` is the rate the bytes are computed for.
+  `preampInFront` (optional) is the part of the preamp that stands in front of the
+  filters, measured; with 0.5 AUTO cuts twice the boost so that it cannot clip.
+  With 0 none of it does: AUTO keeps the boost's own number and the room is made
+  another way (`ownCut`).
+  `ownCut` (optional) is the cut the DAC makes by itself in front of its filters,
+  `db` dB once one gain register is above `aboveDb` dB, measured. With it the
+  preamp register gives that level back, and a cut band makes the rest of the room.
 - `wireEncoding` describes the bytes. A Q30 field alone cannot establish
   whether the DSP runs those coefficients or rebuilds a filter from registers.
 - `appPolicy` records each deliberate override, its date and reason.
@@ -42,6 +52,12 @@ intended values before encoding the registers. A sourced `qShelfFallback`
 permits Q coefficients for both shelves when the slope formula is undefined.
 Use `qHighShelfFallback` for a high shelf alone. An absent flag grants no
 exception. Give wrapping its own evidence in `wrapQ30`.
+
+`wireEncoding.preampRegisterMax` is the highest preamp register the DAC plays
+(absent: `stored.preamp.max`). `stored.preamp` stays what the DAC plays in all.
+
+`wireEncoding.preampScale` is the preamp register over the preamp the DAC plays
+(absent: 1). With it, `stored.preamp` and its `step` stay in played dB.
 
 A setting may have a confirmed `storedWritable` while `acousticVerified` is false.
 The optional `persist` flag describes a save request for a standalone setting.

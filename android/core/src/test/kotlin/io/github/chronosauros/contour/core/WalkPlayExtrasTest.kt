@@ -42,6 +42,8 @@ class WalkPlayExtrasTest {
         val ignored = HashSet<Int>()
         /** Commands whose next write frame the DAC drops once (the Space II lost an output frame now and then on a phone, 16.11.2026). */
         val dropOnce = HashSet<Int>()
+        /** Which band write from now on gets lost, once (1 = the next). */
+        var dropBand = 0
         var resetClearsSettings = true
         /** The DAC takes no notice of band writes (a reset that changes nothing). */
         var ignoreBands = false
@@ -66,6 +68,7 @@ class WalkPlayExtrasTest {
             val b = byteArrayOf(id.toByte()) + payload
             events += "tx:${hex(b)}"
             if (dropOnce.remove(b[2].toInt() and 0xFF)) return
+            if ((b[2].toInt() and 0xFF) == WalkPlay.CMD_PEQ && dropBand > 0 && --dropBand == 0) return
             val v = b[5].toInt()          // preamp and mic: `01 03 02 00 g`, `01 02 02 80 e`
             val one = b[4].toInt() and 255 // the one-byte rows: `01 11 01 t`, `01 1D 01 t`, `01 19 01 m` (the balance: the channel)
             when (b[2].toInt() and 0xFF) {
@@ -242,9 +245,11 @@ class WalkPlayExtrasTest {
             assertNotNull(refusal(payload(0x01, 0x17, 0x01), profile, WalkPlayGuard.Context.RESET), "01 17 01 is nobody's step")
         }
         // the released Micro commit (devicePEQ: 01 05 00, 01 17 00, TEMP_WRITE, 01 01 01) is not touched
-        for (profile in listOf(micro, echo, WalkPlayProfiles.max)) {
+        for (profile in listOf(micro, echo)) {
             assertNull(refusal(payload(0x01, 0x05, 0x00), profile)); assertNull(refusal(payload(0x01, 0x17, 0x00), profile))
         }
+        // the Max and the Space II never get them: after a send with them the one read its factory settings and the other a preamp of 0
+        for (p in listOf(WalkPlayProfiles.max, WalkPlayProfiles.space2)) for (ctx in WalkPlayGuard.Context.values()) for (cmd in listOf(0x05, 0x17)) assertNotNull(refusal(payload(0x01, cmd, 0x00), p, ctx))
         // the TRN's own write never sends them: outside a reset they are refused, inside one 01 17 00 is the reset's last step
         assertNotNull(refusal(payload(0x01, 0x05, 0x00), trn)); assertNotNull(refusal(payload(0x01, 0x17, 0x00), trn))
         assertNull(refusal(payload(0x01, 0x17, 0x00), trn, WalkPlayGuard.Context.RESET))
@@ -253,8 +258,11 @@ class WalkPlayExtrasTest {
     @Test fun `a preamp above 0 dB is refused unless the profile's top allows it`() {
         val plus5 = payload(0x01, 0x03, 0x02, 0x00, 5)
         for (profile in listOf(micro.copy(preampMaxOverride = 0), echo, trn)) assertNotNull(refusal(plus5, profile), profile.id)
-        for (profile in listOf(trn, WalkPlayProfiles.ember01, WalkPlayProfiles.max, WalkPlayProfiles.space2))
+        for (profile in listOf(trn, WalkPlayProfiles.ember01, WalkPlayProfiles.space2))
             assertNotNull(refusal(payload(0x01, 0x03, 0x02, 0x00, 1), profile), profile.id)
+        // the Max's register gives back its own cut: up to +5 and no further
+        assertNull(refusal(plus5, WalkPlayProfiles.max))
+        assertNotNull(refusal(payload(0x01, 0x03, 0x02, 0x00, 6), WalkPlayProfiles.max))
         assertNull(refusal(plus5, micro))
         assertNull(refusal(plus5, echo.copy(preampMaxOverride = 6)))
         assertNull(refusal(payload(0x01, 0x03, 0x02, 0x00, 0), micro))
@@ -310,10 +318,15 @@ class WalkPlayExtrasTest {
         assertEquals(listOf("dac-filter", "work-mode", "balance", "mic"), WalkPlaySettings.of(max).map { it.id })
         assertEquals(listOf(true, true, true, true), WalkPlaySettings.of(max).map { it.writeVerified })
         assertTrue(WalkPlaySettings.MAX_WORK_MODE_VERIFIED); assertTrue(WalkPlaySettings.MAX_MIC_VERIFIED)
-        // the TRN's rows as they are; the mic row is the TRN's with its write command and devicePEQ master's 16-bit decoder (range -15..15)
+        // the TRN's rows as they are; the mic row is the TRN's with its write command and devicePEQ master's 16-bit decoder (range -15..15), the balance row reaches 20 steps and reads its signed register
         for (s in WalkPlaySettings.of(max)) {
             val t = WalkPlaySettings.row(trn, s.id)
-            assertEquals(if (s.id == WalkPlaySettings.MIC) t.copy(writeCommand = WalkPlaySettings.CMD_MIC, writeVerified = WalkPlaySettings.MAX_MIC_VERIFIED) else t, if (s.id == WalkPlaySettings.MIC) s.copy(read = t.read) else s)
+            val want = when (s.id) {
+                WalkPlaySettings.MIC -> t.copy(writeCommand = WalkPlaySettings.CMD_MIC, writeVerified = WalkPlaySettings.MAX_MIC_VERIFIED)
+                WalkPlaySettings.BALANCE -> t.copy(max = 20)
+                else -> t
+            }
+            assertEquals(want, if (s.id == WalkPlaySettings.MIC || s.id == WalkPlaySettings.BALANCE) s.copy(read = t.read) else s)
         }
         assertEquals(listOf("dac-filter", "work-mode", "balance", "mic"), WalkPlaySettings.of(max).filter { it.writeCommand != null }.map { it.id })
         // `01 02 02 80 e`, e = the value as int8, and nothing after it
@@ -603,6 +616,45 @@ class WalkPlayExtrasTest {
         assertEquals(-5, again.preampDb); assertEquals(20000, again.bands[0].registers().freq) // sent from Contour it is protected, as loud as before
         // the factory state: one flat band, AUTO
         (ember.importExact(replies(ember.flatPlan().bands), 0) as DacImport.Ready).eq.let { assertEquals(1, it.bands.size); assertNull(it.preampDb) }
+    }
+
+    @Test fun `the Space II plays an EQ with a boost at -5 or below, AUTO makes the rest of the room with a cut band, and the PREAMP row says what it plays`() {
+        val space2 = WalkPlayProfiles.space2
+        fun pk(gain: Double) = Band("a", FilterType.PEAK, 1000.0, gain, 1.0)
+        fun low(gain: Double) = Band("b", FilterType.LOW_SHELF, 100.0, gain, 0.7)
+        /** band, preamp by hand or AUTO, what it plays, the cut band, the register */
+        for ((band, asked, played, cut, register) in listOf(
+            listOf(pk(3.0), null, -5, 0, 0), listOf(pk(6.0), null, -6, 1, 0), listOf(pk(12.0), null, -12, 7, 0), listOf(low(6.0), null, -6, 1, 0),
+            listOf(pk(1.0), null, -1, 1, 0), listOf(pk(4.0), 0.0, -5, 0, 0), listOf(pk(4.0), -2.0, -5, 0, 0), listOf(pk(4.0), -8.0, -8, 0, -3), listOf(pk(9.0), -7.0, -7, 2, 0),
+            listOf(pk(-6.0), null, 0, 0, 0), listOf(pk(-6.0), -3.0, -3, 0, -3))) {
+            val name = "${(band as Band).type} ${band.gainDb}, preamp $asked"
+            val eq = profile(listOf(band), asked as Double?)
+            val dac = Dac(space2, 0); val session = WalkPlaySession(space2, dac)
+            val plan = session.plan(eq) as DevicePlan.Ready
+            assertEquals(played, plan.preampDb, name)
+            assertEquals((played as Int).toDouble(), TestDac.SPACE_2.shownPreamp(eq), "$name: the row")
+            val first = plan.bands[0].registers()
+            assertEquals(if (cut == 0) 1000 to null else 23500 to -(cut as Int) * 256, first.freq to first.gain256.takeIf { first.freq == 23500 }, "$name: slot 1")
+            assertTrue(session.writePlan(plan, explicitHold = true).verified, name)
+            assertEquals("4b 01 03 02 00 %02x".format((register as Int) and 0xFF), dac.writes().last { it.startsWith("4b 01 03") }.take(17), "$name: the register")
+        }
+    }
+
+    @Test fun `a Space II send that lost band 1 or 10 goes out whole once more, also when that band had not changed`() {
+        val space2 = WalkPlayProfiles.space2
+        fun plan(gain: Double) = space2.protocol.plan(profile(listOf(Band("a", FilterType.PEAK, 1000.0, gain, 1.0)), -6.0)) as DevicePlan.Ready
+        val once = space2.writeSequence(plan(-3.0), 0).map { hex(it.report) }
+        assertTrue(once.none { it.startsWith("4b 01 05") || it.startsWith("4b 01 17") })
+        // frames 1 and 2 are the stand-ins, 3 is band 1 and 12 band 10, a flat spare in both EQs
+        for (lost in listOf(3, 12)) {
+            val dac = Dac(space2, 0); val session = WalkPlaySession(space2, dac)
+            assertTrue(session.writePlan(plan(3.0), explicitHold = true).verified)
+            val before = dac.writes().size
+            dac.dropBand = lost
+            val r = session.writePlan(plan(-3.0), explicitHold = true)
+            assertTrue(r.verified, r.reason)
+            assertEquals(once + once, dac.writes().drop(before), "band frame $lost lost")
+        }
     }
 
     @Test fun `a Space II setting SET that did not land goes out once more with its save and is read again, the other DACs send it once`() {
@@ -900,6 +952,22 @@ class WalkPlayExtrasTest {
         // the reply match is by the command byte read unsigned: 0x85 is above 0x7F
         assertTrue(WalkPlaySettings.isReply(vol, report("4b 80 85 00 20"))); assertFalse(WalkPlaySettings.isReply(vol, report("4b 80 32 00 20")))
         assertTrue(WalkPlaySettings.isReply(dre, report("4b 80 32 00 01")))
+    }
+
+    @Test fun `the Max and the Space II are left alone for 800 ms after the rows that set their codec up again, BALANCE and the TRN keep 100 ms`() {
+        fun gapBeforeRead(profile: WalkPlayProfile, id: String, value: Int): String {
+            val dac = Dac(profile)
+            assertTrue(WalkPlaySession(profile, dac).writeSetting(id, value, explicitHold = true).verified, "${profile.id} $id")
+            val events = dac.events.filter { it.startsWith("tx:") || it.startsWith("pause:") }
+            return events[events.indexOf("tx:" + dac.writes().last()) + 1]
+        }
+        val max = WalkPlayProfiles.max
+        assertEquals("pause:800", gapBeforeRead(max, "dac-filter", 1))
+        assertEquals("pause:800", gapBeforeRead(max, "work-mode", 0))
+        assertEquals("pause:100", gapBeforeRead(max, "balance", 5))
+        for ((id, value) in listOf("dac-filter" to 1, "work-mode" to 0, "gain-mode" to 0, "dre" to 1)) assertEquals("pause:800", gapBeforeRead(WalkPlayProfiles.space2, id, value), id)
+        assertEquals("pause:100", gapBeforeRead(WalkPlayProfiles.space2, "balance", 5))
+        assertEquals("pause:100", gapBeforeRead(WalkPlayProfiles.trn, "dac-filter", 1))
     }
 
     @Test fun `a Space II volume write is followed by the 01 04 save and then read back, a DRE write has no save`() {

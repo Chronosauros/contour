@@ -145,7 +145,8 @@ class AndroidStoresAndMigrationTest {
             $future
         ]"""
         file.writeText(original)
-        fun load(channel: ReleaseChannel) = DataMigration(root, realCatalog(), channel,
+        // The PJ3 is put back in the Beta: its row is supported there and not in the release.
+        fun load(channel: ReleaseChannel) = DataMigration(root, betaCatalog(), channel,
             AndroidLedgerStore(root)).validate(emptyMap<String, Int>()).added
         assertEquals(3, load(ReleaseChannel.RELEASE).entries.size)
         val beta = load(ReleaseChannel.BETA)

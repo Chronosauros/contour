@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.BuildConfig
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.ui.Grid
+import io.github.chronosauros.contour.ui.BypassNoticeRow
 import io.github.chronosauros.contour.ui.HapticsRow
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Radii
@@ -89,7 +90,7 @@ private fun FootButtonRow(text: String, tag: String, onClick: () -> Unit) {
  * The bottom of the Library (owner 26.11.2026): one block in the language of the profile list, [Grid.GROUP] under the lists as the EQ and DAC pages separate their groups,
  * with full-width lines between its rows - REORDER PROFILES (the same grey button as the "+" of the list), BACKUP (the whole library to one file, the same kind of row; owner 27.11.2026 -
  * its way back, RESTORE FROM BACKUP, is in NEW PROFILE under the "+"), OPEN CONTOUR with an OFF | ON well and HAPTIC FEEDBACK as a menu
- * like FILTER on the DAC page, rows like those of the DAC page - and under it the ABOUT line.
+ * like FILTER on the DAC page, SHOW BAND BYPASS NOTICE with an OFF | ON well, rows like those of the DAC page - and under it the ABOUT line.
  */
 @Composable
 internal fun LibraryBottom(optionW: Dp, onReorder: () -> Unit, onBackup: () -> Unit, onAbout: () -> Unit) {
@@ -103,6 +104,8 @@ internal fun LibraryBottom(optionW: Dp, onReorder: () -> Unit, onBackup: () -> U
             UsbAttachRow(optionW)
             FootHairline()
             HapticsRow(optionW)
+            FootHairline()
+            BypassNoticeRow(optionW)
         }
         // the way to the privacy policy and the open-source notices, always visible at the foot of the library, with the version (centred, one line)
         Row(

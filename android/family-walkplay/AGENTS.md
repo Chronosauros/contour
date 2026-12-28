@@ -17,8 +17,22 @@ Credit devicePEQ (0BSD) for the protocol and coefficient maths.
 - EMBER-01 uses SchemeNo18. Its filter change needs quiet audio. Honor the
   platform block when that protection is unavailable. Only EMBER-01 uses UAC
   volume, entity 0x0A, channels 1 and 2. Compare both raw channel values.
-- Only Micro may apply bands in RAM. Only Micro, Echo-A and TRN have reset
+- RAM A/B is the record's word: `ab.mode: ram` with `ab.ramWrite: proven`
+  (Micro and KEYX). `ab.latch` says whether `01 0A` follows the bands: the
+  Micro's does, the KEYX is never sent it in RAM. The KEYX's bands are read back
+  and resent, and its B writes a LOW or HIGH PASS as PEAK 0 dB. Without the
+  latch the boosted bands go first towards B and last back to A. A band 1
+  write takes the preamp register into the KEYX's filters, so A/B waits until
+  both are known alike (core-session `RamNotes`).
+- The KEYX's send runs muted (`keyxWriteSequence`): register -40, stand-in,
+  bands 2-8, the register, the real band 1, all read back. Cut off anywhere
+  it must not be saved by anything else (`takesPreampIn` in the write guard).
+  Only Micro, Echo-A and TRN have reset
   sequences. Back up all ten TRN bands even though reset covers eight.
+- A boosted high shelf that overflows Q30 goes out as the low shelf of the
+  same curve plus preamp (WalkPlayModelSpec.outgoing), unless the DAC was
+  measured to play its registers. The PREAMP row and AUTO follow it.
+  The TP65 turns the largest boosted shelves too, as its preamp stays at 0.
 - Added templates have no settings, reset or RAM support. Their shorter commit
   omits 01 05 and 01 17. Never infer EMBER-01 features from SchemeNo18.
 - Bind and classify per variant. Keep reset, settings and EQ commands separate.

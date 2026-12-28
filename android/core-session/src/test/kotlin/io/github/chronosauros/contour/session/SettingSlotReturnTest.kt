@@ -8,7 +8,7 @@ import kotlin.test.*
 import kotlinx.coroutines.test.runTest
 
 /** A correlated slot byte outside the JA11 map is neither another bank nor evidence
- * for measuring the mic on USER 3. Allegro Mini has no bank requirement at all. */
+ * for measuring the mic on USER 3. Allegro Mini has one unnumbered bank and no slot byte to read. */
 class SettingSlotReturnTest {
     private enum class Case(val slot: Int, val mic: Int?) {
         MATCH(3, 1), DIFFERENT(3, 0), INVALID(3, 2),
@@ -37,8 +37,8 @@ class SettingSlotReturnTest {
     @Test fun coldSilencePrecedesUnknownSlot() = checkReturn(true, Case.UNKNOWN_SILENT)
     @Test fun liveForeignUnitIsRejectedBeforeSlotComparison() = checkReturn(false, Case.FOREIGN)
     @Test fun coldForeignUnitIsRejectedBeforeSlotComparison() = checkReturn(true, Case.FOREIGN)
-    @Test fun liveGainNeedsNoSlot() = checkReturn(false, null)
-    @Test fun coldGainNeedsNoSlot() = checkReturn(true, null)
+    @Test fun liveGainOnASingleBank() = checkReturn(false, null)
+    @Test fun coldGainOnASingleBank() = checkReturn(true, null)
 
     private class Disk(val journal: InterruptionJournal) : JournalStore by journal {
         var consumed = 0
@@ -96,7 +96,7 @@ class SettingSlotReturnTest {
         val route = InterruptionRoute(if (case == null) "kiwi-ears-allegro-mini" else "fiio-ja11")
         val id = if (case == null) "global-gain" else "mic"
         val target = if (case == null) 12 else 1
-        val expected = if (case == null) null else SlotRef(3, SlotKind.USER)
+        val expected = SlotRef(if (case == null) 0 else 3, SlotKind.USER)
         val dir = createTempDirectory("setting-slot")
         fun disk() = Disk(InterruptionJournal(dir.resolve("pending.json").pathString))
         val first = disk()
@@ -125,8 +125,8 @@ class SettingSlotReturnTest {
             assertEquals(PendingKind.SETTING, saved.kind)
             assertEquals(id, saved.settingId)
             assertEquals(target, saved.settingValue)
-            assertEquals(expected?.index, ticket.departure.expected.slot)
-            assertEquals(expected?.index, saved.slot)
+            assertEquals(expected.index, ticket.departure.expected.slot)
+            assertEquals(expected.index, saved.slot)
             assertEquals(ticket.departure.expected.fingerprint, saved.expectedFingerprint)
             assertTrue(saved.requiresKey && !start.serial.isNullOrBlank() && !saved.localUnitKey.isNullOrBlank())
             assertTrue(start.localUnitKey == saved.localUnitKey)
@@ -198,7 +198,7 @@ class SettingSlotReturnTest {
             assertNotSame(state, fresh)
             assertSame(fresh, assertIs<HubState.Connected>(hub.hub.uiState.value.hub).dacState)
             assertEquals(fresh, hub.read)
-            assertEquals(fiio?.active, fresh.activeSlot?.index)
+            assertEquals(fiio?.active ?: 0, fresh.activeSlot?.index)
             assertEquals(target, fresh.settings[id])
             assertNull(hub.connected.reconciled)
             assertNull(store.read())
@@ -263,7 +263,7 @@ class SettingSlotReturnTest {
         // A cold read describes the current device even when the previous action is unconfirmed.
         val current = assertNotNull(state)
         if (case == null) {
-            assertNull(current.activeSlot)
+            assertEquals(SlotRef(0, SlotKind.USER), current.activeSlot)
             assertEquals(12, current.settings["global-gain"])
         } else {
             assertEquals(case.slot.takeUnless { it == 255 }, current.activeSlot?.index)

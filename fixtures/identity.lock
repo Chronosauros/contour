@@ -1,9 +1,10 @@
 recordId	family	vid	pid	matchByName	productName	nameAliases	readOnly	eqReadOnly	findDevice
 aful-ember-01	walkplay	3302	44D9	true	AFUL EMBER-01	[]	false	false	aful-ember-01
+audiocular-aura-pro	walkplay	3302	4317	true	Aura Pro	[]	false	false	audiocular-aura-pro
 crinear-protocol-max	walkplay	3302	43CC	false	Protocol Max	[]	false	false	crinear-protocol-max
 crinear-protocol-micro	walkplay	3302	C20F	false	null	[]	false	false	crinear-protocol-micro
 epz-tp65	walkplay	3302	4325	true	TP65	[]	false	false	epz-tp65
-fiio-air-link	fiio	2972	0158	true	FIIO Air Link	[]	false	false	fiio-air-link
+fiio-air-link	fiio	2972	0158	true	FIIO Air Link	[]	true	true	fiio-air-link
 fiio-air-link	fiio	2972	4033	true	FIIO Air Link	[]	false	false	fiio-air-link
 fiio-ja11	fiio	2972	0101	true	JadeAudio JA11	[]	true	true	fiio-ja11
 fiio-ja11	fiio	2972	0102	true	JadeAudio JA11	[]	false	false	fiio-ja11
@@ -16,7 +17,8 @@ fosi-audio-ds3	fosi	152A	889B	true	Fosi Audio DS3	[]	false	false	fosi-audio-ds3
 fosi-audio-ds3	fosi	20B1	80D5	true	Fosi Audio DS3	[]	false	false	fosi-audio-ds3
 hi-max	walkplay	3302	12CA	true	Hi-MAX	[]	false	false	hi-max
 jcally-jm12	ktmicro	31B2	0111	true	KT02H20 HIFI Audio	[]	false	false	jcally-jm12
-jcally-pj3	ktmicro	31B2	1132	true	KT0231H HIFI Audio	[]	null	null	null
+jcally-pj3	ktmicro	31B2	1132	true	KT0231H HIFI Audio	[]	false	false	jcally-pj3
+kinera-celest-ruyi-pro	walkplay	3302	126B	true	USB Celest Audio	[]	false	false	kinera-celest-ruyi-pro
 kiwi-ears-ad1	ktmicro	3302	20E3	true	AD1	[]	false	false	kiwi-ears-ad1
 kiwi-ears-ad1-pro	ktmicro	31B2	0113	true	Kiwi Ears AD1 Pro	[]	false	false	kiwi-ears-ad1-pro
 kiwi-ears-allegro-mini	ktmicro	31B2	0111	true	Kiwi Ears-Allegro Mini	[Kiwi Ears Allegro Mini]	false	false	kiwi-ears-allegro-mini
@@ -34,12 +36,16 @@ snowsky-retro-nano	fiio	0A12	4007	true	RETRO NANO	[]	false	false	snowsky-retro-n
 snowsky-tiny-a	fiio	2972	0146	true	SNOWSKY TINY A	[]	false	false	snowsky-tiny-a
 snowsky-tiny-a	fiio	2972	0147	false	SNOWSKY TINY A	[]	false	false	snowsky-tiny-a
 tanchjim-space-ii	walkplay	3302	4381	true	TANCHJIM-SPACE II	[]	false	false	tanchjim-space-ii
+tanchjim-space-pro	walkplay	3302	4367	true	TANCHJIM-SPACE PRO	[]	false	false	tanchjim-space-pro
 trn-black-pearl	walkplay	3302	43E8	false	TE-C	[]	false	false	trn-black-pearl
 truthear-keyx	walkplay	3302	4362	true	Truthear KEYX	[]	false	false	truthear-keyx
 # Near misses: recordId, vid, pid, productName, findDevice
 aful-ember-01	3302	44D9	null	null
 aful-ember-01	3302	44D9	AFUL EMBER-01!	null
 aful-ember-01	3302	44D9	aful ember-01	null
+audiocular-aura-pro	3302	4317	null	null
+audiocular-aura-pro	3302	4317	Aura Pro!	null
+audiocular-aura-pro	3302	4317	aura pro	null
 epz-tp65	3302	4325	null	null
 epz-tp65	3302	4325	TP65!	null
 epz-tp65	3302	4325	tp65	null
@@ -79,6 +85,9 @@ jcally-jm12	31B2	0111	kt02h20 hifi audio	null
 jcally-pj3	31B2	1132	null	null
 jcally-pj3	31B2	1132	KT0231H HIFI Audio!	null
 jcally-pj3	31B2	1132	kt0231h hifi audio	null
+kinera-celest-ruyi-pro	3302	126B	null	null
+kinera-celest-ruyi-pro	3302	126B	USB Celest Audio!	null
+kinera-celest-ruyi-pro	3302	126B	usb celest audio	null
 kiwi-ears-ad1	3302	20E3	null	null
 kiwi-ears-ad1	3302	20E3	AD1!	null
 kiwi-ears-ad1	3302	20E3	ad1	null
@@ -118,6 +127,9 @@ snowsky-tiny-a	2972	0146	snowsky tiny a	null
 tanchjim-space-ii	3302	4381	null	null
 tanchjim-space-ii	3302	4381	TANCHJIM-SPACE II!	null
 tanchjim-space-ii	3302	4381	tanchjim-space ii	null
+tanchjim-space-pro	3302	4367	null	null
+tanchjim-space-pro	3302	4367	TANCHJIM-SPACE PRO!	null
+tanchjim-space-pro	3302	4367	tanchjim-space pro	null
 truthear-keyx	3302	4362	null	null
 truthear-keyx	3302	4362	Truthear KEYX!	null
 truthear-keyx	3302	4362	truthear keyx	null
@@ -140,12 +152,16 @@ truthear-keyx	3302	4362	truthear keyx	null
 2972	4033	null
 31B2	0111	null
 31B2	0113	null
+31B2	1132	KT0231H HIFI Audio
+3302	126B	USB Celest Audio
 3302	12C5	null
 3302	12CA	null
 3302	20E3	null
 3302	39C3	null
+3302	4317	Aura Pro
 3302	4325	null
 3302	4362	null
+3302	4367	TANCHJIM-SPACE PRO
 3302	4381	null
 3302	43CC	null
 3302	43E8	null

@@ -49,4 +49,5 @@ data class EditorSetting(
 }
 
 fun DeviceEditorSpec.volumeRow() = EditorSetting(EditorSetting.TRIM, "MAX VOLUME", EditorKind.LEVEL,
-    min = preampMin.toInt(), unit = "dB", writeEnabled = true, writeVerified = true)
+    min = preampMin.toInt(), step = trimStep, unit = "dB",
+    writeEnabled = true, writeVerified = true)

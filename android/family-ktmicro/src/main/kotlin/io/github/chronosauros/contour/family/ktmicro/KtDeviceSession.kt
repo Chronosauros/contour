@@ -66,9 +66,8 @@ internal class KtDeviceSession(private val device: KtBoundDevice, link: ReportLi
         }
         val active = profile.forDeviceWrite() ?: return WritePlan.Rejected(listOf("Non-finite EQ values"))
         val plan = try {
-            // The added template has no pregain register. Preserve the source and leave DAC gain untouched.
-            val wire = if (device.added) active.copy(preampDb = 0.0) else active
-            session.plan(wire, requireNotNull(snapshot), true.takeIf { device.sendTurnsEqOn })
+            // No KT DAC has a pregain register. AUTO or a saved preamp stays in the profile, and the DAC gain is left untouched.
+            session.plan(active.copy(preampDb = 0.0), requireNotNull(snapshot), true.takeIf { device.sendTurnsEqOn })
         } catch (e: IllegalArgumentException) {
             return WritePlan.Rejected(listOf(e.message ?: "KT profile refused"))
         }

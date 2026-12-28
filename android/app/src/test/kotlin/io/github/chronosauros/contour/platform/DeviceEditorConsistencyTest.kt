@@ -4,6 +4,8 @@ import io.github.chronosauros.contour.core.*
 import io.github.chronosauros.contour.device.*
 import io.github.chronosauros.contour.model.customDestination
 import io.github.chronosauros.contour.session.*
+import kotlin.math.abs
+import kotlin.math.round
 import kotlin.test.*
 
 /** All editor entry points must agree, including alternate transports. */
@@ -29,7 +31,6 @@ class DeviceEditorConsistencyTest {
 
     private fun compare(channel: ReleaseChannel) = Proven.asReleaseChannel(channel) {
         val editors = DeviceEditors(catalog, channel)
-        assertEquals(30, catalog.entries.size)
         var visible = 0
         for (entry in catalog.entries) {
             path = "$channel ${entry.id}"
@@ -42,7 +43,7 @@ class DeviceEditorConsistencyTest {
                 compareEditor(editors.forBound(catalog.bind(entry.id, channel)), editor)
             }
         }
-        assertEquals(if (channel == ReleaseChannel.RELEASE) 29 else 30, visible)
+        assertEquals(catalog.entries.count { ChannelPolicy.allows(it.stage, channel) }, visible)
         for (id in listOf("fiio-ka15", "fosi-audio-ds3")) {
             path = "$channel $id UAC1"
             val alt = catalog.record(id).transports.single().altIds.single()
@@ -60,7 +61,7 @@ class DeviceEditorConsistencyTest {
         val bt = retro.record.transports.single { it.kind == TransportKind.BT_RFCOMM }
         val bluetooth = assertIs<EndpointBinding>(retro).onEndpoint(UnitIdentity(retro.record.id, "bt-rfcomm"), bt, null)
         compareEditor(editors.forBound(bluetooth, "bt-rfcomm"), editors.forRecord(retro.record, "bt-rfcomm"))
-        println("$channel 30 records ($visible visible), 3 variants, ${differences.size} differences")
+        println("$channel ${catalog.entries.size} records ($visible visible), 3 variants, ${differences.size} differences")
         assertTrue(differences.isEmpty(), differences.joinToString("\n"))
     }
 
@@ -80,10 +81,19 @@ class DeviceEditorConsistencyTest {
         val simple = Profile("test", "test", bands = listOf(peak), preampDb = -2.0, createdAt = 0, updatedAt = 0)
         assertTrue(ApoText.fileText(simple, editor).isNotBlank(), path)
         assertNull(editor.trimmed(simple, 1))
+        // MAX VOLUME follows the record: a WalkPlay DAC whose preamp is measured and that has no VOLUME of its own.
+        val record = editor.record
+        val offered = record.family == FamilyId.WALKPLAY && record.settings.none { it.id == "volume" } &&
+            record.peq.stored.preamp?.origin == LimitOrigin.MEASURED
+        assertEquals(offered, editor.takesVolumeTrim, "$path MAX VOLUME")
         if (editor.takesVolumeTrim) {
-            assertEquals(-9.0, assertNotNull(editor.trimmed(simple, -7)).preampDb)
+            val step = editor.trimStep
+            assertEquals(step, editor.volumeRow().step, path)
+            assertEquals(-10.0, assertNotNull(editor.trimmed(simple, -8)).preampDb)
             assertEquals(editor.preampMin, assertNotNull(editor.trimmed(simple, -30)).preampDb)
-        } else assertNull(editor.trimmed(simple, -7))
+            // a cut off the DAC's grid is refused, never rounded
+            if (step > 1) assertNull(editor.trimmed(simple, -7)) else assertEquals(-9.0, assertNotNull(editor.trimmed(simple, -7)).preampDb)
+        } else assertNull(editor.trimmed(simple, -8))
         val high = peak.copy(id = "s", type = FilterType.HIGH_SHELF, gainDb = 2.0, q = 0.7)
         val bad = high.copy(freqHz = 0.0, gainDb = 50.0, q = 32.0)
         for (db in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
@@ -104,11 +114,13 @@ class DeviceEditorConsistencyTest {
                     same("$tag fits", projected.preampFits(bands, db), editor.preampFits(bands, db))
                     same("$tag refusal", projected.preampRefusal(bands, db), editor.preampRefusal(bands, db))
                 }
-                if (projected.takesVolumeTrim) for (cut in listOf(-30, -7, -1)) {
+                if (projected.takesVolumeTrim) for (cut in listOf(-30, -8, -7, -1)) {
                     val expected = projected.trimmed(p, cut)
                     expected?.let {
                         val register = requireNotNull(it.preampDb) + editor.shelfOffset(bands)
                         assertTrue(register in editor.preampMin..0.0)
+                        // on the DAC's grid; the shelf offset is added in doubles
+                        assertTrue(abs(register / editor.trimStep - round(register / editor.trimStep)) < 1e-6, "$path $register")
                     }
                     same("$tag trim $cut", expected, editor.trimmed(p, cut))
                 }

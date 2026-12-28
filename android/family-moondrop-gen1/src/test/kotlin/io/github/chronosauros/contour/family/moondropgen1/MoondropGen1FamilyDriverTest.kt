@@ -118,7 +118,7 @@ class MoondropGen1FamilyDriverTest {
         val ready = assertIs<WritePlan.Ready>(old.session.planWrite(profile, custom, current))
         val expected = assertNotNull(ready.plannedDeparture)
         assertEquals(ExpectedState(0, ready.fingerprint), expected.expected)
-        assertEquals(15000, expected.withinMs)
+        assertEquals(45000, expected.withinMs)
         assertEquals(setOf(0x35D8 to 0x1499), expected.returnsAs.single().usbIds)
         assertEquals(9, old.session.asPlayed(ready, 48000).size)
         assertFailsWith<IllegalArgumentException> { old.session.asPlayed(ready, 32000) }

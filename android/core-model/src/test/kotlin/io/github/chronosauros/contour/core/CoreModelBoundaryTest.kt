@@ -14,6 +14,6 @@ class CoreModelBoundaryTest {
         val library = assertIs<LibraryRead.Library>(LibraryFile.decode(text))
         val restored = library.entries.single().profile
         assertEquals(profile, restored)
-        assertEquals(-4.0, restored.effectivePreampDb(ShelfForm.SLOPE))
+        assertEquals(-4.0, restored.effectivePreampDb(DacDsp(ShelfForm.SLOPE)))
     }
 }

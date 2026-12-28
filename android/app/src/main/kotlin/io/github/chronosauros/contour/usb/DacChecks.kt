@@ -49,7 +49,7 @@ class DacCheck internal constructor(val id: String) {
         /** The person refused the USB permission: TRY AGAIN asks again. */
         data object Refused : State
         /** Nothing could be read at all (the device is gone, it could not be opened). */
-        data object Failed : State
+        data class Failed(val checkMicAccess: Boolean = false) : State
     }
 
     var state: State by mutableStateOf(State.Idle)
@@ -144,7 +144,8 @@ object DacChecks {
                 check.restoreOwed = owed
                 check.state = when (r) {
                     ChipResult.Refused -> DacCheck.State.Refused
-                    ChipResult.Failed -> DacCheck.State.Failed
+                    ChipResult.Failed -> DacCheck.State.Failed()
+                    ChipResult.CheckMicAccess -> DacCheck.State.Failed(checkMicAccess = true)
                     is ChipResult.Done -> {
                         if (check.readPath != null) check.readPath = r.readPath ?: dac.key
                         DacCheck.State.Read(r.outcome, r.restoreOwed)
@@ -168,7 +169,7 @@ object DacChecks {
             if (s.restoreOwed || UnknownTest.offer(s.outcome.read, s.outcome.plan, dac.name, dac.pid) != null) return
             val path = check.readPath
             if (path == null || check.sheetKey != dac.key) {
-                check.state = DacCheck.State.Failed
+                check.state = DacCheck.State.Failed()
                 return
             }
             readDac = dac.copy(key = path)
@@ -189,7 +190,7 @@ object DacChecks {
             synchronized(check) {
                 check.state = when (run) {
                     TestRun.Refused -> DacCheck.State.Refused
-                    TestRun.Failed -> DacCheck.State.Failed
+                    TestRun.Failed -> DacCheck.State.Failed()
                     is TestRun.Done -> {
                         val fresh = run.fresh
                         val slot = run.outcome.foundSlot

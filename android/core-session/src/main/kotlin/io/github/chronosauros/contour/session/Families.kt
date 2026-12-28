@@ -113,6 +113,7 @@ object Families {
             }
             is KtBoundDevice -> device.forUnit(unit)
             is WalkPlayBoundDevice -> device.forUsb(usb.vid, usb.pid, product, serial)
+            is CayinRu3BoundDevice -> device.forUsb(usb.vid, usb.pid, product, serial)
             is MoondropBoundDevice -> device.forUsb(usb.vid, usb.pid, product, serial)
             is Gen1BoundDevice -> device.forUsb(usb.vid, usb.pid, product, serial)
             else -> error("Missing endpoint binding")
@@ -191,11 +192,14 @@ object Families {
         val editorModel = model?.copy(caps = model.caps.copy(name = caps.name, types = caps.types),
             preampMin = min.toInt(), preampMaxDb = max.toInt())
         val rules = editorModel?.let(::registerRules)
+        // MAX VOLUME is a cut sent in the preamp frame: the DAC needs a preamp Contour writes, its law proved by a measurement, and no VOLUME of its own.
+        val volumeTrim = editorModel != null && !userAdded && !editorModel.readOnly && record.settings.none { it.id == "volume" } &&
+            record.peq.stored.preamp?.origin == LimitOrigin.MEASURED
         return DeviceEditorSpec(record, routeId, caps, min, max,
-            device !is KtBoundDevice && device !is Gen1BoundDevice,
+            device !is KtBoundDevice && device !is Gen1BoundDevice && device !is CayinRu3BoundDevice,
             if (device is MoondropBoundDevice) "PRE GAIN" else "PREAMP",
             device is FosiBoundDevice || (f?.userSlots?.size ?: 0) > 1,
-            f?.nameLength ?: 0, model?.ram == true, rows(device, ui, review),
+            f?.nameLength ?: 0, volumeTrim, rows(device, ui, review),
             DacSettings.infoFor(ui.info).map { EditorInfo(it.id, it.format) }, ui.preview, ui.slug,
             resetPolicy(device, channel), { id, value -> (device as? FosiBoundDevice)?.switchesOff(id, value) },
             if (device is Gen1BoundDevice) { q -> Gen1Codec.acceptsQ(device, q) } else null, rules) { p ->
@@ -214,9 +218,10 @@ object Families {
             else {
                 val mini = (device as? MoondropBoundDevice)?.freedspMini == true
                 fun codec(gain: Double?) = when (device) {
-                    is MoondropBoundDevice -> if (mini) FreeDspMiniCodec.issues(device, p.bands)
+                    is MoondropBoundDevice -> if (mini) FreeDspMiniCodec.issues(device, FreeDspMiniCodec.outgoing(p.bands), gain)
                         else MoondropCodec.planFor(device, p.bands, gain).issues
                     is KtBoundDevice -> KtCodec.issues(device, p.copy(preampDb = 0.0))
+                    is CayinRu3BoundDevice -> CayinRu3.issues(device, p.bands)
                     is Gen1BoundDevice -> Gen1Codec.issues(device, p.bands)
                     is FosiBoundDevice -> FosiCodec.issues(device, p.bands)
                     else -> runCatching {
@@ -224,7 +229,7 @@ object Families {
                     }.exceptionOrNull()?.let { listOf(it.message ?: "Unrepresentable EQ") }.orEmpty()
                 }
                 nativeIssues(p, ::codec, { i, b ->
-                    val unsafe = b.exceedsShelfCeiling(caps.shelfForm) || mini && FreeDspMiniCodec.bandWrite(i, b).let {
+                    val unsafe = b.exceedsShelfCeiling(caps.shelfForm) || mini && FreeDspMiniCodec.bandWrite(i, FreeDspMiniCodec.outgoing(listOf(b)).bands[0]).let {
                         b.copy(q = it.qQ8 / 256.0, gainDb = it.gainQ8 / 256.0).exceedsShelfCeiling(caps.shelfForm)
                     }
                     if (unsafe) SendBlocked.band(caps.name, i + 1, b.type) else null
@@ -237,19 +242,22 @@ object Families {
 
     private fun registerRules(model: WalkPlayModelSpec): RegisterPreamp {
         val shelf = !model.experimental
-        fun auto(bands: List<Band>) = Preamp.auto(if (shelf) WalkPlayPlanner.deviceBands(bands) else bands, model.caps.shelfForm)
+        fun auto(bands: List<Band>) = model.autoRegister(bands)
         return RegisterPreamp(model.preampMin, model.preampMaxDb, shelf, shelf && (model.added || model.id == "echo-a"),
-            { if (shelf) WalkPlayPlanner.highShelfGainSum(it) else 0.0 },
+            { bands, db -> model.outgoing(bands, db).levelDb },
             ::auto, { bands ->
                 val active = bands.filter { it.enabled }
                 runCatching {
                     if (model.autoInsideEq) EmberHeadroom.refusal(active, model.caps)
                     else auto(active).takeIf { it < model.preampMin }?.let { SendBlocked.auto(it, model.preampMin) }
+                        ?: model.ownCut?.let { OwnCutHeadroom.refusal(active, model) }
                 }.getOrNull()
             }, { p -> (WalkPlayPlanner(model).plan(p.bands, p.preampDb) as? WalkPlayPlan.Ready)?.preampDb },
-            if (model.autoInsideEq) { bands ->
-                runCatching { EmberHeadroom.auto(bands.filter { it.enabled }, model.caps).levelDb }.getOrNull()
-            } else null)
+            if (model.autoInsideEq) { bands, db ->
+                runCatching { EmberHeadroom.send(bands.filter { it.enabled }, db, model.caps).levelDb }.getOrNull()
+            } else if (model.ownCut != null) { bands, db ->
+                runCatching { OwnCutHeadroom.shownDb(bands.filter { it.enabled }, db, model) }.getOrNull()
+            } else null, model.preampStep)
     }
 
     private fun limits(device: BoundDevice, f: FiioConfig?): DeviceCapabilities {
@@ -275,7 +283,8 @@ object Families {
             f?.shelfQScale ?: d?.shelfQScale ?: r.peq.wireEncoding.shelfQScale?.value ?: 1.0,
             f?.peakQScale ?: 1.0, d?.coefficientRateHz ?: Q30Biquad.DESIGN_FS, shelf,
             d?.wrapQ30 ?: false, d?.shelfGainScale ?: 1.0, d?.qShelfFallback ?: false, d?.qHighShelfFallback ?: false,
-            f?.shelfQMaxOverride ?: d?.shelfQMaxOverride?.takeIf { it != d.qMax / d.shelfQScale })
+            f?.shelfQMaxOverride ?: d?.shelfQMaxOverride?.takeIf { it != d.qMax / d.shelfQScale },
+            r.peq.acoustic.curveRateHz?.value ?: Dsp.FS, f?.peakQLimit)
     }
 
     private fun rows(device: BoundDevice, ui: CatalogPresentation, review: Boolean): List<EditorSetting> {
@@ -291,6 +300,7 @@ object Families {
             EditorSetting(id, label, EditorKind.TOGGLE, listOf("OFF", "ON"), group = group)
 
         return when (device) {
+            is CayinRu3BoundDevice -> emptyList()
             is FiioBoundDevice -> device.config.settings.map { bound ->
                 val row = bound.copy(reconnectsAfterWrite = settings.getValue(bound.id).reconnectsAfterWrite)
                 val placement = ui.placements[row.id]
@@ -315,7 +325,9 @@ object Families {
                     device.presetLabels.entries.sortedBy { it.key }.map { it.value.uppercase() },
                     inlineChoice = ui.inline, writeVerified = device.writeOn, writeEnabled = device.writeOn || review))
             is KtBoundDevice -> buildList {
-                if ("eq-switch" in settings) add(toggle("eq-switch", "EQ").available(verified = device.globalGainUserSteps != null))
+                // Nobody has tried the switch alone on a KT0231H: outside a review build its row shows the state and offers no tap.
+                val switchTried = device.globalGainUserSteps != null
+                if ("eq-switch" in settings) add(toggle("eq-switch", "EQ").available(switchTried || review, switchTried))
                 device.globalGainUserSteps?.let { steps ->
                     add(EditorSetting("global-gain", "GLOBAL GAIN", EditorKind.LEVEL,
                         min = steps.first, max = steps.last, unit = "dB", group = 1, valueText = {

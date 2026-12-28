@@ -14,6 +14,10 @@ providers.gradleProperty("contour.buildRoot").orNull?.let { layout.buildDirector
 //   mac-build.sh <android dir> contour-cn-preview :app:assemblePerf -Pcontour.cnPreview=true
 val cnPreview = providers.gradleProperty("contour.cnPreview").orNull == "true"
 
+// A second perf build beside another session's on the same phone: -Pcontour.perfName=airlink installs as io.github.chronosauros.contour.airlink.perf, "Contour airlink".
+// dac-lab reaches it with CONTOUR_LAB_PACKAGE set to that package.
+val perfName = providers.gradleProperty("contour.perfName").orNull?.also { require(it.matches(Regex("[a-z][a-z0-9]*"))) { "contour.perfName: small letters and digits" } }
+
 // The Chinese edition's own fix number on top of the stable version: a fix of the cn edition alone (translation, a cn-only bug) ships as
 // versionCode = stable x 100 + CN_FIX and versionName <stable>-cn.<CN_FIX>; back to 0 with every new stable version.
 val CN_FIX = 0
@@ -38,8 +42,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // v0.2 (versionCode 2) is on the Pixel; `install -r` refuses a lower code, and keeps the data only on update.
-        versionCode = 88
-        versionName = "2.0.0" // literal: F-Droid reads it for update checks
+        versionCode = 92
+        versionName = "2.0.3" // literal: F-Droid reads it for update checks
     }
 
     signingConfigs {
@@ -72,9 +76,9 @@ android {
         create("perf") {
             initWith(getByName("release"))
             buildConfigField("String", "CHANNEL", "\"REVIEW\"")
-            applicationIdSuffix = if (cnPreview) ".cn.perf" else ".perf"
+            applicationIdSuffix = if (cnPreview) ".cn.perf" else perfName?.let { ".$it.perf" } ?: ".perf"
             versionNameSuffix = if (cnPreview) "-cn-perf" else "-perf"
-            manifestPlaceholders["perfLabel"] = if (cnPreview) "Contour CN Private" else "Contour Private"
+            manifestPlaceholders["perfLabel"] = if (cnPreview) "Contour CN Private" else perfName?.let { "Contour $it" } ?: "Contour Private"
             // release renames (proguard-rules.pro); the review build keeps the source names
             proguardFile("proguard-perf.pro")
             signingConfig = signingConfigs.getByName("debug")
@@ -306,15 +310,22 @@ val testUsbDeviceFilter = tasks.register<GenerateUsbDeviceFilter>("testUsbDevice
         val (stable, beta, review) = rows
         val ids = "vendor-id=\"12722\" product-id=\"4402\""
         val pj3 = """<usb-device $ids product-name="KT0231H HIFI Audio" />"""
-        check(stable.size == 34 && stable.none { ids in it })
-        check(beta.size == 35 && beta.single { ids in it } == pj3 && beta - pj3 == stable)
+        // The stable rows themselves are pinned by the device_filter section of fixtures/identity.lock.
+        check(stable.single { ids in it } == pj3)
+        check(beta.containsAll(stable))
         check(review.containsAll(beta))
-        logger.lifecycle("USB stable PASS: ${stable.size}, no PJ3")
-        logger.lifecycle("USB beta PASS: ${beta.size}, $pj3")
+        logger.lifecycle("USB stable and beta PASS: ${stable.size} and ${beta.size}, $pj3")
         logger.lifecycle("USB review PASS: ${review.size}, includes beta")
     }
 }
 tasks.withType<Test>().configureEach { if (name == "testDebugUnitTest") dependsOn(testUsbDeviceFilter) }
+// DacDeskTest for one record: -Pdac=<id>.
+val deskDac = providers.gradleProperty("dac").orNull.orEmpty()
+tasks.withType<Test>().configureEach {
+    inputs.property("dac", deskDac)
+    systemProperty("contour.dac", deskDac)
+    inputs.files(fileTree(rootProject.projectDir.parentFile.resolve("devices")) { include("*.json") }).withPathSensitivity(PathSensitivity.RELATIVE)
+}
 
 apply(from = "../gradle/catalog-compiler.gradle.kts")
 val compileDeviceCatalog = tasks.named("compileDeviceCatalog")

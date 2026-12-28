@@ -102,7 +102,7 @@ internal class AppSessionWiringTest : AppSessionFixture() {
     @Test fun slotAndSettingsRebootVerifyOnce() = wiring {
         start("ds3")
         val first = assertNotNull(device.connected)
-        val slot = device.pickerSlots.first()
+        val slot = 7
         device.editor.tapSlot(slot, first.epoch - 1)
         flush()
         assertEquals(0, sends)

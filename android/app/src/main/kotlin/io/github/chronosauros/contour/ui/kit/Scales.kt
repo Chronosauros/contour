@@ -115,9 +115,9 @@ class Scale(
             0.1, 10.0, log = true, quantum = 0.01,
             labels = listOf(0.1 to "0.1", 0.3 to "0.3", 1.0 to "1", 3.0 to "3", 10.0 to "10"),
             ticks = listOf(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0),
-            stepMarks = doubleArrayOf(0.5, 0.71, 1.0, 1.41, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0),
+            stepMarks = doubleArrayOf(0.5, 0.7, 1.0, 1.41, 2.0, 3.0, 4.0, 6.0, 8.0, 10.0),
             strongMarks = doubleArrayOf(0.1, 0.3, 1.0, 3.0, 10.0),
-            reset = 0.71,
+            reset = 0.7,
         )
     }
 }

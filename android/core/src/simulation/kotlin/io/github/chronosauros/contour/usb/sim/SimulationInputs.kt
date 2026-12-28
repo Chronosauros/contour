@@ -19,10 +19,12 @@ fun BoundDevice.factoryBank(): Array<IntArray> {
     }
 }
 
+/** The preamp register and the band replies of a simulated DAC that holds [profile]. */
 fun BoundDevice.initialBank(profile: Profile, slot: Int, length: Int): Pair<Int, List<ByteArray>> {
     val model = (this as WalkPlayBoundDevice).model
     val plan = WalkPlayPlanner(model).plan(profile.bands, profile.preampDb) as? WalkPlayPlan.Ready
-    return (plan?.preampDb ?: 0) to (plan?.bands ?: model.flat).map {
+    val register = ((plan?.preampDb ?: 0) * model.preampScale).toInt() + model.lift((plan?.bands ?: model.flat).map { it.registers() })
+    return register to (plan?.bands ?: model.flat).map {
         WalkPlayWire.bandWriteReport(it, slot, length).also { frame ->
             frame[1] = WalkPlayWire.READ.toByte()
             frame[3] = 0

@@ -12,7 +12,7 @@ class TuneStateTest {
     private val custom = factory.copy(slotPicker = false, destinationSlot = 0)
     private val edited = TunePlayback(user, matchesRead = false, chosenMatches = false, busy = false)
     private val playing = edited.copy(matchesRead = true, chosenMatches = true)
-    private val ready = SendStatus(verifyingSave = false, sending = false, transferring = false,
+    private val ready = SendStatus(verifyingSave = false, sending = false, transferring = false, reading = false,
         scanning = false, hasRead = true, failed = false, viaBluetooth = false, preset = null)
     private val permission = edited.copy(target = custom.copy(link = Link.NEEDS_PERMISSION))
     private val issues = listOf("gain", "bands")
@@ -28,6 +28,8 @@ class TuneStateTest {
             Case(playing, ready.copy(verifyingSave = true), Saving, WAIT),
             Case(edited, ready.copy(sending = true), Saving, WAIT),
             Case(permission, ready.copy(transferring = true), Saving, WAIT),
+            Case(permission, ready.copy(transferring = true, reading = true), Reading, WAIT),
+            Case(edited, ready.copy(sending = true, transferring = true, reading = true), Saving, WAIT),
             Case(permission, ready.copy(hasRead = false), TapToConnect, CONNECT),
             Case(edited.copy(target = custom.copy(link = Link.NO_DAC)), ready.copy(hasRead = false), NoDac, CONNECT),
             Case(edited.copy(target = factory.copy(readOnly = true)), preset, ReadOnly(issues), REJECT, issues),
@@ -85,7 +87,28 @@ class TuneStateTest {
         assertEquals("EQ", playing.title("EQ", null, "Opened"))
         assertEquals("Opened", edited.title("EQ", "Local", "Opened"))
         assertTrue(playing.copy(busy = true).onDac)
-        assertEquals(Send, tuneButton(playing, ready.copy(scanning = true), emptyList()))
+        // The EQ is on the DAC, but the button must not say that it is safe to unplug.
+        assertEquals(OnDac(viaBluetooth = false, away = true), tuneButton(playing, ready.copy(scanning = true), emptyList()))
+    }
+
+    @Test fun aPlayingPresetNeverColoursTheDestinationOrAsksToUnplug() {
+        // The pill marks the remembered USER slot while a factory preset with the same curve plays.
+        val away = edited.copy(target = user.copy(playingSlot = null, playingPreset = 0), matchesRead = true)
+        assertFalse(away.highlightSlot)
+        assertTrue(away.onDac)
+        assertEquals(Send, tuneButton(away, ready, emptyList()))
+        // The pill on the preset itself: no destination, and the curve it shows is highlighted.
+        val on = edited.copy(target = factory.copy(playingPreset = 0, chosenSlot = 0),
+            matchesRead = true, chosenMatches = true)
+        assertTrue(on.highlightSlot)
+        assertEquals(ChooseSlot, tuneButton(on, ready, emptyList()))
+    }
+
+    @Test fun aReadOnlyDacShowsTheReasonOnlyWhenUac2WouldEndIt() {
+        val readOnly = custom.copy(readOnly = true)
+        assertFalse(readOnly.showIssue)
+        assertTrue(readOnly.copy(needsUac2 = true).showIssue)
+        assertFalse(readOnly.copy(needsUac2 = true, link = Link.NO_DAC).showIssue)
     }
 
     @Test fun publishedPresetCanMatchWithoutAUserSlotAndItsNameAloneIsInsufficient() {

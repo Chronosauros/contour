@@ -85,11 +85,12 @@ class PendingWriteJournalTest {
         f.show()
         f.show(endpoint)
         assertIs<VerificationResult.Verified>(ticket.awaitVerification())
-        val count = link.tx.size
+        fun writes() = link.tx.count { it.second != 0x52 }
+        val count = writes()
         val source = curve.copy(bands = curve.bands + curve.bands.single().copy(id = "unused", enabled = false))
         assertIs<SendResult.SkippedIdentical>(f.send.send(source, f.slot, f.epoch, true))
         assertEquals(2, source.bands.size)
-        assertEquals(count, link.tx.size)
+        assertEquals(count, writes())
         assertNull(f.store.read())
     }
 

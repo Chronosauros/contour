@@ -73,6 +73,7 @@ import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.kit.DacFeel
 import io.github.chronosauros.contour.ui.kit.LiftGuard
 import io.github.chronosauros.contour.ui.kit.placeFill
+import io.github.chronosauros.contour.ui.kit.sliderFill
 import io.github.chronosauros.contour.ui.kit.sliderSign
 import io.github.chronosauros.contour.ui.kit.pressStart
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
@@ -266,7 +267,7 @@ internal fun DacScreen(device: AppSession, edits: DacEdits, top: Dp, bottom: Dp,
                         r != null -> Shown.VALUE
                         s.noteAsValue -> Shown.TEXT
                         device.settings.values[s.id]?.note != null -> Shown.NONE // answered without a number
-                        (device.snapshot != null) -> Shown.NO_REPLY
+                        (device.snapshot != null && !device.settings.unread) -> Shown.NO_REPLY
                         else -> Shown.PENDING
                     }
                 }
@@ -604,11 +605,10 @@ private fun OptionWell(s: EditorSetting, value: Int?, live: Boolean, enabled: Bo
                     contentAlignment = Alignment.Center,
                 ) {
                     val color = if (i == value) c.onAccent else c.text
-                    if (s.id == EditorSetting.GAME || s.id == EditorSetting.UPSAMPLING) {
-                        val option = if (s.id == EditorSetting.UPSAMPLING && i == 1) stringResource(R.string.ds3_on_no_eq) else CoreText.translate(context, label)
-                        BasicText(option, style = Type.segment.copy(color = color), maxLines = 1,
-                            autoSize = TextAutoSize.StepBased(minFontSize = Type.small.fontSize, maxFontSize = Type.segment.fontSize, stepSize = 1.sp))
-                    } else Text(CoreText.translate(context, label), style = Type.segment, color = color, maxLines = 1)
+                    val option = if (s.id == EditorSetting.UPSAMPLING && i == 1) stringResource(R.string.ds3_on_no_eq) else CoreText.translate(context, label)
+                    // A label wider than its pill (CONNECTION on the Air Link) steps down before it is clipped.
+                    BasicText(option, Modifier.padding(horizontal = 4.dp), style = Type.segment.copy(color = color), maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = Type.small.fontSize, maxFontSize = Type.segment.fontSize, stepSize = 0.5.sp))
                 }
             }
         }
@@ -705,7 +705,8 @@ private fun DacSlider(
                     raw += sign * dx.toDouble() * (max - min) / size.width.coerceAtLeast(1)
                     val pastEnd = raw < min || raw > max
                     raw = raw.coerceIn(min.toDouble(), max.toDouble())
-                    val next = raw.roundToInt()
+                    // only the values the row has: MAX VOLUME moves 2 dB at a time on a DAC that plays only multiples of 2 dB
+                    val next = (min + ((raw - min) / s.step).roundToInt() * s.step).coerceAtMost(max)
                     if (next != guard.lastValue) move.value(next)
                     guard.move(ch.uptimeMillis, ch.position, next)
                     speed = 0.6f * speed + 0.4f * (abs(dx) / density / (ch.uptimeMillis - ch.previousUptimeMillis).coerceAtLeast(1L))
@@ -730,7 +731,7 @@ private fun DacSlider(
                         val pl = m.measure(Constraints.fixed(w, h))
                         layout(cs.maxWidth, h) { if (w > 0) pl.place(if (signed < 0) half - w else half, 0) }
                     } else {
-                        val w = (h + (cs.maxWidth - h) * pos).roundToInt().coerceIn(h, cs.maxWidth)
+                        val w = sliderFill(h, cs.maxWidth, pos)
                         val pl = m.measure(Constraints.fixed(w, h))
                         layout(cs.maxWidth, h) { placeFill(pl) } // from the low end whatever the layout direction
                     }

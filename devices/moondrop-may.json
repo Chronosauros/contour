@@ -138,7 +138,7 @@
   ],
   "persistence": {"writeMode": "save_disconnects"},
   "ab": {"ramWrite": "unknown", "mode": "none"},
-  "timing": {"minWriteGapMs": 6, "afterSaveMs": 10, "returnWithinMs": 15000},
+  "timing": {"minWriteGapMs": 6, "afterSaveMs": 10, "returnWithinMs": 45000},
   "bench": {
     "replyWaitMs": {"value": 12, "origin": "unverified_template", "evidence": "Historical MAY host delay from Contour 1.9.12 (85), 3f7771f3, pacing.replyWaitMs. No bench run."},
     "reconnectGoneWaitMs": {"value": 3000, "origin": "unverified_template", "evidence": "Historical MAY host timeout from Contour 1.9.12 (85), 3f7771f3, pacing.reconnectGoneWaitMs. No bench run."},

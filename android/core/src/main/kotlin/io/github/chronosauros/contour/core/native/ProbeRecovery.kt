@@ -46,6 +46,8 @@ internal object ProbeRecovery {
         var readbackMatch: Boolean? = null
         var restoredMatch: Boolean? = null
         var testFrame: ByteArray? = null
+        var readBack: ByteArray? = null
+        var restored: ByteArray? = null
         var restoreFrame: ByteArray? = null
 
         var savedJson: String? = null
@@ -70,7 +72,7 @@ internal object ProbeRecovery {
             }
         }
 
-        fun currentSlot(): Int? = when (plan.family) {
+        fun currentSlot(): Int? = if (plan.row === UnknownProbe.ru3) ProbeCayinRu3.mode(link) else when (plan.family) {
             UnknownProbe.Family.FIIO -> link.ask("SLOT", link.fiio.querySlot().payload(), UnknownRead.fiioReply(FiioCodec.SLOT, 1))?.let { UnknownRead.u(it[6]) }
             UnknownProbe.Family.WALKPLAY -> if (plan.vid == UnknownProbe.VID_MOONDROP) {
                 link.ask("SLOT", UnknownRead.wp(WalkPlay.READ, MoondropCodec.CMD_EQ_ACTIVE, 0)) { d -> d.size >= 4 && UnknownRead.u(d[0]) == WalkPlay.READ && UnknownRead.u(d[1]) == MoondropCodec.CMD_EQ_ACTIVE && UnknownRead.u(d[2]) == 0 }
@@ -84,6 +86,11 @@ internal object ProbeRecovery {
             val b = requireNotNull(backup)
             if (snowsky) return // the slot is checked right after the select that named it, never after a band query
             when {
+                // bank 9 is addressed by its number, but the test and the put-back run only while it is the one that plays
+                plan.row === UnknownProbe.ru3 -> {
+                    val s = currentSlot()
+                    if (s != ProbeBandTest.slotOf(b)) throw IllegalStateException("slot-drift: the RU3 mode is $s, expected ${ProbeBandTest.slotOf(b)}")
+                }
                 plan.family == UnknownProbe.Family.FIIO -> {
                     val s = currentSlot()
                     if (s != ProbeBandTest.slotOf(b) || !UnknownWriteTable.fiioSlotWritable(s ?: -1)) throw IllegalStateException("slot-drift: FiiO active slot is $s, expected writable backup slot ${ProbeBandTest.slotOf(b)}")
@@ -107,9 +114,12 @@ internal object ProbeRecovery {
             val fiio = plan.family == UnknownProbe.Family.FIIO
             var match = false
             var attempt = 0
-            while (attempt < MAX_RESTORE_TRIES && !match) {
+            // an RU3 is never sent a write twice: a put-back it did not take waits for the next attach
+            val tries = if (plan.row === UnknownProbe.ru3) 1 else MAX_RESTORE_TRIES
+            while (attempt < tries && !match) {
                 send(ProbeBandTest.restoreWrites(link, b))
                 val read = ProbeBandTest.readBand0(link, plan.family, plan.vid)
+                restored = (read as? ProbeBandTest.WpBand0)?.raw ?: (read as? ProbeBandTest.Ru3Band0)?.body
                 attempt++
                 if (ProbeBandTest.matches(read, expected, false)) { match = true; break }
                 // The Tiny raises the stored Q by 0.01 on every write (3.67, 3.68, 3.69 in RAM; the flash is untouched): when the read-back differs in nothing but that Q, the restore is written ONCE more with the
@@ -218,7 +228,7 @@ internal object ProbeRecovery {
                 reason = ProbeBandTest.baselineRefusal(backup, s.link)
                 if (reason != null) break
                 s.backup = backup
-                s.ctx = ctxOf(plan, ProbeBandTest.slotOf(backup) ?: 0, s.ctx.selectable)
+                s.ctx = ctxOf(plan, ProbeBandTest.slotOf(backup) ?: 0, s.ctx.selectable, backup)
                 plan.writeContext = s.ctx
                 s.persist()
                 onStep(Step.BACKUP_SAVED)
@@ -229,7 +239,9 @@ internal object ProbeRecovery {
                 s.wrote = true
                 s.send(writes)
                 val expected = ProbeBandTest.expectedTest(backup, s.testFrame)
-                s.readbackMatch = ProbeBandTest.matches(ProbeBandTest.readBand0(s.link, plan.family, plan.vid), expected, plan.family == UnknownProbe.Family.FIIO)
+                val observed = ProbeBandTest.readBand0(s.link, plan.family, plan.vid)
+                s.readBack = (observed as? ProbeBandTest.WpBand0)?.raw ?: (observed as? ProbeBandTest.Ru3Band0)?.body
+                s.readbackMatch = ProbeBandTest.matches(observed, expected, plan.family == UnknownProbe.Family.FIIO)
                 onStep(Step.TEST_SENT)
             } while (false)
         } catch (e: Exception) {
@@ -266,7 +278,44 @@ internal object ProbeRecovery {
         }
         return Outcome(status, s.readbackMatch, s.restoredMatch, error ?: reason, kept, s.originalSlot.takeIf { s.snowsky }).also {
             if (!s.wrote) it.noWriteReason = reason ?: s.preWriteFailure
+            val wp = s.backup as? UnknownRead.WalkPlayBackup
+            val ru3 = s.backup as? UnknownRead.Ru3Backup
+            if (ru3 != null && s.wrote) {
+                it.comparison = ProbeCayinRu3.comparison(ru3, s.testFrame, s.readBack, s.restoreFrame, s.restored)
+            } else if (wp != null && wp.vid == 0x3302 && s.wrote) {
+                val before = wp.bands.singleOrNull { b -> b.first == 0 }?.second
+                it.comparison = mapOf("before" to before, "test" to s.testFrame, "back" to s.readBack,
+                    "restore" to s.restoreFrame, "restored" to s.restored).mapNotNull { (k, bytes) ->
+                    val size = if (k == "test" || k == "restore") 37 else 36
+                    bytes?.takeIf { b -> b.size >= size }?.let { b -> k to b.copyOfRange(0, size).toHexString() }
+                }.toMap()
+            } else if (s.wrote) it.comparison = bandFrames(plan, s.link.frames)
         }
+    }
+
+    /**
+     * Band 0 of a KT Micro or FiiO test as it crossed the link: the last read before the write, the write, its read-back, the last restore and the read after it.
+     * KT keeps the band in two registers, so a step is both ten-byte frames in register order. A FiiO frame has 16 bytes. A step that lacks a frame is left out.
+     */
+    private fun bandFrames(plan: UnknownProbe.Plan, frames: List<UnknownRead.Frame>): Map<String, String> {
+        val (names, read, size) = when (plan.family) {
+            UnknownProbe.Family.KT_MICRO -> Triple(plan.ktBand0.toList().map { hexWord(it) }, "REG_", 10)
+            UnknownProbe.Family.FIIO -> Triple(listOf("BAND0"), "", 16)
+            else -> return emptyMap()
+        }
+        val test = frames.indexOfFirst { it.op.startsWith("WRITE_") }.takeIf { it >= 0 } ?: return emptyMap()
+        val restore = frames.indexOfFirst { it.op.startsWith("RESTORE_") }.takeIf { it >= 0 } ?: frames.size
+        fun step(part: List<UnknownRead.Frame>, prefix: String, bytes: (UnknownRead.Frame) -> ByteArray?): String? =
+            names.map { name -> part.lastOrNull { it.op == prefix + name }?.let(bytes)?.takeIf { it.size >= size } ?: return null }
+                .joinToString("") { it.copyOf(size).toHexString() }
+        val after = frames.drop(restore)
+        return listOf(
+            "before" to step(frames.take(test), read) { it.rx },
+            "test" to step(frames.subList(test, restore), "WRITE_") { it.tx },
+            "back" to step(frames.subList(test, restore), read) { it.rx },
+            "restore" to step(after, "RESTORE_") { it.tx },
+            "restored" to step(after.drop(after.indexOfLast { it.op.startsWith("RESTORE_") } + 1), read) { it.rx },
+        ).mapNotNull { (key, hex) -> hex?.let { key to it } }.toMap()
     }
 
     fun restorePending(plan: UnknownProbe.Plan, port: ProbePort, store: BackupStore, productName: String?, pid: Int, onStep: (Step) -> Unit = {}): Boolean {
@@ -298,7 +347,7 @@ internal object ProbeRecovery {
                 val now = UnknownRead.readLink(s.link, true)
                 if (!now.slotStale || !bankComplete(now) || !sameBank(saved.discoveryBank, now.backup as UnknownRead.FiioBackup)) return false
             }
-            s.ctx = ctxOf(plan, b?.let { ProbeBandTest.slotOf(it) } ?: 0, selectable)
+            s.ctx = ctxOf(plan, b?.let { ProbeBandTest.slotOf(it) } ?: 0, selectable, b)
             plan.writeContext = s.ctx
             var restored = true
             if (b != null) {

@@ -7,9 +7,10 @@ import io.github.chronosauros.contour.family.walkplay.*
 enum class WalkCase(val id: String) {
     MICRO("crinear-protocol-micro"), MAX("crinear-protocol-max"), TRN("trn-black-pearl"),
     SPACE_2("tanchjim-space-ii"), EPZ_TP65("epz-tp65"), EMBER_01("aful-ember-01"),
-    SCHEME_15("truthear-keyx"), SCHEME_16("letshuoer-lc01"), SCHEME_18_SHELVES("nicehck-octave");
+    KEYX("truthear-keyx"), SCHEME_15("user-added:scheme-15"), SCHEME_16("letshuoer-lc01"), SCHEME_18_SHELVES("nicehck-octave");
 
-    val case get() = CatalogCase.get(id, if (this == SCHEME_18_SHELVES) ReleaseChannel.BETA else ReleaseChannel.RELEASE)
+    val case get() = if (this == SCHEME_15) CatalogCase.added(requireNotNull(AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, 0x3302, 0x4362, "Truthear KEYX", 8).runtimeRecord(emptySet(), "test")))
+        else CatalogCase.get(id, if (this == SCHEME_18_SHELVES) ReleaseChannel.BETA else ReleaseChannel.RELEASE)
     val model get() = requireNotNull(case.model)
     val caps get() = if (this == TRN) ProtocolTrn.CAPABILITIES else case.caps
     val addedTemplate get() = model.added
@@ -19,8 +20,8 @@ enum class WalkCase(val id: String) {
     /** The top of the device preamp the app takes: the record's, and on the Micro the vendor's +6 dB once [ProtocolMicro.microPositivePreampStored] is true (the Echo-A has its own flag, read through [io.github.chronosauros.contour.core.native.WalkPlayProfile.preampMaxDb]). */
     val preampMax: Int get() = if (this == MICRO) ProtocolMicro.PREAMP_MAX_EFFECTIVE_DB else model.preampMaxDb
 
-    /** Micro: HIGH SHELF gains its emulation folds into the preamp. Max has native shelves: none. */
-    fun shelfOffset(bands: List<Band>): Double = if (this == MICRO) ProtocolMicro.highShelfGainSum(bands) else 0.0
+    /** Micro: HIGH SHELF gains its emulation folds into the preamp. The others: those of the boosts that do not fit Q30 and go out as low shelves. */
+    fun shelfOffset(bands: List<Band>, preampDb: Double? = 0.0): Double = if (this == MICRO) ProtocolMicro.highShelfGainSum(bands) else spec().outgoing(bands, preampDb).levelDb
 
     /**
      * AUTO works inside the EQ on the AFUL EMBER-01 ([EmberHeadroom]): its preamp register sits behind the filters (dac-lab run 2026-12-04-aful-ember-01-18-mac-clip: a +9 dB peak clips from the same input level with the
@@ -36,7 +37,7 @@ enum class WalkCase(val id: String) {
         ProtocolMicro.devicePreamp(bands, preampDb)
     } else {
         require(preampDb == null || preampDb.isFinite())
-        (if (autoInsideEq) EmberHeadroom.send(bands.filter { it.enabled }, preampDb, caps.limits()).register else if (preampDb == null) Preamp.auto(bands, caps.shelfForm) else kotlin.math.floor(preampDb + 1e-6).toInt())
+        (if (autoInsideEq) EmberHeadroom.send(bands.filter { it.enabled }, preampDb, caps.limits()).register else if (preampDb == null) spec().autoRegister(bands) else kotlin.math.floor(preampDb + shelfOffset(bands, preampDb) + 1e-6).toInt())
             .coerceIn(preampMin, preampMax)
     }
 
@@ -46,12 +47,13 @@ enum class WalkCase(val id: String) {
      */
     fun preampFits(bands: List<Band>, preampDb: Double): Boolean = preampDb.isFinite() && (
         if (this == MICRO) ProtocolMicro.preampFits(bands, preampDb)
-        else kotlin.math.floor(preampDb + 1e-6) in preampMin.toDouble()..preampMax.toDouble())
+        else kotlin.math.floor(preampDb + shelfOffset(bands, preampDb) + 1e-6) in preampMin.toDouble()..preampMax.toDouble())
 
     /** Why [preampDb] does not fit with these [bands] (null when it does): the text of the send refusal. */
     fun preampRefusal(bands: List<Band>, preampDb: Double): String? = when {
         preampFits(bands, preampDb) -> null
         this == MICRO && preampDb.isFinite() -> ProtocolMicro.preampRefusal(bands, preampDb)
+        preampDb.isFinite() && shelfOffset(bands, preampDb) != 0.0 -> case.editor.preampRefusal(bands, preampDb)
         else -> "Preamp ${dbText(preampDb) { !preampFits(bands, it) }} dB outside $preampMin..$preampMax dB policy"
     }
 
@@ -75,10 +77,10 @@ enum class WalkCase(val id: String) {
         if (autoInsideEq) return emberAuto(bands)?.let { Preamp.floorTo(minOf(0.0, it.levelDb), 1.0) }
         val register = runCatching { devicePreamp(bands, null) }.getOrNull() ?: return null
         // The register tolerance (1e-6) applies before scaling to tenths: m + hs + 1e-6 >= register.
-        val first = kotlin.math.ceil((register - shelfOffset(bands) - 1e-6) * 10).toLong()
+        val first = kotlin.math.ceil((register - shelfOffset(bands, null) - 1e-6) * 10).toLong()
         for (n in first..first + 3) {
             val m = n / 10.0
-            if (kotlin.math.floor(m + shelfOffset(bands) + 1e-6).toInt() == register) return m
+            if (kotlin.math.floor(m + shelfOffset(bands, null) + 1e-6).toInt() == register) return m
         }
         return null
     }
@@ -87,7 +89,7 @@ enum class WalkCase(val id: String) {
     fun autoRefusal(bands: List<Band>): String? {
         if (this == MICRO) return ProtocolMicro.autoRefusal(bands)
         if (autoInsideEq) return runCatching { EmberHeadroom.refusal(bands.filter { it.enabled }, caps.limits()) }.getOrNull()
-        val needed = runCatching { Preamp.auto(bands.filter { it.enabled }, caps.shelfForm) }.getOrNull() ?: return null
+        val needed = runCatching { spec().autoRegister(bands.filter { it.enabled }) }.getOrNull() ?: return null
         return if (needed < preampMin) SendBlocked.auto(needed, preampMin) else null
     }
 
@@ -99,7 +101,7 @@ enum class WalkCase(val id: String) {
         // what AUTO takes off beyond the DAC's own 5 dB: the number that, set by hand, plays as loud
         if (autoInsideEq) profile.preampDb?.let { kotlin.math.floor(it + 1e-6).coerceIn(preampMin.toDouble(), preampMax.toDouble()) }
             ?: minOf(0.0, requireNotNull(emberAuto(profile.bands)) { "AUTO preamp needs a finite response" }.levelDb)
-        else devicePreamp(profile.bands, profile.preampDb) - shelfOffset(profile.bands)
+        else devicePreamp(profile.bands, profile.preampDb) - shelfOffset(profile.bands, profile.preampDb)
 
     /**
      * The spare slots are the record's `slots.factoryFlat`. Micro factory bytes are unchanged. Max spare slots are explicit neutral PKs, not claimed
@@ -121,14 +123,15 @@ enum class WalkCase(val id: String) {
     fun flatPlan(): DevicePlan.Ready = if (this == MICRO) ProtocolMicro.flatPlan()
         else DevicePlan.Ready(List(caps.bands) { flatBand(it) }, 0)
 
-    /** MAX VOLUME, the fixed cut under every profile ([ProtocolMicro.trimmedRegister]): the Protocol Micro only (owner 25.11.2026, Micro first). */
-    val takesVolumeTrim: Boolean get() = this == MICRO
+    /** MAX VOLUME, the fixed cut under every profile: what the app's editor decides from the record. */
+    val takesVolumeTrim: Boolean get() = case.editor.takesVolumeTrim
 
-    /** [trimDb]: the DAC's MAX VOLUME, 0 on every DAC but the Micro ([takesVolumeTrim]). */
+    /** [trimDb]: the DAC's MAX VOLUME, 0 on a DAC without it ([takesVolumeTrim]). The Micro's fixture rule ([ProtocolMicro.trimmedRegister]), elsewhere the editor's. */
     fun plan(profile: Profile, trimDb: Int = 0): DevicePlan {
         if (this == MICRO) return ProtocolMicro.plan(profile.bands, profile.preampDb, trimDb = trimDb)
-        noTrim(trimDb)
-        return plan(profile.bands, profile.preampDb)
+        if (trimDb == 0) return plan(profile.bands, profile.preampDb)
+        val cut = requireNotNull(case.editor.trimmed(profile, trimDb)) { "${caps.name} takes no MAX VOLUME of $trimDb dB for ${profile.name}" }
+        return plan(cut.bands, cut.preampDb)
     }
 
     private fun noTrim(trimDb: Int) = require(trimDb == 0) { "${caps.name} has no MAX VOLUME" }

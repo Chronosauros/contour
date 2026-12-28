@@ -34,6 +34,7 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin"
     source(fileTree("../family-moondrop/src/test/kotlin") { include("**/MoondropTestLink.kt") })
     source(fileTree("../family-walkplay/src/test/kotlin") { include("**/WalkPlayTestLink.kt") })
     source(file("src/simulation/kotlin/io/github/chronosauros/contour/usb/sim/SimFosi.kt"))
+    source(file("src/simulation/kotlin/io/github/chronosauros/contour/usb/sim/SimCayinRu3.kt"))
 }
 
 dependencies {

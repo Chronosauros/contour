@@ -12,6 +12,18 @@
     "nameAliases": []
   },
   {
+    "id": "audiocular-aura-pro",
+    "name": "Audiocular Aura PRO",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 17175,
+    "productName": "Aura Pro",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
     "id": "crinear-protocol-max",
     "name": "CrinEar Protocol Max",
     "family": "walkplay",
@@ -54,13 +66,13 @@
     "status": "stable",
     "bands": 10,
     "vid": 10610,
-    "pid": 344,
+    "pid": 16435,
     "productName": "FIIO Air Link",
     "matchByName": true,
     "nameAliases": [],
     "altIds": [
       {
-        "pid": 16435,
+        "pid": 344,
         "productName": "FIIO Air Link"
       }
     ]
@@ -171,6 +183,30 @@
     "vid": 12722,
     "pid": 273,
     "productName": "KT02H20 HIFI Audio",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "jcally-pj3",
+    "name": "JCally PJ3",
+    "family": "ktmicro",
+    "status": "stable",
+    "bands": 6,
+    "vid": 12722,
+    "pid": 4402,
+    "productName": "KT0231H HIFI Audio",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "kinera-celest-ruyi-pro",
+    "name": "Kinera Celest Ruyi Pro",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 8,
+    "vid": 13058,
+    "pid": 4715,
+    "productName": "USB Celest Audio",
     "matchByName": true,
     "nameAliases": []
   },
@@ -365,6 +401,18 @@
     "vid": 13058,
     "pid": 17281,
     "productName": "TANCHJIM-SPACE II",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "tanchjim-space-pro",
+    "name": "TANCHJIM SPACE PRO",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 17255,
+    "productName": "TANCHJIM-SPACE PRO",
     "matchByName": true,
     "nameAliases": []
   },

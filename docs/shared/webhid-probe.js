@@ -1866,6 +1866,21 @@
       if (!absent(u.hid)) usb.hid = checkHid(u.hid, "usb.hid");
       var out = { v: 2, src: r.src, usb: usb, probe: checkProbe(r.probe, "probe") };
       if (!absent(r.verify)) out.verify = checkVerify(r.verify, "verify");
+      if (r.src === 'app' && r.trial && typeof r.trial === 'object') {
+        const trial = {};
+        for (const k of ['build', 'sendBuild', 'coldBuild', 'slot']) {
+          if (Number.isSafeInteger(r.trial[k]) && r.trial[k] >= 0) trial[k] = r.trial[k];
+        }
+        if (typeof r.trial.ver === 'string' && /^[0-9][0-9A-Za-z.+_-]{0,31}$/.test(r.trial.ver)) trial.ver = r.trial.ver;
+        for (const k of ['attempt', 'unit', 'sendUnit', 'coldUnit', 'before', 'test', 'back', 'restore', 'restored']) {
+          if (typeof r.trial[k] === 'string' && /^[0-9a-f]{32,74}$/.test(r.trial[k])) trial[k] = r.trial[k];
+        }
+        for (const k of ['sendFw', 'coldFw']) {
+          if (typeof r.trial[k] === 'string' && /^[0-9]{1,6}\.[0-9]{1,6}$/.test(r.trial[k])) trial[k] = r.trial[k];
+        }
+        if (['same', 'none', 'changed'].includes(r.trial.unitCheck)) trial.unitCheck = r.trial.unitCheck;
+        out.trial = trial;
+      }
       if (r.src === "app" && !absent(r.replug)) out.replug = checkReplug(r.replug, "replug");
       var answers = cleanAnswers(r.answers);
       if (answers) out.answers = answers;

@@ -211,7 +211,11 @@ class TrnWriteTest {
         assertEquals(0x21, WalkPlay.bandWriteReport(band, 0, WalkPlay.TRN_BAND_LEN)[3].toInt())
         for (p in listOf(WalkCase.MICRO, WalkCase.MAX)) {
             val plan = p.plan(listOf(Band("a", FilterType.PEAK, 1000.0, 3.0, 1.0)), -4.0) as DevicePlan.Ready
-            val old = WalkPlay.writeSequence(plan.bands, plan.preampDb.toDouble(), 101, commit = true)
+            // the Max: the register to -80 first, stand-ins for bands 1 and 10 (2000 Hz where the real band has 1000), and over the preamp the 5 dB the DAC cuts by itself for this boost
+            val max = p == WalkCase.MAX
+            fun standIn(slot: Int, hz: Double) = WalkPlay.Step(WalkPlay.bandWriteReport(WalkPlay.BandWrite(slot, hz, 0.0, 1.0, WalkPlay.TYPE_PK), 101), 20)
+            val old = (if (max) listOf(WalkPlay.Step(WalkPlay.preampWriteReport(-80.0), 50), standIn(0, 2000.0), standIn(9, 1000.0)) else emptyList()) +
+                if (max) WalkPlay.addedWriteSequence(plan.bands, plan.preampDb + 5.0, 101) else WalkPlay.writeSequence(plan.bands, plan.preampDb.toDouble(), 101, commit = true)
             val now = p.writeSequence(plan, 101)
             assertEquals(old.map { hex(it.report) }, now.map { hex(it.report) }, p.name)
             assertEquals(old.map { it.delayAfterMs }, now.map { it.delayAfterMs }, p.name)

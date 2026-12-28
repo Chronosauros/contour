@@ -77,9 +77,8 @@ class FiioFamilyDriverTest {
         }
         with(devices.getValue("fiio-air-link").config) {
             assertTrue(replyOnCollectionInputs && writesActiveUserSlot)
-            assertEquals(setOf(8, 9, 160, 161, 162), userSlots)
+            assertEquals(setOf(160, 161, 162), userSlots)
             assertEquals(6, slotConfirmQueries)
-            assertEquals(161, fallbackDestination)
         }
         val added = devices.getValue("snowsky-tiny-a").config.addedTiny(1, 2, "FIIO KA15", 10)
         assertFalse(added.userSlotNames || FiioReset.offered(added))
@@ -126,8 +125,11 @@ class FiioFamilyDriverTest {
                 assertEquals(READ, classify(codec.queryName(user)))
                 assertEquals(WRITE_PERSISTENT, classify(codec.writeName(user, "AB12")))
             }
+            assertEquals(if (config.eqSwitch) READ else FORBIDDEN, raw(true, 26))
+            assertEquals(if (config.eqSwitch) WRITE_PERSISTENT else FORBIDDEN, raw(false, 26, 1))
+            assertEquals(FORBIDDEN, raw(false, 26, 0))
             for (cmd in DacWrite.NEVER_SEND) {
-                assertEquals(FORBIDDEN, raw(true, cmd))
+                if (cmd != 26) assertEquals(FORBIDDEN, raw(true, cmd))
                 assertEquals(FORBIDDEN, raw(false, cmd))
             }
             assertEquals(if (key in setOf("fiio-ka15", "snowsky-melody")) RESET_FACTORY else FORBIDDEN,
@@ -144,6 +146,21 @@ class FiioFamilyDriverTest {
             for (cmd in FiioProbe.FIIO_COMMANDS)
                 assertEquals(if (config.probeGapMs != null || cmd == 9 || cmd == 11) READ else FORBIDDEN, raw(true, cmd))
         }
+    }
+
+    @Test fun airLinkCodecModesCountFromOneOnTheWire() {
+        val d = devices.getValue("fiio-air-link")
+        val codec = FiioCodec(d.config)
+        val ldac = d.config.settings.single { it.id == "ldac-mode" }
+        val read = ldac.read as io.github.chronosauros.contour.core.native.SettingRead.FiioGet
+        fun decode(byte: Int) = read.decode(byteArrayOf(0, 0, 0, 0, 0, 0, byte.toByte()))
+        assertEquals(listOf(null, 0, 1, 2, null), (0..4).map(::decode))
+        for (option in ldac.options.indices) {
+            val frame = codec.setSetting(ldac, option)
+            assertEquals(option + 1, frame.bytes[6])
+            assertEquals(WRITE_PERSISTENT, d.classify(frame))
+        }
+        assertEquals(READ, d.classify(codec.querySetting(read.command)))
     }
 
     @Test fun allReadOnlyAlternatesDenyEveryMutation() {

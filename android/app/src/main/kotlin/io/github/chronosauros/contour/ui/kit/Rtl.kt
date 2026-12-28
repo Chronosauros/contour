@@ -11,6 +11,7 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /*
  * A phone whose system language is written right to left (Arabic, Hebrew, Persian, Urdu) mirrors Contour's layout; the words stay English
@@ -41,6 +42,13 @@ fun layoutSign(): Float = if (LocalLayoutDirection.current == LayoutDirection.Rt
 
 /** Where a value slider's fill starts: its low end, the left edge (or the start edge while sliders mirror). */
 val SliderFillStart: Alignment = if (MIRROR_VALUE_SLIDERS) Alignment.TopStart else AbsoluteAlignment.TopLeft
+
+/**
+ * How wide the fill of a slider is: a [height]-wide nub at the low end ([pos] 0), the whole [width] at the high end. A window can be laid out for a moment
+ * narrower than the slider is tall (a pop-up window on some phones): the fill then takes what there is.
+ */
+internal fun sliderFill(height: Int, width: Int, pos: Float): Int =
+    (height + (width - height) * pos).roundToInt().coerceIn(minOf(height, width), width)
 
 /** Places a value slider's fill (laid out inside a track as wide as the slider) at its low end, see [SliderFillStart]. */
 fun Placeable.PlacementScope.placeFill(fill: Placeable) = if (MIRROR_VALUE_SLIDERS) fill.placeRelative(0, 0) else fill.place(0, 0)

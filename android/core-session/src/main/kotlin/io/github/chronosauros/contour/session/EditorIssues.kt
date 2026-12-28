@@ -26,13 +26,14 @@ internal fun DeviceEditorSpec.nativeIssues(
         val gain = caps.gainRange(b.type)
         if (!b.gainDb.isFinite() || (!b.type.isPass && b.gainDb !in gain))
             found += row + "gain ${num(b.gainDb)} dB outside ${num(gain.start)}..${num(gain.endInclusive)} dB"
-        if (!acceptsQ(b.type, b.q)) {
+        if (!acceptsQ(b.type, b.q, b.freqHz)) {
             val scale = if (caps.qScale(b.type) == 1.0) "" else if (b.type.isShelf) "shelf " else "peak "
-            val r = caps.qRange(b.type)
-            found += row + scale + "Q ${fixed(b.q, 2)} outside ${fixed(r.start, 2)}-${fixed(r.endInclusive, 2)}"
+            val r = caps.qRange(b.type, b.freqHz)
+            val at = if (r == caps.qRange(b.type)) "" else " at ${num(b.freqHz)} Hz"
+            found += row + scale + "Q ${fixed(b.q, 2)} outside ${fixed(r.start, 2)}-${fixed(r.endInclusive, 2)}$at"
         }
     }
-    val gain = if (!hasPreamp) null else runCatching { profile.effectivePreampDb(shelfForm) }.getOrElse { e ->
+    val gain = if (!hasPreamp) null else runCatching { profile.effectivePreampDb(dsp) }.getOrElse { e ->
         if (found.isNotEmpty() && !checkCurveAfterBadRows) return found
         return curveFailure().ifEmpty { listOf(e.message ?: "Unrepresentable EQ") }
     }

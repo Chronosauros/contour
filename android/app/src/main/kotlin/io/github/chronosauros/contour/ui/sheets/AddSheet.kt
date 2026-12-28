@@ -61,6 +61,7 @@ import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.UiText
+import io.github.chronosauros.contour.ui.asString
 import io.github.chronosauros.contour.ui.kit.GRID_LIMIT_DB
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.lift
@@ -257,7 +258,9 @@ private fun WellContent(state: DacCheck.State, dac: UnknownDac) {
     when (state) {
         is DacCheck.State.Idle, is DacCheck.State.Reading -> Centered(stringResource(R.string.add_reading), "add_reading")
         is DacCheck.State.Refused -> Centered(stringResource(R.string.add_no_access), "add_line")
-        is DacCheck.State.Failed -> Centered(stringResource(R.string.add_unreadable), "add_line")
+        is DacCheck.State.Failed -> if (state.checkMicAccess) {
+            Centered(stringResource(R.string.add_check_mic_access), "add_line", maxLines = 5)
+        } else Centered(stringResource(R.string.add_unreadable), "add_line")
         is DacCheck.State.Read -> when {
             state.restoreOwed -> Centered(stringResource(R.string.add_not_back), "add_line")
             else -> ReadView(state.outcome)
@@ -288,9 +291,9 @@ private fun WellContent(state: DacCheck.State, dac: UnknownDac) {
 }
 
 @Composable
-private fun Centered(text: String, tag: String) {
+private fun Centered(text: String, tag: String, maxLines: Int = 2) {
     Box(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = Type.segment, color = pal.textDim, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.testTag(tag))
+        Text(text, style = Type.segment, color = pal.textDim, textAlign = TextAlign.Center, maxLines = maxLines, modifier = Modifier.testTag(tag))
     }
 }
 
@@ -299,9 +302,11 @@ private fun Centered(text: String, tag: String) {
 private fun ReadView(outcome: UnknownProbe.Outcome) {
     val c = pal
     val read = outcome.read
+    val hint = UnknownTest.hint(read, outcome.plan)
     when {
         outcome.plan == null -> Centered(stringResource(R.string.add_unknown_chip), "add_line")
         read == null || !read.answered -> Centered(stringResource(R.string.add_no_answer), "add_line")
+        hint != null -> Centered(UiText.Core(hint).asString(), "add_line", maxLines = 5)
         else -> Column(Modifier.fillMaxSize()) {
             // the curve above, the chip line in a row of its own under it (the curve's own frequency labels sit at the foot of its plot)
             DacCurve(curveBands(read), Modifier.weight(1f).fillMaxWidth())

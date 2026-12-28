@@ -10,6 +10,7 @@ import io.github.chronosauros.contour.device.*
 import io.github.chronosauros.contour.platform.*
 import io.github.chronosauros.contour.platform.storage.SessionStores
 import io.github.chronosauros.contour.session.*
+import io.github.chronosauros.contour.usb.sim.SimCayinRu3
 import io.github.chronosauros.contour.usb.sim.SimDusk
 import io.github.chronosauros.contour.usb.sim.SimFiio
 import io.github.chronosauros.contour.usb.sim.SimFosi
@@ -21,6 +22,7 @@ import io.github.chronosauros.contour.usb.sim.SimWalkPlay
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
 
 internal object DacSimulation {
     private val units = HashMap<String, NativePort>()
@@ -32,7 +34,7 @@ internal object DacSimulation {
         val names = request.split(',').map { it.trim() }
         val link = names.firstNotNullOfOrNull { open(it, host.catalog, units) }
         val app = ContourAppContainer(host.catalog, host.channel, SessionStores(File(root, "review-session")),
-            clock, opener = link ?: LinkOpener { error("No simulated DAC") }, scope = scope)
+            clock, opener = link ?: LinkOpener { error("No simulated DAC") }, scope = scope, quiet = MutableStateFlow(true))
         TestWatch.useMemory()
         val added = names.firstNotNullOfOrNull { added(it) }?.takeUnless { "keyx" in names }
         AddedDacs.set(listOfNotNull(added))
@@ -49,6 +51,7 @@ internal object DacSimulation {
         "added-walkplay" -> AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4317, "Kart Aura Pro", 10)
         "added-kt" -> AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Allegro Nano", 5, 24000)
         "keyx" -> AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4321, "Truthear KEYX", 10)
+        "added-ru3", "added-ru3-off" -> AddedDac(AddedDac.Kind.CAYIN_RU3, 0x2D87, 0x003B, "Cayin RU3 (U2)", 10)
         else -> null
     }
 
@@ -64,12 +67,21 @@ internal object DacSimulation {
             val record = requireNotNull(a.runtimeRecord(catalog.enabledFeatures(channel), nameDigest(a.name)))
             val device = RuntimeDeviceOverlay(catalog, channel, listOf(record)).bind(record.id, false)
             val port = synchronized(units) {
-                units.getOrPut(name) { if (a.kind == AddedDac.Kind.KT_MICRO) SimKtMicro() else SimWalkPlay(device) }
+                units.getOrPut(name) {
+                    when (a.kind) {
+                        AddedDac.Kind.KT_MICRO -> SimKtMicro()
+                        AddedDac.Kind.CAYIN_RU3 -> SimCayinRu3(mode = if (name.endsWith("-off")) 0 else 9)
+                        else -> SimWalkPlay(device)
+                    }
+                }
             }
             return Bus(port) { requireNotNull(record.transports.single().usb) }
         }
-        if (name == "ds3" || name == "ds3-uac1") {
-            val dac = synchronized(units) { units.getOrPut(name) { SimFosi(uac1 = name == "ds3-uac1") } }
+        // Any record by its id, and "<id>-alt" for its other USB identity (UAC 1.0, or the Air Link's newer firmware).
+        val alternate = name.endsWith("-alt")
+        if (name == "ds3" || name == "ds3-uac1" || name.removeSuffix("-alt") == "fosi-audio-ds3") {
+            val uac1 = alternate || name == "ds3-uac1"
+            val dac = synchronized(units) { units.getOrPut(name) { SimFosi(uac1 = uac1) } }
             return Bus(dac) {
                 (dac as SimFosi).endpoint
             }
@@ -96,8 +108,9 @@ internal object DacSimulation {
             "may" -> "moondrop-may"
             "echo" -> "moondrop-echo-a"
             "octave" -> "nicehck-octave"
+            "melody-cold", "tinya-cold", "jiezi-cold" -> mapOf("melody" to "snowsky-melody", "tinya" to "snowsky-tiny-a", "jiezi" to "fiio-jiezi").getValue(name.removeSuffix("-cold"))
             "ember" -> "aful-ember-01"
-            else -> return null
+            else -> name.removeSuffix("-alt").takeIf { catalog.entry(it) != null } ?: return null
         }
         val target = catalog.bind(id, ReleaseChannel.REVIEW)
         val preview = catalog.preview(id)
@@ -107,17 +120,17 @@ internal object DacSimulation {
                     // the Air Link on firmware 2.3.0 as the two readings of 09.12.2026 have it: on Pop, its user slots at 160-162 (slot 8 ignored), or ignoring every switch
                     name == "airlink-newfw" -> SimFiio(target, preview, startSlot = 1, reachable = (0..6).toSet() + setOf(160, 161, 162))
                     name == "airlink-stuck" -> SimFiio(target, preview, startSlot = 1, reachable = emptySet())
-                    name in setOf("ka15", "k13", "melody", "tinya", "airlink") -> SimFiio(target, preview)
-                    name.startsWith("freedsp") -> SimFreeDspMini(line = UsbLog::line, tx = UsbLog::tx, rx = UsbLog::rx, slot = if (name == "freedsp-bass") 1 else 7, variant = name.removePrefix("freedsp-").takeIf { it in setOf("odd", "loud", "shelf", "drop") }.orEmpty())
-                    name == "dawn" -> SimMoondrop()
-                    name in setOf("allegro", "ad1pro", "jm12") -> SimKtMicro()
-                    name == "dusk" || name == "may" -> SimDusk(target)
+                    target.record.family == FamilyId.FIIO -> SimFiio(target, preview, staleSlot = name.endsWith("-cold"))
+                    id == "moondrop-freedsp-mini" -> SimFreeDspMini(line = UsbLog::line, tx = UsbLog::tx, rx = UsbLog::rx, slot = if (name == "freedsp-bass") 1 else 7, variant = name.removePrefix("freedsp-").takeIf { it in setOf("odd", "loud", "shelf", "drop") }.orEmpty())
+                    id == "moondrop-dawn-pro-2" -> SimMoondrop(staysOnIndex = name == id)
+                    target.record.family == FamilyId.KTMICRO -> SimKtMicro(target)
+                    target.record.family == FamilyId.MOONDROP_GEN1 -> SimDusk(target)
                     else -> SimWalkPlay(target)
                 }
             }
         }
         val route = catalog.record(id).transports.single { it.kind == TransportKind.USB_HID }
-        return Bus(dac) { requireNotNull(route.usb) }
+        return Bus(dac) { if (alternate) route.altIds.single() else requireNotNull(route.usb) }
     }
 
     /** Closing after the terminal transfer emulates the firmware reboot. Always

@@ -39,6 +39,7 @@ class FosiBoundDevice internal constructor(
     override val defaultUserSlot = 7
     override val slotLabels = record.slots.labels
     override val presetsVerified = true // 2026-12-12 DS3 runs -60 and -72
+    override val selectableStockSlots get() = pickerSlots(simulated = false).toSet() - userSlots.toSet()
     override val renameVerified = false
     override val minFirmware = driver.field("minFirmware").jsonArray.map { it.jsonPrimitive.int }
     override val bandwidth = driver.field("bandwidthField").jsonPrimitive.double

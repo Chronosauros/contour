@@ -55,7 +55,8 @@ class OptionalReadbackTest {
     @Test fun pj3WithoutChannelFlagsConfirmsSwitchAfterSaveAndRestart() = runTest { pj3WithoutFlags(true) }
 
     private suspend fun TestScope.pj3WithoutFlags(setting: Boolean) {
-        val f = HubFixture(this)
+        // The switch alone is untried on a PJ3, so only a review build writes it.
+        val f = HubFixture(this, channel = if (setting) ReleaseChannel.REVIEW else ReleaseChannel.BETA)
         val e = f.usb("jcally-pj3")
         val link = pj3().apply { silentFlags = true }
         f.attach(e, link)

@@ -17,6 +17,7 @@ import io.github.chronosauros.contour.session.*
 import io.github.chronosauros.contour.usb.TestWatch
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -25,11 +26,13 @@ internal class ContourAppContainer(
     val catalog: DeviceCatalog,
     val channel: ReleaseChannel,
     val stores: SessionStores,
-    clock: Clock,
+    val clock: Clock,
     opener: LinkOpener? = null,
     private val app: Application? = null,
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     bluetooth: AndroidBtHost? = null,
+    /** Playback on a simulated host. Null reads nothing in the background. */
+    quiet: StateFlow<Boolean>? = null,
 ) {
     constructor(app: Application, channel: ReleaseChannel) : this(
         io.github.chronosauros.contour.core.Discovery.catalog,
@@ -72,6 +75,8 @@ internal class ContourAppContainer(
             usbSnapshot(rows)
         }
     }
+    /** See [AndroidUsbHost.unitKey]. A simulated host supplies its own. */
+    internal var unitKey: (vid: Int, pid: Int, name: String) -> String? = { vid, pid, name -> usb?.unitKey(vid, pid, name) }
     val bt = physical?.let {
         AndroidBtHost(catalog, channel, scope, SystemBtRadio(it), requireNotNull(keys)::digest) { rows ->
             snapshots.replace(TransportKind.BT_RFCOMM, rows)
@@ -84,8 +89,10 @@ internal class ContourAppContainer(
             else -> throw LinkClosedException("Unsupported transport")
         }
     }
+    private val silence = physical?.let { PlaybackSilence(it, scope) }
     val hub: DeviceHub = DeviceHub(catalog, channel, "android", links, clock, stores.journal, scope,
-        stores.ledger, stores.backups, stores.optIn, TestWatch::reviewArmed)
+        stores.ledger, stores.backups, stores.optIn, TestWatch::reviewArmed, silence?.state ?: quiet,
+        stores.ramNotes)
     val send = SendFlow(hub)
     private var consumer: Job? = null
     private val activities = physical?.let { Foreground { on -> bt?.setForeground(on) } }
@@ -96,8 +103,8 @@ internal class ContourAppContainer(
         activities?.let { physical?.registerActivityLifecycleCallbacks(it) }
     }
 
-    /** Complete migration before exposing the first endpoint snapshot. */
-    suspend fun start() = lifecycle.withLock {
+    /** Complete migration before exposing the first endpoint snapshot. A simulated host reports in [plugged] what is attached before the app starts, as the physical ones do here. */
+    suspend fun start(plugged: () -> Unit = {}) = lifecycle.withLock {
         if (consumer != null) return@withLock
         if (physical != null) withContext(Dispatchers.IO) {
             DataMigration(physical.filesDir, catalog, channel, stores.ledger).run(physical)
@@ -105,9 +112,11 @@ internal class ContourAppContainer(
         val queue = snapshots.begin()
         try {
             if (physical != null) withContext(Dispatchers.Main.immediate) {
+                silence?.start()
                 usb?.start()
                 bt?.start()
             }
+            plugged()
             snapshots.ready()
             consumer = scope.launch {
                 for ((all, devices) in queue) hub.onEndpointsChanged(all, devices)
@@ -125,6 +134,7 @@ internal class ContourAppContainer(
         if (physical != null) withContext(Dispatchers.Main.immediate) {
             bt?.stop()
             usb?.stop()
+            silence?.stop()
         }
         consumer?.cancelAndJoin()
         consumer = null
