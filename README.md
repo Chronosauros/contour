@@ -139,7 +139,7 @@ The pass filters on the Micro, KA15, K13, Melody and Tiny A arrived in 1.6.0.
 | TANCHJIM SPACE II | `3302:4381` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
 | TANCHJIM SPACE PRO | `3302:4367` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: a Contour user |
 | TANCHJIM SPACE PRO AT | `3302:4307` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: a Contour user |
-| TANCHJIM OLA II DSP | `3302:C20C` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: a Contour user |
+| TANCHJIM OLA II DSP | `3302:C20C` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: Takuya |
 | EPZ TP65 | `3302:4325` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: [jrequiroso](https://github.com/jrequiroso) |
 | AFUL EMBER-01 | `3302:44D9` | WalkPlay | 1 EQ | yes | <img src="docs/images/marks/full.webp" width="20" alt=""> developer + test rig |
 | NiceHCK Octave | `3302:39C3` | WalkPlay | 1 EQ | - | <img src="docs/images/marks/community.webp" width="20" alt=""> community: jtremblant |
