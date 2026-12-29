@@ -15,6 +15,8 @@ internal class HidLayout(
     val control: Kind? = null,
     val waitMs: Int = 0,
     val fixed: Boolean = false,
+    /** How long one output report may take before the send counts as broken. */
+    val outputWaitMs: Int = 1000,
 ) {
     val output = shape.rawSize(id, Kind.OUTPUT)
     val input = inputs.maxOfOrNull { shape.rawSize(it, Kind.INPUT) } ?: 0
@@ -45,7 +47,9 @@ internal class HidLayout(
                 }
                 FamilyId.FOSI -> {
                     shape.qualifyFosi()
-                    return HidLayout(id, shape, emptySet(), Kind.FEATURE, 20)
+                    // A C1 tidies its memory every few sends and keeps the switch write (B5) waiting for 2-3 s, once for 5.
+                    return HidLayout(id, shape, emptySet(), Kind.FEATURE, 20,
+                        outputWaitMs = if (record.id == "fosi-audio-c1") 15_000 else 1000)
                 }
                 else -> Unit
             }

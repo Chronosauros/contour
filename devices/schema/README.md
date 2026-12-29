@@ -35,6 +35,11 @@ Keep the six parts of `peq` separate.
   `curveRateHz` (optional) is the rate the filters are computed at while a phone
   plays, measured on the model; Contour draws and computes AUTO at it, and at
   96 000 Hz without it. `designRateHz` is the rate the bytes are computed for.
+  `blockTransform` (optional, `size` and `window: hann-hamming`) is for a DAC that
+  filters in blocks of `size` samples with a step of half a block, measured: it
+  holds one gain per bin, the magnitude of the whole EQ at `k x rate / size`,
+  and a tone between the bins gets their mix through the window. The graph,
+  AUTO and the fits then draw that, at `curveRateHz`.
   `preampInFront` (optional) is the part of the preamp that stands in front of the
   filters, measured; with 0.5 AUTO cuts twice the boost so that it cannot clip.
   With 0 none of it does: AUTO keeps the boost's own number and the room is made

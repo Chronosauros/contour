@@ -270,6 +270,44 @@ class QConventionsTest {
         )
     }
 
+    /** A DAC that filters in blocks of 1024 samples (the Fosi C1, measured): one gain per 46.875 Hz bin, so low and narrow filters play wider and weaker. */
+    @Test fun `a block transform smooths the whole EQ over its bins - bass peaks come out weaker, the treble as RBJ`() {
+        val blocks = DacDsp(ShelfForm.Q, 48_000.0, BlockTransform(1024))
+        val plain = DacDsp(ShelfForm.Q, 48_000.0)
+        fun lost(band: Band, hz: Double) = Dsp.FreqGrid(doubleArrayOf(hz)).let { g -> Dsp.responseDb(listOf(band), plain, g)[0] - Dsp.responseDb(listOf(band), blocks, g)[0] }
+        val bass = Band("p", FilterType.PEAK, 60.0, 6.0, 1.4)
+        assertEquals(2.64, lost(bass, 62.0), 0.13) // measured with a tone: 2.64 (run low/single-errors.json)
+        assertEquals(0.25, lost(Band("s", FilterType.LOW_SHELF, 105.0, 6.0, 0.707), 47.0), 0.06)
+        assertEquals(0.0, lost(Band("t", FilterType.PEAK, 8000.0, 6.0, 1.4), 8000.0), 0.01)
+        // At a bin itself: Hann times Hamming, 0.27 of its own gain and 0.0575 of each neighbour's, over their sum.
+        val step = 48_000.0 / 1024
+        fun linear(dsp: DacDsp, hz: Double) = Math.pow(10.0, Dsp.responseDb(listOf(bass), dsp, Dsp.FreqGrid(doubleArrayOf(hz)))[0] / 20)
+        assertEquals((0.27 * linear(plain, step) + 0.0575 * (linear(plain, 0.001) + linear(plain, 2 * step))) / 0.385, linear(blocks, step), 1e-6)
+        // The smoothing acts on the product: two bands together are not the sum of their own curves; AUTO and a single band follow it too.
+        val pair = listOf(bass, Band("c", FilterType.PEAK, 110.0, -6.0, 4.0))
+        val grid = Dsp.FreqGrid(doubleArrayOf(80.0))
+        val apart = Dsp.bandDb(pair[0], blocks, grid)[0] + Dsp.bandDb(pair[1], blocks, grid)[0]
+        assertTrue(kotlin.math.abs(Dsp.responseDb(pair, blocks, grid)[0] - apart) > 0.02)
+        assertEquals(Dsp.responseDb(listOf(bass), blocks, grid)[0], Dsp.bandDb(bass, blocks, grid)[0], 1e-9)
+        assertEquals(-4, Preamp.auto(listOf(bass), blocks))
+        assertEquals(-6, Preamp.auto(listOf(bass), plain))
+        assertContentEquals(DoubleArray(1), Dsp.responseDb(emptyList(), blocks, grid).map { if (kotlin.math.abs(it) < 1e-9) 0.0 else it }.toDoubleArray())
+    }
+
+    @Test fun `the fit for a DAC that filters in blocks reaches the target through the same law`() {
+        val caps = TestDac.MAX.caps.copy(curveRateHz = 48_000.0, blockTransform = BlockTransform(1024), types = FilterType.entries.toSet())
+        val bands = List(11) { Band("b$it", FilterType.PEAK, 40.0 * Math.pow(1.7, it.toDouble()), if (it % 2 == 0) 3.0 else -2.0, 1.2) } +
+            Band("hp", FilterType.HIGH_PASS, 25.0, 0.0, 0.71)
+        val fitted = kotlin.test.assertNotNull(EqSimplify.simplify(bands, 10, caps))
+        assertEquals(10, fitted.bands.size)
+        assertTrue(fitted.maxErrorDb < 1.0, "max error ${fitted.maxErrorDb}")
+        val grid = Dsp.FreqGrid(Dsp.logFreqs(128))
+        val want = Dsp.responseDb(bands, caps.dsp, grid)
+        val got = Dsp.responseDb(fitted.bands, caps.dsp, grid)
+        assertTrue(want.indices.all { kotlin.math.abs(want[it] - got[it]) <= fitted.maxErrorDb + 1e-9 })
+        println("block fit: max ${fitted.maxErrorDb} dB, rms ${fitted.rmsErrorDb} dB")
+    }
+
     @Test fun `the AUTO answer cache is keyed by the form as well as the bands`() {
         val bands = listOf(ls100)
         repeat(2) {

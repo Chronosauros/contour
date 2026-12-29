@@ -155,6 +155,7 @@ object UnknownReport {
         val read = chip?.read ?: return emptyList()
         val plan = chip.plan ?: return emptyList()
         val added = (if (test?.passed == true) io.github.chronosauros.contour.core.AddedDacs.templateFor(read, plan, usb.name, usb.pid) else null) ?: return emptyList()
+        if (added.kind == io.github.chronosauros.contour.core.AddedDac.Kind.CAYIN_RU3) return listOf("PEAK only, 10 bands, -6 to +9 dB, Q 0.35 to 2; no range or sound measured by Contour")
         if (added.offeredTypes != io.github.chronosauros.contour.core.AddedDac.OFFERED_TYPES) return listOf("PEAK only: a measured SchemeNo18 unit plays shelves at twice the gain of the register")
         if (added.kind == io.github.chronosauros.contour.core.AddedDac.Kind.WALKPLAY_MAX && added.pid == io.github.chronosauros.contour.core.AddedDacs.OCTAVE_PID) return listOf("shelves (LOW, HIGH) with the gain register at half of the intended gain, as the AFUL EMBER-01 needs; not measured on this unit")
         return listOf("shelves (LOW, HIGH) follow the supported relative's code and limits, not measured on this unit")

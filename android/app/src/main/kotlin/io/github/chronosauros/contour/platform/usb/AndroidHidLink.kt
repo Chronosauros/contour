@@ -78,6 +78,8 @@ internal class AndroidHidLink private constructor(
     private val layout = port.layout
     private val buffer = ByteArray(maxOf(64, layout.input, port.input?.maxPacketSize ?: 0))
     override val capabilities = layout.capabilities
+    @Volatile override var heldUpMs = 0L
+        private set
     override val link = DeviceLink.UsbHid(this)
     override fun onOperationFinished() {
         // FIFO order puts release before the next operation even on a rapid tap.
@@ -113,8 +115,11 @@ internal class AndroidHidLink private constructor(
         require(id == layout.id && kind == ReportKind.OUTPUT)
         val wire = layout.shape.wire(id, Kind.OUTPUT, payload)
         lease.check()
-        val n = port.output?.let { connection.bulkTransfer(it, wire, wire.size, 1000) }
-            ?: connection.controlTransfer(0x21, 9, 0x0200 or id, port.hid.id, wire, wire.size, 1000)
+        val from = SystemClock.elapsedRealtime()
+        val n = port.output?.let { connection.bulkTransfer(it, wire, wire.size, layout.outputWaitMs) }
+            ?: connection.controlTransfer(0x21, 9, 0x0200 or id, port.hid.id, wire, wire.size, layout.outputWaitMs)
+        val took = SystemClock.elapsedRealtime() - from
+        if (took > HELD_UP_MS) heldUpMs += took
         if (n != wire.size) throw LinkClosedException("Short HID output")
         // A terminal SAVE can retire this enumeration inside the transfer.
     }
@@ -197,6 +202,8 @@ internal class AndroidHidLink private constructor(
     companion object {
         /** Between a transfer that failed before its time was up and the next one. */
         private const val FAILED_TRANSFER_MS = 5L
+        /** An output report takes a few ms, up to 90 on a C1. From here on the unit was busy with something else. */
+        private const val HELD_UP_MS = 200L
 
         suspend fun open(
             executor: Executor, context: Context, manager: UsbManager, device: UsbDevice,

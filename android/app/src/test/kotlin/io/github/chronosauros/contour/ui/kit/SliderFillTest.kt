@@ -10,6 +10,12 @@ class SliderFillTest {
         assertEquals(604, sliderFill(96, 604, 1f))
     }
 
+    @Test fun aFillWithoutANubGoesFromNothingToTheWholeTrack() {
+        assertEquals(0, edgeFill(604, 0f))
+        assertEquals(302, edgeFill(604, 0.5f))
+        assertEquals(604, edgeFill(604, 1f))
+    }
+
     @Test fun aSliderNarrowerThanItIsTallIsFilledAndNeverThrows() {
         for (width in 0..96) for (pos in listOf(0f, 0.3f, 1f)) assertEquals(width, sliderFill(96, width, pos))
         assertEquals(24, sliderFill(96, 24, 1f))

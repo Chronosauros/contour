@@ -81,6 +81,7 @@ class ChannelParityTest {
         val sLink = kt(0x31B2, 0x3016)
         val cm = probe(0x2B89, 0x7565, "06 01 FF", "0A", name = "UGREEN CM991 USB Audio")
         val position = probe(0x35D8, 0x0123, "05 0C", "3F")
+        val ru3 = probe(0x2D87, 0x003B, "06 01 FF", "3F", name = "Cayin RU3 (U2)")
         return sortedMapOf(
             "cape-read" to probe(0x06CB, 0x1595, "05 0C", "3D", "01")?.family.toString(),
             "cm991-read" to "${cm?.family} refused=${cm?.writeRefusal != null}",
@@ -94,7 +95,10 @@ class ChannelParityTest {
             "scheme15" to template(0x4362).toString(),
             "u3" to rate(0x3302, 0x2043),
             "walkplay-inferred" to template(0x129E).toString(),
-        )
+        ).apply {
+            // without a plan there is no line: the 1.9.9 lock stays as it was
+            ru3?.let { put("cayin-ru3", "${it.family} refused=${it.writeRefusal != null}") }
+        }
     }
 
     /** CONTOUR_UPDATE_FIXTURES=1 rewrites the lock, as it does for identity.lock and plans.lock. */
@@ -142,9 +146,10 @@ class ChannelParityTest {
         val stable = mapOf("scheme15" to "WALKPLAY_SCHEME15", "walkplay-inferred" to "WALKPLAY_ECHO")
         val report = mapOf("cape-read" to "SYNAPTICS_CAPE")
         val beta = mapOf(
+            "cayin-ru3" to "WALKPLAY refused=false",
             "cm991-read" to "KT_MICRO refused=true",
             "echo-bp-read" to "MOONDROP_GEN2_READ",
-            "kt-rate" to "24000/ASSUMED rows=8 probes=8",
+            "kt-rate" to "24000/ASSUMED rows=8 probes=9",
             "kt-text-read" to (0x34..0x3f).toList().toString(),
             "kt-type8-read" to "PEAK",
             "kt3016" to "(55, 56) 24000/ASSUMED",
@@ -152,7 +157,7 @@ class ChannelParityTest {
             "position-read" to "WALKPLAY refused=true",
             "u3" to "24000/CHIP_NAME",
         )
-        assertEquals(12, catalog.size)
+        assertEquals(13, catalog.size)
         fun ids(stage: Stage) = catalog.filter { it.stage == stage }.map { it.id }.toSet()
         assertEquals(stable.keys, ids(Stage.STABLE))
         assertEquals(beta.keys, ids(Stage.BETA))

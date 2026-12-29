@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -60,7 +61,7 @@ import io.github.chronosauros.contour.ui.sink
 import io.github.chronosauros.contour.model.AppSession
 
 /**
- * The foot of the page: the chosen slot's caption, the USER slot row and HOLD TO SEND. It is laid out apart from the scrolling part and stays above the page bar whatever the caption says
+ * The foot of the page: SEND INTERRUPTED, the chosen slot's caption, the USER slot row and HOLD TO SEND. It is laid out apart from the scrolling part and stays above the page bar whatever the caption says
  * (a long "USER10: <name>" is cut to one line; it never pushes the button down), the graph and the controls above it give way instead.
  */
 @Composable
@@ -71,6 +72,13 @@ internal fun TuneFoot(
     val slots = playback.target.showSlots
     val button = tuneButton(playback, sendStatus(p, device, sender), issues)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GAP)) {
+        // A send that did not finish stays on the page, DAC or no DAC, until a send is verified or it is tapped away. It stands here and not among the controls: they scroll, and
+        // on a full page it was cut, or out of sight once the DAC was back with its slot row (owner 29.12.2026).
+        if (device.interruptedSend != null) Text(
+            stringResource(if (device.interruptedReadAgain) R.string.tune_send_interrupted_read_again else R.string.tune_send_interrupted),
+            color = pal.text, style = Type.small,
+            modifier = Modifier.fillMaxWidth().clickable { device.dismissInterruptedSend() }.padding(vertical = 5.dp).testTag("send_interrupted"),
+        )
         // The slot row says which slot is chosen (white) and whether this profile is on it (orange, as ON DAC) - no slot text.
         // With more than five unnamed slots the chosen slot's last verified profile is
         // centred in the gap above the row (owner 14.10.2026). Only there: the caption belongs to the numbered row (the same rule as

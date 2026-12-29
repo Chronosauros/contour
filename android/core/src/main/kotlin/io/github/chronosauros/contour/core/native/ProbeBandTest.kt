@@ -7,6 +7,7 @@ import io.github.chronosauros.contour.core.native.UnknownTest.TEST_GAIN_DB
 import io.github.chronosauros.contour.core.native.UnknownTest.TEST_Q
 import io.github.chronosauros.contour.family.fiio.FiioCodec
 import io.github.chronosauros.contour.family.ktmicro.KtCodec as KtMicroCodec
+import io.github.chronosauros.contour.family.walkplay.CayinRu3
 import io.github.chronosauros.contour.family.walkplay.WalkPlayWire as WalkPlay
 
 internal object ProbeBandTest {
@@ -18,6 +19,7 @@ internal object ProbeBandTest {
     class WpBand0(val raw: ByteArray) : Band0
     class KtBand0(val r26: List<Int>, val r27: List<Int>) : Band0 // the two registers of band 0 (the plan's: 0x26 and 0x27, or the S-Link's 0x37 and 0x38)
     class FiioBand0(val gainTenths: Int, val freq: Int, val qHundredths: Int, val type: Int) : Band0
+    class Ru3Band0(val body: ByteArray) : Band0
 
     val WP_APPLY: ByteArray get() = WalkPlay.TP65_APPLY.copyOfRange(1, 9)
     fun fiioAck(d: ByteArray) = d.size >= 16 && UnknownRead.u(d[4]) == FiioCodec.BAND && UnknownRead.u(d[5]) == 8 && UnknownRead.u(d[15]) == 0xEE
@@ -49,6 +51,7 @@ internal object ProbeBandTest {
             listOf(W("RESTORE_BAND0", link.fiio.rawBandWrite(0, b0.gainTenths, b0.freq, q, b0.type).payload(), ::fiioAck, 100))
         }
         is UnknownRead.Gen1Backup -> error("Moondrop gen 1 has no write test")
+        is UnknownRead.Ru3Backup -> ProbeCayinRu3.writes("RESTORE_BAND0", backup.bands.first())
     }
 
     /** The test write(s) of band 0. */
@@ -64,9 +67,11 @@ internal object ProbeBandTest {
         ) }
         is UnknownRead.FiioBackup -> listOf(W("WRITE_BAND0", link.fiio.rawBandWrite(0, -10, TEST_FREQ, 100, 0).payload(), ::fiioAck, 100))
         is UnknownRead.Gen1Backup -> error("Moondrop gen 1 has no write test")
+        is UnknownRead.Ru3Backup -> ProbeCayinRu3.writes("WRITE_BAND0", ProbeCayinRu3.testBody)
     }
 
-    fun readBand0(link: UnknownRead.Link, family: UnknownProbe.Family, vid: Int): Band0? = when (family) {
+    fun readBand0(link: UnknownRead.Link, family: UnknownProbe.Family, vid: Int): Band0? = if (link.plan.row === UnknownProbe.ru3)
+        link.ask("BAND0", CayinRu3.bandRead(0)) { CayinRu3.isBand(it, 0) }?.let { Ru3Band0(CayinRu3.body(it)) } else when (family) {
         UnknownProbe.Family.WALKPLAY -> {
             val moondrop = vid == UnknownProbe.VID_MOONDROP
             link.ask("BAND0", UnknownRead.wp(WalkPlay.READ, WalkPlay.CMD_PEQ, if (moondrop) UnknownRead.MOONDROP_BAND_LEN else 0, 0, 0, 0), UnknownRead.wpBandReply(0))
@@ -88,6 +93,7 @@ internal object ProbeBandTest {
     fun matches(read: Band0?, expected: Band0, slack: Boolean): Boolean = when {
         read == null -> false
         read is WpBand0 && expected is WpBand0 -> (7..33).all { read.raw.getOrElse(it) { 0 } == expected.raw.getOrElse(it) { 0 } } && read.raw.getOrElse(35) { 0 } == expected.raw.getOrElse(35) { 0 }
+        read is Ru3Band0 && expected is Ru3Band0 -> read.body.contentEquals(expected.body)
         read is KtBand0 && expected is KtBand0 -> read.r26 == expected.r26 && read.r27 == expected.r27
         read is FiioBand0 && expected is FiioBand0 -> {
             val qOk = if (slack) kotlin.math.abs(read.qHundredths - expected.qHundredths) <= 1 + expected.qHundredths / 250 else read.qHundredths == expected.qHundredths
@@ -102,6 +108,7 @@ internal object ProbeBandTest {
         is UnknownRead.KtBackup -> KtBand0(listOf(0xF6, 0xFF, 0xE8, 0x03), listOf(0xE8, 0x03, 0x00, 0x00))
         is UnknownRead.FiioBackup -> FiioBand0(-10, TEST_FREQ, 100, 0)
         is UnknownRead.Gen1Backup -> error("no write test")
+        is UnknownRead.Ru3Backup -> Ru3Band0(ProbeCayinRu3.testBody)
     }
 
     fun expectedRestore(backup: UnknownRead.Backup, restoreFrame: ByteArray?, plan: UnknownProbe.Plan): Band0 = when (backup) {
@@ -109,6 +116,7 @@ internal object ProbeBandTest {
         is UnknownRead.KtBackup -> backup.registers.toMap().let { KtBand0(requireNotNull(it[plan.ktBand0.first]), requireNotNull(it[plan.ktBand0.second])) }
         is UnknownRead.FiioBackup -> backup.bands.first { it.i == 0 }.let { FiioBand0(it.gainTenths, it.freq, it.qHundredths, it.type) }
         is UnknownRead.Gen1Backup -> error("no write test")
+        is UnknownRead.Ru3Backup -> Ru3Band0(backup.bands.first())
     }
 
     fun testBand(b: UnknownRead.Backup, link: UnknownRead.Link) =
@@ -132,5 +140,5 @@ internal object ProbeBandTest {
         return matches(cur, test, b is UnknownRead.FiioBackup)
     }
 
-    fun slotOf(b: UnknownRead.Backup): Int? = when (b) { is UnknownRead.WalkPlayBackup -> b.slot; is UnknownRead.FiioBackup -> b.slot; is UnknownRead.Gen1Backup -> b.slot; is UnknownRead.KtBackup -> null }
+    fun slotOf(b: UnknownRead.Backup): Int? = when (b) { is UnknownRead.WalkPlayBackup -> b.slot; is UnknownRead.FiioBackup -> b.slot; is UnknownRead.Gen1Backup -> b.slot; is UnknownRead.Ru3Backup -> b.mode; is UnknownRead.KtBackup -> null }
 }

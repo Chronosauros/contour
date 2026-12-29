@@ -85,7 +85,7 @@ internal val VALUE_W = 108.dp
 
 /** One value row: the label over the value (tap = type it), and the slider as tall as the card allows. */
 @Composable
-internal fun ParamRow(param: Param, value: Double, enabled: Boolean, scale: io.github.chronosauros.contour.ui.kit.Scale, onTap: () -> Unit, gainStep: Double?, locked: Boolean = false, bandId: String? = null, onChange: (Double) -> Unit) {
+internal fun ParamRow(param: Param, value: Double, enabled: Boolean, scale: io.github.chronosauros.contour.ui.kit.Scale, onTap: () -> Unit, gainStep: Double?, locked: Boolean = false, bandId: String? = null, zoom: GraphZoomState? = null, onChange: (Double) -> Unit) {
     val c = pal
     val live = enabled && !locked // a locked row (GAIN of a pass filter) is dimmed, not draggable, not tappable
     Row(
@@ -109,7 +109,9 @@ internal fun ParamRow(param: Param, value: Double, enabled: Boolean, scale: io.g
         ) {
             StackedValue(param.label.asString(), param.number(value), param.unit, c.text)
         }
-        RelSlider(param, value, onChange, Modifier.weight(1f).fillMaxHeight().padding(Grid.INSET), enabled = live, scale = scale, owner = bandId, gainStep = gainStep)
+        val place = Modifier.weight(1f).fillMaxHeight().padding(Grid.INSET)
+        if (zoom != null) LinkedSlider(value, onChange, zoom, scale, live, bandId, place)
+        else RelSlider(param, value, onChange, place, enabled = live, scale = scale, owner = bandId, gainStep = gainStep)
     }
 }
 

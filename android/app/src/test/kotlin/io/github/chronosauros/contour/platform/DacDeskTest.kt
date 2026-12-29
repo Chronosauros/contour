@@ -1711,6 +1711,8 @@ internal class DacDeskTest : AppSessionFixture() {
             each("FIIO 17", "high byte of the preamp: any other value is out of range", 6),
             each("FIIO 16", "the active slot: the KA15 refuses a number outside its slots", 6, records = setOf("fiio-ka15")),
             listOf("8B", "8E", "91", "9E", "A6").flatMap { each("FOSI $it", HEADER, 0) },
+            listOf("A5", "B6", "B8", "BA", "BC", "C7", "C9").flatMap { each("FOSI $it", HEADER, 0) },
+            each("FOSI B6", "the three C1 module switches are 0 or 1 (C1Codec.parseModules)", 4),
             each("KTMICRO 00", ECHO + " (KtCodec.parseRegister, \"Malformed KT header\")", 1, 2, 3, 5),
             each("KTMICRO 00", "the EQ switch takes its own values only", 6),
             each("KTMICRO 00", "filter type of a band register: 0, 3 and 4 are read", 8),

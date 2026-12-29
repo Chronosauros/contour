@@ -13,6 +13,7 @@ fiio-jiezi	fiio	2972	0151	true	JadeAudio JIEZI	[]	false	false	fiio-jiezi
 fiio-k13-r2r	fiio	2972	0120	false	FIIO K13 R2R	[]	false	false	fiio-k13-r2r
 fiio-ka15	fiio	2972	0103	true	FIIO KA15	[]	false	false	fiio-ka15
 fiio-ka15	fiio	2972	0104	false	FIIO KA15	[]	false	false	fiio-ka15
+fosi-audio-c1	fosi	152A	27C1	true	Fosi StepSense C1	[Fosi Audio C1]	false	false	fosi-audio-c1
 fosi-audio-ds3	fosi	152A	889B	true	Fosi Audio DS3	[]	false	false	fosi-audio-ds3
 fosi-audio-ds3	fosi	20B1	80D5	true	Fosi Audio DS3	[]	false	false	fosi-audio-ds3
 hi-max	walkplay	3302	12CA	true	Hi-MAX	[]	false	false	hi-max
@@ -29,14 +30,18 @@ moondrop-dusk	moondrop-gen1	35D8	1499	true	DUSK-SP	[]	false	false	moondrop-dusk
 moondrop-echo-a	walkplay	3302	12C5	false	ECHO-A	[]	false	false	moondrop-echo-a
 moondrop-freedsp-mini	moondrop	35D8	98D4	false	FreeDSP Mini	[]	false	false	moondrop-freedsp-mini
 moondrop-may	moondrop-gen1	35D8	1497	true	MAY	[]	false	false	moondrop-may
+moondrop-quark2	walkplay	3302	12DB	true	Quark2	[]	false	false	moondrop-quark2
 nicehck-octave	walkplay	3302	39C3	true	Octave	[]	false	false	nicehck-octave
+simgot-eg280	walkplay	3302	1278	true	SIMGOT EG280	[]	false	false	simgot-eg280
 snowsky-melody	fiio	2972	0126	false	SNOWSKY Melody	[]	false	false	snowsky-melody
 snowsky-melody	fiio	2972	0127	true	SNOWSKY Melody	[]	false	false	snowsky-melody
 snowsky-retro-nano	fiio	0A12	4007	true	RETRO NANO	[]	false	false	snowsky-retro-nano
 snowsky-tiny-a	fiio	2972	0146	true	SNOWSKY TINY A	[]	false	false	snowsky-tiny-a
 snowsky-tiny-a	fiio	2972	0147	false	SNOWSKY TINY A	[]	false	false	snowsky-tiny-a
+tanchjim-ola-ii-dsp	walkplay	3302	C20C	true	TANCHJIM-OLA II DSP	[]	false	false	tanchjim-ola-ii-dsp
 tanchjim-space-ii	walkplay	3302	4381	true	TANCHJIM-SPACE II	[]	false	false	tanchjim-space-ii
 tanchjim-space-pro	walkplay	3302	4367	true	TANCHJIM-SPACE PRO	[]	false	false	tanchjim-space-pro
+tanchjim-space-pro-at	walkplay	3302	4307	true	TANCHJIM-SPACE PRO AT	[]	false	false	tanchjim-space-pro-at
 trn-black-pearl	walkplay	3302	43E8	false	TE-C	[]	false	false	trn-black-pearl
 truthear-keyx	walkplay	3302	4362	true	Truthear KEYX	[]	false	false	truthear-keyx
 # Near misses: recordId, vid, pid, productName, findDevice
@@ -70,6 +75,9 @@ fiio-jiezi	2972	0151	jadeaudio jiezi	null
 fiio-ka15	2972	0103	null	null
 fiio-ka15	2972	0103	FIIO KA15!	null
 fiio-ka15	2972	0103	fiio ka15	null
+fosi-audio-c1	152A	27C1	null	null
+fosi-audio-c1	152A	27C1	Fosi StepSense C1!	null
+fosi-audio-c1	152A	27C1	fosi stepsense c1	null
 fosi-audio-ds3	152A	889B	null	null
 fosi-audio-ds3	152A	889B	Fosi Audio DS3!	null
 fosi-audio-ds3	152A	889B	fosi audio ds3	null
@@ -112,9 +120,15 @@ moondrop-dusk	35D8	1499	dusk-sp	null
 moondrop-may	35D8	1497	null	null
 moondrop-may	35D8	1497	MAY!	null
 moondrop-may	35D8	1497	may	null
+moondrop-quark2	3302	12DB	null	null
+moondrop-quark2	3302	12DB	Quark2!	null
+moondrop-quark2	3302	12DB	quark2	null
 nicehck-octave	3302	39C3	null	null
 nicehck-octave	3302	39C3	Octave!	null
 nicehck-octave	3302	39C3	octave	null
+simgot-eg280	3302	1278	null	null
+simgot-eg280	3302	1278	SIMGOT EG280!	null
+simgot-eg280	3302	1278	simgot eg280	null
 snowsky-melody	2972	0127	null	null
 snowsky-melody	2972	0127	SNOWSKY Melody!	null
 snowsky-melody	2972	0127	snowsky melody	null
@@ -124,17 +138,24 @@ snowsky-retro-nano	0A12	4007	retro nano	null
 snowsky-tiny-a	2972	0146	null	null
 snowsky-tiny-a	2972	0146	SNOWSKY TINY A!	null
 snowsky-tiny-a	2972	0146	snowsky tiny a	null
+tanchjim-ola-ii-dsp	3302	C20C	null	null
+tanchjim-ola-ii-dsp	3302	C20C	TANCHJIM-OLA II DSP!	null
+tanchjim-ola-ii-dsp	3302	C20C	tanchjim-ola ii dsp	null
 tanchjim-space-ii	3302	4381	null	null
 tanchjim-space-ii	3302	4381	TANCHJIM-SPACE II!	null
 tanchjim-space-ii	3302	4381	tanchjim-space ii	null
 tanchjim-space-pro	3302	4367	null	null
 tanchjim-space-pro	3302	4367	TANCHJIM-SPACE PRO!	null
 tanchjim-space-pro	3302	4367	tanchjim-space pro	null
+tanchjim-space-pro-at	3302	4307	null	null
+tanchjim-space-pro-at	3302	4307	TANCHJIM-SPACE PRO AT!	null
+tanchjim-space-pro-at	3302	4307	tanchjim-space pro at	null
 truthear-keyx	3302	4362	null	null
 truthear-keyx	3302	4362	Truthear KEYX!	null
 truthear-keyx	3302	4362	truthear keyx	null
 # device_filter.xml: vid, pid, product-name
 0A12	4007	null
+152A	27C1	null
 152A	889B	Fosi Audio DS3
 20B1	80D5	Fosi Audio DS3
 2972	0101	null
@@ -154,10 +175,13 @@ truthear-keyx	3302	4362	truthear keyx	null
 31B2	0113	null
 31B2	1132	KT0231H HIFI Audio
 3302	126B	USB Celest Audio
+3302	1278	SIMGOT EG280
 3302	12C5	null
 3302	12CA	null
+3302	12DB	Quark2
 3302	20E3	null
 3302	39C3	null
+3302	4307	TANCHJIM-SPACE PRO AT
 3302	4317	Aura Pro
 3302	4325	null
 3302	4362	null
@@ -167,6 +191,7 @@ truthear-keyx	3302	4362	truthear keyx	null
 3302	43E8	null
 3302	43EF	null
 3302	44D9	null
+3302	C20C	TANCHJIM-OLA II DSP
 3302	C20F	null
 35D8	011D	null
 35D8	1497	null

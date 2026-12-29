@@ -59,6 +59,8 @@ interface ReportLink {
     suspend fun getReport(reportId: Int, kind: ReportKind): ByteArray?
     suspend fun classRequest(req: ClassRequest): Int = CLASS_REQUEST_UNSUPPORTED
     suspend fun pause(ms: Int)
+    /** How long the unit has kept output reports waiting since the link opened, in ms. 0 where the adapter cannot tell. */
+    val heldUpMs: Long get() = 0
 }
 
 interface PacketLink {

@@ -1,5 +1,6 @@
 package io.github.chronosauros.contour.device
 
+import io.github.chronosauros.contour.core.BlockTransform
 import io.github.chronosauros.contour.core.DacDsp
 import io.github.chronosauros.contour.core.Dsp
 import io.github.chronosauros.contour.core.FilterType
@@ -66,9 +67,11 @@ data class AcousticModel(
     val preampInFront: SourcedLimit<Double>? = null,
     /** The room the DAC makes by itself for a boost, measured; absent = none that Contour counts on. */
     val ownCut: SourcedLimit<OwnCutSpec>? = null,
+    /** The DAC filters in blocks, measured; absent = ordinary biquads. */
+    val blockTransform: SourcedLimit<BlockTransform>? = null,
 ) {
     /** How this DAC plays a band whose shelves it builds in [form]. */
-    fun dsp(form: ShelfForm): DacDsp = DacDsp(form, curveRateHz?.value ?: Dsp.FS)
+    fun dsp(form: ShelfForm): DacDsp = DacDsp(form, curveRateHz?.value ?: Dsp.FS, blockTransform?.value)
 }
 
 /** Encoding coefficient bytes does not tell us whether the DSP uses them. */

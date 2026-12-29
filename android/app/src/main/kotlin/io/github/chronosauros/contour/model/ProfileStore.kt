@@ -30,6 +30,10 @@ class ProfileStore(filesDir: File) {
     private val stateFile = File(root, "state.json")
     private val historyFile = File(root, "history.json")
     private var historyWritable = false
+
+    /** Profile files the last [loadProfiles] could not read. They stay where they are, so a later build may still open them. */
+    internal var unreadable = emptySet<String>()
+        private set
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = false; encodeDefaults = true }
     private val safeId = Regex("[A-Za-z0-9_-]{1,64}")
 
@@ -57,42 +61,63 @@ class ProfileStore(filesDir: File) {
         block()
     }
 
+    /**
+     * The order may name profiles whose file is gone: one lost file must not close the library (#156), so the caller opens what [loadProfiles] returns.
+     * A state.json that cannot be understood is kept beside it (state.unreadable.json) and costs the order and the selection only. A failed read is
+     * still an error: it is not evidence of damage.
+     */
     fun loadState(): SavedState? = readLibrary { readState() }
 
     private fun readState(): SavedState? {
         if (!root.isDirectory || root.listFiles() == null) throw IOException("Cannot read app storage")
         val statePath = confined(stateFile, root)
-        val state = if (!statePath.exists()) null else {
-            val fields = json.parseToJsonElement(statePath.readText()).jsonObject
-            val safe = if (fields["undoMigrated"] == JsonPrimitive(true)) fields else JsonObject(fields - "undoMigrated")
-            json.decodeFromJsonElement(SavedState.serializer(), safe)
-        }
-        if (state != null) {
-            (state.order + state.deletedIds + listOfNotNull(state.lastOpen, state.lastSent)).forEach(::validate)
-            if (state.order.size != state.order.toSet().size) throw IOException("Duplicate ids in state order")
-            // Do not normalize a partially missing library into a new state.json.
-            state.order.filterNot { it in state.deletedIds }.forEach { id ->
-                if (!profileFile(id).isFile) throw IOException("Missing profile $id; state preserved")
+        if (!statePath.exists()) return null
+        val bytes = statePath.readBytes()
+        return try {
+            parseState(bytes.decodeToString())
+        } catch (e: Exception) {
+            android.util.Log.w(TAG, "Library state not readable; keeping a copy and rebuilding the order", e)
+            try {
+                atomicWrite(confined(File(root, "state.unreadable.json"), root), bytes)
+            } catch (copy: IOException) {
+                android.util.Log.w(TAG, "Could not keep the unreadable state", copy)
             }
+            SavedState(seeded = true)
         }
+    }
+
+    private fun parseState(text: String): SavedState {
+        val fields = json.parseToJsonElement(text).jsonObject
+        val safe = if (fields["undoMigrated"] == JsonPrimitive(true)) fields else JsonObject(fields - "undoMigrated")
+        val state = json.decodeFromJsonElement(SavedState.serializer(), safe)
+        (state.order + state.deletedIds + listOfNotNull(state.lastOpen, state.lastSent)).forEach(::validate)
+        if (state.order.size != state.order.toSet().size) throw IOException("Duplicate ids in state order")
         return state
     }
 
+    /** Every profile that can be read. The others are left untouched and listed in [unreadable]. */
     fun loadProfiles(deletedIds: Set<String> = emptySet()): List<Profile> {
         deletedIds.forEach(::validate)
         val files = if (dir.exists()) {
             if (dir.canonicalFile.parentFile != root.canonicalFile) throw IOException("Profiles path escapes app directory")
             dir.listFiles() ?: throw IOException("Cannot list profiles")
         } else emptyArray()
-        return files.filter { it.name.endsWith(".json") }.mapNotNull { file ->
+        val skipped = mutableSetOf<String>()
+        val profiles = files.filter { it.name.endsWith(".json") }.mapNotNull { file ->
             val id = file.name.removeSuffix(".json")
-            val path = profileFile(id)
-            if (id in deletedIds) null else {
-                val profile = json.decodeFromString(Profile.serializer(), path.readText())
+            if (id in deletedIds) return@mapNotNull null
+            try {
+                val profile = json.decodeFromString(Profile.serializer(), profileFile(id).readText())
                 if (profile.id != id) throw IOException("Profile id does not match file $id")
                 profile
+            } catch (e: Exception) {
+                android.util.Log.w(TAG, "Profile file not readable; left in place", e)
+                if (safeId.matches(id)) skipped.add(id)
+                null
             }
         }
+        unreadable = skipped
+        return profiles
     }
 
     fun save(p: Profile) {

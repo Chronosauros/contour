@@ -18,12 +18,12 @@
 <li>CrinEar Protocol Micro dan Protocol Max</li>
 <li>FiiO KA15, K13 R2R, Air Link, JadeAudio JA11 dan JadeAudio JIEZI</li>
 <li>SnowSky Melody, Tiny A dan Retro Nano (juga via Bluetooth)</li>
-<li>Moondrop Dawn Pro 2, Echo-A dan FreeDSP Mini</li>
+<li>Moondrop Dawn Pro 2, Echo-A, FreeDSP Mini dan Quark2</li>
 <li>Moondrop DUSK-SP, MAY dan CHU II DSP (DAC ada di kabel USB-C earphone)</li>
 <li>Kiwi Ears Allegro Mini, AD1 dan AD1 Pro</li>
-<li>Fosi Audio DS3</li>
+<li>Fosi Audio DS3 dan StepSense C1</li>
 <li>TRN Black Pearl</li>
-<li>Tanchjim Space 2 (Space II) dan SPACE PRO</li>
+<li>Tanchjim Space 2 (Space II), SPACE PRO, SPACE PRO AT dan OLA II DSP</li>
 <li>EPZ TP65</li>
 <li>AFUL EMBER-01</li>
 <li>JCally JM12 dan PJ3</li>
@@ -33,6 +33,7 @@
 <li>LETSHUOER LC01</li>
 <li>Audiocular Aura PRO</li>
 <li>Kinera Celest Ruyi Pro</li>
+<li>SIMGOT EG280</li>
 </ul>
 <p><b>Gunakan profil EQ Anda</b></p>
 <ul>
@@ -60,4 +61,4 @@
 <li>TRN Black Pearl: colokkan headphone dulu. Jika tidak, DAC tidak terdeteksi lewat USB.</li>
 </ul>
 <p>Contour gratis dan open source (Apache-2.0), bagian dari Soundblooms, label audio kecil oleh Chronosaur.</p>
-<p>Tidak resmi. Tidak berafiliasi dengan atau didukung oleh CrinEar, FiiO, JadeAudio, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER, Fosi Audio, Audiocular atau Kinera Celest. AutoEQ, squig.link dan Equalizer APO disebutkan hanya sebagai format profil yang dibaca Contour.</p>
+<p>Tidak resmi. Tidak berafiliasi dengan atau didukung oleh CrinEar, FiiO, JadeAudio, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER, Fosi Audio, Audiocular, Kinera Celest atau SIMGOT. AutoEQ, squig.link dan Equalizer APO disebutkan hanya sebagai format profil yang dibaca Contour.</p>

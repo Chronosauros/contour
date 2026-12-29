@@ -4,6 +4,7 @@ import io.github.chronosauros.contour.family.fiio.forBluetooth
 import io.github.chronosauros.contour.device.*
 import io.github.chronosauros.contour.session.*
 import io.github.chronosauros.contour.family.fiio.FiioBoundDevice
+import io.github.chronosauros.contour.family.fosi.C1BoundDevice
 import io.github.chronosauros.contour.family.fosi.FosiBoundDevice
 import io.github.chronosauros.contour.family.ktmicro.KtBoundDevice
 import io.github.chronosauros.contour.family.moondrop.MoondropBoundDevice
@@ -43,6 +44,7 @@ class CatalogCase private constructor(val id: String, channel: ReleaseChannel, v
             base.forUsb(it.vid, it.pid, it.productName)
         }
     }
+    val c1 = bound as? C1BoundDevice
     val moondrop = bound as? MoondropBoundDevice
     val model = (bound as? WalkPlayBoundDevice)?.model
     val eqReadOnly = readOnly || fosi?.eqWrites == false

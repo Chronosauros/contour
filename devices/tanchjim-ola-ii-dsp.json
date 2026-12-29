@@ -1,0 +1,240 @@
+{
+  "id": "tanchjim-ola-ii-dsp",
+  "name": "TANCHJIM OLA II DSP",
+  "vendor": "Tanchjim",
+  "family": "walkplay",
+  "stage": "stable",
+  "addedAt": "2026-12-29",
+  "presentation": {
+    "soundbloomsSlug": "tanchjim-ola-ii-dsp"
+  },
+  "usbMetadata": {
+    "hidInterface": 3,
+    "filterByProductName": true,
+    "recognisedBy": "findDevice"
+  },
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {
+        "vid": 13058,
+        "pid": 49676,
+        "productName": "TANCHJIM-OLA II DSP",
+        "matchByName": true,
+        "readOnly": false
+      }
+    }
+  ],
+  "driver": {
+    "reportId": 75,
+    "schemeNo": 11,
+    "bandLen": 24,
+    "writeSequence": "devicepeq-v022",
+    "strictParse": false,
+    "importMode": "micro",
+    "ab": false,
+    "designRateHz": 93750,
+    "afterTestTemplate": true
+  },
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 1
+      },
+      "heldTypes": {},
+      "shelfQScale": 1,
+      "shelfForm": "slope",
+      "coefficientRateHz": 93750,
+      "emulation": "micro-hs-as-ls"
+    },
+    "origin": "unverified_template",
+    "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+  },
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 0
+    },
+    "origin": "unverified_template",
+    "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+  },
+  "slots": {
+    "user": [
+      0
+    ],
+    "declaredWritable": [
+      0
+    ],
+    "stock": [],
+    "bypass": null,
+    "labels": {
+      "0": "Custom"
+    },
+    "namesMode": "none"
+  },
+  "settingsModel": [],
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 8,
+        "origin": "readback",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). Band count read from the DAC."
+      },
+      "freqHz": {
+        "value": {
+          "min": 20,
+          "max": 20000
+        },
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      },
+      "gainDb": {
+        "value": {
+          "min": -10,
+          "max": 10
+        },
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      },
+      "q": {
+        "value": {
+          "min": 0.1,
+          "max": 10
+        },
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      },
+      "types": {
+        "value": [
+          "PEAK",
+          "LOW_SHELF",
+          "HIGH_SHELF"
+        ],
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      },
+      "preamp": {
+        "value": {
+          "min": -30,
+          "max": 0,
+          "step": 1
+        },
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "UNKNOWN",
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      },
+      "designRateHz": {
+        "value": 93750,
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      },
+      "shelfForm": {
+        "value": "SLOPE",
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay HID 0x4B, SchemeNo11; devicePEQ (0BSD), ADD template.",
+      "shelfQScale": {
+        "value": 1,
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      },
+      "shelfGainScale": {
+        "value": 1,
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      },
+      "wrapQ30": {
+        "value": false,
+        "origin": "unverified_template",
+        "evidence": "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). The ADD TO CONTOUR template (AddedRecord.kt), not measured on this DAC."
+      }
+    },
+    "appPolicy": [],
+    "unknown": [
+      "stored.freqHz",
+      "stored.gainDb",
+      "stored.q",
+      "stored.types",
+      "stored.preamp",
+      "stored.preampWholeDb",
+      "acoustic.dspExecution",
+      "acoustic.designRateHz",
+      "acoustic.shelfForm",
+      "acoustic.qScale",
+      "wireEncoding.shelfQScale",
+      "wireEncoding.shelfGainScale",
+      "wireEncoding.wrapQ30"
+    ]
+  },
+  "persistence": {
+    "writeMode": "explicit_save"
+  },
+  "ab": {
+    "mode": "none",
+    "ramWrite": "unknown"
+  },
+  "timing": {
+    "minWriteGapMs": 20,
+    "afterSaveMs": 200,
+    "returnWithinMs": 0
+  },
+  "tested": {
+    "by": "community",
+    "date": "2026-12-28",
+    "firmware": "0.1",
+    "contour": "ADD TO CONTOUR on the owner's phone, Contour 2.0.3-beta",
+    "hardwareProofs": [
+      "https://github.com/Chronosauros/contour/issues/159#issuecomment-8148517953 (firmware 0.1, Contour 2.0.3-beta). 8 bands read, TEST EQ passed with the EQ put back, and the EQ stayed after an unplug. Sent and read back after the unplug: PEAK 1000 Hz -6 dB Q 1, preamp 0 dB. Nothing was measured by Contour."
+    ],
+    "rangesAccepted": {
+      "result": "not-run",
+      "note": "The edges of the ranges are the ADD template's, never written on this DAC."
+    },
+    "acoustic": {
+      "result": "not-run",
+      "note": "Nobody measured it or compared the sound with the drawn curve."
+    },
+    "persistence": {
+      "result": "not-run",
+      "note": "Not run by Contour. Its owner's report says the EQ stayed after an unplug."
+    },
+    "settings": {
+      "result": "not-run",
+      "note": "No DAC settings: Contour sends no settings frame to it."
+    },
+    "runs": []
+  },
+  "badges": {
+    "community": [
+      {
+        "name": "a Contour user"
+      }
+    ]
+  }
+}

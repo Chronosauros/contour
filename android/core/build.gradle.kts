@@ -30,10 +30,11 @@ artifacts.add(ports.name, tasks.register<Jar>("simulationJar") {
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
     // The JVM and Node capture tests start from the same emulated read before HOLD.
     source(fileTree("../family-fiio/src/test/kotlin") { include("**/FiioTestLink.kt") })
-    source(fileTree("../family-fosi/src/test/kotlin") { include("**/MailboxTestLink.kt") })
+    source(fileTree("../family-fosi/src/test/kotlin") { include("**/MailboxTestLink.kt", "**/C1TestLink.kt") })
     source(fileTree("../family-moondrop/src/test/kotlin") { include("**/MoondropTestLink.kt") })
     source(fileTree("../family-walkplay/src/test/kotlin") { include("**/WalkPlayTestLink.kt") })
     source(file("src/simulation/kotlin/io/github/chronosauros/contour/usb/sim/SimFosi.kt"))
+    source(file("src/simulation/kotlin/io/github/chronosauros/contour/usb/sim/SimCayinRu3.kt"))
 }
 
 dependencies {

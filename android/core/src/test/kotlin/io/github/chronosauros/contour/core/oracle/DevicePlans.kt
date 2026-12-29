@@ -133,6 +133,7 @@ private fun frames(target: CatalogCase, profile: Profile): List<Tx> {
         val plan = MoondropCodec.planFor(model, profile.bands, profile.effectivePreampDb(model.dsp))
         return MoondropCodec.writeSteps(model, plan.bands, plan.preGainDb).map { Tx(model.reportId, it.payload, it.delayAfterMs) }
     }
+    target.c1?.let { return c1Frames(it, profile) }
     return fosiFrames(requireNotNull(target.fosi), profile)
 }
 

@@ -10,6 +10,8 @@ import io.github.chronosauros.contour.device.*
 import io.github.chronosauros.contour.platform.*
 import io.github.chronosauros.contour.platform.storage.SessionStores
 import io.github.chronosauros.contour.session.*
+import io.github.chronosauros.contour.usb.sim.SimC1
+import io.github.chronosauros.contour.usb.sim.SimCayinRu3
 import io.github.chronosauros.contour.usb.sim.SimDusk
 import io.github.chronosauros.contour.usb.sim.SimFiio
 import io.github.chronosauros.contour.usb.sim.SimFosi
@@ -50,6 +52,7 @@ internal object DacSimulation {
         "added-walkplay" -> AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4317, "Kart Aura Pro", 10)
         "added-kt" -> AddedDac(AddedDac.Kind.KT_MICRO, 0x31B2, 0x0117, "Allegro Nano", 5, 24000)
         "keyx" -> AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x4321, "Truthear KEYX", 10)
+        "added-ru3", "added-ru3-off" -> AddedDac(AddedDac.Kind.CAYIN_RU3, 0x2D87, 0x003B, "Cayin RU3 (U2)", 10)
         else -> null
     }
 
@@ -65,7 +68,13 @@ internal object DacSimulation {
             val record = requireNotNull(a.runtimeRecord(catalog.enabledFeatures(channel), nameDigest(a.name)))
             val device = RuntimeDeviceOverlay(catalog, channel, listOf(record)).bind(record.id, false)
             val port = synchronized(units) {
-                units.getOrPut(name) { if (a.kind == AddedDac.Kind.KT_MICRO) SimKtMicro() else SimWalkPlay(device) }
+                units.getOrPut(name) {
+                    when (a.kind) {
+                        AddedDac.Kind.KT_MICRO -> SimKtMicro()
+                        AddedDac.Kind.CAYIN_RU3 -> SimCayinRu3(mode = if (name.endsWith("-off")) 0 else 9)
+                        else -> SimWalkPlay(device)
+                    }
+                }
             }
             return Bus(port) { requireNotNull(record.transports.single().usb) }
         }
@@ -81,6 +90,10 @@ internal object DacSimulation {
         if (name == "freedsp-replug") {
             (synchronized(units) { units["freedsp"] } as? SimFreeDspMini)?.replug()
             return open("freedsp", catalog, units)
+        }
+        if (name == "c1" || name == "fosi-audio-c1") {
+            val dac = synchronized(units) { units.getOrPut(name) { SimC1() } }
+            return Bus(dac) { (dac as SimC1).endpoint }
         }
         val id = when (name) {
             "micro" -> "crinear-protocol-micro"

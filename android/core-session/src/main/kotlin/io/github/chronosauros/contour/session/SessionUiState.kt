@@ -69,6 +69,8 @@ data class EffectiveCapabilities(
     val selectablePresets: Set<Int> = emptySet(),
     /** [BoundDevice.uac2Control] of the attached USB identity, while it is read only. */
     val uac2Control: String? = null,
+    /** What else changes the sound on this DAC, always the whole list for the model; empty for a DAC without effects. */
+    val effects: List<EffectState> = emptyList(),
 ) {
     companion object {
         internal fun of(c: Connection, state: DacState, channel: ReleaseChannel, platform: String,
@@ -114,7 +116,7 @@ data class EffectiveCapabilities(
                     !blocked("reset") && !blocked("restore") && select && resetFlow.hasSavedCopy(c),
                 selectablePresets = if (select) device.selectableStockSlots else emptySet(),
                 uac2Control = ((device as? EndpointBinding)?.onEndpoint(c.unit, route, c.candidate.usb) ?: device)
-                    .uac2Control.takeIf { ro })
+                    .uac2Control.takeIf { ro }, effects = Families.effects(device, state))
         }
     }
 }

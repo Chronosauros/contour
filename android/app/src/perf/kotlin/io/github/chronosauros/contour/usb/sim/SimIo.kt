@@ -28,5 +28,9 @@ internal class SimIo(private val dac: NativePort, private val checkOpen: () -> U
         checkOpen()
         return dac.classRequest(!req.input, req.request, req.value, req.index ushr 8, req.data)
     }
-    override suspend fun pause(ms: Int) = checkOpen()
+    override suspend fun pause(ms: Int) {
+        checkOpen()
+        // The C1 simulator keeps its own time: a boot and late switches end only as the driver waits.
+        if (dac is SimC1) dac.pause(ms.toLong())
+    }
 }

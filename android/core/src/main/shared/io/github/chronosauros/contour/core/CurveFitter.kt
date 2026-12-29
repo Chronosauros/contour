@@ -7,14 +7,34 @@ import io.github.chronosauros.contour.core.EqSimplify.BandLimit
  * Levenberg-Marquardt over the reducible bands (ln f, gain, ln Q each), all work arrays allocated once. The Jacobian is numeric and per band (a band's parameters move only its own curve), parameters
  * are projected onto the DAC's limits after every step and a parameter that sits on a limit with the gradient pushing outward is held for that iteration.
  */
-internal class CurveFitter(val caps: DeviceCapabilities, val dsp: DacDsp, val grid: Dsp.FreqGrid, val target: DoubleArray, fLo: Double, fHi: Double, maxK: Int, val limits: Map<String, BandLimit>) {
+internal class CurveFitter(val caps: DeviceCapabilities, val dsp: DacDsp, val grid: Dsp.FreqGrid, val target: DoubleArray, fLo: Double, fHi: Double, maxK: Int, val limits: Map<String, BandLimit>,
+                           /** On a DAC that filters in blocks: the bands the fit does not move (the pass filters). */
+                           fixedBands: List<Band> = emptyList()) {
     private val n = grid.size
     private val lnFLo = ln(fLo)
     private val lnFHi = ln(fHi)
-    private var curves = Array(maxK) { DoubleArray(n) }
-    private var trial = Array(maxK) { DoubleArray(n) }
+
+    /**
+     * A band's curve is what adds up: its dB on the grid, or on a DAC that filters in blocks ([BlockFilter]) its linear gain per
+     * bin, which multiplies up and is then read on the grid.
+     */
+    private val filter = dsp.block?.let { BlockFilter(it, dsp.curveRateHz, grid) }
+    private val m0 = filter?.bins ?: n
+    private val fixedGains: DoubleArray? = filter?.let { f ->
+        val all = DoubleArray(f.bins) { 1.0 }
+        val one = DoubleArray(f.bins)
+        for (b in fixedBands) {
+            f.gains(b, dsp.shelfForm, one)
+            for (i in all.indices) all[i] *= one[i]
+        }
+        all
+    }
+    private val product = DoubleArray(if (filter == null) 0 else m0)
+    private val read = DoubleArray(if (filter == null) 0 else n)
+    private var curves = Array(maxK) { DoubleArray(m0) }
+    private var trial = Array(maxK) { DoubleArray(m0) }
     private val jac = Array(3 * maxK) { DoubleArray(n) }
-    private val tmp = DoubleArray(n)
+    private val tmp = DoubleArray(m0)
     private var res = DoubleArray(n)
     private var resTrial = DoubleArray(n)
     private val jtj = Array(3 * maxK) { DoubleArray(3 * maxK) }
@@ -29,7 +49,10 @@ internal class CurveFitter(val caps: DeviceCapabilities, val dsp: DacDsp, val gr
     private val frozen = BooleanArray(3 * maxK)
     private val changed = BooleanArray(maxK)
 
-    /** One band's curve in dB into [out] (overwritten); false when the band has no real response (a slope-form shelf whose radicand is negative, a non-finite value). */
+    /** The length of the array [curveInto] takes. */
+    val curveSize: Int get() = m0
+
+    /** One band's curve into [out] (overwritten; dB on the grid, or a linear gain per bin); false when the band has no real response (a slope-form shelf whose radicand is negative, a non-finite value). */
     fun curveInto(type: FilterType, f: Double, gain: Double, q: Double, out: DoubleArray): Boolean {
         out.fill(0.0)
         if (!(f > 0.0) || !(q > 0.0) || !f.isFinite() || !q.isFinite() || !gain.isFinite()) return false
@@ -39,12 +62,33 @@ internal class CurveFitter(val caps: DeviceCapabilities, val dsp: DacDsp, val gr
             if (!(radicand >= 0.0) || !radicand.isFinite()) return false
         }
         try {
-            Dsp.addBandDb(Band("", type, f, gain, q, true), dsp, grid, out)
+            val band = Band("", type, f, gain, q, true)
+            if (filter == null) Dsp.addBandDb(band, dsp, grid, out) else filter.gains(band, dsp.shelfForm, out)
         } catch (e: IllegalArgumentException) {
             return false
         }
         for (v in out) if (!v.isFinite()) return false
         return true
+    }
+
+    /** The error of [k] bands on the grid into [out]: band [swap] taken from [with], else from [from], or from [other] where [changed]. */
+    private fun errorInto(out: DoubleArray, k: Int, swap: Int, with: DoubleArray?, other: Array<DoubleArray>?) {
+        val block = filter
+        if (block == null) {
+            for (i in 0 until n) {
+                var s = -target[i]
+                for (j in 0 until k) s += (if (j == swap) with!! else if (other != null && changed[j]) other[j] else curves[j])[i]
+                out[i] = s
+            }
+            return
+        }
+        requireNotNull(fixedGains).copyInto(product)
+        for (j in 0 until k) {
+            val c = if (j == swap) with!! else if (other != null && changed[j]) other[j] else curves[j]
+            for (i in 0 until m0) product[i] *= c[i]
+        }
+        block.read(product, read)
+        for (i in 0 until n) out[i] = read[i] - target[i]
     }
 
     private fun curveOf(types: Array<FilterType>, p: DoubleArray, j: Int, out: DoubleArray): Boolean =
@@ -73,11 +117,16 @@ internal class CurveFitter(val caps: DeviceCapabilities, val dsp: DacDsp, val gr
         }
         for (a in 0 until m) p[a] = p[a].coerceIn(lo[a], hi[a])
         for (j in 0 until k) holdPeakQ(types[j], p, j)
-        for (i in 0 until n) res[i] = -target[i]
-        for (j in 0 until k) {
-            if (!curveOf(types, p, j, curves[j])) return Double.POSITIVE_INFINITY
-            val c = curves[j]
-            for (i in 0 until n) res[i] += c[i]
+        if (filter == null) {
+            for (i in 0 until n) res[i] = -target[i]
+            for (j in 0 until k) {
+                if (!curveOf(types, p, j, curves[j])) return Double.POSITIVE_INFINITY
+                val c = curves[j]
+                for (i in 0 until n) res[i] += c[i]
+            }
+        } else {
+            for (j in 0 until k) if (!curveOf(types, p, j, curves[j])) return Double.POSITIVE_INFINITY
+            errorInto(res, k, -1, null, null)
         }
         var cost = dot(res, res)
         var lambda = 1e-3
@@ -97,8 +146,13 @@ internal class CurveFitter(val caps: DeviceCapabilities, val dsp: DacDsp, val gr
                 p[a] = x
                 if (ok) {
                     val inv = 1.0 / (xs - x)
-                    val c = curves[j]
-                    for (i in 0 until n) col[i] = (tmp[i] - c[i]) * inv
+                    if (filter == null) {
+                        val c = curves[j]
+                        for (i in 0 until n) col[i] = (tmp[i] - c[i]) * inv
+                    } else {
+                        errorInto(col, k, j, tmp, null)
+                        for (i in 0 until n) col[i] = (col[i] - res[i]) * inv
+                    }
                 } else {
                     col.fill(0.0)
                 }
@@ -135,11 +189,7 @@ internal class CurveFitter(val caps: DeviceCapabilities, val dsp: DacDsp, val gr
                 for (j in 0 until k) if (changed[j] && !curveOf(types, newP, j, trial[j])) { feasible = false; break }
                 var newCost = Double.POSITIVE_INFINITY
                 if (feasible) {
-                    for (i in 0 until n) {
-                        var s = -target[i]
-                        for (j in 0 until k) s += if (changed[j]) trial[j][i] else curves[j][i]
-                        resTrial[i] = s
-                    }
+                    errorInto(resTrial, k, -1, null, trial)
                     newCost = dot(resTrial, resTrial)
                 }
                 if (newCost < cost) {

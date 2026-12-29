@@ -1,0 +1,7 @@
+Fosi Audio StepSense C1 に完全対応しました。自分の EQ を C1 本体に 10 個まで保存でき、それぞれに名前を付けられます。EQ の書き込みにはファームウェア 1.3.10 以降が必要です。
+
+Moondrop Quark2、SIMGOT EG280、TANCHJIM OLA II DSP、TANCHJIM SPACE PRO AT も使えるようになりました。
+
+周波数スライダーをドラッグするとグラフが拡大し、高域を細かく合わせやすくなりました。Discord の freestyler さん、ありがとうございます！
+
+読み込めないプロファイルがあっても、残りのライブラリを開けるようになりました。

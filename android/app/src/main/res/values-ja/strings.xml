@@ -212,8 +212,8 @@
     <string name="tune_preamp_invalid_eq">無効な EQ</string>
     <string name="tune_auto_preamp_refusal">自動プリアンプ：%1$s</string>
     <string name="tune_preamp_outside_range">%1$s %2$s dB はデバイスの範囲外です。数値をタップして新しい値を入力するか、「自動」に切り替えてください。</string>
-    <string name="tune_send_interrupted_read_again">書き込み中断：DAC を読み込み直し、今の内容を表示しています。EQ が途中まで書き込まれている可能性があります。タップで閉じます。（%1$s）</string>
-    <string name="tune_send_interrupted">書き込み中断：DAC に EQ が途中まで書き込まれている可能性があります。挿し直すともう一度読み込みます。タップで閉じます。（%1$s）</string>
+    <string name="tune_send_interrupted_read_again">書き込み中断：DAC を読み込み直し、今の内容を表示しています。EQ が途中まで書き込まれている可能性があります。タップで閉じます。</string>
+    <string name="tune_send_interrupted">書き込み中断：DAC に EQ が途中まで書き込まれている可能性があります。挿し直すともう一度読み込みます。タップで閉じます。</string>
     <string name="bt_refused">%1$s が Bluetooth での操作を受け付けていません。FiiO Control が接続中か、本体が固まっている可能性があります。電源を切って 1 分待ち、もう一度電源を入れてください。Contour が自動で接続します。</string>
     <string name="tune_send_blocked">書き込み不可：%1$s（保存済みの値は変更なし）</string>
     <string name="tune_slot_remembered">%1$s：%2$s</string>
@@ -233,6 +233,9 @@
     <string name="app_loading_library">ライブラリを読み込み中…</string>
     <string name="app_library_load_error">ライブラリを読み込めませんでした。ファイルは変更していません。</string>
     <string name="app_retry_loading">もう一度読み込む</string>
+    <plurals name="library_profiles_unreadable">
+        <item quantity="other">プロファイル %d 件を読み込めませんでした。バックアップがあれば、そこから復元できます。</item>
+    </plurals>
     <string name="app_not_saved">保存されていません · ストレージを確認してください</string>
     <string name="app_saving_delete">削除を保存中…</string>
     <string name="action_undo">元に戻す</string>
@@ -278,6 +281,14 @@
     <string name="usb_attach_label">DAC を挿したら Contour を開く</string>
     <string name="haptics_label">触覚フィードバック</string>
     <string name="bypass_notice_label">バンドのバイパス時に通知を表示</string>
+    <string name="freq_graph_header">周波数とグラフ</string>
+    <string name="new_slider_label">新しい周波数スライダー</string>
+    <string name="new_slider_note">スライダーがグラフと同じ範囲を表示するので、高域も細かく合わせやすくなります。端で指を止めると、その先へ進みます。オフにすると以前のスライダーに戻ります。</string>
+    <string name="graph_zoom_label">グラフの拡大</string>
+    <string name="graph_zoom_note">周波数をドラッグしている間、その周辺を拡大して表示します。</string>
+    <string name="graph_zoom_auto">自動</string>
+    <string name="keep_zoom_label">ドラッグ後も拡大を維持</string>
+    <string name="keep_zoom_note">オンでは指を離しても拡大したままになり、オフでは 1 秒後に全体表示に戻ります。</string>
     <string name="switch_on">オン</string>
     <string name="switch_off">オフ</string>
     <string name="haptics_low">弱</string>
@@ -560,6 +571,9 @@
     <string name="core_setting_rotation">画面の向き</string>
     <string name="core_setting_language">言語</string>
     <string name="core_setting_mic_gain">マイクゲイン</string>
+    <string name="core_setting_game">ゲーム</string>
+    <string name="core_setting_stepsense_level">STEPSENSE レベル</string>
+    <string name="core_setting_limiter_level">LIMITER レベル</string>
     <string name="core_setting_eq_index">EQ 番号</string>
     <string name="core_setting_global_gain">グローバルゲイン</string>
     <string name="core_setting_pre_gain">プリゲイン</string>

@@ -17,10 +17,11 @@ import kotlin.math.sqrt
 enum class ShelfForm { SLOPE, Q }
 
 /**
- * How one DAC plays a band, for everything that evaluates its response (graph, AUTO preamp, the fits): the shelf it builds ([ShelfForm]) and [curveRateHz], the rate its filters are computed at while a phone plays
- * (record `peqModel.acoustic.curveRateHz`, measured; [Dsp.FS] where the record has none). A profile shown without a DAC keeps [Dsp.FS]. Coefficient bytes never follow it.
+ * How one DAC plays a band, for everything that evaluates its response (graph, AUTO preamp, the fits): the shelf it builds ([ShelfForm]), [curveRateHz], the rate its filters are computed at while a phone plays
+ * (record `peqModel.acoustic.curveRateHz`, measured; [Dsp.FS] where the record has none), and [block] for a DAC that filters in blocks ([BlockTransform]; null = ordinary biquads).
+ * A profile shown without a DAC keeps [Dsp.FS]. Coefficient bytes never follow it.
  */
-data class DacDsp(val shelfForm: ShelfForm, val curveRateHz: Double = Dsp.FS)
+data class DacDsp(val shelfForm: ShelfForm, val curveRateHz: Double = Dsp.FS, val block: BlockTransform? = null)
 
 /**
  * Display DSP: RBJ Audio EQ Cookbook biquads (Q for peaks, pass and stop filters, the shelf in the [ShelfForm] the DAC plays: slope S = band Q, or the Q form)
@@ -56,6 +57,14 @@ object Dsp {
                 DoubleArray(freqs.size) { cos(4.0 * kotlin.math.PI * minOf(freqs[it], top) / rateHz) })
             tables = known + table
             return table
+        }
+
+        @kotlin.concurrent.Volatile private var blocks: List<BlockWeights> = emptyList()
+
+        internal fun blockWeights(rateHz: Double, transform: BlockTransform): BlockWeights {
+            val known = blocks
+            for (i in known.indices) if (known[i].rateHz == rateHz && known[i].size == transform.size) return known[i]
+            return BlockWeights.of(freqs, rateHz, transform.size).also { blocks = known + it }
         }
     }
 
@@ -146,9 +155,21 @@ object Dsp {
         return if (band.freqHz.isFinite() && band.freqHz > top) band.copy(freqHz = top) else band
     }
 
-    /** Adds one band's response in dB to [out] (same size as [grid]). */
+    /**
+     * Adds one band's response in dB to [out] (same size as [grid]): the band ALONE. On a DAC that filters in blocks the curves of
+     * single bands do not add up to the EQ's; [responseDb] gives that.
+     */
     fun addBandDb(band: Band, dsp: DacDsp, grid: FreqGrid, out: DoubleArray) {
         val rate = dsp.curveRateHz
+        if (dsp.block != null) {
+            val filter = BlockFilter(dsp.block, rate, grid)
+            val gains = DoubleArray(filter.bins)
+            val own = DoubleArray(grid.size)
+            filter.gains(band, dsp.shelfForm, gains)
+            filter.read(gains, own)
+            for (i in out.indices) out[i] += own[i]
+            return
+        }
         val played = placed(band, rate)
         val q = biquad(played, dsp.shelfForm, rate)
         val at = grid.at(rate)
@@ -184,7 +205,9 @@ object Dsp {
     fun responseDb(bands: List<Band>, dsp: DacDsp, grid: FreqGrid, out: DoubleArray) {
         require(out.size == grid.size)
         out.fill(0.0)
-        for (b in bands) if (b.enabled) addBandDb(b, dsp, grid, out)
+        val block = dsp.block
+        if (block != null) BlockFilter(block, dsp.curveRateHz, grid).response(bands, dsp.shelfForm, out)
+        else for (b in bands) if (b.enabled) addBandDb(b, dsp, grid, out)
         require(out.all { it.isFinite() }) { "Profile has no finite response" }
     }
 
@@ -222,6 +245,10 @@ object Preamp {
     /** Keep the extra precision local to AUTO. Changing the fitter's evaluation can change its chosen bands. */
     private fun peakDb(active: List<Band>, dsp: DacDsp, grid: Dsp.FreqGrid): Double {
         val out = DoubleArray(grid.size)
+        if (dsp.block != null) {
+            Dsp.responseDb(active, dsp, grid, out)
+            return out.max()
+        }
         val cosW = grid.at(dsp.curveRateHz).cosW
         for (band in active) {
             if (band.type != FilterType.PEAK || band.freqHz >= 100.0 || band.q <= 1.0) {

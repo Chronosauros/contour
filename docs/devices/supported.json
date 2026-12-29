@@ -638,6 +638,39 @@
     }
   },
   {
+    "id": "moondrop-quark2",
+    "name": "Moondrop Quark2",
+    "url": "https://contoureq.app/devices/moondrop-quark2/",
+    "soundbloomsSlug": "moondrop-quark2",
+    "since": "2.0.3",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "Aioh"
+        },
+        {
+          "name": "jtremblant"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": []
+    }
+  },
+  {
     "id": "jcally-jm12",
     "name": "JCally JM12",
     "url": "https://contoureq.app/devices/jcally-jm12/",
@@ -760,6 +793,66 @@
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
       "gain": "-10 to +10 dB",
       "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": []
+    }
+  },
+  {
+    "id": "tanchjim-space-pro-at",
+    "name": "TANCHJIM SPACE PRO AT",
+    "url": "https://contoureq.app/devices/tanchjim-space-pro-at/",
+    "soundbloomsSlug": "tanchjim-space-pro-at",
+    "since": "2.0.3",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "a Contour user"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10 (shelves up to 7.07)",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": []
+    }
+  },
+  {
+    "id": "tanchjim-ola-ii-dsp",
+    "name": "TANCHJIM OLA II DSP",
+    "url": "https://contoureq.app/devices/tanchjim-ola-ii-dsp/",
+    "soundbloomsSlug": "tanchjim-ola-ii-dsp",
+    "since": "2.0.3",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "a Contour user"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-30 to 0 dB, whole dB",
       "kept": "1 EQ",
@@ -927,6 +1020,45 @@
     }
   },
   {
+    "id": "fosi-audio-c1",
+    "name": "Fosi Audio StepSense C1",
+    "url": "https://contoureq.app/devices/fosi-audio-c1/",
+    "soundbloomsSlug": "fosi-audio-stepsense-c1",
+    "since": "2.0.3",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "bluetooth": false,
+      "community": [],
+      "sent": {
+        "name": "Fosi Audio",
+        "url": "https://fosiaudio.com"
+      },
+      "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB",
+      "kept": "10 slots",
+      "dacSettings": [
+        "EQ",
+        "GAIN",
+        "VOLUME",
+        "MIC GAIN",
+        "STEPSENSE",
+        "GAME",
+        "STEPSENSE LEVEL",
+        "BLAST LIMITER",
+        "LIMITER LEVEL"
+      ]
+    }
+  },
+  {
     "id": "letshuoer-lc01",
     "name": "LETSHUOER LC01",
     "url": "https://contoureq.app/devices/letshuoer-lc01/",
@@ -1031,6 +1163,36 @@
     "url": "https://contoureq.app/devices/kinera-celest-ruyi-pro/",
     "soundbloomsSlug": "kinera-celest-ruyi-pro",
     "since": "2.0.2",
+    "dongle": true,
+    "badges": {
+      "full": false,
+      "rig": false,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "a Contour user"
+        }
+      ],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "8",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
+      "gain": "-10 to +10 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": []
+    }
+  },
+  {
+    "id": "simgot-eg280",
+    "name": "SIMGOT EG280",
+    "url": "https://contoureq.app/devices/simgot-eg280/",
+    "soundbloomsSlug": "simgot-eg280",
+    "since": "2.0.3",
     "dongle": true,
     "badges": {
       "full": false,

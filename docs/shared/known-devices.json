@@ -144,6 +144,20 @@
     ]
   },
   {
+    "id": "fosi-audio-c1",
+    "name": "Fosi Audio StepSense C1",
+    "family": "fosi",
+    "status": "stable",
+    "bands": 10,
+    "vid": 5418,
+    "pid": 10177,
+    "productName": "Fosi StepSense C1",
+    "matchByName": true,
+    "nameAliases": [
+      "Fosi Audio C1"
+    ]
+  },
+  {
     "id": "fosi-audio-ds3",
     "name": "Fosi Audio DS3",
     "family": "fosi",
@@ -333,6 +347,18 @@
     "nameAliases": []
   },
   {
+    "id": "moondrop-quark2",
+    "name": "Moondrop Quark2",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 8,
+    "vid": 13058,
+    "pid": 4827,
+    "productName": "Quark2",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
     "id": "nicehck-octave",
     "name": "NiceHCK Octave",
     "family": "walkplay",
@@ -341,6 +367,18 @@
     "vid": 13058,
     "pid": 14787,
     "productName": "Octave",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "simgot-eg280",
+    "name": "SIMGOT EG280",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 8,
+    "vid": 13058,
+    "pid": 4728,
+    "productName": "SIMGOT EG280",
     "matchByName": true,
     "nameAliases": []
   },
@@ -393,6 +431,18 @@
     ]
   },
   {
+    "id": "tanchjim-ola-ii-dsp",
+    "name": "TANCHJIM OLA II DSP",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 8,
+    "vid": 13058,
+    "pid": 49676,
+    "productName": "TANCHJIM-OLA II DSP",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
     "id": "tanchjim-space-ii",
     "name": "TANCHJIM SPACE II",
     "family": "walkplay",
@@ -413,6 +463,18 @@
     "vid": 13058,
     "pid": 17255,
     "productName": "TANCHJIM-SPACE PRO",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
+    "id": "tanchjim-space-pro-at",
+    "name": "TANCHJIM SPACE PRO AT",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 17159,
+    "productName": "TANCHJIM-SPACE PRO AT",
     "matchByName": true,
     "nameAliases": []
   },

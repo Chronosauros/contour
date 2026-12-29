@@ -18,5 +18,5 @@ dependencies {
 }
 
 tasks.processTestResources {
-    from("../../devices/fosi-audio-ds3.json")
+    from("../../devices/fosi-audio-ds3.json", "../../devices/fosi-audio-c1.json")
 }

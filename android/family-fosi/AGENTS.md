@@ -25,3 +25,14 @@ Depend only on core-model and core-device. Use suspend links and link.pause.
 No clocks, platform I/O, dispatchers or coroutine libraries.
 Keep a variant change here and in the record. Replay both USB layouts
 and keep every other family's plans.lock files unchanged.
+
+## Fosi Audio C1
+
+The second model of this family (devices/fosi-audio-c1.json, PROTOCOL.md "Fosi Audio C1"),
+in the `C1*` files. `FosiFamilyDriver` picks by record id in the two-argument `bind` (the one
+the catalogue uses); the one-argument `bind` is the DS3's and refuses the C1. The command numbers overlap, so
+nothing of the DS3 (frames, filter laws, slots, settings) is shared except the report envelope.
+`B9` writes the ACTIVE mode: check `B8` before the first band and after the last. Both
+switches (`A5`, `B6` EQ) gate the EQ, and the 8-band EQ stays off. No write has been tried on
+a unit: `C1Play` is the identity, `driver.modeSave` keeps `C8` closed, and `minFirmware`,
+modes and identity come from the record. `C1TestLink` must stay portable (web tests use it).

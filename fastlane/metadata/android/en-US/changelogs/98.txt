@@ -1,0 +1,7 @@
+I've added full support for the Fosi Audio StepSense C1. You can save 10 EQ profiles on the C1 and name each one. You'll need firmware 1.3.10 or newer to send EQ.
+
+I've also added Moondrop Quark2, SIMGOT EG280, TANCHJIM OLA II DSP and TANCHJIM SPACE PRO AT.
+
+Drag FREQ and the graph zooms in so it's easier to pick the exact frequency you want in the treble. Thanks to freestyler on Discord!
+
+If one profile is missing or damaged, you can now open the rest of your library.

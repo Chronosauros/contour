@@ -180,7 +180,7 @@ class AddedKeyxTest {
         assertNull(AddedDacs.templateFor(ten, plan(), name, pid, scheme15 = true), "ten bands on a SchemeNo15 product id")
         assertTrue((AddableDacs.SCHEME_15 intersect (AddableDacs.SCHEME_11 + AddableDacs.SCHEME_16 + AddableDacs.SCHEME_18)).isEmpty())
         // files/added-dacs.json holds the names: the four of 1.9.x stay, and AddedStore skips an entry whose name it does not know
-        assertEquals(listOf("WALKPLAY_ECHO", "WALKPLAY_MAX", "FIIO_TINY", "KT_MICRO", "WALKPLAY_SCHEME15"), AddedDac.Kind.entries.map { it.name })
+        assertEquals(listOf("WALKPLAY_ECHO", "WALKPLAY_MAX", "FIIO_TINY", "KT_MICRO", "WALKPLAY_SCHEME15", "CAYIN_RU3"), AddedDac.Kind.entries.map { it.name })
         assertFailsWith<IllegalArgumentException> { AddedDac.Kind.valueOf("A_KIND_OF_A_LATER_VERSION") }
     }
 }

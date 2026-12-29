@@ -212,8 +212,8 @@
     <string name="tune_preamp_invalid_eq">EQ TIDAK VALID</string>
     <string name="tune_auto_preamp_refusal">PREAMP AUTO: %1$s</string>
     <string name="tune_preamp_outside_range">%1$s %2$s dB berada di luar rentang perangkat. Ketuk angkanya untuk mengetik nilai baru, atau beralih ke AUTO.</string>
-    <string name="tune_send_interrupted_read_again">PENGIRIMAN TERPUTUS: DAC sudah dibaca ulang dan yang tampil kini adalah isinya; DAC mungkin hanya berisi sebagian EQ. Ketuk untuk menutup. (%1$s)</string>
-    <string name="tune_send_interrupted">PENGIRIMAN TERPUTUS: DAC mungkin hanya berisi sebagian EQ. Colokkan DAC lagi; isinya akan dibaca ulang. Ketuk untuk menutup. (%1$s)</string>
+    <string name="tune_send_interrupted_read_again">PENGIRIMAN TERPUTUS: DAC sudah dibaca ulang dan yang tampil kini adalah isinya; DAC mungkin hanya berisi sebagian EQ. Ketuk untuk menutup.</string>
+    <string name="tune_send_interrupted">PENGIRIMAN TERPUTUS: DAC mungkin hanya berisi sebagian EQ. Colokkan DAC lagi; isinya akan dibaca ulang. Ketuk untuk menutup.</string>
     <string name="bt_refused">%1$s tidak menerima kontrol lewat Bluetooth: FiiO Control mungkin sedang terhubung ke perangkat ini, atau perangkat macet. Matikan perangkat, tunggu satu menit, lalu nyalakan lagi. Contour akan terhubung sendiri.</string>
     <string name="tune_send_blocked">PENGIRIMAN DIBLOKIR: %1$s (nilai tersimpan tidak berubah)</string>
     <string name="tune_slot_remembered">%1$s: %2$s</string>
@@ -233,6 +233,9 @@
     <string name="app_loading_library">MEMUAT KOLEKSI…</string>
     <string name="app_library_load_error">KOLEKSI TIDAK DAPAT DIBACA. FILE ANDA TIDAK DIUBAH.</string>
     <string name="app_retry_loading">COBA MUAT LAGI</string>
+    <plurals name="library_profiles_unreadable">
+        <item quantity="other">%d PROFIL TIDAK DAPAT DIBACA. JIKA ADA CADANGAN, PULIHKAN DARI SANA.</item>
+    </plurals>
     <string name="app_not_saved">TIDAK TERSIMPAN · CEK PENYIMPANAN</string>
     <string name="app_saving_delete">MENYIMPAN PENGHAPUSAN…</string>
     <string name="action_undo">URUNGKAN</string>
@@ -278,6 +281,14 @@
     <string name="usb_attach_label">BUKA CONTOUR SAAT DAC DICOLOKKAN</string>
     <string name="haptics_label">RESPONS HAPTIK</string>
     <string name="bypass_notice_label">TAMPILKAN INFO BYPASS BAND</string>
+    <string name="freq_graph_header">FREQ DAN GRAFIK</string>
+    <string name="new_slider_label">SLIDER FREQ BARU</string>
+    <string name="new_slider_note">Slider menampilkan bagian skala yang sama dengan grafik, jadi nada tinggi lebih mudah diatur. Tahan di salah satu ujung untuk terus bergeser. NONAKTIF: slider lama.</string>
+    <string name="graph_zoom_label">ZOOM GRAFIK</string>
+    <string name="graph_zoom_note">Grafik membesar di sekitar frekuensi saat Anda menggeser FREQ.</string>
+    <string name="graph_zoom_auto">OTOMATIS</string>
+    <string name="keep_zoom_label">TETAP ZOOM SETELAH GESER</string>
+    <string name="keep_zoom_note">AKTIF: grafik tetap diperbesar. NONAKTIF: seluruh grafik tampil lagi satu detik setelah jari diangkat.</string>
     <string name="switch_on">AKTIF</string>
     <string name="switch_off">NONAKTIF</string>
     <string name="haptics_low">RENDAH</string>
@@ -560,6 +571,9 @@
     <string name="core_setting_rotation">ROTASI</string>
     <string name="core_setting_language">BAHASA</string>
     <string name="core_setting_mic_gain">GAIN MIC</string>
+    <string name="core_setting_game">GAME</string>
+    <string name="core_setting_stepsense_level">LEVEL STEPSENSE</string>
+    <string name="core_setting_limiter_level">LEVEL LIMITER</string>
     <string name="core_setting_eq_index">INDEKS EQ</string>
     <string name="core_setting_global_gain">GAIN GLOBAL</string>
     <string name="core_setting_pre_gain">PRE GAIN</string>

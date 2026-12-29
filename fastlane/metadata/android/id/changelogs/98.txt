@@ -1,0 +1,7 @@
+Fosi Audio StepSense C1 kini didukung penuh. Simpan 10 profil EQ di C1 dan beri nama masing-masing. Perlu firmware 1.3.10 atau lebih baru untuk mengirim EQ.
+
+DAC baru lainnya: Moondrop Quark2, SIMGOT EG280, TANCHJIM OLA II DSP, TANCHJIM SPACE PRO AT.
+
+Geser FREQ dan grafik ikut membesar, jadi nada tinggi lebih mudah diatur. Terima kasih, freestyler di Discord!
+
+Jika satu profil hilang atau rusak, profil lain di KOLEKSI kini tetap bisa dibuka.

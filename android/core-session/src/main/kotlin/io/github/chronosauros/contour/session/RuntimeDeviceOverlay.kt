@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.session
 
 import io.github.chronosauros.contour.device.*
+import io.github.chronosauros.contour.family.walkplay.CayinRu3
 import kotlinx.serialization.json.JsonPrimitive
 
 /** One installation's explicit TEST EQ choices for a single catalogue and channel. */
@@ -59,7 +60,8 @@ class RuntimeDeviceOverlay(
 
     internal fun record(id: String, restrictAudio: Boolean): DeviceRecord? {
         val r = byId[id] ?: return null
-        if (!restrictAudio || r.family != FamilyId.WALKPLAY) return r
+        // The UAC 2.0 rule is the WalkPlay DACs' own: the Cayin RU3 only shares their family label.
+        if (!restrictAudio || r.family != FamilyId.WALKPLAY || r.variant == CayinRu3.VARIANT) return r
         return r.asReadOnly()
     }
 

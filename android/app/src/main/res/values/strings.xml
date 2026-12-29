@@ -296,9 +296,9 @@
     <!-- %1$s = PREAMP or PRE GAIN (the DAC\'s name for it), %2$s = the value without its unit (-3) -->
     <string name="tune_preamp_outside_range">%1$s %2$s dB is outside the device range. Tap the number to type a new value, or switch to AUTO.</string>
 
-    <!-- A send that did not finish stays on the page until a send is verified or it is tapped away. %1$s = the reason -->
-    <string name="tune_send_interrupted_read_again">SEND INTERRUPTED - the DAC was read again and shows what it holds now; it may hold a partial EQ. Tap to dismiss. (%1$s)</string>
-    <string name="tune_send_interrupted">SEND INTERRUPTED - the DAC may hold a partial EQ. Plug it back in; it will be read again. Tap to dismiss. (%1$s)</string>
+    <!-- A send that did not finish stays on the page until a send is verified or it is tapped away -->
+    <string name="tune_send_interrupted_read_again">SEND INTERRUPTED - the DAC may hold a partial EQ. It was read again: this is what it holds now. Tap to dismiss.</string>
+    <string name="tune_send_interrupted">SEND INTERRUPTED - the DAC may hold a partial EQ. Plug it back in to read it again. Tap to dismiss.</string>
     <!-- The RETRO NANO over Bluetooth refused control (BtDac.refused): the unit ended the channel before any reply, which is also what Contour gets while FiiO Control holds it (run 2026-12-11-snowsky-retro-nano-bt-ondemand, F); switching the unit off clears both. Shown with TAP TO CONNECT. %1$s = the DAC name. Draft, owner approves before the Beta. -->
     <string name="bt_refused">%1$s is not accepting control over Bluetooth: FiiO Control may be connected to it, or it is stuck. Turn it off, wait a minute and turn it on again - Contour connects by itself.</string>
     <!-- Under the controls when HOLD TO SEND is blocked. %1$s = the first problem of the EQ -->
@@ -331,6 +331,11 @@
     <string name="app_loading_library">LOADING LIBRARY…</string>
     <string name="app_library_load_error">LIBRARY COULD NOT BE READ. YOUR FILES WERE NOT CHANGED.</string>
     <string name="app_retry_loading">RETRY LOADING</string>
+    <!-- Message at the bottom after a start that found damaged or missing profile files. The other profiles are open. %d = how many are not -->
+    <plurals name="library_profiles_unreadable">
+        <item quantity="one">%d PROFILE COULD NOT BE READ. IF YOU HAVE A BACKUP, RESTORE IT FROM THERE.</item>
+        <item quantity="other">%d PROFILES COULD NOT BE READ. IF YOU HAVE A BACKUP, RESTORE THEM FROM THERE.</item>
+    </plurals>
     <!-- Strip at the top of the screen while a save or a delete is being written -->
     <string name="app_not_saved">NOT SAVED - CHECK STORAGE</string>
     <string name="app_saving_delete">SAVING DELETE…</string>
@@ -402,6 +407,15 @@
     <string name="usb_attach_label">OPEN CONTOUR WHEN A DAC IS PLUGGED IN</string>
     <string name="haptics_label">HAPTIC FEEDBACK</string>
     <string name="bypass_notice_label">SHOW BAND BYPASS NOTICE</string>
+    <!-- Three settings of the EQ page in a card of their own under this header, each with a sentence under it that says what it does. FREQ is param_freq -->
+    <string name="freq_graph_header">FREQ AND GRAPH</string>
+    <string name="new_slider_label">NEW FREQ SLIDER</string>
+    <string name="new_slider_note">The slider shows the same part of the scale as the graph, so there is more room to set the highs. Hold at either end to keep going. OFF is the old slider.</string>
+    <string name="graph_zoom_label">GRAPH ZOOM</string>
+    <string name="graph_zoom_note">The graph zooms in around the frequency while you drag FREQ.</string>
+    <string name="graph_zoom_auto">AUTO</string>
+    <string name="keep_zoom_label">KEEP ZOOM AFTER DRAG</string>
+    <string name="keep_zoom_note">ON: the graph stays zoomed in. OFF: the whole graph comes back a second after you let go.</string>
     <string name="switch_on">ON</string>
     <string name="switch_off">OFF</string>
     <!-- The strength of HAPTIC FEEDBACK: OFF | LOW | MEDIUM | HIGH -->
@@ -795,6 +809,9 @@
     <string name="core_setting_rotation">ROTATION</string>
     <string name="core_setting_language">LANGUAGE</string>
     <string name="core_setting_mic_gain">MIC GAIN</string>
+    <string name="core_setting_game">GAME</string>
+    <string name="core_setting_stepsense_level">STEPSENSE LEVEL</string>
+    <string name="core_setting_limiter_level">LIMITER LEVEL</string>
     <string name="core_setting_eq_index">EQ INDEX</string>
     <string name="core_setting_global_gain">GLOBAL GAIN</string>
     <string name="core_setting_pre_gain">PRE GAIN</string>

@@ -42,6 +42,8 @@ class AndroidHidLayoutTest {
         assertEquals(Kind.FEATURE, feature.control)
         assertEquals(20, feature.waitMs)
         assertEquals(63, feature.capabilities.payloadSize(1, ReportKind.FEATURE))
+        // Only the C1 needs seconds for one write; everybody else keeps the short wait.
+        assertEquals(listOf(1000, 15_000), listOf(feature.outputWaitMs, parse("fosi-audio-c1", ds3).outputWaitMs))
         for (cable in listOf("moondrop-dusk", "moondrop-may")) {
             val input = parse(cable, gen1)
             assertEquals(Kind.INPUT, input.control)

@@ -50,8 +50,11 @@ val SliderFillStart: Alignment = if (MIRROR_VALUE_SLIDERS) Alignment.TopStart el
 internal fun sliderFill(height: Int, width: Int, pos: Float): Int =
     (height + (width - height) * pos).roundToInt().coerceIn(minOf(height, width), width)
 
-/** Places a value slider's fill (laid out inside a track as wide as the slider) at its low end, see [SliderFillStart]. */
-fun Placeable.PlacementScope.placeFill(fill: Placeable) = if (MIRROR_VALUE_SLIDERS) fill.placeRelative(0, 0) else fill.place(0, 0)
+/** How much of the track a fill without a nub shows: nothing at the low end ([pos] 0), the whole [width] at the high end (the new FREQ slider). */
+internal fun edgeFill(width: Int, pos: Float): Int = (width * pos).roundToInt().coerceIn(0, width)
+
+/** Places a value slider's fill (laid out inside a track as wide as the slider) at its low end, see [SliderFillStart]; a negative [x] hides that much of it past the end. */
+fun Placeable.PlacementScope.placeFill(fill: Placeable, x: Int = 0) = if (MIRROR_VALUE_SLIDERS) fill.placeRelative(x, 0) else fill.place(x, 0)
 
 /**
  * The system's locales with Latin digits (the Unicode extension nu-latn), or null when the first one already writes 0-9. An Arabic or Persian

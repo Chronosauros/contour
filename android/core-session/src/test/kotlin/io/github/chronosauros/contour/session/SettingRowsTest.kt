@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.session
 
 import io.github.chronosauros.contour.device.*
+import io.github.chronosauros.contour.family.fosi.C1TestLink
 import io.github.chronosauros.contour.family.fosi.FosiTestLink
 import io.github.chronosauros.contour.family.ktmicro.KtTestLink
 import io.github.chronosauros.contour.family.moondrop.MoondropBoundDevice
@@ -16,12 +17,12 @@ class SettingRowsTest {
         for (entry in catalog.entries) {
             val id = entry.id
             val record = catalog.record(id)
-            val modes = if (record.family == FamilyId.FOSI) listOf(0, 1) else listOf(0)
+            val modes = if (id == "fosi-audio-ds3") listOf(0, 1) else listOf(0)
             for (mode in modes) {
                 val f = HubFixture(this, catalog = catalog)
                 val link = when (record.family) {
                     FamilyId.KTMICRO -> if (id == "jcally-pj3") pj3() else KtTestLink()
-                    FamilyId.FOSI -> FosiTestLink(mode).apply {
+                    FamilyId.FOSI -> if (id == "fosi-audio-c1") C1TestLink() else FosiTestLink(mode).apply {
                         if (mode == 1) { rate = 0; format = 2 }
                     }
                     FamilyId.MOONDROP_GEN1 -> Gen1TestLink().apply { active = 0 }
@@ -35,6 +36,7 @@ class SettingRowsTest {
                     val state = f.read
                     val firmware = when {
                         record.family == FamilyId.WALKPLAY -> "0.1"
+                        id == "fosi-audio-c1" -> "1.3.10"
                         record.family == FamilyId.FOSI -> "1.6.10"
                         id == "moondrop-freedsp-mini" -> "0.7"
                         id == "fiio-ja11" -> "1.00"

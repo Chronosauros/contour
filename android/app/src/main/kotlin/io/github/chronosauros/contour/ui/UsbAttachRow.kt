@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -57,14 +58,14 @@ private val CONTROL_H = 48.dp
 private val KNOB_EASE = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
 /**
- * The width of ONE option of every well of the library's foot (owner 26.11.2026: the ON knob as wide as the MEDIUM knob): the widest of OFF, ON, LOW, MEDIUM and HIGH in
+ * The width of ONE option of every well of the library's foot (owner 26.11.2026: the ON knob as wide as the MEDIUM knob): the widest of OFF, ON, LOW, MEDIUM, HIGH and AUTO in
  * [Type.segment] (so MEDIUM fits without shrinking, whatever the font scale) and [Grid.INSET] on each side.
  */
 @Composable
-internal fun rememberOptionWidth(): Dp {
+internal fun rememberOptionWidth(names: List<Int> = listOf(R.string.switch_off, R.string.switch_on, R.string.haptics_low, R.string.haptics_medium, R.string.haptics_high, R.string.graph_zoom_auto)): Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val words = listOf(R.string.switch_off, R.string.switch_on, R.string.haptics_low, R.string.haptics_medium, R.string.haptics_high).map { stringResource(it) }
+    val words = names.map { stringResource(it) }
     return remember(words, density, measurer) {
         val px = words.maxOf { measurer.measure(it, style = Type.segment, maxLines = 1, softWrap = false).size.width }
         Dp(ceil(with(density) { px.toDp() }.value)) + Grid.INSET * 2
@@ -74,17 +75,20 @@ internal fun rememberOptionWidth(): Dp {
 /** The width of a well of [options] options of [optionW] each. */
 internal fun wellWidth(optionW: Dp, options: Int): Dp = optionW * options + Grid.INSET * 2
 
-/** One settings row: the [label] on the left in [Type.label] (up to three lines), the [control] of [wellW] x 48 dp on the right. */
+/** One settings row: the [label] on the left in [Type.label] (up to three lines), the [control] of [wellW] x 48 dp on the right, and under both, when the name alone does not say it, a [note] on what it does. */
 @Composable
-private fun SettingRow(label: String, wellW: Dp, modifier: Modifier, control: @Composable () -> Unit) {
+private fun SettingRow(label: String, wellW: Dp, modifier: Modifier, note: String? = null, control: @Composable () -> Unit) {
     val c = pal
-    Row(
-        modifier.fillMaxWidth().height(SETTING_ROW).padding(start = Grid.TEXT, end = Grid.GAP),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = Type.label, color = c.textDim, maxLines = 3, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(Grid.GAP))
-        Box(Modifier.width(wellW).height(CONTROL_H)) { control() }
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().height(SETTING_ROW).padding(start = Grid.TEXT, end = Grid.GAP),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, style = Type.label, color = c.textDim, maxLines = 3, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(Grid.GAP))
+            Box(Modifier.width(wellW).height(CONTROL_H)) { control() }
+        }
+        if (note != null) Text(note, style = Type.notice, color = c.textDim, modifier = Modifier.padding(start = Grid.TEXT, end = Grid.TEXT, bottom = 14.dp))
     }
 }
 
@@ -118,6 +122,36 @@ fun BypassNoticeRow(optionW: Dp, modifier: Modifier = Modifier) {
             on = i == 1
             BypassNotice.set(context, on)
         }
+    }
+}
+
+/** NEW FREQ SLIDER ([TuneOptions]): OFF = the bar of 2.0.2, ON = the same bar over the part the graph is zoomed in on. */
+@Composable
+fun NewSliderRow(optionW: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val on by TuneOptions.newSlider(context)
+    SettingRow(stringResource(R.string.new_slider_label), wellWidth(optionW, 2), modifier.testTag("new_slider"), stringResource(R.string.new_slider_note)) {
+        OptionWell(listOf(stringResource(R.string.switch_off), stringResource(R.string.switch_on)), if (on) 1 else 0, "new_slider") { i -> TuneOptions.setNewSlider(context, i == 1) }
+    }
+}
+
+/** GRAPH ZOOM ([TuneOptions]): OFF | AUTO. */
+@Composable
+fun GraphZoomRow(optionW: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val auto by TuneOptions.autoZoom(context)
+    SettingRow(stringResource(R.string.graph_zoom_label), wellWidth(optionW, 2), modifier.testTag("graph_zoom"), stringResource(R.string.graph_zoom_note)) {
+        OptionWell(listOf(stringResource(R.string.switch_off), stringResource(R.string.graph_zoom_auto)), if (auto) 1 else 0, "graph_zoom") { i -> TuneOptions.setAutoZoom(context, i == 1) }
+    }
+}
+
+/** KEEP ZOOM AFTER DRAG ([TuneOptions]), under GRAPH ZOOM while that is AUTO: OFF = the graph goes back to the whole scale a second after the finger. */
+@Composable
+fun KeepZoomRow(optionW: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val on by TuneOptions.keepZoom(context)
+    SettingRow(stringResource(R.string.keep_zoom_label), wellWidth(optionW, 2), modifier.testTag("keep_zoom"), stringResource(R.string.keep_zoom_note)) {
+        OptionWell(listOf(stringResource(R.string.switch_off), stringResource(R.string.switch_on)), if (on) 1 else 0, "keep_zoom") { i -> TuneOptions.setKeepZoom(context, i == 1) }
     }
 }
 

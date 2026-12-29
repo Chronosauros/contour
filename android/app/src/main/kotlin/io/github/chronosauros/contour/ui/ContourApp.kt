@@ -620,9 +620,9 @@ fun ContourApp(
 /** The interrupted-send line takes the status bar inset when visible. Otherwise the page takes it as usual. */
 @Composable
 private fun abRestoreWarning(sender: Sender, top: Dp): Dp {
-    val why = sender.abRestoreFailure ?: return top
+    if (sender.abRestoreFailure == null) return top
     Text(
-        stringResource(R.string.tune_send_interrupted, why.asString()),
+        stringResource(R.string.tune_send_interrupted),
         color = pal.text, style = Type.small,
         modifier = Modifier.fillMaxWidth().padding(top = top).clickable { sender.dismissAbRestoreFailure() }
             .heightIn(min = 48.dp).padding(horizontal = Grid.SIDE, vertical = 8.dp).testTag("send_interrupted"),

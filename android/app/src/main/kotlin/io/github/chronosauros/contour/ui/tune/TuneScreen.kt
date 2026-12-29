@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import io.github.chronosauros.contour.ui.TuneOptions
 import io.github.chronosauros.contour.ui.simplifiedNote
 import io.github.chronosauros.contour.ui.oneDecimalDb
 import androidx.compose.runtime.setValue
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -87,6 +89,8 @@ private val SIDE = Grid.SIDE
 internal val GAP = Grid.GAP
 internal val ROW_H = Grid.ROW
 private val GRAPH_MIN = 200.dp
+/** The graph goes down to this while SEND INTERRUPTED stands on the page: the whole message comes first, and it goes with a tap. */
+private val GRAPH_MIN_INTERRUPTED = 120.dp
 private val BAND_PARAMS = listOf(Param.FREQ, Param.GAIN, Param.Q)
 
 /** Tune: the current profile - graph, bands, the selected band's values, preamp, HOLD TO SEND. */
@@ -94,7 +98,12 @@ private val BAND_PARAMS = listOf(Param.FREQ, Param.GAIN, Param.Q)
 fun TuneScreen(model: AppModel, device: AppSession, sender: Sender, editor: DacEditor, actions: TuneActions, top: Dp, bottom: Dp) {
     val p = model.current
     var holding by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val newSlider = TuneOptions.newSlider(context).value
+    val zoom = rememberGraphZoom(model, TuneOptions.autoZoom(context).value, newSlider, !TuneOptions.keepZoom(context).value)
+    val axis = { zoom?.axis ?: FreqAxis.FLAT }
     val bottomPad = bottom + (Grid.GROUP - GAP)
+    val fade = remember { IslandFade() }
     val gestures = Modifier
         .fillMaxSize()
         // One touch = one UNDO step: opened before any child sees the first finger, closed after every
@@ -103,7 +112,10 @@ fun TuneScreen(model: AppModel, device: AppSession, sender: Sender, editor: DacE
             awaitPointerEventScope {
                 while (true) {
                     val e = awaitPointerEvent(PointerEventPass.Initial)
-                    if (e.changes.any { it.changedToDown() }) model.beginGesture()
+                    if (e.changes.any { it.changedToDown() }) {
+                        model.beginGesture()
+                        fade.down(model.current?.bands)
+                    }
                 }
             }
         }
@@ -111,7 +123,10 @@ fun TuneScreen(model: AppModel, device: AppSession, sender: Sender, editor: DacE
             awaitPointerEventScope {
                 while (true) {
                     val e = awaitPointerEvent(PointerEventPass.Final)
-                    if (e.changes.none { it.pressed }) model.endGesture()
+                    if (e.changes.none { it.pressed }) {
+                        model.endGesture()
+                        fade.up()
+                    }
                 }
             }
         }
@@ -144,11 +159,12 @@ fun TuneScreen(model: AppModel, device: AppSession, sender: Sender, editor: DacE
     val issues = if (playback.target.checkIssues) {
         remember(p, device.protocol, device.snapshot, playback.target.destinationSlot) { device.sendIssues(p) }
     } else emptyList()
+    val graphMin = if (device.interruptedSend != null) GRAPH_MIN_INTERRUPTED else GRAPH_MIN
     // Header, band strip, type, parameters and preamp. The graph adds one more item, so there are as many gaps as rows.
     val rows = 4 + BAND_PARAMS.size
     // The page is two parts: the scrolling one (header, graph, controls) and the foot (slot caption and row, HOLD TO SEND), which sits right above the page bar whatever the caption says
     // and takes its height off the scrolling part (owner, run 2026-10-23-fiio-k13-r2r-01-phone: "USER10: <name>" pushed HOLD TO SEND under the bar).
-    // Short screens scroll to keep at least GRAPH_MIN for the graph.
+    // Short screens scroll to keep at least graphMin for the graph.
     Layout(
         contents = listOf(
             {
@@ -170,14 +186,18 @@ fun TuneScreen(model: AppModel, device: AppSession, sender: Sender, editor: DacE
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                     Box {
                                         ResponseGraph(model, p, Modifier.fillMaxSize(), bypassed = sender.bypassed, enabled = bandsEnabled,
+                                            axis = axis, onNodeDrag = { zoom?.hold(it) }, fade = fade,
                                             dac = if (previewing) simplified.bands else null)
                                         if (sender.canAb(p)) AbButton(sender, p, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp))
+                                        // A/B takes 80 dp of the other corner, its EQ OFF form more.
+                                        EffectIsland(model, device, sender, fade, Modifier.align(Alignment.TopStart),
+                                            endTaken = if (!sender.canAb(p)) 0.dp else if (sender.bypassed) 220.dp else 80.dp)
                                         if (previewing) SimplifiedPill(simplified, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp, start = 12.dp, end = 12.dp))
                                         else GraphNotice(model, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp, start = 12.dp, end = 12.dp))
                                     }
                                 }
                             },
-                            { TuneControls(model, p, device, sender, actions, bandsEnabled, spacing, issues, playback.target.showIssue) },
+                            { TuneControls(model, p, device, sender, actions, bandsEnabled, spacing, issues, playback.target.showIssue, zoom, newSlider) },
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -190,7 +210,7 @@ fun TuneScreen(model: AppModel, device: AppSession, sender: Sender, editor: DacE
                         val h = header.first().measure(loose)
                         val r = controls.first().measure(loose)
                         val free = viewport - top.roundToPx() - h.height - r.height - gap * 2
-                        val gh = maxOf(GRAPH_MIN.roundToPx(), free)
+                        val gh = maxOf(graphMin.roundToPx(), free)
                         val g = graph.first().measure(Constraints.fixed(cs.maxWidth, gh))
                         layout(cs.maxWidth, h.height + gap + gh + gap + r.height) {
                             h.place(0, 0)
@@ -225,7 +245,7 @@ fun TuneScreen(model: AppModel, device: AppSession, sender: Sender, editor: DacE
 @Composable
 private fun TuneControls(
     model: AppModel, p: Profile, device: AppSession, sender: Sender, actions: TuneActions,
-    bandsEnabled: Boolean, spacing: Dp, issues: List<String>, showIssue: Boolean,
+    bandsEnabled: Boolean, spacing: Dp, issues: List<String>, showIssue: Boolean, zoom: GraphZoomState?, newSlider: Boolean,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
         Column(Modifier.alpha(if (sender.bypassed) 0.4f else 1f), verticalArrangement = Arrangement.spacedBy(spacing)) {
@@ -247,7 +267,8 @@ private fun TuneControls(
                 BAND_PARAMS.forEachIndexed { k, param ->
                     ParamRow(param, param.of(b), enabled = bandsEnabled, scale = if (param == Param.Q) qScale else scales[k], onTap = { actions.value(param) },
                         gainStep = if (param == Param.GAIN && b.type == FilterType.HIGH_SHELF) model.protocol.highShelfStepDb else null,
-                        locked = b.type.isPass && param == Param.GAIN, bandId = bandId) { v ->
+                        locked = b.type.isPass && param == Param.GAIN, bandId = bandId, zoom = if (param == Param.FREQ && newSlider) zoom else null) { v ->
+                        if (param == Param.FREQ && !newSlider) zoom?.follow(v)
                         if (!sender.bypassed && !sender.abBusy)
                             model.transformBandIfCurrent(profileId, i, bandId) { current -> param.set(current, v) }
                     }
@@ -266,14 +287,6 @@ private fun TuneControls(
             }
         }
         // Keep the blocked-send reason and DAC notices above the fixed slot row and send button.
-        // A send that did not finish stays on the page, DAC or no DAC, until a send is verified or it is tapped away.
-        device.interruptedSend?.let { why ->
-            Text(
-                stringResource(if (device.interruptedReadAgain) R.string.tune_send_interrupted_read_again else R.string.tune_send_interrupted, why.asString()),
-                color = pal.text, style = Type.small,
-                modifier = Modifier.fillMaxWidth().clickable { device.dismissInterruptedSend() }.padding(vertical = 8.dp).testTag("send_interrupted"),
-            )
-        }
         device.bluetoothRefusedName?.let { name ->
             Text(stringResource(R.string.bt_refused, name), color = pal.text, style = Type.small,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("bt_refused"))

@@ -72,6 +72,9 @@ object RecordV2Validator {
                 errors += "peq.acoustic.ownCut.value needs db above 0 and aboveDb of 0 or more"
             // Below 44 100 Hz no phone plays, and the graph's 20 kHz would pass Nyquist.
             if ((acoustic.curveRateHz?.value ?: 44_100.0) < 44_100.0) errors += "peq.acoustic.curveRateHz.value must be at least 44100"
+            checkLimit("peq.acoustic.blockTransform", acoustic.blockTransform)
+            if (acoustic.blockTransform?.value?.let { it.window == "hann-hamming" && it.size >= 64 && it.size and (it.size - 1) == 0 } == false)
+                errors += "peq.acoustic.blockTransform.value needs a power of two of 64 or more and a hann window"
             checkLimit("peq.wireEncoding.wrapQ30", wireEncoding.wrapQ30)
             checkLimit("peq.wireEncoding.shelfQScale", wireEncoding.shelfQScale)
             checkLimit("peq.wireEncoding.shelfGainScale", wireEncoding.shelfGainScale)

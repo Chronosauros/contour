@@ -225,6 +225,7 @@ data class TestDac(
                 WalkCase.SCHEME_18_SHELVES.case else WalkCase.SCHEME_16.case, a)
             AddedDac.Kind.WALKPLAY_SCHEME15 -> TestDac(WalkCase.SCHEME_15.case, a)
             AddedDac.Kind.FIIO_TINY -> TestDac(TINY_A.case, a)
+            AddedDac.Kind.CAYIN_RU3 -> null // its own session, see CayinRu3Test
             AddedDac.Kind.KT_MICRO -> when {
                 a.vid == UnknownProbe.CM991_VID -> null
                 a.vid == KtDesignRates.allegroBal.vid && KtDesignRates.rateFor(a.vid, a.pid, a.name, ktRateTester = ktRateTester)?.hz != a.designRateHz -> null

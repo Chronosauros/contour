@@ -133,6 +133,8 @@ Nothing was taken from BlackPearlControl-Android (GPL).
 Formulas and formats, no code copied:
 - Audio EQ Cookbook by Robert Bristow-Johnson: the biquad formulas for the response graph.
 - The Equalizer APO / AutoEQ parametric text format: Contour reads and writes it with its own parser.
+- suwardhana, https://github.com/suwardhana/peq-project, and minhdaolesoez, https://github.com/minhdaolesoez/cayin-protocol: the commands and band layout of the Cayin RU3.
+  Only facts were taken. No code or text of either repository is part of Contour.
 - squig.link: Contour shows the preamp the same way, as a reference for users who know it.
 
 ## 3. Fonts, icons and images

@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,11 +28,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import io.github.chronosauros.contour.ui.UiText
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.DeviceFit
@@ -60,7 +63,7 @@ import io.github.chronosauros.contour.ui.kit.QFeel
 import io.github.chronosauros.contour.ui.kit.Scale
 import kotlin.math.abs
 
-private val NODE_RADIUS = 12.dp
+internal val NODE_RADIUS = 12.dp
 private val GRAPH_SHAPE = RoundedCornerShape(Radii.L)
 private const val TEXT_CACHE = 64
 private val NODE_NUMBERS = Array(TEXT_CACHE) { "${it + 1}" }
@@ -74,7 +77,13 @@ private fun nodeNumber(i: Int): String = NODE_NUMBERS.getOrNull(i) ?: "${i + 1}"
  * (round 4), without a grab click; the double tap to 0 dB is a click, like GAIN's zero.
  */
 @Composable
-fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifier, bypassed: Boolean = false, enabled: Boolean = true,
+internal fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifier, bypassed: Boolean = false, enabled: Boolean = true,
+    /** The frequency scale, read in every frame it is drawn. */
+    axis: () -> FreqAxis = { FreqAxis.FLAT },
+    /** A node is being dragged, or no longer: the scale must stand still under it. */
+    onNodeDrag: (Boolean) -> Unit = {},
+    /** The buttons over the graph, which fade while a band is moved under them. */
+    fade: IslandFade? = null,
     /** While the name with ON DAC is held after a simplified send: the bands the DAC plays instead of [profile] (EQ simplified preview), its curve in the accent over the profile ghosted. */
     dac: List<Band>? = null) {
     val c = pal
@@ -93,15 +102,15 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
     val bands = profile.bands
     val selected = model.selectedBand
     val selection = bands.getOrNull(selected)
-    val response = remember(bands, dsp) { runCatching { Dsp.responseDb(bands, dsp) } }
+    val response = remember(bands, dsp) { runCatching { Dsp.responseDb(bands, dsp, CurveGrid.grid) } }
     val curve = response.getOrNull()
-    val dacCurve = remember(dac, dsp) { dac?.let { runCatching { Dsp.responseDb(it, dsp) }.getOrNull() } }
+    val dacCurve = remember(dac, dsp) { dac?.let { runCatching { Dsp.responseDb(it, dsp, CurveGrid.grid) }.getOrNull() } }
     val levels = remember(bands, selected, dsp) { NodeLevels(bands, dsp, selected, curve) }
     val liveLevels = rememberUpdatedState(levels)
     // The second boundary is the rest when enabled, or the hypothetical sum when disabled.
     val boundary = remember(curve, selection, dsp, dac) {
         if (curve == null || selection == null || dac != null) null else runCatching {
-            val own = Dsp.bandDb(selection, dsp)
+            val own = Dsp.bandDb(selection, dsp, CurveGrid.grid)
             for (i in own.indices) own[i] = if (selection.enabled) curve[i] - own[i] else curve[i] + own[i]
             own.takeIf { it.all(Double::isFinite) }
         }.getOrNull()
@@ -114,11 +123,19 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
             else -> protocol.heldPreamp(stored)
         }
     }
-    val exceeds = ceiling != null && curve?.any { it > ceiling + 0.05 } == true
+    val exceeds = ceiling != null && curve != null && (0..CurveGrid.LAST).any { curve[it] > ceiling + 0.05 }
     val base = PlotMap.range(caps)
     var dragging by remember(enabled, profile.id, protocol) { mutableStateOf(false) }
     val range = animatedRange(base.fit(curve, levels.db, dacCurve, ceiling = ceiling), dragging)
     val numberStyle = Type.node
+    val scale = rememberUpdatedState(axis)
+    var widthPx by remember { mutableIntStateOf(0) }
+    var heightPx by remember { mutableIntStateOf(0) }
+    val labels = labelAlphas(scale, widthPx, measurer)
+    val nodeDrag = rememberUpdatedState(onNodeDrag)
+    if (fade != null) WatchIsland(fade, bands, selected, curve, levels) { dpPx ->
+        if (widthPx == 0) null else PlotMap(widthPx.toFloat(), heightPx.toFloat(), dpPx, range.value, axis())
+    }
 
     Canvas(
         modifier
@@ -126,10 +143,12 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
             .clip(GRAPH_SHAPE)
             .background(c.surface)
             .testTag("graph")
+            .onSizeChanged { widthPx = it.width; heightPx = it.height }
             // a node drag that starts near a screen edge must not become the system back gesture
             .systemGestureExclusion()
             .then(if (enabled) Modifier.holdsPager(pagerLock) else Modifier)
             .pointerInput(enabled, profile.id, protocol) {
+                nodeDrag.value(false)
                 if (!enabled) return@pointerInput
                 val hitR = 24.dp.toPx()
                 val axisSlop = 1.dp.toPx()
@@ -139,11 +158,12 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                 val pinchGuard = LiftGuard<Double>(density, "PINCH")
                 awaitEachGesture {
                     dragging = false
+                    nodeDrag.value(false)
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
                     // The plot as it is when the finger comes down. Taken before the wait, it was the plot of the moment the previous touch ended: after the graph
                     // changed height (the slot row appears with a DAC) or range (another DAC), the first touch then looked for the nodes where they used to be.
-                    val map = PlotMap(size.width.toFloat(), size.height.toFloat(), density, range.value)
+                    var map = PlotMap(size.width.toFloat(), size.height.toFloat(), density, range.value, scale.value())
                     // the DAC's own ranges for a dragged node, as on the sliders
                     val freqScale = Param.FREQ.scaleFor(caps)!!
                     val held = prof.value
@@ -286,6 +306,9 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                                         pinchIndex = hit
                                         dragStart = ch.position
                                         dragging = true
+                                        // the scale stops where it is now and stays there until the finger lifts
+                                        nodeDrag.value(true)
+                                        map = PlotMap(size.width.toFloat(), size.height.toFloat(), density, range.value, scale.value())
                                         grabX = map.x(node.freqHz) - dragStart.x
                                         gainAtGrab = node.gainDb
                                         nodeGuard.move(ch.uptimeMillis, ch.position, node.freqHz to node.gainDb)
@@ -324,7 +347,8 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
                 }
             },
     ) {
-        val map = PlotMap(size.width, size.height, density, range.value)
+        val drawn = axis()
+        val map = PlotMap(size.width, size.height, density, range.value, drawn, strip = true)
         val ceilingY = ceiling?.takeIf {
             it >= map.range.lo && it < map.range.hi && (it > 0 || exceeds)
         }?.let(map::y)
@@ -370,6 +394,10 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
             map.trace(path, dacCurve)
             drawPath(path, c.accent, style = stroke)
         }
+        // the flat line of the bypass, drawn over the nodes below, goes on into the strip too
+        if (bypassed) drawLine(c.text, Offset(map.right, map.y(0.0)), Offset(size.width, map.y(0.0)), 2.5.dp.toPx())
+        drawStrip(map, c)
+        drawLabels(map, labels.value, c, measurer)
 
         val r = NODE_RADIUS.toPx()
         val points = map.positions(bands, levels)
@@ -421,12 +449,13 @@ fun ResponseGraph(model: AppModel, profile: Profile, modifier: Modifier = Modifi
 fun DacCurve(bands: List<Band>, modifier: Modifier = Modifier) {
     val c = pal
     val measurer = rememberTextMeasurer(cacheSize = TEXT_CACHE)
-    val curve = remember(bands) { runCatching { Dsp.responseDb(bands, DacDsp(ShelfForm.SLOPE)) }.getOrNull() }
+    val curve = remember(bands) { runCatching { Dsp.responseDb(bands, DacDsp(ShelfForm.SLOPE), CurveGrid.grid) }.getOrNull() }
     val path = remember { Path() }
     val range = animatedRange(PlotRange(-12.0, 12.0).fit(curve))
     Canvas(modifier.testTag("add_curve")) {
         val map = PlotMap(size.width, size.height, density, range.value)
         drawAxes(map, c, measurer)
+        drawLabels(map, PLAIN_LABELS, c, measurer)
         if (curve != null) {
             map.trace(path, curve)
             drawPath(path, c.text, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))

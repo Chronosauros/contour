@@ -205,7 +205,10 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
             seeded = saved?.seeded ?: true
             history.clear()
             val ids = sorted.mapTo(HashSet()) { it.id }
-            history.putAll(loadedHistory.filterKeys { it in ids })
+            // A file this build cannot read keeps its history. Report it once: the order written below no longer names it.
+            history.putAll(loadedHistory.filterKeys { it in ids || it in store.unreadable })
+            val lost = order.ifEmpty { store.unreadable }.count { it !in ids && it !in deletedIds }
+            if (lost > 0) notice = Notice(UiText.plural(R.plurals.library_profiles_unreadable, lost, lost), long = true)
             for (p in sorted) {
                 val h = history[p.id] ?: ProfileHistory()
                 val sent = h.sent
@@ -216,7 +219,7 @@ class AppModel(private val store: ProfileStore, private val scope: CoroutineScop
             }
             clampSelection()
             loading = false
-            // Normalize only after all referenced files have been verified/read.
+            // Normalize only after every file has been tried.
             deletedIds.forEach { id -> dirty[id] = null }
             if (deletedIds.isNotEmpty() || savedState() != saved || history != loadedHistory) saveStateNow()
         }

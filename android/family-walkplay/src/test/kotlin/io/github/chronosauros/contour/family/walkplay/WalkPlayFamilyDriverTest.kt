@@ -182,7 +182,7 @@ class WalkPlayFamilyDriverTest {
 
     @Test fun octaveSwitchDoesNotChangeOtherDevices() {
         for (d in devices.filter { it.record.id != "nicehck-octave" }) {
-            val enabled = driver.bind(d.record, setOf("octave-shelf"))
+            val enabled = driver.bind(d.record, setOf("octave-shelf")) as WalkPlayBoundDevice
             assertEquals(d.model, enabled.model)
             assertFalse(enabled.requiresTesterWatch)
         }

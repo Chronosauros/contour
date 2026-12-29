@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -34,6 +36,10 @@ import io.github.chronosauros.contour.BuildConfig
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.ui.Grid
 import io.github.chronosauros.contour.ui.BypassNoticeRow
+import io.github.chronosauros.contour.ui.GraphZoomRow
+import io.github.chronosauros.contour.ui.KeepZoomRow
+import io.github.chronosauros.contour.ui.NewSliderRow
+import io.github.chronosauros.contour.ui.TuneOptions
 import io.github.chronosauros.contour.ui.HapticsRow
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Radii
@@ -90,7 +96,7 @@ private fun FootButtonRow(text: String, tag: String, onClick: () -> Unit) {
  * The bottom of the Library (owner 26.11.2026): one block in the language of the profile list, [Grid.GROUP] under the lists as the EQ and DAC pages separate their groups,
  * with full-width lines between its rows - REORDER PROFILES (the same grey button as the "+" of the list), BACKUP (the whole library to one file, the same kind of row; owner 27.11.2026 -
  * its way back, RESTORE FROM BACKUP, is in NEW PROFILE under the "+"), OPEN CONTOUR with an OFF | ON well and HAPTIC FEEDBACK as a menu
- * like FILTER on the DAC page, SHOW BAND BYPASS NOTICE with an OFF | ON well, rows like those of the DAC page - and under it the ABOUT line.
+ * like FILTER on the DAC page, SHOW BAND BYPASS NOTICE with an OFF | ON well, rows like those of the DAC page - then [EqPageGroup] and under it the ABOUT line.
  */
 @Composable
 internal fun LibraryBottom(optionW: Dp, onReorder: () -> Unit, onBackup: () -> Unit, onAbout: () -> Unit) {
@@ -107,6 +113,7 @@ internal fun LibraryBottom(optionW: Dp, onReorder: () -> Unit, onBackup: () -> U
             FootHairline()
             BypassNoticeRow(optionW)
         }
+        EqPageGroup(optionW)
         // the way to the privacy policy and the open-source notices, always visible at the foot of the library, with the version (centred, one line)
         Row(
             Modifier
@@ -124,6 +131,25 @@ internal fun LibraryBottom(optionW: Dp, onReorder: () -> Unit, onBackup: () -> U
             )
         }
         SoundbloomsFoot()
+    }
+}
+
+/** The switches of [TuneOptions] in a card of their own under a small header, as the sections of the DAC page (owner 29.12.2026: "powinniśmy jakoś pogrupować i rozdzielić"). */
+@Composable
+private fun EqPageGroup(optionW: Dp) {
+    val c = pal
+    Text(
+        stringResource(R.string.freq_graph_header), style = Type.small, color = c.textDim, maxLines = 1,
+        modifier = Modifier.padding(start = SIDE + 6.dp, end = SIDE, top = Grid.GROUP + Grid.GAP).semantics { heading() }.testTag("freq_graph_header"),
+    )
+    Column(Modifier.fillMaxWidth().padding(start = SIDE, end = SIDE, top = Grid.GAP).lift(BLOCK, Lift.CARD).background(c.surface, BLOCK).testTag("freq_graph_settings")) {
+        NewSliderRow(optionW)
+        FootHairline()
+        GraphZoomRow(optionW)
+        if (TuneOptions.autoZoom(LocalContext.current).value) {
+            FootHairline()
+            KeepZoomRow(optionW)
+        }
     }
 }
 

@@ -297,9 +297,9 @@
     <!-- %1$s = PREAMP or PRE GAIN (the DAC\'s name for it), %2$s = the value without its unit (-3) -->
     <string name="tune_preamp_outside_range">%1$s %2$s dB 超出设备范围。点击数值输入新值，或切换为自动。</string>
 
-    <!-- A send that did not finish stays on the page until a send is verified or it is tapped away. %1$s = the reason -->
-    <string name="tune_send_interrupted_read_again">写入中断：已重新读取 DAC，当前显示的是 DAC 中实际保存的内容，EQ 可能只写入了一部分。点击关闭。（%1$s）</string>
-    <string name="tune_send_interrupted">写入中断：DAC 中的 EQ 可能只写入了一部分。请重新插上 DAC，Contour 会再次读取。点击关闭。（%1$s）</string>
+    <!-- A send that did not finish stays on the page until a send is verified or it is tapped away -->
+    <string name="tune_send_interrupted_read_again">写入中断：已重新读取 DAC，当前显示的是 DAC 中实际保存的内容，EQ 可能只写入了一部分。点击关闭。</string>
+    <string name="tune_send_interrupted">写入中断：DAC 中的 EQ 可能只写入了一部分。请重新插上 DAC，Contour 会再次读取。点击关闭。</string>
     <!-- The RETRO NANO over Bluetooth refused control (BtDac.refused): the unit ended the channel before any reply, which is also what Contour gets while FiiO Control holds it (run 2026-12-11-snowsky-retro-nano-bt-ondemand, F); switching the unit off clears both. Shown with TAP TO CONNECT. %1$s = the DAC name. Draft, owner approves before the Beta. -->
     <string name="bt_refused">%1$s 不接受蓝牙控制：可能 FiiO Control 正连接着它，或者它卡住了。请将其关机，等待一分钟后再开机，Contour 会自动重新连接。</string>
     <!-- Under the controls when HOLD TO SEND is blocked. %1$s = the first problem of the EQ -->
@@ -332,6 +332,11 @@
     <string name="app_loading_library">正在加载配置库…</string>
     <string name="app_library_load_error">无法读取配置库。你的文件没有被改动。</string>
     <string name="app_retry_loading">重新加载</string>
+    <!-- Message at the bottom after a start that found damaged or missing profile files. The other profiles are open. %d = how many are not -->
+    <plurals name="library_profiles_unreadable">
+        <item quantity="one">%d 个配置无法读取。如果有备份，可以从备份恢复。</item>
+        <item quantity="other">%d 个配置无法读取。如果有备份，可以从备份恢复。</item>
+    </plurals>
     <!-- Strip at the top of the screen while a save or a delete is being written -->
     <string name="app_not_saved">未保存 · 请检查存储空间</string>
     <string name="app_saving_delete">正在删除…</string>
@@ -403,6 +408,15 @@
     <string name="usb_attach_label">插上 DAC 时打开 Contour</string>
     <string name="haptics_label">触感反馈</string>
     <string name="bypass_notice_label">停用频段时显示提示</string>
+    <!-- Three settings of the EQ page in a card of their own under this header, each with a sentence under it that says what it does. FREQ is param_freq -->
+    <string name="freq_graph_header">频率与图表</string>
+    <string name="new_slider_label">新版频率滑块</string>
+    <string name="new_slider_note">滑块与图表显示同一段频率范围，调节高频时更有余地。手指停在任意一端，可继续向外移动。关闭后使用旧版滑块。</string>
+    <string name="graph_zoom_label">图表缩放</string>
+    <string name="graph_zoom_note">拖动频率时，图表会放大该频率附近的范围。</string>
+    <string name="graph_zoom_auto">自动</string>
+    <string name="keep_zoom_label">拖动后保持缩放</string>
+    <string name="keep_zoom_note">开：图表保持放大。关：松手一秒后恢复显示完整图表。</string>
     <string name="switch_on">开</string>
     <string name="switch_off">关</string>
     <!-- The strength of HAPTIC FEEDBACK: OFF | LOW | MEDIUM | HIGH -->
@@ -796,6 +810,9 @@
     <string name="core_setting_rotation">屏幕旋转</string>
     <string name="core_setting_language">语言</string>
     <string name="core_setting_mic_gain">麦克风增益</string>
+    <string name="core_setting_game">游戏</string>
+    <string name="core_setting_stepsense_level">STEPSENSE 强度</string>
+    <string name="core_setting_limiter_level">限制器强度</string>
     <string name="core_setting_eq_index">EQ 序号</string>
     <string name="core_setting_global_gain">全局增益</string>
     <string name="core_setting_pre_gain">前置增益</string>

@@ -30,7 +30,7 @@ class FeatureFlagsTest {
     @Test
     fun nonDeviceSwitchesAreGone() {
         val flags = catalog.features.map { it.legacyFlag }.toSet()
-        assertEquals(12, flags.size)
+        assertEquals(13, flags.size)
         val ids = catalog.features.map { it.id }
         assertEquals(ids.sorted(), ids)
         assertEquals(emptyList(), declarations.filter { it.first in flags })

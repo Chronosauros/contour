@@ -18,12 +18,12 @@
 <li>CrinEar Protocol Micro and Protocol Max</li>
 <li>FiiO KA15, K13 R2R, Air Link, JadeAudio JA11 and JadeAudio JIEZI</li>
 <li>SnowSky Melody, Tiny A and Retro Nano (also over Bluetooth)</li>
-<li>Moondrop Dawn Pro 2, Echo-A and FreeDSP Mini</li>
+<li>Moondrop Dawn Pro 2, Echo-A, FreeDSP Mini and Quark2</li>
 <li>Moondrop DUSK-SP, MAY and CHU II DSP (the DAC is in the earphones' USB-C cable)</li>
 <li>Kiwi Ears Allegro Mini, AD1 and AD1 Pro</li>
-<li>Fosi Audio DS3</li>
+<li>Fosi Audio DS3 and StepSense C1</li>
 <li>TRN Black Pearl</li>
-<li>Tanchjim Space 2 (Space II) and SPACE PRO</li>
+<li>Tanchjim Space 2 (Space II), SPACE PRO, SPACE PRO AT and OLA II DSP</li>
 <li>EPZ TP65</li>
 <li>AFUL EMBER-01</li>
 <li>JCally JM12 and PJ3</li>
@@ -33,6 +33,7 @@
 <li>LETSHUOER LC01</li>
 <li>Audiocular Aura PRO</li>
 <li>Kinera Celest Ruyi Pro</li>
+<li>SIMGOT EG280</li>
 </ul>
 <p><b>Use your EQ profiles</b></p>
 <ul>
@@ -59,4 +60,4 @@
 <li>TRN Black Pearl: plug your headphones in first. Without headphones, it does not show up on USB.</li>
 </ul>
 <p>Contour is free and open source under the Apache-2.0 license. It is part of Soundblooms, a small audio label by Chronosaur.</p>
-<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, JadeAudio, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER, Fosi Audio, Audiocular or Kinera Celest. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>
+<p>Unofficial. Not affiliated with or endorsed by CrinEar, FiiO, JadeAudio, SnowSky, TRN, Moondrop, Kiwi Ears, Tanchjim, JCally, EPZ, AFUL, NiceHCK, TTGK Technology, Truthear, LETSHUOER, Fosi Audio, Audiocular, Kinera Celest or SIMGOT. AutoEQ, squig.link and Equalizer APO are named only as profile formats Contour can read.</p>

@@ -61,6 +61,7 @@ import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.Type
 import io.github.chronosauros.contour.ui.UiText
+import io.github.chronosauros.contour.ui.asString
 import io.github.chronosauros.contour.ui.kit.GRID_LIMIT_DB
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.lift
@@ -301,9 +302,11 @@ private fun Centered(text: String, tag: String, maxLines: Int = 2) {
 private fun ReadView(outcome: UnknownProbe.Outcome) {
     val c = pal
     val read = outcome.read
+    val hint = UnknownTest.hint(read, outcome.plan)
     when {
         outcome.plan == null -> Centered(stringResource(R.string.add_unknown_chip), "add_line")
         read == null || !read.answered -> Centered(stringResource(R.string.add_no_answer), "add_line")
+        hint != null -> Centered(UiText.Core(hint).asString(), "add_line", maxLines = 5)
         else -> Column(Modifier.fillMaxSize()) {
             // the curve above, the chip line in a row of its own under it (the curve's own frequency labels sit at the foot of its plot)
             DacCurve(curveBands(read), Modifier.weight(1f).fillMaxWidth())

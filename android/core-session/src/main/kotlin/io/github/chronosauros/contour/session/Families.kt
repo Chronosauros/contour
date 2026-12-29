@@ -1,6 +1,9 @@
 package io.github.chronosauros.contour.session
 
 import io.github.chronosauros.contour.core.*
+import io.github.chronosauros.contour.family.fosi.C1BoundDevice
+import io.github.chronosauros.contour.family.fosi.C1Codec
+import io.github.chronosauros.contour.family.fosi.C1Controls
 import io.github.chronosauros.contour.family.fosi.FosiControls
 import io.github.chronosauros.contour.family.fosi.FosiCodec
 import io.github.chronosauros.contour.family.ktmicro.KtCodec
@@ -62,11 +65,21 @@ object Families {
     internal fun eqAvailable(device: BoundDevice, state: DacState) =
         device !is FosiBoundDevice || device.eqWrites && state.settings["upsampling"] == 0
 
+    internal fun effects(device: BoundDevice, state: DacState): List<EffectState> =
+        if (device !is C1BoundDevice) emptyList() else C1Controls.effects.map { effect ->
+            val detail = effect.details.mapNotNull { id ->
+                val row = C1Controls.rows.single { it.id == id }
+                state.settings[id]?.let { row.shortOptions.ifEmpty { row.options }.getOrNull(it) }
+            }
+            EffectState(effect.id, effect.label, effect.name, if (effect.steps) EffectIcon.STEPS else EffectIcon.LIMITER,
+                state.settings[effect.id]?.let { it == 1 }, detail.joinToString(" ").ifEmpty { null })
+        }
+
     internal fun usesSlotHistory(device: BoundDevice) =
         device is FiioBoundDevice && device.config.snowskyExchange
 
     internal fun canSelect(device: BoundDevice) =
-        device is FiioBoundDevice || device is FosiBoundDevice || device is Gen1BoundDevice
+        device is FiioBoundDevice || device is FosiBoundDevice || device is C1BoundDevice || device is Gen1BoundDevice
 
     // DS3 SELECT stores the choice. GAIA's indexed read is not a DeviceSession operation.
     internal fun canVisit(c: Connection) = c.binding.device is FiioBoundDevice &&
@@ -111,8 +124,10 @@ object Families {
             is FosiBoundDevice -> device.forUsb(usb.vid, usb.pid, product, serial).let {
                 return Binding(it, it.unit)
             }
+            is C1BoundDevice -> device.forUsb(usb.vid, usb.pid, product, serial)
             is KtBoundDevice -> device.forUnit(unit)
             is WalkPlayBoundDevice -> device.forUsb(usb.vid, usb.pid, product, serial)
+            is CayinRu3BoundDevice -> device.forUsb(usb.vid, usb.pid, product, serial)
             is MoondropBoundDevice -> device.forUsb(usb.vid, usb.pid, product, serial)
             is Gen1BoundDevice -> device.forUsb(usb.vid, usb.pid, product, serial)
             else -> error("Missing endpoint binding")
@@ -195,9 +210,9 @@ object Families {
         val volumeTrim = editorModel != null && !userAdded && !editorModel.readOnly && record.settings.none { it.id == "volume" } &&
             record.peq.stored.preamp?.origin == LimitOrigin.MEASURED
         return DeviceEditorSpec(record, routeId, caps, min, max,
-            device !is KtBoundDevice && device !is Gen1BoundDevice,
+            device !is KtBoundDevice && device !is Gen1BoundDevice && device !is CayinRu3BoundDevice,
             if (device is MoondropBoundDevice) "PRE GAIN" else "PREAMP",
-            device is FosiBoundDevice || (f?.userSlots?.size ?: 0) > 1,
+            device is FosiBoundDevice || device is C1BoundDevice || (f?.userSlots?.size ?: 0) > 1,
             f?.nameLength ?: 0, volumeTrim, rows(device, ui, review),
             DacSettings.infoFor(ui.info).map { EditorInfo(it.id, it.format) }, ui.preview, ui.slug,
             resetPolicy(device, channel), { id, value -> (device as? FosiBoundDevice)?.switchesOff(id, value) },
@@ -220,8 +235,10 @@ object Families {
                     is MoondropBoundDevice -> if (mini) FreeDspMiniCodec.issues(device, FreeDspMiniCodec.outgoing(p.bands), gain)
                         else MoondropCodec.planFor(device, p.bands, gain).issues
                     is KtBoundDevice -> KtCodec.issues(device, p.copy(preampDb = 0.0))
+                    is CayinRu3BoundDevice -> CayinRu3.issues(device, p.bands)
                     is Gen1BoundDevice -> Gen1Codec.issues(device, p.bands)
                     is FosiBoundDevice -> FosiCodec.issues(device, p.bands)
+                    is C1BoundDevice -> C1Codec.issues(device, p.bands)
                     else -> runCatching {
                         FiioCodec(requireNotNull(f)).planOnExplicitSend(p.copy(preampDb = gain), f.userSlots.min(), true)
                     }.exceptionOrNull()?.let { listOf(it.message ?: "Unrepresentable EQ") }.orEmpty()
@@ -282,7 +299,7 @@ object Families {
             f?.peakQScale ?: 1.0, d?.coefficientRateHz ?: Q30Biquad.DESIGN_FS, shelf,
             d?.wrapQ30 ?: false, d?.shelfGainScale ?: 1.0, d?.qShelfFallback ?: false, d?.qHighShelfFallback ?: false,
             f?.shelfQMaxOverride ?: d?.shelfQMaxOverride?.takeIf { it != d.qMax / d.shelfQScale },
-            r.peq.acoustic.curveRateHz?.value ?: Dsp.FS, f?.peakQLimit)
+            r.peq.acoustic.curveRateHz?.value ?: Dsp.FS, f?.peakQLimit, r.peq.acoustic.blockTransform?.value)
     }
 
     private fun rows(device: BoundDevice, ui: CatalogPresentation, review: Boolean): List<EditorSetting> {
@@ -298,6 +315,7 @@ object Families {
             EditorSetting(id, label, EditorKind.TOGGLE, listOf("OFF", "ON"), group = group)
 
         return when (device) {
+            is CayinRu3BoundDevice -> emptyList()
             is FiioBoundDevice -> device.config.settings.map { bound ->
                 val row = bound.copy(reconnectsAfterWrite = settings.getValue(bound.id).reconnectsAfterWrite)
                 val placement = ui.placements[row.id]
@@ -349,6 +367,11 @@ object Families {
                 EditorSetting(row.id, row.label, EditorKind.valueOf(row.kind.name), row.options, row.shortOptions,
                     max = row.max, unit = row.unit, group = row.group, valueText = row.valueText)
                     .available(row.write != null && device.allowsSetting(row.id))
+            }
+            is C1BoundDevice -> C1Controls.rows.map { row ->
+                EditorSetting(row.id, row.label, if (row.isLevel) EditorKind.LEVEL else if (row.isToggle) EditorKind.TOGGLE
+                    else EditorKind.CHOICE, row.options, row.shortOptions, max = row.max?.invoke(device) ?: 0, group = row.group)
+                    .available()
             }
             else -> error("Missing editor rows")
         }

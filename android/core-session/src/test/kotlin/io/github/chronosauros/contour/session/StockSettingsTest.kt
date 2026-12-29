@@ -1,6 +1,7 @@
 package io.github.chronosauros.contour.session
 
 import io.github.chronosauros.contour.device.*
+import io.github.chronosauros.contour.family.fosi.C1TestLink
 import io.github.chronosauros.contour.family.fosi.FosiTestLink
 import io.github.chronosauros.contour.family.moondrop.MoondropBoundDevice
 import io.github.chronosauros.contour.family.moondrop.MoondropTestLink
@@ -18,6 +19,8 @@ class StockSettingsTest {
         "fiio-k13-r2r" to emptySet(),
         "fiio-ka15" to setOf("volume", "volume-steps", "balance", "filter", "output", "dre", "uac",
             "brightness", "screen-off", "rotation", "language"),
+        "fosi-audio-c1" to setOf("eq-switch", "gain", "volume", "mic", "stepsense", "stepsense-game", "stepsense-level",
+            "blast-limiter", "limiter-level"),
         "fosi-audio-ds3" to setOf("filter", "light", "eq-switch", "gain", "volume", "upsampling", "usb-mode"),
         "moondrop-dusk" to setOf("preset"),
         "moondrop-freedsp-mini" to emptySet(),
@@ -49,7 +52,9 @@ class StockSettingsTest {
                     val f = HubFixture(this, catalog = catalog)
                     val link = when (r.family) {
                         FamilyId.FIIO -> f.fiio(r.id).apply { active = slot.index }
-                        FamilyId.FOSI -> FosiTestLink(if (alternate) 1 else 0).apply { active = slot.index }
+                        // The C1's factory slot 10 is wire mode 20 from firmware 1.3.0.
+                        FamilyId.FOSI -> if (r.id == "fosi-audio-c1") C1TestLink().apply { active = slot.index + if (slot == stock) 10 else 0 }
+                            else FosiTestLink(if (alternate) 1 else 0).apply { active = slot.index }
                         FamilyId.MOONDROP_GEN1 -> Gen1TestLink().apply { active = slot.index }
                         FamilyId.MOONDROP -> MoondropTestLink(
                             catalog.bind(r.id, ReleaseChannel.BETA) as MoondropBoundDevice, slot.index)

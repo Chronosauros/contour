@@ -5,6 +5,7 @@ import io.github.chronosauros.contour.core.native.ProbePort
 import io.github.chronosauros.contour.core.native.UnknownProbe
 import io.github.chronosauros.contour.core.native.UnknownRead
 import io.github.chronosauros.contour.core.native.UnknownTest
+import io.github.chronosauros.contour.usb.sim.SimCayinRu3
 
 /**
  * The simulated unknown USB audio devices of the review builds (perf and debug; release, beta and cn compile a stub of this object that simulates nothing): `--es simulate keyx|keyx-fail|keyx-silent|newchip|plain`
@@ -16,6 +17,7 @@ import io.github.chronosauros.contour.core.native.UnknownTest
  *  - `keyx-owed`: the same, and an earlier test left its backup, which cannot be put back now (TEST DID NOT FINISH, RESTORE EQ);
  *  - `keyx-silent`: the same descriptor, and the DAC answers nothing (THIS DAC DID NOT ANSWER);
  *  - `newchip`: a likely EQ DAC whose report descriptor is no row of the table, so no frame is sent (CONTOUR DOES NOT KNOW THIS CHIP YET);
+ *  - `ru3`: the Cayin RU3 of issue #114 in Custom PEQ ([SimCayinRu3]); `ru3-off`: the same with the EQ off; `ru3-fw`: the same on another firmware;
  *  - `plain`: a plain adapter (audio only and a HID interface with 4-byte input reports, the volume keys), which has only a Consumer-page descriptor and gets no frame at all.
  */
 object UnknownDacSimulation {
@@ -52,6 +54,17 @@ object UnknownDacSimulation {
                     audio(1, 1, 2, UsbEndpointInfo(0x81, ISO, true, 96)),
                     UsbInterfaceInfo(2, 0, 3, 0, 0, listOf(UsbEndpointInfo(0x84, INT, true, 32), UsbEndpointInfo(0x03, INT, false, 32))),
                 ),
+            ),
+        )
+        "ru3", "ru3-off", "ru3-fw" -> listOf(
+            UnknownDac(
+                "simulated:$name", 0x2D87, 0x003B, "Cayin RU3 (U2)", "Cayin", "1.00",
+                listOf(
+                    UsbInterfaceInfo(0, 0, 3, 0, 0, listOf(UsbEndpointInfo(0x86, INT, true, 64), UsbEndpointInfo(0x05, INT, false, 64))),
+                    audio(1, 0, 1),
+                    audio(2, 0, 2),
+                    audio(2, 1, 2, UsbEndpointInfo(0x01, ISO, false, 776)),
+                ).map { if (it.cls == 1) it.copy(pro = 0x20) else it },
             ),
         )
         // on the shared list of rejected DACs (Hidizs S9Pro Plus, 2FC6:F093, issue 15): its card and sheet show the reason and the issue link instead of ADD and SEND REPORT
@@ -159,11 +172,23 @@ object UnknownDacSimulation {
         override fun pause(ms: Long) { Thread.sleep(STEP_DELAY_MS) }
     }
 
+    /** The RU3 at the pace of a real read and test. */
+    private class Ru3Port(private val unit: SimCayinRu3) : ProbePort by unit {
+        private var firstFrame = true
+        override fun exchange(wire: ByteArray, timeoutMs: Int, match: (ByteArray) -> Boolean): ByteArray? {
+            if (firstFrame) { firstFrame = false; Thread.sleep(READ_DELAY_MS) }
+            return unit.exchange(wire, timeoutMs, match)
+        }
+        override fun pause(ms: Long) { Thread.sleep(STEP_DELAY_MS) }
+    }
+
     /** One simulated device per key, so a test after the read finds the bands the read saw. */
     private val ports = HashMap<String, ProbePort>()
 
     private fun portOf(dac: UnknownDac): ProbePort = synchronized(ports) {
-        ports.getOrPut(dac.key) { KeyxPort(silent = dac.key == "simulated:keyx-silent", ignoreWrites = dac.key == "simulated:keyx-fail") }
+        if (dac.key.startsWith("simulated:ru3")) ports.getOrPut(dac.key) {
+            Ru3Port(SimCayinRu3(mode = if (dac.key == "simulated:ru3-off") 0 else 9, firmware = if (dac.key == "simulated:ru3-fw") "V1.0.4" else "V1.0.3"))
+        } else ports.getOrPut(dac.key) { KeyxPort(silent = dac.key == "simulated:keyx-silent", ignoreWrites = dac.key == "simulated:keyx-fail") }
     }
 
 
@@ -171,10 +196,11 @@ object UnknownDacSimulation {
         val hid = UnknownProbe.Hid(3, when {
             dac.key.startsWith("simulated:keyx") -> KEYX_DESCRIPTOR
             dac.key == "simulated:newchip" -> NEWCHIP_DESCRIPTOR
+            dac.key.startsWith("simulated:ru3") -> SimCayinRu3.DESCRIPTOR
             dac.key == "simulated:plain" -> PLAIN_DESCRIPTOR
             else -> return null
         })
-        return hid to UnknownProbe.plan(dac.vid, listOf(hid), false, dac.pid, audioProtocols = dac.interfaces.filter { it.cls == 1 }.map { it.pro })
+        return hid to UnknownProbe.plan(dac.vid, listOf(hid), false, dac.pid, productName = dac.name, audioProtocols = dac.interfaces.filter { it.cls == 1 }.map { it.pro })
     }
 
     /** What the chip check finds on the simulated [dac]: its descriptor goes through the real gate, and the full read of the real [UnknownRead] runs on it. Null for a device that is not simulated. */

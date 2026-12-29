@@ -74,9 +74,11 @@ data class DeviceCapabilities(
     val curveRateHz: Double = Dsp.FS,
     /** Set where the Q range of a PEAK depends on its frequency; null = [qMin]..[qMax] everywhere. */
     val peakQLimit: PeakQLimit? = null,
+    /** Set for a DAC that filters in blocks (record `peqModel.acoustic.blockTransform`): the graph, AUTO and the fits follow it. */
+    val blockTransform: BlockTransform? = null,
 ) {
-    /** [shelfForm] and [curveRateHz] together; held, so a drag frame makes no new one. */
-    val dsp: DacDsp = DacDsp(shelfForm, curveRateHz)
+    /** [shelfForm], [curveRateHz] and [blockTransform] together; held, so a drag frame makes no new one. */
+    val dsp: DacDsp = DacDsp(shelfForm, curveRateHz, blockTransform)
 
     /** The register-over-intended gain factor for a band of [type]. */
     fun gainScale(type: FilterType): Double = if (type.isShelf) shelfGainScale else 1.0

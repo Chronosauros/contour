@@ -42,8 +42,8 @@ android {
         minSdk = 28
         targetSdk = 36
         // v0.2 (versionCode 2) is on the Pixel; `install -r` refuses a lower code, and keeps the data only on update.
-        versionCode = 91
-        versionName = "2.0.2" // literal: F-Droid reads it for update checks
+        versionCode = 98
+        versionName = "2.0.3" // literal: F-Droid reads it for update checks
     }
 
     signingConfigs {
@@ -120,6 +120,7 @@ android {
 
     // core-session also supplies the catalogue as JVM resources. Android reads only assets/catalog.
     packaging.resources.excludes += "catalog/**"
+    testOptions.unitTests.isReturnDefaultValues = true // android.util.Log on the recovery paths
 
     // No encrypted AGP dependency-info block in the APK signature (F-Droid).
     dependenciesInfo {

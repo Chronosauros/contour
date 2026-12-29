@@ -9,6 +9,13 @@
       "description": "Review builds read the Synaptics CAPE version, active preset and bands for a report only."
     },
     {
+      "id": "cayin-ru3",
+      "stage": "beta",
+      "legacyFlag": "CAYIN_RU3_TESTER",
+      "area": "walkplay",
+      "description": "Beta and review builds read the Cayin RU3 and offer TEST EQ and a PEAK-only addition on the documented firmware."
+    },
+    {
       "id": "cm991-read",
       "stage": "beta",
       "legacyFlag": "CM991_READ_TESTER",

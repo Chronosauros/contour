@@ -42,8 +42,14 @@ object EqSimplify {
         val a = DoubleArray(grid.size)
         val b = DoubleArray(grid.size)
         try {
-            for (x in original) if (x.enabled) Dsp.addBandDb(x, dsp, grid, a)
-            for (x in simplified) if (x.enabled) Dsp.addBandDb(x, dsp, grid, b)
+            // A DAC that filters in blocks smooths the whole EQ, so its bands' curves cannot be added one by one.
+            if (dsp.block != null) {
+                Dsp.responseDb(original, dsp, grid, a)
+                Dsp.responseDb(simplified, dsp, grid, b)
+            } else {
+                for (x in original) if (x.enabled) Dsp.addBandDb(x, dsp, grid, a)
+                for (x in simplified) if (x.enabled) Dsp.addBandDb(x, dsp, grid, b)
+            }
         } catch (e: IllegalArgumentException) {
             return null
         }
@@ -96,8 +102,10 @@ object EqSimplify {
         val n = grid.size
         val target = DoubleArray(n)
         val fixed = DoubleArray(n) // the pass filters' share
+        val block = dsp.block
         try {
-            for ((_, b) in enabled) {
+            if (block != null) Dsp.responseDb(enabled.map { it.value }, dsp, grid, target)
+            else for ((_, b) in enabled) {
                 Dsp.addBandDb(b, dsp, grid, target)
                 if (b.type.isPass) Dsp.addBandDb(b, dsp, grid, fixed)
             }
@@ -108,7 +116,9 @@ object EqSimplify {
         val residual = DoubleArray(n) { target[it] - fixed[it] } // what the reducible bands have to add up to
 
         val reducible = enabled.filter { !it.value.type.isPass }
-        val fitter = CurveFitter(caps, dsp, grid, residual, fLo, fHi, reducible.size, limits)
+        // In blocks the fit reads the whole EQ at once, so it gets the whole target and the pass filters as bands.
+        val fitter = if (block == null) CurveFitter(caps, dsp, grid, residual, fLo, fHi, reducible.size, limits)
+            else CurveFitter(caps, dsp, grid, target, fLo, fHi, reducible.size, limits, enabled.map { it.value }.filter { it.type.isPass })
         val wanted = maxBands - passCount
 
         var state = Slots(
@@ -165,7 +175,7 @@ object EqSimplify {
             val qHi = max(qr.start, min(qr.endInclusive, lim?.qHi ?: Double.POSITIVE_INFINITY))
             var g = roundInto(state.p[3 * j + 1], 10.0, gr.start, gr.endInclusive)
             var q = roundInto(exp(state.p[3 * j + 2]), 100.0, qr.start, qHi)
-            val probe = DoubleArray(n)
+            val probe = DoubleArray(fitter.curveSize)
             if (!fitter.curveInto(type, f, g, q, probe)) { // a rounded shelf with no real response: keep the fitted values
                 f = exp(state.p[3 * j]).coerceIn(fLo, fHi); g = state.p[3 * j + 1]; q = exp(state.p[3 * j + 2])
             }

@@ -111,6 +111,7 @@ internal class FrameGate(
 
 internal class GuardedReportLink(private val raw: ReportLink, private val gate: FrameGate) : ReportLink {
     override val capabilities get() = raw.capabilities
+    override val heldUpMs get() = raw.heldUpMs
     fun optionalReply(id: String, answered: Boolean) = gate.optionalReply(id, answered)
 
     private fun report(id: Int, bytes: ByteArray): WireFrame {

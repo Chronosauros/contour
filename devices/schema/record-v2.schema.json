@@ -200,6 +200,12 @@
             {"type": "null"}
           ]
         },
+        "blockTransform": {
+          "anyOf": [
+            {"type": "object", "$ref": "#/$defs/limit", "properties": {"value": {"type": "object", "additionalProperties": false, "required": ["size", "window"], "properties": {"size": {"type": "integer", "minimum": 64}, "window": {"const": "hann-hamming"}}}}},
+            {"type": "null"}
+          ]
+        },
         "curveRateHz": {
           "anyOf": [
             {"type": "object", "$ref": "#/$defs/limit", "properties": {"value": {"type": "number", "minimum": 44100}}},
