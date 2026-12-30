@@ -1,0 +1,3 @@
+I've fixed a bug that stopped your inline remote from working when Contour connected to the CrinEar Protocol Micro. The buttons still stop responding briefly when Contour reads from the Micro or sends EQ to it.
+
+Updating keeps your profiles and the DACs you've added.

@@ -93,7 +93,7 @@
     ],
     "date": "2026-12-29",
     "firmware": "1.3.10",
-    "contour": "Sound from the Mac: the frames of 489a32e1. Settings on the Mac: b45bfa15. Sound, HOLD TO SEND and 40 sends in a row from a Nothing Phone: 99b6daeb. Power cuts after slow sends from the phone: cde9bf9a, which adds only the change of mode after a held-up write; the frames of an ordinary send are the same.",
+    "contour": "Sound from the Mac: the frames of 489a32e1. Settings on the Mac: b45bfa15. Sound, HOLD TO SEND and 40 sends in a row from a Nothing Phone: 99b6daeb. Power cuts after slow sends from the phone: cde9bf9a, which adds only the change of mode after a held-up write; the frames of an ordinary send are the same. The quieter change of mode, on the Mac, and the power cut after it: 6aa24d2f.",
     "rangesAccepted": {
       "result": "pass",
       "note": "20 and 20000 Hz, Q 0.1 and 10, -12 and +12 dB, types 0-4, a band off, Pre Gain -30 to 0 dB with fractions and a 15-byte name written and read back (write/edges.json)."
@@ -104,7 +104,7 @@
     },
     "persistence": {
       "result": "pass",
-      "note": "cde9bf9a, Nothing Phone, 29.12.2026: 3 of 3 power cuts, each after a send the unit held up for seconds and with an EQ that differs from the one before in all ten bands, kept 10 of 10 bands. Without the change of mode the same case kept 5, 7, 6 and 7 of 10 (99b6daeb, a7c71382). Ordinary sends kept everything in all of 14 power cuts. A plug pulled in the 0.2 s of the change leaves the unit in the other mode; Contour then says SEND INTERRUPTED and shows the mode it reads. How the change sounds under music is not measured."
+      "note": "cde9bf9a, Nothing Phone, 29.12.2026: 3 of 3 power cuts, each after a send the unit held up for seconds and with an EQ that differs from the one before in all ten bands, kept 10 of 10 bands. Without the change of mode the same case kept 5, 7, 6 and 7 of 10 (99b6daeb, a7c71382). Ordinary sends kept everything in all of 14 power cuts. A plug pulled in the 0.2 s of the change leaves the unit in the other mode; Contour then says SEND INTERRUPTED and shows the mode it reads. 6aa24d2f turns the volume down while a louder mode plays. A 1 kHz tone on the Mac: with one mode at -12 dB and the other at 0 dB plus a 12 dB band the change was 12 dB louder for 0.11-0.15 s in 6 of 6, with 6aa24d2f at most 0.1 dB in 8 of 8, two of them after a real hold, and up to 24 dB quieter for about 1.06 s. With equal modes nothing is heard. After one such hold and a power cut (Mac to phone) 10 of 10 bands and volume 46 read back before any write (mode-change/). Not measured: the sound of the change on a phone, and a plug pulled while the volume is down, which would leave the unit quieter."
     },
     "settings": {
       "result": "pass",

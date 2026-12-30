@@ -17,6 +17,7 @@ import kotlinx.serialization.json.*
 private class UsbLease(private val current: () -> Boolean) {
     @Volatile private var closed = false
     private val cleanup = ArrayDeque<() -> Unit>()
+    private var releaseHid: (() -> Boolean)? = null
 
     fun check() {
         if (closed || !current()) throw LinkClosedException("USB enumeration retired")
@@ -32,8 +33,25 @@ private class UsbLease(private val current: () -> Boolean) {
     }
 
     @Synchronized
+    fun claim(usb: UsbDeviceConnection, hid: UsbInterface) {
+        check()
+        if (releaseHid != null) return
+        if (!usb.claimInterface(hid, true)) throw LinkClosedException("Cannot claim HID")
+        releaseHid = { usb.releaseInterface(hid) }
+    }
+
+    @Synchronized
+    fun yieldHid() {
+        val release = releaseHid ?: return
+        if (runCatching(release).getOrDefault(false)) releaseHid = null
+        else close() // Ownership is uncertain. Never continue a write on this handle.
+    }
+
+    @Synchronized
     fun close() {
         closed = true
+        releaseHid?.let { runCatching(it) }
+        releaseHid = null
         while (cleanup.isNotEmpty()) runCatching(cleanup.removeFirst())
     }
 }
@@ -73,6 +91,7 @@ internal class AndroidHidLink private constructor(
     private val connection: UsbDeviceConnection,
     private val port: Port,
     private val audio: AudioLease?,
+    private val shareHid: Boolean,
     val usbMode: String?,
 ) : ReportLink, OpenedLink {
     private val layout = port.layout
@@ -83,7 +102,10 @@ internal class AndroidHidLink private constructor(
     override val link = DeviceLink.UsbHid(this)
     override fun onOperationFinished() {
         // FIFO order puts release before the next operation even on a rapid tap.
-        if (audio != null) executor.execute { audio.release() }
+        if (audio != null || shareHid) executor.execute {
+            if (shareHid) lease.yieldHid()
+            audio?.release()
+        }
     }
 
     override fun close() = lease.close()
@@ -92,6 +114,7 @@ internal class AndroidHidLink private constructor(
         executor.blockingIo(::close) {
             lease.check()
             audio?.ensureStarted()
+            if (shareHid) lease.claim(connection, port.hid)
             lease.check()
             action()
         }
@@ -239,11 +262,12 @@ internal class AndroidHidLink private constructor(
                             descriptorPort(lease, usb, raw ?: return@mapNotNull null, hid, record, hints.collectionInputs)
                         }.singleOrNull() ?: throw LinkClosedException("No unique descriptor-proven HID interface")
                     }
-                    lease.check()
-                    if (!usb.claimInterface(port.hid, true)) throw LinkClosedException("Cannot claim HID")
-                    lease.own { usb.releaseInterface(port.hid) }
+                    lease.claim(usb, port.hid)
+                    // The Micro's remote (0x03) and PEQ (0x4B) share one HID interface.
+                    // Let Android rebind its input driver between complete operations.
+                    val shareHid = record?.id == "crinear-protocol-micro"
                     val mode = raw?.let { UacDescriptor.parse(it)?.version }
-                    AndroidHidLink(executor, lease, usb, port, audio, mode).also { it.drain() }
+                    AndroidHidLink(executor, lease, usb, port, audio, shareHid, mode).also { it.drain() }
                 }
             } catch (failure: Throwable) {
                 lease.close()

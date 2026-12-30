@@ -1,0 +1,3 @@
+Saya sudah memperbaiki bug yang membuat remote di kabel earphone tidak berfungsi saat Contour terhubung ke CrinEar Protocol Micro. Tombolnya masih berhenti merespons sebentar saat Contour membaca data dari Micro atau mengirim EQ ke sana.
+
+Setelah pembaruan, profil dan DAC yang sudah Anda tambahkan tetap ada.
