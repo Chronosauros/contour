@@ -93,17 +93,17 @@
     "hardwareProofs": [
       "run:2026-10-22-moondrop-echo-a-01 T06 and T08, PK edge readback and whole dB preamp.",
       "run:2026-10-25-moondrop-echo-a-05-mac-eqtest-48k response at a 48 kHz stream.",
-      "run:2026-10-25-moondrop-echo-a-phone-nothing verified Echo-A with the WalkPlay Micro sequence. Cold persistence untested."
+      "run:2026-10-25-moondrop-echo-a-phone-nothing verified Echo-A with the WalkPlay Micro sequence. The EQ stayed after unplugging in 2026-10-22-moondrop-echo-a-01-phone and 2026-10-24-moondrop-echo-a-02-mac."
     ],
     "date": "2026-10-25",
     "firmware": "0.1",
     "contour": null,
     "rangesAccepted": { "result": "partial", "note": "Eight bands, PK, LS, LP, HP, the emulated HS and the preamp were written and read back on a phone and on the PC (state after = start). The frequency range (20-20000 Hz, the Micro's) and the preamp limits are not sourced or measured for the Echo-A." },
     "acoustic": { "result": "pass", "note": "At a 48 kHz stream the PK mix, the shelf mix with the emulated HS (level -5.997 / -6.000), LP 8000 Hz, HP and the preamp -6 pass. The DSP plays the coefficient bytes at 93 750 Hz and shelves play the slope form; the emulated HS ends 0.5 dB low when its gain is not a whole dB, so the editor keeps it on a whole dB." },
-    "persistence": { "result": "not-run", "note": "Not checked over a power cycle." },
+    "persistence": { "result": "pass", "note": "Pixel 9 Pro, 1.6.0-perf (971d76c), run 2026-10-22-moondrop-echo-a-01-phone: LP, HP and a PK with preamp -5 dB read back as sent after 11 s unplugged (P07), and eight PK at the edges of the ranges after 46 s, unplugged right after the save (P09). Mac, run 2026-10-24-moondrop-echo-a-02-mac (T09): PK 1000 Hz +3 dB and preamp -3 dB read back the same after 84 s off USB. The shorter write of 1.9.2 (01 03, 01 0A, 01 01 01) kept eight bands and preamp -2 dB as well (Pixel, 05.12.2026)." },
     "settings": { "result": "partial", "note": "The mic gain row is read only: the unit takes the write for some values only (PC failed; phone 0 and +1 accepted, -1 ignored). No DAC Settings row is offered." },
     "beyondVendor": "No vendor software lists the Echo-A (MOONDROP Hub and Link do not). Contour drives it with the Protocol Micro's code, and the shelves, LP, HP and the emulated HS come from that profile and were measured on the unit. The positive preamp, the reset and the mic row stay off.",
-    "runs": ["run:2026-10-21-moondrop-echo-a-02", "run:2026-10-22-moondrop-echo-a-01", "run:2026-10-22-moondrop-echo-a-01-phone", "run:2026-10-24-moondrop-echo-a-03-mac-eqtest", "run:2026-10-24-moondrop-echo-a-04-mac-eqtest", "run:2026-10-25-moondrop-echo-a-phone-nothing", "run:2026-10-25-moondrop-echo-a-05-mac-eqtest-48k"]
+    "runs": ["run:2026-10-21-moondrop-echo-a-02", "run:2026-10-22-moondrop-echo-a-01", "run:2026-10-22-moondrop-echo-a-01-phone", "run:2026-10-24-moondrop-echo-a-02-mac", "run:2026-10-24-moondrop-echo-a-03-mac-eqtest", "run:2026-10-24-moondrop-echo-a-04-mac-eqtest", "run:2026-10-25-moondrop-echo-a-phone-nothing", "run:2026-10-25-moondrop-echo-a-05-mac-eqtest-48k"]
   },
   "presentation": {
     "soundbloomsSlug": "moondrop-echo-a",
@@ -186,7 +186,7 @@
       "format": "WalkPlay HID 0x4B, LEN 24, signed Q30 at 93750 Hz without wrapping, Q8.8 gain and Q, HS emulated as inverted LS plus whole dB preamp"
     },
     "appPolicy": [],
-    "unknown": ["slots.user", "slots.stock", "slots.bypass", "slots.names", "persistence after unplug", "stored.freqHz", "stored.preamp"]
+    "unknown": ["slots.user", "slots.stock", "slots.bypass", "slots.names", "stored.freqHz", "stored.preamp"]
   },
   "settingsModel": []
 }

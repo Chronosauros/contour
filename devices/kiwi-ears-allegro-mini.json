@@ -128,10 +128,10 @@
     "contour": null,
     "rangesAccepted": { "result": "partial", "note": "Five PK bands were written in the acoustic runs (the register holds half the intended frequency for a 48 kHz stream); +-12 dB and Q 0.1-10 are the vendor web tool's values, read from its code, and the edges were not measured. LS and HS (codes 3 and 4) are held back." },
     "acoustic": { "result": "partial", "note": "The DSP designs its RBJ biquads for 24 000 Hz and runs them at the stream rate (free fit 24 061 and 24 143 Hz, shift x1.84 at 44.1 kHz and x2.00 at 48 kHz). Below 8 kHz the model fits within 0.17 dB; a Q 5 band at register 6000 Hz plays wider than the model. At a 44.1 kHz stream every band plays 8.1 % lower than intended." },
-    "persistence": { "result": "not-run", "note": "The EQ bands were not checked over a power cycle; the EQ switch and Global Gain kept their values after a replug." },
+    "persistence": { "result": "pass", "note": "Pixel 9 Pro, 1.6.0-perf (d7a825d), run 2026-10-24-kiwi-ears-allegro-mini-04-phone (P07): five PK at the edges of the ranges with the EQ on, all 14 registers read back the same after 5 s unplugged. Mac, run 2026-10-24-kiwi-ears-allegro-mini-03-mac (T09): PK 1000 Hz +3 dB, the EQ switch and Global Gain 12 read back the same after 183 s off USB. FiiO JM21, run 2026-12-10-kiwi-ears-allegro-mini-02-phone-switch1: a sent profile was still there after an unplug, with the EQ on." },
     "settings": { "result": "pass", "note": "EQ switch OFF and ON and Global Gain 1, 15 and 13 each verified after the re-enumeration on a Pixel, and 13 to 12 to 13 written, saved and read back on the PC. A first phone run could not open the 10-byte HID report (fixed); on in every build since 2026-10-25." },
     "beyondVendor": "The vendor web tool offers five PEQ bands, peak only. Contour adds the Global Gain output level (16 steps of 1.5 dB, -18..+3 dB), the EQ switch row and the frequency conversion for a 48 kHz stream; LS and HS stay held back until the vendor tool or a capture shows them.",
-    "runs": ["run:2026-10-20-kiwi-ears-allegro-mini-05", "run:2026-10-21-kiwi-ears-allegro-mini-02", "run:2026-10-22-kiwi-ears-allegro-mini-01-phone", "run:2026-10-24-kiwi-ears-allegro-mini-04-phone", "run:2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k", "run:2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k"]
+    "runs": ["run:2026-10-20-kiwi-ears-allegro-mini-05", "run:2026-10-21-kiwi-ears-allegro-mini-02", "run:2026-10-22-kiwi-ears-allegro-mini-01-phone", "run:2026-10-24-kiwi-ears-allegro-mini-03-mac", "run:2026-10-24-kiwi-ears-allegro-mini-04-phone", "run:2026-10-25-kiwi-ears-allegro-mini-07-mac-eqtest-48k", "run:2026-10-25-kiwi-ears-allegro-mini-08-mac-eqtest-48k", "run:2026-12-10-kiwi-ears-allegro-mini-02-phone-switch1"]
   },
   "presentation": {
     "soundbloomsSlug": "kiwi-ears-allegro-mini"
@@ -194,7 +194,7 @@
     },
     "wireEncoding": {"format": "KT HID 0x4B, gain x10, Q x1000, integer register Hz, half the target Hz for a 48 kHz stream"},
     "appPolicy": [],
-    "unknown": ["persistence.coldBandRead", "persistence.disconnectAfterSave", "shelf support", "settings.global-gain.calibration"]
+    "unknown": ["persistence.disconnectAfterSave", "shelf support", "settings.global-gain.calibration"]
   },
   "settingsModel": [
     {
