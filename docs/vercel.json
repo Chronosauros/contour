@@ -21,9 +21,9 @@
     { "source": "/media/film.mp4", "destination": "/#why", "statusCode": 301 }
   ],
   "rewrites": [
-    { "source": "/sb-paths/static/:path*", "destination": "https://eu-assets.i.posthog.com/static/:path*" },
-    { "source": "/sb-paths/array/:path*", "destination": "https://eu-assets.i.posthog.com/array/:path*" },
-    { "source": "/sb-paths/:path*", "destination": "https://eu.i.posthog.com/:path*" }
+    { "source": "/sb-paths/static/(.*)", "destination": "https://eu-assets.i.posthog.com/static/$1" },
+    { "source": "/sb-paths/array/(.*)", "destination": "https://eu-assets.i.posthog.com/array/$1" },
+    { "source": "/sb-paths/(.*)", "destination": "https://eu.i.posthog.com/$1" }
   ],
   "headers": [
     {
