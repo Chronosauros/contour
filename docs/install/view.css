@@ -49,6 +49,9 @@
 .iv-steps p:not(.iv-note){font-size:17px;line-height:1.55;color:var(--dim)}
 .iv-steps .iv-note{margin-top:8px}
 .iv-app img{display:block;width:100%;height:auto}
+.iv-new{max-width:56ch;margin-top:22px;font-size:var(--note);line-height:1.5;color:var(--dim);text-wrap:pretty}
+.iv-new b{display:block;font-weight:650;color:var(--ink)}
+.iv-new a{display:inline-block;padding-block:8px;margin-block:-8px}
 .iv-more{max-width:60ch}
 .iv-more a{display:inline-block;margin:10px 20px 0 0}
 
