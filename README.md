@@ -52,6 +52,11 @@ Contour does not process audio, does not need the internet and has no accounts. 
 
 Watch the **[video guide](https://contoureq.app/guide/)** or use the quick steps to save EQ to your DAC.
 
+## Made out of passion
+
+Contour is free and will stay that way. It's self-funded, and most of the DACs I test I've bought with my own money.
+If you like it, [a coffee helps me push it further](https://ko-fi.com/chronosaur) :)
+
 ## Supported hardware
 
 Thirty-eight DACs from eighteen makers. Every one of them was tested on real hardware before Contour enabled it.
