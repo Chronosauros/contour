@@ -2,6 +2,18 @@
 (() => {
   "use strict";
   const get = selector => document.querySelector(selector);
+  // Keep the reading and tab order in sync with the phone layout, including on rotation.
+  const support = get("main > .kofi");
+  if (support) {
+    const why = get("#why");
+    const phone = matchMedia("(max-width:680px)");
+    const placeSupport = () => {
+      if (phone.matches) why.after(support);
+      else if (why.previousElementSibling !== support) why.before(support);
+    };
+    placeSupport();
+    phone.addEventListener("change", placeSupport);
+  }
   const query = get("#query");
   const sort = get("#sort");
   const list = get("#devs-list");

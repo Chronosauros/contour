@@ -160,6 +160,26 @@ html:is(:lang(ja),:lang(zh)) .overline{font-size:14px}
 .lang a.lang-preferred{font-weight:680}
 .lang-preferred::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-inline-start:8px;vertical-align:middle}
 
+/* Phones: headings, the short text under them and the buttons stand in the middle (owner, 31.12.2026). Rows of a list keep their
+   left edge (questions, models, chapters, badge cards), and so do steps and longer reading text. "#_" matches nothing. It only
+   lifts these rules above the page stylesheets, which load later. */
+@media (max-width:680px){
+:is(main,#_) :is(h1,h2,h3,h4):not(summary *,button *,.mc-b *,.chapter-title *){text-align:center;margin-inline:auto}
+:is(main,#_) :is(.hero p:not(figure *),.lead,.webhead p,.proof-text p,.panel>p,#count,.ask p,.contact p,.section-title p,.dv-help-line,.dv-ways li,.community-cta p,.support-contour p,.support p,.talk p,.v-gains p,.v-more,.iv-more,.iv-after,.dv-tile,.inst-sub,.add-note p:first-child){text-align:center;margin-inline:auto}
+:is(main,#_) :is(.actions,.cataloglinks,.overline,.clock,.dv-ways strong,.wechat-contact,.stamp,.g-jump){justify-content:center}
+:is(main,#_) :is(.btn:not(.actions *),.v-more a,.iv-more a,.dv-ways li>a,.changelog .full,.changelog .older){margin-inline:auto}
+:is(main,#_) :is(.v-more a,.iv-more a){width:fit-content}
+:is(main,#_) .landing .trust{align-self:center}
+:is(main,#_) .labels{grid-template-columns:auto auto;justify-content:center;gap:10px 22px}
+:is(main,#_) .v-photo a{left:50%;transform:translateX(-50%);white-space:nowrap}
+/* The open reason stacks its icon over the heading. The closed ones are a list. */
+:is(main,#_) [data-show][aria-expanded=true]{flex-direction:column;text-align:center;gap:14px}
+/* Changelog: heading, sentence, button. */
+:is(main,#_) .opening{display:flex;flex-direction:column;align-items:center}
+:is(main,#_) .opening-row{display:contents}
+:is(main,#_) .opening .btn{order:1;margin-top:14px}
+}
+
 /* Windows high contrast: drawings keep their own ink, and the chosen option gets an outline, as its background is gone. */
 @media (forced-colors:active){
 .cf,.scene,.proof,#testing .card{forced-color-adjust:none}

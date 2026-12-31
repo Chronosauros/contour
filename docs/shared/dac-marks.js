@@ -11,7 +11,7 @@ precision highp float;
 precision highp int;  // a phone reads a plain int as 16 bits, and 0xRRGGBB below would lose its red
 in vec2 q;out vec4 o;
 uniform sampler2D M;   // r face, g face with rim, b drawing, a face with rim less the dark outer line
-uniform float LOD;uniform int K;uniform float PX;uniform float SPAN;uniform vec2 T;
+uniform bool featured;uniform float LOD;uniform int K;uniform float PX;uniform float SPAN;uniform vec2 T;
 #define PI 3.14159265
 vec4 at(vec2 p,float l){vec2 u=vec2(p.x,-p.y)/24.+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec4(0.);return textureLod(M,u,l);}
 vec4 m(vec2 p){return at(p,LOD);}
@@ -43,9 +43,22 @@ vec4 shade(vec2 p){
     face=ramp(t*.98-.05+.24*glow,h(0x235f96),h(0x5fa2d3),h(0xb4dcf6),h(0xf5fbff));
     rim=ramp(.26+.16*cos(2.*(atan(p.y,p.x)-T.y*2.)-1.2)+.22*edge,h(0x071f36),h(0x123f64),h(0x2f709f),h(0xa9d7f2));
     ink=mix(h(0x0a2a47),h(0x17507c),smoothstep(7.,-8.,p.y));
+    /* Red enamel in the heart of every Ko-fi cup, including the small marks on device pages. */
+    if(K==2)ink=mix(h(0xba0928),h(0xff394a),smoothstep(-4.,3.,p.y+T.x*3.));
     /* cut into the metal: light on the lower lip, shade under the upper one */
     face=mix(face,vec3(1.),.8*clamp(m(p+vec2(0.,.42)).b-a.b,0.,1.));
     ink*=1.-.45*clamp(1.-m(p+vec2(0.,.55)).b,0.,1.);
+    if(featured){
+      /* The home support button shows the bevel, the tool marks and the narrow reflection of a softbox. */
+      vec2 d=p-c0;
+      float radius=length(d);
+      float grain=sin(radius*49.)*.018+sin(radius*31.)*.012;
+      float shine=gs(d.x+.42*d.y-18.*T.y+9.*T.x-3.,1.45);
+      face=mix(face*(1.+grain),vec3(1.),.26*shine);
+      float bevel=dot(slope(p,0,l,.19),lamp);
+      rim=mix(rim,h(0xbde9ff),clamp(.65*edge-.44*bevel+.2*shine,0.,1.));
+      ink=mix(ink,h(0xffb3a5),.30*shine+.18*max(lip,0.));
+    }
   }
   /* a groove between the rim and the face, and a dark outer line, so the mark stays sharp on paper */
   float groove=clamp((1.-a.r)*at(p,max(LOD+.7,2.)).r*2.,0.,1.);
@@ -80,7 +93,7 @@ function setup(){
     if(!GL.getProgramParameter(p,GL.LINK_STATUS))throw new Error(GL.getProgramInfoLog(p));
     GL.useProgram(p);var b=GL.createBuffer();GL.bindBuffer(GL.ARRAY_BUFFER,b);GL.bufferData(GL.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),GL.STATIC_DRAW);
     var l=GL.getAttribLocation(p,"a");GL.enableVertexAttribArray(l);GL.vertexAttribPointer(l,2,GL.FLOAT,false,0,0);
-    ["LOD","M","K","PX","SPAN","T"].forEach(function(n){U[n]=GL.getUniformLocation(p,n);});
+    ["featured","LOD","M","K","PX","SPAN","T"].forEach(function(n){U[n]=GL.getUniformLocation(p,n);});
     return true;
   }catch(e){if(GL.isContextLost())return false;console.error("marks:",e.message);GL=null;bad=true;return false;}
 }
@@ -107,11 +120,12 @@ function load(){
     return true;
   }
 }
-function draw(cv,kind,px,tx,ty){
+function draw(cv,kind,px,tx,ty,featured){
   if(!init()||!ready||GL.isContextLost())return false;
   if(glc.width<px||glc.height<px){glc.width=Math.max(glc.width,px);glc.height=Math.max(glc.height,px);}
   GL.viewport(0,0,px,px);GL.scissor(0,0,px,px);GL.enable(GL.SCISSOR_TEST);GL.clearColor(0,0,0,0);GL.clear(GL.COLOR_BUFFER_BIT);
   GL.bindTexture(GL.TEXTURE_2D,TX[KI[kind]]);
+  GL.uniform1i(U.featured,featured?1:0);
   GL.uniform1i(U.M,0);GL.uniform1f(U.LOD,Math.max(0,Math.log2(512*OVER/px)-.9-(px<160?1:0)));GL.uniform1i(U.K,KI[kind]);GL.uniform1f(U.PX,px);GL.uniform1f(U.SPAN,12*OVER);GL.uniform2f(U.T,tx,ty);
   GL.drawArrays(GL.TRIANGLES,0,3);
   if(cv.width!==px){cv.width=cv.height=px;}
@@ -140,9 +154,9 @@ function wake(){L.forEach(function(m){m.dirty=1;if(still&&m.vis)paint(m,-.04,.05
 function off(m){m.on=0;m.el.classList.remove("live");m.cv.width=m.cv.height=0;m.cv.style.transform="";}
 function paint(m,tx,ty){
   var s=m.s||(m.s=m.el.offsetWidth);if(!s)return false;
-  var px=Math.min(900,Math.ceil(s*OVER*Math.min(3,window.devicePixelRatio||1)-1e-6));
+  var px=Math.min(900,Math.ceil(s*OVER*Math.min(3,Math.max(m.featured?1.5:1,window.devicePixelRatio||1))-1e-6));
   var f=ty%(2*Math.PI);if(f>Math.PI)f-=2*Math.PI;if(f<-Math.PI)f+=2*Math.PI;if(f>Math.PI/2)f-=Math.PI;if(f<-Math.PI/2)f+=Math.PI;
-  if(!draw(m.cv,m.kind,px,tx,clamp(f,1.15)))return false;
+  if(!draw(m.cv,m.kind,px,tx,clamp(f,1.15),m.featured))return false;
   /* flat at rest: a resting mark keeps no 3D layer */
   m.cv.style.transform=Math.abs(tx)+Math.abs(ty)<.01?"":"perspective("+(s*5)+"px) rotateX("+(-tx).toFixed(4)+"rad) rotateY("+ty.toFixed(4)+"rad)";
   if(!m.on){m.on=1;m.el.classList.add("live");}
@@ -151,15 +165,15 @@ function paint(m,tx,ty){
 function tick(t){
   raf=0;if(still||!ready)return;
   var dt=Math.min(.034,(t-last)/1000||.016),busy=false,i,m;last=t;
-  if(P.on)for(i=0;i<L.length;i++)if(L[i].vis)L[i].r=L[i].el.getBoundingClientRect();   /* every read before the first write */
+  if(P.on)for(i=0;i<L.length;i++)if(L[i].vis)L[i].r=L[i].target.getBoundingClientRect();   /* every read before the first write */
   for(i=0;i<L.length;i++){m=L[i];if(!m.vis)continue;
     var tx=0,ty=0,r=m.r;
-    if(P.on){var dx=P.x-(r.left+r.width/2),dy=P.y-(r.top+r.height/2),R=Math.max(150,r.width*2.2),k=Math.exp(-(dx*dx+dy*dy)/(R*R*9));
+    if(P.on){var dx=P.x-(r.left+r.width/2),dy=P.y-(r.top+r.height/2),R=m.featured?r.width*.57:Math.max(150,r.width*2.2),k=Math.exp(-(dx*dx+dy*dy)/(R*R*9));
       if(k<.05)k=0;   /* far marks ignore the pointer */
-      ty+=clamp(dx/R,1)*.42*k;tx-=clamp(dy/R,1)*.42*k;}
+      ty+=clamp(dx/R,1)*.42*k;tx-=clamp(dy/(m.featured?r.height:R),1)*.42*k;}
     if(O.on){ty+=O.x;tx+=O.y;}
     /* the slow lean that carries the light */
-    var ph=phase(m,t);if(ph<2.6){var w=Math.sin(ph/2.6*Math.PI);ty+=Math.sin(ph/2.6*2*Math.PI)*.30*w;tx-=w*w*.17;busy=true;}
+    var ph=phase(m,t);if(ph<2.6&&!(m.featured&&P.on)){var w=Math.sin(ph/2.6*Math.PI);ty+=Math.sin(ph/2.6*2*Math.PI)*.30*w;tx-=w*w*.17;busy=true;}
     ty+=m.turn;
     m.vx+=((tx-m.x)*110-m.vx*13)*dt;m.vy+=((ty-m.y)*(Math.abs(ty-m.y)>.7?34:110)-m.vy*(Math.abs(ty-m.y)>.7?7:13))*dt;
     m.x+=m.vx*dt;m.y+=m.vy*dt;
@@ -173,7 +187,9 @@ function nap(){clearTimeout(napT);if(still||!any())return;var d=REST*1000,t=perf
 function add(el){
   if(el._dm||!ready)return;el._dm=1;
   var cv=document.createElement("canvas");cv.className="dmk-c";cv.setAttribute("aria-hidden","true");el.appendChild(cv);
-  var m={el:el,cv:cv,kind:el.getAttribute("data-k"),x:0,y:0,vx:0,vy:0,px:9,py:9,turn:0,late:0,vis:false,on:0,s:0};
+  var m={el:el,cv:cv,featured:el.hasAttribute("data-featured"),kind:el.getAttribute("data-k"),x:0,y:0,vx:0,vy:0,px:9,py:9,turn:0,late:0,vis:false,on:0,s:0};
+  /* Follow the pointer across the whole support button, including its label. */
+  m.target=m.featured ? el.closest("a")||el : el;
   el._m=m;L.push(m);
   if(io)io.observe(el);else m.vis=true;
   if(ro)ro.observe(el);
