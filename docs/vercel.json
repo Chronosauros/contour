@@ -20,6 +20,11 @@
     { "source": "/media/guide-poster.jpg", "destination": "/media/guide-2-poster.jpg", "statusCode": 301 },
     { "source": "/media/film.mp4", "destination": "/#why", "statusCode": 301 }
   ],
+  "rewrites": [
+    { "source": "/sb-paths/static/:path*", "destination": "https://eu-assets.i.posthog.com/static/:path*" },
+    { "source": "/sb-paths/array/:path*", "destination": "https://eu-assets.i.posthog.com/array/:path*" },
+    { "source": "/sb-paths/:path*", "destination": "https://eu.i.posthog.com/:path*" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

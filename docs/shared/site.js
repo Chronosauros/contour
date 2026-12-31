@@ -379,3 +379,12 @@
   document.addEventListener("focusout", e => { if (active && active === e.target && !active.matches(":hover")) hide(); });
   window.addEventListener("pagehide", hide);
 })();
+
+/* Loaded here, so every page has it: what people open and in which order (shared/paths.js). */
+(() => {
+  "use strict";
+  const script = document.createElement("script");
+  script.src = "/shared/paths.js";
+  script.async = true;
+  document.head.append(script);
+})();
