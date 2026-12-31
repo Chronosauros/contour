@@ -84,8 +84,8 @@ Contour is an offline Android app. It has no network access. You decide when to 
   are the same for everyone who taps and carry nothing about you, your phone or your DAC; they only let soundblooms.com
   count how many visits come from the app. soundblooms.com counts anonymous visits with Vercel Web Analytics, without
   cookies; its own policy is at soundblooms.com/privacy.
-- **This website.** contoureq.app counts anonymous visits with Vercel Web Analytics, without cookies. According to
-  Vercel, a visitor is identified only by a hash created from the request, which is discarded after 24 hours, and the
-  counts are not tied to any individual or IP address.
+- **This website.** contoureq.app counts anonymous visits and clicks on the download and Discord links with Vercel Web
+  Analytics, without cookies. According to Vercel, a visitor is identified only by a hash created from the request,
+  which is discarded after 24 hours, and the counts are not tied to any individual or IP address.
 
 Questions or requests to delete a private contact: email privacy@contoureq.app or open an issue at https://github.com/Chronosauros/contour/issues.

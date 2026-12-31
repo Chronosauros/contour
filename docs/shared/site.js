@@ -380,6 +380,18 @@
   window.addEventListener("pagehide", hide);
 })();
 
+/* Clicks on the way to Discord, counted in Vercel like the download clicks (/privacy/). On /add/ only the visit counts. */
+(() => {
+  "use strict";
+  if (/^\/(?:(?:ja|zh)\/)?add\//.test(location.pathname)) return;
+  const count = event => {
+    const link = event.target.closest?.('a[href^="https://discord.gg/"]');
+    if (link) window.va?.("event", {name: "discord_click", data: {place: link.closest("footer") ? "footer" : "page"}});
+  };
+  document.addEventListener("click", count, true);
+  document.addEventListener("auxclick", event => { if (event.button === 1) count(event); }, true);
+})();
+
 /* Loaded here, so every page has it: what people open and in which order (shared/paths.js). */
 (() => {
   "use strict";
