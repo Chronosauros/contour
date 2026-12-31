@@ -5,11 +5,25 @@
   const KEY = "phc_rjrJ9B2iHTEzqUqZZrJZgVhMXpDTYpUp7EpWr6FTTzpV";
   if (!KEY || navigator.doNotTrack === "1" || !/(^|\.)contoureq\.app$/.test(location.hostname)) return;
 
+  // The owner's own browsers and Claude's built-in browser are not visitors: opening any page once with ?own=1 marks this
+  // browser, ?own=0 takes the mark off. The mark stays in the browser and is never sent; nobody gets it without that address.
+  const own = (() => {
+    try {
+      const asked = new URLSearchParams(location.search).get("own");
+      if (asked === "1") localStorage.setItem("sb-own", "1");
+      if (asked === "0") localStorage.removeItem("sb-own");
+      const marked = localStorage.getItem("sb-own") === "1";
+      if (asked === "1" || asked === "0") alert(marked ? "This browser is no longer counted on contoureq.app." : "This browser is counted on contoureq.app again.");
+      return marked;
+    } catch { return false; }
+  })();
+  if (own || /\bClaude\//.test(navigator.userAgent)) return;
+
   const HOST = "/sb-paths";
   // /add/ reads a DAC and opens report links, so only its page views are counted, never what is clicked there.
   const reads = /^\/add\//.test(location.pathname);
   const AD_IDS = ["_kx", "bfcid", "dclid", "epik", "fbclid", "gad_source", "gbraid", "gclid", "gclsrc", "igshid", "irclid",
-    "li_fat_id", "mc_cid", "msclkid", "oppref", "qclid", "rdt_cid", "sccid", "ttclid", "twclid", "wbraid"];
+    "li_fat_id", "mc_cid", "msclkid", "oppref", "qclid", "rdt_cid", "sccid", "ttclid", "twclid", "wbraid", "ph_keyword"];
 
   // Addresses leave without their query and hash.
   const cut = value => value.replace(/[?#].*$/, "");
