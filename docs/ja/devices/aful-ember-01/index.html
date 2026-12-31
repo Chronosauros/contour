@@ -147,7 +147,7 @@
   ]
 }
 </script>
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); }; window.va("beforeSend", function (e) { try { return localStorage.getItem("sb-own") === "1" || /[?&]own=1\b/.test(location.search) || /\bClaude\//.test(navigator.userAgent) ? null : e; } catch (_) { return e; } });</script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script id="download-click">
 document.addEventListener('click', function (event) {
@@ -202,6 +202,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
       <p class="lead">Contour は、<span class="nb">EMBER-01</span> の EQ カーブを調整できる無料の Android アプリです。次につないだときも、同じカーブがどのアプリでもすぐに効きます。<span class="nb">アカウント</span>は不要で、<span class="nb">オフライン</span>で使えます。</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Google Play で入手</a>
+        <a class="btn secondary v-web" href="https://soundblooms.com/contour" hreflang="en">Contour Web を開く</a>
         <a class="btn secondary" href="#steps">使い方</a>
       </div>
 

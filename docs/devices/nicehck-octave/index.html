@@ -145,7 +145,7 @@
   ]
 }
 </script>
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); }; window.va("beforeSend", function (e) { try { return localStorage.getItem("sb-own") === "1" || /[?&]own=1\b/.test(location.search) || /\bClaude\//.test(navigator.userAgent) ? null : e; } catch (_) { return e; } });</script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script id="download-click">
 document.addEventListener('click', function (event) {
@@ -200,6 +200,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
       <p class="lead">Contour is a free Android app for adjusting the EQ curve on your Octave. The next time you plug it in, the same curve is ready to play in every app. Contour works offline without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
+        <a class="btn secondary v-web" href="https://soundblooms.com/contour">Open Contour Web</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
 
@@ -324,7 +325,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
     </details>
     <details class="qa">
       <summary><h3>Does the EQ work on a PC or an iPhone?</h3></summary>
-      <p>Yes. The Octave keeps your EQ when you unplug it. You can listen with that EQ on a PC, Mac or iPhone. You don’t need to install Contour on any of them.</p>
+      <p>Yes. The Octave keeps your EQ when you unplug it. You can listen with that EQ on a PC, Mac or iPhone. You don’t need to install Contour on any of them. To change the EQ on a computer, open <a class="link" href="https://soundblooms.com/contour" target="_blank" rel="noopener">Contour Web</a> in Chrome or Edge.</p>
     </details>
     <details class="qa">
       <summary><h3>Was the Octave tested?</h3></summary>

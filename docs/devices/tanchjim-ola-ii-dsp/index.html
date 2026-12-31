@@ -137,7 +137,7 @@
   ]
 }
 </script>
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); }; window.va("beforeSend", function (e) { try { return localStorage.getItem("sb-own") === "1" || /[?&]own=1\b/.test(location.search) || /\bClaude\//.test(navigator.userAgent) ? null : e; } catch (_) { return e; } });</script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script id="download-click">
 document.addEventListener('click', function (event) {
@@ -192,6 +192,7 @@ if(r.lang==="en"&&/^(ja|zh)$/.test(p)&&a&&new URL(a.href).pathname==="/"+p+locat
       <p class="lead">Look at the plug on your OLA II. If you have the DSP Type-C version, the EQ is in the detachable USB-C cable. Contour lets you adjust it on Android for free, without an account.</p>
       <div class="actions">
         <a class="btn" href="https://play.google.com/store/apps/details?id=io.github.chronosauros.contour&amp;referrer=utm_source%3Dcontoureq%26utm_campaign%3Ddevice" data-download="play"><svg width="20" height="22" aria-hidden="true"><use href="#play-icon"/></svg>Get on Google Play</a>
+        <a class="btn secondary v-web" href="https://soundblooms.com/contour">Open Contour Web</a>
         <a class="btn secondary" href="#steps">Setup guide</a>
       </div>
 

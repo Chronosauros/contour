@@ -260,3 +260,6 @@ html:lang(ja) :is(h1,h2,h3,td,.dv-tile){word-break:auto-phrase}
   .view .stage:has(.example) .example{grid-row:2;margin-top:-10px}
   .view .stage:has(.example) .phone{grid-row:3}
 }
+/* Contour Web needs a computer: the button stays hidden on a phone or a tablet. */
+.v-web{display:none}
+@media (pointer:fine) and (min-width:681px){.actions .v-web{display:flex}}

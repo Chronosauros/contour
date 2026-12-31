@@ -43,7 +43,7 @@
 <script defer src="/install/install.js"></script>
 <link rel="stylesheet" href="/install/view.css">
 <noscript><style>.copy-btn{display:none}</style></noscript>
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); }; window.va("beforeSend", function (e) { try { return localStorage.getItem("sb-own") === "1" || /[?&]own=1\b/.test(location.search) || /\bClaude\//.test(navigator.userAgent) ? null : e; } catch (_) { return e; } });</script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script id="download-click">
 document.addEventListener('click', function (event) {
