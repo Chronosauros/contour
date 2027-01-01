@@ -19,8 +19,12 @@ internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, li
     private var pending: DacState? = null
 
     // The slot byte is an opaque echo tag, independent of the logical Custom bank.
-    private fun fingerprint(tag: Int, gain: Int, rows: List<Wire.Registers>) =
-        "walkplay:$tag:$gain:" + rows.joinToString("|") { "${it.index},${it.freq},${it.gain256},${it.q256},${it.typeCode}" }
+    // On TRN several legacy register values decode to the same displayed level. Only
+    // skip the write if the register also matches the headroom of the current plan.
+    private fun fingerprint(tag: Int, gain: Int, rows: List<Wire.Registers>, rawTrim: Int? = null): String {
+        val register = if (model.protocol == WalkPlayVariant.TRN) rawTrim ?: (gain + model.lift(rows)) else gain
+        return "walkplay:$tag:$register:" + rows.joinToString("|") { "${it.index},${it.freq},${it.gain256},${it.q256},${it.typeCode}" }
+    }
 
     private fun band(r: Wire.Registers, enabled: Boolean = true): Band {
         val type = Wire.filterType(r.typeCode)
@@ -30,18 +34,30 @@ internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, li
 
     private fun state(read: WalkPlaySnapshot, settings: Map<String, Int> = emptyMap()): DacState {
         raw = read
+        val rows = read.bands.map { it.registers }
+        // Keep the plan's fingerprint for an exact read. Only a read can have this suffix.
+        // Include the actual values so a second, different incomplete bank also invalidates a cached read.
+        val extra = when {
+            model.id != TP35_PRO && model.protocol != WalkPlayVariant.OCTAVE -> ""
+            read.preampDb in model.preampMin..model.preampMaxDb && read.registerMismatches(model, read.preampDb, rows).isEmpty() -> ""
+            model.id == TP35_PRO -> ":03=${read.rawTrim}"
+            else -> ":03=${read.outputTrim}:" + read.bands.joinToString("|") { "${it.offsetDb},${it.slotByte}" }
+        }
         val held = read.bands.map { band(it.registers, it.enabled) }
         // the Max: the EQ the person set, not the bands its headroom is made of; the fingerprint stays on the registers
         val (bands, preamp) = if (model.ownCut == null) held to read.preampDb
-            else OwnCutHeadroom.originals(held, read.bands.map { it.registers }, read.preampDb, model)
+            else OwnCutHeadroom.originals(held, rows, read.preampDb, model)
+        // The mute of a send that did not finish is no preamp of anyone's EQ.
+        val muted = if (model.protocol == WalkPlayVariant.OCTAVE) read.outputTrim == Octave.MUTE
+            else model.muteRegister < model.preampMin * model.preampScale &&
+                (read.rawTrim ?: read.preampDb) <= model.muteRegister / model.preampScale
         return DacState(device.unit, slot, bands,
-            preamp.toDouble(), settings, fingerprint(read.slot, read.preampDb, read.bands.map { it.registers }),
-            model.readOnly, settingNotes = firmwareNote(read.firmware),
-            // The mute of a send that did not finish is no preamp of anyone's EQ.
-            importIssues = if (model.muteRegister < model.preampMin * model.preampScale && read.preampDb <= model.muteRegister / model.preampScale)
-                listOf("The DAC is still muted by a send that did not finish") else emptyList(),
+            if (model.protocol == WalkPlayVariant.OCTAVE) read.playedDb else preamp.toDouble(), settings,
+            fingerprint(read.slot, read.preampDb, rows, read.rawTrim) + extra,
+            model.readOnly, canMatchProfile = extra.isEmpty(), settingNotes = firmwareNote(read.firmware),
+            importIssues = if (muted) listOf("The DAC is still muted by a send that did not finish") else emptyList(),
             // 1.9 used the echo tag in the preference key, not the logical Custom slot.
-            legacyProfileLink = LegacyProfileLink(read.slot,
+            legacyProfileLink = if (extra.isNotEmpty()) null else LegacyProfileLink(read.slot,
                 read.bands.joinToString(";") { it.registers.toString() } + "|${read.preampDb}"))
     }
 
@@ -79,6 +95,8 @@ internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, li
             return WritePlan.Rejected(listOf("Read the active user bank first"))
         val active = profile.forDeviceWrite() ?: return WritePlan.Rejected(listOf("Non-finite EQ values"))
         val before = requireNotNull(raw)
+        if (model.id == TP35_PRO && before.slot != 0)
+            return WritePlan.Rejected(listOf("Your TP35 Pro isn't on Custom EQ, so nothing was sent. Switch it to Custom EQ, then connect again."))
         val eq = session.plan(active)
         if (eq is WalkPlayPlan.Rejected) return WritePlan.Rejected(eq.issues)
         require(eq is WalkPlayPlan.Ready)
@@ -87,7 +105,7 @@ internal class WalkPlayDeviceSession(private val device: WalkPlayBoundDevice, li
             return WritePlan.Rejected(listOf("The added-device commit does not allow positive preamp"))
         if (model.protocol == WalkPlayVariant.EPZ_TP65 && eq.preampDb != before.preampDb)
             return WritePlan.Rejected(listOf("TP65 preamp is read only"))
-        val target = WritePlan.Ready(slot, fingerprint(before.slot, eq.preampDb, eq.bands.map { it.registers() }),
+        val target = WritePlan.Ready(slot, fingerprint(model.destination(before.slot), eq.preampDb, eq.bands.map { it.registers() }),
             READ_BACK_AND_COMPARE)
         planned = Plan(target, eq, before.slot)
         return target

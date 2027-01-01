@@ -99,11 +99,11 @@ class ReplugWatchTest {
         assertFalse(TestDac.SPACE_2.underTest)
         // confirmed by an owner's unit since 1.9.6-test4 (issue 12): the AD1 Pro writes in every build and asks nothing of its owner
         assertFalse(TestDac.KIWI_EARS_AD1_PRO?.underTest ?: false)
-        // the records on a template: supported, not under test - the Octave only while its shelf switch is on
+        // the records on a template: supported, not under test
         assertFalse(TestDac.HI_MAX.isUnderTest(octaveShelf = true))
         assertFalse(TestDac.NICEHCK_OCTAVE.isUnderTest(octaveShelf = false))
-        assertTrue(TestDac.NICEHCK_OCTAVE.isUnderTest(octaveShelf = true))
-        assertEquals(AddedDacs.octaveShelfEnabled, TestDac.NICEHCK_OCTAVE.underTest)
+        assertFalse(TestDac.NICEHCK_OCTAVE.isUnderTest(octaveShelf = true))
+        assertFalse(TestDac.NICEHCK_OCTAVE.underTest)
         for (channel in ReleaseChannel.entries) Proven.asReleaseChannel(channel) {
             assertFalse(TestDac.MOONDROP_MAY.underTest, channel.name)
         }

@@ -103,7 +103,11 @@ internal suspend fun FiioSuspendSession.writeOne(c: FiioCodec, s: DacSetting, va
     val cmd = tx[4]
     pause(gap)
     log("settings ${s.id} SET TX ${hex(tx)}")
-    try {
+    if (c.config.productName == "FIIO KA17") {
+        // The KA17 has no SET echo. The GET below verifies the new value.
+        send(frame.reportId, tx)
+        pause(200)
+    } else try {
         val echo = request(frame.reportId, tx) { p -> p.size >= 6 && p[0] == 0xAA.toByte() && p[1] == 0x0A.toByte() && p[4] == cmd }
         log("settings ${s.id} SET RX ${hex(echo)}")
     } catch (e: RuntimeException) {
@@ -216,7 +220,7 @@ suspend fun FiioSuspendSession.writeTest(id: String, to: Int?, log: (String) -> 
     val volumeBefore = volume?.let { readValue(c, it, log) }
     val goal = to ?: when (s.kind) {
         SettingKind.TOGGLE, SettingKind.CHOICE -> (original + 1) % s.options.size
-        SettingKind.LEVEL -> if (original > s.min) original - 1 else original + 1
+        SettingKind.LEVEL -> if (original > s.min) original - s.step else original + s.step
         SettingKind.BALANCE -> if (original == 0) -1 else original - original.compareTo(0)
     }
     DacWrite.checkValue(s, goal)
@@ -266,5 +270,31 @@ suspend fun FiioSuspendSession.probeFiio(report: FiioProbeSink, gapMs: Int) {
         } catch (e: LinkTimeoutException) {
             report.noReply(layer, name)
         }
+    }
+}
+
+// KA17 2.25 pops when a live filter moves down in frequency even with zero band gain.
+// Do not carry a volume across a disconnect, a scale change or a manual adjustment.
+internal class Ka17Volume private constructor(private val row: DacSetting, private val steps: Int, private val level: Int) {
+    companion object {
+        suspend fun silence(session: FiioSuspendSession, c: FiioCodec): Ka17Volume? {
+            if (c.config.productName != "FIIO KA17") return null
+            val row = c.config.settings.single { it.id == "volume" }
+            val scale = session.readSetting("volume-steps")
+            require(scale == 0 || scale == 1) { "KA17 volume scale unavailable" }
+            val level = requireNotNull(session.readSetting("volume")) { "KA17 volume unavailable" }
+            require(level in 0..row.maxFor { scale })
+            if (level == 0) return null
+            check(session.writeOne(c, row, 0, {}) == SettingWriteOutcome.Verified) { "KA17 mute not confirmed" }
+            return Ka17Volume(row, scale, level)
+        }
+    }
+
+    suspend fun restore(session: FiioSuspendSession, c: FiioCodec) {
+        session.guard()
+        check(session.readSetting("volume-steps") == steps) { "KA17 volume scale changed" }
+        val current = checkNotNull(session.readSetting("volume")) { "KA17 volume unavailable" }
+        if (current != 0) return
+        check(session.writeOne(c, row, level, {}) == SettingWriteOutcome.Verified) { "KA17 volume not restored" }
     }
 }

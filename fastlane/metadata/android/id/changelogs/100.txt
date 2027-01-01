@@ -1,0 +1,8 @@
+Dua DAC baru, FiiO KA17 dan EPZ TP35 Pro
+Dukungan penuh untuk NiceHCK Octave
+
+Kecilkan volume, lalu kirim ulang EQ ke Octave, TRN Black Pearl, atau TP35 Pro yang Anda tambahkan. Volume bisa berubah. Efek filter shelf TP35 Pro juga bisa berbeda saat boost atau cut.
+
+Lonjakan volume Black Pearl saat EQ dikirim berkurang. Tombol putar/jeda berfungsi lagi.
+
+Terima kasih, SprigOfAcacia, Z9 turbo, Ok_Minute_4348, CardiologistOwn1199, CompetitiveAction829, jtremblant, Neku, dan semua pelapor!

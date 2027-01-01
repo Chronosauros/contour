@@ -43,7 +43,9 @@ object OwnCutHeadroom {
         val r = rows.firstOrNull() ?: return null
         val mark = Wire.bandWrite(0, cutBand(1), model.caps).registers()
         val same = r.index == 0 && r.typeCode == mark.typeCode && r.freq == mark.freq && r.q256 == mark.q256
-        return if (same && r.gain256 <= 0 && r.gain256 % 256 == 0) -r.gain256 / 256 else null
+        // One dB occupies 128 register units on the TP35 Pro and 256 on the other models.
+        val step = -mark.gain256
+        return if (same && step > 0 && r.gain256 <= 0 && r.gain256 % step == 0) -r.gain256 / step else null
     }
 
     /** The register over the preamp the DAC plays with [rows]. */

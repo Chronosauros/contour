@@ -48,6 +48,19 @@ class FiioSuspendSessionTest {
         assertEquals(2, sent)
     }
 
+    @Test fun ka17MutesThroughSaveAndVerification() = runSteps {
+        val d = bound("fiio-ka17")
+        val link = FiioTestLink(d)
+        val session = FiioSuspendSession(d.config, link)
+        session.writeSetting("volume", 16)
+        link.writes.clear()
+        assertTrue(session.write(profile, true).verified)
+        assertEquals(2 to 0, link.writes.first())
+        assertEquals(25 to 4, link.writes[link.writes.lastIndex - 1])
+        assertEquals(2 to 16, link.writes.last())
+        assertEquals(16, session.readSetting("volume"))
+    }
+
     @Test fun activeAirLinkFirmwareSlotsAndGuard() = runSteps {
         val d = bound("fiio-air-link")
         for (slot in 160..162) {

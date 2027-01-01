@@ -160,11 +160,11 @@ class RecordV2CatalogTest {
         assertTrue(ember.peq.wireEncoding.wrapQ30!!.value)
         assertEquals(null, ember.peq.wireEncoding.qShelfFallback)
         val octave = load("nicehck-octave").peq
-        assertEquals(LimitOrigin.UNVERIFIED_TEMPLATE, octave.stored.types.origin)
+        assertEquals(LimitOrigin.READBACK, octave.stored.types.origin)
         assertTrue(octave.stored.types.value.containsAll(listOf(FilterType.LOW_SHELF, FilterType.HIGH_SHELF)))
-        assertEquals(null, octave.wireEncoding.shelfGainScale)
-        assertEquals(null, octave.wireEncoding.wrapQ30)
-        assertEquals(DspExecution.UNKNOWN, octave.acoustic.dspExecution.value)
+        assertEquals(0.5, octave.wireEncoding.shelfGainScale?.value)
+        assertEquals(true, octave.wireEncoding.wrapQ30?.value)
+        assertEquals(DspExecution.REGISTERS, octave.acoustic.dspExecution.value)
     }
 
     @Test fun shelfFallbackAndScaledCeilingsAreModelSpecific() {
@@ -183,7 +183,7 @@ class RecordV2CatalogTest {
         }
         assertEquals(RamWriteStatus.DISPROVEN, max.ab.ramWrite)
         assertEquals(AbMode.NONE, max.ab.mode)
-        assertEquals(RangeBounds(-12.0, 10.0), trn.peq.stored.gainDb.value)
+        assertEquals(RangeBounds(-12.0, 12.0), trn.peq.stored.gainDb.value)
         for (record in listOf(trn, max)) assertEquals(RangeBounds(-30.0, 0.0, 1.0), record.peq.stored.preamp?.value)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), trn.peq.stored.types.value)
         assertEquals(setOf(7, 9), dawn.slots.user)

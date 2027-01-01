@@ -24,6 +24,14 @@
     "reviewedAt": "2026-12-16"
   },
   {
+    "path": "android/app/src/main/kotlin/io/github/chronosauros/contour/ui/library/LibraryScreen.kt",
+    "lines": 507,
+    "responsibility": "Coordinate the Library list, gestures and scroll position.",
+    "decision": "keep",
+    "reason": "Search, archive, reorder and expanding Options share the same lazy list state. LibraryBottom owns the footer controls and only requests scrolling from the list.",
+    "reviewedAt": "2027-01-01"
+  },
+  {
     "path": "android/app/src/main/kotlin/io/github/chronosauros/contour/ui/library/Reorder.kt",
     "lines": 537,
     "responsibility": "Animate one profile move from lift through landing or cancellation.",

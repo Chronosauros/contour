@@ -28,13 +28,13 @@ data class TestDac(
     val moondrop = case.moondrop
     val fosi = case.fosi
     val walkplay = case.model?.takeIf { echo == null }?.let {
-        if (case.id == "nicehck-octave" && case.caps.shelfGainScale == 0.5) WalkCase.SCHEME_18_SHELVES
+        if (added != null && case.caps.shelfGainScale == 0.5) WalkCase.SCHEME_18_SHELVES
         else WalkCase.valueOf(it.protocol.name)
     }
     val bluetooth get() = if (RetroNanoBluetooth.enabled) fiio?.bluetooth else null
     val fiioTesterWrite get() = fiio?.hardwareVerified == false && !readOnly
     fun isUnderTest(octaveShelf: Boolean = AddedDacs.octaveShelfEnabled) =
-        isTest || if (case.id == "nicehck-octave") octaveShelf else case.underTest
+        isTest || case.underTest
     val underTest get() = isUnderTest()
     val readOnly get() = usbWritesOff || addedRateUnresolved || echo?.writeOn == false
     val eqReadOnly get() = readOnly || fosi?.eqWrites == false

@@ -26,6 +26,7 @@ data class SessionFailure(
     val operation: BusyKind? = null,
     val actualSlot: Int? = null,
     val expectedSlot: Int? = null,
+    val issues: List<String> = emptyList(),
 ) {
     companion object {
         fun from(error: Throwable, operation: BusyKind? = null): SessionFailure {

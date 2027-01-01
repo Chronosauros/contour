@@ -7,10 +7,12 @@ import io.github.chronosauros.contour.family.walkplay.*
 enum class WalkCase(val id: String) {
     MICRO("crinear-protocol-micro"), MAX("crinear-protocol-max"), TRN("trn-black-pearl"),
     SPACE_2("tanchjim-space-ii"), EPZ_TP65("epz-tp65"), EMBER_01("aful-ember-01"),
-    KEYX("truthear-keyx"), SCHEME_15("user-added:scheme-15"), SCHEME_16("letshuoer-lc01"), SCHEME_18_SHELVES("nicehck-octave");
+    OCTAVE("nicehck-octave"), KEYX("truthear-keyx"), SCHEME_15("user-added:scheme-15"), SCHEME_16("letshuoer-lc01"), SCHEME_18_SHELVES("nicehck-octave");
 
     val case get() = if (this == SCHEME_15) CatalogCase.added(requireNotNull(AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, 0x3302, 0x4362, "Truthear KEYX", 8).runtimeRecord(emptySet(), "test")))
-        else CatalogCase.get(id, if (this == SCHEME_18_SHELVES) ReleaseChannel.BETA else ReleaseChannel.RELEASE)
+        else if (this == SCHEME_18_SHELVES) CatalogCase.added(requireNotNull(AddedDac(AddedDac.Kind.WALKPLAY_MAX,
+            0x3302, AddedDacs.OCTAVE_PID, "Octave", 10).runtimeRecord(setOf("octave-shelf"), "test")))
+        else CatalogCase.get(id, ReleaseChannel.RELEASE)
     val model get() = requireNotNull(case.model)
     val caps get() = if (this == TRN) ProtocolTrn.CAPABILITIES else case.caps
     val addedTemplate get() = model.added

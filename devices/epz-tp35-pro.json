@@ -1,0 +1,418 @@
+{
+  "id": "epz-tp35-pro",
+  "name": "EPZ TP35 Pro",
+  "shortName": "TP35 Pro",
+  "vendor": "EPZ",
+  "family": "walkplay",
+  "stage": "stable",
+  "addedAt": "2026-12-30",
+  "presentation": {
+    "soundbloomsSlug": "epz-tp35-pro"
+  },
+  "badges": {
+    "community": [
+      {
+        "name": "Z9 turbo"
+      }
+    ],
+    "backed": {
+      "name": "SprigOfAcacia"
+    }
+  },
+  "usbMetadata": {
+    "hidInterface": 0,
+    "recognisedBy": "findDevice",
+    "notes": [
+      "USB HID interface 0, report 0x4B, 64 bytes including ID. EPZ Technology and TTGK Technology share the TP35 Pro product string in issue #59."
+    ]
+  },
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {
+        "vid": 13058,
+        "pid": 17382,
+        "productName": "TP35 Pro",
+        "matchByName": true,
+        "readOnly": false
+      }
+    }
+  ],
+  "driver": {
+    "reportId": 75,
+    "schemeNo": 16,
+    "bandLen": 24,
+    "writeSequence": "epz-tp35-pro",
+    "strictParse": true,
+    "importMode": "strict",
+    "ab": false,
+    "designRateHz": 96000
+  },
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5
+      },
+      "heldTypes": {},
+      "shelfQScale": 1,
+      "shelfForm": "q",
+      "coefficientRateHz": 96000,
+      "emulation": null
+    },
+    "origin": "measured",
+    "evidence": "run:2026-12-30-epz-tp35-pro, FW 1.7. Investigations 06 and 08, register filters at 48 kHz, direct Q and half shelf gain."
+  },
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 1,
+      "registerOffsetDb": -1
+    },
+    "origin": "measured",
+    "evidence": "run:2026-12-30-epz-tp35-pro, FW 1.7. Investigations 04 and 07. Trim -1 is the reference for 0 dB, one register step per dB."
+  },
+  "slots": {
+    "user": [
+      0
+    ],
+    "declaredWritable": [
+      0
+    ],
+    "stock": [],
+    "bypass": null,
+    "namesMode": "none",
+    "labels": {
+      "0": "Custom"
+    }
+  },
+  "referenceMetadata": {
+    "value": {
+      "slots": {
+        "picker": false,
+        "slotByte": "custom-0",
+        "factoryFlat": [
+          [
+            31,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            62,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            125,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            250,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            500,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            1000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            2000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            4000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            8000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            16000,
+            0.7109375,
+            "PEAK"
+          ]
+        ]
+      },
+      "readback": {
+        "qSlack": "q256",
+        "readBoundsHz": [
+          1,
+          48000
+        ],
+        "readBoundsDb": [
+          -60,
+          60
+        ]
+      },
+      "reset": {
+        "offered": false,
+        "src": "no reset frame is ever sent to it"
+      },
+      "hwVolume": {
+        "inScope": false,
+        "src": "The volume buttons on the DAC. One extra step seen after game mode raised some profiles by about 0.5 dB. See investigation 12."
+      }
+    },
+    "origin": "readback",
+    "evidence": "run:2026-12-30-epz-tp35-pro, FW 1.7. First read of the unit, Custom tag 0, ten flat bands and preamp 0. No factory preset writes or reset."
+  },
+  "settingsModel": [
+    {
+      "id": "dac-filter",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigation 02. All filter, output, gain and balance choices read back, original settings restored."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "work-mode",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigation 02. All filter, output, gain and balance choices read back, original settings restored."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "gain-mode",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigation 02. All filter, output, gain and balance choices read back, original settings restored."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "balance",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigation 02. All filter, output, gain and balance choices read back, original settings restored."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "mic",
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false,
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigation 07. All 21 input steps read back in multiples of 384."
+      }
+    }
+  ],
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "TP35 Pro, EPZ device dictionary entry 17 and ten band replies in issue #59."
+      },
+      "freqHz": {
+        "value": {
+          "min": 20,
+          "max": 20000
+        },
+        "origin": "vendor",
+        "evidence": "EPZ Web Driver e7d2c378 and EQ b623978e, TP35 Pro via the EPZ device dictionary (0x43E6), 2026-12-30."
+      },
+      "gainDb": {
+        "value": {
+          "min": -12,
+          "max": 12
+        },
+        "origin": "vendor",
+        "evidence": "EPZ Web Driver e7d2c378 and EQ b623978e, TP35 Pro via the EPZ device dictionary (0x43E6), 2026-12-30. Editor bounds only. EPZ Android 4.3.6 help lists ±10 dB."
+      },
+      "q": {
+        "value": {
+          "min": 0.1,
+          "max": 10
+        },
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. PEAK Q 0.1 and 10 measured at 48 kHz, investigation 06. EPZ Android help lists 0.1 to 5."
+      },
+      "types": {
+        "value": [
+          "PEAK",
+          "LOW_SHELF",
+          "HIGH_SHELF",
+          "LOW_PASS",
+          "HIGH_PASS"
+        ],
+        "origin": "vendor",
+        "evidence": "EPZ Web Driver e7d2c378 and EQ b623978e, TP35 Pro via the EPZ device dictionary (0x43E6), 2026-12-30."
+      },
+      "preamp": {
+        "value": {
+          "min": -30,
+          "max": 0,
+          "step": 1
+        },
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. At maximum USB and hardware volume trim -1 through -31 gives 0 to -30 dB relative to flat. USB 60% gives the same differences. Investigations 04, 07."
+      },
+      "preampWholeDb": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Whole dB steps on both outputs, investigation 04."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigation 08, 1 kHz +6 dB with flat coefficients plays +5.99 dB. Investigation 06, 14 filters measured at 48 kHz."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigation 08, 1 kHz +6 dB with flat coefficients plays +5.99 dB. Investigation 06, 14 filters measured at 48 kHz."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigation 08, 1 kHz +6 dB with flat coefficients plays +5.99 dB. Investigation 06, 14 filters measured at 48 kHz."
+      },
+      "curveRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigation 08, 1 kHz +6 dB with flat coefficients plays +5.99 dB. Investigation 06, 14 filters measured at 48 kHz."
+      },
+      "ownCut": {
+        "value": {
+          "db": 5,
+          "aboveDb": 1
+        },
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. PK and LS at gain register 256 and 257 differ by 5 dB outside the band, investigation 04."
+      },
+      "preampInFront": {
+        "value": 0,
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. The output trim does not prevent internal clipping at +12 dB. A first shelf cut does. Investigation 09."
+      }
+    },
+    "wireEncoding": {
+      "format": "WalkPlay CB, scheme 16, signed gain and Q in units of 1/256.",
+      "wrapQ30": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigations 06 and 08. Register-driven DSP. The measured gain of both shelves is twice the register gain, Q unchanged."
+      },
+      "shelfGainScale": {
+        "value": 0.5,
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigations 06 and 08. Register-driven DSP. The measured gain of both shelves is twice the register gain, Q unchanged."
+      },
+      "shelfQScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigations 06 and 08. Register-driven DSP. The measured gain of both shelves is twice the register gain, Q unchanged."
+      },
+      "qShelfFallback": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigations 06 and 08. Register-driven DSP. The measured gain of both shelves is twice the register gain, Q unchanged."
+      },
+      "preampScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. Investigations 04 and 07. One register step per dB, with -1 as the reference for 0 dB."
+      },
+      "preampRegisterMax": {
+        "value": 0,
+        "origin": "measured",
+        "evidence": "TP35 Pro 1.7, 2026-12-30. The device applies 5 dB attenuation for boosts beyond the threshold, positive trim gives no dependable compensation at full volume."
+      }
+    },
+    "appPolicy": [],
+    "unknown": []
+  },
+  "persistence": {
+    "writeMode": "explicit_save"
+  },
+  "ab": {
+    "mode": "none",
+    "ramWrite": "unknown"
+  },
+  "timing": {
+    "minWriteGapMs": 20,
+    "afterSaveMs": 200,
+    "returnWithinMs": 0
+  },
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": null,
+      "sequence": [
+        "Mute with trim -80, 50 ms, and verify. Write and verify neutral stand-ins for the first and last band, then all ten bands in order with tag 0, 30 ms after each. One retry after a mismatch.",
+        "Set and verify the final trim, 50 ms. Apply 01 0A 04 00 00 FF FF, 1000 ms. Save 01 01 00, 200 ms. Read all bands, tags and trim again."
+      ]
+    },
+    "origin": "measured",
+    "evidence": "run:2026-12-30-epz-tp35-pro, FW 1.7. Investigation 10 and the 18 profiles on Mac and Android."
+  },
+  "tested": {
+    "hardwareProofs": [
+      "run:2026-12-30-epz-tp35-pro Firmware 1.7 via USB Audio 2.0 and HID. Custom tag 0. Measured on 3.5 mm without a load at 48 kHz, low gain. Mac and Nothing A065.",
+      "run:2026-12-30-epz-tp35-pro Investigations 02 through 11. Gain scale, automatic cut, output trim, headroom and 21 microphone settings.",
+      "run:2026-12-30-epz-tp35-pro Android Custom read and verified send in UAC 1.0 and 2.0. Both modes use 3302:43E6. Audio measured in UAC 2.0 only.",
+      "run:2026-12-30-epz-tp35-pro Investigation 12. Full flat output with one press of volume down after game mode. The extra hardware step is outside the verified range."
+    ],
+    "date": "2027-01-01",
+    "firmware": "1.7",
+    "contour": "Contour 2.0.4-perf, Mac bench and Android build 45f9c40d.",
+    "rangesAccepted": {
+      "result": "pass",
+      "note": "Ten bands. Peak, low and high shelf, low and high pass. Peak limits 20 to 20000 Hz, Q 0.1 to 10 and gain −12 to +12 dB. Preamp down to −30 dB. Nonzero EQ tags are protected."
+    },
+    "acoustic": {
+      "result": "pass",
+      "note": "On Mac at 48 kHz all 18 profiles passed. Maximum error 0.1304 dB, maximum RMS error 0.0763 dB. Eight profiles use a displayed preamp of −5 dB. AUTO kept a +12 dB peak clean. Switching measured +0.048 dB and moving all bands +0.461 dB. At 60% USB level the −6 dB step measured −6.00 dB. The 48 kHz graph matched 2/4 profiles at 44.1 kHz and 1/4 at 96 kHz. Largest errors 6.56 and 12.05 dB near 19.33 kHz. Recalculating at the playback rate reduced the worst errors to 0.1653 and 0.0740 dB. On Android at 48 kHz all 18 profiles passed at the calibrated full flat level. Maximum error 0.2298 dB, maximum RMS error 0.1015 dB. The extra hardware volume step observed after game mode raised some profiles by about 0.5 dB relative to flat. Use one step down from that level."
+    },
+    "persistence": {
+      "result": "pass",
+      "note": "Three different ten-band EQs survived power cuts. Interrupting a send left five new bands, four old bands, a temporary neutral band and mute. A full resend followed by a power cut restored 10/10 bands and −6 dB preamp. Peak error 0.1281 dB or less. Unsaved band edits also survived disconnection, so temporary A/B stays off."
+    },
+    "settings": {
+      "result": "pass",
+      "note": "Mac bench verified all 19 requested values across filter, output, gain, balance and microphone. An EQ send preserved the changed settings. High gain added 6.15 dB on both channels. Factory reset excluded by agreement. Android confirmed filter, output and gain changes during playback. HOLD TO SEND matched the requested low shelf within 0.09 dB."
+    }
+  },
+  "upstream": {
+    "sourceUrl": "https://github.com/Chronosauros/contour/issues/59"
+  }
+}

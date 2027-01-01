@@ -3,6 +3,7 @@ aful-ember-01	walkplay	3302	44D9	true	AFUL EMBER-01	[]	false	false	aful-ember-01
 audiocular-aura-pro	walkplay	3302	4317	true	Aura Pro	[]	false	false	audiocular-aura-pro
 crinear-protocol-max	walkplay	3302	43CC	false	Protocol Max	[]	false	false	crinear-protocol-max
 crinear-protocol-micro	walkplay	3302	C20F	false	null	[]	false	false	crinear-protocol-micro
+epz-tp35-pro	walkplay	3302	43E6	true	TP35 Pro	[]	false	false	epz-tp35-pro
 epz-tp65	walkplay	3302	4325	true	TP65	[]	false	false	epz-tp65
 fiio-air-link	fiio	2972	0158	true	FIIO Air Link	[]	true	true	fiio-air-link
 fiio-air-link	fiio	2972	4033	true	FIIO Air Link	[]	false	false	fiio-air-link
@@ -13,6 +14,7 @@ fiio-jiezi	fiio	2972	0151	true	JadeAudio JIEZI	[]	false	false	fiio-jiezi
 fiio-k13-r2r	fiio	2972	0120	false	FIIO K13 R2R	[]	false	false	fiio-k13-r2r
 fiio-ka15	fiio	2972	0103	true	FIIO KA15	[]	false	false	fiio-ka15
 fiio-ka15	fiio	2972	0104	false	FIIO KA15	[]	false	false	fiio-ka15
+fiio-ka17	fiio	2972	0093	true	FIIO KA17	[]	false	false	fiio-ka17
 fosi-audio-c1	fosi	152A	27C1	true	Fosi StepSense C1	[Fosi Audio C1]	false	false	fosi-audio-c1
 fosi-audio-ds3	fosi	152A	889B	true	Fosi Audio DS3	[]	false	false	fosi-audio-ds3
 fosi-audio-ds3	fosi	20B1	80D5	true	Fosi Audio DS3	[]	false	false	fosi-audio-ds3
@@ -51,6 +53,9 @@ aful-ember-01	3302	44D9	aful ember-01	null
 audiocular-aura-pro	3302	4317	null	null
 audiocular-aura-pro	3302	4317	Aura Pro!	null
 audiocular-aura-pro	3302	4317	aura pro	null
+epz-tp35-pro	3302	43E6	null	null
+epz-tp35-pro	3302	43E6	TP35 Pro!	null
+epz-tp35-pro	3302	43E6	tp35 pro	null
 epz-tp65	3302	4325	null	null
 epz-tp65	3302	4325	TP65!	null
 epz-tp65	3302	4325	tp65	null
@@ -75,6 +80,9 @@ fiio-jiezi	2972	0151	jadeaudio jiezi	null
 fiio-ka15	2972	0103	null	null
 fiio-ka15	2972	0103	FIIO KA15!	null
 fiio-ka15	2972	0103	fiio ka15	null
+fiio-ka17	2972	0093	null	null
+fiio-ka17	2972	0093	FIIO KA17!	null
+fiio-ka17	2972	0093	fiio ka17	null
 fosi-audio-c1	152A	27C1	null	null
 fosi-audio-c1	152A	27C1	Fosi StepSense C1!	null
 fosi-audio-c1	152A	27C1	fosi stepsense c1	null
@@ -158,6 +166,7 @@ truthear-keyx	3302	4362	truthear keyx	null
 152A	27C1	null
 152A	889B	Fosi Audio DS3
 20B1	80D5	Fosi Audio DS3
+2972	0093	null
 2972	0101	null
 2972	0102	null
 2972	0103	null
@@ -188,6 +197,7 @@ truthear-keyx	3302	4362	truthear keyx	null
 3302	4367	TANCHJIM-SPACE PRO
 3302	4381	null
 3302	43CC	null
+3302	43E6	null
 3302	43E8	null
 3302	43EF	null
 3302	44D9	null

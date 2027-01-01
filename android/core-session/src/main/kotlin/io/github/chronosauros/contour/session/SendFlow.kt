@@ -8,7 +8,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 sealed interface SendResult {
-    data class Rejected(val issues: List<String>) : SendResult
+    data class Rejected(val issues: List<String>) : SendResult {
+        fun failure(kind: BusyKind) = SessionFailure(FailureCode.INVALID_PROFILE, kind, issues = issues)
+    }
     data object SkippedIdentical : SendResult
     data class Completed(val verification: VerificationResult) : SendResult
 
@@ -100,8 +102,7 @@ class SendFlow(private val hub: DeviceHub) {
                 }
                 owner = connection
                 action(connection).also {
-                    if (it is SendResult.Rejected) hub.ui.value = hub.ui.value.copy(
-                        failure = SessionFailure(FailureCode.INVALID_PROFILE, kind))
+                    if (it is SendResult.Rejected) hub.ui.value = hub.ui.value.copy(failure = it.failure(kind))
                 }
             }
         } catch (cancelled: CancellationException) {

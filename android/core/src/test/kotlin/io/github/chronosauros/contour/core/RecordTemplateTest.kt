@@ -16,10 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * The NiceHCK Octave (3302:39C3) and the Hi-MAX (3302:12CA) are device records since 1.9.4 whose write target is an ADD template ([TestDac.recordTemplate]): the record gives the identity, the catalog entry and the
- * page, [TestDac.forAdded] gives the target. The frames a record sends are the frames the same DAC sent as an added one in 1.9.3 (one code path), and a person who added either keeps one entry for it.
- */
+/** Legacy entries keep their USB identity after migration. Only remaining templates share the ADD writer. */
 class RecordTemplateTest {
     @AfterTest fun clear() { AddedDacs.set(emptyList()) }
 
@@ -37,8 +34,8 @@ class RecordTemplateTest {
         Case("truthear-keyx", TestDac.TRUTHEAR_KEYX, editorsFor(ReleaseChannel.RELEASE)["truthear-keyx"], AddedDac(AddedDac.Kind.WALKPLAY_SCHEME15, 0x3302, 0x4362, "Truthear KEYX", 8), 23, usbCases.first { it.recordId == "truthear-keyx" }),
         Case("letshuoer-lc01", TestDac.LETSHUOER_LC01, editorsFor(ReleaseChannel.RELEASE)["letshuoer-lc01"], AddedDac(AddedDac.Kind.WALKPLAY_MAX, 0x3302, 0x43EF, "LC01", 10), 101, usbCases.first { it.recordId == "letshuoer-lc01" }),
     )
-    /** The records that still run on an ADD template. The KEYX has a driver of its own now; it stays in [cases] for the upgrade from an added entry. */
-    private val templates = cases.filter { it.id != "truthear-keyx" }
+    /** The records that still run on an ADD template. The KEYX and Octave have their own drivers and stay in [cases] for the upgrade from an added entry. */
+    private val templates = cases.filter { it.id !in setOf("truthear-keyx", "nicehck-octave") }
 
     private fun profile(name: String, vararg bands: Band, preamp: Double? = null) = Profile(name, name, bands = bands.toList(), preampDb = preamp, createdAt = 0, updatedAt = 0)
     private fun peaks(n: Int, preamp: Double? = -3.0) = profile("peaks", *Array(n) { Band("p$it", FilterType.PEAK, 60.0 * (it + 1) * (it + 1), if (it % 2 == 0) 3.5 - it * 0.25 else -2.0 + it * 0.1, 0.8 + it * 0.2) }, preamp = preamp)
@@ -62,7 +59,7 @@ class RecordTemplateTest {
             assertNull(TestDac.findDevice(c.added.vid, c.added.pid + 1, c.added.name), c.id)
             assertNull(TestDac.find(c.added.vid, c.added.pid), "not in the 1.5 list: ${c.id}")
             assertEquals(c.id, TestDac.recordIdOf(t)); assertSame(t, TestDac.ofRecord(c.id))
-            assertEquals(c.id == "nicehck-octave", t.isUnderTest(octaveShelf = true))
+            assertFalse(t.isUnderTest(octaveShelf = true))
             assertTrue(t.recordTemplate); assertFalse(t.isTest, c.id); assertNotNull(t.added)
             for (ch in BuildChannel.entries) assertFalse(Proven.asChannel(ch) { t.readOnly }, "${c.id} writes in $ch")
             assertTrue(t.settings.isEmpty(), "no DAC settings rows: ${c.id}")
@@ -89,15 +86,9 @@ class RecordTemplateTest {
             assertEquals(c.added.bands, c.data.caps.bands, c.id)
             assertEquals(c.added.pid, c.usb.productId); assertEquals(c.added.vid, c.usb.vendorId); assertEquals(c.added.name, c.usb.productName)
         }
-        // the Octave: PEAK only with the switch false (the shelf correction of the SchemeNo18 family was never confirmed on one); with it true (the Beta) PEAK and both shelves, the shelf gain register at half, as the added template
-        val octave = cases[0]
-        assertEquals(setOf(FilterType.PEAK), octave.record(false).caps.types); assertEquals(1.0, octave.record(false).caps.shelfGainScale)
-        assertEquals(AddedDac.OFFERED_TYPES, octave.record(true).caps.types); assertEquals(0.5, octave.record(true).caps.shelfGainScale)
-        assertEquals(octave.record(AddedDacs.octaveShelfEnabled).caps.types, TestDac.NICEHCK_OCTAVE.caps.types)
         // the Hi-MAX offers what its template offers, either way
         for (sw in switches) assertEquals(AddedDac.OFFERED_TYPES, cases[1].record(sw).caps.types)
-        // under test while the Octave's switch is on, never otherwise; the Hi-MAX never
-        assertTrue(octave.record(true).isUnderTest(true)); assertFalse(octave.record(false).isUnderTest(false)); assertFalse(cases[1].record(true).isUnderTest(true))
+        assertFalse(cases[1].record(true).isUnderTest(true))
     }
 
     @Test fun `the frames of a record are the frames of the added DAC, byte for byte, for every profile - issues, plan, sends, read-back and the read`() {
@@ -126,13 +117,11 @@ class RecordTemplateTest {
             val a = WalkPlaySession(pa, WalkPlaySessionTest.FakeDac(pa, c.slot)).read(); val r = WalkPlaySession(pr, WalkPlaySessionTest.FakeDac(pr, c.slot)).read()
             assertEquals(a.toString(), r.toString(), c.id) // (a band holds its biquad as an array: compared by its text)
         }
-        // what differs between the two DACs is the offer: a shelf goes to the Hi-MAX and is refused for the Octave in the DAC's name, in both paths
         val shelf = profile("bass", Band("a", FilterType.LOW_SHELF, 105.0, 5.0, 0.7))
         assertTrue(TestDac.HI_MAX.issues(shelf).isEmpty())
-        assertEquals(listOf("Band 1: outside Octave supported types/ranges"), cases[0].record(false).issues(shelf)); assertEquals(listOf("Band 1: outside Octave supported types/ranges"), cases[0].add(false).issues(shelf))
-        assertTrue(cases[0].record(true).issues(shelf).isEmpty()); assertTrue(cases[0].add(true).issues(shelf).isEmpty())
-        // and the target as shipped is the one of the switch as shipped
-        assertEquals(TestDac.NICEHCK_OCTAVE.issues(shelf), cases[0].add(AddedDacs.octaveShelfEnabled).issues(shelf))
+        assertTrue(TestDac.NICEHCK_OCTAVE.issues(shelf).isEmpty())
+        assertTrue(cases[0].add(false).issues(shelf).isNotEmpty())
+        assertTrue(cases[0].add(true).issues(shelf).isEmpty())
     }
 
     @Test fun hiMaxKeepsItsOwnPreampCeiling() {

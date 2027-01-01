@@ -44,10 +44,9 @@ class DeviceCatalogTest {
                 assertEquals(direct.requiresTesterWatch, bound.requiresTesterWatch)
                 if (entry.id == "nicehck-octave") {
                     val types = assertIs<WalkPlayBoundDevice>(bound).model.caps.types
-                    val shelves = channel != ReleaseChannel.RELEASE
-                    assertEquals(shelves, bound.requiresTesterWatch)
-                    assertEquals(if (shelves) setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF)
-                        else setOf(FilterType.PEAK), types)
+                    assertFalse(bound.requiresTesterWatch)
+                    assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF,
+                        FilterType.LOW_PASS, FilterType.HIGH_PASS), types)
                 }
             }
         }

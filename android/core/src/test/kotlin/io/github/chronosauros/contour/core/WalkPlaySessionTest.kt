@@ -99,8 +99,9 @@ class WalkPlaySessionTest {
         p.writeSequence(plan, slot).forEachIndexed { i, step ->
             out += "tx:${hex(step.report)}"
             if (step.delayAfterMs > 0) out += "pause:${step.delayAfterMs}"
-            // the Max reads its muted register back before the first band
-            if (i == 0 && p == WalkCase.MAX) out += "tx:${hex(WalkPlay.preampRequest())}"
+            if (p == WalkCase.TRN && i in 1..12) out += "tx:${hex(WalkPlay.bandRequest(when (i) { 1 -> 0; 2 -> 9; else -> i - 3 }))}"
+            if (p == WalkCase.TRN && i == 14) out += "tx:${hex(WalkPlay.preampRequest())}"
+            if (i == 0 && p in listOf(WalkCase.MAX, WalkCase.TRN)) out += "tx:${hex(WalkPlay.preampRequest())}"
         }
         out += readFrames(p).map { "tx:$it" }
         return out
@@ -206,23 +207,21 @@ class WalkPlaySessionTest {
         assertTrue(plan(pk(), preamp = Double.NaN) is DevicePlan.Rejected)
     }
 
-    @Test fun `TRN frames are the ones of the PC write that its unit accepted`() {
+    @Test fun `TRN sends the captured bands after the guard, then applies the compensated trim`() {
         val port = FakeDac(WalkPlayProfiles.trn, 0)
         WalkPlaySession(WalkPlayProfiles.trn, port).write(eq(preamp = -12.0), explicitHold = true)
-        val tx = port.sentReports()
-        // TrnWriteTest.matrix[0] (LSQ 105 Hz +6 Q 0.707) and [1] (PK 250 Hz +10 Q 1), then the commit, preamp -12, EQ flash and offset flash of that write; the shelf's Q register is
-        // now intended Q x sqrt2 = 256 (bytes 00 01, the unit played the register / sqrt2 in the acoustic run of 25.10.2026), everything else of its frame is the accepted one
-        val band0 = hex(report("4b 01 09 21 00 00 00 00 12 21 21 40 41 c5 a0 80 1e 30 3f 3f 31 80 5f 7f 42 f4 9f c0 69 00 00 01 00 06 01 00 00"))
-        val band1 = hex(report("4b 01 09 21 00 01 00 00 78 3b a2 40 54 6c 9a 80 fa b5 c7 3e ac 93 65 7f 8e 0e 96 c0 fa 00 00 01 00 0a 02 00 00"))
-        val tail = listOf("4b 01 0a 04 00 00 ff ff", "4b 01 03 02 00 f4", "4b 01 01 00", "4b 01 04 00").map { hex(report(it)) }
+        val tx = port.sentReports().filter { it.startsWith("4b 01") }
+        val band0 = hex(report("4b 01 09 21 00 01 00 00 12 21 21 40 41 c5 a0 80 1e 30 3f 3f 31 80 5f 7f 42 f4 9f c0 69 00 00 01 00 06 01 00 00"))
+        val band1 = hex(report("4b 01 09 21 00 02 00 00 78 3b a2 40 54 6c 9a 80 fa b5 c7 3e ac 93 65 7f 8e 0e 96 c0 fa 00 00 01 00 0a 02 00 00"))
+        val tail = listOf("4b 01 0a 04 00 00 ff ff", "4b 01 03 02 00 f7", "4b 01 01 00", "4b 01 04 00").map { hex(report(it)) }
         val first = tx.indexOf(band0)
         assertTrue(first > 0, "band 1 frame not sent")
         assertEquals(band1, tx[first + 1])
         val commit = tx.indexOf(tail[0])
-        assertEquals(first + 10, commit) // ten band frames, then the commit
+        assertEquals(first + 9, commit) // ten band frames, then the commit
         assertEquals(tail, tx.subList(commit, commit + 4))
         // the write ends with these four, then only the read-back requests follow
-        assertEquals(readFrames(WalkCase.TRN), tx.drop(commit + 4))
+        assertEquals(readFrames(WalkCase.TRN), port.sentReports().takeLast(13))
         assertEquals("pause:25", port.events[port.events.indexOf("tx:$band0") + 1]) // the proven 25 ms after each band frame
     }
 
@@ -235,8 +234,8 @@ class WalkPlaySessionTest {
         assertEquals(1, s.preampDb)
         val out = session.write(eq(preamp = -4.0), explicitHold = true) // the DAC keeps answering with 0x32 before the gain
         assertTrue(out.verified, out.reason)
-        assertEquals(-4, out.readback!!.preampDb)
-        assertTrue(hex(report("4b 01 03 02 00 fc")) in port.sentReports())
+        assertEquals(-5, out.readback!!.preampDb)
+        assertTrue(hex(report("4b 01 03 02 00 f8")) in port.sentReports())
     }
 
     @Test fun `a missing band is asked for again on the TRN after three attempts, on the Micro the read fails`() {

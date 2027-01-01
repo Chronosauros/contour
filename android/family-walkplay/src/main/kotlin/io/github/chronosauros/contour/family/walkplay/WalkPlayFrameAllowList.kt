@@ -25,7 +25,7 @@ import io.github.chronosauros.contour.family.walkplay.WalkPlayVariant as DeviceP
  * (run 2026-12-15-space-2-005659-mac-desk-scaled-16481).
  *
  * Settings writes follow the tabs WalkPlay shows for the scheme: `01 11`, `01 16` and `01 1D` on the TRN and the Protocol Max (SchemeNo16, the DAC Filter tab, see
- * [WalkPlaySettings]), `01 19` (gain mode) on the TRN and the Tanchjim Space II only (the Max has a physical Eco / Boost switch that wins after every replug; the Space II kept LOW over a replug); `01 02` (mic) on Max, SPACE II and EMBER-01 (the Max
+ * [WalkPlaySettings]), `01 19` (gain mode) on the TRN and the Tanchjim Space II only (the Max has a physical Eco / Boost switch that wins after every replug; the Space II kept LOW over a replug); `01 02` (mic) on TRN, Max, SPACE II and EMBER-01 (the Max
  * exposes no audio input, its row is vendor parity); `01 32` (DRE) and `01 85` (the DAC's own volume) on the Tanchjim Space II only; nothing else. `01 01 00` (the flash save after a mic write) goes to the Max only in [Context.MIC_SAVE]: there `01 01 x` is also the EQ enable / flash frame.
  * The Truthear KEYX has an allow-list of writes of its own ([keyxWriteRefusal]).
  * An added WalkPlay DAC (TEST) gets an allow-list of writes in every context ([addedWriteRefusal]): its band frames, the preamp up to 0 dB and its two commit frames.
@@ -141,6 +141,34 @@ object WalkPlayFrameAllowList {
         if (profile.protocol == DeviceProtocol.EPZ_TP65) return tp65Refusal(payload, profile)
         val op = u(payload, 0)
         val cmd = u(payload, 1)
+        if (profile.protocol == DeviceProtocol.OCTAVE && op == WalkPlay.WRITE)
+            return if (Octave.allows(payload)) null else "Unverified Octave write"
+        if (profile.id == TP35_PRO && op == WalkPlay.WRITE) {
+            fun word(i: Int) = u(payload, i) or (payload[i + 1].toInt() shl 8)
+            val ok = when (cmd) {
+                WalkPlay.CMD_PEQ -> u(payload, 2) == WalkPlay.BAND_LEN && u(payload, 3) == 0 &&
+                    u(payload, 4) < profile.bands && word(5) == 0 && zerosFrom(payload, 34) &&
+                    (word(27) in 20..20000 || u(payload, 4) == 0 && word(27) == 23500 &&
+                        u(payload, 33) == WalkPlay.TYPE_LSQ && word(29) == 182 && word(31) <= 0) &&
+                    word(29) in 26..2560 && when (u(payload, 33)) {
+                        1, 3 -> word(31) in -3840..1536
+                        2 -> word(31) in -3072..3072
+                        4, 5 -> word(31) == 0
+                        else -> false
+                    }
+                WalkPlay.CMD_GLOBAL_GAIN -> u(payload, 2) == 2 && u(payload, 3) == 0 &&
+                    (payload[4].toInt() in -31..-1 || payload[4].toInt() == profile.muteRegister) && zerosFrom(payload, 5)
+                0x0A -> payload.contentEquals(WalkPlay.TP65_APPLY.copyOfRange(1, WalkPlay.REPORT_SIZE))
+                0x01 -> zerosFrom(payload, 2)
+                0x11 -> u(payload, 2) == 1 && u(payload, 3) in 1..5 && zerosFrom(payload, 4)
+                0x19, 0x1D -> u(payload, 2) == 1 && u(payload, 3) <= 1 && zerosFrom(payload, 4)
+                0x16 -> u(payload, 2) == 4 && u(payload, 3) <= 1 && u(payload, 4) == 0 &&
+                    payload[5].toInt() in -15..0 && zerosFrom(payload, 6)
+                2 -> u(payload, 2) == 2 && word(3) in -3840..3840 && word(3) % 384 == 0 && zerosFrom(payload, 5)
+                else -> false
+            }
+            return if (ok) null else "Outside the TP35 Pro Custom EQ sequence"
+        }
         if (profile.added && op == WalkPlay.WRITE) return addedWriteRefusal(payload, profile)
         if (profile.protocol == DeviceProtocol.EMBER_01 && op == WalkPlay.WRITE) return emberWriteRefusal(payload, profile, context)
         if (profile.protocol == DeviceProtocol.KEYX && op == WalkPlay.WRITE) return keyxWriteRefusal(payload, profile, context)
@@ -229,6 +257,7 @@ object WalkPlayFrameAllowList {
         val bandClass = if (ram) TEMP_RAM else WRITE_PERSISTENT
         return when (cmd) {
             9 -> when {
+                profile.protocol == DeviceProtocol.OCTAVE -> WRITE_PERSISTENT // Octave.allows already checked the complete payload
                 u(b, 3) != 0 || u(b, 4) >= profile.bands || u(b, 5) != 0 || u(b, 6) != 0 ||
                     u(b, 34) != 0 || !zerosFrom(b, 36) -> FORBIDDEN
                 trn && sub == WalkPlay.BAND_LEN && WalkPlayResetCodec.pureBands().any(::matches) -> RESET_FACTORY
@@ -242,8 +271,8 @@ object WalkPlayFrameAllowList {
                 else -> bandClass
             }
             // Below the preamp's floor only the mute of a send (WalkPlayModelSpec.muteRegister).
-            3 -> if (sub == 2 && u(b, 3) == 0 && zerosFrom(b, 5) && (b[4].toInt() in profile.preampMin..profile.registerMax ||
-                    b[4].toInt() == profile.muteRegister)) WRITE_PERSISTENT else FORBIDDEN
+            3 -> if (sub == 2 && u(b, 3) == 0 && zerosFrom(b, 5) && (b[4].toInt() in (profile.preampMin + profile.trimReference)..profile.registerMax ||
+                    b[4].toInt() == profile.muteRegister || profile.id == TP35_PRO && b[4].toInt() == -31)) WRITE_PERSISTENT else FORBIDDEN
             5, 0x17 -> when {
                 !zerosFrom(b, 3) -> FORBIDDEN
                 sub in 1..4 || trn -> if (profile.canReset) RESET_FACTORY else FORBIDDEN

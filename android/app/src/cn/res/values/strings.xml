@@ -435,8 +435,15 @@
     <!-- Accessibility actions of a profile row: one place up or down in the library -->
     <string name="library_move_up">上移</string>
     <string name="library_move_down">下移</string>
-    <!-- Last row of the foot of the Library: the about, privacy and licences screen (the app version stands at the other end of the row) -->
     <string name="library_about">关于 · 隐私 · 开源许可</string>
+    <string name="library_options">选项</string>
+    <string name="library_discord">加入 Discord</string>
+    <string name="library_patch_notes">更新日志</string>
+    <string name="library_new">新</string>
+    <string name="library_link_error">没有可打开此链接的应用。</string>
+    <string name="patch_notes_url" translatable="false">https://contoureq.app/changelog/</string>
+    <!-- An empty URL hides the Discord action in the Chinese edition. -->
+    <string name="discord_url" translatable="false"></string>
     <!-- The line under the Contour by soundblooms mark at the very bottom of the Library (owner 14.12.2026), then the site in the accent colour; it opens soundblooms_url -->
     <string name="library_see_more">了解更多：</string>
     <string name="library_see_more_site" translatable="false">www.soundblooms.com</string>
@@ -761,6 +768,7 @@
     <string name="core_note_freedsp_mini_write">Contour 只写入 Custom EQ（存储位 7）</string>
     <!-- Moondrop FreeDSP Mini refuses a send when the unit is on another EQ slot. %1$s = the slot\'s name as the unit calls it (Default, Bass Enhance ... kept in English), %2$s = the slot number -->
     <string name="core_issue_freedsp_mini_other_slot">FreeDSP Mini 当前使用的是 %1$s（存储位 %2$s）。请先在 Moondrop 应用中切换到 Custom EQ。未写入任何内容。</string>
+    <string name="core_issue_tp35_other_eq">你的 TP35 Pro 当前未使用自定义 EQ，因此没有发送任何内容。请切换到自定义 EQ，然后重新连接。</string>
     <!-- Moondrop FreeDSP Mini: the unit did not read back the PRE GAIN a send wrote, so nothing was saved. %1$s = the pre-gain sent in dB, %2$s = the pre-gain the unit reads in dB (one decimal, two when the raw value is off the 0.1 dB grid); PRE GAIN is the DAC page row -->
     <string name="core_issue_freedsp_mini_pre_gain">FreeDSP Mini 没有接受前置增益（已发送 %1$s dB，读取为 %2$s dB），因此未保存。重新插拔即可恢复设备中已保存的 EQ。</string>
     <string name="core_issue_freedsp_mini_pre_gain_no_reply">FreeDSP Mini 未对前置增益读取作出响应，因此未保存。重新插拔即可恢复设备中已保存的 EQ。</string>

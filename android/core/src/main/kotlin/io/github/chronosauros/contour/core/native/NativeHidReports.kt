@@ -10,7 +10,8 @@ object NativeHidReports {
     private const val FOSI_BYTES = FosiCodec.PAYLOAD_BYTES + 1
     enum class Kind(val tag: Int, val controlType: Int) { INPUT(0x80, 1), OUTPUT(0x90, 2), FEATURE(0xB0, 3) }
     data class Key(val id: Int, val kind: Kind)
-    data class Shape(val rawSizes: Map<Key, Int>, val owners: Map<Key, Int>) {
+    data class Shape(val rawSizes: Map<Key, Int>, val owners: Map<Key, Int>,
+                     val consumerInputs: Set<Int> = emptySet()) {
         fun rawSize(id: Int, kind: Kind): Int = rawSizes[Key(id, kind)] ?: error("Missing $kind report $id")
         fun payloadSize(id: Int, kind: Kind): Int = rawSize(id, kind) - 1
         fun qualifyMoondrop(model: MoondropModelSpec) {
@@ -76,7 +77,8 @@ object NativeHidReports {
     const val FIIO_MINIMUM_RAW_BYTES = 17
 
     /** Raw scan result: bits per (ID, kind), owning collection and whether every item sits on a vendor usage page. */
-    private class Scan(val bits: Map<Key, Int>, val owners: Map<Key, Int>, val vendors: Map<Key, Boolean>)
+    private class Scan(val bits: Map<Key, Int>, val owners: Map<Key, Int>, val vendors: Map<Key, Boolean>,
+                       val consumerInputs: Set<Int>)
 
     /** [undefinedDesktop] (FiiO only): a top-level Application collection on Generic Desktop with the one Usage 0x00
      * (Undefined) counts as a vendor page - the FiiO K13 R2R declares report 7 that way (real descriptor, 10.10.2026). */
@@ -86,7 +88,7 @@ object NativeHidReports {
         val sizes = scan.bits.filterKeys { it.id != 0 }.filterKeys { scan.vendors[it] == true }.mapValues { (_, b) ->
             require(b % 8 == 0 && b / 8 in 1..1023) { "Unsupported report size" }; 1 + b / 8
         }
-        return Shape(sizes, owners.filterKeys { it in sizes })
+        return Shape(sizes, owners.filterKeys { it in sizes }, scan.consumerInputs)
     }
 
     /**
@@ -98,7 +100,7 @@ object NativeHidReports {
         val sizes = scan.bits.filterKeys { it.id != 0 }.filterKeys { scan.vendors[it] == true }.mapValues { (_, b) ->
             require(b % 8 == 0 && b / 8 in 1..1023) { "Unsupported report size" }; 1 + b / 8
         }
-        return Shape(sizes, scan.owners.filterKeys { it in sizes })
+        return Shape(sizes, scan.owners.filterKeys { it in sizes }, scan.consumerInputs)
     }
 
     /** One declared report as the descriptor states it (diagnostics only; [bytes] counts the report ID, -1 = not whole bytes). */
@@ -119,6 +121,7 @@ object NativeHidReports {
         val ownerStack = ArrayList<Int>(); var nextOwner = 0
         var usages = 0; var usage = -1 // local Usage items since the last main item
         val bits = HashMap<Key, Int>(); val owners = HashMap<Key, Int>(); val vendors = HashMap<Key, Boolean>()
+        val consumerInputs = mutableSetOf<Int>()
         var i = 0
         while (i < descriptor.size) {
             val p = descriptor[i++].toInt() and 255
@@ -141,6 +144,10 @@ object NativeHidReports {
                     // a count of 0 is a padding item that holds no bits (the Fosi Audio DS3 ends its volume-key report with one: `95 00 81 01`, read on a unit 11.12.2026)
                     require(g.size in 1..32 && g.count in 0..8192 && ownerStack.isNotEmpty())
                     val key = Key(g.id, Kind.entries.single { it.tag == (p and 0xFC) })
+                    // Data inputs on the Consumer page, excluding constant padding.
+                    // Keep them separate from the vendor reports authorised for I/O.
+                    if (key.kind == Kind.INPUT && g.page == 0x0C && g.count > 0 && value and 1 == 0)
+                        consumerInputs += g.id
                     val owner = ownerStack.first()
                     require(key !in owners || owners[key] == owner) { "Ambiguous report collection" }
                     owners[key] = owner
@@ -151,6 +158,6 @@ object NativeHidReports {
             if ((p and 0xFC) in setOf(0x80, 0x90, 0xB0, 0xA0, 0xC0)) { usages = 0; usage = -1 } // a main item ends the locals
         }
         require(stack.isEmpty() && ownerStack.isEmpty()) { "Unclosed descriptor state" }
-        return Scan(bits, owners, vendors)
+        return Scan(bits, owners, vendors, consumerInputs)
     }
 }

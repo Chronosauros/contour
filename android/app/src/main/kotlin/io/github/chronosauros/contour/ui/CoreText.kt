@@ -80,6 +80,7 @@ object CoreText {
         rule("""^Contour does not write the EPZ TP65 preamp yet, so it stays at 0 dB; this EQ asks for (\S+) dB\. Reduce the boosts, or set the preamp to 0 dB \(boosts may then clip\)\.$""", R.string.core_issue_tp65_preamp),
         rule("""^Contour writes to Custom EQ \(slot 7\) only$""", R.string.core_note_freedsp_mini_write),
         rule("""^The .+? is on (.+) \(slot (\d+)\)\. Switch it to Custom EQ in the .+? app first\. Nothing was sent\.$""", R.string.core_issue_freedsp_mini_other_slot),
+        rule("""^Your TP35 Pro isn't on Custom EQ, so nothing was sent\. Switch it to Custom EQ, then connect again\.$""", R.string.core_issue_tp35_other_eq),
         rule("""^The .+? did not take PRE GAIN \(sent (\S+) dB, reads (\S+) dB\), so nothing was saved\. Unplug and replug it to go back to its saved EQ\.$""", R.string.core_issue_freedsp_mini_pre_gain),
         rule("""^The .+? did not answer the PRE GAIN read, so nothing was saved\. Unplug and replug it to go back to its saved EQ\.$""", R.string.core_issue_freedsp_mini_pre_gain_no_reply),
         rule("""^The .+? did not answer every read\. Nothing was sent\. Unplug and replug it, then try again\.$""", R.string.core_issue_freedsp_mini_incomplete_read),
@@ -236,6 +237,11 @@ object CoreText {
     /** Release imports use these resources even when translate_core_text is off. */
     fun ds3ImportRefusal(issue: String): UiText? = ds3Import.firstNotNullOfOrNull { rule ->
         rule.pattern.matchEntire(issue)?.let { UiText.res(rule.id, it.groupValues[1]) }
+    }
+
+    /** A rejection can also carry internal diagnostics. Only show a sentence with a translation. */
+    fun sendRefusal(issue: String): UiText? = sentences.firstNotNullOfOrNull { rule ->
+        rule.pattern.matchEntire(issue)?.let { UiText.Res(rule.id, it.groupValues.drop(1)) }
     }
 
     private val all = labels + sentences + ds3Import + firmware

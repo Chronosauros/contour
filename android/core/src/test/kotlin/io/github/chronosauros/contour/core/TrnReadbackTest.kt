@@ -67,7 +67,8 @@ class TrnReadbackTest {
     private fun mismatches(plan: DevicePlan.Ready, back: State, slot: Int): List<String> {
         val out = ArrayList<String>()
         plan.bands.forEachIndexed { i, w -> if (w.registers() != back.bands[i].registers) out += "band ${i + 1}" }
-        if (back.preampDb != plan.preampDb) out += "preamp"
+        val trim = plan.preampDb + (if (plan.bands.any { it.registers().gain256 > 256 }) 5 else 0) - 8
+        if (back.preampDb != trim) out += "preamp"
         if (back.slot != slot) out += "slot"
         return out
     }
@@ -257,11 +258,11 @@ class TrnReadbackTest {
         val sent = trn.writeSequence(plan, before.slot).map { it.report }
         sent.filter { it[1].toInt() == WalkPlay.WRITE && it[2].toInt() == WalkPlay.CMD_PEQ }
             .forEach { w -> dac[w[5].toInt()] = w.copyOf().also { it[1] = WalkPlay.READ.toByte(); it[3] = 0 } }
-        val preampWrite = sent.single { it[1].toInt() == WalkPlay.WRITE && it[2].toInt() == WalkPlay.CMD_GLOBAL_GAIN }
-        assertEquals(listOf(0x02, 0x00, 0xfc), (3..5).map { preampWrite[it].toInt() and 0xFF })
+        val preampWrite = sent.last { it[1].toInt() == WalkPlay.WRITE && it[2].toInt() == WalkPlay.CMD_GLOBAL_GAIN }
+        assertEquals(listOf(0x02, 0x00, 0xf8), (3..5).map { preampWrite[it].toInt() and 0xFF })
         for (stray in listOf(0x00, 0x32)) {
             val after = read(dac, preampWrite.copyOf().also { it[1] = WalkPlay.READ.toByte(); it[4] = stray.toByte() })
-            assertEquals(-4, after.preampDb)
+            assertEquals(-8, after.preampDb)
             assertEquals(emptyList(), mismatches(plan, after, before.slot))
         }
 
@@ -286,22 +287,22 @@ class TrnReadbackTest {
         val steps = trn.writeSequence(plan, before.slot)
         val sent = steps.map { it.report }
         val bandReports = sent.filter { it[1].toInt() == WalkPlay.WRITE && it[2].toInt() == WalkPlay.CMD_PEQ }
-        assertEquals(10, bandReports.size)
+        assertEquals(12, bandReports.size)   // two stand-ins, then the ten bands
         assertTrue(bandReports.all { it[36].toInt() == 101 }, "every band write carries the slot byte that was read")
         assertTrue(bandReports.all { it[3].toInt() == 0x21 })
-        assertEquals(listOf(-2560), listOf(WalkPlay.parseBand(bandReports[7]).registers.gain256))
-        assertEquals(listOf("0a", "03", "01", "04"), sent.drop(10).map { "%02x".format(it[2].toInt()) })
+        assertEquals(listOf(-2560), listOf(WalkPlay.parseBand(bandReports[9]).registers.gain256))
+        assertEquals(listOf("0a", "03", "01", "04"), sent.drop(13).map { "%02x".format(it[2].toInt()) })
 
         // the fake DAC takes the band and preamp writes as they were sent, then answers the read-back
         bandReports.forEach { w -> dac[w[5].toInt()] = w.copyOf().also { it[1] = WalkPlay.READ.toByte(); it[3] = 0 } }
-        val preampWrite = sent.single { it[1].toInt() == WalkPlay.WRITE && it[2].toInt() == WalkPlay.CMD_GLOBAL_GAIN }
+        val preampWrite = sent.last { it[1].toInt() == WalkPlay.WRITE && it[2].toInt() == WalkPlay.CMD_GLOBAL_GAIN }
         val after = read(dac, preampWrite.copyOf().also { it[1] = WalkPlay.READ.toByte() })
-        assertEquals(-4, after.preampDb)
+        assertEquals(-8, after.preampDb)
         assertEquals(emptyList(), mismatches(plan, after, before.slot))
         assertEquals(-2560, after.bands[7].registers.gain256)
         // a read-back that still holds the old band, the old preamp or another slot is not verified
         dac[7] = report(captured[7].hex)
-        assertEquals(listOf("band 8"), mismatches(plan, read(dac, synthPreamp.copyOf().also { it[5] = (-4).toByte() }), before.slot))
+        assertEquals(listOf("band 8"), mismatches(plan, read(dac, synthPreamp.copyOf().also { it[5] = (-8).toByte() }), before.slot))
         assertEquals(listOf("preamp"), mismatches(plan, after.let { State(it.firmware, it.slot, it.bands, -5) }, before.slot))
         assertEquals(listOf("slot"), mismatches(plan, after.let { State(it.firmware, 0, it.bands, it.preampDb) }, before.slot))
     }

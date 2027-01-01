@@ -11,7 +11,7 @@ object WalkPlayFamilyDriver : FamilyDriver {
     // The Cayin RU3 has its own codec, allow-list and session ([CayinRu3]); it never reaches the WalkPlay ones.
     override fun bind(record: DeviceRecord, enabledFeatures: Set<String>): BoundDevice =
         if (record.variant == CayinRu3.VARIANT) CayinRu3BoundDevice(record)
-        else bindWalkPlay(record, octaveShelves = "octave-shelf" in enabledFeatures)
+        else bindWalkPlay(record)
 
     override fun classifyFrame(device: BoundDevice, frame: WireFrame) = when (device) {
         is WalkPlayBoundDevice -> WalkPlayFrameAllowList.classify(device.model, frame)

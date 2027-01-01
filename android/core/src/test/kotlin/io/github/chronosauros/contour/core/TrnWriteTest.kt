@@ -45,9 +45,9 @@ class TrnWriteTest {
             "4b 01 09 21 00 09 00 00 00 00 00 40 5f d1 7c c2 ea e0 fd 16 a1 2e 83 3d 16 1f 02 e9 e0 2e c0 00 00 00 02 00 00"),
     )
 
-    // The commit, the preamp (-12 dB) and the two flash frames of that write.
+    // The commit, the preamp (-12 dB, register -15) and the two flash frames of that write.
     private val commit = "4b 01 0a 04 00 00 ff ff"
-    private val preampMinus12 = "4b 01 03 02 00 f4"
+    private val preampMinus15 = "4b 01 03 02 00 f1"
     private val eqFlash = "4b 01 01 00"
     private val offsetFlash = "4b 01 04 00"
 
@@ -75,16 +75,24 @@ class TrnWriteTest {
     }
 
     @Test
-    fun `the TRN sequence is band frames, commit, preamp, EQ flash and preamp flash with the proven pacing`() {
+    fun `the TRN sequence is mute, stand-ins for the first and last band, band frames, commit, preamp, EQ flash and preamp flash with the proven pacing`() {
         val bands = matrix.map { it.write }
         val steps = trn.writeSequence(DevicePlan.Ready(bands, -12), slot = 0)
-        assertEquals(bands.size + 4, steps.size)
-        bands.indices.forEach { i ->
-            assertEquals(hex(report(matrix[i].tx)), hex(steps[i].report), "band frame $i")
-            assertEquals(25L, steps[i].delayAfterMs)
+        assertEquals(bands.size + 7, steps.size)
+        assertEquals(hex(report("4b 01 03 02 00 b0")), hex(steps.first().report))
+        // a lost real write of the band that switches the unit's own cut has to read back as something else
+        for ((step, real) in listOf(steps[1] to bands.first(), steps[2] to bands.last())) {
+            val standIn = WalkPlay.parseBand(step.report).registers
+            assertEquals(real.index, standIn.index); assertEquals(0, standIn.gain256)
+            assertNotEquals(real.registers(), standIn)
+            assertEquals(25L, step.delayAfterMs)
         }
-        val tail = steps.drop(bands.size)
-        assertEquals(listOf(commit, preampMinus12, eqFlash, offsetFlash).map { hex(report(it)) }, tail.map { hex(it.report) })
+        bands.indices.forEach { i ->
+            assertEquals(hex(report(matrix[i].tx)), hex(steps[i + 3].report), "band frame $i")
+            assertEquals(25L, steps[i + 3].delayAfterMs)
+        }
+        val tail = steps.drop(bands.size + 3)
+        assertEquals(listOf(commit, preampMinus15, eqFlash, offsetFlash).map { hex(report(it)) }, tail.map { hex(it.report) })
         assertEquals(listOf(50L, 50L, 200L, 200L), tail.map { it.delayAfterMs })
     }
 
@@ -93,10 +101,9 @@ class TrnWriteTest {
     fun `a TRN shelf stores Q times sqrt2 in the register, designs its bytes for the intended Q and reads back as the intended Q`() {
         val q = 0.71
         for (type in listOf(FilterType.LOW_SHELF, FilterType.HIGH_SHELF)) {
-            // a high shelf boost is refused on the TRN (no exact emulation, see below), so the high shelf is a cut
             val band = Band("s", type, if (type == FilterType.LOW_SHELF) 100.0 else 3000.0, if (type == FilterType.LOW_SHELF) 2.0 else -2.0, q)
             val plan = trn.plan(listOf(band), -3.0) as DevicePlan.Ready
-            val w = plan.bands.first()
+            val w = plan.bands.single { it.freq == band.freqHz }
             assertEquals(Math.round(q * Math.sqrt(2.0) * 256).toInt(), w.registers().q256, "register Q of ${type.name}")
             assertEquals(257, w.registers().q256)
             val code = if (type == FilterType.LOW_SHELF) WalkPlay.TYPE_LSQ else WalkPlay.TYPE_HSQ
@@ -104,8 +111,8 @@ class TrnWriteTest {
             // read back: the registers as a frame holds them, divided by the scale; the plan re-encodes to the same registers
             val back = WalkPlay.parseBand(WalkPlay.bandWriteReport(w, 0, WalkPlay.TRN_BAND_LEN))
             assertEquals(257, back.registers.q256)
-            val bands = List(10) { i -> if (i == 0) back else WalkPlay.parseBand(WalkPlay.bandWriteReport(trn.flatPlan().bands[i], 0, WalkPlay.TRN_BAND_LEN)) }
-            val imported = trn.importExact(bands, -3) as DacImport.Ready
+            val bands = plan.bands.map { WalkPlay.parseBand(WalkPlay.bandWriteReport(it, 0, WalkPlay.TRN_BAND_LEN)) }
+            val imported = trn.importExact(bands, plan.preampDb) as DacImport.Ready
             assertEquals(q, imported.eq.bands.single().q, 0.003)
             assertEquals(type, imported.eq.bands.single().type)
         }
@@ -129,7 +136,7 @@ class TrnWriteTest {
         val at101 = WalkPlay.bandWriteReport(c.write, 101, WalkPlay.TRN_BAND_LEN)
         assertEquals(101, at101[36].toInt())
         assertEquals(hex(at0.copyOf().also { it[36] = 101 }), hex(at101))
-        assertTrue(trn.writeSequence(DevicePlan.Ready(listOf(c.write), -3), 101).first().report[36].toInt() == 101)
+        assertTrue(trn.writeSequence(DevicePlan.Ready(listOf(c.write), -3), 101)[1].report[36].toInt() == 101)
     }
 
     @Test
@@ -154,6 +161,18 @@ class TrnWriteTest {
     }
 
     @Test
+    fun `the Black Pearl keeps the phone's full volume steps on flat and boosted EQs`() {
+        fun trim(gain: Double, asked: Int): Int {
+            val band = Band("peak", FilterType.PEAK, 1000.0, gain, 1.0)
+            val plan = trn.plan(listOf(band), asked.toDouble()) as DevicePlan.Ready
+            val frames = trn.writeSequence(plan, 0).map { it.report }
+            return frames.last { it[2].toInt() == WalkPlay.CMD_GLOBAL_GAIN }[5].toInt()
+        }
+        assertEquals(listOf(-8, -9, -10, -38), listOf(0, -1, -2, -30).map { trim(-2.0, it) })
+        assertEquals(listOf(-8, -9, -11), listOf(-5, -6, -8).map { trim(3.0, it) })
+    }
+
+    @Test
     fun `the planner maps native shelves and peaks to codes 1 2 3, keeps the stable caps and refuses pass filters`() {
         val profile = listOf(
             Band("ls", FilterType.LOW_SHELF, 105.0, 6.0, 0.707),
@@ -161,13 +180,11 @@ class TrnWriteTest {
             Band("hs", FilterType.HIGH_SHELF, 8000.0, 4.0, 0.707),
         )
         val plan = trn.plan(profile, -12.0) as DevicePlan.Ready
-        assertEquals(listOf(WalkPlay.TYPE_LSQ, WalkPlay.TYPE_PK, WalkPlay.TYPE_HSQ), plan.bands.take(3).map { it.typeCode })
+        assertEquals(listOf(WalkPlay.TYPE_LSQ, WalkPlay.TYPE_PK, WalkPlay.TYPE_HSQ), plan.bands.drop(1).take(3).map { it.typeCode })
         assertEquals(-12, plan.preampDb)
-        // bands 1 and 2 are the matrix's LSQ and PK +10 bands at the same indices: the planner's frames are the ones the unit took, except the shelf's Q register: the TRN plays a shelf at
-        // Q = register / sqrt2 (acoustic run 25.10.2026), so the register carries intended Q x sqrt2 (0.707 x sqrt2 x 256 = 256) while the coefficient bytes stay those of Q 0.707
         val steps = trn.writeSequence(plan, 0)
-        assertEquals(hex(report(matrix[0].tx).also { it[30] = 0x00; it[31] = 0x01 }), hex(steps[0].report))
-        assertEquals(hex(report(matrix[1].tx)), hex(steps[1].report))
+        assertEquals(hex(report(matrix[0].tx).also { it[5] = 1; it[30] = 0x00; it[31] = 0x01 }), hex(steps[4].report))
+        assertEquals(hex(report(matrix[1].tx).also { it[5] = 2 }), hex(steps[5].report))
         assertEquals(10, trn.caps.bands)
         assertEquals(0x43E8, trn.caps.productId)
         assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), trn.caps.types)
@@ -178,8 +195,8 @@ class TrnWriteTest {
         for (type in listOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF)) {
             val b = Band("cut", type, 1000.0, -12.0, 0.71)
             val cut = trn.plan(listOf(b), -6.0) as DevicePlan.Ready
-            assertEquals(-3072, cut.bands.first().registers().gain256)
-            for (g in listOf(-12.1, 10.1)) assertTrue(trn.plan(listOf(b.copy(gainDb = g)), -6.0) is DevicePlan.Rejected)
+            assertEquals(-3072, cut.bands.single { it.freq == b.freqHz && it.gainDb != 0.0 }.registers().gain256)
+            for (g in listOf(-12.1, 12.1)) assertTrue(trn.plan(listOf(b.copy(gainDb = g)), -6.0) is DevicePlan.Rejected)
         }
         assertTrue(trn.plan(profile, 1.0) is DevicePlan.Rejected)
         assertTrue(trn.plan(profile, 2.0) is DevicePlan.Rejected)

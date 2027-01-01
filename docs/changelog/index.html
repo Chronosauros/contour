@@ -238,7 +238,7 @@ document.addEventListener('click', function (event) {
       "name": "Changelog - Contour EQ",
       "description": "What changed in each version of Contour EQ for Android, from new DACs to bug fixes. Thanks to everyone who sent me ideas and bug reports!",
       "inLanguage": "en",
-      "dateModified": "2026-12-30",
+      "dateModified": "2027-01-01",
       "isPartOf": {
         "@id": "https://contoureq.app/#website"
       }
@@ -269,8 +269,8 @@ document.addEventListener('click', function (event) {
       "description": "Free Android EQ for your USB DAC on the go. Choose a new profile in about 10 seconds after plugging in. No account or internet required.",
       "operatingSystem": "Android",
       "applicationCategory": "MultimediaApplication",
-      "softwareVersion": "2.0.4",
-      "dateModified": "2026-12-30",
+      "softwareVersion": "2.0.5",
+      "dateModified": "2027-01-01",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -317,7 +317,7 @@ document.addEventListener('click', function (event) {
 <div class="mast">
 <header class="wrap bar">
 <div class="identity"><a class="word" translate="no" href="/"><img src="/images/icon-128.webp" width="38" height="38" alt="">Contour</a><a class="by" href="https://soundblooms.com/" rel="noopener" target="_blank" aria-label="by Soundblooms"><span class="by-word" aria-hidden="true">by</span><span class="sb-mark" translate="no" aria-hidden="true">sound<span class="sb-face"><i class="sb-band"></i><span class="sb-eyes" data-eyes="calm"><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i><i><svg class="sb-arc" viewBox="0 0 22 17" fill="none" aria-hidden="true"><path d="M3,13 Q11,2.6 19,13" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></svg></i></span></span>blooms</span></a></div>
-<nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">38</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
+<nav aria-label="Main navigation"><a href="/install/#dacs">Devices <span class="device-number">40</span></a><a href="/guide/">Guide</a><a href="/#testing">How we test</a><a class="brandLink" href="/install/#brands">For brands</a></nav>
 <div class="tools"><button id="theme" hidden data-dark="Switch to dark mode" data-light="Switch to light mode" aria-label="Switch to dark mode"><svg class="ico"><use href="#moon"/></svg></button></div>
 </header></div>
 <main class="changelog">
@@ -331,14 +331,21 @@ document.addEventListener('click', function (event) {
 <p class="lead">Quite a few of these changes started with a message from one of you.</p>
 </div>
 <div class="spread">
-<article class="release latest" id="v2-0-4" aria-labelledby="title-v2-0-4">
-<h2 id="title-v2-0-4">Use your headphone remote with the CrinEar <span class="term">Protocol Micro</span></h2>
-<p class="stamp"><span class="signal" aria-hidden="true"></span><b>2.0.4</b> <time datetime="2026-12-30">30 December 2026</time></p>
+<article class="release latest" id="v2-0-5" aria-labelledby="title-v2-0-5">
+<h2 id="title-v2-0-5">Full support for <span class="term">NiceHCK Octave</span> and two new DACs</h2>
+<p class="stamp"><span class="signal" aria-hidden="true"></span><b>2.0.5</b> <time datetime="2027-01-01">1 January 2027</time></p>
 <div class="changes">
-<p class="description">I've fixed a bug that stopped the buttons on your headphone cable from working when Contour connected to the Micro.</p>
+<div class="warning" role="note"><svg class="ico caution" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z"/><path d="M12 9v4.5M12 17h.01"/></svg><p>Using an Octave or a TRN Black Pearl? Added the TP35 Pro with ADD? <strong>Turn the volume down, then send your EQ again.</strong> The level can change. On the TP35 Pro, shelf boosts and cuts may sound different too.</p></div>
+<ul>
+<li>Save three profiles on the FiiO KA17 in USB Audio 2.0. Start at a low volume if you used another app. The same EQ may play louder.</li>
+<li>Select Custom EQ on the EPZ TP35 Pro. AUTO accounts for the 5 dB the DAC takes off with some boosts.</li>
+<li>The Octave now has shelf and pass filters and PEAK Q up to 12. Plug your headphones in first.</li>
+<li>I've reduced volume jumps when sending EQ to the Black Pearl. Its play/pause button works again with Contour connected.</li>
+<li>Set EQ on both new DACs in <a class="link inline" href="https://soundblooms.com/contour" rel="noopener" target="_blank">Contour Web</a>. DAC settings are in the Android app.</li>
+</ul>
 </div>
-<p class="thanks"><svg class="heart" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.625 1.499c-2.32 0-4.354 1.203-5.625 3.03-1.271-1.827-3.305-3.03-5.625-3.03C3.129 1.499 0 4.253 0 8.249c0 4.275 3.068 7.847 5.828 10.227a33.14 33.14 0 0 0 5.616 3.876l.028.017.008.003-.001.003c.163.085.342.126.521.125.179.001.358-.041.521-.125l-.001-.003.008-.003.028-.017a33.14 33.14 0 0 0 5.616-3.876C20.932 16.096 24 12.524 24 8.249c0-3.996-3.129-6.75-6.375-6.75zm-.919 15.275a30.766 30.766 0 0 1-4.703 3.316l-.004-.002-.004.002a30.955 30.955 0 0 1-4.703-3.316c-2.677-2.307-5.047-5.298-5.047-8.523 0-2.754 2.121-4.5 4.125-4.5 2.06 0 3.914 1.479 4.544 3.684.143.495.596.797 1.086.796.49.001.943-.302 1.085-.796.63-2.205 2.484-3.684 4.544-3.684 2.004 0 4.125 1.746 4.125 4.5 0 3.225-2.37 6.216-5.048 8.523z"/></svg>Thanks to <strong>SBS1313</strong> on Discord for reporting this and testing the fix, and to <strong>Ping</strong> on Discord for helping me find the cause!</p>
-<a class="link full" href="https://github.com/Chronosauros/contour/releases/tag/v2.0.4" rel="noopener" target="_blank">Full notes for 2.0.4</a>
+<p class="thanks"><svg class="heart" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.625 1.499c-2.32 0-4.354 1.203-5.625 3.03-1.271-1.827-3.305-3.03-5.625-3.03C3.129 1.499 0 4.253 0 8.249c0 4.275 3.068 7.847 5.828 10.227a33.14 33.14 0 0 0 5.616 3.876l.028.017.008.003-.001.003c.163.085.342.126.521.125.179.001.358-.041.521-.125l-.001-.003.008-.003.028-.017a33.14 33.14 0 0 0 5.616-3.876C20.932 16.096 24 12.524 24 8.249c0-3.996-3.129-6.75-6.375-6.75zm-.919 15.275a30.766 30.766 0 0 1-4.703 3.316l-.004-.002-.004.002a30.955 30.955 0 0 1-4.703-3.316c-2.677-2.307-5.047-5.298-5.047-8.523 0-2.754 2.121-4.5 4.125-4.5 2.06 0 3.914 1.479 4.544 3.684.143.495.596.797 1.086.796.49.001.943-.302 1.085-.796.63-2.205 2.484-3.684 4.544-3.684 2.004 0 4.125 1.746 4.125 4.5 0 3.225-2.37 6.216-5.048 8.523z"/></svg>Thanks to <strong>SprigOfAcacia</strong> for helping me buy the TP35 Pro, to <strong>Z9 turbo</strong> and everyone who sent reports, to <strong>Ok_Minute_4348</strong>, <strong>CardiologistOwn1199</strong> and <strong>CompetitiveAction829</strong> for requesting the TP35 Pro, to <strong>jtremblant</strong> for trying the Octave and to <strong>Neku</strong> for reporting the play/pause issue!</p>
+<a class="link full" href="https://github.com/Chronosauros/contour/releases/tag/v2.0.5" rel="noopener" target="_blank">Full notes for 2.0.5</a>
 </article>
 <section class="support" aria-labelledby="support-title">
 <h2 id="support-title">Made out of passion</h2>
@@ -352,6 +359,19 @@ document.addEventListener('click', function (event) {
 </div>
 <div class="wrap">
 <div class="journal">
+<article class="release" id="v2-0-4" aria-labelledby="title-v2-0-4">
+<div class="heading">
+<h2 id="title-v2-0-4">Use your headphone remote with the CrinEar <span class="term">Protocol Micro</span></h2>
+<p class="stamp"><b>2.0.4</b> <time datetime="2026-12-30">30 December 2026</time></p>
+</div>
+<div class="body">
+<div class="changes">
+<p class="description">I've fixed a bug that stopped the buttons on your headphone cable from working when Contour connected to the Micro.</p>
+</div>
+<p class="thanks"><svg class="heart" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.625 1.499c-2.32 0-4.354 1.203-5.625 3.03-1.271-1.827-3.305-3.03-5.625-3.03C3.129 1.499 0 4.253 0 8.249c0 4.275 3.068 7.847 5.828 10.227a33.14 33.14 0 0 0 5.616 3.876l.028.017.008.003-.001.003c.163.085.342.126.521.125.179.001.358-.041.521-.125l-.001-.003.008-.003.028-.017a33.14 33.14 0 0 0 5.616-3.876C20.932 16.096 24 12.524 24 8.249c0-3.996-3.129-6.75-6.375-6.75zm-.919 15.275a30.766 30.766 0 0 1-4.703 3.316l-.004-.002-.004.002a30.955 30.955 0 0 1-4.703-3.316c-2.677-2.307-5.047-5.298-5.047-8.523 0-2.754 2.121-4.5 4.125-4.5 2.06 0 3.914 1.479 4.544 3.684.143.495.596.797 1.086.796.49.001.943-.302 1.085-.796.63-2.205 2.484-3.684 4.544-3.684 2.004 0 4.125 1.746 4.125 4.5 0 3.225-2.37 6.216-5.048 8.523z"/></svg>Thanks to <strong>SBS1313</strong> on Discord for reporting this and testing the fix, and to <strong>Ping</strong> on Discord for helping me find the cause!</p>
+<a class="link full" href="https://github.com/Chronosauros/contour/releases/tag/v2.0.4" rel="noopener" target="_blank">Full notes for 2.0.4</a>
+</div>
+</article>
 <article class="release" id="v2-0-3" aria-labelledby="title-v2-0-3">
 <div class="heading">
 <h2 id="title-v2-0-3">Full support for <span class="term">Fosi Audio</span> <span class="term">StepSense C1</span></h2>

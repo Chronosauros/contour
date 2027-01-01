@@ -113,6 +113,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.em
 import kotlinx.coroutines.delay
 import io.github.chronosauros.contour.ui.tune.Param
+import io.github.chronosauros.contour.ui.tune.preampRow
 import io.github.chronosauros.contour.model.AppSession
 import io.github.chronosauros.contour.model.Link
 import io.github.chronosauros.contour.model.ResetUi
@@ -511,13 +512,8 @@ fun ValueSheet(model: AppModel, param: Param, onDone: () -> Unit) {
     val b = p.bands.getOrNull(i)
     if (param != Param.PREAMP && b == null) return onDone()
     // The stored value opens as it is, even one outside the range (a preserved import): Done unchanged then keeps it.
-    val start = if (param == Param.PREAMP) p.preampDb?.let { stored ->
-        when {
-            !model.protocol.preampFits(p.bands, stored) -> stored
-            model.roundedPreamp -> model.shownPreamp(p)
-            else -> model.protocol.heldPreamp(stored)
-        }
-    } ?: runCatching { model.shownPreamp(p) }.getOrNull() else param.of(b!!)
+    val start = if (param != Param.PREAMP) param.of(b!!)
+        else if (p.preampDb != null) model.protocol.preampRow(p) else runCatching { model.protocol.preampRow(p) }.getOrNull()
     if (start == null) {
         SheetFrame(onDone) {
             SheetTitle(stringResource(R.string.param_preamp))

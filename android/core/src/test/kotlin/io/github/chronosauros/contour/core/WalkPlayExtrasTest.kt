@@ -77,7 +77,7 @@ class WalkPlayExtrasTest {
                     if (slotFollowsWrites) slot = b[36].toInt() and 0xFF
                 }
                 WalkPlay.CMD_GLOBAL_GAIN -> preamp = v
-                WalkPlaySettings.CMD_MIC -> if (WalkPlaySettings.CMD_MIC !in ignored) mic = v
+                WalkPlaySettings.CMD_MIC -> if (WalkPlaySettings.CMD_MIC !in ignored) mic = if (profile == WalkPlayProfiles.trn) Math.round((v * 256 + (b[4].toInt() and 255)) * 15.0 / 32767).toInt() else v
                 WalkPlaySettings.CMD_DAC_FILTER -> if (WalkPlaySettings.CMD_DAC_FILTER !in ignored) filter = one - 1
                 WalkPlaySettings.CMD_WORK_MODE -> if (WalkPlaySettings.CMD_WORK_MODE !in ignored) work = one
                 WalkPlaySettings.CMD_GAIN_MODE -> if (WalkPlaySettings.CMD_GAIN_MODE !in ignored) gain = one
@@ -98,7 +98,10 @@ class WalkPlayExtrasTest {
                 WalkPlay.CMD_VERSION -> report("4b 80 0c 00").also { "0.6".toByteArray().copyInto(it, 4) }
                 WalkPlay.CMD_GLOBAL_GAIN -> report("4b 80 03 02 00").also { it[5] = preamp.toByte() }
                 WalkPlay.CMD_PEQ -> bandFrames.getValue(b[5].toInt() and 0xFF).copyOf().also { it[36] = slot.toByte() }
-                WalkPlaySettings.CMD_MIC -> report("4b 80 02 02 00").also { it[5] = mic.toByte() }
+                WalkPlaySettings.CMD_MIC -> report("4b 80 02 02 00").also {
+                    val raw = if (profile == WalkPlayProfiles.trn) Math.round(mic * 32767.0 / 15).toInt() else mic * 256
+                    it[4] = raw.toByte(); it[5] = (raw shr 8).toByte()
+                }
                 WalkPlaySettings.CMD_DAC_FILTER -> report("4b 80 11 01 00").also { it[4] = (filter + 1).toByte() }
                 WalkPlaySettings.CMD_WORK_MODE -> report("4b 80 1d 01 00").also { it[4] = work.toByte() }
                 WalkPlaySettings.CMD_GAIN_MODE -> report("4b 80 19 01 00").also { it[4] = gain.toByte() }
@@ -333,8 +336,7 @@ class WalkPlayExtrasTest {
         // devicePEQ master's encoding: `01 02 02 lsb msb`, t = round(dB x 32767 / 15) clamped to +-0x7F00 (devicePEQ's 32767 / 32769 wrap on the unit), a negative value as two's complement
         for ((v, t) in listOf(-15 to 0x8100, -14 to 0x8889, -11 to 0xA223, -3 to 0xE667, -1 to 0xF778, 0 to 0, 2 to 0x1111, 7 to 0x3BBB, 10 to 0x5555, 14 to 0x7777, 15 to 0x7F00))
             assertEquals(listOf(0x4B, 0x01, 0x02, 0x02, t and 255, t shr 8), WalkPlaySettings.writeReports(WalkPlaySettings.row(max, WalkPlaySettings.MIC), v).single().take(6).map { it.toInt() and 255 }, "$v dB")
-        // and the TRN's / Micro's rows keep the capture's frame `01 02 02 80 e` (no row writes it, but the frame is what it was)
-        assertEquals(listOf(0x4B, 0x01, 0x02, 0x02, 0x80, 0xFD), WalkPlaySettings.writeReports(WalkPlaySettings.row(trn, WalkPlaySettings.MIC).copy(writeCommand = WalkPlaySettings.CMD_MIC), -3).single().take(6).map { it.toInt() and 255 })
+        assertEquals(listOf(0x4B, 0x01, 0x02, 0x02, 0x67, 0xE6), WalkPlaySettings.writeReports(WalkPlaySettings.row(trn, WalkPlaySettings.MIC).copy(writeCommand = WalkPlaySettings.CMD_MIC), -3).single().take(6).map { it.toInt() and 255 })
         // the reply `4b 80 02 02 lsb msb`: the value is buf[4], buf[5], a signed 16-bit, dB = x 15 / 32767 rounded to the nearest whole dB; the unit's own replies on the phone (perf f18f8fee):
         // a stored 0x0A80 answered `80 02 02 80 0a` (1.2 dB, 1), 0xF580 answered `80 02 02 80 f5 ff ff` (-1.2 dB, -1), `02 00 00` is 0
         fun reply(vararg b: Int) = ByteArray(64).also { r -> intArrayOf(0x4B, 0x80, 0x02, *b).forEachIndexed { i, x -> r[i] = x.toByte() } }
@@ -345,18 +347,15 @@ class WalkPlayExtrasTest {
         assertFailsWith<IllegalArgumentException> { WalkPlaySettings.writeReports(WalkPlaySettings.row(max, WalkPlaySettings.MIC), 16) }
         for (v in 0..1) assertEquals(listOf(0x4B, 0x01, 0x1D, 0x01, v), WalkPlaySettings.writeReports(WalkPlaySettings.row(max, WalkPlaySettings.WORK_MODE), v).single().take(5).map { it.toInt() and 255 })   // the TRN's frame `01 1D 01 t`
         assertFailsWith<IllegalArgumentException> { WalkPlaySettings.row(max, WalkPlaySettings.GAIN_MODE) }
-        // released by the WalkPlay capture of 27.10.2026: the TRN's four DAC Filter tab rows; every mic stays read only
-        assertEquals(listOf(true, true, true, true, false), WalkPlaySettings.of(trn).map { it.writeVerified })
+        assertEquals(listOf(true, true, true, true, true), WalkPlaySettings.of(trn).map { it.writeVerified })
         for (p in listOf(micro, echo)) for (s in WalkPlaySettings.of(p)) assertFalse(s.writeVerified, "${p.id} ${s.id}")
         for (id in listOf("dac-filter", "work-mode", "gain-mode", "balance")) assertNotNull(WalkPlaySettings.row(trn, id).writeCommand, id)
         assertEquals(listOf("LOW", "HIGH"), WalkPlaySettings.row(trn, WalkPlaySettings.GAIN_MODE).options)
         WalkPlaySettings.row(trn, WalkPlaySettings.BALANCE).let { assertEquals(SettingKind.BALANCE, it.kind); assertEquals(15, it.max); assertEquals(WalkPlaySettings.BALANCE_STEPS, it.max) }
-        // the TRN ignores the mic write (runs/2026-10-21-trn-black-pearl-01 and -02 T14); the Micro and the Echo-A take it for some values only (Echo-A phone: 0 and +1 accepted, -1 ignored; Micro phone:
         // -3 accepted, -1 ignored): read only on all three, in every build
-        for (p in listOf(trn, micro, echo)) assertNull(WalkPlaySettings.row(p, WalkPlaySettings.MIC).writeCommand, p.id)
+        for (p in listOf(micro, echo)) assertNull(WalkPlaySettings.row(p, WalkPlaySettings.MIC).writeCommand, p.id)
         assertFailsWith<IllegalArgumentException> { WalkPlaySettings.row(micro, WalkPlaySettings.DAC_FILTER) }
-        // the DAC Settings page of the app shows the proven rows only: the TRN's four in a release, no page for the Micro, the Echo-A and the Max
-        assertEquals(listOf("dac-filter", "work-mode", "gain-mode", "balance"), TestDac.TRN.settings.map { it.id })
+        assertEquals(listOf("dac-filter", "work-mode", "gain-mode", "balance", "mic"), TestDac.TRN.settings.map { it.id })
         assertTrue(TestDac.MICRO.settings.isEmpty() && TestDac.ECHO_A.settings.isEmpty()); assertEquals(listOf("dac-filter", "work-mode", "balance", "mic"), TestDac.MAX.settings.map { it.id })
     }
 
@@ -379,7 +378,7 @@ class WalkPlayExtrasTest {
         for ((id, v) in listOf("dac-filter" to 5, "dac-filter" to -1, "work-mode" to 2, "gain-mode" to 2, "balance" to 16, "balance" to -16))
             assertFailsWith<IllegalArgumentException>("$id $v") { WalkPlaySettings.writeReports(WalkPlaySettings.row(trn, id), v) }
         for (v in listOf(16, -16)) assertFailsWith<IllegalArgumentException>("mic $v") { WalkPlaySettings.writeReports(WalkPlaySettings.row(micro, "mic"), v) }
-        assertFailsWith<IllegalArgumentException> { WalkPlaySettings.writeReports(WalkPlaySettings.row(trn, "mic"), 0) }          // the TRN ignores it: no frame
+        assertEquals(1, WalkPlaySettings.writeReports(WalkPlaySettings.row(trn, "mic"), 0).size)
         // every frame the table builds passes the guard on the TRN
         for (s in WalkPlaySettings.of(trn).filter { it.writeCommand != null }) {
             val range = if (s.options.isNotEmpty()) s.options.indices else if (s.kind == SettingKind.BALANCE) -s.max..s.max else s.min..s.max
@@ -387,7 +386,7 @@ class WalkPlayExtrasTest {
         }
     }
 
-    @Test fun `the read requests and decoders are the plan's - filter minus 1, work mode, gain mode as is, mic as int8, balance per channel`() {
+    @Test fun `the read requests and decoders are the plan's - filter minus 1, work mode, gain mode as is, mic as signed 16-bit, balance per channel`() {
         val rows = WalkPlaySettings.of(trn).associateBy { it.id }
         assertEquals(hex(report("4b 80 11 00")), hex(WalkPlaySettings.readRequests(rows.getValue("dac-filter")).single()))
         assertEquals(hex(report("4b 80 02 00")), hex(WalkPlaySettings.readRequests(rows.getValue("mic")).single()))
@@ -398,7 +397,7 @@ class WalkPlayExtrasTest {
         assertEquals(1, decode("work-mode", "4b 80 1d 01 01")); assertNull(decode("work-mode", "4b 80 1d 01 02"))
         assertEquals(0, decode("gain-mode", "4b 80 19 01 00")); assertEquals(1, decode("gain-mode", "4b 80 19 01 01")); assertNull(decode("gain-mode", "4b 80 19 01 02"))   // 0 Low, 1 High
         assertEquals(0, decode("mic", "4b 80 02 02 00"))                  // the Micro's CAP reply: most likely mic 0
-        assertEquals(-15, decode("mic", "4b 80 02 02 00 f1")); assertEquals(15, decode("mic", "4b 80 02 02 00 0f"))
+        assertEquals(-15, decode("mic", "4b 80 02 02 00 81")); assertEquals(15, decode("mic", "4b 80 02 02 00 7f"))
         // the balance: r != 0 is attenuation 256 - r, outside 0..15 is null; channel 0 (left) minus channel 1 (right), so the right channel attenuated reads negative (sound to the left)
         val c0 = report("4b 80 16 02 00 00 00"); val c1 = report("4b 80 16 02 01 00 fa")
         assertEquals(-6, WalkPlaySettings.balanceValue(c0, c1)); assertEquals(0, WalkPlaySettings.balanceChannel(c0)); assertEquals(1, WalkPlaySettings.balanceChannel(c1))
@@ -425,7 +424,7 @@ class WalkPlayExtrasTest {
         assertTrue(dac.writes().isEmpty())
         // the Micro answers none of the TRN's rows: three tries each, then null, and its mic is still read
         val quiet = Dac(micro).also { it.silent += listOf(0x11, 0x1D, 0x19, 0x16); it.mic = 2 }
-        val asked = WalkPlaySession(micro, quiet).readSettings(WalkPlaySettings.of(trn)).associate { it.id to it.value }
+        val asked = WalkPlaySession(micro, quiet).readSettings(WalkPlaySettings.of(trn).filterNot { it.id == "mic" } + WalkPlaySettings.row(micro, "mic")).associate { it.id to it.value }
         assertEquals(mapOf("dac-filter" to null, "work-mode" to null, "gain-mode" to null, "balance" to null, "mic" to 2), asked)
         assertEquals(3, quiet.sent().count { it == hex(report("4b 80 11 00")) })
         assertTrue(quiet.writes().isEmpty())
@@ -453,10 +452,9 @@ class WalkPlayExtrasTest {
         val gdac = Dac(trn)
         val gr = WalkPlaySession(trn, gdac).writeSetting("gain-mode", 1, explicitHold = true)
         assertTrue(gr.verified, gr.reason); assertEquals(listOf(hex(report("4b 01 19 01 01"))), gdac.writes()); assertEquals(1, gdac.gain)
-        // the TRN ignores the mic write: the row is read only there and no frame goes out
-        val noMic = Dac(trn)
-        assertFailsWith<IllegalArgumentException> { WalkPlaySession(trn, noMic).writeSetting("mic", 3, explicitHold = true) }
-        assertTrue(noMic.writes().isEmpty())
+        val micDac = Dac(trn)
+        WalkPlaySession(trn, micDac).writeSetting("mic", 3, explicitHold = true)
+        assertEquals(3, micDac.mic)
         // the Micro and the Echo-A: the mic row is read only too (the DACs take it for some values only), so no frame goes out
         for (p in listOf(micro, echo)) {
             val d = Dac(p)
@@ -657,7 +655,7 @@ class WalkPlayExtrasTest {
         }
     }
 
-    @Test fun `a Space II setting SET that did not land goes out once more with its save and is read again, the other DACs send it once`() {
+    @Test fun `Space II settings and TRN gain retry once after a mismatched reply`() {
         val space2 = WalkPlayProfiles.space2
         val dropped = Dac(space2).also { it.gain = 1; it.dropOnce += WalkPlaySettings.CMD_GAIN_MODE }
         val r = WalkPlaySession(space2, dropped).writeSetting("gain-mode", 0, explicitHold = true)
@@ -672,10 +670,11 @@ class WalkPlayExtrasTest {
         val deaf = Dac(space2).also { it.ignored += WalkPlaySettings.CMD_WORK_MODE }
         val d = WalkPlaySession(space2, deaf).writeSetting("work-mode", 1, explicitHold = true)
         assertFalse(d.verified); assertEquals("the DAC reads 0, wrote 1", d.reason); assertEquals(2, deaf.writes().size)
-        // the TRN (and every other WalkPlay DAC) sends it once, as its proven logs do
-        val trnDrop = Dac(trn).also { it.gain = 1; it.dropOnce += WalkPlaySettings.CMD_GAIN_MODE }
-        val t = WalkPlaySession(trn, trnDrop).writeSetting("gain-mode", 0, explicitHold = true)
-        assertFalse(t.verified); assertEquals("the DAC reads 1, wrote 0", t.reason); assertEquals(1, trnDrop.writes().size)
+        // TRN firmware 0.6 kept LOW on the first attempt to return to HIGH
+        val trnDrop = Dac(trn).also { it.gain = 0; it.dropOnce += WalkPlaySettings.CMD_GAIN_MODE }
+        val t = WalkPlaySession(trn, trnDrop).writeSetting("gain-mode", 1, explicitHold = true)
+        assertTrue(t.verified, t.reason); assertEquals(1, trnDrop.gain)
+        assertEquals(List(2) { hex(report("4b 01 19 01 01")) }, trnDrop.writes())
     }
 
     @Test fun `a setting write that does not stick is reported with both numbers, a refused one leaves no frame`() {
@@ -835,11 +834,11 @@ class WalkPlayExtrasTest {
         assertTrue(restore.ok, restore.lines.toString())
         assertTrue(restore.lines.any { it.contains("restored") })
         assertTrue(restore.lines.contains("BALANCE: restored") && restore.lines.contains("GAIN: restored"), restore.lines.toString())   // written back like the filter and the work mode
-        assertTrue(restore.lines.any { it.contains("read only") })                     // the mic is a line, never written
+        assertTrue(restore.lines.contains("MIC GAIN: restored"))
         val now = s.read()
         assertEquals(before.bands.map { it.registers }, now.bands.map { it.registers })
         assertEquals(before.preampDb, now.preampDb)
-        assertEquals(listOf(3, 1, 1, 0), listOf(dac.filter, dac.work, dac.gain, dac.mic))    // the TRN mic is read only: the reset left 0 and the restore does not write it
+        assertEquals(listOf(3, 1, 1, -4), listOf(dac.filter, dac.work, dac.gain, dac.mic))
         assertEquals(listOf(0, 250), listOf(dac.balanceR0, dac.balanceR1))                   // balance -6: channel 1 attenuated by 6 again
         assertEquals(10, now.bands.size)
     }
@@ -865,7 +864,7 @@ class WalkPlayExtrasTest {
             val rows = dac.sent().drop(mark).filter { it.startsWith("4b 01 09") }
             val want = taken.writes(p.caps.coefficientRateHz).map { hex(WalkPlay.bandWriteReport(it, taken.slot, len)) }
             val other = taken.writes(p.caps.coefficientRateHz).map { hex(WalkPlay.bandWriteReport(it, 77, len)) }
-            assertEquals(want, rows, p.id)
+            assertEquals(want, rows.drop(if (p == trn) 2 else 0), p.id)          // the TRN gets two stand-ins first
             assertTrue(want.zip(other).all { (a, b) -> a != b }, "the two slot bytes make different rows, so this test can tell them apart")
             assertTrue(rows.all { it.split(" ")[36].toInt(16) == backupSlot }, p.id)
             assertEquals(backupSlot, dac.slot, p.id)
@@ -898,7 +897,7 @@ class WalkPlayExtrasTest {
         assertTrue(tr.lines.any { it.startsWith("FILTER: NOT restored") }, tr.lines.toString())
     }
 
-    @Test fun `the app's restore passes the rows it offers, so the gain mode and the balance are written back like the other settings and the mic is a line`() {
+    @Test fun `the app's restore passes the rows it offers, so gain mode, balance and signed microphone gain are restored`() {
         Proven.asChannel(BuildChannel.PERF) {
             val dac = Dac(trn, slot = 0).also { it.filter = 3; it.work = 1; it.gain = 1; it.mic = -4; it.balanceR1 = 250 }
             val s = WalkPlaySession(trn, dac)
@@ -910,8 +909,8 @@ class WalkPlayExtrasTest {
             val r = s.restoreAfterReset(taken, WalkPlaySettings.offered(trn))
             assertTrue(r.ok, r.lines.toString())
             assertTrue(r.lines.contains("GAIN: restored") && r.lines.contains("BALANCE: restored"), r.lines.toString())
-            assertTrue(r.lines.any { it.startsWith("MIC GAIN: read only") }, r.lines.toString())
-            assertEquals(listOf(3, 1, 1, 0), listOf(dac.filter, dac.work, dac.gain, dac.mic))   // the TRN mic is read only: not written back
+            assertTrue(r.lines.any { it.startsWith("MIC GAIN: restored") }, r.lines.toString())
+            assertEquals(listOf(3, 1, 1, -4), listOf(dac.filter, dac.work, dac.gain, dac.mic))
             assertEquals(listOf(0, 250), listOf(dac.balanceR0, dac.balanceR1))
         }
     }

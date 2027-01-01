@@ -91,10 +91,10 @@ internal class AndroidHidLink private constructor(
     private val connection: UsbDeviceConnection,
     private val port: Port,
     private val audio: AudioLease?,
-    private val shareHid: Boolean,
     val usbMode: String?,
 ) : ReportLink, OpenedLink {
     private val layout = port.layout
+    private val shareHid = layout.shareHid
     private val buffer = ByteArray(maxOf(64, layout.input, port.input?.maxPacketSize ?: 0))
     override val capabilities = layout.capabilities
     @Volatile override var heldUpMs = 0L
@@ -263,11 +263,8 @@ internal class AndroidHidLink private constructor(
                         }.singleOrNull() ?: throw LinkClosedException("No unique descriptor-proven HID interface")
                     }
                     lease.claim(usb, port.hid)
-                    // The Micro's remote (0x03) and PEQ (0x4B) share one HID interface.
-                    // Let Android rebind its input driver between complete operations.
-                    val shareHid = record?.id == "crinear-protocol-micro"
                     val mode = raw?.let { UacDescriptor.parse(it)?.version }
-                    AndroidHidLink(executor, lease, usb, port, audio, shareHid, mode).also { it.drain() }
+                    AndroidHidLink(executor, lease, usb, port, audio, mode).also { it.drain() }
                 }
             } catch (failure: Throwable) {
                 lease.close()

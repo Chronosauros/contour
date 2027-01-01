@@ -166,6 +166,15 @@ object WalkPlaySettingsCodec {
         shortOptions = listOf("SD SHARP", "SD SLOW", "SHARP", "SLOW", "SUPER SLOW", "LOW DISP"),
         read = RowRead.WalkPlayGet(CMD_DAC_FILTER, emberFilterDecode), writeVerified = EMBER_FILTER_VERIFIED, quietWrite = true,
     )
+    private val octaveMicDecode: (ByteArray) -> Int? = { b ->
+        if (!reply(b, 6)) null else (u(b[4]) or (b[5].toInt() shl 8))
+            .takeIf { it in -3072..3072 && it % 384 == 0 }?.div(384)
+    }
+    // Filter 3 to 4 peaked 6.9 dB above the tone (2026-12-30-nicehck-octave).
+    private val octaveRows = listOf(dacFilter.copy(quietWrite = true),
+        balance.copy(max = 50, read = RowRead.WalkPlayGet(CMD_BALANCE) { attenuation(it, 50) }),
+        mic.copy(min = -8, max = 8, unit = "×1.5 dB", read = RowRead.WalkPlayGet(CMD_MIC, octaveMicDecode), writeVerified = true))
+
     private val emberRows = listOf(emberFilter, swappedBalance.copy(writeVerified = EMBER_VERIFIED), emberVolume, maxMic.copy(writeVerified = EMBER_VERIFIED))
 
     // Truthear KEYX: every value of these rows written and read back on the unit (run 2026-12-23-truthear-keyx-01-mac). Three gain modes, 18 balance steps each side.
@@ -173,14 +182,23 @@ object WalkPlaySettingsCodec {
     private val keyxBalance = balance.copy(max = KEYX_BALANCE_STEPS, read = RowRead.WalkPlayGet(CMD_BALANCE, keyxBalanceDecode))
     private val keyxRows = listOf(dacFilter, workMode, keyxGain, keyxBalance, maxMic).map { it.copy(writeVerified = true) }
 
+    // TP35 Pro 1.7 rounds input gain to 1.5 dB steps, including the web driver's half steps.
+    private val tp35MicDecode: (ByteArray) -> Int? = { b ->
+        if (reply(b, 6)) (u(b[4]) or (b[5].toInt() shl 8)).takeIf { it % 384 == 0 && it in -3840..3840 }?.div(384) else null
+    }
+    private val tp35Rows = listOf(dacFilter, workMode, gainMode, balance,
+        mic.copy(min = -10, max = 10, unit = "×1.5 dB", read = RowRead.WalkPlayGet(CMD_MIC, tp35MicDecode), writeVerified = true))
+
     fun of(profile: WalkPlayModelSpec): List<WalkPlayRow> = rows(profile.id)
 
     fun rows(id: String): List<WalkPlayRow> = when (id) {
-        "trn" -> listOf(dacFilter, workMode, gainMode, balance, readOnlyMic)
+        "trn" -> listOf(dacFilter, workMode, gainMode, balance, maxMic.copy(writeVerified = true))
         "max" -> maxRows
         "space-2" -> space2Rows
+        "nicehck-octave" -> octaveRows
         "ember-01" -> emberRows
         "keyx" -> keyxRows
+        TP35_PRO -> tp35Rows
         "micro", "echo-a" -> listOf(readOnlyMic)
         else -> emptyList()
     }
@@ -227,7 +245,14 @@ object WalkPlaySettingsCodec {
                 else listOf(balanceFrame(RIGHT, maxOf(-value, 0)), balanceFrame(LEFT, maxOf(value, 0)))
             DRE -> listOf(WalkPlay.report(WalkPlay.WRITE, CMD_DRE, 0x01, 1 - value))
             VOLUME -> listOf(WalkPlay.report(WalkPlay.WRITE, CMD_VOLUME, 0x01, value))
-            MIC -> listOf(if (isMaxMic(s)) maxMicReport(value) else WalkPlay.report(WalkPlay.WRITE, CMD_MIC, 0x02, 0x80, value and 0xFF))
+            MIC -> listOf(when {
+                (s.read as? RowRead.WalkPlayGet)?.decode.let { it === octaveMicDecode || it === tp35MicDecode } -> {
+                    val raw = value * 384
+                    WalkPlay.report(WalkPlay.WRITE, CMD_MIC, 2, raw and 255, (raw shr 8) and 255)
+                }
+                isMaxMic(s) -> maxMicReport(value)
+                else -> WalkPlay.report(WalkPlay.WRITE, CMD_MIC, 0x02, 0x80, value and 0xFF)
+            })
             else -> throw IllegalArgumentException("${s.label} has no write")
         }
     }

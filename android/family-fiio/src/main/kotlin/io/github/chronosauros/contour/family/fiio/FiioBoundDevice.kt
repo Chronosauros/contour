@@ -53,9 +53,11 @@ class FiioBoundDevice internal constructor(
 
 private enum class Model(
     val key: String, val displayName: String, val product: String, val pid: Int, val alternate: Int?,
-    val users: IntRange, val bypass: Int, val gap: Int, val probe: Int?,
+    val users: Iterable<Int>, val bypass: Int, val gap: Int, val probe: Int?,
     val settings: String = "",
 ) {
+    KA17("fiio-ka17", "FiiO KA17", "FIIO KA17", 0x0093, null, setOf(4, 8, 9), 10, 40, null,
+        "volume volume-steps volume-limit balance filter gain buttons brightness screen-off rotation language"),
     KA15("fiio-ka15", "FiiO KA15", "FIIO KA15", 0x104, 0x103, 7..9, 10, 0, 200,
         "volume volume-steps balance filter output dre uac brightness screen-off rotation language"),
     K13("fiio-k13-r2r", "FiiO K13 R2R", "FIIO K13 R2R", 0x120, null, 160..169, 240, 300, null),
@@ -72,8 +74,12 @@ private enum class Model(
 
     val snow get() = this in setOf(MELODY, TINY, JIEZI)
     val vid get() = if (this == RETRO) 0x0a12 else 0x2972
-    val byName get() = this in setOf(JA11, JIEZI, RETRO, AIR)
-    val report get() = if (this == JA11) 2 else 7
+    val byName get() = this in setOf(JA11, JIEZI, RETRO, AIR, KA17)
+    val report get() = when (this) {
+        KA17 -> 1
+        JA11 -> 2
+        else -> 7
+    }
 }
 
 private val codes = mapOf(FilterType.PEAK to 0, FilterType.LOW_SHELF to 1, FilterType.HIGH_SHELF to 2,
@@ -100,6 +106,7 @@ internal fun bindFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
     val m = requireNotNull(Model.entries.singleOrNull { it.key == id })
     require(name == m.displayName)
     val ka = m == Model.KA15
+    val ka17 = m == Model.KA17
     val ja = m == Model.JA11
     val retro = m == Model.RETRO
     val air = m == Model.AIR
@@ -121,7 +128,12 @@ internal fun bindFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
     require(driver["reportId"] == JsonPrimitive(m.report) && driver["saveCommand"] == JsonPrimitive(0x19))
     require(driver["snowskyExchange"] == JsonPrimitive(m.snow) && driver["disconnectOnSave"] == JsonPrimitive(ja))
     require((driver["bypassPreampAnswersAsCount"] ?: JsonPrimitive(false)) == JsonPrimitive(retro))
-    require(listOf("peakingGainCompensation", "shelfAlphaCompensation").all { driver[it] == JsonPrimitive(false) })
+    require(driver["peakingGainCompensation"] == JsonPrimitive(ka17))
+    require(driver["shelfAlphaCompensation"] == JsonPrimitive(false))
+    if (ka17) {
+        require(slots.stock == setOf(0, 1, 2, 3, 5, 6, 7))
+        require(driver["outputReportBytesWithId"]?.jsonObject?.get("value") == JsonPrimitive(33))
+    }
     require(driver["hardwareVerified"] == JsonPrimitive(true))
     require(slots.user == m.users.toSet() && slots.bypass == setOf(m.bypass))
     require(slots.namesMode == when {
@@ -159,7 +171,7 @@ internal fun bindFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
         minGainDb = stored.gainDb.value.min, maxGainDb = stored.gainDb.value.max,
         minQ = stored.q.value.min, maxQ = stored.q.value.max, saveCommand = 0x19,
         userSlots = users, declaredWritableSlots = users, stockSlots = slots.stock, slotLabels = labels,
-        bypassSlot = m.bypass, disconnectOnSave = ja, peakingGainCompensation = false, shelfAlphaCompensation = false,
+        bypassSlot = m.bypass, disconnectOnSave = ja, peakingGainCompensation = ka17, shelfAlphaCompensation = false,
         sourceUrl = "", constraintsUrl = "", constraintsRef = "", upstreamExperimental = false,
         bestGuessProductName = false, shelfForm = peq.acoustic.shelfForm?.value ?: ShelfForm.Q,
         curveRateHz = peq.acoustic.curveRateHz?.value ?: Dsp.FS,
@@ -169,17 +181,18 @@ internal fun bindFiio(record: DeviceRecord): FiioBoundDevice = with(record) {
         writeGapMs = timing.minWriteGapMs, afterSaveMs = timing.afterSaveMs, checksumFrames = ka,
         preampSettleMs = when { m == Model.K13 -> 700; ka -> 200; else -> 0 },
         needsAudioStream = ka || air, userSlotNames = slots.namesMode == NamesMode.DEVICE,
-        userSlotPicker = m.snow || retro || m == Model.K13,
+        userSlotPicker = ka17 || m.snow || retro || m == Model.K13,
         shelfQScale = if (ka || m.snow) sqrt(2.0) else 1.0, peakQScale = if (m == Model.K13) sqrt(2.0) else 1.0,
-        preampOffsetDb = when { ka || ja || melody -> 12.0; air -> 6.0; else -> 0.0 }, preampWholeDb = requireNotNull(stored.preampWholeDb).value,
+        preampOffsetDb = when { ka || ja || melody -> 12.0; air -> 6.0; ka17 -> 3.5; else -> 0.0 }, preampWholeDb = requireNotNull(stored.preampWholeDb).value,
         hardwareVerified = true, snowskyExchange = m.snow, bypassPreampAnswersAsCount = retro,
         shortName = shortName, nameBySlotId = m.snow, nameLength = if (m.snow) 8 else 7,
         // Melody describes a possible re-enumeration, but UAC SET is unproven.
         // Only a writable setting gets the reconnecting SET capability in v2.
         settings = DacSettings.forModel(settings.map {
             SettingPlacement(it.id, null, 0, it.storedWritable.value, it.storedWritable.value && it.reconnectsAfterWrite)
-        }),
+        }, ka17 = ka17),
         probeGapMs = m.probe, info = DacSettings.infoFor(when {
+            ka17 -> emptyList()
             ja -> listOf("rate", "fw2")
             m == Model.JIEZI -> listOf("rate")
             air -> listOf("fw")

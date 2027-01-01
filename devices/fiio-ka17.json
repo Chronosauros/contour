@@ -1,0 +1,457 @@
+{
+  "id": "fiio-ka17",
+  "name": "FiiO KA17",
+  "vendor": "FiiO",
+  "family": "fiio",
+  "stage": "stable",
+  "addedAt": "2026-12-30",
+  "transports": [
+    {
+      "kind": "usb-hid",
+      "stage": "stable",
+      "readOnly": false,
+      "usb": {
+        "vid": 10610,
+        "pid": 147,
+        "productName": "FIIO KA17",
+        "matchByName": true,
+        "readOnly": false
+      }
+    }
+  ],
+  "driver": {
+    "reportId": 1,
+    "outputReportBytesWithId": {
+      "value": 33,
+      "origin": "readback",
+      "evidence": "KA17 USB read, 2026-12-30-fiio-ka17, raw-9BnLFS."
+    },
+    "saveCommand": 25,
+    "snowskyExchange": false,
+    "disconnectOnSave": false,
+    "peakingGainCompensation": true,
+    "shelfAlphaCompensation": false,
+    "hardwareVerified": true
+  },
+  "slots": {
+    "user": [
+      4,
+      8,
+      9
+    ],
+    "stock": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      6,
+      7
+    ],
+    "bypass": 10,
+    "labels": {
+      "0": "Jazz",
+      "1": "Pop",
+      "2": "Rock",
+      "3": "Dance",
+      "4": "USER1",
+      "5": "R&B",
+      "6": "Classic",
+      "7": "Hip-hop",
+      "8": "USER2",
+      "9": "USER3",
+      "10": "BYPASS"
+    },
+    "namesMode": "none"
+  },
+  "ab": {
+    "ramWrite": "unknown",
+    "mode": "none"
+  },
+  "timing": {
+    "minWriteGapMs": 40,
+    "afterSaveMs": 800,
+    "returnWithinMs": 0
+  },
+  "persistence": {
+    "writeMode": "explicit_save"
+  },
+  "peqModel": {
+    "stored": {
+      "bands": {
+        "value": 10,
+        "origin": "readback",
+        "evidence": "KA17 USB read, 2026-12-30-fiio-ka17, raw-9BnLFS."
+      },
+      "freqHz": {
+        "value": {
+          "min": 20,
+          "max": 20000
+        },
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. law1.log, edges at 20 and 20000 Hz."
+      },
+      "gainDb": {
+        "value": {
+          "min": -12,
+          "max": 12,
+          "step": 0.1
+        },
+        "origin": "vendor",
+        "evidence": "FiiO Control Android 4.6.2, product 108."
+      },
+      "q": {
+        "value": {
+          "min": 0.1,
+          "max": 10
+        },
+        "origin": "measured",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. law1.log, edges. limits.log, 16 kHz peak at +12 dB plays Q 10 with register 19.95."
+      },
+      "types": {
+        "value": [
+          "PEAK",
+          "LOW_SHELF",
+          "HIGH_SHELF",
+          "BAND_PASS",
+          "LOW_PASS",
+          "HIGH_PASS",
+          "ALL_PASS"
+        ],
+        "origin": "vendor",
+        "evidence": "FiiO Control Android 4.6.2, product 108."
+      },
+      "preamp": {
+        "value": {
+          "min": -16.3,
+          "max": 8.5,
+          "step": 0.1
+        },
+        "origin": "measured",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. law1.log and limits.log. USER loses 3.48 dB. Register -12.8 to +12 dB. A readback of -30 plays -4.4 dB."
+      },
+      "preampWholeDb": {
+        "value": false,
+        "origin": "measured",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. limits.log, register 3.5 dB plays 3.50 dB above USER flat."
+      }
+    },
+    "acoustic": {
+      "dspExecution": {
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. law1.log at 48 kHz. PK Q divided by 10^(abs(gain)/40). Shelves use register Q. High shelf fit at 48 kHz within 0.09 dB."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. law1.log at 48 kHz. PK Q divided by 10^(abs(gain)/40). Shelves use register Q. High shelf fit at 48 kHz within 0.09 dB."
+      },
+      "designRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. law1.log at 48 kHz. PK Q divided by 10^(abs(gain)/40). Shelves use register Q. High shelf fit at 48 kHz within 0.09 dB."
+      },
+      "curveRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. law1.log at 48 kHz. PK Q divided by 10^(abs(gain)/40). Shelves use register Q. High shelf fit at 48 kHz within 0.09 dB."
+      },
+      "preampInFront": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. limits.log. At -1 dBFS the 1 kHz peak at +12 dB with -12 dB preamp gave the same output and harmonics as flat within 0.001 dB."
+      }
+    },
+    "wireEncoding": {
+      "format": "FiiO HID report 1, integer Hz, gain and preamp x10, Q x100",
+      "shelfQScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. law1.log. At Q 1 the measured low and high shelf Q factors were 1.0008 and 1.0001."
+      },
+      "preampScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. limits.log. The register changes of -12.8 and +3.5 dB gave -12.80 and +3.50 dB relative to USER flat."
+      }
+    },
+    "appPolicy": [],
+    "unknown": []
+  },
+  "settingsModel": [
+    {
+      "id": "volume",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. controls.log, SET, GET and restoration of volume."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "volume-steps",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. controls.log, SET, GET and restoration of volume-steps."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "volume-limit",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. controls.log, SET, GET and restoration of volume-limit."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "balance",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. balance.json and phone-balance.json. Right attenuation comes first. After reconnect only centre has a reliable sign until a verified write."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "filter",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. controls.log, SET, GET and restoration of filter."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "gain",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. controls.log, SET, GET and restoration of gain."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "buttons",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. controls.log, SET, GET and restoration of buttons."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "brightness",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. controls.log, SET, GET and restoration of brightness."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "screen-off",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. controls.log, SET, GET and restoration of screen-off."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "rotation",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. controls.log, SET, GET and restoration of rotation."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "language",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. controls.log, SET, GET and restoration of language."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ],
+  "tested": {
+    "hardwareProofs": [
+      "KA17 USB read, 2026-12-30-fiio-ka17, raw-9BnLFS.",
+      "2026-12-30-fiio-ka17, law1.log and limits.log, both channels at 48 kHz. controls.log, eleven settings written, read and restored.",
+      "2026-12-30-fiio-ka17, phone-evidence.json, heard.json, phone-balance-after.json. Nothing Phone at 48 kHz on build 0466142d."
+    ],
+    "date": "2026-12-30",
+    "firmware": "2.25",
+    "runs": [
+      "2026-12-30-fiio-ka17"
+    ],
+    "contour": "Run 2026-12-30-fiio-ka17, firmware 2.25, USB 2.0, 3.5 mm output. The Mac bench used Contour's FiiO session at d8e0ba4d. The Nothing Phone used 0466142d with the KA17 balance correction.",
+    "rangesAccepted": {
+      "result": "pass",
+      "note": "USER slots 4, 8 and 9 selected. Ten bands, seven filter types, 20 Hz to 20 kHz, gain ±12 dB and Q 0.10 to 10. The reliable preamp range relative to bypass is −16.3 to +8.5 dB. A register value of −30 dB read back correctly but played at −4.4 dB."
+    },
+    "acoustic": {
+      "result": "pass",
+      "note": "Mac at 48 kHz, 21/21 curves. Maximum error 0.259 dB, worst RMS 0.028 dB. With 3.5 dB compensation, flat was 0.02 dB above bypass. Hardware mute reduced the worst burst when moving all bands from 21.81 to 2.44 dB. At 44.1 kHz 2/4 curves matched the 48 kHz graph, at 96 kHz 1/4. The largest errors were 6.60 and 12.04 dB near 19.3 kHz. All eight recordings match filters calculated for the actual stream rate within 0.20 dB (rate-fit.json). Nothing Phone, 21/21 verified within 0.384 dB, worst RMS 0.084 dB. The high-boost shelf ran separately at −21 dBFS and the other 20 at −14 dBFS. Both levels passed their own flat reference checks. HOLD TO SEND matched within 0.085 dB."
+    },
+    "settings": {
+      "result": "pass",
+      "note": "Mac, 41 values across eleven settings. Confirmed by readback. With volume at 45/60, balance ±6 attenuated opposite channels by 3 dB. At 60/60 the balance readback changed without any measured attenuation (balance.json). On the phone, three steps left attenuated the right channel by 1.50 dB and vice versa. A cold read reversed the reported sign with the same channel still attenuated. The corrected app withholds an unconfirmed side after connection. USER1, USER2 and USER3 displayed their measured preamps of −2.8, −3.3 and −3.8 dB."
+    },
+    "beyondVendor": "Contour expands Q from 0.25–8 to 0.10–10 and compensates the 3.5 dB loss of a flat USER profile. Start at a low volume. Use the device menu for bypass, USB mode and factory reset.",
+    "persistence": {
+      "result": "pass",
+      "note": "Pixel 9 Pro, firmware 2.25, build 0466142d, run 2026-12-30-fiio-ka17, pixel-1798653927568812000/facts.json. After a send stopped at band four, USER1 retained four new bands, six old bands, a preamp of −16.3 dB and volume zero across a USB disconnect. After restoring volume to 16/60, three complete sends of different profiles each survived a disconnect. All ten bands, preamp, slot and eleven settings matched exactly. A separate ten-band profile with a −6 dB preamp survived power loss and played as drawn at 48 kHz on both channels. The largest error across 120 tones was 0.043 dB and RMS was 0.0068 dB (cold-phone.json). A/B is disabled because no RAM-only write is known."
+    }
+  },
+  "usbMetadata": {
+    "hidInterface": 3,
+    "recognisedBy": "find",
+    "listOrder": 44,
+    "notes": [
+      "USB 2.0 with EQ available on firmware 2.25. Require HID report 1."
+    ]
+  },
+  "peqMetadata": {
+    "value": {
+      "fixedBandCount": true,
+      "types": {
+        "PEAK": 0,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 2,
+        "BAND_PASS": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5,
+        "ALL_PASS": 6
+      },
+      "shelfQScale": 1,
+      "shelfForm": "q",
+      "peakQScale": 1,
+      "emulation": null
+    },
+    "origin": "measured",
+    "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. law1.log, ten indexed filters and seven shapes."
+  },
+  "preampMetadata": {
+    "value": {
+      "present": true,
+      "editable": true,
+      "step": 0.1,
+      "registerOffsetDb": 3.5
+    },
+    "origin": "measured",
+    "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. law1.log, BYPASS is 3.48 dB louder than USER."
+  },
+  "timingMetadata": {
+    "value": {
+      "consumeEchoes": false,
+      "checksum": false,
+      "needsAudioStream": false,
+      "probeGapMs": null
+    },
+    "origin": "measured",
+    "evidence": "KA17 2.25, 2026-12-30-fiio-ka17. ka-hid.log and limits.log, plain reports, 40 ms spacing and read-back."
+  },
+  "presentation": {
+    "soundbloomsSlug": "fiio-ka17",
+    "placements": [
+      {
+        "id": "volume",
+        "section": "SOUND",
+        "group": 0
+      },
+      {
+        "id": "volume-steps",
+        "section": null,
+        "group": 0
+      },
+      {
+        "id": "volume-limit",
+        "section": null,
+        "group": 0
+      },
+      {
+        "id": "balance",
+        "section": null,
+        "group": 0
+      },
+      {
+        "id": "filter",
+        "section": null,
+        "group": 0
+      },
+      {
+        "id": "gain",
+        "section": null,
+        "group": 0
+      },
+      {
+        "id": "buttons",
+        "section": "DEVICE",
+        "group": 1
+      },
+      {
+        "id": "brightness",
+        "section": "SCREEN",
+        "group": 2
+      },
+      {
+        "id": "screen-off",
+        "section": null,
+        "group": 2
+      },
+      {
+        "id": "rotation",
+        "section": null,
+        "group": 2
+      },
+      {
+        "id": "language",
+        "section": null,
+        "group": 2
+      }
+    ],
+    "info": [],
+    "preview": {
+      "volume": 16,
+      "volume-steps": 0,
+      "volume-limit": 60,
+      "balance": 0,
+      "filter": 0,
+      "gain": 0,
+      "buttons": 0,
+      "brightness": 5,
+      "screen-off": 30,
+      "rotation": 1,
+      "language": 1
+    }
+  }
+}

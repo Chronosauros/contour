@@ -76,8 +76,7 @@ class DeviceFitTest {
     }
 
     @Test fun `shelves on a DAC without shelves become peaks and pass the checks`() {
-        // the Octave offers PEAK only in a release; in the Beta (AddedDacs.octaveShelfEnabled) it offers shelves, so it is not the case under test there
-        for (target in listOfNotNull(TestDac.NICEHCK_OCTAVE.takeUnless { AddedDacs.octaveShelfEnabled }, TestDac.ALLEGRO_MINI)) {
+        for (target in listOf(TestDac.ALLEGRO_MINI)) {
             val caps = target.caps
             assertTrue(FilterType.LOW_SHELF !in caps.types && FilterType.PEAK in caps.types, "${caps.name} offers PEAK only here")
             if (target.readOnly) continue

@@ -16,7 +16,8 @@ internal class WalkPlayTestLink(val d: WalkPlayBoundDevice) : ReportLink {
     var filter = 1
     var missing = 0
     var drop = -1
-    private val bank = d.model.flat.map { Wire.bandWriteReport(it, 1).copyOfRange(1, 64) }.toMutableList()
+    // The TP35 Pro stands on its Custom EQ, tag 0. It is never written on another one.
+    private val bank = d.model.flat.map { Wire.bandWriteReport(it, if (d.record.id == "epz-tp35-pro") 0 else 1).copyOfRange(1, 64) }.toMutableList()
     private val volume = Array(2) { ByteArray(2) }
     override suspend fun classRequest(req: ClassRequest): Int {
         val channel = volume[req.value - 0x201]

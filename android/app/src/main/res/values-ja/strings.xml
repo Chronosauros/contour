@@ -304,6 +304,11 @@
     <string name="library_move_up">上へ移動</string>
     <string name="library_move_down">下へ移動</string>
     <string name="library_about">アプリ情報 · プライバシー · ライセンス</string>
+    <string name="library_options">オプション</string>
+    <string name="library_discord">Discord に参加</string>
+    <string name="library_patch_notes">リリースノート</string>
+    <string name="library_new">新着</string>
+    <string name="library_link_error">このリンクを開けるアプリがありません。</string>
     <string name="library_see_more">もっと見る：</string>
     <string name="library_row_new">新しいプロファイル</string>
     <string name="library_row_archived">%1$s、削除済み。タップして復元。</string>
@@ -537,6 +542,7 @@
     <string name="core_issue_tp65_preamp">Contour はまだ EPZ TP65 のプリアンプを書き込めないため、0 dB のままです。この EQ には %1$s dB が必要です。ブーストを下げるか、プリアンプを 0 dB にしてください（ブーストでクリップすることがあります）。</string>
     <string name="core_note_freedsp_mini_write">Contour が書き込むのは Custom EQ（スロット 7）のみです</string>
     <string name="core_issue_freedsp_mini_other_slot">FreeDSP Mini は %1$s（スロット %2$s）になっています。先に Moondrop アプリで Custom EQ に切り替えてください。何も書き込んでいません。</string>
+    <string name="core_issue_tp35_other_eq">TP35 Pro がカスタム EQ になっていないため、何も送信しませんでした。カスタム EQ に切り替えてから、もう一度接続してください。</string>
     <string name="core_issue_freedsp_mini_pre_gain">FreeDSP Mini がプリゲインを受け付けなかったため（書き込み %1$s dB、読み取り %2$s dB）、何も保存していません。抜いて挿し直すと、保存済みの EQ に戻ります。</string>
     <string name="core_issue_freedsp_mini_pre_gain_no_reply">FreeDSP Mini がプリゲインの読み取りに応答しなかったため、何も保存していません。抜いて挿し直すと、保存済みの EQ に戻ります。</string>
     <string name="core_issue_freedsp_mini_incomplete_read">FreeDSP Mini が一部の読み込みに応答しませんでした。何も書き込んでいません。抜いて挿し直してから、もう一度お試しください。</string>

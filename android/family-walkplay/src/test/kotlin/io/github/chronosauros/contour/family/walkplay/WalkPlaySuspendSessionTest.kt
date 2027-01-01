@@ -19,6 +19,27 @@ class WalkPlaySuspendSessionTest {
     private fun profile(db: Double = 0.0) = Profile("test", "test",
         bands = listOf(Band("a", FilterType.PEAK, 120.0, -2.0, 1.0)), preampDb = db, createdAt = 0, updatedAt = 0)
 
+    @Test fun blackPearlRewritesLegacyTrimOnceEvenWhenTheDisplayedEQIsIdentical() = run {
+        val d = bind("trn-black-pearl")
+        val link = WalkPlayTestLink(d)
+        val g = link.guard()
+        suspend fun send(): GuardedWriteOutcome {
+            val state = g.session.readState()
+            val plan = assertIs<WritePlan.Ready>(g.session.planWrite(profile(), requireNotNull(state.activeSlot), state))
+            return g.applyWrite(link.token(plan.fingerprint), 1, d.unit, link.route, "android", plan, state, g.session)
+        }
+        assertIs<GuardedWriteOutcome.Completed>(send())
+        for (old in listOf(0, -6, -7)) {
+            link.gain = old
+            assertEquals(0.0, g.session.readState().preampDb)
+            assertIs<VerificationResult.Verified>(assertIs<GuardedWriteOutcome.Completed>(send()).verification)
+            assertEquals(-8, link.gain)
+            link.sent.clear()
+            assertIs<GuardedWriteOutcome.SkippedIdentical>(send())
+            assertTrue(link.sent.isEmpty())
+        }
+    }
+
     @Test fun tp65OnlyChangedBandThenApplyAndNoPreampOrReadOnlyWrite() = run {
         val d = bind("epz-tp65")
         val link = WalkPlayTestLink(d)
@@ -69,7 +90,7 @@ class WalkPlaySuspendSessionTest {
                 assertNull(g.session.reset)
                 continue
             }
-            link.gain = -3
+            link.gain = -3 + d.model.trimReference // -3 dB of played preamp on each model
             val state = g.session.readState()
             if (d.model.id == "trn") assertEquals(0, state.settings["mic"])
             assertFailsWith<WriteRefusedException> { g.factoryClear(link.token("fake"), 1, d.unit) }
@@ -90,12 +111,36 @@ class WalkPlaySuspendSessionTest {
             assertTrue(g.restore(restore, 1, d.unit, saved).ok)
             val trn = d.model.id == "trn"
             val bands = link.sent.filter { it[1].toInt() == 9 }
-            assertEquals((0 until if (trn) 10 else 8).toList(), bands.map { it[4].toInt() })
+            assertEquals((if (trn) listOf(0, 9) else emptyList()) + (0 until if (trn) 10 else 8), bands.map { it[4].toInt() })
             assertTrue(bands.all { it[2].toInt() == if (trn) 33 else 24 })
             assertEquals(trn, link.sent.any { it[1].toInt() == 4 })
             assertEquals(state.fingerprint, g.session.readState().fingerprint)
             assertFailsWith<WriteRefusedException> { g.restore(restore, 1, d.unit, saved) }
         }
+    }
+
+    @Test fun octaveFilterNeedsQuietPlaybackAndRetainsItsFiveOptions() = run {
+        val d = bind("nicehck-octave")
+        val key = "ember-filter" // Existing record key for WalkPlay filters requiring quiet audio.
+        for (platform in listOf("web", "android")) {
+            val link = WalkPlayTestLink(d)
+            link.filter = 3
+            val g = link.guard(platform)
+            val state = g.session.readState()
+            assertEquals(2, state.settings[key])
+            suspend fun change(quiet: Boolean) =
+                g.writeSetting(link.token(WriteGuard.settingFingerprint(key, 3)), 1, d.unit, link.route, platform,
+                    key, 3, state, g.session, quietAudioConfirmed = quiet)
+            assertEquals(WriteRefusalCode.PLATFORM_BLOCKED,
+                assertFailsWith<WriteRefusedException> { change(platform == "web") }.code)
+            assertTrue(link.sent.isEmpty())
+            if (platform == "android") {
+                val write = assertIs<GuardedWriteOutcome.Completed>(change(true))
+                assertIs<VerificationResult.Verified>(write.verification)
+                assertEquals(4, link.filter)
+            }
+        }
+        assertEquals(5, WalkPlaySettingsCodec.of(d.model).single { it.quietWrite }.options.size)
     }
 
     @Test fun emberQuietAudioAndPlatformAndStereoReadback() = run {

@@ -222,6 +222,44 @@
     }
   },
   {
+    "id": "fiio-ka17",
+    "name": "FiiO KA17",
+    "url": "https://contoureq.app/devices/fiio-ka17/",
+    "soundbloomsSlug": "fiio-ka17",
+    "since": "2.0.5",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "bluetooth": false,
+      "community": [],
+      "sent": null,
+      "backed": null
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, BAND PASS, LOW PASS, HIGH PASS, ALL PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-16.3 to +8.5 dB",
+      "kept": "3 slots",
+      "dacSettings": [
+        "Volume",
+        "Volume steps",
+        "Max volume",
+        "Balance",
+        "Filter",
+        "Gain",
+        "Buttons",
+        "Brightness",
+        "Screen off",
+        "Rotation",
+        "Language"
+      ]
+    }
+  },
+  {
     "id": "snowsky-melody",
     "name": "SnowSky Melody",
     "url": "https://contoureq.app/devices/snowsky-melody/",
@@ -349,7 +387,7 @@
     "facts": {
       "bands": "10",
       "filterTypes": "PEAK, LOW SHELF, HIGH SHELF",
-      "gain": "-12 to +10 dB",
+      "gain": "-12 to +12 dB",
       "q": "0.1 to 10 (shelves up to 8)",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-30 to 0 dB, whole dB",
@@ -358,7 +396,8 @@
         "Filter",
         "Output",
         "Gain",
-        "Balance"
+        "Balance",
+        "Mic gain"
       ]
     }
   },
@@ -891,6 +930,44 @@
     }
   },
   {
+    "id": "epz-tp35-pro",
+    "name": "EPZ TP35 Pro",
+    "url": "https://contoureq.app/devices/epz-tp35-pro/",
+    "soundbloomsSlug": "epz-tp35-pro",
+    "since": "2.0.5",
+    "dongle": true,
+    "badges": {
+      "full": true,
+      "rig": true,
+      "bluetooth": false,
+      "community": [
+        {
+          "name": "Z9 turbo"
+        }
+      ],
+      "sent": null,
+      "backed": {
+        "name": "SprigOfAcacia"
+      }
+    },
+    "facts": {
+      "bands": "10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 10",
+      "frequency": "20 Hz to 20 kHz",
+      "preamp": "-30 to 0 dB, whole dB",
+      "kept": "1 EQ",
+      "dacSettings": [
+        "Filter",
+        "Output",
+        "Gain",
+        "Balance",
+        "Mic gain"
+      ]
+    }
+  },
+  {
     "id": "aful-ember-01",
     "name": "AFUL EMBER-01",
     "url": "https://contoureq.app/devices/aful-ember-01/",
@@ -929,8 +1006,8 @@
     "since": "1.9.4",
     "dongle": true,
     "badges": {
-      "full": false,
-      "rig": false,
+      "full": true,
+      "rig": true,
       "bluetooth": false,
       "community": [
         {
@@ -942,13 +1019,17 @@
     },
     "facts": {
       "bands": "10",
-      "filterTypes": "PEAK",
-      "gain": "-10 to +10 dB",
-      "q": "0.1 to 10",
+      "filterTypes": "PEAK, LOW SHELF, HIGH SHELF, LOW PASS, HIGH PASS",
+      "gain": "-12 to +12 dB",
+      "q": "0.1 to 12",
       "frequency": "20 Hz to 20 kHz",
       "preamp": "-30 to 0 dB, whole dB",
       "kept": "1 EQ",
-      "dacSettings": []
+      "dacSettings": [
+        "Filter",
+        "Balance",
+        "Mic gain"
+      ]
     }
   },
   {

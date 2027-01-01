@@ -304,6 +304,11 @@
     <string name="library_move_up">Pindahkan ke atas</string>
     <string name="library_move_down">Pindahkan ke bawah</string>
     <string name="library_about">TENTANG · PRIVASI · LISENSI</string>
+    <string name="library_options">OPSI</string>
+    <string name="library_discord">GABUNG DISCORD KAMI</string>
+    <string name="library_patch_notes">CATATAN RILIS</string>
+    <string name="library_new">BARU</string>
+    <string name="library_link_error">Tidak ada aplikasi yang bisa membuka tautan ini.</string>
     <string name="library_see_more">lihat selengkapnya:</string>
     <string name="library_row_new">Profil baru</string>
     <string name="library_row_archived">%1$s, dihapus. Ketuk untuk memulihkan.</string>
@@ -537,6 +542,7 @@
     <string name="core_issue_tp65_preamp">Contour belum dapat mengirim preamp ke EPZ TP65, jadi preamp tetap di 0 dB; EQ ini meminta %1$s dB. Kurangi boost, atau atur preamp ke 0 dB (boost bisa menyebabkan clipping).</string>
     <string name="core_note_freedsp_mini_write">Contour hanya mengirim ke Custom EQ (slot 7)</string>
     <string name="core_issue_freedsp_mini_other_slot">FreeDSP Mini sedang di %1$s (slot %2$s). Alihkan ke Custom EQ di aplikasi Moondrop terlebih dahulu. Tidak ada yang dikirim.</string>
+    <string name="core_issue_tp35_other_eq">TP35 Pro Anda belum menggunakan EQ Custom, jadi tidak ada yang dikirim. Pilih EQ Custom, lalu hubungkan kembali TP35 Pro Anda.</string>
     <string name="core_issue_freedsp_mini_pre_gain">FreeDSP Mini tidak menerima PRE GAIN (dikirim %1$s dB, terbaca %2$s dB), sehingga tidak ada yang disimpan. Cabut lalu colokkan lagi untuk kembali ke EQ yang tersimpan di dalamnya.</string>
     <string name="core_issue_freedsp_mini_pre_gain_no_reply">FreeDSP Mini tidak merespons pembacaan PRE GAIN, sehingga tidak ada yang disimpan. Cabut lalu colokkan lagi untuk kembali ke EQ yang tersimpan di dalamnya.</string>
     <string name="core_issue_freedsp_mini_incomplete_read">FreeDSP Mini tidak merespons semua pembacaan. Tidak ada yang dikirim. Cabut lalu colokkan lagi, kemudian coba lagi.</string>

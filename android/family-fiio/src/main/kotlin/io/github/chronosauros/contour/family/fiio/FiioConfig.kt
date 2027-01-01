@@ -156,7 +156,11 @@ data class FiioConfig(
     val shelfQMin: Double get() = minQ / shelfQScale
     val shelfQMax: Double get() = shelfQMaxOverride ?: (maxQ / shelfQScale)
     internal fun nativeMaxQ(type: FilterType): Double =
-        if (type.isShelf && shelfQMaxOverride != null) shelfQMaxOverride * shelfQScale else maxQ
+        when {
+            type.isShelf && shelfQMaxOverride != null -> shelfQMaxOverride * shelfQScale
+            type == FilterType.PEAK && productName == "FIIO KA17" && peakingGainCompensation -> 20.0
+            else -> maxQ
+        }
     /** Intended (acoustic) peak Q range: the register Q range divided by [peakQScale]. */
     val peakQMin: Double get() = minQ / peakQScale
     val peakQMax: Double get() = maxQ / peakQScale

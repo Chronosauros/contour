@@ -18,8 +18,12 @@ import androidx.compose.ui.unit.dp
 
 /** Opens [url] in the browser. No INTERNET permission here: the browser fetches the page; no browser installed = nothing happens. */
 internal fun openLink(context: Context, url: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    tryOpenLink(context, url)
 }
+
+/** A successful handoff to Android does not guarantee that the page loaded. */
+internal fun tryOpenLink(context: Context, url: String): Boolean =
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isSuccess
 
 /** The build-wide marker and package referrer are described in PRIVACY.md. */
 internal fun openSoundblooms(context: Context, url: String) {

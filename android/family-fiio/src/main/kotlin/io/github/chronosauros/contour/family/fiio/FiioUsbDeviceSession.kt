@@ -41,8 +41,18 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
     override suspend fun readDevice(beforeSetting: FiioSnapshot?): DacState =
         readDevice(beforeSetting) { settingValues(wire.readSettings()) }
 
-    private fun settingValues(rows: List<SettingReading>) =
-        rows.mapNotNull { row -> row.value?.let { row.id to it } }.toMap()
+    // KA17 2.25 returned the opposite sign after a power cycle with the attenuation unchanged.
+    // Only centre or a matching read after a verified write on this connection gives a known side.
+    private var verifiedBalance: Int? = null
+
+    private fun settingValues(rows: List<SettingReading>) = rows.mapNotNull { row ->
+        val value = row.value ?: return@mapNotNull null
+        if (row.id == "balance" && config.productName == "FIIO KA17" && value != verifiedBalance) {
+            verifiedBalance = null
+            if (value != 0) return@mapNotNull null
+        }
+        row.id to value
+    }.toMap()
 
     override suspend fun readPlaying(): DacState = playing {
         val unread = config.settings.isNotEmpty() || config.info.isNotEmpty()
@@ -176,7 +186,10 @@ internal class FiioUsbDeviceSession(device: FiioBoundDevice, link: ReportLink) :
             return AppliedWrite(1, VerificationPolicy.RECONNECT_THEN_VERIFY, leave)
         }
         when (val result = wire.writeSetting(id, value)) {
-            SettingWriteOutcome.Verified -> verifiedSetting(before, snapshot, id, value)
+            SettingWriteOutcome.Verified -> {
+                if (id == "balance") verifiedBalance = value
+                verifiedSetting(before, snapshot, id, value)
+            }
             is SettingWriteOutcome.Mismatch -> selected(state(FiioReadback(codec, snapshot), mapOf(id to result.read)))
             else -> selected(state(FiioReadback(codec, snapshot)))
         }

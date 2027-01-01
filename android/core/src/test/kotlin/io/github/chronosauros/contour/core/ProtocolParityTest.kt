@@ -66,10 +66,9 @@ class ProtocolParityTest {
         // 2026-11-10-crinear-protocol-max-16) since ProtocolMax.CANDIDATES_VERIFIED, and without that it goes out as the low shelf of the same curve, its boost in the preamp.
         val hs = Band("hs", FilterType.HIGH_SHELF, 8000.0, 3.0, 0.71)
         assertTrue(max.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0) is DevicePlan.Ready)
-        // A Max that could not wrap would be refused, not turned: its headroom takes the bands as set. The turned shelf is the TRN's here.
         assertTrue(max.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0, ProtocolMax.capabilities(passFilters = true, wideGain = true, wrapQ30 = false)) is DevicePlan.Rejected)
-        val turned = WalkCase.TRN.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0, WalkCase.TRN.caps.copy(wrapQ30 = false)) as DevicePlan.Ready
-        assertEquals(WalkPlay.TYPE_LSQ to -3 * 256, turned.bands[0].registers().let { it.typeCode to it.gain256 }); assertEquals(-1, turned.preampDb)
+        val turned = WalkCase.TRN.plan(listOf(hs.copy(freqHz = 4000.0)), -4.0, WalkCase.TRN.caps.copy(wrapQ30 = false))
+        assertTrue(turned is DevicePlan.Rejected)
         // Run 2026-12-24-crinear-protocol-max (steep): both steep shelves play as drawn, the unit plays the registers, so the low shelf goes out too.
         val steep = listOf(Band("hs", FilterType.HIGH_SHELF, 2560.0, -12.0, 6.0))
         assertTrue(max.plan(listOf(Band("ls", FilterType.LOW_SHELF, 320.0, -12.0, 6.0)), -6.0) is DevicePlan.Ready)

@@ -42,7 +42,7 @@ object DacWrite {
     fun checkValue(s: DacSetting, v: Int) {
         when (s.kind) {
             SettingKind.TOGGLE, SettingKind.CHOICE -> require(v in s.options.indices) { "${s.label}: $v is not an option (0..${s.options.lastIndex})" }
-            SettingKind.LEVEL -> require(v in s.min..hardMax(s)) { "${s.label}: $v is outside ${s.min}..${hardMax(s)}" }
+            SettingKind.LEVEL -> require(v in s.min..hardMax(s) && (v - s.min) % s.step == 0) { "${s.label}: $v is outside ${s.min}..${hardMax(s)}" }
             SettingKind.BALANCE -> require(v in -s.max..s.max) { "${s.label}: $v is outside -${s.max}..${s.max}" }
         }
     }
@@ -52,10 +52,13 @@ object DacWrite {
 
     /**
      * The data bytes: one byte, the option (counted from [DacSetting.wireBase]) or the level; the balance is two, (left attenuation, right attenuation) as the
-     * decoder reads them: "L n" (value -n) = `00 n`, "R n" (value n) = `n 00`, centre `00 00`.
+     * decoder reads them. KA17 has the opposite byte order. Centre is always `00 00`.
      */
     fun payload(s: DacSetting, v: Int): List<Int> = when (s.kind) {
-        SettingKind.BALANCE -> if (v < 0) listOf(0, -v) else listOf(v, 0)
+        SettingKind.BALANCE -> {
+            val first = if (s.rightChannelFirst) -v else v
+            listOf(maxOf(first, 0), maxOf(-first, 0))
+        }
         else -> listOf(v + s.wireBase)
     }
 }

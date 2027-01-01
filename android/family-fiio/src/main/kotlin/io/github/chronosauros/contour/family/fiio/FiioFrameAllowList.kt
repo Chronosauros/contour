@@ -82,7 +82,9 @@ internal fun FiioBoundDevice.settingAllowed(cmd: Int, data: List<Int>): Boolean 
     val row = config.settings.singleOrNull { it.writeCommand == cmd } ?: return false
     if (!row.writeVerified || (cmd == 0x20 && (record.id != "fiio-ka15" ||
             !row.reconnectsAfterWrite || usb.altIds.isEmpty()))) return false
-    val value = if (row.kind == SettingKind.BALANCE && data.size == 2) data[0] - data[1] else data[0] - row.wireBase
+    val value = if (row.kind == SettingKind.BALANCE && data.size == 2) {
+        if (row.rightChannelFirst) data[1] - data[0] else data[0] - data[1]
+    } else data[0] - row.wireBase
     return try {
         DacWrite.check(config, row, value) == cmd && DacWrite.payload(row, value) == data
     } catch (_: IllegalArgumentException) { false }

@@ -200,17 +200,17 @@ class ProvenTest {
         }
     }
 
-    @Test fun `the four TRN DAC Filter tab rows are released and the mics are not, so the Micro and the Echo-A have no page in a release and the Max has FILTER, WORK MODE and BALANCE`() {
+    @Test fun `TRN has its four filter tab rows and signed MIC, Micro and Echo-A stay read only`() {
         val trn = WalkPlayProfiles.trn
         val tabRows = listOf("dac-filter", "work-mode", "gain-mode", "balance")
         release {
-            assertEquals(tabRows, WalkPlaySettings.offered(trn).map { it.id })
+            assertEquals(tabRows + "mic", WalkPlaySettings.offered(trn).map { it.id })
             for (p in listOf(WalkPlayProfiles.micro, WalkPlayProfiles.echoA)) assertEquals(emptyList(), WalkPlaySettings.offered(p).map { it.id }, p.id)
             // the Max: FILTER, WORK MODE and BALANCE verified on a phone (WORK MODE kept after an unplug, run 22-phone); its MIC GAIN row (vendor parity, written with the flash save 01 01 00) verified by the Mac run 2026-11-11-crinear-protocol-max-23 (MAX_MIC_VERIFIED); it has no gain row (the unit's physical Eco / Boost switch wins after every replug)
             assertEquals(listOf("dac-filter", "work-mode", "balance", "mic"), WalkPlaySettings.offered(WalkPlayProfiles.max).map { it.id })
             assertEquals(WalkPlaySettings.offered(trn), TestDac.TRN.settings)
             assertTrue(TestDac.TRN.settings.all { it.writeVerified && it.writeEnabled })
-            assertTrue(WalkPlaySettings.of(trn).single { it.id == "mic" }.let { !it.writeVerified && !it.writeEnabled })   // the mic stays read only: hidden here
+            assertTrue(WalkPlaySettings.of(trn).single { it.id == "mic" }.let { it.writeVerified && it.writeEnabled })
             assertTrue(TestDac.MICRO.settings.isEmpty() && TestDac.ECHO_A.settings.isEmpty()); assertEquals(listOf("dac-filter", "work-mode", "balance", "mic"), TestDac.MAX.settings.map { it.id })
         }
         review {
@@ -222,8 +222,7 @@ class ProvenTest {
             assertEquals(WalkPlaySettings.offered(trn), TestDac.TRN.settings)
             val byId = TestDac.TRN.settings.associateBy { it.id }
             for (id in tabRows) assertTrue(byId.getValue(id).writeEnabled, id)
-            // the TRN ignores the mic write (runs/2026-10-21-trn-black-pearl-01 and -02 T14): the row is read only in every build
-            assertFalse(byId.getValue("mic").writeEnabled); assertEquals(null, byId.getValue("mic").writeCommand)
+            assertTrue(byId.getValue("mic").writeEnabled); assertEquals(WalkPlaySettings.CMD_MIC, byId.getValue("mic").writeCommand)
             // the Micro and the Echo-A take the mic write for some values only (RUN-MIC2, RUN-EA4 and the phone runs): the row is shown and offers no write, review build included
             for (t in listOf(TestDac.MICRO, TestDac.ECHO_A)) review {
                 val mic = t.settings.single()

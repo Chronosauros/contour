@@ -69,7 +69,7 @@ class TrnDawnPassFilterTest {
                 val plan = WalkCase.TRN.plan(profile(band)) as DevicePlan.Ready
                 val w = plan.bands.first()
                 assertEquals(code, w.typeCode); assertEquals(0.0, w.gainDb)
-                val frame = WalkCase.TRN.writeSequence(plan, 101).first().report
+                val frame = WalkCase.TRN.writeSequence(plan, 101)[3].report
                 assertEquals(WalkPlay.TRN_BAND_LEN, frame[3].toInt() and 255, "the TRN's length byte")
                 assertEquals(code, frame[34].toInt() and 255, "the type byte of the band frame")
                 // the same band through the Micro's pass path: the frame differs in the length byte alone (and the TRN's other 9 bands are its own factory flat), once the Micro's

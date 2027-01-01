@@ -1,27 +1,47 @@
 package io.github.chronosauros.contour.ui.library
 
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -34,23 +54,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.chronosauros.contour.BuildConfig
 import io.github.chronosauros.contour.R
-import io.github.chronosauros.contour.ui.Grid
 import io.github.chronosauros.contour.ui.BypassNoticeRow
 import io.github.chronosauros.contour.ui.GraphZoomRow
-import io.github.chronosauros.contour.ui.KeepZoomRow
-import io.github.chronosauros.contour.ui.NewSliderRow
-import io.github.chronosauros.contour.ui.TuneOptions
+import io.github.chronosauros.contour.ui.Grid
 import io.github.chronosauros.contour.ui.HapticsRow
+import io.github.chronosauros.contour.ui.KeepZoomRow
 import io.github.chronosauros.contour.ui.Lift
+import io.github.chronosauros.contour.ui.NewSliderRow
 import io.github.chronosauros.contour.ui.Radii
 import io.github.chronosauros.contour.ui.SoundbloomsBy
 import io.github.chronosauros.contour.ui.SoundbloomsWordmark
+import io.github.chronosauros.contour.ui.TuneOptions
 import io.github.chronosauros.contour.ui.Type
-import io.github.chronosauros.contour.ui.openSoundblooms
 import io.github.chronosauros.contour.ui.UsbAttachRow
 import io.github.chronosauros.contour.ui.kit.LocalHaptics
 import io.github.chronosauros.contour.ui.lift
+import io.github.chronosauros.contour.ui.openSoundblooms
 import io.github.chronosauros.contour.ui.pal
+import io.github.chronosauros.contour.ui.rememberOptionWidth
+import io.github.chronosauros.contour.ui.tryOpenLink
 
 /**
  * The grey raised button of the bottom and of the empty slot (owner 26.11.2026): AppButton's look (surface2, RAISED, the button type) at the size of every control
@@ -72,65 +94,74 @@ internal fun GreyButton(modifier: Modifier = Modifier, onClick: (() -> Unit)? = 
     )
 }
 
-/** REORDER PROFILES: a 64 dp row with the grey button of 48 dp in it (8 dp of air), the text in the accent colour. */
+/** Profile actions stay one tap away. Only preferences live under Options. */
 @Composable
-private fun ReorderRow(onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(ROW_H).padding(Grid.GAP)) {
-        GreyButton(Modifier.fillMaxSize().testTag("reorder_profiles"), onClick) {
-            Text(stringResource(R.string.library_reorder_profiles), style = Type.segment, color = pal.accent, maxLines = 1)
-        }
-    }
-}
-
-/** A full-width grey button row of the bottom, as REORDER PROFILES. */
-@Composable
-private fun FootButtonRow(text: String, tag: String, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(ROW_H).padding(Grid.GAP)) {
-        GreyButton(Modifier.fillMaxSize().testTag(tag), onClick) {
-            Text(text, style = Type.segment, color = pal.accent, maxLines = 1)
-        }
-    }
-}
-
-/**
- * The bottom of the Library (owner 26.11.2026): one block in the language of the profile list, [Grid.GROUP] under the lists as the EQ and DAC pages separate their groups,
- * with full-width lines between its rows - REORDER PROFILES (the same grey button as the "+" of the list), BACKUP (the whole library to one file, the same kind of row; owner 27.11.2026 -
- * its way back, RESTORE FROM BACKUP, is in NEW PROFILE under the "+"), OPEN CONTOUR with an OFF | ON well and HAPTIC FEEDBACK as a menu
- * like FILTER on the DAC page, SHOW BAND BYPASS NOTICE with an OFF | ON well, rows like those of the DAC page - then [EqPageGroup] and under it the ABOUT line.
- */
-@Composable
-internal fun LibraryBottom(optionW: Dp, onReorder: () -> Unit, onBackup: () -> Unit, onAbout: () -> Unit) {
+internal fun LibraryBottom(onReorder: () -> Unit, onBackup: () -> Unit, onAbout: () -> Unit, onExpand: () -> Unit) {
     val c = pal
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val optionW = if (expanded) rememberOptionWidth() else 0.dp
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(start = SIDE, end = SIDE, top = Grid.GROUP).lift(BLOCK, Lift.CARD).background(c.surface, BLOCK).testTag("library_foot")) {
-            ReorderRow(onReorder)
+        Column(
+            Modifier.fillMaxWidth().padding(start = SIDE, end = SIDE, top = Grid.GROUP)
+                .lift(BLOCK, Lift.CARD).background(c.surface, BLOCK).testTag("library_foot"),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(Grid.GAP).height(IntrinsicSize.Min).heightIn(min = 48.dp),
+                horizontalArrangement = Arrangement.spacedBy(Grid.GAP),
+            ) {
+                GreyButton(Modifier.weight(1f).fillMaxHeight().testTag("reorder_profiles"), onReorder) {
+                    Text(stringResource(R.string.library_reorder_profiles), style = Type.segment, color = c.text, textAlign = TextAlign.Center)
+                }
+                GreyButton(Modifier.weight(1f).fillMaxHeight().testTag("library_backup"), onBackup) {
+                    Text(stringResource(R.string.library_backup), style = Type.segment, color = c.text, textAlign = TextAlign.Center)
+                }
+            }
             FootHairline()
-            FootButtonRow(stringResource(R.string.library_backup), "library_backup", onBackup)
-            FootHairline()
-            UsbAttachRow(optionW)
-            FootHairline()
-            HapticsRow(optionW)
-            FootHairline()
-            BypassNoticeRow(optionW)
+            OptionsRow(expanded) {
+                expanded = !expanded
+                if (expanded) onExpand()
+            }
+            if (expanded) {
+                FootHairline()
+                UsbAttachRow(optionW)
+                FootHairline()
+                HapticsRow(optionW)
+                FootHairline()
+                BypassNoticeRow(optionW)
+            }
         }
-        EqPageGroup(optionW)
-        // the way to the privacy policy and the open-source notices, always visible at the foot of the library, with the version (centred, one line)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = SIDE)
-                .height(Grid.ROW)
-                .clip(BLOCK)
-                .clickable(onClick = onAbout)
-                .testTag("licences"),
-            verticalAlignment = Alignment.CenterVertically,
+        if (expanded) EqPageGroup(optionW)
+        CommunityLinks()
+        Box(
+            Modifier.fillMaxWidth().padding(horizontal = SIDE).heightIn(min = 48.dp).clip(BLOCK)
+                .clickable(role = Role.Button, onClick = onAbout).testTag("licences"),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 "${stringResource(R.string.library_about)} · ${BuildConfig.VERSION_NAME}",
-                style = Type.small, color = c.textMute, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                style = Type.small, color = c.textDim, textAlign = TextAlign.Center,
             )
         }
         SoundbloomsFoot()
+    }
+}
+
+@Composable
+private fun OptionsRow(expanded: Boolean, toggle: () -> Unit) {
+    val c = pal
+    val haptics = LocalHaptics.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Grid.ROW).clip(BLOCK)
+            .clickable(role = Role.Button) { haptics.tap(); toggle() }
+            .semantics {
+                if (expanded) collapse { toggle(); true } else expand { toggle(); true }
+            }.testTag("library_options").padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(Icons.Rounded.Tune, null, tint = c.textDim, modifier = Modifier.size(20.dp))
+        Text(stringResource(R.string.library_options), style = Type.segment, color = c.text, modifier = Modifier.weight(1f))
+        Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = c.textDim)
     }
 }
 
@@ -149,6 +180,71 @@ private fun EqPageGroup(optionW: Dp) {
         if (TuneOptions.autoZoom(LocalContext.current).value) {
             FootHairline()
             KeepZoomRow(optionW)
+        }
+    }
+}
+
+private val DiscordBlurple = Color(0xFF5865F2)
+
+/** Only a handoff to a browser clears NEW, once per app version. No network request from Contour. */
+@Composable
+private fun CommunityLinks() {
+    val c = pal
+    val context = LocalContext.current
+    val haptics = LocalHaptics.current
+    val discord = stringResource(R.string.discord_url)
+    val notes = stringResource(R.string.patch_notes_url)
+    val prefs = remember(context) { context.getSharedPreferences("ui", Context.MODE_PRIVATE) }
+    val version = BuildConfig.VERSION_NAME
+    var isNew by remember { mutableStateOf(prefs.getString("patchNotesOpened", null) != version) }
+
+    fun open(url: String): Boolean {
+        haptics.tap()
+        if (tryOpenLink(context, url)) return true
+        Toast.makeText(context, R.string.library_link_error, Toast.LENGTH_SHORT).show()
+        return false
+    }
+
+    Column(
+        Modifier.fillMaxWidth().padding(start = SIDE, end = SIDE, top = Grid.GROUP),
+        verticalArrangement = Arrangement.spacedBy(Grid.GAP),
+    ) {
+        if (discord.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = Grid.ROW).lift(BLOCK, Lift.RAISED).clip(BLOCK)
+                    .background(DiscordBlurple).clickable(role = Role.Button) { open(discord) }
+                    .testTag("library_discord").padding(horizontal = 18.dp, vertical = Grid.GAP),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            ) {
+                Icon(painterResource(R.drawable.ic_discord_white), null, tint = Color.Unspecified)
+                Text(
+                    stringResource(R.string.library_discord), style = Type.segment, color = Color.White,
+                    textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Grid.ROW).lift(BLOCK, Lift.RAISED).clip(BLOCK)
+                .background(c.surface2).clickable(role = Role.Button) {
+                    if (open(notes) && isNew) {
+                        prefs.edit().putString("patchNotesOpened", version).apply()
+                        isNew = false
+                    }
+                }.testTag("library_patch_notes").padding(horizontal = 18.dp, vertical = Grid.GAP),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        ) {
+            Text(
+                stringResource(R.string.library_patch_notes), style = Type.segment, color = c.text,
+                textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false),
+            )
+            if (isNew) {
+                Text(
+                    stringResource(R.string.library_new), style = Type.small, color = c.onAccent,
+                    modifier = Modifier.background(c.accent, RoundedCornerShape(Radii.S)).padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
         }
     }
 }

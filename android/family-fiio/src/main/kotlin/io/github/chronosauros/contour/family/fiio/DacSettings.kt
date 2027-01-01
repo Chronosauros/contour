@@ -61,6 +61,8 @@ data class DacSetting(
     val quietWrite: Boolean = false,
     /** CHOICE: the data byte the DAC uses for the first option (the Air Link's codec modes count from 1). The value everywhere else is the option index; only the decoder and [DacWrite.payload] see the byte. */
     val wireBase: Int = 0,
+    /** KA17 firmware 2.25 attenuates the right channel with the first byte (balance.json). */
+    val rightChannelFirst: Boolean = false,
 ) {
     init {
         require(id.isNotBlank() && label.isNotBlank())
@@ -190,14 +192,28 @@ object DacSettings {
         ledBrightness, ldacMode, aptxMode,
     ).associateBy { it.id }
 
+    // FiiO Control Android, product 108. The KA17 reports the timeout in seconds.
+    private val ka17Rows = listOf(
+        volume, volumeSteps,
+        volume.copy(id = "volume-limit", label = "MAX VOLUME", writeCommand = 0x01, read = get(0x01, rawByte)),
+        balanceSetting.copy(max = 6, rightChannelFirst = true,
+            read = get(0x07, { bytes -> balance(bytes)?.let { -it } }, data = 2)),
+        filter.copy(options = (1..8).map { "FILTER $it" }, shortOptions = emptyList(), read = get(0x03, choice(8))),
+        gain, buttons.copy(options = listOf("MODE A", "MODE B", "MODE C"), read = get(0x0D, choice(3))),
+        brightness.copy(min = 1, max = 5),
+        DacSetting("screen-off", "SCREEN OFF", SettingKind.LEVEL, EvidenceRank.VB, min = 5, max = 60,
+            step = 5, unit = "s", writeCommand = 0x0F, read = get(0x0F, { a -> u(a[6]).takeIf { it % 5 == 0 } })),
+        rotation, language,
+    ).associateBy { it.id }
+
     /**
      * A device's settings list from its record: each id's template with the record's section, group and write flag. Placement means
      * [DacSetting.section], [DacSetting.group] and [DacSetting.writeVerified] only (passed the write self-test on that model's real DAC:
      * SET, echo, read-back, restore, read-back - CAPTURES.md, 17.10.2026; per model, not per command - the KA15 stopped answering after a
      * FILTER write that the Melody takes). Used when binding the device record.
      */
-    fun forModel(placements: List<SettingPlacement>): List<DacSetting> = placements.map { p ->
-        val template = templates[p.id] ?: error("no DAC setting template for the id \"${p.id}\" (devices/)")
+    fun forModel(placements: List<SettingPlacement>, ka17: Boolean = false): List<DacSetting> = placements.map { p ->
+        val template = (if (ka17) ka17Rows[p.id] else templates[p.id]) ?: error("no DAC setting template for the id \"${p.id}\" (devices/)")
         // A slider whose top follows another row (the volume follows VOLUME STEPS) keeps that rule only when the model has the row: without it the top is the template's own max
         // (the JA11 has no VOLUME STEPS row and its volume is 0-60, so DacWrite.hardMax must not allow 120).
         val rule = template.maxRule?.takeIf { r -> placements.any { it.id == r.settingId } }

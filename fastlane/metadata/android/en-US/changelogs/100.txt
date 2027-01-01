@@ -1,0 +1,8 @@
+New DACs, FiiO KA17 and EPZ TP35 Pro
+Full support for NiceHCK Octave
+
+Turn the volume down, then resend your EQ on the Octave, TRN Black Pearl or a TP35 Pro you added with ADD. Volume may change. On the TP35 Pro, shelf boosts and cuts may sound different.
+
+I've reduced volume jumps during EQ sends to the Black Pearl. Its play/pause button works again.
+
+Thanks to SprigOfAcacia, Z9 turbo, Ok_Minute_4348, CardiologistOwn1199, CompetitiveAction829, jtremblant, Neku and everyone who sent reports!

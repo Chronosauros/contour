@@ -63,6 +63,8 @@ data class DacState(
     val slotReadback: ExpectedState? = null,
     /** [settings] is empty because they are still to be read, not because the DAC did not answer. */
     val settingsUnread: Boolean = false,
+    /** False when the registers rule out a profile match even if the displayed curves agree. */
+    val canMatchProfile: Boolean = true,
 ) {
     val slotInferred get() = slotReadback != null && slotReadback.slot != activeSlot?.index
 

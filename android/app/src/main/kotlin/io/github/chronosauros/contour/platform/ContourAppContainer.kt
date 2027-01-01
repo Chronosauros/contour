@@ -14,10 +14,13 @@ import io.github.chronosauros.contour.platform.bt.SystemBtRadio
 import io.github.chronosauros.contour.platform.storage.*
 import io.github.chronosauros.contour.platform.usb.AndroidUsbHost
 import io.github.chronosauros.contour.session.*
+import io.github.chronosauros.contour.usb.AttachOpen
 import io.github.chronosauros.contour.usb.TestWatch
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -101,6 +104,14 @@ internal class ContourAppContainer(
         require(opener != null || physical != null)
         // Count activities even if start() is called after the first Activity.onStart.
         activities?.let { physical?.registerActivityLifecycleCallbacks(it) }
+        // The first value is never a wait, so this also takes back a pause the last process did not live to end.
+        physical?.let { app ->
+            scope.launch {
+                hub.state.map { it is HubState.AwaitingReturn }.distinctUntilChanged().collect { away ->
+                    if (away && usb?.lastRecords == true) AttachOpen.pause(app) else AttachOpen.resume(app)
+                }
+            }
+        }
     }
 
     /** Complete migration before exposing the first endpoint snapshot. A simulated host reports in [plugged] what is attached before the app starts, as the physical ones do here. */

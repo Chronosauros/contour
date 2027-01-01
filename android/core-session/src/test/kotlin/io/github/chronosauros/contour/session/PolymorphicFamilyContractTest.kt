@@ -58,7 +58,7 @@ class PolymorphicFamilyContractTest {
             val spec = record.copy(transports = record.transports.map { if (it == route) r else it })
             val device = driver.bind(spec, enabled)
             assertEquals(spec, device.record, tag)
-            assertEquals(record.id == "nicehck-octave", device.requiresTesterWatch, tag)
+            assertEquals(false, device.requiresTesterWatch, tag)
             assertEquals(FrameClass.FORBIDDEN, driver.classifyFrame(device, WireFrame(kind, 1, byteArrayOf(1))), tag)
             return WriteGuard(driver, device, link(device), 1, unit, r, "android", r.usb)
         }

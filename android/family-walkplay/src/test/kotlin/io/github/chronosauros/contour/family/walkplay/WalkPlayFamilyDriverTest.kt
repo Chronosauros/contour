@@ -108,7 +108,7 @@ class WalkPlayFamilyDriverTest {
             val bandClass = if (key in setOf("micro", "keyx")) TEMP_RAM else WRITE_PERSISTENT
             // the KEYX plays a band without the latch: its 01 0A is the saving write's alone, so RAM mode refuses it
             d.check("010a040000ffff", if (key == "micro") TEMP_RAM else WRITE_PERSISTENT)
-            d.check(if (key == "trn") "0109210001" else "0109180001", bandClass)
+            d.check(if (key == "trn") "0109210001" else "0109180001", if (key == "nicehck-octave") FORBIDDEN else bandClass)
             d.check("010918000a", FORBIDDEN)
             for (n in 1..4) d.check("01050$n", if (key in setOf("micro", "echo-a", "trn")) RESET_FACTORY else FORBIDDEN)
             for (cmd in listOf("010500", "011700")) d.check(cmd, when (key) {
@@ -121,13 +121,13 @@ class WalkPlayFamilyDriverTest {
             write("01190102", "keyx")
             write("01320100", "space-2")
             write("0185013c", "space-2")
-            write("010400", "space-2", "trn")
-            write("0102020000", "max", "space-2", "ember-01", "keyx")
+            write("010400", "space-2", "trn", "nicehck-octave")
+            write("0102020000", "trn", "max", "space-2", "ember-01", "keyx", "nicehck-octave")
             write("01110106", "ember-01")
             write("01110107")
             write("0103020006", "micro")
             write("0103020007")
-            write("010100", "micro", "echo-a", "trn", "max", "space-2", "ember-01", "keyx")
+            write("010100", "micro", "echo-a", "trn", "max", "space-2", "ember-01", "keyx", "nicehck-octave")
             if (d.model.added) {
                 d.check("010101", WRITE_PERSISTENT)
                 d.check("01030200ff", WRITE_PERSISTENT)
@@ -169,19 +169,16 @@ class WalkPlayFamilyDriverTest {
         for (wrap in listOf(false, null)) {
             val strict = withWrap(trn, wrap)
             assertFalse(strict.model.caps.wrapQ30)
-            // Never the wrapped bytes: the same curve as a low shelf cut, 3 dB more preamp.
-            val out = assertIs<WalkPlayPlan.Ready>(plan(strict))
-            assertEquals(Wire.TYPE_LSQ, out.bands[0].typeCode)
-            assertEquals(-3.0, out.bands[0].gainDb)
-            assertEquals(-3, out.preampDb)
-            assertFalse(out.bands.any { it.wrapQ30 })
+            // Without the measured wrap permission the own-cut path cannot
+            // use the former shelf substitution. Reject before any write.
+            assertIs<WalkPlayPlan.Rejected>(plan(strict))
         }
         assertEquals(DspExecution.COEFFICIENTS, micro.peq.acoustic.dspExecution.value)
         assertFailsWith<IllegalArgumentException> { withWrap(micro, true) }
     }
 
-    @Test fun octaveSwitchDoesNotChangeOtherDevices() {
-        for (d in devices.filter { it.record.id != "nicehck-octave" }) {
+    @Test fun legacyOctaveSwitchDoesNotChangeCatalogDevices() {
+        for (d in devices) {
             val enabled = driver.bind(d.record, setOf("octave-shelf")) as WalkPlayBoundDevice
             assertEquals(d.model, enabled.model)
             assertFalse(enabled.requiresTesterWatch)

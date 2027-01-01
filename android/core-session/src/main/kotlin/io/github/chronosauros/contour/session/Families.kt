@@ -289,7 +289,8 @@ object Families {
         val shelf = if (sg != null && sq != null) ShelfLimits(sg.min, sg.max, sq.min, sq.max) else null
         val added = r.id.startsWith("user-added:")
         val captured = added || f == null || r.driver["capture"] is JsonObject
-        val name = if (added || w?.added == true) requireNotNull(usb.productName) else f?.productName ?: r.name
+        // Octave profile links use the USB product name from the original ADD entry.
+        val name = if (added || w?.added == true || w?.protocol == WalkPlayVariant.OCTAVE) requireNotNull(usb.productName) else f?.productName ?: r.name
         return DeviceCapabilities(name, if (captured) usb.vid else 0, if (captured) usb.pid else 0,
             bandCount(device), g.min, g.max, q.min, q.max, hz.min, hz.max,
             if (added) s.types.value else f?.typeCodes?.keys ?: d?.types ?: s.types.value, f?.preampWholeDb ?: s.preampWholeDb?.value ?: (w != null),

@@ -11,10 +11,11 @@
   <url><loc>https://contoureq.app/devices/fiio-ja11/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://contoureq.app/devices/fiio-jiezi/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://contoureq.app/devices/fiio-air-link/</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://contoureq.app/devices/fiio-ka17/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://contoureq.app/devices/snowsky-melody/</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://contoureq.app/devices/snowsky-tiny-a/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://contoureq.app/devices/snowsky-retro-nano/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://contoureq.app/devices/trn-black-pearl/</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://contoureq.app/devices/trn-black-pearl/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://contoureq.app/devices/kiwi-ears-allegro-mini/</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://contoureq.app/devices/kiwi-ears-ad1/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://contoureq.app/devices/kiwi-ears-ad1-pro/</loc><lastmod>2026-12-26</lastmod></url>
@@ -32,8 +33,9 @@
   <url><loc>https://contoureq.app/devices/tanchjim-space-pro-at/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://contoureq.app/devices/tanchjim-ola-ii-dsp/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://contoureq.app/devices/epz-tp65/</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://contoureq.app/devices/epz-tp35-pro/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://contoureq.app/devices/aful-ember-01/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://contoureq.app/devices/nicehck-octave/</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://contoureq.app/devices/nicehck-octave/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://contoureq.app/devices/hi-max/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://contoureq.app/devices/fosi-audio-ds3/</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://contoureq.app/devices/fosi-audio-c1/</loc><lastmod>2026-12-29</lastmod></url>
@@ -44,15 +46,13 @@
   <url><loc>https://contoureq.app/devices/simgot-eg280/</loc><lastmod>2026-12-29</lastmod></url>
   <!-- device-pages:end -->
   <!-- ordered-pages:start -->
-  <url><loc>https://contoureq.app/devices/epz-tp35-pro/</loc><lastmod>2026-12-27</lastmod></url>
-  <url><loc>https://contoureq.app/devices/fiio-ka17/</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://contoureq.app/devices/fiio-qx11/</loc><lastmod>2026-12-27</lastmod></url>
   <!-- ordered-pages:end -->
   <!-- article-pages:start -->
   <url><loc>https://contoureq.app/autoeq-to-dongle/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://contoureq.app/changelog/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://contoureq.app/changelog/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://contoureq.app/eq-in-the-dongle/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://contoureq.app/fiio-snowsky/</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://contoureq.app/fiio-snowsky/</loc><lastmod>2027-01-01</lastmod></url>
   <!-- article-pages:end -->
   <url><loc>https://contoureq.app/privacy/</loc></url>
   <url><loc>https://contoureq.app/add/</loc></url>
@@ -72,7 +72,7 @@
   <url><loc>https://contoureq.app/ja/devices/fiio-air-link/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://contoureq.app/ja/devices/snowsky-melody/</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://contoureq.app/ja/devices/snowsky-retro-nano/</loc><lastmod>2026-12-26</lastmod></url>
-  <url><loc>https://contoureq.app/ja/devices/trn-black-pearl/</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://contoureq.app/ja/devices/trn-black-pearl/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://contoureq.app/ja/devices/moondrop-dawn-pro-2/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://contoureq.app/ja/devices/moondrop-freedsp-mini/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://contoureq.app/ja/devices/aful-ember-01/</loc><lastmod>2026-12-26</lastmod></url>

@@ -18,51 +18,39 @@ class OctaveV2Test {
     private fun profile(band: Band) =
         Profile("p", "EQ", bands = listOf(band), preampDb = 0.0, createdAt = 0, updatedAt = 0)
 
-    @Test fun defaultAndReleaseKeepPeakOnly() = runNative {
-        val driver = WalkPlayFamilyDriver
-        for (device in listOf(driver.bind(record), driver.bind(record, emptySet()),
-            driver.bind(record, FeatureRegistry.enabledIds(features, ReleaseChannel.RELEASE))).map { it as WalkPlayBoundDevice }) {
-            assertFalse(device.requiresTesterWatch)
-            assertEquals(1.0, device.model.caps.shelfGainScale)
-            assertEquals(setOf(FilterType.PEAK), device.model.caps.types)
-            val session = WalkPlayTestLink(device).guard().session
-            val state = session.readState()
-            fun plan(band: Band) = session.planWrite(profile(band), requireNotNull(state.activeSlot), state)
-            assertIs<WritePlan.Ready>(plan(peak))
-            assertIs<WritePlan.Rejected>(plan(low))
-            assertIs<WritePlan.Rejected>(plan(high))
-        }
-    }
-
-    @Test fun betaAndReviewSendExactScheme18ReportsAndRequireWatch() = runNative {
-        val legacy = WalkCase.SCHEME_18_SHELVES
-        val shelves = listOf(low, high).flatMap { b -> listOf(-10.0, -5.0, 3.0).map { b.copy(gainDb = it) } }
-        for (enabled in listOf(setOf("octave-shelf"), FeatureRegistry.enabledIds(features, ReleaseChannel.BETA),
-            FeatureRegistry.enabledIds(features, ReleaseChannel.REVIEW))) {
+    @Test fun allChannelsUseTheMeasuredRegistersAndCustomDestination() = runNative {
+        for (channel in ReleaseChannel.entries) {
+            val enabled = FeatureRegistry.enabledIds(features, channel)
             val device = (WalkPlayFamilyDriver.bind(record, enabled) as WalkPlayBoundDevice).forUsb(0x3302, 0x39c3, "Octave")
-            assertTrue(device.requiresTesterWatch)
+            assertFalse(device.requiresTesterWatch)
             assertEquals(0.5, device.model.caps.shelfGainScale)
-            assertEquals(setOf(FilterType.PEAK, FilterType.LOW_SHELF, FilterType.HIGH_SHELF), device.model.caps.types)
-            // The -10 dB low shelf and the 100 Hz peak are the listening pair.
-            for (band in shelves + peak) {
-                val p = profile(band)
-                val old = assertIs<DevicePlan.Ready>(legacy.plan(p.bands, p.preampDb))
-                val expected = legacy.writeSequence(old, 1)
+            assertEquals(1.0, device.model.caps.shelfQScale)
+            for (band in listOf(peak, low, high, peak.copy(gainDb = 1.0), peak.copy(gainDb = 1.1),
+                high.copy(gainDb = 2.0), low.copy(gainDb = 2.1))) {
                 val link = WalkPlayTestLink(device)
+                // Drop the first band on one send. Its confirmation must precede the save.
+                val dropped = band == low
+                if (dropped) link.drop = 9
                 val guard = link.guard()
                 val state = guard.session.readState()
-                val plan = assertIs<WritePlan.Ready>(guard.session.planWrite(p, requireNotNull(state.activeSlot), state))
+                val plan = assertIs<WritePlan.Ready>(guard.session.planWrite(profile(band).copy(preampDb = -3.0),
+                    requireNotNull(state.activeSlot), state))
                 val outcome = guard.applyWrite(link.token(plan.fingerprint), 1, device.unit, link.route,
                     "android", plan, state, guard.session)
                 val back = assertIs<VerificationResult.Verified>(assertIs<GuardedWriteOutcome.Completed>(outcome).verification)
-                assertEquals(band.gainDb, back.state.bands.first().gainDb)
-                assertEquals(13, link.sent.size)
-                assertEquals(expected.size, link.sent.size)
-                for ((i, step) in expected.withIndex()) {
-                    assertContentEquals(step.report, byteArrayOf(75) + link.sent[i], "$band report $i")
-                }
-                val gain256 = WalkPlay.parseBand(byteArrayOf(75) + link.sent.first()).registers.gain256
-                assertEquals((band.gainDb * if (band.type.isShelf) 128 else 256).toInt(), gain256)
+                assertEquals(-3.0, back.state.preampDb)
+                assertEquals(band.gainDb, back.state.bands.first().gainDb, 0.004)
+                val rows = link.sent.filter { it[1].toInt() == 9 }
+                assertEquals(if (dropped) 11 else 10, rows.size)
+                if (dropped) assertContentEquals(rows[0], rows[1])
+                val reg = WalkPlay.parseBand(byteArrayOf(75) + rows.first()).registers
+                assertEquals(band.gainDb * (if (band.type.isShelf) 128 else 256), reg.gain256.toDouble(), 0.5)
+                assertEquals(band.q * 256, reg.q256.toDouble(), 0.5)
+                assertTrue(rows.all { it[2].toInt() == 33 && it[35].toInt() == 32 &&
+                    it[34].toInt() == (if (reg.gain256 > 256) 2 else -3) })
+                assertEquals(-80, link.sent.first()[4].toInt())
+                assertEquals(listOf(3) + List(rows.size) { 9 } + listOf(3, 10, 1, 4), link.sent.map { it[1].toInt() })
+                assertEquals(0, link.gain)
             }
         }
     }

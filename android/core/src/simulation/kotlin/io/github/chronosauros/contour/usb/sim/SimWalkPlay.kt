@@ -22,7 +22,9 @@ class SimWalkPlay(device: BoundDevice, peakOnly: Boolean = false) : NativePort {
     override val deviceKey = "simulated:${device.record.name}"
     private val bandFrames = HashMap<Int, ByteArray>()
     private val trn = device.record.id == "trn-black-pearl"
-    private var slot = if (trn) 0 else 101
+    private val octave = device.record.id == "nicehck-octave"
+    private val tp35 = device.record.id == "epz-tp35-pro"
+    private var slot = when { trn || tp35 -> 0; octave -> 32; else -> 101 }
     private var preamp = 0
     /** The KEYX's preamp register as it last went into its filters: by a write of band 1, of band 8 with a boost, and at power-up. */
     var taken = 0
@@ -60,7 +62,7 @@ class SimWalkPlay(device: BoundDevice, peakOnly: Boolean = false) : NativePort {
             Band("d2", FilterType.PEAK, 1000.0, -3.0, 1.5),
             Band("d3", if (peakOnly) FilterType.PEAK else FilterType.HIGH_SHELF, 8000.0, 2.0, 0.7)), preampDb = -3.0, createdAt = 0, updatedAt = 0)
         val (gainDb, frames) = device.initialBank(demo, slot, lenByte)
-        preamp = gainDb
+        preamp = if (tp35) gainDb - 1 else gainDb
         frames.forEachIndexed { i, frame -> bandFrames[i] = frame }
         if (trn) { filter = 1; work = 0; gain = 1 }
         save()
@@ -102,12 +104,12 @@ class SimWalkPlay(device: BoundDevice, peakOnly: Boolean = false) : NativePort {
         val reply = when (b[2].toInt() and 0xFF) {
             WalkPlay.CMD_VERSION -> report("4b 80 0c 00").also { "0.6".toByteArray().copyInto(it, 4) }
             WalkPlay.CMD_GLOBAL_GAIN -> report("4b 80 03 02 00").also { it[5] = preamp.toByte() }
-            WalkPlay.CMD_PEQ -> bandFrames[b[5].toInt() and 0xFF]?.copyOf()?.also { it[36] = slot.toByte() } ?: silent()
-            WalkPlaySettings.CMD_MIC -> report("4b 80 02 02 00").also { it[5] = mic.toByte(); if (ember || keyx) it[4] = micLow.toByte() }
-            WalkPlaySettings.CMD_DAC_FILTER -> if (trn || ember || keyx) report("4b 80 11 01 00").also { it[4] = (filter + 1).toByte() } else silent()
-            WalkPlaySettings.CMD_WORK_MODE -> if (trn || keyx) report("4b 80 1d 01 00").also { it[4] = work.toByte() } else silent()
-            WalkPlaySettings.CMD_GAIN_MODE -> if (trn || keyx) report("4b 80 19 01 00").also { it[4] = gain.toByte() } else silent()
-            WalkPlaySettings.CMD_BALANCE -> if (trn || ember || keyx) report("4b 80 16 02 00 00 00").also { it[4] = b[4]; it[6] = (if (b[4].toInt() == 0) balanceR0 else balanceR1).toByte() } else silent()
+            WalkPlay.CMD_PEQ -> bandFrames[b[5].toInt() and 0xFF]?.copyOf()?.also { if (!octave) it[36] = slot.toByte() } ?: silent()
+            WalkPlaySettings.CMD_MIC -> report("4b 80 02 02 00").also { it[5] = mic.toByte(); if (ember || keyx || octave || tp35) it[4] = micLow.toByte() }
+            WalkPlaySettings.CMD_DAC_FILTER -> if (trn || ember || keyx || octave || tp35) report("4b 80 11 01 00").also { it[4] = (filter + 1).toByte() } else silent()
+            WalkPlaySettings.CMD_WORK_MODE -> if (trn || keyx || tp35) report("4b 80 1d 01 00").also { it[4] = work.toByte() } else silent()
+            WalkPlaySettings.CMD_GAIN_MODE -> if (trn || keyx || tp35) report("4b 80 19 01 00").also { it[4] = gain.toByte() } else silent()
+            WalkPlaySettings.CMD_BALANCE -> if (trn || ember || keyx || octave || tp35) report("4b 80 16 02 00 00 00").also { it[4] = b[4]; it[6] = (if (b[4].toInt() == 0) balanceR0 else balanceR1).toByte() } else silent()
             else -> silent()
         }
         val back = reply.copyOfRange(1, reply.size)

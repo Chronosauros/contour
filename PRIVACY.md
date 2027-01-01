@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 22 December 2026
+Last updated: 1 January 2027
 
 Contour is an offline Android app. It has no network access. You decide when to share a profile or a report.
 
@@ -30,7 +30,8 @@ Contour is an offline Android app. It has no network access. You decide when to 
   bands, the report and the last EQ you send to it before unplugging, with each newer send replacing the earlier one
   until the DAC is unplugged. It needs them to work with the DAC and to check if the EQ stayed after unplugging. All
   of this is kept in the app's private storage on your phone. REMOVE FROM CONTOUR deletes it, and so does uninstalling
-  the app.
+  the app. When Contour adds official support for your DAC, it removes the test entry and its report from
+  your phone the next time it loads the list. Your library profiles stay on your phone.
 - **DAC factory reset.** Before a factory reset, Contour saves a copy of the DAC's USER slots, their names and its
   settings as a text file in the app's private storage, so it can write them back afterwards. Uninstalling the app
   deletes it.
@@ -77,15 +78,17 @@ Contour is an offline Android app. It has no network access. You decide when to 
     build for your DAC, is e-mailed to that address through the Brevo e-mail service. The contact is deleted
     once the DAC is added or whenever you ask (reply STOP, email privacy@contoureq.app or open an issue in
     `Chronosauros/contour`).
-- **Links to soundblooms.com.** The About screen and the foot of the Library link to soundblooms.com, the developer's own website
-  about audio gear, and the DAC page of a supported DAC links to that DAC's page there. A tap opens the page in your browser
-  and tells the site only that the visit comes from Contour: `?ref=contour-app` at the end of the address, and the app's
-  package name (for example `android-app://io.github.chronosauros.contour`) as the referrer your browser may pass on. Both
-  are the same for everyone who taps and carry nothing about you, your phone or your DAC; they only let soundblooms.com
-  count how many visits come from the app. soundblooms.com counts anonymous visits with Vercel Web Analytics, without
-  cookies; its own policy is at soundblooms.com/privacy.
-- **This website.** contoureq.app counts anonymous visits and clicks on the download and Discord links with Vercel Web
-  Analytics, without cookies. According to Vercel, a visitor is identified only by a hash created from the request,
-  which is discarded after 24 hours, and the counts are not tied to any individual or IP address.
+- **Links to soundblooms.com.** About and the bottom of the Library link to the developer's audio website.
+  A link on the DAC screen opens the page for that model. The address identifies the model whose page you open.
+  The source marker `?ref=contour-app` and the app package name that your browser may send as a referrer
+  tell the site that the visit came from Contour. Neither contains a personal identifier.
+  soundblooms.com counts anonymous visits without cookies. Its privacy policy is at soundblooms.com/privacy.
+  The Discord button at the foot of the Library (absent in the Chinese edition) opens
+  soundblooms.com/discord/contour-app, which redirects you to the Discord invite. The address is the same
+  for everyone. The site counts how often it was opened.
+- **Patch notes and website analytics.** PATCH NOTES opens https://contoureq.app/changelog/ in your browser.
+  The website uses Vercel Web Analytics and PostHog to count visits and see which pages and links people use.
+  See https://contoureq.app/privacy/ for the data collected and how long it is kept.
+  The Android app itself has no analytics.
 
 Questions or requests to delete a private contact: email privacy@contoureq.app or open an issue at https://github.com/Chronosauros/contour/issues.

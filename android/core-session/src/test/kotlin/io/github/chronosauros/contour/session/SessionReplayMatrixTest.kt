@@ -45,7 +45,7 @@ class SessionReplayMatrixTest {
     @Test fun micro() = runTest { replay("crinear-protocol-micro", 13) }
     @Test fun max() = runTest { replay("crinear-protocol-max", 16) }
     @Test fun echo() = runTest { replay("moondrop-echo-a", 13) }
-    @Test fun pearl() = runTest { replay("trn-black-pearl", 14) }
+    @Test fun pearl() = runTest { replay("trn-black-pearl", 17) }
     @Test fun ka15() = runTest { replay("fiio-ka15", 13) }
     @Test fun ja11() = runTest { replay("fiio-ja11", 8) }
     @Test fun jiezi() = runTest { replay("fiio-jiezi", 14) }

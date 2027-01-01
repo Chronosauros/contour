@@ -1,0 +1,8 @@
+FiiO KA17 と EPZ TP35 Pro に新たに対応
+NiceHCK Octave に完全対応
+
+Octave、TRN Black Pearl、または「追加」で登録した TP35 Pro をお使いの方は、更新後に音量を下げてから、EQ をもう一度書き込んでください。音量が変わることがあります。TP35 Pro ではシェルフフィルターの効き方が、ブースト時もカット時も変わることがあります。
+
+Black Pearl に EQ を書き込むときの急な音量上昇を抑えました。Contour に接続中も、本体の再生・一時停止ボタンがまた使えるようになりました。
+
+SprigOfAcacia さん、Z9 turbo さん、Ok_Minute_4348 さん、CardiologistOwn1199 さん、CompetitiveAction829 さん、jtremblant さん、Neku さん、そしてご報告くださった皆さん、ありがとうございます！

@@ -153,7 +153,7 @@ class ChannelParityTest {
             "kt-text-read" to (0x34..0x3f).toList().toString(),
             "kt-type8-read" to "PEAK",
             "kt3016" to "(55, 56) 24000/ASSUMED",
-            "octave-shelf" to "HIGH_SHELF,LOW_SHELF,PEAK test=true litz=PEAK",
+            "octave-shelf" to "HIGH_SHELF,LOW_SHELF,PEAK test=false litz=PEAK",
             "position-read" to "WALKPLAY refused=true",
             "u3" to "24000/CHIP_NAME",
         )
@@ -163,11 +163,11 @@ class ChannelParityTest {
         assertEquals(beta.keys, ids(Stage.BETA))
         assertEquals(report.keys, ids(Stage.REPORT))
         fun enabled() = catalog.map { it.id }.filter(FeatureGates::isEnabled).toSet()
-        fun checkOctave(shelves: Boolean) {
+        fun checkOctave() {
             val target = CatalogCase.get("nicehck-octave")
             assertEquals(target, CatalogCase.resolve(0x3302, 0x39c3, "Octave"))
-            assertEquals(if (shelves) "HIGH_SHELF,LOW_SHELF,PEAK" else "PEAK", target.caps.types.names())
-            assertEquals(shelves, target.underTest)
+            assertEquals("HIGH_PASS,HIGH_SHELF,LOW_PASS,LOW_SHELF,PEAK", target.caps.types.names())
+            assertFalse(target.underTest)
         }
         val may = "moondrop-may"
         val policies = Discovery.catalog.entries.associateBy { it.id }
@@ -188,29 +188,29 @@ class ChannelParityTest {
         val (release, releaseFeatures) = Proven.asReleaseChannel(ReleaseChannel.RELEASE) {
             checkPermissions(false)
             checkMay()
-            checkOctave(shelves = false)
+            checkOctave()
             assertEquals(stable.keys, enabled())
             devices() to features()
         }
         Proven.asReleaseChannel(ReleaseChannel.BETA) {
             checkPermissions(false)
             checkMay()
-            checkOctave(shelves = true)
+            checkOctave()
             assertEquals(stable.keys + beta.keys, enabled())
             assertEquals(releaseFeatures + beta, features())
             val discovered = devices()
             assertEquals(release.keys, discovered.keys)
             // Include every alternate USB identity and the independent Bluetooth route.
-            // The Octave is a feature gate. Records that the Beta adds differ on every USB identity.
+            // Records that the Beta adds differ on every USB identity.
             val betaOnly = usbCases.filter { it.visible(ReleaseChannel.BETA) && !it.visible(ReleaseChannel.RELEASE) }
                 .flatMap { listOf(it.recordId, "${it.recordId}/${it.vendorId.toString(16)}:${it.productId.toString(16)}") }
-            assertEquals(setOf("nicehck-octave", "nicehck-octave/3302:39c3") + betaOnly,
+            assertEquals(betaOnly.toSet(),
                 release.keys.filter { release[it] != discovered[it] }.toSet())
         }
         Proven.asReleaseChannel(ReleaseChannel.REVIEW) {
             checkPermissions(true)
             checkMay()
-            checkOctave(shelves = true)
+            checkOctave()
             assertEquals(stable + beta + report, features())
             assertEquals(stable.keys + beta.keys + report.keys, enabled())
             devices()
@@ -218,7 +218,7 @@ class ChannelParityTest {
         Proven.asReleaseChannel(ReleaseChannel.RELEASE) {
             checkPermissions(false)
             checkMay()
-            checkOctave(shelves = false)
+            checkOctave()
             assertEquals(stable.keys, enabled())
             assertEquals(release, devices())
             assertEquals(releaseFeatures, features())

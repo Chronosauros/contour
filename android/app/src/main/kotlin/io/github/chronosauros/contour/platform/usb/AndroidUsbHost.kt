@@ -90,6 +90,9 @@ internal class AndroidUsbHost(
         publish(devices.map { it.endpoint })
     }
 
+    /** How long this enumeration has been on the bus, null once it has left. */
+    fun ageMs(endpoint: AttachedEndpoint) = devices.singleOrNull { it.endpoint == endpoint }?.let { SystemClock.elapsedRealtime() - it.since }
+
     fun requestPermission(endpoint: AttachedEndpoint) {
         val device = devices.singleOrNull { it.endpoint == endpoint }?.device ?: return
         if (manager.hasPermission(device)) return refresh()
@@ -101,6 +104,9 @@ internal class AndroidUsbHost(
 
     private class OpenDevice(val device: UsbDevice, val endpoint: AttachedEndpoint, val usbMode: String?)
     @Volatile private var opened: OpenDevice? = null
+    /** The DAC opened last has a microphone. Kept after it left USB. */
+    @Volatile internal var lastRecords = false
+        private set
     internal val usbMode get() = opened?.usbMode
     internal val currentDevice get() = opened?.device
     internal val endpoints get() = devices.map { it.endpoint }
@@ -140,6 +146,7 @@ internal class AndroidUsbHost(
         }
         val handle = OpenDevice(item.device, endpoint, hid.usbMode)
         opened = handle
+        lastRecords = DeviceIdentity.records(DeviceIdentity.interfacesOf(item.device))
         return object : OpenedLink {
             override val link = hid.link
             override fun onOperationFinished() = hid.onOperationFinished()

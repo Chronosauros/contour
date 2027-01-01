@@ -18,6 +18,9 @@ internal class HidLayout(
     /** How long one output report may take before the send counts as broken. */
     val outputWaitMs: Int = 1000,
 ) {
+    // Some control mailboxes (gen 1) themselves use the Consumer page.
+    // Fixed WalkPlay routes bypass descriptor parsing and can carry remote keys.
+    val shareHid = fixed || shape.consumerInputs.any { it != id }
     val output = shape.rawSize(id, Kind.OUTPUT)
     val input = inputs.maxOfOrNull { shape.rawSize(it, Kind.INPUT) } ?: 0
     val capabilities = LinkCapabilities(control == Kind.INPUT, true,

@@ -73,7 +73,7 @@ internal class FiioTestLink(val d: FiioBoundDevice) : ReportLink {
             7 -> values[cmd] ?: listOf(0, 0)
             11 -> listOf(1, 0, 0)
             else -> if (cmd == 3 && filterDelay-- > 0) listOf(0) else values[cmd]
-                ?: listOf(config.settings.firstOrNull { it.writeCommand == cmd }?.wireBase ?: 0) // a byte the row can read
+                ?: listOf(config.settings.firstOrNull { it.writeCommand == cmd }?.let { maxOf(it.min, it.wireBase) } ?: 0) // a byte the row can read
         }
         val len = if (cmd == 48) config.nameLength + 1 else data.size
         val reply = listOf(187, 11, 0, 0, cmd, len) + data + listOf(0, 238)

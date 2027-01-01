@@ -48,6 +48,18 @@
     "nameAliases": []
   },
   {
+    "id": "epz-tp35-pro",
+    "name": "EPZ TP35 Pro",
+    "family": "walkplay",
+    "status": "stable",
+    "bands": 10,
+    "vid": 13058,
+    "pid": 17382,
+    "productName": "TP35 Pro",
+    "matchByName": true,
+    "nameAliases": []
+  },
+  {
     "id": "epz-tp65",
     "name": "EPZ TP65",
     "family": "walkplay",
@@ -142,6 +154,18 @@
         "productName": "FIIO KA15"
       }
     ]
+  },
+  {
+    "id": "fiio-ka17",
+    "name": "FiiO KA17",
+    "family": "fiio",
+    "status": "stable",
+    "bands": 10,
+    "vid": 10610,
+    "pid": 147,
+    "productName": "FIIO KA17",
+    "matchByName": true,
+    "nameAliases": []
   },
   {
     "id": "fosi-audio-c1",

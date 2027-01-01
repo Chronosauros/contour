@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import io.github.chronosauros.contour.core.Proven
 import io.github.chronosauros.contour.device.ReleaseChannel
 import io.github.chronosauros.contour.device.TransportKind
@@ -36,12 +38,14 @@ import io.github.chronosauros.contour.model.Incoming
 import io.github.chronosauros.contour.model.Page
 import io.github.chronosauros.contour.model.ProfileNames
 import io.github.chronosauros.contour.model.ProfileStore
+import io.github.chronosauros.contour.platform.usb.AndroidUsbHost
 import io.github.chronosauros.contour.ui.ContourApp
 import io.github.chronosauros.contour.ui.ContourTheme
 import io.github.chronosauros.contour.ui.ReportPageChoice
 import io.github.chronosauros.contour.ui.fitDensity
 import io.github.chronosauros.contour.ui.kit.latinDigitLocales
 import io.github.chronosauros.contour.ui.sheets.Sheet
+import io.github.chronosauros.contour.usb.AttachOpen
 import io.github.chronosauros.contour.usb.ReportFileExport
 import io.github.chronosauros.contour.usb.UnknownDacs
 import io.github.chronosauros.contour.usb.UsbLog
@@ -50,6 +54,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -57,6 +62,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         private var processModel: AppModel? = null
+        /** Android's window stood on the screen 0.25 s after the DAC came back (Nothing Phone (2), Android 16). */
+        private const val SYSTEM_WINDOW_MS = 1000L
         private const val KEY_IN_ID = "incoming.id"
         private const val KEY_IN_URI = "incoming.uri"
         private const val KEY_IN_TEXT = "incoming.text"
@@ -146,7 +153,7 @@ class MainActivity : ComponentActivity() {
             val current = device
             DisposableEffect(current) {
                 val ask: (io.github.chronosauros.contour.session.AttachedEndpoint) -> Unit = { endpoint ->
-                    if (endpoint.transport == TransportKind.USB_HID) current.app.usb?.requestPermission(endpoint)
+                    if (endpoint.transport == TransportKind.USB_HID) askUsbAccess(current.app.usb, endpoint)
                     else current.app.bt?.requestPermission(endpoint) { askBluetoothPermission() }
                 }
                 current.onPermission = ask
@@ -178,6 +185,19 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * A DAC back from a save needs access again, and Android shows its own "Open Contour to handle ...?" for it, which grants the same. Asked at once, the
+     * two windows lay on top of each other. So Android goes first, and Contour asks only when nothing came: its own Activity is still in front.
+     */
+    private fun askUsbAccess(usb: AndroidUsbHost?, endpoint: io.github.chronosauros.contour.session.AttachedEndpoint) {
+        val left = SYSTEM_WINDOW_MS - (usb?.ageMs(endpoint) ?: return)
+        if (left <= 0 || !AttachOpen.answers(this)) return usb.requestPermission(endpoint)
+        lifecycleScope.launch {
+            delay(left)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) usb.requestPermission(endpoint)
         }
     }
 

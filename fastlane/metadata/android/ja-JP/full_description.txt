@@ -1,12 +1,12 @@
 <p>Contour は、EQ を保存できる USB DAC のためのパラメトリック EQ アプリです。EQ を DAC 本体に書き込むので、DAC を使って再生するどのアプリでも効きます。システムのイコライザーは使わず、バックグラウンドで動くものもありません。</p>
-<p>下の一覧にある対応 DAC が必要です。</p>
+<p>以下の DAC に対応しています。一覧にない DAC でも「追加」から動作を確認できる場合があります。</p>
 <p><b>使い方</b></p>
 <ol>
 <li>DAC をスマートフォンに挿します。</li>
 <li>プロファイルを選ぶか、自分でカーブを作ります。</li>
 <li>長押しで書き込みます。Contour は EQ を DAC に書き込み、読み戻してすべての値を確認します。</li>
 </ol>
-<p>EQ の保持が確認された DAC では、抜いた後も EQ が残り、DAC を挿したどの機器でもそのまま効きます。別のスマートフォン、ノートパソコン、PC、iPhone でも同じです。確認できた内容は、各 DAC のページに記載しています：contoureq.app/install</p>
+<p>取り外しても EQ が残る DAC なら、ほかの対応機器でも同じ EQ を使えます。機種によっては、EQ を再度オンにしたり、特定の USB モードを選んだりする必要があります。たとえば FiiO KA17 で EQ を使うには USB Audio 2.0 を選んでください。各機種の詳細は contoureq.app/install で確認できます。</p>
 <p>次の Moondrop の 2 機種では、EQ を効かせるために、挿すたびに 1 つの操作が必要です。</p>
 <ul>
 <li>Moondrop Dawn Pro 2：両方の音量ボタンを 2 秒長押しして、カスタム EQ をオンにします。</li>
@@ -15,7 +15,7 @@
 <p><b>対応 DAC（すべて開発者または所有者が実機でテスト済み）</b></p>
 <ul>
 <li>CrinEar Protocol Micro、Protocol Max</li>
-<li>FiiO KA15、K13 R2R、Air Link、JadeAudio JA11、JadeAudio JIEZI</li>
+<li>FiiO KA15、KA17、K13 R2R、Air Link、JadeAudio JA11、JadeAudio JIEZI</li>
 <li>SnowSky Melody、Tiny A、Retro Nano（Retro Nano は Bluetooth 接続にも対応）</li>
 <li>Moondrop Dawn Pro 2、Echo-A、FreeDSP Mini、Quark2</li>
 <li>Moondrop DUSK-SP、MAY、CHU II DSP（イヤホンの USB-C ケーブルに DAC を内蔵）</li>
@@ -23,7 +23,7 @@
 <li>Fosi Audio DS3、StepSense C1</li>
 <li>TRN Black Pearl</li>
 <li>Tanchjim Space 2 (Space II)、SPACE PRO、SPACE PRO AT、OLA II DSP</li>
-<li>EPZ TP65</li>
+<li>EPZ TP65、TP35 Pro</li>
 <li>AFUL EMBER-01</li>
 <li>JCally JM12、PJ3</li>
 <li>NiceHCK Octave</li>
@@ -57,7 +57,7 @@
 <li>Android 9 以降と、USB ホスト（OTG）対応のスマートフォンが必要です。</li>
 <li>スマートフォンの言語が日本語なら、アプリのボタン、表示、メッセージも日本語になります。Android 13 以降では、設定の「アプリ」で Contour を選び、「言語」から Contour の言語だけを英語、日本語、インドネシア語のいずれかに設定できます。</li>
 <li>Contour でファームウェアの更新はできません。</li>
-<li>TRN Black Pearl：先にイヤホンかヘッドホンを挿してください。挿していないと USB 機器として認識されません。</li>
+<li>TRN Black Pearl と NiceHCK Octave は、スマートフォンに接続する前にイヤホンかヘッドホンを挿してください。</li>
 </ul>
 <p>Contour は無料のオープンソースアプリ（Apache-2.0）で、Chronosaur による小さなオーディオレーベル Soundblooms の一部です。</p>
 <p>非公式アプリです。CrinEar、FiiO、JadeAudio、SnowSky、TRN、Moondrop、Kiwi Ears、Tanchjim、JCally、EPZ、AFUL、NiceHCK、TTGK Technology、Truthear、LETSHUOER、Fosi Audio、Audiocular、Kinera Celest、SIMGOT とは提携しておらず、承認も受けていません。AutoEQ、squig.link、Equalizer APO は、Contour が読み込めるプロファイル形式として名前を挙げているだけです。</p>

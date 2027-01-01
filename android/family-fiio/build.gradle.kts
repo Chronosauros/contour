@@ -19,6 +19,6 @@ dependencies {
 
 tasks.processTestResources {
     from("../../devices") {
-        include("fiio-ka15.json", "fiio-k13-r2r.json", "snowsky-melody.json", "snowsky-tiny-a.json", "fiio-ja11.json", "snowsky-retro-nano.json", "fiio-jiezi.json", "fiio-air-link.json")
+        include("fiio-ka15.json", "fiio-ka17.json", "fiio-k13-r2r.json", "snowsky-melody.json", "snowsky-tiny-a.json", "fiio-ja11.json", "snowsky-retro-nano.json", "fiio-jiezi.json", "fiio-air-link.json")
     }
 }

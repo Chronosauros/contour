@@ -119,6 +119,7 @@ object WalkPlayWire {
         val freqHz: Double,
         val gainDb: Double,
         val q: Double,
+        val offsetDb: Int = 0,
     )
 
     /** parse_filter / parseFilterPacket. */
@@ -140,6 +141,7 @@ object WalkPlayWire {
         return DeviceBand(
             registers = Registers(index, freqRaw, qRaw, gainRaw, typeCode),
             slotByte = u8(buf, 36),
+            offsetDb = buf[35].toInt(),
             biquad = buf.copyOfRange(8, 28),
             enabled = !disabled,
             type = type,
@@ -241,6 +243,23 @@ object WalkPlayWire {
         intArrayOf(f and 0xFF, f shr 8, q and 0xFF, q shr 8, g and 0xFF, g shr 8, w.typeCode, 0x00, slot, END)
             .copyInto(payload, 27)
         return report(*payload)
+    }
+
+    /** TP35 Pro 1.7. The first and last band update the automatic cut. Make even an
+     * unchanged endpoint verifiable. Byte 34 reads back but has no effect on this model.
+     * Trim -1 is the flat reference: -1 and 0 play alike at maximum volume. */
+    internal fun tp35WriteSequence(bands: List<BandWrite>, db: Int, slot: Int, mute: Int): List<Step> {
+        require(slot == 0 && db in -30..0 && bands.size == 10 && bands.indices.all { bands[it].index == it })
+        fun checked(b: BandWrite) = Step(bandWriteReport(b, slot), 30, bandReads = b.registers())
+        return buildList {
+            add(Step(preampWriteReport(mute.toDouble()), 50, preampReads = mute))
+            add(checked(standInFor(bands.first())))
+            add(checked(standInFor(bands.last())))
+            for (band in bands) add(checked(band))
+            add(Step(preampWriteReport(db - 1.0), 50, preampReads = db - 1))
+            add(Step(TP65_APPLY, 1000))
+            add(Step(report(WRITE, 1, 0), 200))
+        }
     }
 
     /** Global gain write `01 03 02 00 g`, g = round(dB) as int8. */
@@ -352,11 +371,13 @@ object WalkPlayWire {
      * proven on the owner's unit from the PC on 19.10.2026. Every band with length byte 0x21 and 25 ms after it, the
      * coefficient commit (50 ms), the preamp (50 ms), `01 01 00` (EQ flash, 200 ms), `01 04 00` (offset and preamp flash, 200 ms).
      * Not devicePEQ's commit: no `01 05`, `01 17` and no `01 01 01`. Only the TRN gets this sequence.
+     * Bands 1 and 10 get a stand-in first ([standInFor]). The unit switches its own 5 dB cut on when band 10 is written and off when band 1 is, and it loses a frame now and then. A lost
+     * band 10 or 1 that had not changed read back right, and the EQ played 5 dB too loud or too quiet until the next EQ or an unplug (dac-lab run 2026-12-31-trn-black-pearl-cut-phone, `raw.jsonl`).
      */
     fun trnWriteSequence(bands: List<BandWrite>, preampDb: Double, slot: Int): List<Step> =
-        bands.map { Step(bandWriteReport(it, slot, TRN_BAND_LEN), 25) } + listOf(
+        (listOf(bands.first(), bands.last()).map(::standInFor) + bands).map { Step(bandWriteReport(it, slot, TRN_BAND_LEN), 25, bandReads = it.registers()) } + listOf(
             Step(report(WRITE, 0x0A, 0x04, 0x00, 0x00, 0xFF, 0xFF), 50),
-            Step(preampWriteReport(preampDb), 50),
+            Step(preampWriteReport(preampDb), 50, preampReads = preampDb.toInt()),
             Step(report(WRITE, 0x01, END), 200),
             Step(report(WRITE, 0x04, END), 200),
         )

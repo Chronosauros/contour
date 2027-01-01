@@ -434,8 +434,15 @@
     <!-- Accessibility actions of a profile row: one place up or down in the library -->
     <string name="library_move_up">Move up</string>
     <string name="library_move_down">Move down</string>
-    <!-- Last row of the foot of the Library: the about, privacy and licences screen (the app version stands at the other end of the row) -->
     <string name="library_about">ABOUT · PRIVACY · LICENCES</string>
+    <string name="library_options">OPTIONS</string>
+    <string name="library_discord">JOIN OUR DISCORD</string>
+    <string name="library_patch_notes">PATCH NOTES</string>
+    <string name="library_new">NEW</string>
+    <string name="library_link_error">No app could open this link.</string>
+    <string name="patch_notes_url" translatable="false">https://contoureq.app/changelog/</string>
+    <!-- An empty URL hides the Discord action in the Chinese edition. -->
+    <string name="discord_url" translatable="false">https://soundblooms.com/discord/contour-app</string>
     <!-- The line under the Contour by soundblooms mark at the very bottom of the Library (owner 14.12.2026), then the site in the accent colour; it opens soundblooms_url -->
     <string name="library_see_more">see more:</string>
     <string name="library_see_more_site" translatable="false">www.soundblooms.com</string>
@@ -760,6 +767,7 @@
     <string name="core_note_freedsp_mini_write">Contour writes to Custom EQ (slot 7) only</string>
     <!-- Moondrop FreeDSP Mini refuses a send when the unit is on another EQ slot. %1$s = the slot\'s name as the unit calls it (Default, Bass Enhance ... kept in English), %2$s = the slot number -->
     <string name="core_issue_freedsp_mini_other_slot">The FreeDSP Mini is on %1$s (slot %2$s). Switch it to Custom EQ in the Moondrop app first. Nothing was sent.</string>
+    <string name="core_issue_tp35_other_eq">Your TP35 Pro isn\'t on Custom EQ, so nothing was sent. Switch it to Custom EQ, then connect again.</string>
     <!-- Moondrop FreeDSP Mini: the unit did not read back the PRE GAIN a send wrote, so nothing was saved. %1$s = the pre-gain sent in dB, %2$s = the pre-gain the unit reads in dB (one decimal, two when the raw value is off the 0.1 dB grid); PRE GAIN is the DAC page row -->
     <string name="core_issue_freedsp_mini_pre_gain">The FreeDSP Mini did not take PRE GAIN (sent %1$s dB, reads %2$s dB), so nothing was saved. Unplug and replug it to go back to its saved EQ.</string>
     <string name="core_issue_freedsp_mini_pre_gain_no_reply">The FreeDSP Mini did not answer the PRE GAIN read, so nothing was saved. Unplug and replug it to go back to its saved EQ.</string>

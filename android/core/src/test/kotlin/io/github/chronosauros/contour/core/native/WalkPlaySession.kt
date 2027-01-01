@@ -109,6 +109,7 @@ object WalkPlayProfiles {
         WalkCase.EPZ_TP65 -> tp65
         WalkCase.EMBER_01 -> ember01
         WalkCase.KEYX -> keyx
+        WalkCase.OCTAVE -> stable("nicehck-octave", WalkCase.OCTAVE)
         WalkCase.SCHEME_15 -> scheme15
         WalkCase.SCHEME_16 -> scheme16
         WalkCase.SCHEME_18_SHELVES -> scheme18Shelves
@@ -164,9 +165,7 @@ class WalkPlaySession(val profile: WalkPlayProfile, port: NativePort) {
     /** Frames [writePlan] puts on the wire (requests and reports), for a progress bar: the read before (the whole state on Max and TRN,
      * version and slot on Micro), every report of the write sequence, the read-back. */
     fun plannedFrames(plan: DevicePlan.Ready): Int =
-        (if (p.experimental) profile.bands + 3 else 2) + runCatching { profile.writeSequence(plan, 0).size }.getOrDefault(plan.bands.size + 8) + profile.bands + 3 +
-            // the Max's read-back of its muted register
-            (if (p == WalkCase.MAX) 1 else 0)
+        (if (p.experimental) profile.bands + 3 else 2) + runCatching { profile.spec().writeSequence(plan.wire(), 0).sumOf { 1 + (if (it.preampReads != null || it.bandReads != null) 1 else 0) } }.getOrDefault(plan.bands.size + 8) + profile.bands + 3
 
     fun writeTemporary(bands: List<WalkPlay.BandWrite>, slot: Int, explicitHold: Boolean) =
         WalkPlay.convertOverflow { runNative { session.writeTemporary(bands.map { it.wire() }, slot, explicitHold) } }

@@ -109,6 +109,7 @@ internal class SessionProfiles(
     }
 
     fun link(s: DacRead): String? {
+        if (!s.raw.canMatchProfile) return null
         val slot = s.raw.activeSlot?.takeIf { it.kind == SlotKind.USER }?.index ?: return null
         val legacy = s.raw.legacyProfileLink
         val current = get(key(s, "link", slot))
@@ -123,7 +124,7 @@ internal class SessionProfiles(
     }
 
     fun associate(s: DacRead, id: String) {
-        if (s.raw.activeSlot?.kind == SlotKind.USER)
+        if (s.raw.canMatchProfile && s.raw.activeSlot?.kind == SlotKind.USER)
             put(key(s, "link", requireNotNull(s.slot)), "$id\n${s.fingerprint}")
     }
 

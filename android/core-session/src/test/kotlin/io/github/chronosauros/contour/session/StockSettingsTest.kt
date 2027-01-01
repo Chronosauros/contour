@@ -19,6 +19,8 @@ class StockSettingsTest {
         "fiio-k13-r2r" to emptySet(),
         "fiio-ka15" to setOf("volume", "volume-steps", "balance", "filter", "output", "dre", "uac",
             "brightness", "screen-off", "rotation", "language"),
+        "fiio-ka17" to setOf("volume", "volume-steps", "volume-limit", "balance", "filter", "gain",
+            "buttons", "brightness", "screen-off", "rotation", "language"),
         "fosi-audio-c1" to setOf("eq-switch", "gain", "volume", "mic", "stepsense", "stepsense-game", "stepsense-level",
             "blast-limiter", "limiter-level"),
         "fosi-audio-ds3" to setOf("filter", "light", "eq-switch", "gain", "volume", "upsampling", "usb-mode"),

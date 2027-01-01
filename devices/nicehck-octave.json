@@ -8,22 +8,18 @@
     "recognisedBy": "findDevice",
     "listOrder": 34,
     "notes": [
-      "Supported since Contour 1.9.4, PEAK bands only. Before that it ran through ADD TO CONTOUR (1.9.0 to 1.9.3): the record gives the identity, the catalog entry and the device page, and the write is produced by the same code as that template (DeviceTarget.forAdded with AddedDac.Kind.WALKPLAY_MAX; a test compares the frames of both paths byte for byte). Tested by an Octave owner on their own unit (https://github.com/Chronosauros/contour/issues/16), not by Contour's maintainer, who has no Octave; nothing was measured on a test rig.",
-      "WalkPlay SchemeNo18: devicePEQ's and FreeDSP-Studio's scheme tables both list PID 0x39C3 under SchemeNo18 (10 bands, +-10 dB, PEAK and both shelves); the unit reports firmware 1.6 and answers the WalkPlay version read (80 0C 00, reply 31 2E 36).",
       "identity read from the tester's unit (issue #16, Contour 1.8.5 and 1.9.2 reports): USB manufacturer string \"NICEHCK\", product string \"Octave\", bcdDevice 0.01; HID interface 0 with the vendor report 0x4B (Input and Output, 64 bytes with the report id) and a consumer collection with report 0x03; interrupt IN 0x86, OUT 0x05.",
       "found by VID, PID and the exact USB product name \"Octave\" (findDevice); the same PID with any other name matches nothing (another product may use PID 0x39C3).",
       "reads and the safe write test (issue #16, Contour 1.9.2): ten bands read, preamp -7 dB, slot byte 32; the test wrote the read EQ back, the read-back matched and the original was restored. The tester then reported (Discord, 06.12.2026) that after unplugging the DAC and plugging it back in, the EQ stayed.",
-      "the write is the added template's: the Protocol Max's strict code within +-10 dB with the write of an added DAC (bands, preamp 01 03, 01 0A, 01 01 01; no 01 05 and no 01 17, WalkPlay.addedWriteSequence), and WalkPlayGuard refuses every other write frame. A boost whose coefficients overflow signed Q30 is refused, never sent wrapped; the shelf Q convention shown here (sqrt2, shelfForm q) is the Max's and is not used while no shelf is offered.",
-      "LOW SHELF and HIGH SHELF are not offered: the only SchemeNo18 unit that was measured (AFUL EMBER-01) plays a shelf at twice the gain of its register, and nobody has confirmed what an Octave does (AddedDacs.OCTAVE_SHELF_TESTER stays false). The read shows every type the unit holds (DeviceProtocol.importExact).",
-      "no DAC settings rows: no tester confirmed any setting on an Octave, and Contour sends no settings frame to it. Never sent: report 0x01, 01 05, 01 17, the factory reset and firmware commands."
+      "On firmware 1.6 the first custom EQ uses tag 32. A factory tag is never a write destination. See the protocol notes for the gain offset and output trim."
     ]
   },
   "family": "walkplay",
   "driver": {
     "reportId": 75,
     "schemeNo": 18,
-    "bandLen": 24,
-    "writeSequence": "devicepeq-v022",
+    "bandLen": 33,
+    "writeSequence": "octave",
     "strictParse": true,
     "importMode": "strict",
     "ab": false,
@@ -33,33 +29,43 @@
     "value": {
       "fixedBandCount": true,
       "types": {
-        "PEAK": 2
+        "PEAK": 2,
+        "LOW_SHELF": 1,
+        "HIGH_SHELF": 3,
+        "LOW_PASS": 4,
+        "HIGH_PASS": 5
       },
       "heldTypes": {},
-      "shelfQScale": "sqrt2",
+      "shelfQScale": 1,
       "shelfForm": "q",
       "coefficientRateHz": 96000,
       "emulation": null
     },
-    "origin": "unverified_template",
-    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/nicehck-octave.json#peq. No new measurements."
+    "origin": "measured",
+    "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape and 09-limits, register filters at 48 kHz, direct Q and half shelf gain."
   },
   "preampMetadata": {
     "value": {
       "present": true,
       "editable": true,
-      "step": 0.1,
+      "step": 1,
       "registerOffsetDb": 0
     },
-    "origin": "unverified_template",
-    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/nicehck-octave.json#preamp. No new measurements."
+    "origin": "measured",
+    "evidence": "2026-12-30-nicehck-octave, FW 1.6. 06-offset and 11-threshold. Last band offset includes compensation for a 5 dB cut when any signed gain register exceeds 256."
   },
   "slots": {
-    "user": [0],
-    "declaredWritable": [0],
+    "user": [
+      0
+    ],
+    "declaredWritable": [
+      0
+    ],
     "stock": [],
     "bypass": null,
-    "labels": { "0": "Custom" },
+    "labels": {
+      "0": "Custom"
+    },
     "namesMode": "none"
   },
   "timingMetadata": {
@@ -69,94 +75,150 @@
       "needsAudioStream": false,
       "probeGapMs": null,
       "sequence": [
-        "every band write, 20 ms after it (120 ms after the last band)",
-        "preamp write 01 03 02 00 g, 50 ms",
-        "commit TEMP_WRITE 01 0A 04 00 00 FF FF, 50 ms; FLASH_EQ 01 01 01, then 200 ms; no 01 05 and no 01 17",
-        "then a full strict read-back of every band, the preamp and the slot byte; any mismatch is a failure, not ON DAC"
+        "Check temporary output trim -80. Write and verify all ten bands in order with tag 32, 30 ms gaps and 120 ms after the last. Retry a mismatch up to three times before saving.",
+        "Restore output trim to zero and verify, apply and save. Read all bands, offsets, tag and trim again."
       ]
     },
-    "origin": "unverified_template",
-    "evidence": "Historical host configuration from Contour 1.9.12 (85), 3f7771f3, devices/nicehck-octave.json#pacing. No new measurements."
+    "origin": "measured",
+    "evidence": "2026-12-30-nicehck-octave, 16-mute. A -30 trim left a transient up to 14.85 dB above the reference. At -80 the worst of seven moves was +0.06 dB. One earlier send missed band two on read-back."
   },
   "referenceMetadata": {
-    "origin": "unverified_template",
-    "evidence": "Archived from 3f7771f3:devices/nicehck-octave.json (Contour 1.9.12, build 85). No new measurement.",
     "value": {
       "slots": {
         "picker": false,
-        "slotByte": "echo-read-value",
+        "slotByte": "custom-32",
         "factoryFlat": [
-          [31, 0.7109375, "PEAK"],
-          [62, 0.7109375, "PEAK"],
-          [125, 0.7109375, "PEAK"],
-          [250, 0.7109375, "PEAK"],
-          [500, 0.7109375, "PEAK"],
-          [1000, 0.7109375, "PEAK"],
-          [2000, 0.7109375, "PEAK"],
-          [4000, 0.7109375, "PEAK"],
-          [8000, 0.7109375, "PEAK"],
-          [16000, 0.7109375, "PEAK"]
+          [
+            31,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            62,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            125,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            250,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            500,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            1000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            2000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            4000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            8000,
+            0.7109375,
+            "PEAK"
+          ],
+          [
+            16000,
+            0.7109375,
+            "PEAK"
+          ]
         ]
       },
       "readback": {
         "qSlack": "q256",
-        "readBoundsHz": [1, 48000],
-        "readBoundsDb": [-60, 60]
+        "readBoundsHz": [
+          1,
+          48000
+        ],
+        "readBoundsDb": [
+          -60,
+          60
+        ]
       },
       "reset": {
         "offered": false,
         "src": "no reset frame is ever sent to it"
       },
       "hwVolume": {
-        "inScope": "unknown",
-        "src": "nothing recorded about a vendor volume control or a UAC Feature Unit of the Octave"
+        "inScope": false,
+        "src": "Host USB volume on unit 0A, channels 1 and 2. Its read-back in dB differs from the measured attenuation. See 13-uac."
       }
-    }
+    },
+    "origin": "readback",
+    "evidence": "2026-12-30-nicehck-octave, FW 1.6. 02-maker-eq and 13-uac. No factory preset writes or reset."
   },
   "upstream": {
     "sourceUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L732",
     "constraintsUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/peqConstraintsConfig.json",
     "constraintsRef": "walkplayPeq10Band10dBFullShelves",
-    "vendorIds": [13058],
+    "vendorIds": [
+      13058
+    ],
     "oracle": false,
     "status": "beta-unverified",
     "experimental": false,
     "bestGuessProductName": false,
     "codecBlockers": [],
     "evidenceCaveats": [
-      "Two catalog entries (devicePEQ and FreeDSP-Studio, SchemeNo18 by PID) and one owner's reports: the read of ten bands, the safe write test of Contour 1.9.2 (issue #16) and the owner's word that the EQ stayed after a replug. The ranges, the types beyond PEAK and the shelf gain convention are the catalog's and the template's; nothing was measured."
+      "Scheme 18 is a catalog hint. Gain, Q, filter types and output trim use local firmware 1.6 measurements."
     ],
     "schemeCatalogUrl": "https://github.com/jeromeof/devicePEQ/blob/0617f382e76629792a5933e6933e4b396a756a93/devicePEQ/usbDeviceConfig.js#L732",
     "schemeConstraintsRef": "walkplayPeq10Band10dBFullShelves"
   },
   "tested": {
-    "hardwareProofs": ["Issue #16, 2026-12-06. FW 1.6. Ten bands, -7 dB preamp, slot byte 32. Safe write matched and the owner reported persistence."],
-    "date": "2026-12-06",
+    "hardwareProofs": [
+      "Issue #16, 2026-12-06. FW 1.6. Ten bands, -7 dB preamp, slot byte 32. The safe write matched on read-back. The replug check was skipped.",
+      "2026-12-30-nicehck-octave, firmware 1.6. Raw HID and analog measurements on both channels of the 3.5 mm output.",
+      "2026-12-30-nicehck-octave, Mac. A non-flat manufacturer profile read as -9.5 dB preamp, maximum error 0.0314 dB. Automatic headroom passed. Moving ten bands peaked 0.42 dB over the reference. At reduced USB volume a requested -6 dB played -6.00 dB.",
+      "2026-12-30-nicehck-octave, Nothing Phone, Contour Private 2.0.4 (99). The DAC and EQ pages showed the correct filter, balance, microphone setting and 3 kHz cut. Both reads around the screen check matched.",
+      "2026-12-30-nicehck-octave, Nothing Phone. HOLD TO SEND showed ON DAC for Nightfall. Readback matched both active peaks and the -3 dB preamp. The maximum difference over 120 tones was 0.084 dB, RMS 0.0184 dB.",
+      "2026-12-30-nicehck-octave, Nothing Phone, firmware 1.6. Five USB power cuts on 2026-12-31. See power-summary.json for the full and interrupted writes, and cold-phone.json for the recovery measurement."
+    ],
+    "date": "2026-12-31",
     "firmware": "1.6",
-    "contour": "ADD TO CONTOUR (the added template) on an Octave owner's Android phone: Contour 1.9.2 for the reads and the safe write test, a send with the added DAC and the replug check reported on 06.12.2026; the four checks below are theirs, not Contour's",
-    "by": "community",
+    "contour": "Contour bench 0f8903fd on Mac and Contour Private 2.0.4 (99) on Nothing Phone, 2026-12-30 to 2026-12-31, firmware 1.6. Earlier Android evidence from issue #16 used Contour 1.9.2 and the added template. The report documents the original write and read-back. The replug check was skipped.",
     "rangesAccepted": {
-      "result": "not-run",
-      "note": "Not run by Contour (no unit). Its owner: ten bands read, the safe write test (the read EQ written back, read-back match, original restored; issue #16, Contour 1.9.2) and a send through the added DAC. The edges of the record's ranges (-10..+10 dB, Q 0.1-10, 20-20000 Hz, preamp -30..0 dB) are the catalog's and the template's and were never written on an Octave."
+      "result": "pass",
+      "note": "2026-12-30-nicehck-octave, 48 kHz. All 18 profiles verified by readback. Ten bands, five filter types, 20 to 20000 Hz, gain up to ±12 dB, Q from 0.1 to 12 for peaks, and effective preamp down to -30 dB."
     },
     "acoustic": {
-      "result": "not-run",
-      "note": "Not done: nothing was measured and nobody compared the sound with the drawn curve. The shelf gain convention of this scheme (twice the register on the AFUL EMBER-01) is not known for an Octave, so no shelf is offered."
+      "result": "pass",
+      "note": "Mac, 3.5 mm, unloaded, 2.00 V RMS with hardware and USB volume at maximum. Final 48 kHz series on 0f8903fd passed all 18 profiles on the first attempt. Worst error 0.408 dB, worst RMS 0.071 dB. A shelf transition had been 0.99 dB high once on 8ad9e85b despite matching registers. Its maximum error on this run was 0.10 dB. Earlier 44.1 and 96 kHz checks passed 2/4 each against the 48 kHz graph. Combined low-pass and high-pass errors reached 2.31 and 5.98 dB respectively. See protocol notes. Nothing Phone passed all 18 profiles at 48 kHz on the first attempt, maximum 0.474 dB, worst RMS 0.081 dB. The extreme shelf Q profile used -16 dBFS to avoid exceeding full scale, all others -14 dBFS."
     },
     "persistence": {
-      "result": "not-run",
-      "note": "Not run by Contour. Its owner reported on 06.12.2026 (Discord) that after unplugging the DAC and plugging it back in the EQ stayed."
+      "result": "pass",
+      "note": "Issue #16 confirmed the original write and read-back. Reconnect results below are from local tests. In 2026-12-30-nicehck-octave profile B survived the move to Nothing without an explicit save. The ten bands, -6 dB preamp and all three settings matched. Maximum sound error was 0.068 dB. A/B result: saves itself. Keep temporary A/B disabled. On Nothing, three complete sends each retained ten bands and the preamp after power loss. Interrupting the next send after four bands left four new and six old bands after reconnect. A complete resend followed by another power cut restored all ten requested bands and the -6 dB preamp. Playback matched within 0.085 dB across 118 tones."
     },
     "settings": {
-      "result": "not-run",
-      "note": "No DAC settings: the record has no rows, and Contour sends no settings frame to this unit."
+      "result": "pass",
+      "note": "Mac, 2026-12-30-nicehck-octave. All 15 tested settings matched, including filter codes 1 to 5, balance in both directions and mic gain. An EQ send preserved all three controls. Direct filter changes peaked up to 7.5 dB above the reference. Android requires quiet playback and Web blocks filter writes. During playback on Nothing the app muted media, wrote filter code 4 and read it back. Filter, balance and mic returned to their initial values."
     },
-    "beyondVendor": "Nothing beyond the catalog: Contour offers devicePEQ's SchemeNo18 ranges (10 bands, -10..+10 dB, Q 0.1-10) with PEAK only; the shelves wait for a confirmation of their gain convention.",
-    "runs": []
+    "beyondVendor": "Low and high shelves, low and high pass filters, Q down to 0.1 and a preamp down to -30 dB.",
+    "runs": [
+      "2026-12-30-nicehck-octave"
+    ]
   },
   "badges": {
     "community": [
-      { "name": "jtremblant" }
+      {
+        "name": "jtremblant"
+      }
     ]
   },
   "presentation": {
@@ -169,76 +231,180 @@
       "kind": "usb-hid",
       "stage": "stable",
       "readOnly": false,
-      "usb": {"vid": 13058, "pid": 14787, "productName": "Octave", "matchByName": true, "readOnly": false}
+      "usb": {
+        "vid": 13058,
+        "pid": 14787,
+        "productName": "Octave",
+        "matchByName": true,
+        "readOnly": false
+      },
+      "platformLimits": {
+        "web": [
+          "ember-filter"
+        ]
+      }
     }
   ],
-  "persistence": {"writeMode": "explicit_save"},
-  "ab": {"ramWrite": "unknown", "mode": "none"},
-  "timing": {"minWriteGapMs": 20, "afterSaveMs": 200, "returnWithinMs": 0},
+  "persistence": {
+    "writeMode": "explicit_save"
+  },
+  "ab": {
+    "ramWrite": "unknown",
+    "mode": "none"
+  },
+  "timing": {
+    "minWriteGapMs": 30,
+    "afterSaveMs": 250,
+    "returnWithinMs": 0
+  },
   "peqModel": {
     "stored": {
       "bands": {
         "value": 10,
         "origin": "readback",
-        "evidence": "Issue #16, 2026-12-06. FW 1.6. Ten bands, -7 dB preamp, slot byte 32. Safe write matched and the owner reported persistence."
+        "evidence": "Issue #16, 2026-12-06. FW 1.6. Ten bands, -7 dB preamp, slot byte 32. The safe write matched on read-back. The replug check was skipped."
       },
       "freqHz": {
-        "value": {"min": 20, "max": 20000},
-        "origin": "unverified_template",
-        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges."
+        "value": {
+          "min": 20,
+          "max": 20000
+        },
+        "origin": "readback",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape, 09-limits, 11-threshold. User tag 32, band register read-backs and signed integer offset."
       },
       "gainDb": {
-        "value": {"min": -10, "max": 10},
-        "origin": "unverified_template",
-        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges."
+        "value": {
+          "min": -12,
+          "max": 12
+        },
+        "origin": "readback",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape, 09-limits, 11-threshold. User tag 32, band register read-backs and signed integer offset."
       },
       "q": {
-        "value": {"min": 0.1, "max": 10},
-        "origin": "unverified_template",
-        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges."
+        "value": {
+          "min": 0.1,
+          "max": 12
+        },
+        "origin": "readback",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape, 09-limits, 11-threshold. User tag 32, band register read-backs and signed integer offset."
       },
       "types": {
-        "value": ["PEAK", "LOW_SHELF", "HIGH_SHELF"],
-        "origin": "unverified_template",
-        "evidence": "Issue #16 confirms a safe write only. devicePEQ SchemeNo18 lists PK and both shelves. Octave shelf gain and Q remain unknown. Release 1.9.9 offers PK only."
+        "value": [
+          "PEAK",
+          "LOW_SHELF",
+          "HIGH_SHELF",
+          "LOW_PASS",
+          "HIGH_PASS"
+        ],
+        "origin": "readback",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape, 09-limits, 11-threshold. User tag 32, band register read-backs and signed integer offset."
       },
       "preamp": {
-        "value": {"min": -30, "max": 0, "step": 1},
-        "origin": "unverified_template",
-        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges. Integer preamp policy only."
+        "value": {
+          "min": -30,
+          "max": 0,
+          "step": 1
+        },
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 06-offset, confirmed 0, -3, -6, -12 and -30 dB, register 03 neutral."
       },
       "preampWholeDb": {
         "value": true,
-        "origin": "unverified_template",
-        "evidence": "NiceHCK Octave SchemeNo18 template. Issue #16 did not verify range edges. Integer preamp policy only."
+        "origin": "readback",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape, 09-limits, 11-threshold. User tag 32, band register read-backs and signed integer offset."
       }
     },
     "acoustic": {
       "dspExecution": {
-        "value": "UNKNOWN",
-        "origin": "unverified_template",
-        "evidence": "Issue #16, 2026-12-06. No measured frequency response or comparison of registers with coefficient bytes."
+        "value": "REGISTERS",
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape and 09-limits. Peak at 16 kHz and shelves fit register biquads at 48 kHz with direct Q."
+      },
+      "qScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape and 09-limits. Peak at 16 kHz and shelves fit register biquads at 48 kHz with direct Q."
+      },
+      "shelfForm": {
+        "value": "Q",
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape and 09-limits. Peak at 16 kHz and shelves fit register biquads at 48 kHz with direct Q."
+      },
+      "curveRateHz": {
+        "value": 48000,
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape and 09-limits. Peak at 16 kHz and shelves fit register biquads at 48 kHz with direct Q."
+      },
+      "preampInFront": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, 08-offset-clip. Effective AUTO compensation at the measured output level. Two +12 dB peaks with -24 dB compensation at -0.2 dBFS held flat within 0.01 dB. Physical position in the DSP chain remains unverified."
       }
     },
     "wireEncoding": {
-      "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz, whole dB preamp, added sequence with echoed slot byte and explicit flash"
+      "format": "WalkPlay 0x4B, 96 kHz Q30 coefficients, Q8.8 registers, signed offset and user tag 32.",
+      "wrapQ30": {
+        "value": true,
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape and 09-limits. HS 5 kHz register +6 dB plays +12 dB with wrapped Q30. Direct Q on both shelves."
+      },
+      "shelfGainScale": {
+        "value": 0.5,
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape and 09-limits. HS 5 kHz register +6 dB plays +12 dB with wrapped Q30. Direct Q on both shelves."
+      },
+      "shelfQScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 03-shape and 09-limits. HS 5 kHz register +6 dB plays +12 dB with wrapped Q30. Direct Q on both shelves."
+      },
+      "preampRegisterMax": {
+        "value": 5,
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, 06-offset. Band offset +5 cancels the 5 dB cut when boosted. Output trim stays at zero."
+      },
+      "preampScale": {
+        "value": 1,
+        "origin": "measured",
+        "evidence": "2026-12-30-nicehck-octave, 06-offset. Band offset changes level by one dB per step, verified at -3, -6, -12 and -30 dB. Trim register neutral."
+      }
     },
     "appPolicy": [],
-    "unknown": [
-      "acoustic.designRateHz",
-      "acoustic.shelfForm",
-      "acoustic.qScale",
-      "wireEncoding.shelfGainScale",
-      "wireEncoding.shelfQScale",
-      "wireEncoding.wrapQ30",
-      "stored.freqHz",
-      "stored.gainDb",
-      "stored.q",
-      "stored.types",
-      "stored.preamp",
-      "stored.preampWholeDb",
-      "acoustic.dspExecution"
-    ]
+    "unknown": []
   },
-  "settingsModel": []
+  "settingsModel": [
+    {
+      "id": "ember-filter",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 07-controls, filter codes 1 through 5. Mac settings measurement, filter 3 to 4 produced a 6.9 dB transient. Require the quiet filter path on Android."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": true,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "balance",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 07-controls, both channels through 50 steps. Channel 0 is left."
+      },
+      "acousticVerified": true,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
+    {
+      "id": "mic",
+      "storedWritable": {
+        "value": true,
+        "origin": "readback",
+        "evidence": "2026-12-30-nicehck-octave, FW 1.6. 10-mic-step, 17 levels at 1.5 dB intervals. Read after 01 04."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    }
+  ]
 }

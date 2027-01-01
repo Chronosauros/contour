@@ -129,14 +129,8 @@ private const val PREAMP_SLOW = 0.25f
 internal fun PreampRow(model: AppModel, p: Profile, sender: Sender, actions: TuneActions) {
     val c = pal
     val auto = p.preampDb == null
-    val autoDb = runCatching { model.shownPreamp(p.copy(preampDb = null)) }.getOrNull()
-    val db = if (auto) autoDb else p.preampDb?.let { stored ->
-        when {
-            !model.protocol.preampFits(p.bands, stored) -> stored
-            model.roundedPreamp -> model.shownPreamp(p) // register rounding includes emulated HIGH SHELF gains
-            else -> model.protocol.heldPreamp(stored)
-        }
-    }
+    val autoDb = runCatching { model.protocol.preampRow(p.copy(preampDb = null)) }.getOrNull()
+    val db = if (auto) autoDb else model.protocol.preampRow(p)
     Row(
         Modifier
             .fillMaxWidth()

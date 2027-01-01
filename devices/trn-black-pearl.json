@@ -54,11 +54,11 @@
     "value": {
       "present": true,
       "editable": true,
-      "step": 0.1,
-      "registerOffsetDb": 0
+      "step": 1,
+      "registerOffsetDb": -8
     },
-    "origin": "unverified_template",
-    "evidence": "Historical preamp data from Contour 1.9.12 (85), 3f7771f3, devices/trn-black-pearl.json#preamp. No new measurements."
+    "origin": "measured",
+    "evidence": "2026-12-31-trn-black-pearl 01-prog/02-03, 10-kanal/00-03 and 12-poprzedni-trim. At maximum USB volume, linear from register -6 down on Mac and -8 down on Nothing. Use -8 on both."
   },
   "slots": {
     "user": [0],
@@ -75,6 +75,7 @@
       "needsAudioStream": false,
       "probeGapMs": null,
       "sequence": [
+        "mute to -80 and verify before the first band",
         "every band write with length byte 0x21, 25 ms after each",
         "coefficient commit 01 0A 04 00 00 FF FF, 50 ms",
         "preamp write 01 03 02 00 g, 50 ms",
@@ -107,16 +108,16 @@
     "oracle": false
   },
   "tested": {
-    "hardwareProofs": ["run:2026-10-21-trn-black-pearl-02 Ten bands and PK edge readback."],
-    "date": "2026-12-15",
+    "hardwareProofs": ["run:2026-10-21-trn-black-pearl-02 Ten bands and PK edge readback.", "run:2026-12-31-trn-black-pearl Both channels at 48 kHz, level, transients, settings, rate comparisons, phone sends and power cuts."],
+    "date": "2026-12-31",
     "firmware": "0.6 (VERSION command)",
-    "contour": "1.9.9 bench 48121ceb (Mac, 48 kHz), EQ restored after each desk run.",
-    "rangesAccepted": { "result": "partial", "note": "The factory state (10 PK bands at 0 dB) was read; PK +10 dB Q 1, PK -10 dB Q 10, both shelves and LP 18 kHz / HP 30 Hz were stored as sent and read back byte identical on the PC, and a five-band profile and a -6 dB preamp sent from a Pixel were verified. Firmware 0.6 on 2026-12-15: PK 9300 Hz -10.4 dB returned -2662. PK, LS and HS at -12 dB returned -3072. LP 8000 and HP 100 returned codes 4 and 5. Both shelves returned Q 8 (2896). Preamp +1 read 0 three times, then +1 after a second write. Import retains +1 (also captured on firmware 0.5). Writes stop at 0." },
-    "acoustic": { "result": "partial", "note": "PK within 0.124 dB with the register as Q (6 of 6) and shelves within 0.124 dB with Q = register / sqrt2; the DAC computes shelves from the registers at the stream rate and does not play the band-frame coefficient bytes. Runs 2026-10-25-trn-black-pearl-01 and -02 passed negative preamp tests (-6 and -3 in run 01, -6 in 02). Desk runs on firmware 0.6: cuts 4/4 within 0.057 dB, LP and HP within 0.052 and 0.080 dB, LS/HS -10 dB Q 7 within 0.050 dB, scaled shelves -4 dB Q 5.657 and 8 within 0.036 dB. The +1 dB register after the retry changed the level by 0.00 dB." },
-    "persistence": { "result": "pass", "note": "The whole state including a -12 dB preamp came back after unplug and replug (after 01 04 00), and a write from the phone survived the move to the PC; the preamp without 01 04 00 was not tested." },
-    "settings": { "result": "pass", "note": "The DAC page offers FILTER (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC, NON-OS), OUTPUT (CLASS H, CLASS AB), GAIN (LOW, HIGH) and BALANCE (15 steps to either side) with the WalkPlay web tool's frames (captured 27.10.2026, research/trn-settings-walkplay-2026-10-27): each value read back and was kept after an unplug, with no flash save. On a Pixel (28.10.2026) GAIN LOW, OUTPUT CLASS H, FILTER SLOW-PC and BALANCE L 8 were written from the DAC page, read back VERIFIED and read the same after an unplug and replug; at L 8 the right ear was quieter. Released since Contour 1.6.4. The effect of FILTER, OUTPUT and GAIN on the sound was not measured. The mic gain is not a row: the unit ignores the write." },
-    "beyondVendor": "Contour offers cuts to -12 dB and shelf Q to 8. LP and HP passed the Mac test and remain pending a phone write and cold read.",
-    "runs": ["run:2026-10-21-trn-black-pearl-01", "run:2026-10-21-trn-black-pearl-02", "run:2026-10-25-trn-black-pearl-01-mac-eqtest", "run:2026-12-15-trn-015612-mac-desk-cut-27270", "run:2026-12-15-trn-020002-mac-desk-pass-8136", "run:2026-12-15-trn-020124-mac-desk-shelf-30876", "run:2026-12-15-trn-020301-mac-desk-positive-11494", "run:2026-12-15-trn-020425-mac-desk-scaled-9351"]
+    "contour": "Firmware 0.6, unloaded 3.5 mm output. Mac measurements on 6bbf9f82 before the move. Nothing Phone at maximum USB volume on 864e08d3 with the revised trim reference. Previous desk test: 1.9.9 bench 48121ceb (Mac, 48 kHz), EQ restored after each desk run.",
+    "rangesAccepted": { "result": "partial", "note": "The factory state (10 PK bands at 0 dB) was read; PK +10 dB Q 1, PK -10 dB Q 10, both shelves and LP 18 kHz / HP 30 Hz were stored as sent and read back byte identical on the PC, and a five-band profile and a -6 dB preamp sent from a Pixel were verified. Firmware 0.6 on 2026-12-15: PK 9300 Hz -10.4 dB returned -2662. PK, LS and HS at -12 dB returned -3072. LP 8000 and HP 100 returned codes 4 and 5. Both shelves returned Q 8 (2896). Preamp +1 read 0 three times, then +1 after a second write. Import retains +1 (also captured on firmware 0.5). Writes stop at 0. On 2026-12-31 PK and both shelves played +10, +11 and +12 dB. Trim -80 muted the output during writes. New sends use register -8 for flat and account for the firmware cut above +1 dB." },
+    "acoustic": { "result": "partial", "note": "PK within 0.124 dB with the register as Q (6 of 6) and shelves within 0.124 dB with Q = register / sqrt2; the DAC computes shelves from the registers at the stream rate and does not play the band-frame coefficient bytes. Runs 2026-10-25-trn-black-pearl-01 and -02 passed negative preamp tests (-6 and -3 in run 01, -6 in 02). Desk runs on firmware 0.6: cuts 4/4 within 0.057 dB, LP and HP within 0.052 and 0.080 dB, LS/HS -10 dB Q 7 within 0.050 dB, scaled shelves -4 dB Q 5.657 and 8 within 0.036 dB. The +1 dB register after the retry changed the level by 0.00 dB. The Mac measured all 16 profiles at 48 kHz within 0.324 dB, maximum RMS 0.0663 dB. With +12 dB and AUTO -12, harmonics stayed at -37.57 dB relative to the fundamental. Moving the bands peaked at +0.39 dB. The 48 kHz graph differed from the treble cut by up to 1.23 dB at 44.1 kHz and 3.69 dB at 96 kHz. A separate 5 dB level error came from a missed write to the last band. Forcing fresh writes to both end bands passed 300 bench cycles. On Nothing all 16 profiles passed at 48 kHz with maximum absolute error 0.310 dB and maximum RMS 0.063 dB. Holding the send button with AUTO -8 gave a maximum error of 0.084 dB. With the new trim at reduced phone volume, changing gain peaked at +0.46 dB and moving all bands at +0.87 dB before the identical-profile fix." },
+    "persistence": { "result": "pass", "note": "A saved EQ with a -12 dB preamp survived unplugging in an earlier test. On firmware 0.6 the temporary B profile played without a save on Mac. The saved A profile and settings returned on Nothing after power loss (ab.json, RAM). The A/B control remains disabled. On the final phone build, three different full ten-band sends matched before and after power loss. The private lab could not read the DAC after an interruption during a send. After power loss the previous profile returned intact. A complete resend followed by another power cut restored all ten requested bands and the preamp. The maximum measured error on that last cold read was 0.050 dB." },
+    "settings": { "result": "pass", "note": "The DAC page offers FILTER (FAST-LL, FAST-PC, SLOW-LL, SLOW-PC, NON-OS), OUTPUT (CLASS H, CLASS AB), GAIN (LOW, HIGH) and BALANCE (15 steps to either side) with the WalkPlay web tool's frames (captured 27.10.2026, research/trn-settings-walkplay-2026-10-27): each value read back and was kept after an unplug, with no flash save. On a Pixel (28.10.2026) GAIN LOW, OUTPUT CLASS H, FILTER SLOW-PC and BALANCE L 8 were written from the DAC page, read back VERIFIED and read the same after an unplug and replug; at L 8 the right ear was quieter. Released since Contour 1.6.4. On 2026-12-31 all 19 tested values read back correctly in the final series. At 48 kHz filters 1 through 4 were about 2.62 dB above NON-OS at 20 kHz. Class H and AB matched within 0.01 dB at 1 and 20 kHz. LOW was 6.16 dB below HIGH. A return to HIGH initially left LOW in place. The same command succeeded on retry. Balance attenuated one side by the requested amount. Signed 16-bit microphone gain read back at all 31 steps. The microphone gain at -8 survived the move. Microphone audio is untested. Nothing verified SLOW-PC, CLASS H and LOW during playback, then restored NON-OS, CLASS AB, HIGH, centered balance and microphone gain 0." },
+    "beyondVendor": "Contour offers +/-12 dB versus +/-10 dB in WalkPlay and shelf Q up to 8. LP and HP passed earlier Mac measurements and remain pending a phone write and cold read.",
+    "runs": ["run:2026-10-21-trn-black-pearl-01", "run:2026-10-21-trn-black-pearl-02", "run:2026-10-25-trn-black-pearl-01-mac-eqtest", "run:2026-12-15-trn-015612-mac-desk-cut-27270", "run:2026-12-15-trn-020002-mac-desk-pass-8136", "run:2026-12-15-trn-020124-mac-desk-shelf-30876", "run:2026-12-15-trn-020301-mac-desk-positive-11494", "run:2026-12-15-trn-020425-mac-desk-scaled-9351", "run:2026-12-31-trn-black-pearl"]
   },
   "presentation": {
     "soundbloomsSlug": "trn-black-pearl"
@@ -147,9 +148,9 @@
         "evidence": "2026-10-21-trn-black-pearl-02 PK endpoints verified. Other filter types have separate encoding constraints."
       },
       "gainDb": {
-        "value": {"min": -12, "max": 10},
+        "value": {"min": -12, "max": 12},
         "origin": "readback",
-        "evidence": "2026-12-15-trn-015612-mac-desk-cut-27270 PK, LS and HS -12 dB returned -3072. 2026-10-21-trn-black-pearl-02 T06 verified PK +10 dB. No +12 extrapolation."
+        "evidence": "2026-12-15-trn-015612-mac-desk-cut-27270 PK, LS and HS -12 dB returned -3072. 2026-10-21-trn-black-pearl-02 T06 verified PK +10 dB. 2026-12-31-trn-black-pearl 01-prog/03: PK and both shelves +10, +11 and +12 dB written, read and measured at 48 kHz."
       },
       "q": {
         "value": {"min": 0.1, "max": 10},
@@ -178,6 +179,18 @@
       }
     },
     "acoustic": {
+      "curveRateHz": {
+        "value": 48000, "origin": "measured",
+        "evidence": "2026-12-31-trn-black-pearl 01-prog/03. Register-based filters at 48 kHz, coefficient bytes at 96 kHz."
+      },
+      "ownCut": {
+        "value": {"db": 5, "aboveDb": 1.0}, "origin": "measured",
+        "evidence": "2026-12-31-trn-black-pearl 01-prog/00. PK, LS and HS gain register 256 unchanged, 257 lowers output by 5 dB."
+      },
+      "preampInFront": {
+        "value": 0, "origin": "measured",
+        "evidence": "2026-12-31-trn-black-pearl 01-prog/01. +10 with -10 clips. Do not count register attenuation as protection. First-slot 23500 Hz cut measured in 03."
+      },
       "dspExecution": {
         "value": "REGISTERS",
         "origin": "measured",
@@ -195,6 +208,10 @@
       }
     },
     "wireEncoding": {
+      "preampScale": {
+        "value": 1, "origin": "measured",
+        "evidence": "2026-12-31-trn-black-pearl 01-prog/02 and 03 on Mac: with register -6 as reference, -12 plays 6 dB lower, -36 plays 30 dB lower. On Nothing at full volume, -7 played like -6 and -8 played only 0.5 dB lower (10-kanal/02). From -8 to -13 each step measured 1 dB (10-kanal/01). -80 read back for muting."
+      },
       "format": "WalkPlay HID 0x4B, Q8.8 gain and Q, signed Q30 at 96000 Hz, whole dB preamp, shelf Q register = intended Q x sqrt(2), LEN 33, separate EQ and offset saves",
       "wrapQ30": {
         "value": true,
@@ -216,6 +233,16 @@
     "unknown": ["phone verification of LOW_PASS and HIGH_PASS"]
   },
   "settingsModel": [
+    {
+      "id": "mic",
+      "storedWritable": {
+        "value": true, "origin": "readback",
+        "evidence": "2026-12-31-trn-black-pearl 02-mikrofon/01. All 31 signed 16-bit values read back. Microphone audio and retention pending."
+      },
+      "acousticVerified": false,
+      "quietAudioRequired": false,
+      "reconnectsAfterWrite": false
+    },
     {
       "id": "dac-filter",
       "storedWritable": {

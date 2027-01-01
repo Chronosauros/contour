@@ -329,21 +329,21 @@ internal class AppSessionWiringTest : AppSessionFixture() {
         assertFalse(device.settings.pending)
     }
 
-    @Test fun testerWatchNeedsAnObservedReplugAfterVerification() = wiring {
+    @Test fun measuredOctaveNeedsNoTesterWatchAfterVerification() = wiring {
         start("octave")
-        assertTrue(device.requiresWatch)
+        assertFalse(device.requiresWatch)
         val p = model.create(listOf(Band("peak", FilterType.PEAK, 900.0, -2.0, 1.0)), -2.0)
         device.sender.send(p)
         flush()
         advanceTimeBy(300)
         flush()
-        assertEquals(TesterWatchState.AwaitingReplugCheck(false), device.state.testerWatch)
+        assertEquals(TesterWatchState.Idle, device.state.testerWatch)
         app.simulate(TransportKind.USB_HID, emptyList())
         flush()
-        assertEquals(TesterWatchState.AwaitingReplugCheck(true), device.state.testerWatch)
+        assertEquals(TesterWatchState.Idle, device.state.testerWatch)
         link!!.attach(app)
         flush()
-        assertEquals(TesterWatchState.ConfirmedAfterReplug, device.state.testerWatch)
+        assertEquals(TesterWatchState.Idle, device.state.testerWatch)
     }
 
     @Test fun simulatedCatalogEndpointsReachTheRealHub() = wiring {

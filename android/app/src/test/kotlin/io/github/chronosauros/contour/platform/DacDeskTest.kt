@@ -198,7 +198,7 @@ internal class DacDeskTest : AppSessionFixture() {
     /** A refusal says which band or which range stops it. */
     private val namesIt = Regex("""(?i)band \d+|^\d+: |\d+ (enabled )?bands|outside|range|preamp|supports down to""")
 
-    /** The number the PREAMP row of Tune shows (TuneValues.PreampRow). */
+    /** The exact level behind the PREAMP row of Tune, which reads it to 0.1 dB ([io.github.chronosauros.contour.ui.tune.preampRow]). */
     private fun preampRow(p: Profile): Double {
         val stored = p.preampDb ?: return model.shownPreamp(p)
         return when {
@@ -922,11 +922,32 @@ internal class DacDeskTest : AppSessionFixture() {
         fun lift(): Int {
             val own = record.peq.acoustic.ownCut?.value ?: return 0
             val held = ram(target.caps.bands).dropLast(1)
-            return (if (held.any { it[2] > own.aboveDb * 256 }) own.db else 0) + (held.first().takeIf { it[0] == 23500 && it[2] < 0 }?.let { -it[2] / 256 } ?: 0)
+            val reference = if (id == "trn-black-pearl") -8 else 0
+            val shelfStep = if (id == "epz-tp35-pro") 128 else 256
+            return reference + (if (held.any { it[2] > own.aboveDb * 256 }) own.db else 0) + (held.first().takeIf { it[0] == 23500 && it[2] < 0 }?.let { -it[2] / shelfStep } ?: 0)
         }
         fun sent(from: Int): Sent? {
             val frames = tap.frames.drop(from)
-            return preampFrames(frames).lastOrNull()?.let { (at, register) -> Sent(register / scale - lift(), register, at, frames.size) }
+            if (id == "nicehck-octave") {
+                // Check the ten actual offset bytes and the independent output trim.
+                val rows = frames.withIndex().filter { (_, f) ->
+                    !f.request && f.payload[0].toInt() == 1 && f.payload[1].toInt() == 9
+                }
+                if (rows.isEmpty()) return null
+                val last = rows.last()
+                val offset = last.value.payload[34].toInt()
+                val bank = rows.takeLast(10).map { it.value.payload }
+                check(bank.map { it[4].toInt() } == (0..9).toList())
+                check(bank.all { it[34].toInt() == offset && it[35].toInt() == 32 })
+                check(preampFrames(frames).last().second == 0)
+                val boost = bank.any { ((it[31].toInt() and 255) or (it[32].toInt() shl 8)) > 256 }
+                return Sent(offset / scale - (if (boost) 5 else 0), offset, last.index, frames.size)
+            }
+            return preampFrames(frames).lastOrNull()?.let { (at, register) ->
+                val reference = if (id == "epz-tp35-pro") -1 else 0
+                if (id == "epz-tp35-pro") check(register in -31..-1)
+                Sent((register - reference) / scale - lift(), register, at, frames.size)
+            }
         }
         fun setCut(cut: Int): Pair<SettingWriteOutcome?, Sent?> {
             val from = tap.frames.size
@@ -1679,12 +1700,8 @@ internal class DacDeskTest : AppSessionFixture() {
                 "EmberHeadroom: the DAC takes 5 dB itself once a boost register is up, so the preamp it holds differs from the row by that"),
             Known("moondrop-(dusk|may)", "SEND", "preset PEAK 3196, PEAK 6001|typed fractions|AutoEQ text import|more bands than the DAC has|HIGH_SHELF boost at 3 kHz|two HIGH_SHELF boosts.*", "gain step:",
                 "Gen1Codec.meta: the DAC's record of a band holds a whole-dB gain; the coefficients carry the typed one and cannot be read back"),
-            Known("crinear-protocol-micro|moondrop-echo-a|trn-black-pearl", "CHANNEL", "row mic", "review build only",
+            Known("crinear-protocol-micro|moondrop-echo-a", "CHANNEL", "row mic", "review build only",
                 "the unit takes the mic write for some values only (tested.settings.note), the record has no structured reason"),
-            Known("nicehck-octave", "CHANNEL", "type (LOW|HIGH)_SHELF", "review build only",
-                "shelves wait for the owner of an Octave (acf0eee6); the record lists PEAK only and does not say why the review build shows more"),
-            Known("nicehck-octave", "CHANNEL", "limits", "review",
-                "the same Octave shelves: their gain scale comes with them in the review build"),
             Known("moondrop-echo-a", "CHANNEL", "preamp", "RELEASE -30.0..0.0",
                 "the review build takes a preamp up to +6 dB, people up to 0; the record does not say why"),
             Known("fiio-jiezi|jcally-pj3|snowsky-melody", "CHANNEL", "write (volume-steps|eq-switch|uac)", "writable in the review build only",
@@ -1703,6 +1720,8 @@ internal class DacDeskTest : AppSessionFixture() {
         /** "FAMILY reply byte n" to why the parser refuses other values there. */
         private val KNOWN_BYTES: Map<String, Byte1> = listOf(
             each("WALKPLAY 0C", "the firmware version is text: a byte outside printable ASCII fails the read (WalkPlayModelSpec.parseVersion)", 3, 4, 5),
+            each("WALKPLAY 09", "each band must retain the EQ tag read before the bank (TP35 Pro, Custom 0, investigation 02)", 35,
+                records = setOf("epz-tp35-pro")),
             each("WALKPLAY 09", "zero after the length, compared (WalkPlayModelSpec.parseBand, \"Invalid PEQ reply header\")", 3),
             listOf("15", "16", "17", "18", "1A", "30").flatMap { each("FIIO $it", HEADER, 1) },
             each("FIIO 1A", HEADER, 8), each("FIIO 16", HEADER, 8), each("FIIO 18", HEADER, 8), each("FIIO 17", HEADER, 9),

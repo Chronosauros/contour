@@ -284,7 +284,14 @@ class FiioCodec(val config: FiioConfig) {
             reply(it, BAND, 8)
             FiioRegisters(u(it[6]), 0, 0, 0, 0)
         } else parsed.getOrThrow()).sortedBy { it.index }
-        return FiioSnapshot(config.productName, slot, count, parsePreamp(preampReply), bands)
+        // KA17 reports AC 44 in place of a preamp on BYPASS. Only that inactive bank may
+        // discard it. Keep the envelope, closing slot and all USER readbacks strict.
+        val preamp = if (config.productName == "FIIO KA17" && config.reportId == 1 &&
+            slot == 10 && slot == config.bypassSlot && count == 10) {
+            reply(preampReply, PREAMP, 2)
+            if (word(preampReply, 6) == 0xAC44) 0 else parsePreamp(preampReply)
+        } else parsePreamp(preampReply)
+        return FiioSnapshot(config.productName, slot, count, preamp, bands)
     }
     private fun validateSnapshot(s: FiioSnapshot) {
         require(s.productName == config.productName)
@@ -332,7 +339,11 @@ class FiioCodec(val config: FiioConfig) {
         // Frames are built in the order they go out: a [FiioConfig.checksumFrames] DAC numbers them.
         fun preampFrame(tenths: Int) = frame(PREAMP, pair(tenths), FiioEffect.WRITE_ACTIVE_BANK)
         fun countFrame(count: Int) = frame(COUNT, listOf(count), FiioEffect.WRITE_ACTIVE_BANK)
-        val writes = if (config.mutedSend) listOf(countFrame(expected.count), preampFrame(MUTE_TENTHS)) + registers.map { writeBand(it) } + preampFrame(expected.preampTenths)
+        // KA17 applies each change live. Its DSP wraps a -30 dB register to -4.4 dB.
+        // Use the measured floor until all ten bands have landed.
+        val writes = if (config.productName == "FIIO KA17")
+            listOf(preampFrame(-128), countFrame(expected.count)) + registers.map { writeBand(it) } + preampFrame(expected.preampTenths)
+        else if (config.mutedSend) listOf(countFrame(expected.count), preampFrame(MUTE_TENTHS)) + registers.map { writeBand(it) } + preampFrame(expected.preampTenths)
             else listOf(preampFrame(expected.preampTenths), countFrame(expected.count)) + registers.map { writeBand(it) }
         return FiioWritePlan(config.productName, targetSlot, expected, selectUserSlot(targetSlot), querySlot(),
             activeReadHeaderQueries(), writes, frame(config.saveCommand, listOf(targetSlot), FiioEffect.SAVE_USER_BANK),

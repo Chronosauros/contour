@@ -191,6 +191,15 @@ Hardware facts are from one unit read and written from a Mac in dac-lab runs `20
 
 ## TRN Black Pearl (3302:43E8)
 
+**Firmware 0.6, 2026-12-31-trn-black-pearl, 3.5 mm, Mac.** This supersedes the earlier level, mic and write observations below. At maximum output registers 0 through -5 produce the same level. From -6 down, one step takes off 1 dB. The first correction used -6 as the flat reference on Mac (-0.5 dB at maximum). Above gain register 256 on any peak or shelf the unit itself cuts 5 dB. Display that ceiling, and use the measured first-slot 23500 Hz low shelf for extra headroom. The legacy +10 dB peak with AUTO -10 clipped. With the new sequence a +12 dB peak and AUTO -12 had the same harmonic ratio as flat. See investigations 01-prog and 03-korekta.
+
+**Nothing Phone, firmware 0.6, same unit and output, 48 kHz.** At USB volume 16/16, register -7 played like -6 and -8 was only 0.5 dB quieter. Starting at -8 each further dB took off a full dB. With balance -8 the error was confined to the louder channel. With balance 0 it appeared on both. Use -8 for flat on every host and add the same offset to the compensated trim on writes. A peak above +1 dB still triggers the unit's own 5 dB cut. In the ten-band marker, requested -5, -6 and -8 therefore use registers -8, -9 and -11. Maximum error below 0.065 dB on the same three profiles after the change (investigation 10-kanal/00-03). The editor still offers -30 to 0 dB. The lowest ordinary register is now -38, with -80 reserved for muting.
+
+The unit switches its 5 dB cut on when band 10 is written and off when band 1 is written, as the Protocol Max does, and it loses about 0.5 % of the band writes. A lost band 10 that had not changed read back right and the EQ played 5 dB too loud (reproduced by omitting the write on purpose and once in 28 sends from a Nothing Phone). A lost band 1 left the next flat EQ 5 dB too quiet (2 of 2). It stayed so through reads, a stream restart, 48 kHz and settings, a power cut ended it, and Contour skipped a second send as identical. So bands 1 and 10 get a stand-in first: 0 wrong in 300 sends with 30 lost frames (dac-lab run 2026-12-31-trn-black-pearl-cut-phone, `raw.jsonl`). Mute with register -80 and check it before any band. Keep the TRN length 0x21, read each band after its 25 ms pause and check the trim before either save. Two sends had missed a band in 03-korekta. All four 04-zapis exchanges replay byte for byte, including repeated requests. The coefficient rate remains 96 kHz and the graph uses 48 kHz. PK, LS and HS played up to +12 dB. Microphone gain uses signed little-endian 16-bit values as on the Max (02-mikrofon, all 31 values). The four 11-replay-android recordings include the new trim and one repeated read of band 10. Several legacy trim values map to the same preamp in the editor. Compare the raw register with the planned trim before skipping a send. With a flat profile from 2.0.4, the first send corrected the trim and the next send was identical (12-poprzedni-trim).
+
+The temporary B profile played on Mac. A returned with the stored settings after power loss on the way to Nothing. This confirms a RAM write on firmware 0.6. A/B remains disabled in the app. Nothing confirmed FILTER, OUTPUT and GAIN changes during playback. Three distinct ten-band EQs survived a power cut each. After the lab was stopped during a fourth send, the phone still saw the USB device but could not read its EQ. The number of bands written before interruption is unknown. A power cycle brought the third profile back intact. A full send then restored all ten requested bands. The cold read and sound after the final cut matched the new profile (persistence-nothing.json, cold-phone.json).
+
+
 Hardware facts: `research/black-pearl-pc-2026-10-19/FINDINGS.md` (written and read back from a PC on 19.10.2026).
 
 - Allow-list: **3302:43E8 only**, recognised in every build; the USB attach filter lists it. SchemeNo16 like the Max
@@ -251,6 +260,29 @@ Same handler/wire format for SchemeNo10-21 (WH L7). Differences are config only:
 - Note PID 0x4302 appears in both SchemeNo11 and SchemeNo16 lists - first match (No11) wins in devicePEQ.
 - Group match is by VID in the WalkPlay vendor list (incl. 0x3302) + PID in the group list; model-name entries override.
 
+
+### NiceHCK Octave, firmware 1.6
+
+Run `2026-12-30-nicehck-octave`, investigations 02–13. The community report in issue #16 established the USB identity and the first working ten-band write. Match 3302:39C3 and the exact product name Octave. The NiceHCK Web tool uses report 4B and a 33-byte EQ body. Read the current preset before sending. Write only the first custom tag 32, including when a factory preset was active.
+
+At 48 kHz all five types follow the registers. Both shelves play twice their signed Q8.8 gain and take Q directly. The coefficient field uses the devicePEQ biquad format at 96 kHz. A high shelf with wrapped coefficients still followed the register curve. A signed gain register above 256 in any band cuts the whole response by 5 dB. The last band's signed offset (payload byte 34) takes effect in whole dB. Repeat the requested preamp plus that cut in all ten rows. Limit the effective preamp to -30 through 0 dB.
+
+Command 03 adds output attenuation in uneven half-dB steps. The value also depends on host volume. For example, -3 at full USB level cuts 1.5 dB and at USB -12 it cuts 2 dB. Reads of older writes use the full USB calibration. Contour sets this trim to -80 during the write. Moving all bands with -30 caused a transient up to 14.85 dB above the reference. With -80 the largest increase across seven changes was 0.06 dB (investigation 16). Confirm the registers, offset and custom tag on each band before moving on. Restore and verify zero trim before applying with 01 0A, then save with 01 01 00 and 01 04. Read the entire bank again.
+
+Filter values 1 through 5, balance attenuation 0 through 50 steps on channel 0 (left) or 1 (right), and microphone gain -12 through +12 dB in 1.5 dB steps returned on read. The mic register is signed Q8.8, followed by 01 04. Host volume is independent of these three settings.
+
+The initial complete Mac series (8ad9e85b) matched all 18 profiles at 48 kHz after repeats. A transfer from two shelves with 0 dB preamp to a different pair at -1 dB played 0.99 dB louder than predicted despite correct register reads. Investigation 17 repeated the transition with the same driver (maximum error 0.065 dB). Changing the last offset between 4 and 5 gave the expected 1 dB difference in either latch order. The trigger for the first discrepancy remains unknown.
+
+At full hardware volume the flat output measured 2.00 V RMS unloaded on 3.5 mm. The final Mac series (0f8903fd) passed all 18 profiles at 48 kHz on the first attempt. All 15 test values for the three device settings read back correctly. Changing the digital filter directly from 3 to 4 peaked 7.5 dB over the tone. Changing 5 to 1 peaked 6.4 dB above it. Android requires quiet playback for this command and Web refuses the write. The internal quiet-filter key is `ember-filter`. The app and bench expose `dac-filter`, numbered from 0 in the app and 1 on the wire.
+
+The Mac saved a ten-band profile A and then sent B without the apply or save commands. B used a single active peak at 3 kHz, -3 dB, Q 1 and a -6 dB preamp. It played immediately (maximum deviation 0.151 dB). On the first Android read after changing hosts, all ten rows matched B. The preamp, filter, balance and mic setting also matched. A second read after viewing the Android screens was identical. This sequence cannot provide a temporary A/B comparison. The first recording on Nothing matched B across 120 tones (maximum error 0.068 dB, RMS 0.013 dB). This proves persistence of the Mac write. On 2026-12-31, three distinct full writes from Nothing survived separate USB power cuts. All ten bands, the preamps (-2, -3 and -4 dB) and all three settings matched before and after each cut. The second profile waited longer before unplugging because the first wait expired. Only reads followed that write.
+
+Interrupting the next send after band four left a mixed bank. After power loss the first four bands still came from the interrupted send and the other six from the preceding profile. Reconnecting alone did not undo the partial write. Resend the entire profile and wait for confirmation. After this full send and a fifth power cut, all ten bands and the -6 dB preamp matched. Across 118 usable tones at 48 kHz, the maximum error was 0.0845 dB and RMS was 0.0184 dB (power-summary.json and cold-phone.json).
+
+On Nothing, the 48 kHz series passed 18/18 with a maximum deviation of 0.474 dB and a maximum RMS error of 0.081 dB. The profile with shelves at Q 0.1 and 5.02 required -16 dBFS for headroom. The other 17 profiles used -14 dBFS. The app muted media during the live change from filter 1 to 4, and read back 4. A separate HOLD TO SEND of Nightfall matched the displayed curve to within 0.084 dB.
+
+The preview uses 48 kHz. At 44.1 and 96 kHz the 16 kHz peak differed from the preview by up to 0.77 and 3.23 dB respectively. A low-pass at 8 kHz plus a high-pass at 160 Hz reached 2.31 and 5.98 dB. The peak and both pass filters fit RBJ at the actual stream rate with Q rounded to Q8.8 (maximum error across those four recordings 0.23 dB, same evaluated frequencies on both channels, rate-comparison.json).
+
 ## Android mapping (UsbManager / UsbDeviceConnection)
 - Claim only the HID interface (interface number 3, class 0x03); never touch the audio interfaces 0-2.
   `claimInterface(intf, true)` detaches the kernel usbhid driver from that interface only - volume
@@ -265,6 +297,57 @@ Same handler/wire format for SchemeNo10-21 (WH L7). Differences are config only:
   Fallback GET_REPORT (0xA1, 0x01, (0x01<<8)|0x4B) is not what devicePEQ uses; avoid unless IN fails.
 - Keep devicePEQ pacing (>= 20 ms between writes, 50 ms between band reads is generous; replies take ~8 ms,
   so request-reply lock-step without fixed sleeps should read all 8 bands in < 100 ms - untested).
+
+## FiiO KA17 (2972:0093, firmware 2.25, issue #116)
+
+On 2026-12-30 the KA17 reported USB revision 0225, HID interface 3 and report 1 with
+32 data bytes each way. Report 2 carries media keys. The earlier 0.99 unit with the
+same PID in EQ OFF mode had no such output report. Match the exact name FIIO KA17
+and check the descriptor. USB revision alone does not establish the menu version.
+
+- The KA17 replies to plain GETs on report 1. In run 2026-12-30-fiio-ka17, raw-9BnLFS,
+  slot 10 opened and closed the read. Count 10, all ten gains zero. The preamp reply
+  carried AC 44, outside a gain register's range. Treat this value as inactive only
+  on this model's bypass. USER preamp validation is unchanged.
+- FiiO Control Web (25 December) lists USER1, USER2 and USER3 as 4, 8 and 9.
+  Android product 108 agrees. Slot 7 is the Hip-hop factory preset. Web BYPASS 10
+  and Android Close EQ 16 are distinct entries. Never write either bank.
+- Settings read twice in raw-Wwd1fB and raw-qjjvUn. Commands in hex, one byte except
+  balance. Volume 02, steps 0C, limit 01, balance 07 (two bytes), filter 03, gain 04,
+  buttons 0D, brightness 0E, timeout 0F (seconds), rotation 10, language 11.
+  The lab verified a volume change from 16 to 60 and back to 16. Command 0B did
+  not answer. Command 18 returned the band count, despite the Android version field.
+- All eleven settings round-tripped and were restored (controls.log). Plain SET has
+  no echo. Verify with a GET. Use 40 ms between band writes and save with 19.
+- At 48 kHz USER flat is 3.48 dB below BYPASS on both channels. Add 3.5 dB to
+  the intended preamp. The DSP plays register -30 as -4.4 dB despite the full
+  readback. Stay within -12.8 to +12 dB. Apply the floor while changing bands.
+- Moving all ten filters produced a 21.8 dB transient above the louder profile.
+  Zeroing gains first still produced 18 dB. Read the device volume and scale,
+  confirm volume zero before changing bands, and restore the level after a
+  verified save if the scale and muted level remain unchanged (01-transients).
+- Peak register Q is acoustic Q times 10^(abs(gain)/40). At 16 kHz and +12 dB,
+  19.95 plays Q 10. Shelves use acoustic Q directly (law1.log, limits.log).
+- The final 48 kHz run passed all 21 cases. The maximum burst with mute was
+  2.44 dB. The same unit calculates its biquads at the stream rate. Recomputing
+  the four short profiles at 44.1 and 96 kHz fits both channels within 0.20 dB
+  (rate-fit.json). The app graph uses 48 kHz.
+- Balance at either extreme attenuates the corresponding channel by 3 dB at
+  volume 45/60. At 60/60 the registers still change but the two output levels
+  stay equal (balance.json). On this model 03 00 attenuates the right channel
+  and 00 03 the left. After power loss 00 03 read as 03 00 with the original
+  attenuation intact (cold.json, phone-balance.json). Show a nonzero direction
+  only after a verified balance write in the same USB session.
+- A USER1 peak saved at -4 dB played at -9 dB after a live edit without 19.
+  Selecting USER2 and returning to USER1 still gave -9 dB in the readback
+  and at the output (slot-reload.json). Reselecting a slot cannot substitute
+  for a power cut when testing persistence.
+- The Pixel 9 Pro interrupted a USER1 send after band four. On reconnection
+  the first four bands were new and the remaining six were unchanged. The
+  temporary preamp of -16.3 dB and volume zero also persisted. Do not rely on
+  a USB reset to undo a partial write. After restoring volume, each of three
+  complete profiles survived a separate disconnect with all settings intact
+  (run 2026-12-30-fiio-ka17, pixel-1798653927568812000/facts.json).
 
 ## FiiO KA15 (2972:0104, supported in Contour 1.3.2; 2972:0103 in UAC 1.0 mode since 1.8.4)
 
@@ -575,6 +658,28 @@ Runs (dac-lab, 13.11.2026): `2026-11-13-tanchjim-space-ii-01-mac` (s2), `-02-mac
 - **FILTER, OUTPUT and GAIN with music playing:** asked after 100 ms the DAC did not confirm 3 of 3 FILTER and OUTPUT changes and was silent after the third until an unplug; the first GAIN change did the same (the kernel reports `input irq status -75` without end). After 800 ms: 32 of 32 FILTER and OUTPUT, 5 GAIN and 5 DRE changes. BALANCE, MIC and VOLUME are fine at 100 ms.
 - A/B: **off on the Space II** (16.11.2026: no RAM path; tried in review builds that day and removed). The candidate was the Micro's path: the bands that differ from flat, 20 ms apart, then TEMP_WRITE `01 0A 04 00 00 FF FF`, without the preamp, `01 05`, `01 17` and FLASH_EQ `01 01 01` (FreeDSP-Studio `tools/app/src/dsp2.rs` L589-591 calls `01 0A` the latch of staged bands and L674 the flash frames the persist step, commit 1b42f63). Phone runs (Nothing A065): 16 switches read back equal at about 300 ms; the unit dropped a band frame in 3 of 16 switches (twice the first frame after the interface was claimed, once the last before TEMP_WRITE) and a read request twice, so any write path to it needs a read-back and one resend. **Two replugs by the owner decided it:** (1) 17:21, A (LS 105 Hz +4, PK 1 kHz -3 Q 2, HS 8 kHz -2, HP 25 Hz, preamp -6) sent and VERIFIED, B as band frames + TEMP_WRITE, unplug and plug: the cold read held the B bands and preamp -6; (2) 18:25, B as the band frames alone (no `01 0A`, a temporary review hook that was never committed): the cold read again held B. The Space II stores a band frame by itself (as the FiiO K13 R2R and the BTR17 do), so no documented frame writes its EQ to RAM only and A/B would overwrite the saved EQ. Logs: `_Projects/contour-refs/ab-ram-2026-11-16/space2-replug-2026-11-16.log` and `space2-replug-bands-only-2026-11-16.log` (outside the repo). The app leaves B before any page but EQ (a swipe to the DAC page kept B until 16.11) and writes no DAC setting while B plays, for the Micro.
 - Never sent: report `0x54`, `01 01 00` outside a mic save, the factory reset and the firmware commands.
+
+## EPZ TP35 Pro (3302:43E6, WalkPlay SchemeNo16; supported in Contour 2.0.5)
+
+Match the VID, PID and exact USB product string `TP35 Pro`. [Issue #59](https://github.com/Chronosauros/contour/issues/59) includes two manufacturer strings. HID interface 0 uses 64-byte reports including ID `4B`.
+
+The devicePEQ capture `walkplay_schemeno16_tp35_pro.json` (0BSD, 2026-05-03) has firmware 1.5, EQ tag 101, ten bands and a preamp of -7 dB. The first `80 09` reply retains the three ASCII version bytes. Accept those bytes only on the tag query when they match the preceding version. Read all ten bands independently and require their tags to agree.
+
+Measured on firmware 1.7 over 3.5 mm, 48 kHz, run 2026-12-30-epz-tp35-pro. The [EPZ Web Driver](https://peq.epzsz.com/) (app e7d2c378, EQ b623978e, device dictionary entry 17) writes Custom tag 0 with band length 24. All ten tags must agree. Nonzero tags are protected. The band data follow the WalkPlay layout documented by devicePEQ (0BSD).
+
+- The device plays the registers. A +6 dB peak with flat coefficients played +5.99 dB. With the reverse inputs it played 0 dB. Both shelves play double the signed Q8.8 gain. Store half the requested gain. The Q register holds Q directly. The TP35 Pro filters follow the playback rate. Contour draws a 48 kHz reference.
+- A gain register of 257 or more triggers an automatic 5 dB cut. A register of 256 leaves the level unchanged. This applies to the raw gain before the shelf multiplier. With the cut active, show at most -5 dB preamp. The trim sits after the filters. A +12 dB peak clipped with output trim alone. A first low shelf at 23500 Hz, Q 0.71, register gain -3.5 dB, made the missing 7 dB of room at 48 kHz. Contour uses an idle band for this when needed.
+- The offset in payload byte 34 reads back but did not change the level, with either length 24 or 33. Use zero. At full hardware and host volume, trim 0 and -1 have the same output. At 60% host volume they differ by 1 dB. Use -1 for flat and subtract the requested attenuation from there. Trim -7 therefore plays 6 dB below flat at both host volume settings.
+- Send only to Custom. Mute with `01 03 02 00 B0`. Verify neutral replacements for the two endpoints, since these bands update the automatic cut. Write and verify all ten bands in ascending order, set and verify the final trim from -31 through -1, apply `01 0A 04 00 00 FF FF`, wait one second, save with `01 01 00` and read again. A differing register permits one retry. A changed tag stops the send.
+- Settings read with `80 cmd 00`, except for balance. Use `01 cmd 01 v` for filter (11 hex, 1–5), output (1D, 0–1) and gain (19, 0–1). High gain raised both channels by about 6.15 dB. Allow the codec to settle before checking. Balance reads with `80 16 02 ch 00` and writes with `01 16 04 ch 00 v 00`, channels 0 left and 1 right, attenuation -15 through 0. Input gain uses `01 02 02 lo hi` with signed little-endian steps of 384. All 21 positions from -3840 to +3840 read back. Verify the setting after the write. No DRE, vendor volume, lighting, reset or firmware writes.
+
+The 48 kHz stereo run passed all 18 profiles. Against that same graph, the largest errors at 44.1 and 96 kHz were 6.56 and 12.05 dB near 19.33 kHz for a 160 Hz high pass and an 8 kHz low pass. At each playback rate a new calculation on the original measured frequencies brought the maximum below 0.17 and 0.08 dB respectively. The two forms of `01 01` did not switch off the EQ on firmware 1.7. Send a flat profile to remove it.
+
+Android measurements continued on 2027-01-01 with the same unit and firmware 1.7.
+
+- UAC 1.0 and 2.0 expose the same product name and VID/PID. AudioControl protocol changes from 0 to 32. HID interface 0 retains 64-byte endpoints IN 0x86 and OUT 0x05. The phone verified a Custom send in game mode. All ten bands and −8 dB preamp were still present after returning to UAC 2.0.
+- Three different Custom writes survived power cuts. Interrupting the next send after five bands left those five bands, four previous bands and the neutral stand-in at index 9. The output stayed muted across disconnection. Keep listening volume low and resend the complete profile. After the next cut the ten bands and −6 dB preamp matched, with 0.1280 dB peak error and 0.051 dB RMS at 48 kHz. A separate unsaved edit survived power loss. Do not enable temporary A/B.
+- At maximum Android media volume, one extra hardware step observed after game mode raised some attenuated profiles by about 0.5 dB relative to flat. At 997 Hz, pressing volume down once reduced the filtered output by 0.50 dB and changed flat playback by less than 0.004 dB. The cause of the extra step is unknown. The 48 kHz claim excludes that step. With full flat output at the lower step, 18/18 profiles passed on both channels (peak 0.2298 dB, RMS 0.1015 dB at worst). The high-Q shelf case used −22 dBFS to avoid overload. The others used −14 dBFS.
 
 ## EPZ TP65 (3302:4325, WalkPlay SchemeNo16; supported in Contour 1.8.2)
 

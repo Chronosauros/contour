@@ -53,7 +53,7 @@ class FiioSuspendSession(
     }
 
     internal suspend fun pause(ms: Long) { if (ms > 0) link.pause(ms.toInt()) }
-    private suspend fun send(id: Int, bytes: ByteArray) {
+    internal suspend fun send(id: Int, bytes: ByteArray) {
         mutations++
         link.send(id, ReportKind.OUTPUT, bytes)
         frameDone()
@@ -316,7 +316,8 @@ class FiioSuspendSession(
         val readFrames = 3 + codec().padToDeviceCount(profile.bands).size + (if (melody) 0 else 1) + (if (fiio.userSlotNames) fiio.userSlots.size else 0)
         progress = onProgress
         stepsDone = 0
-        stepsTotal = readFrames + (2 + readFrames) + (2 + codec().padToDeviceCount(profile.bands).size) + (if (fiio.mutedSend) 1 else 0) + 1 + (if (leavesOnSave) 0 else readFrames + (if (fiio.userSlotNames) 2 else 0))
+        val extra = if (fiio.productName == "FIIO KA17") 9 else if (fiio.mutedSend) 1 else 0
+        stepsTotal = readFrames + (2 + readFrames) + (2 + codec().padToDeviceCount(profile.bands).size) + extra + 1 + (if (leavesOnSave) 0 else readFrames + (if (fiio.userSlotNames) 2 else 0))
         onProgress?.invoke(0, stepsTotal)
         return try {
             val before = read()
@@ -349,6 +350,7 @@ class FiioSuspendSession(
             val backup = if (melody) retryTimeouts { readFiioBody(c, selected) }
                 else if (alreadyActive) before else retryTimeouts { readFiio(c) }
             val writes = c.writesAfterSelection(p, selected, backup.raw)
+            val volume = Ka17Volume.silence(this, c)
             writes.forEach {
                 if (c.config.consumeWriteEchoes) writeAndConsumeEcho(it) else send(it.reportId, it.payload())
                 if ((it.payload()[4].toInt() and 255) == FiioCodec.COUNT) pause(p.delayAfterCountMs.toLong())
@@ -382,6 +384,7 @@ class FiioSuspendSession(
                 retryTimeouts { readFiioBody(c, saved) }.copy(names = before.names)
             } else retryTimeouts { readFiio(c) }
             val ok = c.matches(p.expected, back.raw)
+            if (ok) volume?.restore(this, c)
             if (!ok) FiioWriteResult(false, "FiiO native register mismatch", back)
             else if (!c.config.userSlotNames) FiioWriteResult(true, null, back)
             else nameAfterSave(c, back, p.targetSlot, profile.name).let { (named, note) -> FiioWriteResult(true, note, named) }

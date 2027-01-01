@@ -47,7 +47,7 @@ class DeviceRecognitionTest {
                 0x31B2 to 0x0111, 0x152A to 0x88DB, 0x152A to 0x889B, 0x0A12 to 0x4005, 0x0233 to 0x0F2C, 0x7229 to 0x0401).filter { it != k13 && it != melody && it != tinyA })
             assertNull(TestDac.find(vid, pid), "%04X:%04X".format(vid, pid))
         // Structure behind "exactly": three WalkPlay entries and four native FiiO rules.
-        assertEquals(listOf(WalkCase.MICRO, WalkCase.MAX, WalkCase.TRN, WalkCase.SPACE_2, WalkCase.EPZ_TP65, WalkCase.EMBER_01, WalkCase.KEYX, WalkCase.SCHEME_15, WalkCase.SCHEME_16, WalkCase.SCHEME_18_SHELVES), WalkCase.entries.toList()) // the Space II, the TP65 and the EMBER-01 are found by findDevice only; SCHEME_15 and SCHEME_16 are templates of added DACs (the KEYX has a record of its own)
+        assertEquals(listOf(WalkCase.MICRO, WalkCase.MAX, WalkCase.TRN, WalkCase.SPACE_2, WalkCase.EPZ_TP65, WalkCase.EMBER_01, WalkCase.OCTAVE, WalkCase.KEYX, WalkCase.SCHEME_15, WalkCase.SCHEME_16, WalkCase.SCHEME_18_SHELVES), WalkCase.entries.toList()) // the Space II, the TP65 and the EMBER-01 are found by findDevice only; SCHEME_15 and SCHEME_16 are templates of added DACs (the KEYX has a record of its own)
         assertEquals(listOf("FIIO KA15", "FIIO K13 R2R", "SNOWSKY Melody", "SNOWSKY TINY A", "JadeAudio JA11", "RETRO NANO", "JadeAudio JIEZI") + if (FiioAirLink.enabled) listOf("FIIO Air Link") else emptyList(), FiioFixtures.rules.map { it.productName })
         assertEquals(10610 to 260, FiioFixtures.KA15.capture!!.let { it.vendorId to it.productId })
         assertNull(FiioFixtures.JA11.capture); assertNull(TestDac.find(0x2972, 0x0102)) // the JA11 is found by findDevice only: the 1.5 list stays

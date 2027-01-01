@@ -55,7 +55,7 @@ class ProbeWatchUiTest {
         }
     }
 
-    @Test fun octaveShelvesWatchOnlyAColdReadAndNeverResend() = runTest {
+    @Test fun octaveShelvesAreStableAndNeverResendOnReplug() = runTest {
         for (mismatch in listOf(false, true)) {
             val f = HubFixture(this)
             val id = "nicehck-octave"
@@ -63,7 +63,7 @@ class ProbeWatchUiTest {
             val link = f.walk(id)
             f.attach(e, link)
             val ui = f.hub.uiState
-            assertTrue(ui.value.capabilities!!.requiresTesterWatch)
+            assertFalse(ui.value.capabilities!!.requiresTesterWatch)
             val shelf = curve.copy(bands = listOf(curve.bands.single().copy(type = FilterType.LOW_SHELF, q = 0.7)))
             val send = assertIs<SendResult.Completed>(f.send.send(shelf, f.slot, f.epoch, true))
             assertIs<VerificationResult.Verified>(send.verification)
@@ -71,15 +71,14 @@ class ProbeWatchUiTest {
             assertTrue(count > 0)
             ReadFlow(f.hub).read(f.epoch)
             f.show(e)
-            assertEquals(TesterWatchState.AwaitingReplugCheck(false), ui.value.testerWatch)
+            assertEquals(TesterWatchState.Idle, ui.value.testerWatch)
             f.show()
-            assertEquals(TesterWatchState.AwaitingReplugCheck(true), ui.value.testerWatch)
+            assertEquals(TesterWatchState.Idle, ui.value.testerWatch)
             if (mismatch) link.gain = -4
             val back = e.copy(id = PhysicalEndpointId("return"))
             f.show(back.copy(permitted = false, serial = null))
             f.attach(back, link)
-            assertEquals(if (mismatch) TesterWatchState.MismatchAfterReplug else
-                TesterWatchState.ConfirmedAfterReplug, ui.value.testerWatch)
+            assertEquals(TesterWatchState.Idle, ui.value.testerWatch)
             assertEquals(count, link.sent.size)
         }
     }

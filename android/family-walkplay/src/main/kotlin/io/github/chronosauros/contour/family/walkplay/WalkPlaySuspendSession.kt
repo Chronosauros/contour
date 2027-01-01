@@ -10,7 +10,25 @@ import io.github.chronosauros.contour.family.walkplay.WalkPlayVariant as DeviceP
 
 data class WalkPlayOutcome<S>(val verified: Boolean, val pending: Boolean, val reason: String?, val readback: S?)
 
-data class WalkPlaySnapshot(val firmware: String, val slot: Int, val bands: List<WalkPlay.DeviceBand>, val preampDb: Int)
+/** [rawTrim]: the Black Pearl's or TP35 Pro's register as read. [playedDb], [outputTrim]: the Octave's level and its output trim register. */
+data class WalkPlaySnapshot(val firmware: String, val slot: Int, val bands: List<WalkPlay.DeviceBand>, val preampDb: Int, val rawTrim: Int? = null,
+    val playedDb: Double = preampDb.toDouble(), val outputTrim: Int = 0) {
+    // On a plain read, check what a send of these registers and this level would leave.
+    // After a write, check against the actual plan, including any band that failed to change.
+    internal fun registerMismatches(model: WalkPlayModelSpec, db: Int, rows: List<WalkPlay.Registers>): List<String> = buildList {
+        if (model.id == TP35_PRO) {
+            val wanted = db + model.lift(rows) - 1
+            if (rawTrim != wanted) add("trim: wrote $wanted, read $rawTrim")
+            if (slot != 0 || bands.any { it.slotByte != 0 }) add("TP35 Pro left Custom EQ")
+        }
+        if (model.protocol == DeviceProtocol.OCTAVE) {
+            val offset = Octave.offset(db, rows)
+            if (slot != Octave.CUSTOM || bands.any { it.offsetDb != offset || it.slotByte != Octave.CUSTOM })
+                add("Octave offset or custom slot mismatch")
+            if (outputTrim != 0) add("Octave output trim did not return to zero")
+        }
+    }
+}
 
 data class WalkPlayReading(val id: String, val value: Int?)
 
@@ -98,11 +116,26 @@ class WalkPlaySuspendSession(
 
     suspend fun read(): WalkPlaySnapshot = guarded {
         val version = profile.parseVersion(request(WalkPlay.versionRequest(), "version") { profile.isReply(it, WalkPlay.CMD_VERSION) })
-        val slot = profile.parseSlot(request(WalkPlay.slotRequest(), "slot") { profile.isSlotReply(it) }, profile.caps)
+        // TP35 Pro (devicePEQ, FW 1.5) can leave the version in the slot reply's band header.
+        // Never decode that packet as a band. Require the tag again on the independent reads of all ten bands.
+        fun versionEcho(buf: ByteArray) = profile.id == TP35_PRO && version.length == 3 &&
+            profile.isReply(buf, WalkPlay.CMD_PEQ) && buf[3].toInt() == 0 &&
+            version.indices.all { buf[4 + it].toInt() == version[it].code }
+        val header = request(WalkPlay.slotRequest(), "slot") { profile.isSlotReply(it) || versionEcho(it) }
+        val slot = if (versionEcho(header)) WalkPlay.parseSlot(header) else profile.parseSlot(header)
         val bands = (0 until profile.bands).map { i -> profile.parseBand(bandReply(i), i, profile.caps) }
+        if (profile.id == TP35_PRO) require(bands.all { it.slotByte == slot }) { "TP35 Pro EQ tag changed during read" }
         val preamp = profile.parsePreamp(request(profile.preampRequest(), "preamp") { profile.isReply(it, WalkPlay.CMD_GLOBAL_GAIN) })
+        if (p == DeviceProtocol.OCTAVE) {
+            val level = Octave.level(bands, preamp)
+            return@guarded WalkPlaySnapshot(version, slot, bands, kotlin.math.floor(level).toInt(), playedDb = level, outputTrim = preamp)
+        }
         // the snapshot holds what the DAC plays with these bands; the Max's register stands above it ([OwnCutHeadroom.lift])
-        WalkPlaySnapshot(version, slot, bands, preamp - profile.lift(bands.map { it.registers }))
+        val trn = p == DeviceProtocol.TRN
+        val trim = if (trn && preamp <= 0) minOf(preamp, profile.trimReference) else preamp
+        val level = if (profile.id == TP35_PRO && preamp > profile.muteRegister) minOf(0, preamp + 1) else trim
+        val played = if (trn && preamp > 0) preamp else level - profile.lift(bands.map { it.registers })
+        WalkPlaySnapshot(version, slot, bands, played, if (trn || profile.id == TP35_PRO) preamp else null)
     }
 
     /**
@@ -156,7 +189,8 @@ class WalkPlaySuspendSession(
             WalkPlay.parseSlot(request(WalkPlay.slotRequest(), "slot") { WalkPlay.isReply(it, WalkPlay.CMD_PEQ) })
         }
         require(expectedSlot == null || found == expectedSlot) { "Slot byte changed before send" }
-        val slot = slotByte ?: found
+        if (profile.id == TP35_PRO) require(found == 0 && (slotByte == null || slotByte == 0)) { "TP35 Pro requires the Custom EQ" }
+        val slot = profile.destination(slotByte ?: found)
         lastPlan = plan
         lastSlot = slot
         var stopped = transmit(profile.writeSequence(plan, slot, current))
@@ -184,7 +218,7 @@ class WalkPlaySuspendSession(
             pause(step.delayAfterMs)
             var resends = 0
             while (!taken(step)) {
-                if (resends++ == RESENDS) return (step.bandReads?.let { "band ${it.index + 1} did not read back" }
+                if (resends++ == (if (profile.id == TP35_PRO) 1 else RESENDS)) return (step.bandReads?.let { "band ${it.index + 1} did not read back" }
                     ?: "the preamp did not read ${step.preampReads} dB") + ", so nothing was saved"
                 send(step.report)
                 pause(step.delayAfterMs)
@@ -199,7 +233,10 @@ class WalkPlaySuspendSession(
             return profile.parsePreamp(request(profile.preampRequest(), "preamp") { profile.isReply(it, WalkPlay.CMD_GLOBAL_GAIN) }) == want
         }
         val want = step.bandReads ?: return true
-        return profile.parseBand(bandReply(want.index), want.index, profile.caps).registers == want
+        val reply = profile.parseBand(bandReply(want.index), want.index, profile.caps)
+        if (p == DeviceProtocol.OCTAVE && (reply.offsetDb != step.report[35].toInt() || reply.slotByte != Octave.CUSTOM)) return false
+        if (profile.id == TP35_PRO) require(reply.slotByte == 0) { "TP35 Pro left Custom EQ during send" }
+        return reply.registers == want
     }
 
     fun mismatches(plan: WalkPlayPlan.Ready, back: WalkPlaySnapshot, slot: Int): List<String> {
@@ -209,6 +246,12 @@ class WalkPlaySuspendSession(
             val have = back.bands[i].registers
             if (want != have) out += "band ${i + 1}: wrote $want, read $have"
         }
+        if (p == DeviceProtocol.TRN && back.rawTrim != null) {
+            val wanted = plan.preampDb + profile.lift(plan.bands.map { it.registers() })
+            if (back.rawTrim != wanted) out += "trim: wrote $wanted, read ${back.rawTrim}"
+        }
+        if (profile.id == TP35_PRO || p == DeviceProtocol.OCTAVE)
+            out += back.registerMismatches(profile, plan.preampDb, plan.bands.map { it.registers() })
         if (back.preampDb != plan.preampDb) out += "preamp: wrote ${plan.preampDb}, read ${back.preampDb}"
         if (profile.experimental && back.slot != slot) out += "slot: wrote $slot, read ${back.slot}"
         return out
@@ -281,7 +324,9 @@ class WalkPlaySuspendSession(
      * the Space II, and both DACs went silent until an unplug, the Space II also on its first GAIN change. After [CODEC_SETTLE_MS] every change came back: 22 of 22 and 21 of 21, GAIN and DRE 10 of 10 (dac-lab runs
      * 2026-12-24-crinear-protocol-max and 2026-12-24-tanchjim-space-ii, `phone-rows*.log`, `hang-*.txt`). BALANCE, MIC and VOLUME are fine at 100 ms, and so is every row of the KEYX.
      */
-    private fun settleAfter(id: String): Long = when (p) {
+    private fun settleAfter(id: String): Long = if (profile.id == TP35_PRO && id in CODEC_ROWS_SPACE_2)
+        CODEC_SETTLE_MS else when (p) {
+        DeviceProtocol.OCTAVE -> if (id == WalkPlaySettings.DAC_FILTER) 850L else SETTING_GAP_MS
         DeviceProtocol.MAX -> if (id in CODEC_ROWS_MAX) CODEC_SETTLE_MS else SETTING_GAP_MS
         DeviceProtocol.SPACE_2 -> if (id in CODEC_ROWS_SPACE_2) CODEC_SETTLE_MS else SETTING_GAP_MS
         else -> SETTING_GAP_MS
@@ -306,7 +351,7 @@ class WalkPlaySuspendSession(
                 return
             }
             for (f in frames) { send(f); pause(settleAfter(id)) }
-            if (id == WalkPlaySettings.VOLUME) {
+            if (id == WalkPlaySettings.VOLUME || (p == DeviceProtocol.OCTAVE && id == WalkPlaySettings.MIC)) {
                 // the Space II's volume is always followed by the vendor's flash save `01 04` (not the mic's `01 01 00`); the guard lets it through in this context only
                 val before = context
                 context = WalkPlayGuard.Context.VOLUME_SAVE
@@ -325,7 +370,9 @@ class WalkPlaySuspendSession(
         // A different value is evidence of a dropped OUT (SPACE II, 3 of 16 A/B
         // switches, 16.11.2026; the Max, 1 of 17 filter, balance and mic writes, run 2026-12-24-crinear-protocol-max). Neither silence nor an invalid HID value can
         // justify repeating SET or its flash save.
-        if (reply?.differsFrom(value) == true && (p == DeviceProtocol.SPACE_2 || p == DeviceProtocol.EMBER_01 || p == DeviceProtocol.KEYX || p == DeviceProtocol.MAX)) {
+        // TRN 0.6 kept LOW after HIGH (2026-12-31-trn-black-pearl). A second identical SET restored HIGH.
+        val trnGain = p == DeviceProtocol.TRN && id == WalkPlaySettings.GAIN_MODE
+        if (reply?.differsFrom(value) == true && (trnGain || profile.id == TP35_PRO || p == DeviceProtocol.SPACE_2 || p == DeviceProtocol.EMBER_01 || p == DeviceProtocol.KEYX || p == DeviceProtocol.MAX)) {
             note("setting ${s.id}: the DAC reads ${reply.value ?: "off scale"}, wrote $value: sent once more")
             write()
             reply = readReply(s, value)

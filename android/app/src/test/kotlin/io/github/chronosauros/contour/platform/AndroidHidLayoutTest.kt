@@ -14,6 +14,24 @@ class AndroidHidLayoutTest {
         return HidLayout.parse(hex.hexToByteArray(), record, hints.collectionInputs)
     }
 
+    @Test fun sharedHidFollowsTheSelectedInterfaceAndKeepsKeysOutOfReplies() {
+        for (model in listOf("trn-black-pearl", "crinear-protocol-micro")) {
+            val bound = catalog.bind(model, ReleaseChannel.BETA)
+            assertTrue(Families.hidHints(bound).fixedWalkPlay)
+            assertTrue(HidLayout.walkPlay(75).shareHid)
+        }
+        val controls = "050c0901a101850309cd750895018102c0"
+        val vendor = "0683ffa10185017508953f91028102b102c0"
+        val shared = parse("fosi-audio-ds3", vendor + controls)
+        assertTrue(shared.shareHid)
+        assertNull(shared.capabilities.payloadSize(3, ReportKind.INPUT))
+        assertFalse(parse("fosi-audio-ds3", vendor).shareHid)
+        assertFalse(parse("fosi-audio-ds3", vendor + controls.replace("8102", "8103")).shareHid)
+        val mailbox = "050ca10185017508953d91028102c0"
+        assertFalse(parse("moondrop-dusk", mailbox).shareHid)
+        assertTrue(parse("moondrop-dusk", mailbox + controls).shareHid)
+    }
+
     @Test fun k13UsesFirstConfigurationAndUndefinedDesktopPage() {
         val first = "090200000000000000090403000003000000092100000001221200"
         val bytes = (first + first.replace("221200", "224000")).hexToByteArray()

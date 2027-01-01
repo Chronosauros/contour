@@ -80,6 +80,8 @@ fun FailureCode.text(): UiText.Res = UiText.Res(when (this) {
 
 fun SessionFailure.text(dacName: String? = null): UiText {
     val detail = when {
+        code == FailureCode.INVALID_PROFILE && operation == BusyKind.SEND ->
+            issues.firstNotNullOfOrNull(CoreText::sendRefusal) ?: code.text()
         code == FailureCode.SLOT_MISMATCH && actualSlot != null && expectedSlot != null ->
             UiText.res(R.string.failure_slot_numbers, requireNotNull(actualSlot), requireNotNull(expectedSlot))
         code == FailureCode.RAM_AB_NOT_PROVEN && !dacName.isNullOrBlank() -> UiText.res(R.string.ab_unavailable, dacName)

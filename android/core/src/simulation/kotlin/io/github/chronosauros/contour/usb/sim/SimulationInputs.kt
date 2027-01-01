@@ -23,6 +23,10 @@ fun BoundDevice.factoryBank(): Array<IntArray> {
 fun BoundDevice.initialBank(profile: Profile, slot: Int, length: Int): Pair<Int, List<ByteArray>> {
     val model = (this as WalkPlayBoundDevice).model
     val plan = WalkPlayPlanner(model).plan(profile.bands, profile.preampDb) as? WalkPlayPlan.Ready
+    if (model.protocol == WalkPlayVariant.OCTAVE && plan != null) {
+        val frames = model.writeSequence(plan, slot).map { it.report }.filter { it[2].toInt() == 9 }
+        return 0 to frames.map { it.copyOf().apply { this[1] = WalkPlayWire.READ.toByte(); this[3] = 0 } }
+    }
     val register = ((plan?.preampDb ?: 0) * model.preampScale).toInt() + model.lift((plan?.bands ?: model.flat).map { it.registers() })
     return register to (plan?.bands ?: model.flat).map {
         WalkPlayWire.bandWriteReport(it, slot, length).also { frame ->

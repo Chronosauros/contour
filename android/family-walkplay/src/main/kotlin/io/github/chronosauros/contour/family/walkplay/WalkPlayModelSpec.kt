@@ -6,7 +6,7 @@ import io.github.chronosauros.contour.family.walkplay.WalkPlayWire as WalkPlay
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-enum class WalkPlayVariant { MICRO, MAX, TRN, SPACE_2, EPZ_TP65, EMBER_01, KEYX, SCHEME_15, SCHEME_16, SCHEME_18_SHELVES }
+enum class WalkPlayVariant { MICRO, MAX, TRN, SPACE_2, EPZ_TP65, EMBER_01, OCTAVE, KEYX, SCHEME_15, SCHEME_16, SCHEME_18_SHELVES }
 
 /** Legacy callers supply their live channel policy, v2 callers bind a validated record. */
 data class WalkPlayModelSpec(
@@ -40,15 +40,21 @@ data class WalkPlayModelSpec(
     val registerMax: Int get() = preampRegisterMax ?: preampMaxDb
 
     /** The register a send is muted with where it goes out muted; the KEYX, the Protocol Max and the Space II go below the preamp's own range. */
-    val muteRegister: Int get() = when (protocol) {
+    val muteRegister: Int get() = if (id == TP35_PRO) -80 else when (protocol) {
+        WalkPlayVariant.OCTAVE -> Octave.MUTE
         WalkPlayVariant.KEYX -> WalkPlay.KEYX_MUTE_REGISTER_DB
+        WalkPlayVariant.TRN -> -80
         WalkPlayVariant.MAX -> WalkPlay.MAX_MUTE_REGISTER_DB
         WalkPlayVariant.SPACE_2 -> WalkPlay.SPACE_2_MUTE_REGISTER_DB
         else -> preampMin
     }
 
+    // TRN 0.6: at maximum USB volume the first linear whole-dB step was -6 on
+    // Mac and -8 on Nothing. Use -8 for flat and every EQ, including after a host change.
+    val trimReference get() = if (protocol == WalkPlayVariant.TRN) -8 else 0
+
     /** The register over the preamp the DAC plays with these bands ([OwnCutHeadroom.lift]), 0 on every other DAC. */
-    fun lift(rows: List<WalkPlay.Registers>): Int = if (ownCut == null) 0 else OwnCutHeadroom.lift(rows, this)
+    fun lift(rows: List<WalkPlay.Registers>): Int = if (ownCut == null) 0 else OwnCutHeadroom.lift(rows, this) + trimReference
 
     /** What AUTO cuts where the filters need [neededDb]: more when only [preampInFront] of the preamp stands in front of them. With none in front the room is made elsewhere ([ownCut]). */
     fun autoPreamp(neededDb: Int): Int = if (preampInFront == 0.0) neededDb else floor(neededDb / preampInFront + 1e-9).toInt()
@@ -100,11 +106,19 @@ data class WalkPlayModelSpec(
     }
 
     /** [current], the bands the DAC holds by the read right before the send, is the TP65's and the KEYX's. */
+    fun destination(current: Int) = if (protocol == WalkPlayVariant.OCTAVE) Octave.CUSTOM else current
+
     fun writeSequence(plan: WalkPlayPlan.Ready, slot: Int, current: List<WalkPlay.Registers>? = null): List<WalkPlay.Step> = when {
+        protocol == WalkPlayVariant.OCTAVE -> Octave.sequence(plan)
+        id == TP35_PRO -> WalkPlay.tp35WriteSequence(plan.bands, plan.preampDb + lift(plan.bands.map { it.registers() }), slot, muteRegister)
         protocol == WalkPlayVariant.KEYX -> WalkPlay.keyxWriteSequence(plan.bands, plan.preampDb, preampScale, slot, current?.first())
+        protocol == WalkPlayVariant.TRN -> {
+            val register = plan.preampDb + lift(plan.bands.map { it.registers() })
+            listOf(WalkPlay.Step(WalkPlay.preampWriteReport(muteRegister.toDouble()), 50, preampReads = muteRegister)) +
+                WalkPlay.trnWriteSequence(plan.bands, register.toDouble(), slot)
+        }
         ownCut != null -> WalkPlay.ownCutWriteSequence(plan.bands, plan.preampDb + lift(plan.bands.map { it.registers() }), muteRegister, slot)
         added || autoInsideEq -> WalkPlay.addedWriteSequence(plan.bands, plan.preampDb.toDouble(), slot)
-        protocol == WalkPlayVariant.TRN -> WalkPlay.trnWriteSequence(plan.bands, plan.preampDb.toDouble(), slot)
         protocol == WalkPlayVariant.EPZ_TP65 -> WalkPlay.tp65WriteSequence(plan.bands, slot, current)
         else -> WalkPlay.writeSequence(plan.bands, plan.preampDb.toDouble(), slot, commit = true)
     }

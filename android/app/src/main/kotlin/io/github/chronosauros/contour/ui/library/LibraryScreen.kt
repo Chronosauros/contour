@@ -47,6 +47,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,7 +74,6 @@ import io.github.chronosauros.contour.core.Profile
 import io.github.chronosauros.contour.model.AppModel
 import io.github.chronosauros.contour.model.moveActive
 import io.github.chronosauros.contour.model.Sender
-import io.github.chronosauros.contour.ui.rememberOptionWidth
 import io.github.chronosauros.contour.ui.simplifiedNote
 import io.github.chronosauros.contour.ui.Lift
 import io.github.chronosauros.contour.ui.Type
@@ -183,8 +183,7 @@ fun LibraryScreen(
     val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
     var swiped by remember { mutableStateOf(prefs.getBoolean("swipeHintDone", false)) }
     var nudge by remember { mutableIntStateOf(0) }
-    // the one width of an option of every well of the bottom (the OFF | ON well and the HAPTIC FEEDBACK menu are both two of them)
-    val optionW = rememberOptionWidth()
+    val scope = rememberCoroutineScope()
     val hintId = if (swiped || search.on) null else model.active.firstOrNull { it.name == model.names.seeds[SEED_SOFTER_VOCALS] || model.legacyHint(it) }?.id
     // not while the cards are apart in REORDER (the hop and the strip behind it belong to the glued block; review 18.11.2026)
     val reorderNow = rememberUpdatedState(reorder)
@@ -487,10 +486,20 @@ fun LibraryScreen(
                 }
             }
             item(key = "foot") {
-                // The bottom (owner 26.11.2026): REORDER PROFILES, BACKUP, the two settings and ABOUT on the app's grid - every row 64 dp, every control 48 dp with 8 dp of air.
                 // Away while the cards are apart.
                 AnimatedVisibility(!reorder, enter = fadeIn(tween(220)), exit = fadeOut(tween(220))) {
-                    LibraryBottom(optionW, onReorder = { strip = null; onReorder(true) }, onBackup = { strip = null; actions.backup() }, onAbout = { strip = null; actions.licences() })
+                    LibraryBottom(
+                        onReorder = { strip = null; onReorder(true) },
+                        onBackup = { strip = null; actions.backup() },
+                        onAbout = { strip = null; actions.licences() },
+                        onExpand = {
+                            // Bring the new controls above the page bar, keeping the disclosure in view.
+                            scope.launch {
+                                withFrameMillis { }
+                                listState.animateScrollToItem(listState.layoutInfo.totalItemsCount - 1)
+                            }
+                        },
+                    )
                 }
             }
         }

@@ -10,8 +10,7 @@ Summary:
 - The only code from other projects is a port of the WalkPlay protocol and coefficient maths from
   devicePEQ, licensed under 0BSD, and the TRN Black Pearl write sequence from FreeDSP-Studio, licensed under
   the MIT License (both in section 2).
-- The app bundles one font made by others, Geom (SIL Open Font License 1.1, section 3); no other fonts,
-  images, sounds or EQ settings made by others.
+- The app bundles Geom (SIL Open Font License 1.1) and the Discord symbol for the community invitation. See section 3.
 
 ## 1. Libraries inside the app (all Apache License 2.0)
 
@@ -149,7 +148,11 @@ Formulas and formats, no code copied:
 - Icons: Material Icons, from the AndroidX libraries in section 1 (Apache License 2.0).
 - Example profiles created on first launch: general settings written for this project, part of it under the
   Apache License 2.0.
-- The launcher icon and all other graphics are drawn in code or as vector resources in this repo, under the
+- The white Clyde symbol on the invitation to the Soundblooms community is a trademark of Discord Inc.
+  Its [original artwork](https://cdn.prod.website-files.com/6257adef93867e50d84d30e2/66e3d7f4ef6498ac018f2c55_Symbol.svg)
+  is subject to [Discord’s Brand Guidelines](https://discord.com/branding) and is excluded from the project's
+  Apache License. Discord does not sponsor or endorse Contour.
+- The launcher icon and other original graphics are drawn in code or as vector resources in this repo, under the
   project's Apache License 2.0.
 
 ## 4. Build and test tools (not inside the app)

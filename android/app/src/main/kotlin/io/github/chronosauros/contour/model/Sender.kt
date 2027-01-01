@@ -9,12 +9,12 @@ import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.text
 import kotlinx.coroutines.*
 
-internal class SendRejected : IllegalArgumentException("Invalid profile")
+internal class SendRejected(val rejection: SendResult.Rejected) : IllegalArgumentException("Invalid profile")
 
 internal suspend fun SendResult.verdict(current: DacState): VerificationResult = when (this) {
     is SendResult.AwaitingReturn -> awaitVerification()
     is SendResult.Completed -> verification
-    is SendResult.Rejected -> throw SendRejected()
+    is SendResult.Rejected -> throw SendRejected(this)
     SendResult.SkippedIdentical -> VerificationResult.Verified(current)
 }
 
@@ -180,9 +180,11 @@ class Sender internal constructor(private val model: AppModel, private val devic
         }
     }
 
-    private fun sendError(e: Exception) =
-        if (e is IllegalArgumentException && e !is SlotMismatchException) FailureCode.INVALID_PROFILE.text()
+    private fun sendError(e: Exception): UiText {
+        if (e is SendRejected) return e.rejection.failure(BusyKind.SEND).text()
+        return if (e is IllegalArgumentException && e !is SlotMismatchException) FailureCode.INVALID_PROFILE.text()
         else SessionFailure.from(e).text()
+    }
 
     internal suspend fun write(s: DacRead, p: Profile, index: Int, epoch: Long, cut: Int): VerificationResult {
         val beforeWrite = timer?.elapsedMs ?: 0 // leaving A/B is not part of the usual time

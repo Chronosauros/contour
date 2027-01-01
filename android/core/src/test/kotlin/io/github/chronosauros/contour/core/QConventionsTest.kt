@@ -350,9 +350,10 @@ class QConventionsTest {
         assertEquals(-6, rbjAuto(rbjPeakDb(true, 100.0, -6.0, 3.0, qForm = true))); assertEquals(-2, rbjAuto(rbjPeakDb(true, 100.0, -6.0, 3.0, qForm = false)))
         val trn = WalkCase.TRN.plan(listOf(cut), null) as DevicePlan.Ready
         assertEquals(-6, trn.preampDb)
-        // nothing that is a band register or a coefficient byte follows the form: the same band writes whatever AUTO says
         val manual = WalkCase.TRN.plan(listOf(cut), -3.0) as DevicePlan.Ready
-        assertEquals(trn.bands.map { hex(WalkPlay.bandWriteReport(it, 0, WalkPlay.TRN_BAND_LEN)) }, manual.bands.map { hex(WalkPlay.bandWriteReport(it, 0, WalkPlay.TRN_BAND_LEN)) })
+        assertEquals(-6.0, trn.bands.first().gainDb)
+        assertEquals(-3.0, manual.bands.first().gainDb)
+        assertEquals(trn.bands.drop(1).map { hex(WalkPlay.bandWriteReport(it, 0, WalkPlay.TRN_BAND_LEN)) }, manual.bands.drop(1).map { hex(WalkPlay.bandWriteReport(it, 0, WalkPlay.TRN_BAND_LEN)) })
         val maxManual = WalkCase.MAX.plan(listOf(ls100), -3.0) as DevicePlan.Ready
         // AUTO's plan has the cut band first, this preamp leaves room enough without one; the shelf itself is the same
         assertEquals(maxManual.bands[0].registers(), max.bands[1].registers().copy(index = 0))

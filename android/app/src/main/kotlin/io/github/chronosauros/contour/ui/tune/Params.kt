@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import io.github.chronosauros.contour.R
 import io.github.chronosauros.contour.core.Band
 import io.github.chronosauros.contour.core.DeviceCapabilities
+import io.github.chronosauros.contour.core.Profile
+import io.github.chronosauros.contour.session.DeviceEditorSpec
 import io.github.chronosauros.contour.ui.UiText
 import io.github.chronosauros.contour.ui.kit.Fmt
 import io.github.chronosauros.contour.ui.kit.Scale
@@ -87,6 +89,21 @@ enum class Param(@StringRes val labelRes: Int, val unit: String, val scale: Scal
 
     /** Preserve the scale's strong marks (including [home]) instead of downgrading them to a step. */
     fun crossing(a: Double, b: Double): Int = scale?.crossing(a, b) ?: 0
+}
+
+/**
+ * The number of the PREAMP row and of its editor, for the preamp set by hand or null = AUTO. What Contour works out reads to the nearest 0.1 dB, as GAIN does: exact, it has a tail nobody set
+ * (a +6.7 dB shelf is 6.703125 dB in the EMBER-01's register, and a turned HIGH SHELF leaves -13.899999999999999). Only the reading is rounded, a send goes by the exact level.
+ * A stored preamp the DAC would refuse reads in full ([fullDb]).
+ */
+internal fun DeviceEditorSpec.preampRow(p: Profile): Double {
+    fun played() = Math.round(shownPreamp(p) * 10) / 10.0
+    val stored = p.preampDb ?: return played()
+    return when {
+        !preampFits(p.bands, stored) -> stored
+        usesWalkPlayRules -> played() // register rounding includes emulated HIGH SHELF gains
+        else -> heldPreamp(stored)
+    }
 }
 
 /** Match AppModel's emulated HIGH SHELF grid after the normal tenths quantization. */

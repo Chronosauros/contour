@@ -89,10 +89,13 @@ class DeviceEditorConsistencyTest {
         if (editor.takesVolumeTrim) {
             val step = editor.trimStep
             assertEquals(step, editor.volumeRow().step, path)
-            assertEquals(-10.0, assertNotNull(editor.trimmed(simple, -8)).preampDb)
+            // TP35 Pro: the 3 dB peak triggers the unit's own 5 dB cut before MAX VOLUME.
+            val base = if (record.id == "epz-tp35-pro") -5.0 else -2.0
+            assertEquals(base, editor.shownPreamp(simple))
+            assertEquals(base - 8, assertNotNull(editor.trimmed(simple, -8)).preampDb)
             assertEquals(editor.preampMin, assertNotNull(editor.trimmed(simple, -30)).preampDb)
             // a cut off the DAC's grid is refused, never rounded
-            if (step > 1) assertNull(editor.trimmed(simple, -7)) else assertEquals(-9.0, assertNotNull(editor.trimmed(simple, -7)).preampDb)
+            if (step > 1) assertNull(editor.trimmed(simple, -7)) else assertEquals(base - 7, assertNotNull(editor.trimmed(simple, -7)).preampDb)
         } else assertNull(editor.trimmed(simple, -8))
         val high = peak.copy(id = "s", type = FilterType.HIGH_SHELF, gainDb = 2.0, q = 0.7)
         val bad = high.copy(freqHz = 0.0, gainDb = 50.0, q = 32.0)

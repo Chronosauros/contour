@@ -10,7 +10,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Replay of the hardware proofs: every log under test resources `bench/proven/<dac>/<function>.log` is a TX/RX log of a Mac bench run that passed on the unit (the header says
+ * Replay of the hardware proofs: every log under test resources `bench/proven/<dac>/<function>.log` is a TX/RX log of a Mac bench or Android HID run that passed on the unit (the header says
  * which run, firmware, date and verdict), copied from the lab's `runs/<id>/hid/`. It is played through the app's own session for the DAC's family with the phone's transport rules
  * (like [NativeBenchLogTest]): every report the session sends must be the log's TX byte for byte (zero padding after the payload aside), and each request gets the first logged RX that the
  * session's own matcher accepts, else the timeout the phone would see. The input of a write (the EQ the bench was given) sits next to the log as `<function>.json`; a setting or reset has

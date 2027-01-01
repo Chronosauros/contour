@@ -76,7 +76,7 @@ private class RegisterImport(private val model: WalkPlayModelSpec, private val e
         // for FROM DAC only, never for a rig backup that must be directly restorable.
         val readOnlyPreamp = model.protocol == WalkPlayVariant.TRN && !asHeld && preampDb == 1
         // The Max plays what another tool or an older Contour left there, its own cut included, also below the range: it loads, a send of it is refused.
-        if (!readOnlyPreamp && model.ownCut == null && preampDb !in model.preampMin..model.preampMaxDb) return DacImport.Rejected(listOf("DAC preamp outside supported policy"))
+        if (!readOnlyPreamp && (model.ownCut == null || model.protocol == WalkPlayVariant.TRN && preampDb > 0) && preampDb !in model.preampMin..model.preampMaxDb) return DacImport.Rejected(listOf("DAC preamp outside supported policy"))
         val held = bands.filter { it.enabled }
         val skipped = bands.size - held.size
         if (held.isEmpty()) return DacImport.Rejected(listOf("DAC holds no enabled band"))
@@ -141,7 +141,10 @@ private class RegisterImport(private val model: WalkPlayModelSpec, private val e
         val used = if (set != decoded.drop(cut)) set.lastIndex else set.indices.indexOfLast { rows[it + cut] != model.flat[rows[it + cut].index].registers() }
         val eq = ImportedEq(set.take(maxOf(0, used) + 1), p.toDouble())
         val refused = (planner.plan(eq.bands, eq.preampDb) as? DevicePlan.Rejected)?.issues
-        val warning = if (refused == null) note.trim() else refused.joinToString(" ") { if (it.endsWith(".")) it else "$it." } + " Sending it back stays blocked until you change it.$note"
+        val fits = refused != null && model.protocol == WalkPlayVariant.TRN && DeviceFit.block(editor,
+            Profile("dac", caps.name, bands = eq.bands, preampDb = eq.preampDb, createdAt = 0, updatedAt = 0)
+        ).let { it.simplifies && it.issues.isEmpty() }
+        val warning = if (refused == null) note.trim() else if (fits) "Out-of-range frequencies will be fitted when you send this EQ.$note" else refused.joinToString(" ") { if (it.endsWith(".")) it else "$it." } + " Sending it back stays blocked until you change it.$note"
         return DacImport.Ready(eq, warning.ifEmpty { null })
     }
 }
