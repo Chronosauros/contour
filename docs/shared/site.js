@@ -188,7 +188,7 @@
    mouse leaves, the curve fades like a sound turned down. Nothing is added to the page before the first hover. */
 (() => {
   "use strict";
-  const BUTTONS = ".btn:not(.kofi .coffee), .c-btn-primary:not(:disabled)";
+  const BUTTONS = ".btn:not(.coffee), .c-btn-primary:not(:disabled)";
   const NS = "http://www.w3.org/2000/svg";
   const TRAILS = 7;
   const still = matchMedia("(prefers-reduced-motion: reduce)");

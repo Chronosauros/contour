@@ -174,10 +174,6 @@ html:is(:lang(ja),:lang(zh)) .overline{font-size:14px}
 :is(main,#_) .v-photo a{left:50%;transform:translateX(-50%);white-space:nowrap}
 /* The open reason stacks its icon over the heading. The closed ones are a list. */
 :is(main,#_) [data-show][aria-expanded=true]{flex-direction:column;text-align:center;gap:14px}
-/* Changelog: heading, sentence, button. */
-:is(main,#_) .opening{display:flex;flex-direction:column;align-items:center}
-:is(main,#_) .opening-row{display:contents}
-:is(main,#_) .opening .btn{order:1;margin-top:14px}
 }
 
 /* Windows high contrast: drawings keep their own ink, and the chosen option gets an outline, as its background is gone. */

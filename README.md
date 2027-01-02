@@ -54,8 +54,8 @@ Watch the **[video guide](https://contoureq.app/guide/)** or use the quick steps
 
 ## Made out of passion
 
-Contour is free and will stay that way. It's self-funded, and most of the DACs I test I've bought with my own money.
-If you like it, [a coffee helps me push it further](https://ko-fi.com/chronosaur) :)
+Contour is free and will stay that way. I make it by myself, and most of the DACs I test I've bought with my own money.
+If you like Contour, [you can help me buy the next DAC](https://ko-fi.com/chronosaur) :)
 
 ## Supported hardware
 
